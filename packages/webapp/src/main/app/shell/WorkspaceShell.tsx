@@ -76,6 +76,7 @@ import { DeployDialog } from '../../features/deploy/dialogs/DeployDialog';
 import { DeployResultDialog } from '../../features/deploy/dialogs/DeployResultDialog';
 import type { GeneratorMenuMode, GeneratorType } from '../../shared/types/workspace-types';
 import { useDeployment } from './hooks/useDeployment';
+import { useTestLink } from '../../features/deploy/hooks/useTestLink';
 import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
@@ -102,6 +103,9 @@ const HelpGuideDialog = React.lazy(() =>
 );
 const GoLiveDialog = React.lazy(() =>
   import('../../features/github/dialogs/GoLiveDialog').then((m) => ({ default: m.GoLiveDialog })),
+);
+const TestLinkDialog = React.lazy(() =>
+  import('../../features/deploy/dialogs/TestLinkDialog').then((m) => ({ default: m.TestLinkDialog })),
 );
 const KgImportTargetModal = React.lazy(() =>
   import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
@@ -1092,6 +1096,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const canGoLive = goLiveAvailable && !!repoSync.link && !!repoSync.githubSession && !!currentProject;
   // A project linked to a repo deploys that repo (the agent's app); others keep the classic deploy.
   const openDeployDialog = useStableCallback(() => (canGoLive ? setIsGoLiveOpen(true) : openClassicDeployDialog()));
+  const testLink = useTestLink(currentProject);
+  const [isTestLinkOpen, setIsTestLinkOpen] = useState(false);
+  const openTestLink = useStableCallback(() => {
+    setIsTestLinkOpen(true);
+    void testLink.refresh();
+  });
   const [helpSection, setHelpSection] = useState<HelpGuideSectionId | undefined>();
   // A repository opened from the GitHub menu: its summary goes to the chat, and the chat opens.
   const showOpenedRepoInAssistant = useCallback((summary: string) => {
@@ -1129,6 +1139,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const feedbackDialogMounted = useHasOpened(isFeedbackDialogOpen);
   const helpDialogMounted = useHasOpened(isHelpDialogOpen);
   const goLiveDialogMounted = useHasOpened(isGoLiveOpen);
+  const testLinkDialogMounted = useHasOpened(isTestLinkOpen);
 
   return (
     <TooltipProvider delayDuration={400}>
@@ -1176,6 +1187,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         starLoading={starLoading}
         onToggleStar={handleToggleStar}
         onOpenDeployDialog={openDeployDialog}
+        onOpenTestLink={testLink.available ? openTestLink : undefined}
+        canGetTestLink={testLink.canDeploy}
         onOpenHelpDialog={openHelpDialog}
         onOpenAboutDialog={openAboutDialog}
         onOpenFeedback={openFeedback}
@@ -1378,6 +1391,20 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           />
         )}
       </Suspense>
+
+      {testLinkDialogMounted && (
+        <Suspense fallback={null}>
+          <TestLinkDialog
+            open={isTestLinkOpen}
+            view={testLink.view}
+            lifetimeHours={testLink.lifetimeHours}
+            removing={testLink.removing}
+            onOpenChange={setIsTestLinkOpen}
+            onDeploy={() => void testLink.deploy()}
+            onRemove={() => void testLink.remove()}
+          />
+        </Suspense>
+      )}
 
       <DeployDialog
         open={isDeployDialogOpen}

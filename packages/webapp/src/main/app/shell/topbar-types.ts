@@ -49,6 +49,10 @@ export interface WorkspaceTopBarProps {
   starLoading: boolean;
   onToggleStar: () => void;
   onOpenDeployDialog: () => void;
+  /** Opens the test-link dialog; undefined when the server offers no test links. */
+  onOpenTestLink?: () => void;
+  /** The project has a web app to put on a test link. */
+  canGetTestLink?: boolean;
   onOpenHelpDialog: () => void;
   onOpenAboutDialog: () => void;
   onOpenFeedback: () => void;

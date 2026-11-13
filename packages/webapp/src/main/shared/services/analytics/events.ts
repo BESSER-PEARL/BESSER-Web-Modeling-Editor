@@ -228,6 +228,13 @@ export interface AnalyticsEvents {
     duration_ms?: number;
   } & Partial<ErrorProperties>;
 
+  // ── Test link (the app host) ── never the app's name, link or key
+  test_link_deploy_started: { is_redeployment: boolean };
+  test_link_deploy_succeeded: { is_redeployment: boolean; duration_ms: number };
+  /** `request`: the backend refused the deploy; `build`: the app host could not run the app. */
+  test_link_deploy_failed: { is_redeployment: boolean; stage: 'request' | 'build'; duration_ms: number } & Partial<ErrorProperties>;
+  test_link_removed: Record<string, never>;
+
   // ── Projects, diagrams, import and export ──
   project_creation_failed: { via: ProjectCreationSource; reason?: 'request' | 'import' | 'invalid_input' | 'exception' } & Partial<ErrorProperties>;
   project_opened: { source: 'hub' | 'startup' };

@@ -219,16 +219,21 @@ export const importGeneratedCode = async (githubSession: string, file: Blob, fil
 /** `changed` is false when the repo already held these exact deploy files. */
 export type GoLiveResult = components['schemas']['GoLiveResponse'];
 
-let goLiveAvailable: Promise<boolean> | null = null;
+let appCapabilities: Promise<components['schemas']['AppCapabilitiesResponse'] | null> | null = null;
 
-/** Whether the server deploys the project's own repo ("Go live"); asked once per page load. */
-export const isGoLiveAvailable = (): Promise<boolean> => {
-  goLiveAvailable ??= apiClient
+/** `GET /github/app/capabilities`, asked once per page load; null when the server cannot say. */
+const getAppCapabilities = () => {
+  appCapabilities ??= apiClient
     .get<components['schemas']['AppCapabilitiesResponse']>('/github/app/capabilities')
-    .then((caps) => caps.go_live === true)
-    .catch(() => false);
-  return goLiveAvailable;
+    .catch(() => null);
+  return appCapabilities;
 };
+
+/** Whether the server deploys the project's own repo ("Go live"). */
+export const isGoLiveAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.go_live === true);
+
+/** Whether the server offers test links (`shared/api/appHost.ts`). */
+export const isAppHostAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.app_host === true);
 
 /** Commit Render deploy files for the app in the repo; 422 carries the reason a repo cannot go live. */
 export const goLive = (githubSession: string, owner: string, repo: string, branch: string) =>

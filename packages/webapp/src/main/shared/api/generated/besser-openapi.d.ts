@@ -1783,6 +1783,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/app-host/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App
+         * @description Deploy the project's web app under a new name; the answer carries its ``key``.
+         */
+        post: operations["deploy_test_app_besser_api_app_host_apps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Test App Status */
+        get: operations["get_test_app_status_besser_api_app_host_apps__name__get"];
+        /**
+         * Redeploy Test App
+         * @description Replace the app ``name`` with the project's current web app; its data starts empty again.
+         */
+        put: operations["redeploy_test_app_besser_api_app_host_apps__name__put"];
+        post?: never;
+        /** Remove Test App */
+        delete: operations["remove_test_app_besser_api_app_host_apps__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1857,6 +1899,48 @@ export interface components {
         AppCapabilitiesResponse: {
             /** Go Live */
             go_live: boolean;
+            /** App Host */
+            app_host: boolean;
+        };
+        /**
+         * AppHostDeployResponse
+         * @description A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project.
+         */
+        AppHostDeployResponse: {
+            /** Name */
+            name: string;
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "deploying";
+            /** Lifetime Hours */
+            lifetime_hours: number;
+        };
+        /**
+         * AppHostStatusResponse
+         * @description A test app's state on the app host; ``not_found`` once it expired or was removed.
+         */
+        AppHostStatusResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "deploying" | "ready" | "failed" | "not_found";
+            /** Url */
+            url: string | null;
+            /** Expires */
+            expires: number | null;
+            /** Deployed At */
+            deployed_at: number | null;
+            /** Error */
+            error: string | null;
         };
         /** Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post */
         Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post: {
@@ -6121,6 +6205,140 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SimulationSessionStopResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_besser_api_app_host_apps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_app_status_besser_api_app_host_apps__name__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_besser_api_app_host_apps__name__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_test_app_besser_api_app_host_apps__name__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

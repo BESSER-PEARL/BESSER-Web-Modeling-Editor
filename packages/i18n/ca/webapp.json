@@ -172,7 +172,9 @@
       "connectGitHub": "Connecta GitHub per desplegar",
       "publishToRender": "Publica a Render…",
       "connectGitHubFirstHint": "Connecta GitHub primer",
-      "goLive": "Posa en línia des de GitHub"
+      "goLive": "Posa en línia des de GitHub",
+      "testLink": "Obtenir un enllaç de prova",
+      "testLinkNeedsWebApp": "Cal un diagrama de classes i una GUI"
     },
     "community": {
       "title": "Comunitat",
@@ -1919,6 +1921,33 @@
       "githubSessionNotFound": "No s'ha trobat la sessió de GitHub. Torna a connectar-te.",
       "repoNameRequired": "El nom del repositori és obligatori.",
       "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció."
+    },
+    "testLink": {
+      "title": "Enllaç de prova",
+      "description": "L'aplicació web generada a partir d'aquest projecte, en un enllaç temporal. No cal cap compte de GitHub.",
+      "anyone": "Qualsevol persona que tingui l'enllaç pot obrir l'aplicació.",
+      "noData": "L'aplicació comença sense dades.",
+      "removedAfter": "S'elimina després de {{duration}}.",
+      "removedLater": "S'elimina automàticament després d'un temps limitat.",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dies",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} hores",
+      "get": "Obtenir un enllaç de prova",
+      "checking": "S'està comprovant l'enllaç de prova…",
+      "deploying": "S'està desplegant l'aplicació web…",
+      "deployingHint": "Triga uns 20 segons. Podeu tancar aquesta finestra; el desplegament continua.",
+      "ready": "L'enllaç de prova és a punt.",
+      "open": "Obre l'aplicació",
+      "copy": "Copia l'enllaç",
+      "copied": "Copiat",
+      "expires": "En línia fins al {{date}}",
+      "redeployHint": "Tornar a desplegar substitueix l'aplicació per la versió actual d'aquest projecte i en buida les dades.",
+      "deployAgain": "Torna a desplegar",
+      "remove": "Elimina",
+      "removed": "S'ha eliminat l'enllaç de prova.",
+      "failedFallback": "No s'ha pogut desplegar l'aplicació.",
+      "expired": "Aquest enllaç de prova ha caducat o s'ha eliminat. Un de nou tindrà una adreça nova."
     }
   },
   "diagramTypes": {

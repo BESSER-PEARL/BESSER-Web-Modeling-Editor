@@ -172,7 +172,9 @@
       "connectGitHub": "Conectar GitHub para desplegar",
       "publishToRender": "Publicar en Render…",
       "connectGitHubFirstHint": "Conecta GitHub primero",
-      "goLive": "Publicar en línea desde GitHub"
+      "goLive": "Publicar en línea desde GitHub",
+      "testLink": "Obtener un enlace de prueba",
+      "testLinkNeedsWebApp": "Requiere un diagrama de clases y una GUI"
     },
     "community": {
       "title": "Comunidad",
@@ -1919,6 +1921,33 @@
       "githubSessionNotFound": "No se encontró la sesión de GitHub. Vuelve a conectarte.",
       "repoNameRequired": "El nombre del repositorio es obligatorio.",
       "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción."
+    },
+    "testLink": {
+      "title": "Enlace de prueba",
+      "description": "La aplicación web generada a partir de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
+      "anyone": "Cualquiera que tenga el enlace puede abrir la aplicación.",
+      "noData": "La aplicación empieza sin datos.",
+      "removedAfter": "Se elimina después de {{duration}}.",
+      "removedLater": "Se elimina automáticamente después de un tiempo limitado.",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} horas",
+      "get": "Obtener un enlace de prueba",
+      "checking": "Comprobando el enlace de prueba…",
+      "deploying": "Desplegando la aplicación web…",
+      "deployingHint": "Tarda unos 20 segundos. Puede cerrar esta ventana; el despliegue continúa.",
+      "ready": "Su enlace de prueba está listo.",
+      "open": "Abrir la aplicación",
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "expires": "En línea hasta el {{date}}",
+      "redeployHint": "Volver a desplegar sustituye la aplicación por la versión actual de este proyecto y vacía sus datos.",
+      "deployAgain": "Volver a desplegar",
+      "remove": "Eliminar",
+      "removed": "Se ha eliminado el enlace de prueba.",
+      "failedFallback": "No se ha podido desplegar la aplicación.",
+      "expired": "Este enlace de prueba ha caducado o se ha eliminado. Uno nuevo tendrá una dirección nueva."
     }
   },
   "diagramTypes": {

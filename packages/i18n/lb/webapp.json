@@ -172,7 +172,9 @@
       "connectGitHub": "GitHub verbannen fir ze deployen",
       "publishToRender": "Op Render deployen…",
       "connectGitHubFirstHint": "Fir d’éischt GitHub verbannen",
-      "goLive": "Vu GitHub aus online goen"
+      "goLive": "Vu GitHub aus online goen",
+      "testLink": "Testlink kréien",
+      "testLinkNeedsWebApp": "Brauch e Klassendiagramm an eng GUI"
     },
     "community": {
       "title": "Communautéit",
@@ -1919,6 +1921,33 @@
       "githubSessionNotFound": "GitHub-Sitzung net fonnt. Verbann dech w.e.g. nach eng Kéier.",
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
       "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert."
+    },
+    "testLink": {
+      "title": "Testlink",
+      "description": "D'Web-App, déi aus dësem Projet generéiert gouf, op engem temporäre Link. Et brauch keen GitHub-Kont.",
+      "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
+      "noData": "D'App fänkt ouni Daten un.",
+      "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
+      "removedLater": "Se gëtt no enger begrenzter Zäit automatesch ewechgeholl.",
+      "days_one": "{{count}} Dag",
+      "days_other": "{{count}} Deeg",
+      "hours_one": "{{count}} Stonn",
+      "hours_other": "{{count}} Stonnen",
+      "get": "Testlink kréien",
+      "checking": "Testlink gëtt iwwerpréift…",
+      "deploying": "D'Web-App gëtt bereetgestallt…",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. Dir kënnt dës Fënster zoumaachen; d'Bereetstellung leeft weider.",
+      "ready": "Ären Testlink ass prett.",
+      "open": "App opmaachen",
+      "copy": "Link kopéieren",
+      "copied": "Kopéiert",
+      "expires": "Online bis den {{date}}",
+      "redeployHint": "Nach eng Kéier bereetstellen ersetzt d'App duerch déi aktuell Versioun vun dësem Projet a läscht hir Daten.",
+      "deployAgain": "Nach eng Kéier bereetstellen",
+      "remove": "Ewechhuelen",
+      "removed": "Den Testlink gouf ewechgeholl.",
+      "failedFallback": "D'App konnt net bereetgestallt ginn.",
+      "expired": "Dësen Testlink ass ofgelaf oder gouf ewechgeholl. En neien kritt eng nei Adress."
     }
   },
   "diagramTypes": {

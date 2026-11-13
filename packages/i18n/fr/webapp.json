@@ -172,7 +172,9 @@
       "connectGitHub": "Connecter GitHub pour déployer",
       "publishToRender": "Publier sur Render…",
       "connectGitHubFirstHint": "Connectez d’abord GitHub",
-      "goLive": "Mettre en ligne depuis GitHub"
+      "goLive": "Mettre en ligne depuis GitHub",
+      "testLink": "Obtenir un lien de test",
+      "testLinkNeedsWebApp": "Nécessite un diagramme de classes et une interface graphique"
     },
     "community": {
       "title": "Communauté",
@@ -1919,6 +1921,33 @@
       "githubSessionNotFound": "Session GitHub introuvable. Veuillez vous reconnecter.",
       "repoNameRequired": "Le nom du dépôt est requis.",
       "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option."
+    },
+    "testLink": {
+      "title": "Lien de test",
+      "description": "L'application web générée à partir de ce projet, sur un lien temporaire. Aucun compte GitHub n'est nécessaire.",
+      "anyone": "Toute personne disposant du lien peut ouvrir l'application.",
+      "noData": "L'application démarre sans données.",
+      "removedAfter": "Elle est supprimée après {{duration}}.",
+      "removedLater": "Elle est supprimée automatiquement après une durée limitée.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "get": "Obtenir un lien de test",
+      "checking": "Vérification du lien de test…",
+      "deploying": "Déploiement de l'application web…",
+      "deployingHint": "Cela prend environ 20 secondes. Vous pouvez fermer cette fenêtre ; le déploiement continue.",
+      "ready": "Votre lien de test est prêt.",
+      "open": "Ouvrir l'application",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "expires": "En ligne jusqu'au {{date}}",
+      "redeployHint": "Redéployer remplace l'application par la version actuelle de ce projet et vide ses données.",
+      "deployAgain": "Redéployer",
+      "remove": "Supprimer",
+      "removed": "Le lien de test a été supprimé.",
+      "failedFallback": "L'application n'a pas pu être déployée.",
+      "expired": "Ce lien de test a expiré ou a été supprimé. Un nouveau lien aura une nouvelle adresse."
     }
   },
   "diagramTypes": {

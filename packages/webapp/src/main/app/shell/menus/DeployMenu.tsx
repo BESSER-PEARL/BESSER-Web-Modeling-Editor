@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Rocket, ChevronDown, Github } from 'lucide-react';
+import { Rocket, ChevronDown, Github, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,7 +19,37 @@ interface DeployMenuProps {
   deployGoesLive?: boolean;
   onGitHubLogin: () => void;
   onOpenDeployDialog: () => void;
+  /** Set when the server offers test links; the item is hidden otherwise. */
+  onOpenTestLink?: () => void;
+  /** The project has a web app (a class diagram and a GUI) to put on a test link. */
+  canGetTestLink?: boolean;
 }
+
+/** "Get a test link": no GitHub sign-in, only a web app in the project. Also in the More menu. */
+export const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOpen: () => void }> = ({
+  enabled,
+  hintId,
+  onOpen,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <DropdownMenuItem
+        onClick={enabled ? onOpen : undefined}
+        disabled={!enabled}
+        aria-describedby={enabled ? undefined : hintId}
+      >
+        <Link2 className="mr-2 size-4" />
+        {t('menu.deploy.testLink')}
+      </DropdownMenuItem>
+      {!enabled && (
+        <p id={hintId} className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
+          {t('menu.deploy.testLinkNeedsWebApp')}
+        </p>
+      )}
+    </>
+  );
+};
 
 export const DeployMenu: React.FC<DeployMenuProps> = ({
   outlineButtonClass,
@@ -29,6 +59,8 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
   deployGoesLive = false,
   onGitHubLogin,
   onOpenDeployDialog,
+  onOpenTestLink,
+  canGetTestLink = false,
 }) => {
   const { t } = useTranslation();
   // Publishing needs a GitHub session; disable it (with a reason) instead of a click that only toasts.
@@ -71,6 +103,9 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
           <p id="deploy-publish-hint" className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
             {publishHint}
           </p>
+        )}
+        {onOpenTestLink && (
+          <TestLinkMenuItem enabled={canGetTestLink} hintId="deploy-test-link-hint" onOpen={onOpenTestLink} />
         )}
       </DropdownMenuContent>
     </DropdownMenu>

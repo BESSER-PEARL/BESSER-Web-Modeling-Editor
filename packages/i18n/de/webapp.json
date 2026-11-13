@@ -172,7 +172,9 @@
       "connectGitHub": "GitHub zum Bereitstellen verbinden",
       "publishToRender": "Auf Render veröffentlichen…",
       "connectGitHubFirstHint": "Zuerst GitHub verbinden",
-      "goLive": "Von GitHub aus online gehen"
+      "goLive": "Von GitHub aus online gehen",
+      "testLink": "Testlink erstellen",
+      "testLinkNeedsWebApp": "Benötigt ein Klassendiagramm und eine GUI"
     },
     "community": {
       "title": "Community",
@@ -1919,6 +1921,33 @@
       "githubSessionNotFound": "GitHub-Sitzung nicht gefunden. Bitte erneut verbinden.",
       "repoNameRequired": "Der Repository-Name ist erforderlich.",
       "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren."
+    },
+    "testLink": {
+      "title": "Testlink",
+      "description": "Die aus diesem Projekt generierte Web-App unter einem temporären Link. Ein GitHub-Konto ist nicht nötig.",
+      "anyone": "Alle, die den Link haben, können die App öffnen.",
+      "noData": "Die App startet ohne Daten.",
+      "removedAfter": "Sie wird nach {{duration}} entfernt.",
+      "removedLater": "Sie wird nach einer begrenzten Zeit automatisch entfernt.",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tagen",
+      "hours_one": "{{count}} Stunde",
+      "hours_other": "{{count}} Stunden",
+      "get": "Testlink erstellen",
+      "checking": "Testlink wird geprüft…",
+      "deploying": "Web-App wird bereitgestellt…",
+      "deployingHint": "Das dauert etwa 20 Sekunden. Sie können dieses Fenster schließen; die Bereitstellung läuft weiter.",
+      "ready": "Ihr Testlink ist bereit.",
+      "open": "App öffnen",
+      "copy": "Link kopieren",
+      "copied": "Kopiert",
+      "expires": "Online bis {{date}}",
+      "redeployHint": "Erneut bereitstellen ersetzt die App durch den aktuellen Stand dieses Projekts und leert ihre Daten.",
+      "deployAgain": "Erneut bereitstellen",
+      "remove": "Entfernen",
+      "removed": "Der Testlink wurde entfernt.",
+      "failedFallback": "Die App konnte nicht bereitgestellt werden.",
+      "expired": "Dieser Testlink ist abgelaufen oder wurde entfernt. Ein neuer erhält eine neue Adresse."
     }
   },
   "diagramTypes": {

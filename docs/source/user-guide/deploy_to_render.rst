@@ -69,6 +69,17 @@ than hard-coding them. For example, a deployed agent that calls an LLM declares
 ``OPENAI_API_KEY`` as a secret env var you set in the Render dashboard before the
 service can start.
 
+Test link
+---------
+
+When the server offers it, **Deploy > Get a test link** runs the web app
+generated from the project (Class diagram + GUI diagram) on a temporary link,
+without GitHub or Render. Anyone who has the link can open the app; it starts
+with no data and is removed after the time the dialog shows. A project has one
+test link: **Deploy again** replaces the app with the project's current version
+and empties its data, and **Remove** takes it down. A web app with agents cannot
+run behind a test link, because test apps have no internet access.
+
 .. seealso::
 
    :doc:`deploy_locally`
