@@ -174,7 +174,9 @@
       "connectGitHubFirstHint": "Fir d’éischt GitHub verbannen",
       "goLive": "Vu GitHub aus online goen",
       "testLink": "Testlink kréien",
-      "testLinkNeedsWebApp": "Brauch e Klassendiagramm an eng GUI"
+      "testLinkNeedsWebApp": "Brauch e Klassendiagramm an eng GUI",
+      "showTestApp": "Test-App am Editeur weisen",
+      "hideTestApp": "Test-App verstoppen"
     },
     "community": {
       "title": "Communautéit",
@@ -1924,7 +1926,7 @@
     },
     "testLink": {
       "title": "Testlink",
-      "description": "D'Web-App, déi aus dësem Projet generéiert gouf, op engem temporäre Link. Et brauch keen GitHub-Kont.",
+      "description": "D'Web-App vun dësem Projet, op engem temporäre Link. Et brauch keen GitHub-Kont.",
       "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
       "noData": "D'App fänkt ouni Daten un.",
       "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
@@ -1942,12 +1944,40 @@
       "copy": "Link kopéieren",
       "copied": "Kopéiert",
       "expires": "Online bis den {{date}}",
-      "redeployHint": "Nach eng Kéier bereetstellen ersetzt d'App duerch déi aktuell Versioun vun dësem Projet a läscht hir Daten.",
+      "redeployHint": "Nach eng Kéier bereetstellen ersetzt d'App duerch d'Web-App, déi aus dem Modell generéiert gouf.",
       "deployAgain": "Nach eng Kéier bereetstellen",
       "remove": "Ewechhuelen",
       "removed": "Den Testlink gouf ewechgeholl.",
       "failedFallback": "D'App konnt net bereetgestallt ginn.",
-      "expired": "Dësen Testlink ass ofgelaf oder gouf ewechgeholl. En neien kritt eng nei Adress."
+      "expired": "Dësen Testlink ass ofgelaf oder gouf ewechgeholl. En neien kritt eng nei Adress.",
+      "dataOnUpdate": "No enger Aktualiséierung behält d'App hir Daten, wann nëmmen hiren Ausgesinn geännert huet, a fänkt eidel un, wann hiren Datemodell oder hire Backend geännert huet.",
+      "fromGenerator": "Aus dem Modell generéiert",
+      "fromAgentRun": "Vum Spec-Driven Agent geschriwwen",
+      "errorDetails": "Detailer",
+      "previousStillOnline": "Déi vireg Versioun ass nach ëmmer online.",
+      "tryApp": "D'App ausprobéieren",
+      "updateAnyway": "Test-App trotzdem aktualiséieren",
+      "updateAnywayHint": "Dëse Laf huet Problemer gemellt, dofir gouf d'Test-App net automatesch aktualiséiert.",
+      "replaceAgentAppTitle": "D'App vum Agent ersetzen?",
+      "replaceAgentApp": "D'App, déi de Spec-Driven Agent geschriwwen huet, gëtt duerch d'Web-App ersat, déi aus dem Modell generéiert gouf.",
+      "replace": "Ersetzen"
+    },
+    "appPreview": {
+      "title": "Test-App",
+      "show": "Am Editeur weisen",
+      "frameTitle": "D'Test-App vum Projet",
+      "reload": "D'App nei lueden",
+      "openInNewTab": "An engem neien Tab opmaachen",
+      "close": "Beräich zoumaachen",
+      "noApp": "Dëse Projet huet nach keng Test-App.",
+      "noAppHint": "Kritt en Testlink fir d'Web-App, déi aus dësem Projet generéiert gouf, bereetzestellen, a probéiert se dann hei nieft dem Modell aus.",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. D'App erschéngt hei, soubal se prett ass.",
+      "loading": "D'App gëtt gelueden…",
+      "resize": "Gréisst vum Test-App-Beräich änneren",
+      "updating": "D'Test-App gëtt aktualiséiert…",
+      "updatingHint": "Déi aktuell Versioun bleift online, bis déi nei prett ass.",
+      "updateFailed": "D'Aktualiséierung ass feelgeschloen. Déi vireg Versioun leeft weider.",
+      "dismissWarning": "Warnung ofweisen"
     }
   },
   "diagramTypes": {

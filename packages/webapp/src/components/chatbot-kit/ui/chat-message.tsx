@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { motion } from "framer-motion"
 import {
   AlertTriangle,
+  AppWindow,
   Ban,
   CheckCircle2,
   ChevronRight,
@@ -204,6 +205,15 @@ export interface ChatMessageProps extends Message {
    * hidden (e.g. contexts without a project).
    */
   onPushToGithub?: (runId: string) => void
+  /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test links are off. */
+  testApp?: SpecDrivenTestApp
+}
+
+/** Deploy a finished run's app as the project's test app (the shell does it, see `requestTestApp`). */
+export interface SpecDrivenTestApp {
+  /** The project already has a test app: a clean run updates it by itself. */
+  hasApp: boolean
+  onDeploy: (runId: string) => void
 }
 
 /* ------------------------------------------------------------------ */
@@ -320,6 +330,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     injectionType,
     specDriven,
     onPushToGithub,
+    testApp,
   } = props
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -476,12 +487,14 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             fallback={specDriven}
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
+            testApp={testApp}
           />
         ) : (
           <SpecDrivenCard
             specDriven={specDriven}
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
+            testApp={testApp}
           />
         )}
         {showTimeStamp && createdAt ? (
@@ -1249,11 +1262,13 @@ function LiveSpecDrivenCard({
   fallback,
   isStreaming,
   onPushToGithub,
+  testApp,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
   isStreaming: boolean
   onPushToGithub?: (runId: string) => void
+  testApp?: SpecDrivenTestApp
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
   const specDriven = live ?? fallback
@@ -1262,6 +1277,7 @@ function LiveSpecDrivenCard({
       specDriven={specDriven}
       isStreaming={isStreaming || specDriven.status === "running"}
       onPushToGithub={onPushToGithub}
+      testApp={testApp}
     />
   )
 }
@@ -1271,6 +1287,7 @@ function SpecDrivenCard({
   isStreaming,
   onStop,
   onPushToGithub,
+  testApp,
 }: {
   specDriven: SpecDrivenMessageState
   isStreaming: boolean
@@ -1290,7 +1307,10 @@ function SpecDrivenCard({
    * the same `canRedownload` condition (a finished run with a run id + file).
    */
   onPushToGithub?: (runId: string) => void
+  /** Offers the run's app as the test app: "Try the app" without one, "Update the test app anyway" for a run with problems. */
+  testApp?: SpecDrivenTestApp
 }) {
+  const { t } = useTranslation()
   // costUsd is rendered in the finished-run summary only and explicitly marked
   // as an estimate — see renderRunCost.
   const {
@@ -1459,6 +1479,16 @@ function SpecDrivenCard({
     // blockers and still ship an app that does not enforce what was asked
     // for. Never let such a run render as "Application ready".
     const unenforcedCount = verification?.counts.shippedUnenforced ?? 0
+    // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`); the first test app,
+    // a public link, only ever comes from this click.
+    const testAppAction =
+      testApp && canRedownload && runId && !deterministic
+        ? !testApp.hasApp
+          ? "try"
+          : isIncomplete || (blockerCount ?? 0) > 0
+            ? "update"
+            : null
+        : null
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
@@ -1615,6 +1645,18 @@ function SpecDrivenCard({
               >
                 {preparingPush ? <Loader2 className="animate-spin" /> : <Github />}
                 Save to GitHub
+              </Button>
+            ) : null}
+            {testAppAction && runId && testApp ? (
+              <Button
+                type="button"
+                size="xs"
+                variant={testAppAction === "try" ? "default" : "outline"}
+                onClick={() => testApp.onDeploy(runId)}
+                title={testAppAction === "update" ? t("deploy.testLink.updateAnywayHint") : undefined}
+              >
+                <AppWindow />
+                {testAppAction === "try" ? t("deploy.testLink.tryApp") : t("deploy.testLink.updateAnyway")}
               </Button>
             ) : null}
           </span>

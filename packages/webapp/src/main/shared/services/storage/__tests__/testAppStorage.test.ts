@@ -3,14 +3,28 @@
  * export, GitHub save or generation request, and is forgotten with the project.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearProjectTestApp, getProjectTestApp, setProjectTestApp } from '../testAppStorage';
+import {
+  clearProjectTestApp,
+  getProjectTestApp,
+  readAppPreviewWidth,
+  setProjectTestApp,
+  writeAppPreviewWidth,
+} from '../testAppStorage';
 import { ProjectStorageRepository } from '../ProjectStorageRepository';
 import { createDefaultProject } from '../../../types/project';
 import { buildProjectExportEnvelope, buildProjectPayloadForBackend } from '../../../utils/projectExportUtils';
 
-const APP = { name: 'abc123def456', key: 'k'.repeat(64), url: 'https://abc123def456.apps.example.org' };
+const APP = {
+  name: 'abc123def456',
+  key: 'k'.repeat(64),
+  url: 'https://abc123def456.apps.example.org',
+  source: 'agent_run' as const,
+};
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 describe('testAppStorage', () => {
   it('keeps name, key and url per project, and forgets them', () => {
@@ -19,6 +33,18 @@ describe('testAppStorage', () => {
     expect(getProjectTestApp('p2')).toBeNull();
     clearProjectTestApp('p1');
     expect(getProjectTestApp('p1')).toBeNull();
+  });
+
+  it("reads an app stored before agent runs could be deployed as the generator's", () => {
+    localStorage.setItem('besser_test_app_p1', JSON.stringify({ name: APP.name, key: APP.key, url: APP.url }));
+    expect(getProjectTestApp('p1')).toEqual({ ...APP, source: 'generator' });
+  });
+
+  it('keeps the panel width for the tab only', () => {
+    expect(readAppPreviewWidth()).toBeNull();
+    writeAppPreviewWidth(612.4);
+    expect(readAppPreviewWidth()).toBe(612);
+    expect(localStorage.length).toBe(0);
   });
 
   it('reads an unreadable or incomplete record as no app', () => {

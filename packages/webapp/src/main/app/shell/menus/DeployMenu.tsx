@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Rocket, ChevronDown, Github, Link2 } from 'lucide-react';
+import { Rocket, ChevronDown, Github, Link2, PanelRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -23,6 +23,9 @@ interface DeployMenuProps {
   onOpenTestLink?: () => void;
   /** The project has a web app (a class diagram and a GUI) to put on a test link. */
   canGetTestLink?: boolean;
+  /** Shows or hides the test app beside the canvas; the item is hidden when undefined. */
+  onToggleAppPreview?: () => void;
+  isAppPreviewOpen?: boolean;
 }
 
 /** "Get a test link": no GitHub sign-in, only a web app in the project. Also in the More menu. */
@@ -61,6 +64,8 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
   onOpenDeployDialog,
   onOpenTestLink,
   canGetTestLink = false,
+  onToggleAppPreview,
+  isAppPreviewOpen = false,
 }) => {
   const { t } = useTranslation();
   // Publishing needs a GitHub session; disable it (with a reason) instead of a click that only toasts.
@@ -106,6 +111,12 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
         )}
         {onOpenTestLink && (
           <TestLinkMenuItem enabled={canGetTestLink} hintId="deploy-test-link-hint" onOpen={onOpenTestLink} />
+        )}
+        {onToggleAppPreview && (
+          <DropdownMenuItem onClick={onToggleAppPreview}>
+            <PanelRight className="mr-2 size-4" />
+            {isAppPreviewOpen ? t('menu.deploy.hideTestApp') : t('menu.deploy.showTestApp')}
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

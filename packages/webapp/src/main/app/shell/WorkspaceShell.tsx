@@ -76,7 +76,8 @@ import { DeployDialog } from '../../features/deploy/dialogs/DeployDialog';
 import { DeployResultDialog } from '../../features/deploy/dialogs/DeployResultDialog';
 import type { GeneratorMenuMode, GeneratorType } from '../../shared/types/workspace-types';
 import { useDeployment } from './hooks/useDeployment';
-import { useTestLink } from '../../features/deploy/hooks/useTestLink';
+import { shouldDeployRun, shownApp, useTestLink } from '../../features/deploy/hooks/useTestLink';
+import { clearTestAppRequest, setTestApp } from '../../features/spec-driven';
 import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
@@ -107,6 +108,11 @@ const GoLiveDialog = React.lazy(() =>
 const TestLinkDialog = React.lazy(() =>
   import('../../features/deploy/dialogs/TestLinkDialog').then((m) => ({ default: m.TestLinkDialog })),
 );
+const AppPreviewPanel = React.lazy(() =>
+  import('../../features/deploy/components/AppPreviewPanel').then((m) => ({ default: m.AppPreviewPanel })),
+);
+/** The test-app panel needs room beside the canvas: Tailwind's `xl`. */
+const APP_PREVIEW_MEDIA = '(min-width: 1280px)';
 const KgImportTargetModal = React.lazy(() =>
   import('../../features/import/KgImportTargetModal').then((m) => ({ default: m.KgImportTargetModal })),
 );
@@ -1102,6 +1108,71 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     setIsTestLinkOpen(true);
     void testLink.refresh();
   });
+  // The test app beside the canvas; open or closed for this session only.
+  const [isAppPreviewOpen, setIsAppPreviewOpen] = useState(false);
+  const [hasRoomForAppPreview, setHasRoomForAppPreview] = useState(
+    () => typeof window.matchMedia === 'function' && window.matchMedia(APP_PREVIEW_MEDIA).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(APP_PREVIEW_MEDIA);
+    const handleChange = () => setHasRoomForAppPreview(query.matches);
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, []);
+  const canShowAppPreview = testLink.available && hasRoomForAppPreview;
+  const toggleAppPreview = useStableCallback(() => {
+    if (!isAppPreviewOpen) void testLink.refresh();
+    setIsAppPreviewOpen(!isAppPreviewOpen);
+  });
+  const showAppPreview = useStableCallback(() => {
+    setIsTestLinkOpen(false);
+    setIsAppPreviewOpen(true);
+  });
+  // The generator's web app replaces an app the agent wrote only after a yes.
+  const deployGeneratorApp = useStableCallback(async () => {
+    if (
+      testLink.appSource === 'agent_run' &&
+      !(await globalConfirm({
+        title: t('deploy.testLink.replaceAgentAppTitle'),
+        description: t('deploy.testLink.replaceAgentApp'),
+        confirmLabel: t('deploy.testLink.replace'),
+      }))
+    ) {
+      return;
+    }
+    await testLink.deploy();
+  });
+  const retryTestLink = useStableCallback(() => {
+    const failedRun = testLink.view.kind === 'failed' ? testLink.view.runId : undefined;
+    void (failedRun ? testLink.deployRun(failedRun) : deployGeneratorApp());
+  });
+  // Run cards offer "Try the app" from this.
+  useEffect(() => {
+    dispatch(setTestApp(testLink.available ? { hasApp: testLink.appSource !== null } : null));
+  }, [dispatch, testLink.available, testLink.appSource]);
+  // A finished agent run's app: deployed on a click on its card, or by itself to update an existing test app.
+  const testAppRequest = useAppSelector((state) => state.specDriven.testAppRequest);
+  const deployRunApp = useStableCallback(async (request: NonNullable<typeof testAppRequest>) => {
+    if (!currentProject) return;
+    if (!shouldDeployRun(request, { projectId: currentProject.id, hasApp: testLink.appSource !== null })) return;
+    const { runId, automatic } = request;
+    if (canShowAppPreview) {
+      setIsTestLinkOpen(false);
+      setIsAppPreviewOpen(true);
+    } else if (!automatic) {
+      setIsTestLinkOpen(true);
+    }
+    // The running version goes on screen first, so it stays there during the update.
+    if (testLink.appSource !== null && !shownApp(testLink.view)) await testLink.refresh();
+    await testLink.deployRun(runId, { automatic });
+  });
+  useEffect(() => {
+    // A run reattached after a reload can finish before the server has said whether it offers test links.
+    if (!testAppRequest || !testLink.available) return;
+    dispatch(clearTestAppRequest());
+    void deployRunApp(testAppRequest);
+  }, [dispatch, testAppRequest, testLink.available, deployRunApp]);
   const [helpSection, setHelpSection] = useState<HelpGuideSectionId | undefined>();
   // A repository opened from the GitHub menu: its summary goes to the chat, and the chat opens.
   const showOpenedRepoInAssistant = useCallback((summary: string) => {
@@ -1189,6 +1260,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onOpenDeployDialog={openDeployDialog}
         onOpenTestLink={testLink.available ? openTestLink : undefined}
         canGetTestLink={testLink.canDeploy}
+        onToggleAppPreview={canShowAppPreview ? toggleAppPreview : undefined}
+        isAppPreviewOpen={isAppPreviewOpen}
         onOpenHelpDialog={openHelpDialog}
         onOpenAboutDialog={openAboutDialog}
         onOpenFeedback={openFeedback}
@@ -1255,86 +1328,102 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       </Dialog>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <WorkspaceSidebar
-          isDarkTheme={isDarkTheme}
-          isSidebarExpanded={isSidebarExpanded}
-          sidebarBaseClass={sidebarBaseClass}
-          sidebarTitleClass={sidebarTitleClass}
-          sidebarDividerClass={sidebarDividerClass}
-          sidebarToggleClass={sidebarToggleClass}
-          sidebarToggleTextClass={sidebarToggleTextClass}
-          locationPath={location.pathname}
-          activeUmlType={activeUmlType}
-          activeDiagramType={activeDiagramType}
-          diagramCounts={diagramCounts}
-          perspectives={perspectives}
-          onSwitchUml={handleSwitchUml}
-          onSwitchDiagramType={handleSwitchDiagramType}
-          onNavigate={handleSafeNavigate}
-          onToggleExpanded={toggleSidebarExpanded}
-          onTestAgent={testAgent}
-        />
-
-        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
-          <HiddenPerspectivesBanner />
-          {location.pathname === '/' && (
-            <DiagramTabs
-              onRequestTabSwitch={handleRequestTabSwitch}
-              userModelValidationStatusById={userModelValidationStatusById}
-            />
-          )}
-          <div className="relative min-h-0 flex-1 overflow-hidden">
-            {children}
-            {location.pathname === '/' && <ModelAttributionLayer />}
-            {location.pathname === '/' && <RepoChangePreview />}
-            {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
-            <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
-              <ModelProposalBanner />
-              {location.pathname === '/' && <ModelAttributionBanner />}
-            </div>
-          </div>
-
-          {/* Onboarding checklist - fixed bottom-right */}
-          {onboarding && !onboarding.checklistDismissed && (
-            <div className="absolute bottom-4 right-4 z-30 w-56">
-              <OnboardingChecklist
-                checklist={onboarding.checklist}
-                completed={onboarding.checklistCompleted}
-                total={onboarding.checklistTotal}
-                allDone={onboarding.allChecklistDone}
-                isDarkTheme={isDarkTheme}
-                onDismiss={onboarding.dismissChecklist}
-              />
-            </div>
-          )}
-        </main>
-
-        {/*
-          Bottom-sheet assistant drawer. Renders a 28-px drag handle at
-          the bottom of the viewport in its closed state; the user drags
-          up to expand into the full-page assistant surface. When the
-          drawer is open, ``AssistantWidget`` (the floating FAB) hides
-          itself automatically via the ``besser:assistant-drawer``
-          custom event so only one assistant surface is visible at a
-          time.
-
-          The drawer internally calls ``useAssistantLogic`` (the same
-          hook the FAB uses), so the ``trigger_smart_generator`` action
-          from the modeling agent is handled there too — a spec-driven
-          run started from the drawer streams its events into the same
-          chat as the modeling-agent conversation.
-        */}
-        <Suspense fallback={null}>
-          <AssistantWorkspaceDrawer
-            open={isAssistantWorkspaceOpen}
-            onOpenChange={setIsAssistantWorkspaceOpen}
-            onTriggerGenerator={onAssistantGenerate}
-            onSwitchDiagram={handleAssistantSwitchDiagram}
-            showTrigger={location.pathname === '/'}
-            // The repository this conversation works on, when the project is linked.
-            chatHeader={<RepoChatHeader className="mb-4" />}
+        {/* The assistant drawer is absolutely positioned over this box only, so the test-app panel beside it stays visible. */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <WorkspaceSidebar
+            isDarkTheme={isDarkTheme}
+            isSidebarExpanded={isSidebarExpanded}
+            sidebarBaseClass={sidebarBaseClass}
+            sidebarTitleClass={sidebarTitleClass}
+            sidebarDividerClass={sidebarDividerClass}
+            sidebarToggleClass={sidebarToggleClass}
+            sidebarToggleTextClass={sidebarToggleTextClass}
+            locationPath={location.pathname}
+            activeUmlType={activeUmlType}
+            activeDiagramType={activeDiagramType}
+            diagramCounts={diagramCounts}
+            perspectives={perspectives}
+            onSwitchUml={handleSwitchUml}
+            onSwitchDiagramType={handleSwitchDiagramType}
+            onNavigate={handleSafeNavigate}
+            onToggleExpanded={toggleSidebarExpanded}
+            onTestAgent={testAgent}
           />
-        </Suspense>
+
+          <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
+            <HiddenPerspectivesBanner />
+            {location.pathname === '/' && (
+              <DiagramTabs
+                onRequestTabSwitch={handleRequestTabSwitch}
+                userModelValidationStatusById={userModelValidationStatusById}
+              />
+            )}
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              {children}
+              {location.pathname === '/' && <ModelAttributionLayer />}
+              {location.pathname === '/' && <RepoChangePreview />}
+              {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
+              <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
+                <ModelProposalBanner />
+                {location.pathname === '/' && <ModelAttributionBanner />}
+              </div>
+            </div>
+
+            {/* Onboarding checklist - fixed bottom-right */}
+            {onboarding && !onboarding.checklistDismissed && (
+              <div className="absolute bottom-4 right-4 z-30 w-56">
+                <OnboardingChecklist
+                  checklist={onboarding.checklist}
+                  completed={onboarding.checklistCompleted}
+                  total={onboarding.checklistTotal}
+                  allDone={onboarding.allChecklistDone}
+                  isDarkTheme={isDarkTheme}
+                  onDismiss={onboarding.dismissChecklist}
+                />
+              </div>
+            )}
+          </main>
+
+          {/*
+            Bottom-sheet assistant drawer. Renders a 28-px drag handle at
+            the bottom of the viewport in its closed state; the user drags
+            up to expand into the full-page assistant surface. When the
+            drawer is open, ``AssistantWidget`` (the floating FAB) hides
+            itself automatically via the ``besser:assistant-drawer``
+            custom event so only one assistant surface is visible at a
+            time.
+
+            The drawer internally calls ``useAssistantLogic`` (the same
+            hook the FAB uses), so the ``trigger_smart_generator`` action
+            from the modeling agent is handled there too — a spec-driven
+            run started from the drawer streams its events into the same
+            chat as the modeling-agent conversation.
+          */}
+          <Suspense fallback={null}>
+            <AssistantWorkspaceDrawer
+              open={isAssistantWorkspaceOpen}
+              onOpenChange={setIsAssistantWorkspaceOpen}
+              onTriggerGenerator={onAssistantGenerate}
+              onSwitchDiagram={handleAssistantSwitchDiagram}
+              showTrigger={location.pathname === '/'}
+              // The repository this conversation works on, when the project is linked.
+              chatHeader={<RepoChatHeader className="mb-4" />}
+            />
+          </Suspense>
+        </div>
+
+        {isAppPreviewOpen && canShowAppPreview && (
+          <Suspense fallback={null}>
+            <AppPreviewPanel
+              view={testLink.view}
+              warnings={testLink.warnings}
+              canDeploy={testLink.canDeploy}
+              onDeploy={() => void deployGeneratorApp()}
+              onRetry={retryTestLink}
+              onClose={() => setIsAppPreviewOpen(false)}
+            />
+          </Suspense>
+        )}
       </div>
 
       <AssistantImportDialog
@@ -1397,11 +1486,14 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           <TestLinkDialog
             open={isTestLinkOpen}
             view={testLink.view}
+            warnings={testLink.warnings}
             lifetimeHours={testLink.lifetimeHours}
             removing={testLink.removing}
             onOpenChange={setIsTestLinkOpen}
-            onDeploy={() => void testLink.deploy()}
+            onDeploy={() => void deployGeneratorApp()}
+            onRetry={retryTestLink}
             onRemove={() => void testLink.remove()}
+            onShowInEditor={canShowAppPreview ? showAppPreview : undefined}
           />
         </Suspense>
       )}

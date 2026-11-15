@@ -51,6 +51,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   onOpenDeployDialog,
   onOpenTestLink,
   canGetTestLink,
+  onToggleAppPreview,
+  isAppPreviewOpen,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenFeedback,
@@ -156,6 +158,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               onOpenDeployDialog={onOpenDeployDialog}
               onOpenTestLink={onOpenTestLink}
               canGetTestLink={canGetTestLink}
+              onToggleAppPreview={onToggleAppPreview}
+              isAppPreviewOpen={isAppPreviewOpen}
             />
             <HelpMenu
               outlineButtonClass={outlineButtonClass}

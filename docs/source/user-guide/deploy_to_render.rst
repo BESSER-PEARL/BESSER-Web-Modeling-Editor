@@ -76,9 +76,20 @@ When the server offers it, **Deploy > Get a test link** runs the web app
 generated from the project (Class diagram + GUI diagram) on a temporary link,
 without GitHub or Render. Anyone who has the link can open the app; it starts
 with no data and is removed after the time the dialog shows. A project has one
-test link: **Deploy again** replaces the app with the project's current version
-and empties its data, and **Remove** takes it down. A web app with agents cannot
-run behind a test link, because test apps have no internet access.
+test link: **Deploy again** replaces the app with the project's current version,
+and **Remove** takes it down. After an update the app keeps its data when only
+its look changed, and starts empty when its data model or backend changed. A web
+app with agents cannot run behind a test link, because test apps have no
+internet access.
+
+The test app can also be the app a Spec-Driven Agent run wrote. A finished
+run's card offers **Try the app**, which deploys it and shows it beside the
+model. Once the project has a test app, every run that finishes without
+blockers updates it by itself; a run that reports problems offers **Update the
+test app anyway** instead. The current version stays online during an update and
+keeps running if the update fails. A run's files stay on the server for about 30
+minutes, so its app can be deployed only soon after the run. **Get a test link**
+replaces an app the agent wrote only after you confirm.
 
 .. seealso::
 

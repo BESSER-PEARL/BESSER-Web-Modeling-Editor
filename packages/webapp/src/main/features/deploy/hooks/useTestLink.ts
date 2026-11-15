@@ -3,9 +3,13 @@
  *
  * One app per project. The first deploy creates it (POST) and its name and key
  * are kept with the project (`testAppStorage`); later deploys replace it (PUT).
- * A deploy is answered at once and then built on the app host, so its status is
- * polled until it is ready or failed. The state lives in the shell, not in the
- * dialog, so closing the dialog does not lose a deploy.
+ * The app is either the generator's web app (`deploy`) or the one a finished
+ * Spec-Driven Agent run wrote (`deployRun`). A deploy is answered at once and
+ * then built on the app host, so its status is polled until it is ready or
+ * failed. A replacement starts only once it works, so while it is built, and
+ * after it failed, the version shown so far keeps running (`previous`). The
+ * state lives in the shell, not in the dialog, so closing the dialog does not
+ * lose a deploy.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,19 +17,24 @@ import { toast } from 'react-toastify';
 import { ApiError } from '../../../shared/api/api-client';
 import {
   createTestApp,
+  createTestAppFromRun,
   getTestAppStatus,
   redeployTestApp,
+  redeployTestAppFromRun,
   removeTestApp,
+  type TestAppDeploy,
   type TestAppStatus,
 } from '../../../shared/api/appHost';
 import { isAppHostAvailable } from '../../../shared/api/github';
-import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
+import { elapsedMs, errorProperties, track, type AnalyticsEvents } from '../../../shared/services/analytics/events';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import {
   clearProjectTestApp,
   getProjectTestApp,
   setProjectTestApp,
+  type StoredTestApp,
+  type TestAppSource,
 } from '../../../shared/services/storage/testAppStorage';
 import { diagramHasContent, type BesserProject } from '../../../shared/types/project';
 import { describeNetworkError } from '../../../shared/utils/describeNetworkError';
@@ -33,19 +42,48 @@ import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExpo
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { restoreBaseAgentModels, stripAgentConfigToSystem } from '../utils/restoreBaseAgentModels';
 
+export type { TestAppSource };
+
 export const TEST_LINK_POLL_MS = 2000;
+
+/** A running version of the app. `deployedAt` changes with each new version. */
+export interface RunningApp {
+  url: string;
+  expires: number | null;
+  deployedAt: number | null;
+  source: TestAppSource;
+}
 
 export type TestLinkView =
   | { kind: 'intro' }
   /** Reading the stored app's status. */
   | { kind: 'checking' }
-  /** The deploy request is on its way; the app host has not answered yet. */
-  | { kind: 'starting' }
-  | { kind: 'deploying' }
-  | { kind: 'ready'; url: string; expires: number | null }
-  | { kind: 'failed'; message: string }
+  /** The deploy request is on its way; the app host has not answered yet. `previous` keeps running meanwhile. */
+  | { kind: 'starting'; previous?: RunningApp }
+  | { kind: 'deploying'; previous?: RunningApp }
+  | ({ kind: 'ready' } & RunningApp)
+  /** `previous` is still running; `runId` is the agent run whose deploy failed, so Retry deploys it again. */
+  | { kind: 'failed'; message: string; previous?: RunningApp; runId?: string }
   /** The app expired or was removed; its name and key are forgotten. */
   | { kind: 'expired' };
+
+/** The version on screen: the ready app, or the one that keeps running during and after a replacement. */
+export const shownApp = (view: TestLinkView): RunningApp | undefined => {
+  if (view.kind === 'ready')
+    return { url: view.url, expires: view.expires, deployedAt: view.deployedAt, source: view.source };
+  return 'previous' in view ? view.previous : undefined;
+};
+
+/**
+ * Whether to deploy a finished agent run's app. A click always does (`automatic`
+ * false). A run that just finished does only to update the open project's
+ * existing test app, and only when it was clean: no blockers, not incomplete.
+ * The first test app is a public link, so it only ever comes from a click.
+ */
+export const shouldDeployRun = (
+  request: { automatic: boolean; clean: boolean; projectId?: string },
+  open: { projectId: string; hasApp: boolean },
+): boolean => !request.automatic || (request.projectId === open.projectId && open.hasApp && request.clean);
 
 /** A web app needs a class diagram and a GUI with content. */
 export const hasWebApp = (project: BesserProject | null): boolean =>
@@ -64,16 +102,32 @@ const forgetIfRejected = (projectId: string, error: unknown) => {
   if (error instanceof ApiError && error.status === 403) clearProjectTestApp(projectId);
 };
 
+/** Analytics of one deploy (`automatic`: started by a finished agent run, without a click); never the app's name, key or link. */
+type DeployProperties = AnalyticsEvents['test_link_deploy_started'];
+
+type PendingDeploy = DeployProperties & { startedAt: number; runId?: string };
+
+const outcome = ({ is_redeployment, source, automatic, startedAt }: PendingDeploy) => ({
+  is_redeployment,
+  source,
+  automatic,
+  duration_ms: elapsedMs(startedAt),
+});
+
 export function useTestLink(project: BesserProject | null) {
   const { t } = useTranslation();
   const projectId = project?.id ?? null;
   const [available, setAvailable] = useState(false);
   const [view, setView] = useState<TestLinkView>({ kind: 'intro' });
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
+  /** What may not work behind the test link, from the last deploy's answer; cleared by the next deploy. */
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
+  /** Whether the project has a test app, and what its running version is; null without one. */
+  const [appSource, setAppSource] = useState<TestAppSource | null>(null);
   const currentProjectId = useRef(projectId);
   // The deploy this page started, until its outcome is known.
-  const pendingDeploy = useRef<{ startedAt: number; isRedeployment: boolean } | null>(null);
+  const pendingDeploy = useRef<PendingDeploy | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,55 +137,74 @@ export function useTestLink(project: BesserProject | null) {
     };
   }, []);
 
+  const syncAppSource = useCallback((forProject: string) => {
+    if (currentProjectId.current === forProject) setAppSource(getProjectTestApp(forProject)?.source ?? null);
+  }, []);
+
   // Another project has its own app.
   useEffect(() => {
     currentProjectId.current = projectId;
     pendingDeploy.current = null;
     setView({ kind: 'intro' });
+    setWarnings([]);
+    setAppSource(projectId ? (getProjectTestApp(projectId)?.source ?? null) : null);
   }, [projectId]);
 
-  const fail = useCallback((message: string) => setView({ kind: 'failed', message }), []);
+  /** Show `message`; the version on screen, if any, keeps running and stays shown. */
+  const fail = useCallback(
+    (message: string, runId?: string) =>
+      setView((current) => ({ kind: 'failed', message, previous: shownApp(current), runId })),
+    [],
+  );
+
+  const forget = useCallback(
+    (forProject: string, error: unknown) => {
+      forgetIfRejected(forProject, error);
+      syncAppSource(forProject);
+    },
+    [syncAppSource],
+  );
 
   const applyStatus = useCallback(
     (forProject: string, status: TestAppStatus) => {
       if (currentProjectId.current !== forProject) return;
       const deploy = pendingDeploy.current;
       if (status.status === 'deploying') {
-        setView({ kind: 'deploying' });
+        setView((current) => ({ kind: 'deploying', previous: shownApp(current) }));
         return;
       }
       pendingDeploy.current = null;
       if (status.status === 'ready') {
+        const stored = getProjectTestApp(forProject);
+        // The new version runs now: from here on it is what the app is.
+        if (deploy && stored && stored.source !== deploy.source) {
+          setProjectTestApp(forProject, { ...stored, source: deploy.source });
+          syncAppSource(forProject);
+        }
         if (status.expires && status.deployed_at)
           setLifetimeHours(Math.round((status.expires - status.deployed_at) / 3600));
         setView({
           kind: 'ready',
-          url: status.url ?? getProjectTestApp(forProject)?.url ?? '',
+          url: status.url ?? stored?.url ?? '',
           expires: status.expires ?? null,
+          deployedAt: status.deployed_at ?? null,
+          source: deploy?.source ?? stored?.source ?? 'generator',
         });
         if (deploy) {
-          track('test_link_deploy_succeeded', {
-            is_redeployment: deploy.isRedeployment,
-            duration_ms: elapsedMs(deploy.startedAt),
-          });
+          track('test_link_deploy_succeeded', outcome(deploy));
         }
         return;
       }
       if (status.status === 'not_found') {
         clearProjectTestApp(forProject);
+        syncAppSource(forProject);
         setView({ kind: 'expired' });
       } else {
-        fail(status.error || t('deploy.testLink.failedFallback'));
+        fail(status.error || t('deploy.testLink.failedFallback'), deploy?.runId);
       }
-      if (deploy) {
-        track('test_link_deploy_failed', {
-          is_redeployment: deploy.isRedeployment,
-          stage: 'build',
-          duration_ms: elapsedMs(deploy.startedAt),
-        });
-      }
+      if (deploy) track('test_link_deploy_failed', { ...outcome(deploy), stage: 'build' });
     },
-    [fail, t],
+    [fail, syncAppSource, t],
   );
 
   // While the app host builds the app, ask for its status every two seconds.
@@ -147,11 +220,12 @@ export function useTestLink(project: BesserProject | null) {
           if (cancelled) return;
           if (error instanceof ApiError) {
             // An answer, not a lost request: polling again would get the same one.
-            forgetIfRejected(projectId, error);
+            forget(projectId, error);
+            const runId = pendingDeploy.current?.runId;
             pendingDeploy.current = null;
-            fail(describeNetworkError(error, t));
+            fail(describeNetworkError(error, t), runId);
           } else {
-            setView({ kind: 'deploying' }); // offline for a moment: try again
+            setView((current) => ({ kind: 'deploying', previous: shownApp(current) })); // offline for a moment: try again
           }
         });
     }, TEST_LINK_POLL_MS);
@@ -159,9 +233,9 @@ export function useTestLink(project: BesserProject | null) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [view, projectId, applyStatus, fail, t]);
+  }, [view, projectId, applyStatus, fail, forget, t]);
 
-  /** Show the stored app's current state; called when the dialog opens. */
+  /** Show the stored app's current state; called when the dialog or the panel opens. */
   const refresh = useCallback(async () => {
     if (!projectId || view.kind === 'checking' || view.kind === 'starting' || view.kind === 'deploying') return;
     const app = getProjectTestApp(projectId);
@@ -170,44 +244,86 @@ export function useTestLink(project: BesserProject | null) {
       setView((current) => (current.kind === 'failed' ? current : { kind: 'intro' }));
       return;
     }
-    setView({ kind: 'checking' });
+    // An app on screen stays there while it is checked, so the preview panel does not reload it.
+    setView((current) => (shownApp(current) ? current : { kind: 'checking' }));
     try {
       applyStatus(projectId, await getTestAppStatus(app.name, app.key));
     } catch (error) {
-      forgetIfRejected(projectId, error);
+      forget(projectId, error);
       if (currentProjectId.current === projectId) fail(describeNetworkError(error, t));
     }
-  }, [projectId, view.kind, applyStatus, fail, t]);
+  }, [projectId, view.kind, applyStatus, fail, forget, t]);
 
-  /** Deploy the project's web app: a new app the first time, then a replacement of it. */
+  /** Upload a new version with `request`: a new app the first time, then a replacement of it. */
+  const startDeploy = useCallback(
+    async (
+      forProject: string,
+      request: (stored: StoredTestApp | null) => Promise<TestAppDeploy>,
+      source: TestAppSource,
+      { runId, automatic = false }: { runId?: string; automatic?: boolean } = {},
+    ) => {
+      const stored = getProjectTestApp(forProject);
+      const properties: DeployProperties = { is_redeployment: stored !== null, source, automatic };
+      const startedAt = performance.now();
+      pendingDeploy.current = null;
+      setWarnings([]);
+      setView((current) => ({ kind: 'starting', previous: shownApp(current) }));
+      track('test_link_deploy_started', properties);
+      try {
+        const answer = await request(stored);
+        // A replacement keeps the running version's source until it is ready.
+        setProjectTestApp(forProject, {
+          name: answer.name,
+          key: answer.key,
+          url: answer.url,
+          source: stored?.source ?? source,
+        });
+        syncAppSource(forProject);
+        setLifetimeHours(answer.lifetime_hours);
+        if (currentProjectId.current !== forProject) return;
+        setWarnings(answer.warnings);
+        pendingDeploy.current = { ...properties, startedAt, runId };
+        setView((current) => ({ kind: 'deploying', previous: shownApp(current) }));
+      } catch (error) {
+        forget(forProject, error);
+        track('test_link_deploy_failed', {
+          ...properties,
+          stage: 'request',
+          duration_ms: elapsedMs(startedAt),
+          ...errorProperties(error),
+        });
+        if (currentProjectId.current === forProject) fail(describeNetworkError(error, t), runId);
+      }
+    },
+    [fail, forget, syncAppSource, t],
+  );
+
+  /** Deploy the web app the generator makes from the project. */
   const deploy = useCallback(async () => {
     if (!project) return;
-    const forProject = project.id;
-    const stored = getProjectTestApp(forProject);
-    const isRedeployment = stored !== null;
-    const startedAt = performance.now();
-    pendingDeploy.current = null;
-    setView({ kind: 'starting' });
-    track('test_link_deploy_started', { is_redeployment: isRedeployment });
-    try {
-      const payload = testAppPayload(ProjectStorageRepository.loadProject(forProject) ?? project);
-      const answer = stored ? await redeployTestApp(stored.name, stored.key, payload) : await createTestApp(payload);
-      setProjectTestApp(forProject, { name: answer.name, key: answer.key, url: answer.url });
-      setLifetimeHours(answer.lifetime_hours);
-      if (currentProjectId.current !== forProject) return;
-      pendingDeploy.current = { startedAt, isRedeployment };
-      setView({ kind: 'deploying' });
-    } catch (error) {
-      forgetIfRejected(forProject, error);
-      track('test_link_deploy_failed', {
-        is_redeployment: isRedeployment,
-        stage: 'request',
-        duration_ms: elapsedMs(startedAt),
-        ...errorProperties(error),
-      });
-      if (currentProjectId.current === forProject) fail(describeNetworkError(error, t));
-    }
-  }, [project, fail, t]);
+    await startDeploy(
+      project.id,
+      (stored) => {
+        const payload = testAppPayload(ProjectStorageRepository.loadProject(project.id) ?? project);
+        return stored ? redeployTestApp(stored.name, stored.key, payload) : createTestApp(payload);
+      },
+      'generator',
+    );
+  }, [project, startDeploy]);
+
+  /** Deploy the app the finished Spec-Driven Agent run `runId` wrote; `automatic` when no click started it. */
+  const deployRun = useCallback(
+    async (runId: string, { automatic = false }: { automatic?: boolean } = {}) => {
+      if (!projectId) return;
+      await startDeploy(
+        projectId,
+        (stored) => (stored ? redeployTestAppFromRun(stored.name, stored.key, runId) : createTestAppFromRun(runId)),
+        'agent_run',
+        { runId, automatic },
+      );
+    },
+    [projectId, startDeploy],
+  );
 
   const remove = useCallback(async () => {
     if (!projectId) return;
@@ -231,11 +347,24 @@ export function useTestLink(project: BesserProject | null) {
         reportError(describeNetworkError(error, t), { error });
       }
     } finally {
+      syncAppSource(projectId);
       setRemoving(false);
     }
-  }, [projectId, t]);
+  }, [projectId, syncAppSource, t]);
 
   const canDeploy = useMemo(() => hasWebApp(project), [project]);
 
-  return { available, canDeploy, view, lifetimeHours, removing, refresh, deploy, remove };
+  return {
+    available,
+    canDeploy,
+    view,
+    appSource,
+    lifetimeHours,
+    warnings,
+    removing,
+    refresh,
+    deploy,
+    deployRun,
+    remove,
+  };
 }

@@ -85,6 +85,7 @@ import {
   openByokDialog,
   readLiveSpecDrivenRun,
   releaseRunSlot,
+  requestTestApp,
   resetRun,
   setApiKeyPresent,
   setLastRunForProject,
@@ -632,6 +633,15 @@ export function useSpecDrivenTrigger(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at }),
             );
             writeProjectLastRun(run.projectId, doneRunId, at);
+            // The shell updates the project's test app with this run's app, if it has one and the run is clean.
+            dispatch(
+              requestTestApp({
+                runId: doneRunId,
+                projectId: run.projectId,
+                automatic: true,
+                clean: !incomplete && blockerCount === 0,
+              }),
+            );
           }
           // The slice reducer already flipped the card to 'done' with
           // `needsDownload` — we deliberately do NOT auto-save the file

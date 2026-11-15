@@ -87,4 +87,21 @@ describe('DeployMenu', () => {
     expect(item).toHaveAttribute('data-disabled');
     expect(item).toHaveAccessibleDescription('Needs a class diagram and a GUI');
   });
+
+  it('has no test-app panel item where there is no room for it or no test links', () => {
+    renderOpen({ onOpenTestLink: vi.fn(), canGetTestLink: true });
+    expect(screen.queryByRole('menuitem', { name: /test app/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the test app in the editor from the Deploy menu', () => {
+    const onToggleAppPreview = vi.fn();
+    renderOpen({ onToggleAppPreview });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show the test app in the editor' }));
+    expect(onToggleAppPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers to hide the test app while it is shown', () => {
+    renderOpen({ onToggleAppPreview: vi.fn(), isAppPreviewOpen: true });
+    expect(screen.getByRole('menuitem', { name: 'Hide the test app' })).toBeInTheDocument();
+  });
 });

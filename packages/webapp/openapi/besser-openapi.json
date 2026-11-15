@@ -4024,7 +4024,7 @@
           "app-host"
         ],
         "summary": "Redeploy Test App",
-        "description": "Replace the app ``name`` with the project's current web app; its data starts empty again.",
+        "description": "Replace the app ``name`` with the project's current web app.\n\nThe app host keeps its data only when ``backend/`` is unchanged.",
         "operationId": "redeploy_test_app_besser_api_app_host_apps__name__put",
         "parameters": [
           {
@@ -4192,6 +4192,123 @@
         }
       }
     },
+    "/besser_api/app-host/apps/from-run/{run_id}": {
+      "post": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Deploy Test App From Run",
+        "description": "Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.\n\n``warnings`` says what may not work behind the test link; the app is deployed anyway.\nWhoever holds the run id may deploy the run, as they may download it or push it to GitHub.",
+        "operationId": "deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a finished Spec-Driven Agent run",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a finished Spec-Driven Agent run"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/app-host/apps/{name}/from-run/{run_id}": {
+      "put": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Redeploy Test App From Run",
+        "description": "Replace the app ``name`` with the app a Spec-Driven Agent run wrote.\n\nThe app host keeps its data only when ``backend/`` is unchanged.",
+        "operationId": "redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a finished Spec-Driven Agent run",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a finished Spec-Driven Agent run"
+          },
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health Check",
@@ -4324,6 +4441,13 @@
           "lifetime_hours": {
             "type": "integer",
             "title": "Lifetime Hours"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
           }
         },
         "type": "object",
@@ -4332,7 +4456,8 @@
           "key",
           "url",
           "status",
-          "lifetime_hours"
+          "lifetime_hours",
+          "warnings"
         ],
         "title": "AppHostDeployResponse",
         "description": "A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project."

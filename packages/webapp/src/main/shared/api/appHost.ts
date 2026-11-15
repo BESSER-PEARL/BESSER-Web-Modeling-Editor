@@ -22,12 +22,30 @@ const withKey = (key: string) => ({ headers: { 'X-App-Key': key } });
 export const createTestApp = (project: unknown) =>
   apiClient.post<TestAppDeploy>(APPS, project, { timeout: DEPLOY_TIMEOUT_MS });
 
-/** `PUT /app-host/apps/{name}`: replace the app with the project's current web app; its data starts empty. */
+/** `PUT /app-host/apps/{name}`: replace the app with the project's current web app; data stays if the backend is unchanged. */
 export const redeployTestApp = (name: string, key: string, project: unknown) =>
   apiClient.request<TestAppDeploy>(appPath(name), {
     ...withKey(key),
     method: 'PUT',
     body: JSON.stringify(project),
+    timeout: DEPLOY_TIMEOUT_MS,
+  });
+
+/**
+ * `POST /app-host/apps/from-run/{run_id}`: deploy the app a finished Spec-Driven Agent run wrote as a new test app.
+ * Its `warnings` (and those of the PUT below) say, for the user, what may not work behind the test link.
+ */
+export const createTestAppFromRun = (runId: string) =>
+  apiClient.request<TestAppDeploy>(`${APPS}/from-run/${encodeURIComponent(runId)}`, {
+    method: 'POST',
+    timeout: DEPLOY_TIMEOUT_MS,
+  });
+
+/** `PUT /app-host/apps/{name}/from-run/{run_id}`: replace the app with the one the run wrote. */
+export const redeployTestAppFromRun = (name: string, key: string, runId: string) =>
+  apiClient.request<TestAppDeploy>(`${appPath(name)}/from-run/${encodeURIComponent(runId)}`, {
+    ...withKey(key),
+    method: 'PUT',
     timeout: DEPLOY_TIMEOUT_MS,
   });
 

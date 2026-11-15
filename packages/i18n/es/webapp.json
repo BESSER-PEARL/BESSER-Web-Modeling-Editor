@@ -174,7 +174,9 @@
       "connectGitHubFirstHint": "Conecta GitHub primero",
       "goLive": "Publicar en línea desde GitHub",
       "testLink": "Obtener un enlace de prueba",
-      "testLinkNeedsWebApp": "Requiere un diagrama de clases y una GUI"
+      "testLinkNeedsWebApp": "Requiere un diagrama de clases y una GUI",
+      "showTestApp": "Mostrar la aplicación de prueba en el editor",
+      "hideTestApp": "Ocultar la aplicación de prueba"
     },
     "community": {
       "title": "Comunidad",
@@ -1924,7 +1926,7 @@
     },
     "testLink": {
       "title": "Enlace de prueba",
-      "description": "La aplicación web generada a partir de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
+      "description": "La aplicación web de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
       "anyone": "Cualquiera que tenga el enlace puede abrir la aplicación.",
       "noData": "La aplicación empieza sin datos.",
       "removedAfter": "Se elimina después de {{duration}}.",
@@ -1942,12 +1944,40 @@
       "copy": "Copiar enlace",
       "copied": "Copiado",
       "expires": "En línea hasta el {{date}}",
-      "redeployHint": "Volver a desplegar sustituye la aplicación por la versión actual de este proyecto y vacía sus datos.",
+      "redeployHint": "Volver a desplegar sustituye la aplicación por la aplicación web generada a partir del modelo.",
       "deployAgain": "Volver a desplegar",
       "remove": "Eliminar",
       "removed": "Se ha eliminado el enlace de prueba.",
       "failedFallback": "No se ha podido desplegar la aplicación.",
-      "expired": "Este enlace de prueba ha caducado o se ha eliminado. Uno nuevo tendrá una dirección nueva."
+      "expired": "Este enlace de prueba ha caducado o se ha eliminado. Uno nuevo tendrá una dirección nueva.",
+      "dataOnUpdate": "Tras una actualización, la aplicación conserva sus datos si solo ha cambiado su aspecto, y empieza vacía si ha cambiado su modelo de datos o su backend.",
+      "fromGenerator": "Generada a partir del modelo",
+      "fromAgentRun": "Escrita por el Spec-Driven Agent",
+      "errorDetails": "Detalles",
+      "previousStillOnline": "La versión anterior sigue en línea.",
+      "tryApp": "Probar la aplicación",
+      "updateAnyway": "Actualizar la aplicación de prueba de todos modos",
+      "updateAnywayHint": "Esta ejecución ha informado de problemas, por lo que la aplicación de prueba no se ha actualizado automáticamente.",
+      "replaceAgentAppTitle": "¿Sustituir la aplicación del agente?",
+      "replaceAgentApp": "La aplicación que escribió el Spec-Driven Agent se sustituirá por la aplicación web generada a partir del modelo.",
+      "replace": "Sustituir"
+    },
+    "appPreview": {
+      "title": "Aplicación de prueba",
+      "show": "Mostrar en el editor",
+      "frameTitle": "La aplicación de prueba del proyecto",
+      "reload": "Recargar la aplicación",
+      "openInNewTab": "Abrir en una pestaña nueva",
+      "close": "Cerrar el panel",
+      "noApp": "Este proyecto aún no tiene una aplicación de prueba.",
+      "noAppHint": "Obtenga un enlace de prueba para desplegar la aplicación web generada a partir de este proyecto y pruébela aquí, junto al modelo.",
+      "deployingHint": "Tarda unos 20 segundos. La aplicación aparece aquí cuando está lista.",
+      "loading": "Cargando la aplicación…",
+      "resize": "Cambiar el tamaño del panel de la aplicación de prueba",
+      "updating": "Actualizando la aplicación de prueba…",
+      "updatingHint": "La versión actual sigue en línea hasta que la nueva esté lista.",
+      "updateFailed": "La actualización ha fallado. La versión anterior sigue funcionando.",
+      "dismissWarning": "Descartar el aviso"
     }
   },
   "diagramTypes": {

@@ -4,9 +4,18 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKEND_URL } from '../../constants/constant';
-import { createTestApp, getTestAppStatus, redeployTestApp, removeTestApp } from '../appHost';
+import {
+  createTestApp,
+  createTestAppFromRun,
+  getTestAppStatus,
+  redeployTestApp,
+  redeployTestAppFromRun,
+  removeTestApp,
+} from '../appHost';
 
 const KEY = 'f'.repeat(64);
+const RUN_ID = '0123456789abcdef0123456789abcdef';
+const URL = 'https://abc123def456.apps.example.org';
 const fetchMock = vi.fn();
 
 beforeEach(() => {
@@ -60,6 +69,46 @@ describe('appHost', () => {
       expect(url).not.toContain(KEY);
       expect(url).toBe(`${BACKEND_URL}/app-host/apps/a%2Fb%3Fc`);
     }
+  });
+
+  it("deploys a Spec-Driven Agent run's app as a new app with POST /app-host/apps/from-run/{run_id}, without a key", async () => {
+    await createTestAppFromRun(RUN_ID);
+    const [url, init] = lastCall();
+    expect(url).toBe(`${BACKEND_URL}/app-host/apps/from-run/${RUN_ID}`);
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeUndefined();
+    expect(headers(init).has('X-App-Key')).toBe(false);
+  });
+
+  it("replaces the app with a run's app with PUT /app-host/apps/{name}/from-run/{run_id}, the key in X-App-Key only", async () => {
+    await redeployTestAppFromRun('a/b?c', KEY, RUN_ID);
+    const [url, init] = lastCall();
+    expect(url).toBe(`${BACKEND_URL}/app-host/apps/a%2Fb%3Fc/from-run/${RUN_ID}`);
+    expect(url).not.toContain(KEY);
+    expect(init.method).toBe('PUT');
+    expect(init.body).toBeUndefined();
+    expect(headers(init).get('X-App-Key')).toBe(KEY);
+  });
+
+  it("returns the backend's warnings with a run's deploy, and none with a project's", async () => {
+    const warning =
+      "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL.";
+    const deploying = { name: 'abc123def456', key: KEY, url: URL, status: 'deploying', lifetime_hours: 168 };
+    const answer = (warnings: string[]) => new Response(JSON.stringify({ ...deploying, warnings }));
+    fetchMock.mockImplementationOnce(async () => answer([warning]));
+    await expect(createTestAppFromRun(RUN_ID)).resolves.toMatchObject({ warnings: [warning] });
+    fetchMock.mockImplementationOnce(async () => answer([warning]));
+    await expect(redeployTestAppFromRun('abc123def456', KEY, RUN_ID)).resolves.toMatchObject({ warnings: [warning] });
+    fetchMock.mockImplementationOnce(async () => answer([]));
+    await expect(createTestApp({ name: 'shop' })).resolves.toMatchObject({ warnings: [] });
+    fetchMock.mockImplementationOnce(async () => answer([]));
+    await expect(redeployTestApp('abc123def456', KEY, { name: 'shop' })).resolves.toMatchObject({ warnings: [] });
+  });
+
+  it("rejects a run whose files are gone with the backend's reason", async () => {
+    const detail = "This run's files are no longer on the server: a run is kept for a limited time after it ends.";
+    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ detail }), { status: 404 }));
+    await expect(createTestAppFromRun(RUN_ID)).rejects.toMatchObject({ status: 404, message: detail });
   });
 
   it("rejects with the backend's readable detail", async () => {

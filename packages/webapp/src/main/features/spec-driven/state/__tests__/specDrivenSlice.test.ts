@@ -36,6 +36,8 @@ const INITIAL: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
 };
 
 const START_EVENT: SpecDrivenEvent = {

@@ -86,6 +86,8 @@ export const localStorageDeployLinkedRepoPrefix = localStoragePrefix + 'deploy_l
 export const localStorageGitHubLinkPrefix = localStoragePrefix + 'github_link_';
 // the project's test app on the app host (suffix: `<projectId>`); see testAppStorage.ts
 export const localStorageTestAppPrefix = localStoragePrefix + 'test_app_';
+// the width of the test-app panel the user chose, for this tab; see testAppStorage.ts
+export const sessionStorageAppPreviewWidth = localStoragePrefix + 'app_preview_width';
 
 // external service URLs
 export const RENDER_DEPLOY_URL_BASE = 'https://render.com/deploy';

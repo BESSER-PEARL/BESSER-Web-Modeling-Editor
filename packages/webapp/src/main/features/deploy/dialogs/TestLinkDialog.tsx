@@ -3,7 +3,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Check, Copy, ExternalLink, Link2, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { CheckCircle2, Check, Copy, ExternalLink, Link2, Loader2, PanelRight, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,17 +14,26 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { DeployError } from '../components/DeployError';
+import { DeployWarnings } from '../components/DeployWarnings';
 import type { TestLinkView } from '../hooks/useTestLink';
 
 interface TestLinkDialogProps {
   open: boolean;
   view: TestLinkView;
+  /** What may not work behind the test link, from the last deploy; shown with the ready app. */
+  warnings: string[];
   /** The app host's lifetime of an app, once a deploy or status said it. */
   lifetimeHours: number | null;
   removing: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Deploys the generator's web app. */
   onDeploy: () => void;
+  /** Tries the failed deploy again. */
+  onRetry: () => void;
   onRemove: () => void;
+  /** Shows the app in the editor's side panel; undefined where there is no room for it. */
+  onShowInEditor?: () => void;
 }
 
 const CopyLinkButton: React.FC<{ url: string }> = ({ url }) => {
@@ -57,11 +66,14 @@ const CopyLinkButton: React.FC<{ url: string }> = ({ url }) => {
 export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
   open,
   view,
+  warnings,
   lifetimeHours,
   removing,
   onOpenChange,
   onDeploy,
+  onRetry,
   onRemove,
+  onShowInEditor,
 }) => {
   const { t, i18n } = useTranslation();
   const busy = view.kind === 'checking' || view.kind === 'starting' || view.kind === 'deploying';
@@ -77,6 +89,7 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
     <ul className="flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
       <li>{t('deploy.testLink.anyone')}</li>
       <li>{t('deploy.testLink.noData')}</li>
+      <li>{t('deploy.testLink.dataOnUpdate')}</li>
       <li>
         {lifetime ? t('deploy.testLink.removedAfter', { duration: lifetime }) : t('deploy.testLink.removedLater')}
       </li>
@@ -99,8 +112,8 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
     </Button>
   );
 
-  const deployButton = (label: string) => (
-    <Button onClick={onDeploy} className="gap-1.5">
+  const deployButton = (label: string, onClick = onDeploy) => (
+    <Button onClick={onClick} className="gap-1.5">
       <Link2 className="size-4" />
       {label}
     </Button>
@@ -115,7 +128,9 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
       break;
     case 'starting':
     case 'deploying':
-      body = progress(t('deploy.testLink.deploying'), t('deploy.testLink.deployingHint'));
+      body = view.previous
+        ? progress(t('deploy.appPreview.updating'), t('deploy.appPreview.updatingHint'))
+        : progress(t('deploy.testLink.deploying'), t('deploy.testLink.deployingHint'));
       footer = closeButton;
       break;
     case 'ready': {
@@ -130,6 +145,7 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
             <CheckCircle2 className="size-4 shrink-0" />
             <span>{t('deploy.testLink.ready')}</span>
           </div>
+          <DeployWarnings warnings={warnings} className="rounded-md border px-3 py-2" />
           <div className="flex flex-col gap-2 rounded-md border border-border/70 px-3 py-2.5">
             <div className="flex flex-col gap-0.5">
               <a
@@ -140,9 +156,10 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
               >
                 {view.url}
               </a>
-              {expires && (
-                <span className="text-xs text-muted-foreground">{t('deploy.testLink.expires', { date: expires })}</span>
-              )}
+              <span className="text-xs text-muted-foreground">
+                {t(view.source === 'agent_run' ? 'deploy.testLink.fromAgentRun' : 'deploy.testLink.fromGenerator')}
+                {expires && ` · ${t('deploy.testLink.expires', { date: expires })}`}
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild size="sm" className="gap-1.5">
@@ -151,10 +168,18 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
                   {t('deploy.testLink.open')}
                 </a>
               </Button>
+              {onShowInEditor && (
+                <Button variant="outline" size="sm" className="gap-1.5" onClick={onShowInEditor}>
+                  <PanelRight className="size-4" />
+                  {t('deploy.appPreview.show')}
+                </Button>
+              )}
               <CopyLinkButton url={view.url} />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">{t('deploy.testLink.redeployHint')}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('deploy.testLink.redeployHint')} {t('deploy.testLink.dataOnUpdate')}
+          </p>
         </>
       );
       footer = (
@@ -174,17 +199,15 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
     }
     case 'failed':
       body = (
-        <p
-          role="alert"
-          className="break-words rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive"
-        >
-          {view.message}
-        </p>
+        <>
+          <DeployError message={view.message} />
+          {view.previous && <p className="text-xs text-muted-foreground">{t('deploy.testLink.previousStillOnline')}</p>}
+        </>
       );
       footer = (
         <>
           {closeButton}
-          {deployButton(t('common.retry'))}
+          {deployButton(t('common.retry'), onRetry)}
         </>
       );
       break;

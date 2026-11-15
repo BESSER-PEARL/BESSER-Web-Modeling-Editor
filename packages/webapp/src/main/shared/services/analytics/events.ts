@@ -81,6 +81,13 @@ interface SpecRunOutcome {
   cost_usd?: number;
 }
 
+/** A test-link deploy: of the generator's web app or of a Spec-Driven Agent run's, and whether a finished run started it without a click. */
+interface TestLinkDeployProperties {
+  is_redeployment: boolean;
+  source: 'generator' | 'agent_run';
+  automatic: boolean;
+}
+
 export interface AnalyticsEvents {
   // ── App ──
   $pageview: Record<string, never>;
@@ -229,10 +236,10 @@ export interface AnalyticsEvents {
   } & Partial<ErrorProperties>;
 
   // ── Test link (the app host) ── never the app's name, link or key
-  test_link_deploy_started: { is_redeployment: boolean };
-  test_link_deploy_succeeded: { is_redeployment: boolean; duration_ms: number };
+  test_link_deploy_started: TestLinkDeployProperties;
+  test_link_deploy_succeeded: TestLinkDeployProperties & { duration_ms: number };
   /** `request`: the backend refused the deploy; `build`: the app host could not run the app. */
-  test_link_deploy_failed: { is_redeployment: boolean; stage: 'request' | 'build'; duration_ms: number } & Partial<ErrorProperties>;
+  test_link_deploy_failed: TestLinkDeployProperties & { stage: 'request' | 'build'; duration_ms: number } & Partial<ErrorProperties>;
   test_link_removed: Record<string, never>;
 
   // ── Projects, diagrams, import and export ──

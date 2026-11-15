@@ -1814,12 +1814,59 @@ export interface paths {
         get: operations["get_test_app_status_besser_api_app_host_apps__name__get"];
         /**
          * Redeploy Test App
-         * @description Replace the app ``name`` with the project's current web app; its data starts empty again.
+         * @description Replace the app ``name`` with the project's current web app.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
          */
         put: operations["redeploy_test_app_besser_api_app_host_apps__name__put"];
         post?: never;
         /** Remove Test App */
         delete: operations["remove_test_app_besser_api_app_host_apps__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App From Run
+         * @description Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.
+         *
+         *     ``warnings`` says what may not work behind the test link; the app is deployed anyway.
+         *     Whoever holds the run id may deploy the run, as they may download it or push it to GitHub.
+         */
+        post: operations["deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Redeploy Test App From Run
+         * @description Replace the app ``name`` with the app a Spec-Driven Agent run wrote.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
+         */
+        put: operations["redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1920,6 +1967,8 @@ export interface components {
             status: "deploying";
             /** Lifetime Hours */
             lifetime_hours: number;
+            /** Warnings */
+            warnings: string[];
         };
         /**
          * AppHostStatusResponse
@@ -6339,6 +6388,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
