@@ -36,7 +36,7 @@
     "build:desktop": "npm run build:all --workspace=@besser/desktop",
     "dist:desktop": "npm run dist --workspace=@besser/desktop",
     "build:server": "npm run build --workspace=server",
-    "test": "npm test --workspace=webapp && npm test --workspace=server && npm test --workspace=@besser/wme",
+    "test": "npm test --workspace=webapp && npm test --workspace=server && npm test --workspace=@besser/wme && npm test --workspace=@besser/desktop",
     "test:e2e": "npm run test:e2e --workspace=webapp",
     "lint": "concurrently \"npm run lint:webapp\" \"npm run lint:server\"",
     "lint:webapp": "npm run lint --workspace=webapp",

@@ -25,7 +25,9 @@ export const DEPLOYMENT_URL = _env(process.env.DEPLOYMENT_URL, import.meta.env.V
 const desktopRuntime = getDesktopApi()?.runtime;
 export const BACKEND_URL =
   desktopRuntime?.backendUrl ||
-  (import.meta.env.DEV ? 'http://localhost:9000/besser_api' : _env(process.env.BACKEND_URL, import.meta.env.VITE_BACKEND_URL));
+  (import.meta.env.DEV
+    ? 'http://localhost:9000/besser_api'
+    : _env(process.env.BACKEND_URL, import.meta.env.VITE_BACKEND_URL));
 export const SENTRY_DSN = _env(process.env.SENTRY_DSN, import.meta.env.VITE_SENTRY_DSN);
 export const POSTHOG_HOST = _env(process.env.POSTHOG_HOST, import.meta.env.VITE_POSTHOG_HOST);
 export const POSTHOG_KEY = _env(process.env.POSTHOG_KEY, import.meta.env.VITE_POSTHOG_KEY);
@@ -44,7 +46,9 @@ const defaultBotWsUrl = import.meta.env.DEV
     : 'ws://localhost:8765';
 
 export const UML_BOT_WS_URL =
-  desktopRuntime?.agentWsUrl || _env(process.env.UML_BOT_WS_URL, import.meta.env.VITE_UML_BOT_WS_URL) || defaultBotWsUrl;
+  desktopRuntime?.agentWsUrl ||
+  _env(process.env.UML_BOT_WS_URL, import.meta.env.VITE_UML_BOT_WS_URL) ||
+  defaultBotWsUrl;
 
 // prefixes
 export const localStoragePrefix = 'besser_';
