@@ -17,7 +17,7 @@ Quick Links
 - :doc:`development-workflow` — Install, run, test, and submit
 - :doc:`new-diagram-guide/index` — Add a new diagram type (editor + webapp + backend)
 - `CONTRIBUTING.md <https://github.com/BESSER-PEARL/BESSER-WEB-MODELING-EDITOR/blob/main/CONTRIBUTING.md>`_ — Repository-level policy
-- `Code of Conduct <https://github.com/BESSER-PEARL/BESSER-WEB-MODELING-EDITOR/blob/main/CODE_OF_CONDUCT.md>`_
+- `Code of Conduct <https://github.com/BESSER-PEARL/.github/blob/main/CODE_OF_CONDUCT.md>`_
 
 Where to Contribute
 -------------------

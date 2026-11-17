@@ -148,11 +148,11 @@ If you are interested in contributing to this project, please read the [CONTRIBU
 
 At BESSER, our commitment is centered on establishing and maintaining development environments that are welcoming,
 inclusive, safe and free from all forms of harassment. All participants are expected to voluntarily respect and support
-our [Code of Conduct](CODE_OF_CONDUCT.md).
+our [Code of Conduct](https://github.com/BESSER-PEARL/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ## Governance
 
-The development of this project follows the governance rules described in the [GOVERNANCE.md](GOVERNANCE.md) document.
+The development of this project follows the governance rules described in the [GOVERNANCE.md](https://github.com/BESSER-PEARL/.github/blob/main/GOVERNANCE.md) document.
 
 ## Contact
 

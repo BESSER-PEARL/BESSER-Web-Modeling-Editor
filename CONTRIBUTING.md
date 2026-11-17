@@ -60,8 +60,8 @@ expect from every contribution.
 
 ## 📋 Before You Start
 
-- Read and follow our [Code of Conduct](CODE_OF_CONDUCT.md).
-- Familiarize yourself with the [project governance model](GOVERNANCE.md).
+- Read and follow our [Code of Conduct](https://github.com/BESSER-PEARL/.github/blob/main/CODE_OF_CONDUCT.md).
+- Familiarize yourself with the [project governance model](https://github.com/BESSER-PEARL/.github/blob/main/GOVERNANCE.md).
 - Skim the
   [WME documentation site](https://besser.readthedocs.io/projects/besser-web-modeling-editor/)
   for background and editor concepts.
@@ -642,7 +642,7 @@ later. Linking a follow-up issue is even better.
 - All PRs must pass automated checks: ESLint (webapp + server), Prettier,
   the production build, and Vitest unit tests.
 - At least one maintainer review is required, per the
-  [governance rules](GOVERNANCE.md).
+  [governance rules](https://github.com/BESSER-PEARL/.github/blob/main/GOVERNANCE.md).
 - Maintainers choose the merge strategy (squash, rebase, or merge commit)
   based on the change.
 
@@ -683,7 +683,7 @@ parent repo's `git status`, the submodule pointer has moved.
 ## 🧭 Governance
 
 All contributions are reviewed by project maintainers following the rules
-in [GOVERNANCE.md](GOVERNANCE.md). This ensures fair, transparent
+in [GOVERNANCE.md](https://github.com/BESSER-PEARL/.github/blob/main/GOVERNANCE.md). This ensures fair, transparent
 decision-making. If a discussion stalls, maintainers will help unblock
 it.
 
