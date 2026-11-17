@@ -5,9 +5,7 @@ import { UMLDiagramType } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
-import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
 import { ALL_DIAGRAM_TYPES, getActiveDiagram, hasCustomEditor, isUMLModel, toUMLDiagramType, type SupportedDiagramType, type ProjectDiagram } from '../../shared/types/project';
@@ -1207,25 +1205,20 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         mobileNavTriggerRef={mobileNavTriggerRef}
       />
 
-      {/* Mobile navigation drawer (below md): a left-side Radix dialog */}
-      <Dialog open={isMobileDrawerOpen} onOpenChange={setIsMobileDrawerOpen}>
-        <DialogPortal>
-          <DialogOverlay className="duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:duration-180 md:hidden" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              mobileNavTriggerRef.current?.focus();
-            }}
-            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border/60 bg-card shadow-xl duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left data-[state=closed]:duration-180 focus:outline-hidden md:hidden"
-          >
-            <DialogTitle className="sr-only">{t('shell.nav.title')}</DialogTitle>
-            <DialogPrimitive.Close
-              className="absolute right-2.5 top-2.5 z-10 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={t('shell.nav.close')}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </DialogPrimitive.Close>
+      {/* Mobile navigation drawer (below md): a left-side sheet */}
+      <Sheet open={isMobileDrawerOpen} onOpenChange={setIsMobileDrawerOpen}>
+        <SheetContent
+          side="left"
+          aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            mobileNavTriggerRef.current?.focus();
+          }}
+          overlayClassName="md:hidden"
+          closeLabel={t('shell.nav.close')}
+          className="w-72 max-w-[85vw] gap-0 md:hidden"
+        >
+          <SheetTitle className="sr-only">{t('shell.nav.title')}</SheetTitle>
             <WorkspaceSidebar
               isDarkTheme={isDarkTheme}
               isSidebarExpanded={true}
@@ -1244,9 +1237,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               onNavigate={handleMobileNavigate}
               onTestAgent={testAgent}
             />
-          </DialogPrimitive.Content>
-        </DialogPortal>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <WorkspaceSidebar
