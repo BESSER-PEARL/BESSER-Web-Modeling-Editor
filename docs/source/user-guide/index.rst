@@ -29,6 +29,7 @@ Generate and deploy
    generate-code
    deploy_locally
    deploy_to_render
+   desktop-app
 
 Build agents
 ------------

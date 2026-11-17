@@ -19,7 +19,7 @@ It talks to the BESSER Python/FastAPI backend for generation, validation, GitHub
 
 ## Monorepo
 
-npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `packages/library`, `packages/i18n`.
+npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `packages/library`, `packages/i18n`, `packages/desktop`.
 
 | Package | npm name | Purpose |
 |---------|----------|---------|
@@ -27,6 +27,7 @@ npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `pac
 | `packages/library` | `@besser/wme` | Core diagramming engine (React Flow + Zustand), also published to npm |
 | `packages/server` | `server` | Express server: serves the built webapp + two small endpoints |
 | `packages/i18n` | `@besser/i18n` | Translation bundles (private); imported as `@besser/i18n/<locale>/<bundle>.json` |
+| `packages/desktop` | `@besser/desktop` | Electron desktop app: the webapp over `app://` + a local BESSER backend sidecar |
 
 > `--workspace=library` does NOT resolve (the package is named `@besser/wme`). Use `--workspace=@besser/wme`.
 
@@ -432,6 +433,30 @@ Full reference: `docs/source/reference/environment.rst`.
 4. Link both PRs and note the merge order
 
 `M besser/utilities/web_modeling_editor/frontend` in the parent's `git status` means the pointer moved.
+
+## Desktop App (`packages/desktop`)
+
+Electron shell; details in `packages/desktop/README.md`.
+
+```bash
+npm run dev:desktop                          # webapp dev server + Electron pointed at it
+npm run build:desktop                        # webapp (vite --mode desktop) → packages/desktop/dist-webapp, then main/preloads
+npm run dist:desktop                         # + installers for this OS into packages/desktop/release/
+npm test --workspace=@besser/desktop         # also lint / typecheck
+```
+
+- Main process `src/main.ts`; pure, unit-tested logic beside it: `backend/` (Python discovery, backoff, port, URL
+  resolution, `BackendManager` sidecar), `settings/`, `window/` (CSP, navigation policy, window state),
+  `protocol/` (`app://` path resolution, CORS bridge), `menu/`, `files/`, `updates/`.
+- The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
+  origin the webapp loads from must be added to `window/security.ts` too.
+- Backend: `python -m besser.utilities.web_modeling_editor.backend.cli --host 127.0.0.1 --port <free>`, health on
+  `/health`, `CORS_ORIGINS` includes `app://besser`. No usable Python → hosted backend + a notice.
+- Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
+  `UML_BOT_WS_URL`; `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
+  `app/hooks/useDesktopBridge.tsx` handles File menu commands and opened `.besser` files (the JSON export envelope).
+- The preloads run sandboxed and are built as single files (`scripts/build.mjs`); they may import only `electron`
+  and type-only/constant modules. Every IPC handler checks the sender's origin.
 
 ## Known Rough Edges
 Documented so they are not rediscovered as bugs:
