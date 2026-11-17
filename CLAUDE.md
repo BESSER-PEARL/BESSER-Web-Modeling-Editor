@@ -60,11 +60,12 @@ npm run i18n:validate                      # strict translation check
 ```
 
 **CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`) runs `npm run lint`, the library's lint,
-`npm run prettier:check`, the OpenAPI and agent-protocol types checks, the webapp, server and library tests,
-`npm run typecheck` (error-count ratchet, baseline in `scripts/typecheck.mjs`), `npm run build`, the library build,
-`npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev server `playwright.config.ts` starts;
-specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs. The parent BESSER repo's `ci.yml`
-does not build the frontend.
+`npm run prettier:check`, `npm run check:file-size` (a .ts/.tsx file over 800 lines needs an entry in
+`scripts/check-file-size.mjs`, whose counts may only go down), the OpenAPI and agent-protocol types checks, the
+webapp, server and library tests, `npm run typecheck` (error-count ratchet, baselines in `scripts/typecheck.mjs`),
+`npm run build`, the library build, `npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev
+server `playwright.config.ts` starts; specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs.
+The parent BESSER repo's `ci.yml` does not build the frontend.
 
 ## Where Things Live
 

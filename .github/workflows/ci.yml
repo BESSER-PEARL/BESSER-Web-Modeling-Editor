@@ -32,6 +32,8 @@ jobs:
         run: npm run lint --workspace=@besser/wme
       - name: Prettier (formatting of packages/*/{main,tests})
         run: npm run prettier:check
+      - name: File-size ratchet (.ts/.tsx over 800 lines only if allowlisted, and only shrinking)
+        run: npm run check:file-size
       - name: OpenAPI types match the committed schema
         run: |
           npm run api:types --workspace=webapp

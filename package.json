@@ -35,6 +35,7 @@
     "lint:webapp": "npm run lint --workspace=webapp",
     "lint:server": "npm run lint --workspace=server",
     "typecheck": "node scripts/typecheck.mjs",
+    "check:file-size": "node scripts/check-file-size.mjs",
     "prettier:check": "prettier --check 'packages/**/{main,tests}/**/*.{json,ts,tsx,js,jsx,css,scss,html}'",
     "prettier:write": "prettier --write 'packages/**/{main,tests}/**/*.{json,ts,tsx,js,jsx,css,scss,html}'",
     "i18n:check": "node scripts/i18n-check.mjs",
