@@ -1,0 +1,94 @@
+# electron-builder configuration for the BESSER desktop app.
+# Build first (`npm run build:all`), then `npx electron-builder --config electron-builder.yml`.
+# Signing is optional and driven by environment variables (see README.md, "Signing"):
+#   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows: WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD
+# Without them the installers are produced unsigned.
+appId: org.besser-pearl.wme
+productName: BESSER
+copyright: Copyright © Luxembourg Institute of Science and Technology
+executableName: besser
+artifactName: BESSER-${version}-${os}-${arch}.${ext}
+
+directories:
+  output: release
+  buildResources: build-resources
+
+files:
+  - package.json
+  - dist-electron/**/*
+  - "!dist-electron/**/*.map"
+  - dist-webapp/**/*
+  - static/**/*
+  - build-resources/icons/512x512.png
+  - build-resources/icons/128x128.png
+
+asar: true
+# The webapp ships ~25 MB of static assets; compression mostly costs startup time.
+compression: normal
+
+fileAssociations:
+  - ext: besser
+    name: BESSER Project
+    description: BESSER Web Modeling Editor project
+    mimeType: application/x-besser-project
+    role: Editor
+
+publish:
+  provider: github
+  owner: BESSER-PEARL
+  repo: BESSER-Web-Modeling-Editor
+  releaseType: draft
+
+mac:
+  category: public.app-category.developer-tools
+  icon: build-resources/icon.png
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  # Notarization runs only when APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID are set.
+  notarize: false
+
+dmg:
+  sign: false
+
+win:
+  icon: build-resources/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: BESSER
+
+linux:
+  icon: build-resources/icons
+  category: Development
+  synopsis: BESSER Web Modeling Editor
+  description: Desktop app of the BESSER Web Modeling Editor, a low-code modeling platform.
+  maintainer: BESSER-PEARL <info@besser-pearl.org>
+  target:
+    - AppImage
+    - deb
+  mimeTypes:
+    - application/x-besser-project
+
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0

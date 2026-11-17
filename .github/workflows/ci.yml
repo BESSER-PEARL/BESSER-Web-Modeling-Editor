@@ -140,3 +140,23 @@ jobs:
           node-version-file: .nvmrc
       - name: Check translation coverage
         run: node scripts/i18n-check.mjs
+
+  desktop:
+    # The Electron app in packages/desktop: lint, type check, unit tests and the main/preload
+    # bundles. No installers here; .github/workflows/desktop-release.yml builds those.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The unit tests and the bundles do not run Electron, so skip its ~100 MB download.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Lint
+        run: npm run lint --workspace=@besser/desktop
+      - name: Type check
+        run: npm run typecheck --workspace=@besser/desktop
+      - name: Unit tests (vitest)
+        run: npm test --workspace=@besser/desktop
+      - name: Build main process and preloads
+        run: npm run build --workspace=@besser/desktop

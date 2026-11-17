@@ -1,0 +1,123 @@
+name: Desktop release
+
+# Builds the BESSER desktop installers (packages/desktop) on macOS, Windows and Linux.
+# - Push a version tag `v*` (e.g. v8.9.4): builds and uploads every installer to the DRAFT
+#   GitHub release of that tag, for a maintainer to review and publish. electron-builder
+#   names the release after packages/desktop/package.json's version, so the tag must match it.
+#   electron-updater reads the newest published release, so every editor release should
+#   carry the desktop installers and latest*.yml (else installed apps see no update).
+# - Run it by hand (workflow_dispatch): builds the installers and keeps them as workflow
+#   artifacts; tick "publish" to also upload them to a draft release.
+#
+# Signing is optional. Unsigned builds work but show OS warnings. Repository secrets:
+#   macOS signing:       MAC_CSC_LINK (base64 .p12), MAC_CSC_KEY_PASSWORD
+#   macOS notarization:  APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows signing:     WIN_CSC_LINK (base64 .pfx), WIN_CSC_KEY_PASSWORD
+# See packages/desktop/README.md ("Releases and signing").
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the installers to a draft GitHub release
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (arm64 + x64)
+            os: macos-latest
+            target: --mac
+          - name: Windows (x64)
+            os: windows-latest
+            target: --win
+          - name: Linux (AppImage + deb)
+            os: ubuntu-latest
+            target: --linux
+    env:
+      # The webapp's production build needs more than Node's default heap.
+      NODE_OPTIONS: --max-old-space-size=6144
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish == true }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: The tag matches the desktop package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version=$(node -p "require('./packages/desktop/package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match packages/desktop version ${version}."
+            exit 1
+          fi
+      - run: npm ci --no-audit --no-fund
+      - name: Unit tests
+        run: npm test --workspace=@besser/desktop
+      - name: Build the webapp (desktop mode) and the main process
+        run: npm run build:desktop
+
+      - name: Signing setup (only when the secrets exist)
+        shell: bash
+        env:
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ] && [ -n "$MAC_CSC_LINK" ]; then
+            echo "CSC_LINK=$MAC_CSC_LINK" >> "$GITHUB_ENV"
+            echo "CSC_KEY_PASSWORD=$MAC_CSC_KEY_PASSWORD" >> "$GITHUB_ENV"
+            if [ -n "$APPLE_ID" ]; then echo "NOTARIZE_FLAG=-c.mac.notarize=true" >> "$GITHUB_ENV"; fi
+          elif [ "$RUNNER_OS" = "Windows" ] && [ -n "$WIN_CSC_LINK" ]; then
+            echo "WIN_CSC_LINK=$WIN_CSC_LINK" >> "$GITHUB_ENV"
+            echo "WIN_CSC_KEY_PASSWORD=$WIN_CSC_KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "No signing secrets for $RUNNER_OS: building unsigned."
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Package
+        working-directory: packages/desktop
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          publish=never
+          if [ "$PUBLISH" = "true" ]; then publish=always; fi
+          npx electron-builder --config electron-builder.yml ${{ matrix.target }} --publish "$publish" ${NOTARIZE_FLAG:-}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: besser-desktop-${{ runner.os }}
+          path: |
+            packages/desktop/release/*.dmg
+            packages/desktop/release/*.zip
+            packages/desktop/release/*.exe
+            packages/desktop/release/*.AppImage
+            packages/desktop/release/*.deb
+            packages/desktop/release/latest*.yml
+          if-no-files-found: error
+          retention-days: 14
