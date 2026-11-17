@@ -36,7 +36,7 @@ export const inspectorTheme: Theme = createTheme({
     // Switch to the webapp's preferred sans stack so the
     // panel inherits the same letterforms Tailwind uses everywhere else.
     fontFamily:
-      'var(--font-geist-sans, "Sora"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      'var(--font-ui, "Sora"), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
     // Tailwind `text-sm` is 14px / 1.25rem; inspector controls are dense
     // so we go one notch tighter (13px).
     fontSize: 13,

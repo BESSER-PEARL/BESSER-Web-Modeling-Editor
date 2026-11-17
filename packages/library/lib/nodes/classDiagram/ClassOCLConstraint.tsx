@@ -109,7 +109,7 @@ export function ClassOCLConstraintNode({
   const lines = wrapText(data.expression || "", charsPerLine, maxLines)
 
   // Theme-portable sticky-note palette. Vars defined
-  // in themings.json switch the OCL/Comment note to a muted amber in dark
+  // in styles/app.css switch the OCL/Comment note to a muted amber in dark
   // mode while keeping the v3 Post-it yellow in light mode.
   const fillColor = data.fillColor || "var(--besser-sticky-fill, #fff8c4)"
   const strokeColor = data.strokeColor || "var(--besser-sticky-stroke, #bda21f)"

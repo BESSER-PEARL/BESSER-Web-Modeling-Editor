@@ -92,8 +92,8 @@ export function snapshotLightPalette(
   if (isDark && palette["--besser-accent-lift"] === undefined) {
     palette["--besser-accent-lift"] = "0%"
   }
-  // A host that themes by writing the palette inline on the root (the
-  // webapp's theme switcher) keeps its dark literals through the flip; use
+  // A host that themes by writing the palette inline on the root keeps its
+  // dark literals through the flip; use
   // the light defaults for those. Token-based values (`var(--x)`)
   // already follow the flipped flags.
   if (isDark) {

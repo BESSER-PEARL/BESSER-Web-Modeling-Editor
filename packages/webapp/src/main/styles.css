@@ -16,13 +16,16 @@
 
 /*
  * The app's design tokens: colours (full colour values), radius and fonts. The one
- * source for the webapp's Tailwind theme and, through the --besser-* tokens in
- * themings.json, the diagram library's canvas and panels.
+ * source for the webapp's Tailwind theme and, through the --besser-* tokens below,
+ * for the diagram library's canvas and panels.
  */
 :root {
   /* Native controls (selects, scrollbars, date pickers) follow the theme. */
   color-scheme: light;
-  --font-geist-sans: 'Sora';
+  /* Fonts: --font-ui for text, --font-heading for display titles, --font-code for code. */
+  --font-ui: 'Sora', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-heading: 'Instrument Serif', Georgia, serif;
+  --font-code: 'IBM Plex Mono', monospace;
   --radius: 0.625rem;
   --background: hsl(48 30% 97%);
   --foreground: hsl(220 25% 10%);
@@ -70,6 +73,29 @@
   --quantum-editor-primary: #0284c7;
   --quantum-editor-primary-soft: rgba(2, 132, 199, 0.16);
   --quantum-editor-tooltip-shadow: 0 12px 28px rgba(2, 6, 23, 0.18);
+
+  /* Diagram library tokens (--besser-*), mapped onto the app tokens so the canvas,
+     its panels and the app switch theme together. */
+  --besser-primary: var(--brand);
+  --besser-primary-contrast: var(--foreground);
+  --besser-secondary: #6c757d;
+  --besser-alert-warning-yellow: #ffc107;
+  --besser-alert-warning-background: #fff3cd;
+  --besser-alert-warning-border: #ffeeba;
+  --besser-background: var(--card);
+  --besser-background-inverse: #000000;
+  --besser-background-variant: var(--muted);
+  --besser-gray: var(--border);
+  --besser-grid: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --besser-grid-minor: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --besser-gray-variant: var(--muted-foreground);
+  --besser-alert-danger-color: #721c24;
+  --besser-alert-danger-background: #f8d7da;
+  --besser-alert-danger-border: #f5c6cb;
+  --besser-switch-box-border-color: #dee2e6;
+  --besser-list-group-color: #ffffff;
+  --besser-btn-outline-secondary-color: #6c757d;
+  --besser-modal-bottom-border: #e9ecef;
 }
 
 [data-theme='dark'] {
@@ -119,6 +145,20 @@
   --quantum-editor-primary: #38bdf8;
   --quantum-editor-primary-soft: rgba(56, 189, 248, 0.2);
   --quantum-editor-tooltip-shadow: 0 14px 30px rgba(2, 6, 23, 0.45);
+
+  /* Diagram library tokens: only the ones that differ from the light mapping. */
+  --besser-secondary: #888;
+  --besser-alert-warning-yellow: #ffffff;
+  --besser-alert-warning-background: #f39c12;
+  --besser-alert-warning-border: #000000;
+  --besser-background-inverse: #ffffff;
+  --besser-alert-danger-color: #ef8b80;
+  --besser-alert-danger-background: #370b07;
+  --besser-alert-danger-border: #e43725;
+  --besser-switch-box-border-color: #3d423d;
+  --besser-list-group-color: #303130;
+  --besser-btn-outline-secondary-color: #b8c0c5;
+  --besser-modal-bottom-border: #979797;
 }
 
 @theme inline {
@@ -194,11 +234,9 @@
   --animate-slide-in-down: slide-in-down 0.35s cubic-bezier(0.16, 1, 0.3, 1)
     both;
 
-  --font-sans:
-    var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
-    Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
-  --font-display: 'Instrument Serif', Georgia, serif;
-  --font-mono: IBM Plex Mono, monospace;
+  --font-sans: var(--font-ui);
+  --font-display: var(--font-heading);
+  --font-mono: var(--font-code);
 
   --shadow-glow: 0 20px 60px -25px rgba(15, 23, 42, 0.35);
   --shadow-elevation-1:
@@ -320,20 +358,6 @@
   }
 
 
-  /* Editor properties panel: re-point the library's --besser-* tokens at the
-   app palette so the panel (and its menus) use the brand teal, the app
-   surfaces and borders in both themes. Scoped to the panel subtree — the
-   canvas keeps its own theming from themings.json. */
-  .besser-properties-panel,
-  .besser-inspector-portal {
-    --besser-primary: var(--brand);
-    --besser-primary-contrast: var(--foreground);
-    --besser-background: var(--card);
-    --besser-background-variant: var(--muted);
-    --besser-gray: var(--border);
-    --besser-gray-variant: var(--muted-foreground);
-  }
-
   * {
     box-sizing: border-box;
   }
@@ -346,10 +370,7 @@
   }
 
   body {
-    font-family:
-      var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-      'Noto Color Emoji';
+    font-family: var(--font-ui);
     color: var(--foreground);
     background:
       radial-gradient(

@@ -1,18 +1,17 @@
 import { LocalStorageRepository } from '../services/storage/local-storage-repository';
-import * as themings from '../../themings.json';
 
+const THEMES = new Set(['light', 'dark']);
+
+/**
+ * Switch the page theme. The colours live in one place, the tokens in
+ * `styles.css`, whose `[data-theme='dark']` block redefines them (the diagram
+ * library's --besser-* tokens included); this only flips the flags it keys on.
+ */
 export const setTheme = (theming: string) => {
-  const root = document.documentElement;
-  const themeMap = themings as Record<string, Record<string, string>>;
-  const selectedTheme = themeMap[theming];
-
-  if (!selectedTheme) {
+  if (!THEMES.has(theming)) {
     return;
   }
-
-  for (const [themingVar, value] of Object.entries(selectedTheme)) {
-    root.style.setProperty(themingVar, value);
-  }
+  const root = document.documentElement;
 
   // Keep DOM theme flags in sync for CSS selectors and Tailwind dark variants.
   root.setAttribute('data-theme', theming);
