@@ -98,7 +98,10 @@ describe('useKgPreflight', () => {
   });
 
   it('rejects an answer that is not a report', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ nope: 1 }) } as unknown as Response);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ nope: 1 }),
+    } as unknown as Response);
 
     const { result } = renderHook(() => useKgPreflight());
     await act(async () => {

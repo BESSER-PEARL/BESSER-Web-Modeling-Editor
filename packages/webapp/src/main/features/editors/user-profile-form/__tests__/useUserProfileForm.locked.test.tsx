@@ -99,7 +99,14 @@ describe('useUserProfileForm while locked', () => {
 
   // Unticking a section removed a locked link together with its end box.
   it('treats a locked link as a lock on the form', async () => {
-    const lockedLink = { id: 'e1', source: 'n1', target: 'n2', type: 'UserModelLink', data: { points: [] }, locked: true };
+    const lockedLink = {
+      id: 'e1',
+      source: 'n1',
+      target: 'n2',
+      type: 'UserModelLink',
+      data: { points: [] },
+      locked: true,
+    };
     const { editor } = fakeEditor(userModel({ edges: [lockedLink] as unknown as UMLModel['edges'] }));
     const { result } = renderHook(() => useUserProfileForm(true, editor as unknown as BesserEditor));
     expect(result.current.locked).toBe(true);

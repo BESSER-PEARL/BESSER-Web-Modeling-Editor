@@ -174,9 +174,7 @@ const CookieSettingsContent: React.FC<{
         <div className="flex items-start justify-between gap-4 rounded-lg border border-border/80 bg-muted/30 p-4">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground">{t('shared.cookie.settings.analyticsTitle')}</p>
-            <p className="text-xs text-muted-foreground">
-              {t('shared.cookie.settings.analyticsDesc')}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('shared.cookie.settings.analyticsDesc')}</p>
           </div>
           <Toggle enabled={analyticsEnabled} onToggle={onToggleAnalytics} />
         </div>
@@ -213,7 +211,12 @@ export const CookieConsentBanner: React.FC = () => {
     const check = () => setDialogOpen(Boolean(document.querySelector('[role="dialog"][data-state="open"]')));
     check();
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-state'],
+    });
     return () => observer.disconnect();
   }, [isVisible]);
 
@@ -288,7 +291,10 @@ export const CookieConsentBanner: React.FC = () => {
         isVisible &&
         !dialogOpen &&
         createPortal(
-          <div className="pointer-events-none fixed inset-x-0 bottom-3 flex justify-center px-3" style={{ zIndex: Z_INDEX.OVERLAY }}>
+          <div
+            className="pointer-events-none fixed inset-x-0 bottom-3 flex justify-center px-3"
+            style={{ zIndex: Z_INDEX.OVERLAY }}
+          >
             <Card className="pointer-events-auto w-full max-w-[470px] border-border/80 bg-background/95 shadow-elevation-3 backdrop-blur-sm">
               <div className="flex flex-col gap-2.5 p-3.5">
                 <div className="flex items-start gap-2.5">
@@ -310,11 +316,7 @@ export const CookieConsentBanner: React.FC = () => {
                     className="h-auto px-0 text-xs text-primary hover:bg-transparent hover:text-primary/80"
                     onClick={() => setShowDetails((previous) => !previous)}
                   >
-                    {showDetails ? (
-                      <ChevronDown className="size-3.5" />
-                    ) : (
-                      <ChevronRight className="size-3.5" />
-                    )}
+                    {showDetails ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
                     {showDetails ? t('shared.cookie.banner.hideDetails') : t('shared.cookie.banner.details')}
                   </Button>
 

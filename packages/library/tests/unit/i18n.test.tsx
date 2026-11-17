@@ -28,13 +28,11 @@ describe("translate()", () => {
 
   it("falls back locale → English → caller fallback → key", () => {
     // Unknown locale: English bundle answers.
-    expect(
-      translate("packages.ClassDiagram.Class", "x", "xx" as Locale)
-    ).toBe("Class")
-    // Key unknown everywhere: caller's fallback.
-    expect(translate("does.not.exist", "Fallback", Locale.de)).toBe(
-      "Fallback"
+    expect(translate("packages.ClassDiagram.Class", "x", "xx" as Locale)).toBe(
+      "Class"
     )
+    // Key unknown everywhere: caller's fallback.
+    expect(translate("does.not.exist", "Fallback", Locale.de)).toBe("Fallback")
     // No fallback either: the key itself.
     expect(translate("does.not.exist", undefined, Locale.de)).toBe(
       "does.not.exist"
@@ -43,9 +41,7 @@ describe("translate()", () => {
 
   it("treats a non-leaf path as a miss", () => {
     // `packages.ClassDiagram` is an object, not a string.
-    expect(translate("packages.ClassDiagram", "Group", Locale.de)).toBe(
-      "Group"
-    )
+    expect(translate("packages.ClassDiagram", "Group", Locale.de)).toBe("Group")
   })
 
   it("interpolates {{name}} and {name} placeholders", () => {

@@ -48,7 +48,11 @@ describe("PC-4 Gap 3: formatObjectMember strips visibility / type", () => {
   })
 
   it("treats empty string value as 'no value' for non-string types", () => {
-    const out = formatObjectMember({ name: "x", attributeType: "int", value: "" })
+    const out = formatObjectMember({
+      name: "x",
+      attributeType: "int",
+      value: "",
+    })
     expect(out).toBe("x")
   })
 })
@@ -286,7 +290,9 @@ describe("ObjectDiagram v3 → v4 round-trip", () => {
     const rex = v4.nodes.find((n) => n.id === "obj-1")!
     const rexData = rex.data as ObjectNodeProps
     // No `methods` field — `ObjectNodeProps` no longer carries one.
-    expect((rexData as unknown as { methods?: unknown }).methods).toBeUndefined()
+    expect(
+      (rexData as unknown as { methods?: unknown }).methods
+    ).toBeUndefined()
     // Attributes still come through normally.
     expect(rexData.attributes).toHaveLength(1)
     expect(rexData.attributes[0].name).toBe("name")
@@ -294,8 +300,9 @@ describe("ObjectDiagram v3 → v4 round-trip", () => {
 
     // The migrator logged a warning for the dropped ObjectMethod row.
     expect(warnSpy).toHaveBeenCalled()
-    expect(warnSpy.mock.calls.some((c) => /ObjectMethod/.test(String(c[0]))))
-      .toBe(true)
+    expect(
+      warnSpy.mock.calls.some((c) => /ObjectMethod/.test(String(c[0])))
+    ).toBe(true)
     warnSpy.mockRestore()
 
     // Round-trip back: the v3 element keeps the attribute as a child

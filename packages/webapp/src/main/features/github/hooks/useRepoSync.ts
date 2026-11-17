@@ -136,10 +136,13 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
   }, [projectId]);
 
   // One shared check per project link, however many components subscribe.
-  const syncKey = checkRemote && link && projectId && githubSession ? repoSyncKey(projectId, githubSession, link) : null;
+  const syncKey =
+    checkRemote && link && projectId && githubSession ? repoSyncKey(projectId, githubSession, link) : null;
   const subscribe = useCallback(
     (listener: () => void) =>
-      syncKey && projectId && githubSession ? subscribeRepoSync(syncKey, projectId, githubSession, listener) : () => undefined,
+      syncKey && projectId && githubSession
+        ? subscribeRepoSync(syncKey, projectId, githubSession, listener)
+        : () => undefined,
     [syncKey, projectId, githubSession],
   );
   const { status, isChecking, checkError } = useSyncExternalStore(subscribe, () => getRepoSyncSnapshot(syncKey));
@@ -165,7 +168,17 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
   );
 
   const state = useMemo(
-    () => deriveRepoSyncState({ isAuthenticated, isExpired, isNotInTab, link, status, isChecking, hasLocalChanges, checkError }),
+    () =>
+      deriveRepoSyncState({
+        isAuthenticated,
+        isExpired,
+        isNotInTab,
+        link,
+        status,
+        isChecking,
+        hasLocalChanges,
+        checkError,
+      }),
     [isAuthenticated, isExpired, isNotInTab, link, status, isChecking, hasLocalChanges, checkError],
   );
 
@@ -199,71 +212,93 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
    * `flushEditor` writes the open editor's latest edits to the project before a merge is loaded.
    */
   const save = useCallback(
-    async (commitMessage: string, flushEditor?: () => void): Promise<SaveModelResult> => trackGitHubAction('save_model', async () => {
-      if (!link || !projectId || !githubSession) throw new Error('No linked repository.');
-      const project = ProjectStorageRepository.loadProject(projectId);
-      if (!project) throw new Error('Could not read the project.');
-      const result = await saveModel(githubSession, {
-        owner: link.owner,
-        repo: link.repo,
-        branch: link.branch,
-        commit_message: commitMessage,
-        project_data: project,
-        project_export: projectExport(project),
-        base_commit_sha: link.baseCommitSha,
-        // The old sidebar's model file: this save commit deletes it.
-        ...(link.legacyFilePath ? { legacy_file_path: link.legacyFilePath } : {}),
-      });
-      // An autosave runs in the background: the user may have unlinked or
-      // relinked meanwhile, and writing `link` back would undo that.
-      const current = getProjectGitHubLink(projectId);
-      if (!current || current.owner !== link.owner || current.repo !== link.repo || current.branch !== link.branch) {
-        await refresh();
-        return result;
-      }
-      if (result.status === 'merged') {
-        // The branch now holds both sides: load it so the editor shows the merge,
-        // unless the model was edited while the save ran (an autosave). Loading
-        // would drop those edits; the branch stays ahead instead, and Get latest
-        // or Save and merge brings both together.
-        flushEditor?.();
-        const latest = ProjectStorageRepository.loadProject(projectId);
-        if (!latest || modelFingerprint(latest) === modelFingerprint(project)) await pullInto(current, projectId);
-        forgetLegacyFile(projectId);
-      } else if (result.status === 'pushed') {
-        markSynced(current, project, result.commit_sha);
-        forgetLegacyFile(projectId);
-        const attribution = Object.fromEntries(parseRecords(result.attribution));
-        if (Object.keys(attribution).length) {
-          // What this save credited, so hovering what was just saved says who added it.
-          ProjectStorageRepository.withoutNotify(() => {
-            const latest = ProjectStorageRepository.loadProject(projectId);
-            if (latest) ProjectStorageRepository.saveProject({ ...latest, attribution });
+    async (commitMessage: string, flushEditor?: () => void): Promise<SaveModelResult> =>
+      trackGitHubAction(
+        'save_model',
+        async () => {
+          if (!link || !projectId || !githubSession) throw new Error('No linked repository.');
+          const project = ProjectStorageRepository.loadProject(projectId);
+          if (!project) throw new Error('Could not read the project.');
+          const result = await saveModel(githubSession, {
+            owner: link.owner,
+            repo: link.repo,
+            branch: link.branch,
+            commit_message: commitMessage,
+            project_data: project,
+            project_export: projectExport(project),
+            base_commit_sha: link.baseCommitSha,
+            // The old sidebar's model file: this save commit deletes it.
+            ...(link.legacyFilePath ? { legacy_file_path: link.legacyFilePath } : {}),
           });
-          dispatch(setProjectAttribution({ projectId, attribution }));
-        }
-      } else if (result.status === 'conflict' && result.conflict_branch) {
-        setPendingGitHubChange(projectId, {
-          kind: 'conflict', branch: result.conflict_branch, title: commitMessage, createdAt: new Date().toISOString(),
-        });
-      }
-      await refresh();
-      return result;
-    }, (result) => ({ status: result.status, warnings_count: result.warnings?.length ?? 0 })),
+          // An autosave runs in the background: the user may have unlinked or
+          // relinked meanwhile, and writing `link` back would undo that.
+          const current = getProjectGitHubLink(projectId);
+          if (
+            !current ||
+            current.owner !== link.owner ||
+            current.repo !== link.repo ||
+            current.branch !== link.branch
+          ) {
+            await refresh();
+            return result;
+          }
+          if (result.status === 'merged') {
+            // The branch now holds both sides: load it so the editor shows the merge,
+            // unless the model was edited while the save ran (an autosave). Loading
+            // would drop those edits; the branch stays ahead instead, and Get latest
+            // or Save and merge brings both together.
+            flushEditor?.();
+            const latest = ProjectStorageRepository.loadProject(projectId);
+            if (!latest || modelFingerprint(latest) === modelFingerprint(project)) await pullInto(current, projectId);
+            forgetLegacyFile(projectId);
+          } else if (result.status === 'pushed') {
+            markSynced(current, project, result.commit_sha);
+            forgetLegacyFile(projectId);
+            const attribution = Object.fromEntries(parseRecords(result.attribution));
+            if (Object.keys(attribution).length) {
+              // What this save credited, so hovering what was just saved says who added it.
+              ProjectStorageRepository.withoutNotify(() => {
+                const latest = ProjectStorageRepository.loadProject(projectId);
+                if (latest) ProjectStorageRepository.saveProject({ ...latest, attribution });
+              });
+              dispatch(setProjectAttribution({ projectId, attribution }));
+            }
+          } else if (result.status === 'conflict' && result.conflict_branch) {
+            setPendingGitHubChange(projectId, {
+              kind: 'conflict',
+              branch: result.conflict_branch,
+              title: commitMessage,
+              createdAt: new Date().toISOString(),
+            });
+          }
+          await refresh();
+          return result;
+        },
+        (result) => ({ status: result.status, warnings_count: result.warnings?.length ?? 0 }),
+      ),
     [link, projectId, githubSession, pullInto, markSynced, refresh, dispatch],
   );
 
   /** Open (or find) the pull request of the pending change; returns its URL. `title` when the change has none. */
   const openPullRequest = useCallback(
-    async (title: string): Promise<string> => trackGitHubAction('open_pull_request', async () => {
-      const pending = link?.pendingChange;
-      if (!link || !pending || !projectId || !githubSession) throw new Error('Nothing waits for a pull request.');
-      const pr = await createPullRequest(githubSession, {
-        owner: link.owner, repo: link.repo, head: pending.branch, base: link.branch, title: pending.title || title,
-      });
-      setPendingGitHubChange(projectId, { ...pending, pullRequestUrl: pr.html_url, pullRequestNumber: pr.number });
-      return pr.html_url;
-    }, () => ({ kind: link?.pendingChange?.kind })),
+    async (title: string): Promise<string> =>
+      trackGitHubAction(
+        'open_pull_request',
+        async () => {
+          const pending = link?.pendingChange;
+          if (!link || !pending || !projectId || !githubSession) throw new Error('Nothing waits for a pull request.');
+          const pr = await createPullRequest(githubSession, {
+            owner: link.owner,
+            repo: link.repo,
+            head: pending.branch,
+            base: link.branch,
+            title: pending.title || title,
+          });
+          setPendingGitHubChange(projectId, { ...pending, pullRequestUrl: pr.html_url, pullRequestNumber: pr.number });
+          return pr.html_url;
+        },
+        () => ({ kind: link?.pendingChange?.kind }),
+      ),
     [link, projectId, githubSession],
   );
 
@@ -272,7 +307,11 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
     if (!projectId) return;
     const kind = link?.pendingChange?.kind;
     setPendingGitHubChange(projectId, null);
-    void trackGitHubAction('dismiss_pending', () => undefined, () => ({ kind }));
+    void trackGitHubAction(
+      'dismiss_pending',
+      () => undefined,
+      () => ({ kind }),
+    );
   }, [projectId, link]);
 
   /** Replace the project's model with the one at `commitSha`. The change is then unsaved. */
@@ -299,7 +338,9 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
       if (!projectId) return;
       const legacyFilePath = legacyModelPath(modelPath);
       setProjectGitHubLink(projectId, {
-        owner, repo, branch,
+        owner,
+        repo,
+        branch,
         ...(headSha ? { baseCommitSha: headSha } : {}),
         ...(legacyFilePath ? { legacyFilePath } : {}),
       });

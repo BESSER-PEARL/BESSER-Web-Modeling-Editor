@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { describeNetworkError, isNetworkError } from '../describeNetworkError';
 import { ApiError } from '../../api/api-client';
 
-const UNREACHABLE = "Couldn’t reach the server. Check your connection and try again.";
+const UNREACHABLE = 'Couldn’t reach the server. Check your connection and try again.';
 
 describe('describeNetworkError', () => {
   it.each([

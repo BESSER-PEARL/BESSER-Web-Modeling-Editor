@@ -105,7 +105,10 @@ describe("personalized_gym_agent.json template", () => {
   }
 
   it("carries SVG icon bodies on every UserModelName (no leftover child ids)", () => {
-    const users = collect(template, (x) => x.type === "UserModelName" && !!x.data)
+    const users = collect(
+      template,
+      (x) => x.type === "UserModelName" && !!x.data
+    )
     expect(users.length).toBe(10)
     for (const u of users) {
       const icon = (u.data as { icon?: string }).icon ?? ""
@@ -181,7 +184,10 @@ describe("UserModelNameSVG view (per-node data.view, icon by default)", () => {
   })
 
   it("falls back to the person glyph when no icon resolves (never the table)", () => {
-    const { container } = renderSvg({ icon: undefined, className: "NoSuchClass" })
+    const { container } = renderSvg({
+      icon: undefined,
+      className: "NoSuchClass",
+    })
     expect(iconMarkup(container)).toContain("fluentColorPerson")
     expect(container.textContent).not.toContain("age >= 65")
   })
@@ -192,11 +198,15 @@ describe("UserModelNameSVG view (per-node data.view, icon by default)", () => {
       "<foreignObject><img src='x' onerror='window.__xss=1'></foreignObject></svg>"
     const { container } = renderSvg({ icon: payload })
     expect(container.querySelector("img, foreignObject, [onerror]")).toBeNull()
-    expect(iconBox(container)!.getAttribute("href")).toMatch(/^data:image\/svg\+xml/)
+    expect(iconBox(container)!.getAttribute("href")).toMatch(
+      /^data:image\/svg\+xml/
+    )
   })
 
   it("uses the linked meta-class icon when the node has none", () => {
-    const metaIcon = resolveUserModelIconBody({ className: "Personal_Information" })
+    const metaIcon = resolveUserModelIconBody({
+      className: "Personal_Information",
+    })
     expect(metaIcon).not.toBe(FALLBACK_PERSON_ICON_SVG)
     expect(metaIcon.trim().startsWith("<svg")).toBe(true)
   })

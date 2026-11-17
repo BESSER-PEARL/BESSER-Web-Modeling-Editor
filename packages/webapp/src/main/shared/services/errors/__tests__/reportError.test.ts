@@ -110,7 +110,9 @@ describe('notifyError', () => {
 describe('reportError on a loading toast', () => {
   it('turns that toast into the error toast, with the options given, and reports the error', () => {
     const error = new Error('boom');
-    expect(reportError('Deploy failed', { updateToast: 'loading-id', isLoading: false, autoClose: 5000, error })).toBe('loading-id');
+    expect(reportError('Deploy failed', { updateToast: 'loading-id', isLoading: false, autoClose: 5000, error })).toBe(
+      'loading-id',
+    );
     expect(toastUpdate.mock.calls).toEqual([
       ['loading-id', { render: 'Deploy failed', type: 'error', isLoading: false, autoClose: 5000 }],
     ]);

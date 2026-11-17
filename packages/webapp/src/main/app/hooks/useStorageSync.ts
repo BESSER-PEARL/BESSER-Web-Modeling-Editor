@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { syncProjectFromStorage, selectProjectId } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import {
-  localStorageProjectPrefix,
-  localStorageUserThemePreference,
-} from '../../shared/constants/constant';
+import { localStorageProjectPrefix, localStorageUserThemePreference } from '../../shared/constants/constant';
 import { useCrossTabSync } from '../../shared/hooks/useCrossTabSync';
 import { setTheme } from '../../shared/utils/theme-switcher';
 
@@ -68,9 +65,7 @@ export function useStorageSync(): void {
   // ── 2. Cross-tab sync (browser `storage` event) ──────────────────────
 
   // Sync project data when another tab saves the active project
-  const projectStorageKey = currentProjectId
-    ? `${localStorageProjectPrefix}${currentProjectId}`
-    : null;
+  const projectStorageKey = currentProjectId ? `${localStorageProjectPrefix}${currentProjectId}` : null;
 
   const handleProjectChangeFromOtherTab = useCallback(
     (newValue: string | null) => {
@@ -88,14 +83,11 @@ export function useStorageSync(): void {
   useCrossTabSync(projectStorageKey ?? '', handleProjectChangeFromOtherTab);
 
   // Sync theme preference when another tab toggles theme
-  const handleThemeChangeFromOtherTab = useCallback(
-    (newValue: string | null) => {
-      if (newValue) {
-        setTheme(newValue);
-      }
-    },
-    [],
-  );
+  const handleThemeChangeFromOtherTab = useCallback((newValue: string | null) => {
+    if (newValue) {
+      setTheme(newValue);
+    }
+  }, []);
 
   useCrossTabSync(localStorageUserThemePreference, handleThemeChangeFromOtherTab);
 }

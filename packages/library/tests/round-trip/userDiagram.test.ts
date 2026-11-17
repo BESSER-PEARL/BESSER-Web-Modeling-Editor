@@ -204,8 +204,7 @@ describe("UserModelAttribute attributeOperator synthesis from name", () => {
     const alice = v4.nodes.find((n) => n.id === "u-Alice")!
     const aliceData = alice.data as UserModelNameNodeProps
 
-    const byId = (id: string) =>
-      aliceData.attributes.find((a) => a.id === id)!
+    const byId = (id: string) => aliceData.attributes.find((a) => a.id === id)!
 
     // Embedded `>=` is extracted.
     expect(byId("ua-Alice-1").attributeOperator).toBe(">=")
@@ -248,9 +247,7 @@ describe("SA-FIX-User meta-model helpers", () => {
     expect(classNode!.type).toBe("class")
     // The Enumeration stereotype must round-trip so
     // `lookupEnumerationLiterals` in `UserModelNameEditPanel` can pick it up.
-    const enumNode = v4.nodes.find(
-      (n: Node) => n?.data?.name === "GenderEnum"
-    )
+    const enumNode = v4.nodes.find((n: Node) => n?.data?.name === "GenderEnum")
     expect(enumNode).toBeDefined()
     expect(enumNode!.data.stereotype).toBe("Enumeration")
   })
@@ -379,8 +376,7 @@ describe("SA-FIX-USER-COMPLETE v3-parity regressions", () => {
     // v3 baseline enumerations (used by the inspector's value dropdown)
     const enumeratedNames = v4.nodes
       .filter(
-        (n) =>
-          (n.data as { stereotype?: string })?.stereotype === "Enumeration"
+        (n) => (n.data as { stereotype?: string })?.stereotype === "Enumeration"
       )
       .map((n) => (n.data as { name?: string })?.name)
     expect(enumeratedNames.length).toBeGreaterThan(0)

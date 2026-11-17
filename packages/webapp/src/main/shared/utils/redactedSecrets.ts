@@ -13,7 +13,9 @@ function restoreRedactedLines(incoming: string, local: string): string {
   const localLines = local.split('\n');
   if (incomingLines.length !== localLines.length) return incoming;
   return incomingLines
-    .map((line, i) => (line.includes(REDACTED_SECRET) && yamlKey(line) === yamlKey(localLines[i]) ? localLines[i] : line))
+    .map((line, i) =>
+      line.includes(REDACTED_SECRET) && yamlKey(line) === yamlKey(localLines[i]) ? localLines[i] : line,
+    )
     .join('\n');
 }
 

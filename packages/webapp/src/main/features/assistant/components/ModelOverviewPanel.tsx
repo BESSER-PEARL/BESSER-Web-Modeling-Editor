@@ -28,13 +28,7 @@ interface ClassInfo {
 }
 
 type ClassKind = 'class' | 'enum' | 'interface' | 'abstract';
-type RelationKind =
-  | 'association'
-  | 'inheritance'
-  | 'composition'
-  | 'aggregation'
-  | 'realization'
-  | 'dependency';
+type RelationKind = 'association' | 'inheritance' | 'composition' | 'aggregation' | 'realization' | 'dependency';
 
 interface RelationInfo {
   id: string;
@@ -160,15 +154,18 @@ function parseClassDiagramV3(model: any): ParsedClassDiagram {
       .map((id: string) => elements[id])
       .filter(Boolean)
       .map((a: any) => ({ id: a.id, name: a.name ?? '', type: a.attributeType ?? '' }));
-    const methods = (el.methods ?? [])
-      .map((id: string) => elements[id]?.name)
-      .filter(Boolean);
+    const methods = (el.methods ?? []).map((id: string) => elements[id]?.name).filter(Boolean);
     classes.push({
       id: el.id,
       name: el.name ?? '',
-      kind: el.type === 'Enumeration' ? 'enum'
-        : el.type === 'Interface' ? 'interface'
-          : el.type === 'AbstractClass' ? 'abstract' : 'class',
+      kind:
+        el.type === 'Enumeration'
+          ? 'enum'
+          : el.type === 'Interface'
+            ? 'interface'
+            : el.type === 'AbstractClass'
+              ? 'abstract'
+              : 'class',
       attributes,
       methods,
     });
@@ -205,11 +202,7 @@ export function parseClassDiagram(model: any): ParsedClassDiagram {
 
 function collectHeadings(node: any, out: string[]): void {
   if (!node || typeof node !== 'object' || out.length >= 6) return;
-  if (
-    ['h1', 'h2', 'h3'].includes(node.tagName)
-    && typeof node.content === 'string'
-    && node.content.trim()
-  ) {
+  if (['h1', 'h2', 'h3'].includes(node.tagName) && typeof node.content === 'string' && node.content.trim()) {
     out.push(node.content.trim());
   }
   for (const child of node.components ?? []) collectHeadings(child, out);
@@ -236,12 +229,15 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; count: num
       {icon}
     </span>
     <span className="text-xs font-medium text-muted-foreground">{title}</span>
-    <span className="ml-auto rounded-full bg-muted/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{count}</span>
+    <span className="ml-auto rounded-full bg-muted/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+      {count}
+    </span>
   </div>
 );
 
 // Rows that open the element on the canvas.
-const FOCUSABLE_ROW = 'w-full cursor-pointer text-left transition-colors hover:bg-brand/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40';
+const FOCUSABLE_ROW =
+  'w-full cursor-pointer text-left transition-colors hover:bg-brand/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40';
 
 export const ModelOverviewPanel: React.FC<{
   onClose: () => void;
@@ -283,7 +279,13 @@ export const ModelOverviewPanel: React.FC<{
           <Boxes className="size-4 text-brand" />
           <span className="text-sm font-semibold tracking-tight">{t('assistant.modelOverview.title')}</span>
         </div>
-        <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('assistant.modelOverview.close')}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7 text-muted-foreground"
+          onClick={onClose}
+          aria-label={t('assistant.modelOverview.close')}
+        >
           <X className="size-4" />
         </Button>
       </div>
@@ -298,7 +300,11 @@ export const ModelOverviewPanel: React.FC<{
         {/* Data model */}
         {classes.length > 0 && (
           <section>
-            <SectionHeader icon={<Database className="size-3.5" />} title={t('assistant.modelOverview.dataModel')} count={classes.length} />
+            <SectionHeader
+              icon={<Database className="size-3.5" />}
+              title={t('assistant.modelOverview.dataModel')}
+              count={classes.length}
+            />
             <div className="space-y-2">
               {classes.map((cls, ci) => (
                 <div key={`${cls.id}-${ci}`} className="rounded-lg border border-border/50 bg-card/60 px-1.5 py-1.5">
@@ -308,7 +314,9 @@ export const ModelOverviewPanel: React.FC<{
                     title={`Show ${cls.name} in the diagram`}
                     className={cn('flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5', FOCUSABLE_ROW)}
                   >
-                    <span className="min-w-0 truncate text-xs font-semibold tracking-tight">{cls.name || t('assistant.modelOverview.unnamed')}</span>
+                    <span className="min-w-0 truncate text-xs font-semibold tracking-tight">
+                      {cls.name || t('assistant.modelOverview.unnamed')}
+                    </span>
                     {cls.kind !== 'class' && (
                       <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-px font-mono text-[9px] text-brand">
                         {t(`assistant.modelOverview.kinds.${cls.kind}`)}
@@ -323,7 +331,10 @@ export const ModelOverviewPanel: React.FC<{
                           type="button"
                           onClick={() => onFocusElement(a.id)}
                           title={`Show ${a.name} in the diagram`}
-                          className={cn(FOCUSABLE_ROW, 'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground')}
+                          className={cn(
+                            FOCUSABLE_ROW,
+                            'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground',
+                          )}
                         >
                           {a.name}
                         </button>
@@ -339,10 +350,15 @@ export const ModelOverviewPanel: React.FC<{
                                 type="button"
                                 onClick={() => onFocusElement(a.id)}
                                 title={`Show ${cls.name}.${a.name} in the diagram`}
-                                className={cn('flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-[11px]', FOCUSABLE_ROW)}
+                                className={cn(
+                                  'flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-[11px]',
+                                  FOCUSABLE_ROW,
+                                )}
                               >
                                 <span className="min-w-0 truncate text-foreground/85">{a.name}</span>
-                                <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">{a.type}</span>
+                                <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">
+                                  {a.type}
+                                </span>
                               </button>
                             </li>
                           ))}
@@ -364,19 +380,32 @@ export const ModelOverviewPanel: React.FC<{
         {/* Relationships */}
         {relations.length > 0 && (
           <section>
-            <SectionHeader icon={<GitBranch className="size-3.5" />} title={t('assistant.modelOverview.relationships')} count={relations.length} />
+            <SectionHeader
+              icon={<GitBranch className="size-3.5" />}
+              title={t('assistant.modelOverview.relationships')}
+              count={relations.length}
+            />
             <ul className="space-y-1">
               {relations.map((rel, i) => (
                 <li key={`${rel.id}-${i}`}>
                   <button
                     type="button"
                     onClick={() => onFocusElement(rel.id)}
-                    className={cn('flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-[11px]', FOCUSABLE_ROW)}
+                    className={cn(
+                      'flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-[11px]',
+                      FOCUSABLE_ROW,
+                    )}
                   >
                     <span className="font-medium">{rel.source || t('assistant.modelOverview.unnamed')}</span>
-                    {rel.sourceMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.sourceMultiplicity}</span>}
-                    <span className="text-muted-foreground/70">—{t(`assistant.modelOverview.relationKinds.${rel.kind}`)}→</span>
-                    {rel.targetMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.targetMultiplicity}</span>}
+                    {rel.sourceMultiplicity && (
+                      <span className="font-mono text-[9px] text-muted-foreground">{rel.sourceMultiplicity}</span>
+                    )}
+                    <span className="text-muted-foreground/70">
+                      —{t(`assistant.modelOverview.relationKinds.${rel.kind}`)}→
+                    </span>
+                    {rel.targetMultiplicity && (
+                      <span className="font-mono text-[9px] text-muted-foreground">{rel.targetMultiplicity}</span>
+                    )}
                     <span className="font-medium">{rel.target || t('assistant.modelOverview.unnamed')}</span>
                   </button>
                 </li>
@@ -388,15 +417,23 @@ export const ModelOverviewPanel: React.FC<{
         {/* Screens */}
         {screens.length > 0 && (
           <section>
-            <SectionHeader icon={<MonitorSmartphone className="size-3.5" />} title={t('assistant.modelOverview.screens')} count={screens.length} />
+            <SectionHeader
+              icon={<MonitorSmartphone className="size-3.5" />}
+              title={t('assistant.modelOverview.screens')}
+              count={screens.length}
+            />
             <div className="space-y-2">
               {screens.map((screen, si) => (
                 <div key={`${screen.name}-${si}`} className="rounded-lg border border-border/50 bg-card/60 px-3 py-2">
-                  <span className="block truncate text-xs font-semibold tracking-tight" title={screen.name}>{screen.name || t('assistant.modelOverview.page')}</span>
+                  <span className="block truncate text-xs font-semibold tracking-tight" title={screen.name}>
+                    {screen.name || t('assistant.modelOverview.page')}
+                  </span>
                   {screen.sections.length > 0 && (
                     <ul className="mt-1 space-y-0.5">
                       {screen.sections.map((s, i) => (
-                        <li key={i} className="truncate text-[11px] text-muted-foreground">• {s}</li>
+                        <li key={i} className="truncate text-[11px] text-muted-foreground">
+                          • {s}
+                        </li>
                       ))}
                     </ul>
                   )}
@@ -409,14 +446,21 @@ export const ModelOverviewPanel: React.FC<{
         {/* Constraints */}
         {constraints.length > 0 && (
           <section>
-            <SectionHeader icon={<ShieldCheck className="size-3.5" />} title={t('assistant.modelOverview.constraints')} count={constraints.length} />
+            <SectionHeader
+              icon={<ShieldCheck className="size-3.5" />}
+              title={t('assistant.modelOverview.constraints')}
+              count={constraints.length}
+            />
             <ul className="space-y-1">
               {constraints.map((c, i) => (
                 <li key={`${c.id}-${i}`}>
                   <button
                     type="button"
                     onClick={() => onFocusElement(c.id)}
-                    className={cn('rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground', FOCUSABLE_ROW)}
+                    className={cn(
+                      'rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground',
+                      FOCUSABLE_ROW,
+                    )}
                   >
                     {c.text}
                   </button>

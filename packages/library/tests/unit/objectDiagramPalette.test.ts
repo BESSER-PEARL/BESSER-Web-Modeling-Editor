@@ -160,9 +160,7 @@ describe("getObjectDiagramPaletteEntries — icon view", () => {
     settingsService.updateSetting("showIconView", true)
 
     const entries = getObjectDiagramPaletteEntries()
-    expect(
-      entries.some((e) => e.defaultData?.name === "Object")
-    ).toBe(false)
+    expect(entries.some((e) => e.defaultData?.name === "Object")).toBe(false)
     expect(entries).toHaveLength(2)
 
     // Icon-bearing class collapses to the glyph-slot height.

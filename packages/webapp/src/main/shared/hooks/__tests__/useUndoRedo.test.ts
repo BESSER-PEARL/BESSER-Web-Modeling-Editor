@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { useUndoRedo } from '../useUndoRedo';
 
-const setup = <T,>(initial: T, resetKey?: string, options?: { maxHistory?: number }) =>
+const setup = <T>(initial: T, resetKey?: string, options?: { maxHistory?: number }) =>
   renderHook(({ k }) => useUndoRedo<T>(initial, k, options), { initialProps: { k: resetKey } });
 
 describe('history', () => {

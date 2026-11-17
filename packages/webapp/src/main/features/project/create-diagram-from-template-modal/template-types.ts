@@ -23,7 +23,7 @@ export class Template {
     templateType: TemplateType,
     diagramType: TemplateDiagramType,
     diagram: UMLModel | object,
-    isUMLDiagram: boolean = true
+    isUMLDiagram: boolean = true,
   ) {
     this.type = templateType;
     this.diagramType = diagramType;

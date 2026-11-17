@@ -57,12 +57,16 @@ describe("diagram lock toggle", () => {
     const diagram = setup(<CustomControls />, [node("A")])
     const toggle = screen.getByRole("button", { name: "Lock diagram" })
     expect(toggle).toHaveAttribute("aria-pressed", "false")
-    expect(screen.getByRole("button", { name: "Auto-layout diagram" })).toBeEnabled()
+    expect(
+      screen.getByRole("button", { name: "Auto-layout diagram" })
+    ).toBeEnabled()
 
     fireEvent.click(toggle)
     expect(diagram.getState().diagramLocked).toBe(true)
     expect(toggle).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByRole("button", { name: "Auto-layout diagram" })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: "Auto-layout diagram" })
+    ).toBeDisabled()
   })
 })
 
@@ -76,7 +80,9 @@ describe("inspector of a locked element", () => {
       </InspectorLockGate>,
       [{ ...node("A"), locked: true } as Node]
     )
-    expect(screen.getByRole("status")).toHaveTextContent("This element is locked.")
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This element is locked."
+    )
     expect(screen.getByLabelText("Name")).toBeDisabled()
 
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }))
@@ -93,7 +99,9 @@ describe("inspector of a locked element", () => {
       [node("A")]
     )
     act(() => diagram.getState().setDiagramLocked(true))
-    expect(screen.getByRole("status")).toHaveTextContent("This diagram is locked.")
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This diagram is locked."
+    )
     expect(screen.getByLabelText("Name")).toBeDisabled()
     fireEvent.click(screen.getByRole("button", { name: "Unlock diagram" }))
     expect(diagram.getState().diagramLocked).toBe(false)
@@ -117,7 +125,9 @@ describe("locked node on the canvas", () => {
     expect(screen.getAllByRole("img", { name: "Locked" })).toHaveLength(1)
     // The locked package and its child are pinned; B is not.
     expect(document.querySelectorAll(".besser-node-lock")).toHaveLength(2)
-    expect(document.querySelector(".besser-node-lock")).toHaveAttribute("data-export-skip")
+    expect(document.querySelector(".besser-node-lock")).toHaveAttribute(
+      "data-export-skip"
+    )
   })
 })
 

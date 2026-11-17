@@ -115,7 +115,9 @@ export function semanticSearchErrorMessage(error: unknown): string {
   if (error instanceof SseStallError) return i18n.t('validation.semantic.connectionLost');
   if (error instanceof SemanticSearchIncompleteError) return i18n.t('validation.semantic.noResult');
   if (error instanceof SseResponseTimeoutError || isNetworkError(error)) return describeNetworkError(error);
-  const failed = i18n.t('validation.semantic.failed', { error: error instanceof Error ? error.message : String(error) });
+  const failed = i18n.t('validation.semantic.failed', {
+    error: error instanceof Error ? error.message : String(error),
+  });
   // The backend explains a refused search, e.g. the 503 sent when it already runs its maximum of checks
   if (error instanceof SseHttpError) return formatErrorDetail(errorBodyDetail(error.body), failed);
   return failed;

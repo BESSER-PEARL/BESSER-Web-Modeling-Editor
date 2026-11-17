@@ -7,350 +7,357 @@ import { GATE_SIZE, cellAt } from '../layout-constants';
 import { track } from '../../../../shared/services/analytics/events';
 
 interface UseCircuitEditorOptions {
-    initialCircuit: Circuit;
-    onCircuitChange?: (circuit: Circuit) => void;
+  initialCircuit: Circuit;
+  onCircuitChange?: (circuit: Circuit) => void;
 }
 
 interface DragState {
-    gate: string;
-    offset: { x: number; y: number };
+  gate: string;
+  offset: { x: number; y: number };
 }
 
 interface PreviewPosition {
-    col: number;
-    row: number;
-    isValid: boolean;
+  col: number;
+  row: number;
+  isValid: boolean;
 }
 
 export interface CircuitEditorState {
-    // Circuit state with undo/redo
-    circuit: Circuit;
-    setCircuit: (updater: Circuit | ((prev: Circuit) => Circuit)) => void;
-    undo: () => void;
-    redo: () => void;
-    canUndo: boolean;
-    canRedo: boolean;
+  // Circuit state with undo/redo
+  circuit: Circuit;
+  setCircuit: (updater: Circuit | ((prev: Circuit) => Circuit)) => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
 
-    // Selection
-    selectedGate: { col: number; row: number } | null;
-    setSelectedGate: (gate: { col: number; row: number } | null) => void;
+  // Selection
+  selectedGate: { col: number; row: number } | null;
+  setSelectedGate: (gate: { col: number; row: number } | null) => void;
 
-    // Drag and drop
-    draggedGate: DragState | null;
-    mousePos: { x: number; y: number };
-    previewPosition: PreviewPosition | null;
-    handleDragStart: (gateType: string, e: React.MouseEvent) => void;
-    handleMouseMove: (e: React.MouseEvent, gridRef: React.RefObject<HTMLDivElement>) => void;
-    handleMouseUp: () => void;
-    /** Places a gate at a viewport point (click-to-place); returns whether it landed. */
-    placeGateAt: (gateType: string, clientX: number, clientY: number, gridRef: React.RefObject<HTMLDivElement>) => boolean;
+  // Drag and drop
+  draggedGate: DragState | null;
+  mousePos: { x: number; y: number };
+  previewPosition: PreviewPosition | null;
+  handleDragStart: (gateType: string, e: React.MouseEvent) => void;
+  handleMouseMove: (e: React.MouseEvent, gridRef: React.RefObject<HTMLDivElement>) => void;
+  handleMouseUp: () => void;
+  /** Places a gate at a viewport point (click-to-place); returns whether it landed. */
+  placeGateAt: (
+    gateType: string,
+    clientX: number,
+    clientY: number,
+    gridRef: React.RefObject<HTMLDivElement>,
+  ) => boolean;
 
-    // Clipboard
-    copiedGate: Gate | null;
-    handleCopy: () => void;
-    handlePaste: () => void;
-    handleDelete: () => void;
+  // Clipboard
+  copiedGate: Gate | null;
+  handleCopy: () => void;
+  handlePaste: () => void;
+  handleDelete: () => void;
 
-    // Gate resize
-    handleGateResize: (col: number, row: number, newHeight: number) => void;
+  // Gate resize
+  handleGateResize: (col: number, row: number, newHeight: number) => void;
 }
 
 /**
  * Unified hook for circuit editing functionality.
  * Used by both the main QuantumEditorComponent and NestedCircuitModal.
  */
-export function useCircuitEditor({
-    initialCircuit,
-    onCircuitChange,
-}: UseCircuitEditorOptions): CircuitEditorState {
-    // Circuit state with undo/redo
-    const {
-        state: circuit,
-        setState: setCircuit,
-        undo,
-        redo,
-        canUndo,
-        canRedo,
-    } = useUndoRedo(initialCircuit);
+export function useCircuitEditor({ initialCircuit, onCircuitChange }: UseCircuitEditorOptions): CircuitEditorState {
+  // Circuit state with undo/redo
+  const { state: circuit, setState: setCircuit, undo, redo, canUndo, canRedo } = useUndoRedo(initialCircuit);
 
-    // Notify parent of circuit changes
-    useEffect(() => {
-        onCircuitChange?.(circuit);
-    }, [circuit, onCircuitChange]);
+  // Notify parent of circuit changes
+  useEffect(() => {
+    onCircuitChange?.(circuit);
+  }, [circuit, onCircuitChange]);
 
-    // Selection state
-    const [selectedGate, setSelectedGate] = useState<{ col: number; row: number } | null>(null);
+  // Selection state
+  const [selectedGate, setSelectedGate] = useState<{ col: number; row: number } | null>(null);
 
-    // Drag and drop state
-    const [draggedGate, setDraggedGate] = useState<DragState | null>(null);
-    const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-    const [previewPosition, setPreviewPosition] = useState<PreviewPosition | null>(null);
+  // Drag and drop state
+  const [draggedGate, setDraggedGate] = useState<DragState | null>(null);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const [previewPosition, setPreviewPosition] = useState<PreviewPosition | null>(null);
 
-    // Clipboard state
-    const [copiedGate, setCopiedGate] = useState<Gate | null>(null);
+  // Clipboard state
+  const [copiedGate, setCopiedGate] = useState<Gate | null>(null);
 
-    // Refs for stable access in event handlers
-    const circuitRef = useRef(circuit);
-    const selectedGateRef = useRef(selectedGate);
-    const copiedGateRef = useRef(copiedGate);
+  // Refs for stable access in event handlers
+  const circuitRef = useRef(circuit);
+  const selectedGateRef = useRef(selectedGate);
+  const copiedGateRef = useRef(copiedGate);
 
-    useEffect(() => {
-        circuitRef.current = circuit;
-    }, [circuit]);
+  useEffect(() => {
+    circuitRef.current = circuit;
+  }, [circuit]);
 
-    useEffect(() => {
-        selectedGateRef.current = selectedGate;
-    }, [selectedGate]);
+  useEffect(() => {
+    selectedGateRef.current = selectedGate;
+  }, [selectedGate]);
 
-    useEffect(() => {
-        copiedGateRef.current = copiedGate;
-    }, [copiedGate]);
+  useEffect(() => {
+    copiedGateRef.current = copiedGate;
+  }, [copiedGate]);
 
-    // Drag and drop handlers
-    const handleDragStart = useCallback((gateType: string, e: React.MouseEvent) => {
-        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        setDraggedGate({
-            gate: gateType,
-            offset: {
-                x: e.clientX - rect.left,
-                y: e.clientY - rect.top,
-            },
-        });
-        setSelectedGate(null);
-    }, []);
+  // Drag and drop handlers
+  const handleDragStart = useCallback((gateType: string, e: React.MouseEvent) => {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    setDraggedGate({
+      gate: gateType,
+      offset: {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      },
+    });
+    setSelectedGate(null);
+  }, []);
 
-    const positionAt = useCallback((gateType: string, clientX: number, clientY: number, grid: HTMLDivElement): PreviewPosition => {
-        const rect = grid.getBoundingClientRect();
-        const relativeX = clientX - rect.left + grid.scrollLeft;
-        const relativeY = clientY - rect.top + grid.scrollTop;
+  const positionAt = useCallback(
+    (gateType: string, clientX: number, clientY: number, grid: HTMLDivElement): PreviewPosition => {
+      const rect = grid.getBoundingClientRect();
+      const relativeX = clientX - rect.left + grid.scrollLeft;
+      const relativeY = clientY - rect.top + grid.scrollTop;
 
-        const { col, row } = cellAt(relativeX, relativeY);
+      const { col, row } = cellAt(relativeX, relativeY);
 
-        const gateDefinition = GATES.find((g) => g.type === gateType);
-        const gateHeight = gateDefinition?.height || 1;
-        const currentCircuit = circuitRef.current;
+      const gateDefinition = GATES.find((g) => g.type === gateType);
+      const gateHeight = gateDefinition?.height || 1;
+      const currentCircuit = circuitRef.current;
 
-        const isValid = col >= 0 && row >= 0 && row + gateHeight <= currentCircuit.qubitCount;
+      const isValid = col >= 0 && row >= 0 && row + gateHeight <= currentCircuit.qubitCount;
 
-        return {
-            col: Math.max(0, col),
-            row: Math.max(0, row),
-            isValid,
+      return {
+        col: Math.max(0, col),
+        row: Math.max(0, row),
+        isValid,
+      };
+    },
+    [],
+  );
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent, gridRef: React.RefObject<HTMLDivElement>) => {
+      if (!draggedGate || !gridRef.current) return;
+
+      const rect = gridRef.current.getBoundingClientRect();
+      setMousePos({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      });
+
+      // Snap on the dragged gate's centre, as the main editor does.
+      setPreviewPosition(
+        positionAt(
+          draggedGate.gate,
+          e.clientX - draggedGate.offset.x + GATE_SIZE / 2,
+          e.clientY - draggedGate.offset.y + GATE_SIZE / 2,
+          gridRef.current,
+        ),
+      );
+    },
+    [draggedGate, positionAt],
+  );
+
+  const placeGate = useCallback(
+    (gateType: string, position: PreviewPosition): boolean => {
+      const gateDefinition = GATES.find((g) => g.type === gateType);
+      if (!gateDefinition || !position.isValid) return false;
+
+      setCircuit((prev) => {
+        const newColumns = [...prev.columns];
+        const gateHeight = gateDefinition.height || 1;
+
+        if (position.row + gateHeight > prev.qubitCount) {
+          return prev;
+        }
+
+        while (newColumns.length <= position.col) {
+          newColumns.push({ gates: Array(prev.qubitCount).fill(null) });
+        }
+
+        const targetColumn = newColumns[position.col];
+        const newGates = [...targetColumn.gates];
+
+        for (let i = 0; i < gateHeight; i++) {
+          if (newGates[position.row + i] !== null) {
+            return prev;
+          }
+        }
+
+        const newGate: Gate = {
+          ...gateDefinition,
+          id: `${gateType}-${Date.now()}-${Math.random()}`,
         };
-    }, []);
 
-    const handleMouseMove = useCallback((e: React.MouseEvent, gridRef: React.RefObject<HTMLDivElement>) => {
-        if (!draggedGate || !gridRef.current) return;
+        newGates[position.row] = newGate;
 
-        const rect = gridRef.current.getBoundingClientRect();
-        setMousePos({
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top,
-        });
-
-        // Snap on the dragged gate's centre, as the main editor does.
-        setPreviewPosition(positionAt(
-            draggedGate.gate,
-            e.clientX - draggedGate.offset.x + GATE_SIZE / 2,
-            e.clientY - draggedGate.offset.y + GATE_SIZE / 2,
-            gridRef.current,
-        ));
-    }, [draggedGate, positionAt]);
-
-    const placeGate = useCallback((gateType: string, position: PreviewPosition): boolean => {
-        const gateDefinition = GATES.find((g) => g.type === gateType);
-        if (!gateDefinition || !position.isValid) return false;
-
-        setCircuit((prev) => {
-            const newColumns = [...prev.columns];
-            const gateHeight = gateDefinition.height || 1;
-
-            if (position.row + gateHeight > prev.qubitCount) {
-                return prev;
-            }
-
-            while (newColumns.length <= position.col) {
-                newColumns.push({ gates: Array(prev.qubitCount).fill(null) });
-            }
-
-            const targetColumn = newColumns[position.col];
-            const newGates = [...targetColumn.gates];
-
-            for (let i = 0; i < gateHeight; i++) {
-                if (newGates[position.row + i] !== null) {
-                    return prev;
-                }
-            }
-
-            const newGate: Gate = {
-                ...gateDefinition,
-                id: `${gateType}-${Date.now()}-${Math.random()}`,
-            };
-
-            newGates[position.row] = newGate;
-
-            for (let i = 1; i < gateHeight; i++) {
-                if (position.row + i < newGates.length) {
-                    newGates[position.row + i] = {
-                        type: 'OCCUPIED',
-                        id: `${newGate.id}-occupied-${i}`,
-                        label: '',
-                    } as Gate;
-                }
-            }
-
-            newColumns[position.col] = { gates: newGates };
-            return trimCircuit({ ...prev, columns: newColumns });
-        });
-        track('editor_action', { editor: 'quantum', action: 'gate_placed', gate_type: gateType });
-        return true;
-    }, [setCircuit]);
-
-    const handleMouseUp = useCallback(() => {
-        if (draggedGate && previewPosition) {
-            placeGate(draggedGate.gate, previewPosition);
+        for (let i = 1; i < gateHeight; i++) {
+          if (position.row + i < newGates.length) {
+            newGates[position.row + i] = {
+              type: 'OCCUPIED',
+              id: `${newGate.id}-occupied-${i}`,
+              label: '',
+            } as Gate;
+          }
         }
-        setDraggedGate(null);
-        setPreviewPosition(null);
-    }, [draggedGate, previewPosition, placeGate]);
 
-    const placeGateAt = useCallback(
-        (gateType: string, clientX: number, clientY: number, gridRef: React.RefObject<HTMLDivElement>): boolean => {
-            if (!gridRef.current) return false;
-            return placeGate(gateType, positionAt(gateType, clientX, clientY, gridRef.current));
-        },
-        [placeGate, positionAt],
-    );
+        newColumns[position.col] = { gates: newGates };
+        return trimCircuit({ ...prev, columns: newColumns });
+      });
+      track('editor_action', { editor: 'quantum', action: 'gate_placed', gate_type: gateType });
+      return true;
+    },
+    [setCircuit],
+  );
 
-    // Copy handler
-    const handleCopy = useCallback(() => {
-        const selected = selectedGateRef.current;
-        const currentCircuit = circuitRef.current;
+  const handleMouseUp = useCallback(() => {
+    if (draggedGate && previewPosition) {
+      placeGate(draggedGate.gate, previewPosition);
+    }
+    setDraggedGate(null);
+    setPreviewPosition(null);
+  }, [draggedGate, previewPosition, placeGate]);
 
-        if (!selected || !currentCircuit) return;
+  const placeGateAt = useCallback(
+    (gateType: string, clientX: number, clientY: number, gridRef: React.RefObject<HTMLDivElement>): boolean => {
+      if (!gridRef.current) return false;
+      return placeGate(gateType, positionAt(gateType, clientX, clientY, gridRef.current));
+    },
+    [placeGate, positionAt],
+  );
 
-        const { col, row } = selected;
-        const gate = currentCircuit.columns[col]?.gates[row];
+  // Copy handler
+  const handleCopy = useCallback(() => {
+    const selected = selectedGateRef.current;
+    const currentCircuit = circuitRef.current;
 
-        if (gate && gate.type !== 'OCCUPIED') {
-            const clonedGate = JSON.parse(JSON.stringify(gate));
-            setCopiedGate(clonedGate);
+    if (!selected || !currentCircuit) return;
+
+    const { col, row } = selected;
+    const gate = currentCircuit.columns[col]?.gates[row];
+
+    if (gate && gate.type !== 'OCCUPIED') {
+      const clonedGate = JSON.parse(JSON.stringify(gate));
+      setCopiedGate(clonedGate);
+    }
+  }, []);
+
+  // Paste handler - always paste at end of circuit
+  const handlePaste = useCallback(() => {
+    const copied = copiedGateRef.current;
+    const currentCircuit = circuitRef.current;
+
+    if (!copied) return;
+
+    const col = currentCircuit.columns.length;
+    const row = 0;
+
+    setCircuit((prev) => {
+      const newColumns = [...prev.columns];
+
+      while (newColumns.length <= col) {
+        newColumns.push({ gates: Array(prev.qubitCount).fill(null) });
+      }
+
+      const gateHeight = copied.height || 1;
+      if (row + gateHeight > prev.qubitCount) {
+        return prev;
+      }
+
+      const newGates = [...newColumns[col].gates];
+
+      const newGate: Gate = {
+        ...copied,
+        id: `${copied.type}-${Date.now()}-${Math.random()}`,
+        nestedCircuit: copied.nestedCircuit ? JSON.parse(JSON.stringify(copied.nestedCircuit)) : undefined,
+      };
+
+      newGates[row] = newGate;
+
+      for (let i = 1; i < gateHeight; i++) {
+        newGates[row + i] = {
+          type: 'OCCUPIED',
+          id: `${newGate.id}_occupied_${i}`,
+          label: '',
+          height: 1,
+        };
+      }
+
+      newColumns[col] = { gates: newGates };
+      return { ...prev, columns: newColumns };
+    });
+  }, [setCircuit]);
+
+  // Delete handler
+  const handleDelete = useCallback(() => {
+    const selected = selectedGateRef.current;
+    if (!selected) return;
+
+    const { col, row } = selected;
+
+    setCircuit((prev) => {
+      const gate = prev.columns[col]?.gates[row];
+      if (!gate || gate.type === 'OCCUPIED') return prev;
+
+      const newColumns = [...prev.columns];
+      const newGates = [...newColumns[col].gates];
+
+      const gateHeight = gate.height || 1;
+      newGates[row] = null;
+      for (let i = 1; i < gateHeight; i++) {
+        if (row + i < prev.qubitCount) {
+          newGates[row + i] = null;
         }
-    }, []);
+      }
 
-    // Paste handler - always paste at end of circuit
-    const handlePaste = useCallback(() => {
-        const copied = copiedGateRef.current;
-        const currentCircuit = circuitRef.current;
+      newColumns[col] = { gates: newGates };
+      return { ...prev, columns: newColumns };
+    });
 
-        if (!copied) return;
+    setSelectedGate(null);
+  }, [setCircuit]);
 
-        const col = currentCircuit.columns.length;
-        const row = 0;
-
-        setCircuit((prev) => {
-            const newColumns = [...prev.columns];
-
-            while (newColumns.length <= col) {
-                newColumns.push({ gates: Array(prev.qubitCount).fill(null) });
-            }
-
-            const gateHeight = copied.height || 1;
-            if (row + gateHeight > prev.qubitCount) {
-                return prev;
-            }
-
-            const newGates = [...newColumns[col].gates];
-
-            const newGate: Gate = {
-                ...copied,
-                id: `${copied.type}-${Date.now()}-${Math.random()}`,
-                nestedCircuit: copied.nestedCircuit
-                    ? JSON.parse(JSON.stringify(copied.nestedCircuit))
-                    : undefined,
-            };
-
-            newGates[row] = newGate;
-
-            for (let i = 1; i < gateHeight; i++) {
-                newGates[row + i] = {
-                    type: 'OCCUPIED',
-                    id: `${newGate.id}_occupied_${i}`,
-                    label: '',
-                    height: 1,
-                };
-            }
-
+  // Gate resize handler
+  const handleGateResize = useCallback(
+    (col: number, row: number, newHeight: number) => {
+      setCircuit((prev) => {
+        const newColumns = [...prev.columns];
+        if (newColumns[col]) {
+          const newGates = [...newColumns[col].gates];
+          const gateItem = newGates[row];
+          if (gateItem && gateItem.canResize) {
+            newGates[row] = { ...gateItem, height: newHeight };
             newColumns[col] = { gates: newGates };
-            return { ...prev, columns: newColumns };
-        });
-    }, [setCircuit]);
+          }
+        }
+        return { ...prev, columns: newColumns };
+      });
+    },
+    [setCircuit],
+  );
 
-    // Delete handler
-    const handleDelete = useCallback(() => {
-        const selected = selectedGateRef.current;
-        if (!selected) return;
-
-        const { col, row } = selected;
-
-        setCircuit((prev) => {
-            const gate = prev.columns[col]?.gates[row];
-            if (!gate || gate.type === 'OCCUPIED') return prev;
-
-            const newColumns = [...prev.columns];
-            const newGates = [...newColumns[col].gates];
-
-            const gateHeight = gate.height || 1;
-            newGates[row] = null;
-            for (let i = 1; i < gateHeight; i++) {
-                if (row + i < prev.qubitCount) {
-                    newGates[row + i] = null;
-                }
-            }
-
-            newColumns[col] = { gates: newGates };
-            return { ...prev, columns: newColumns };
-        });
-
-        setSelectedGate(null);
-    }, [setCircuit]);
-
-    // Gate resize handler
-    const handleGateResize = useCallback((col: number, row: number, newHeight: number) => {
-        setCircuit((prev) => {
-            const newColumns = [...prev.columns];
-            if (newColumns[col]) {
-                const newGates = [...newColumns[col].gates];
-                const gateItem = newGates[row];
-                if (gateItem && gateItem.canResize) {
-                    newGates[row] = { ...gateItem, height: newHeight };
-                    newColumns[col] = { gates: newGates };
-                }
-            }
-            return { ...prev, columns: newColumns };
-        });
-    }, [setCircuit]);
-
-    return {
-        circuit,
-        setCircuit,
-        undo,
-        redo,
-        canUndo,
-        canRedo,
-        selectedGate,
-        setSelectedGate,
-        draggedGate,
-        mousePos,
-        previewPosition,
-        handleDragStart,
-        handleMouseMove,
-        handleMouseUp,
-        placeGateAt,
-        copiedGate,
-        handleCopy,
-        handlePaste,
-        handleDelete,
-        handleGateResize,
-    };
+  return {
+    circuit,
+    setCircuit,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    selectedGate,
+    setSelectedGate,
+    draggedGate,
+    mousePos,
+    previewPosition,
+    handleDragStart,
+    handleMouseMove,
+    handleMouseUp,
+    placeGateAt,
+    copiedGate,
+    handleCopy,
+    handlePaste,
+    handleDelete,
+    handleGateResize,
+  };
 }

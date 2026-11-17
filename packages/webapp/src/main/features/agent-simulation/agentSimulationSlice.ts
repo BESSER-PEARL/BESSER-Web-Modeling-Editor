@@ -360,14 +360,8 @@ const agentSimulationSlice = createSlice({
   },
 });
 
-export const {
-  setError,
-  reportRuntimeError,
-  appendStdoutLine,
-  setCurrentAgentState,
-  setLastTransition,
-  setEventList,
-} = agentSimulationSlice.actions;
+export const { setError, reportRuntimeError, appendStdoutLine, setCurrentAgentState, setLastTransition, setEventList } =
+  agentSimulationSlice.actions;
 
 export const agentSimulationReducer = agentSimulationSlice.reducer;
 
@@ -390,5 +384,6 @@ export const selectIsSimulationRunning = (state: AgentSimulationRootState) => {
   return status !== 'idle';
 };
 export const selectAgentCode = (state: AgentSimulationRootState) => selectAgentSimulation(state).agentCode;
-export const selectValidationErrors = (state: AgentSimulationRootState) => selectAgentSimulation(state).validationErrors;
+export const selectValidationErrors = (state: AgentSimulationRootState) =>
+  selectAgentSimulation(state).validationErrors;
 export const selectStartPayload = (state: AgentSimulationRootState) => selectAgentSimulation(state).startPayload;

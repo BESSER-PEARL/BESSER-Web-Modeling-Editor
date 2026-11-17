@@ -64,7 +64,11 @@ describe('diagram summaries', () => {
     const projectSnapshot = {
       diagrams: {
         ClassDiagram: [
-          { id: 'cd1', title: 'Library', model: { nodes: [{ id: 'c1', type: 'class', data: { name: 'Book' } }], edges: [] } },
+          {
+            id: 'cd1',
+            title: 'Library',
+            model: { nodes: [{ id: 'c1', type: 'class', data: { name: 'Book' } }], edges: [] },
+          },
         ],
         StateMachineDiagram: [{ id: 'sm1', title: 'Order' }],
       },
@@ -74,7 +78,12 @@ describe('diagram summaries', () => {
     internals.clearResponseTimer();
     const summaries = JSON.parse(JSON.parse(sent[0]).message).context.diagramSummaries;
     expect(summaries).toEqual([
-      expect.objectContaining({ diagramType: 'ClassDiagram', diagramId: 'cd1', title: 'Library', classNames: ['Book'] }),
+      expect.objectContaining({
+        diagramType: 'ClassDiagram',
+        diagramId: 'cd1',
+        title: 'Library',
+        classNames: ['Book'],
+      }),
       expect.objectContaining({ diagramType: 'StateMachineDiagram', diagramId: 'sm1', title: 'Order', empty: true }),
     ]);
     expect(summaries[0]).not.toHaveProperty('type');

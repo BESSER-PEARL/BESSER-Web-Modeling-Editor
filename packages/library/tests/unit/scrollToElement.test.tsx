@@ -46,12 +46,21 @@ const model = (): UMLModel =>
         data: { name: "B", attributes: [], methods: [] },
       },
     ],
-    edges: [{ id: "r1", type: "ClassBidirectional", source: "A", target: "B", data: {} }],
+    edges: [
+      {
+        id: "r1",
+        type: "ClassBidirectional",
+        source: "A",
+        target: "B",
+        data: {},
+      },
+    ],
     assessments: {},
   }) as unknown as UMLModel
 
 const frames = async (n: number) => {
-  for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
+  for (let i = 0; i < n; i++)
+    await new Promise((resolve) => requestAnimationFrame(resolve))
 }
 
 const mounted = async () => {
@@ -74,7 +83,12 @@ const mounted = async () => {
       const ys = shown.map((n) => n.position.y)
       const x = Math.min(...xs)
       const y = Math.min(...ys)
-      return { x, y, width: Math.max(...xs) + 200 - x, height: Math.max(...ys) + 100 - y }
+      return {
+        x,
+        y,
+        width: Math.max(...xs) + 200 - x,
+        height: Math.max(...ys) + 100 - y,
+      }
     },
     getZoom: () => 0.75,
     getViewport: () => ({ x: 0, y: 0, zoom: 0.75 }),
@@ -96,21 +110,30 @@ describe("scrollToElement", () => {
     const { e, instance } = await mounted()
     expect(e.scrollToElement("B")).toBe("B")
     await frames(2)
-    expect(instance.setCenter).toHaveBeenCalledWith(500, 250, { zoom: 0.75, duration: 300 })
+    expect(instance.setCenter).toHaveBeenCalledWith(500, 250, {
+      zoom: 0.75,
+      duration: 300,
+    })
   })
 
   it("shows an edge between its ends", async () => {
     const { e, instance } = await mounted()
     expect(e.scrollToElement("r1")).toBe("r1")
     await frames(2)
-    expect(instance.setCenter).toHaveBeenCalledWith(300, 150, { zoom: 0.75, duration: 300 })
+    expect(instance.setCenter).toHaveBeenCalledWith(300, 150, {
+      zoom: 0.75,
+      duration: 300,
+    })
   })
 
   it("shows the node that holds a member row, and reports that node", async () => {
     const { e, instance } = await mounted()
     expect(e.scrollToElement("a1")).toBe("A")
     await frames(2)
-    expect(instance.setCenter).toHaveBeenCalledWith(100, 50, { zoom: 0.75, duration: 300 })
+    expect(instance.setCenter).toHaveBeenCalledWith(100, 50, {
+      zoom: 0.75,
+      duration: 300,
+    })
   })
 
   it("returns null for an unknown id", async () => {

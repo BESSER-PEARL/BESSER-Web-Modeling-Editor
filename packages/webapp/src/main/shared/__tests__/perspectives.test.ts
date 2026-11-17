@@ -11,9 +11,7 @@ describe('isAgenticModeEnabled', () => {
   });
 
   it('is off as soon as one Multi-Agent diagram type is hidden', () => {
-    expect(isAgenticModeEnabled(perspectivesFromDiagramList(['BPMN', 'AgentDiagram', 'ComponentDiagram']))).toBe(
-      false,
-    );
+    expect(isAgenticModeEnabled(perspectivesFromDiagramList(['BPMN', 'AgentDiagram', 'ComponentDiagram']))).toBe(false);
     expect(isAgenticModeEnabled(perspectivesFromDiagramList(preset('data')))).toBe(false);
   });
 });

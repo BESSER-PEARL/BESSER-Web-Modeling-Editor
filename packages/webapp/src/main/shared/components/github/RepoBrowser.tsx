@@ -85,7 +85,9 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
   const { besser, others } = useMemo(() => {
     const term = search.trim().toLowerCase();
     const matching = (repos ?? [])
-      .filter((r) => !term || r.full_name.toLowerCase().includes(term) || (r.description ?? '').toLowerCase().includes(term))
+      .filter(
+        (r) => !term || r.full_name.toLowerCase().includes(term) || (r.description ?? '').toLowerCase().includes(term),
+      )
       .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
     return {
       besser: matching.filter((r) => r.topics?.includes(BESSER_TOPIC)),
@@ -99,7 +101,13 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
   const renderRow = (repo: RepoListing) => {
     const isSelected = selected?.id === repo.id;
     return (
-      <li key={repo.id} className={cn('rounded-lg border transition-colors', isSelected ? 'border-brand/50 bg-brand/5' : 'border-transparent')}>
+      <li
+        key={repo.id}
+        className={cn(
+          'rounded-lg border transition-colors',
+          isSelected ? 'border-brand/50 bg-brand/5' : 'border-transparent',
+        )}
+      >
         <button
           type="button"
           onClick={() => setSelected(isSelected ? null : repo)}
@@ -110,16 +118,25 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 truncate text-sm font-medium">
               {repo.full_name}
-              {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label={t('github.repoBrowser.private', { defaultValue: 'Private' })} />}
+              {repo.private && (
+                <Lock
+                  className="size-3 shrink-0 text-muted-foreground"
+                  aria-label={t('github.repoBrowser.private', { defaultValue: 'Private' })}
+                />
+              )}
               {repo.can_push === false && (
                 <Badge variant="secondary" size="sm">
                   {t('github.repoBrowser.readOnly', { defaultValue: 'Read only' })}
                 </Badge>
               )}
             </span>
-            {repo.description && <span className="block truncate text-xs text-muted-foreground">{repo.description}</span>}
+            {repo.description && (
+              <span className="block truncate text-xs text-muted-foreground">{repo.description}</span>
+            )}
           </span>
-          <span className="shrink-0 text-[11px] text-muted-foreground">{formatWhen(repo.updated_at, i18n.language)}</span>
+          <span className="shrink-0 text-[11px] text-muted-foreground">
+            {formatWhen(repo.updated_at, i18n.language)}
+          </span>
         </button>
         {isSelected && (
           <RepoDetails
@@ -168,13 +185,21 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
           {t('github.repoBrowser.loading', { defaultValue: 'Loading your repositories…' })}
         </div>
       ) : loadFailed ? (
-        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {t('github.repoBrowser.loadFailed', { defaultValue: 'Could not load your repositories. Check your GitHub connection and try again.' })}
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
+          {t('github.repoBrowser.loadFailed', {
+            defaultValue: 'Could not load your repositories. Check your GitHub connection and try again.',
+          })}
         </p>
       ) : (
         <div className="max-h-[min(26rem,55vh)] overflow-y-auto overscroll-contain pr-1">
           <section aria-labelledby="repo-browser-besser">
-            <h4 id="repo-browser-besser" className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            <h4
+              id="repo-browser-besser"
+              className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+            >
               {t('github.repoBrowser.besserRepos', { defaultValue: 'BESSER projects' })}
             </h4>
             {besser.length > 0 ? (
@@ -194,7 +219,10 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
             <section aria-labelledby="repo-browser-others" className="mt-3">
               {othersVisible ? (
                 <>
-                  <h4 id="repo-browser-others" className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                  <h4
+                    id="repo-browser-others"
+                    className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+                  >
                     {t('github.repoBrowser.otherRepos', { defaultValue: 'Other repositories' })}
                   </h4>
                   <ul className="flex flex-col gap-1">{others.map(renderRow)}</ul>
@@ -207,7 +235,10 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
                   className="flex items-center gap-1 px-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   <ChevronDown className="size-3.5" />
-                  {t('github.repoBrowser.showOthers', { defaultValue: 'Show {{count}} other repositories', count: others.length })}
+                  {t('github.repoBrowser.showOthers', {
+                    defaultValue: 'Show {{count}} other repositories',
+                    count: others.length,
+                  })}
                 </button>
               )}
             </section>
@@ -218,14 +249,18 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
       {truncated && (
         <p className="px-1 text-xs text-muted-foreground">
           {t('github.repoBrowser.truncated', {
-            defaultValue: 'Showing your {{count}} most recently updated repositories. Paste a link to open another one.',
+            defaultValue:
+              'Showing your {{count}} most recently updated repositories. Paste a link to open another one.',
             count: repos?.length ?? 0,
           })}
         </p>
       )}
 
       {error && (
-        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+        >
           {error}
         </p>
       )}
@@ -246,7 +281,14 @@ interface RepoDetailsProps {
 }
 
 const RepoDetails: React.FC<RepoDetailsProps> = ({
-  githubSession, repo, actionLabel, onAction, busy, allowWithoutModel, noModelHint, readOnly,
+  githubSession,
+  repo,
+  actionLabel,
+  onAction,
+  busy,
+  allowWithoutModel,
+  noModelHint,
+  readOnly,
 }) => {
   const { t } = useTranslation();
   const owner = ownerOf(repo);
@@ -320,7 +362,8 @@ const RepoDetails: React.FC<RepoDetailsProps> = ({
       {readOnly && (
         <p className="text-xs text-muted-foreground">
           {t('github.repoBrowser.readOnlyHint', {
-            defaultValue: 'Your GitHub account can read this repository but not write to it, so BESSER cannot save to it.',
+            defaultValue:
+              'Your GitHub account can read this repository but not write to it, so BESSER cannot save to it.',
           })}
         </p>
       )}

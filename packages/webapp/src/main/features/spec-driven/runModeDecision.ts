@@ -54,7 +54,9 @@ export interface DecideRunModeParams {
 
 /** True while the backend still holds `lastRun`, so a run can edit it in place. */
 export function isWithinTtl(lastRun: LastRunRecord | null | undefined, nowMs: number, ttlSeconds: number): boolean {
-  return !!lastRun && Number.isFinite(lastRun.at) && Number.isFinite(ttlSeconds) && nowMs - lastRun.at < ttlSeconds * 1000;
+  return (
+    !!lastRun && Number.isFinite(lastRun.at) && Number.isFinite(ttlSeconds) && nowMs - lastRun.at < ttlSeconds * 1000
+  );
 }
 
 /**
@@ -77,11 +79,8 @@ export function isWithinTtl(lastRun: LastRunRecord | null | undefined, nowMs: nu
 export function decideRunMode(params: DecideRunModeParams): RunModeDecision {
   const { lastRun, nowMs, ttlSeconds, explicitMode, explicitBaseRunId, modelChange } = params;
 
-  const storedRunId =
-    lastRun && isValidRunId(lastRun.runId) ? lastRun.runId : undefined;
-  const explicitBase = isValidRunId(explicitBaseRunId)
-    ? explicitBaseRunId
-    : undefined;
+  const storedRunId = lastRun && isValidRunId(lastRun.runId) ? lastRun.runId : undefined;
+  const explicitBase = isValidRunId(explicitBaseRunId) ? explicitBaseRunId : undefined;
 
   // 1. Explicit override from the trigger payload.
   if (explicitMode === 'generate') {
@@ -121,9 +120,7 @@ export async function resolveRunMode(
   if (decision.mode !== 'modify' || !decision.baseRunId || params.explicitMode) {
     return decision;
   }
-  const modelChange = await fetchModelChange(
-    check.project, check.instructions, decision.baseRunId, check.signal,
-  );
+  const modelChange = await fetchModelChange(check.project, check.instructions, decision.baseRunId, check.signal);
   if (check.signal.aborted) return null;
   const checked = decideRunMode({ ...params, modelChange });
   if (!checked.askUser || !modelChange) return checked;

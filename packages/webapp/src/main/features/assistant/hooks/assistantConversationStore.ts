@@ -309,9 +309,7 @@ const timed = (list: ChatKitMessage[]): Array<{ m: ChatKitMessage; t: number }> 
 
 const sameShown = (a: ChatKitMessage[], b: ChatKitMessage[]): boolean =>
   a.length === b.length &&
-  a.every(
-    (m, i) => m.id === b[i].id && m.content === b[i].content && m.specDriven?.status === b[i].specDriven?.status,
-  );
+  a.every((m, i) => m.id === b[i].id && m.content === b[i].content && m.specDriven?.status === b[i].specDriven?.status);
 
 /**
  * Another tab saved this project's conversation: show it here. A new chat
@@ -342,8 +340,7 @@ export function adoptStoredConversation(raw: string | null): void {
   const meta: Record<string, MessageMeta> = {};
   for (const m of merged) {
     const local = localById.get(m.id);
-    const value =
-      local && (isInFlight(local) || !remoteIds.has(m.id)) ? messageMeta[m.id] : remote.messageMeta[m.id];
+    const value = local && (isInFlight(local) || !remoteIds.has(m.id)) ? messageMeta[m.id] : remote.messageMeta[m.id];
     if (value) meta[m.id] = value;
   }
   // The agent's memory for this tab's session lacks the other tab's turns, or
@@ -422,9 +419,7 @@ export const conversationStore = {
   // setMessages/setMessageMeta call site works unchanged.
   setMessages: ((action: SetStateAction<ChatKitMessage[]>): void => {
     const next =
-      typeof action === 'function'
-        ? (action as (prev: ChatKitMessage[]) => ChatKitMessage[])(messages)
-        : action;
+      typeof action === 'function' ? (action as (prev: ChatKitMessage[]) => ChatKitMessage[])(messages) : action;
     if (next !== messages) {
       messages = next;
       emit();

@@ -72,10 +72,7 @@ export interface WorkspaceState {
 
 // ── Helpers ────────────────────────────────────────────────────────────
 
-function deriveEditorOptions(
-  base: EditorOptions,
-  diagramType: SupportedDiagramType,
-): EditorOptions {
+function deriveEditorOptions(base: EditorOptions, diagramType: SupportedDiagramType): EditorOptions {
   const umlType = toUMLDiagramType(diagramType);
   return { ...base, type: umlType ?? base.type };
 }
@@ -158,26 +155,23 @@ async function setupBridgeForActiveDiagram(
   }
 }
 
-export const loadProjectThunk = createAsyncThunk(
-  'workspace/loadProject',
-  async (projectId: string | undefined) => {
-    const project = projectId
-      ? ProjectStorageRepository.loadProject(projectId)
-      : ProjectStorageRepository.getCurrentProject();
+export const loadProjectThunk = createAsyncThunk('workspace/loadProject', async (projectId: string | undefined) => {
+  const project = projectId
+    ? ProjectStorageRepository.loadProject(projectId)
+    : ProjectStorageRepository.getCurrentProject();
 
-    if (!project) throw new Error('Project not found');
+  if (!project) throw new Error('Project not found');
 
-    ProjectStorageRepository.setLatestProjectId(project.id);
+  ProjectStorageRepository.setLatestProjectId(project.id);
 
-    // Mirror the bridge setup that `switchDiagramTypeThunk` would do, so
-    // imported / template-loaded projects whose active diagram is a User
-    // or Object diagram show the correct palette on first render.
-    const activeDiagram = getActiveDiagram(project, project.currentDiagramType);
-    await setupBridgeForActiveDiagram(project, activeDiagram ?? null, project.currentDiagramType);
+  // Mirror the bridge setup that `switchDiagramTypeThunk` would do, so
+  // imported / template-loaded projects whose active diagram is a User
+  // or Object diagram show the correct palette on first render.
+  const activeDiagram = getActiveDiagram(project, project.currentDiagramType);
+  await setupBridgeForActiveDiagram(project, activeDiagram ?? null, project.currentDiagramType);
 
-    return project;
-  },
-);
+  return project;
+});
 
 export const createProjectThunk = createAsyncThunk(
   'workspace/createProject',
@@ -232,10 +226,7 @@ export const createProjectThunk = createAsyncThunk(
 
 export const switchDiagramTypeThunk = createAsyncThunk(
   'workspace/switchDiagramType',
-  async (
-    { diagramType }: { diagramType: UMLDiagramType | SupportedDiagramType },
-    { getState },
-  ) => {
+  async ({ diagramType }: { diagramType: UMLDiagramType | SupportedDiagramType }, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -269,10 +260,7 @@ export const switchDiagramTypeThunk = createAsyncThunk(
 
 export const switchDiagramIndexThunk = createAsyncThunk(
   'workspace/switchDiagramIndex',
-  async (
-    { diagramType, index }: { diagramType: SupportedDiagramType; index: number },
-    { getState },
-  ) => {
+  async ({ diagramType, index }: { diagramType: SupportedDiagramType; index: number }, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -303,10 +291,7 @@ export const openDiagramThunk = createAsyncThunk(
 
 export const updateDiagramModelThunk = createAsyncThunk(
   'workspace/updateDiagramModel',
-  async (
-    updates: Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>>,
-    { getState },
-  ) => {
+  async (updates: Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>>, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project, activeDiagramType, activeDiagramIndex } = state.workspace;
     if (!project) return null;
@@ -336,12 +321,7 @@ export const updateDiagramModelThunk = createAsyncThunk(
 
     let success = false;
     ProjectStorageRepository.withoutNotify(() => {
-      success = ProjectStorageRepository.updateDiagram(
-        project.id,
-        activeDiagramType,
-        updated,
-        activeDiagramIndex,
-      );
+      success = ProjectStorageRepository.updateDiagram(project.id, activeDiagramType, updated, activeDiagramIndex);
     });
     if (!success) throw new Error('Failed to update diagram');
     return updated;
@@ -368,12 +348,7 @@ export const updateQuantumDiagramThunk = createAsyncThunk(
 
     let success = false;
     ProjectStorageRepository.withoutNotify(() => {
-      success = ProjectStorageRepository.updateDiagram(
-        project.id,
-        'QuantumCircuitDiagram',
-        updated,
-        safeIndex,
-      );
+      success = ProjectStorageRepository.updateDiagram(project.id, 'QuantumCircuitDiagram', updated, safeIndex);
     });
     if (!success) throw new Error('Failed to update quantum diagram');
     return updated;
@@ -477,10 +452,7 @@ const warnOnUnbumpedActiveModelChange = (
  */
 export const setPerspectiveEnabledThunk = createAsyncThunk(
   'workspace/setPerspectiveEnabled',
-  async (
-    { type, enabled }: { type: SupportedDiagramType; enabled: boolean },
-    { getState, dispatch },
-  ) => {
+  async ({ type, enabled }: { type: SupportedDiagramType; enabled: boolean }, { getState, dispatch }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -531,10 +503,7 @@ export const setPerspectiveEnabledThunk = createAsyncThunk(
  */
 export const applyPerspectivePresetThunk = createAsyncThunk(
   'workspace/applyPerspectivePreset',
-  async (
-    { diagrams }: { diagrams: SupportedDiagramType[] },
-    { getState, dispatch },
-  ) => {
+  async ({ diagrams }: { diagrams: SupportedDiagramType[] }, { getState, dispatch }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -577,7 +546,11 @@ export const applyPerspectivePresetThunk = createAsyncThunk(
 export const updateDiagramReferencesThunk = createAsyncThunk(
   'workspace/updateDiagramReferences',
   async (
-    { diagramType, diagramIndex, references }: {
+    {
+      diagramType,
+      diagramIndex,
+      references,
+    }: {
       diagramType: SupportedDiagramType;
       diagramIndex: number;
       references: Partial<Record<SupportedDiagramType, string>>;
@@ -593,9 +566,7 @@ export const updateDiagramReferencesThunk = createAsyncThunk(
     // best and a race-condition source at worst.
     let success = false;
     ProjectStorageRepository.withoutNotify(() => {
-      success = ProjectStorageRepository.updateDiagramReferences(
-        project.id, diagramType, diagramIndex, references,
-      );
+      success = ProjectStorageRepository.updateDiagramReferences(project.id, diagramType, diagramIndex, references);
     });
     if (!success) throw new Error('Failed to update diagram references');
 
@@ -628,9 +599,7 @@ export const addDiagramThunk = createAsyncThunk(
     // error instead of the generic null-handling below.
     const existing = project.diagrams[diagramType] ?? [];
     if (existing.length >= MAX_DIAGRAMS_PER_TYPE) {
-      throw new Error(
-        `Cannot add more ${diagramType}s: project limit of ${MAX_DIAGRAMS_PER_TYPE} reached.`,
-      );
+      throw new Error(`Cannot add more ${diagramType}s: project limit of ${MAX_DIAGRAMS_PER_TYPE} reached.`);
     }
 
     let result: { index: number; diagram: ProjectDiagram } | null = null;
@@ -664,7 +633,11 @@ export const addDiagramThunk = createAsyncThunk(
 export const addAndSwitchDiagramThunk = createAsyncThunk(
   'workspace/addAndSwitchDiagram',
   async (
-    { diagramType, title, initialModel }: {
+    {
+      diagramType,
+      title,
+      initialModel,
+    }: {
       diagramType: SupportedDiagramType;
       title?: string;
       /** Optional initial model to seed the new diagram with. When
@@ -681,9 +654,7 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
 
     const existing = project.diagrams[diagramType] ?? [];
     if (existing.length >= MAX_DIAGRAMS_PER_TYPE) {
-      throw new Error(
-        `Cannot add more ${diagramType}s: project limit of ${MAX_DIAGRAMS_PER_TYPE} reached.`,
-      );
+      throw new Error(`Cannot add more ${diagramType}s: project limit of ${MAX_DIAGRAMS_PER_TYPE} reached.`);
     }
 
     let result: { index: number; diagram: ProjectDiagram } | null = null;
@@ -704,12 +675,7 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
             model: initialModel,
             lastUpdate: new Date().toISOString(),
           };
-          ProjectStorageRepository.updateDiagram(
-            project.id,
-            diagramType,
-            seeded,
-            result.index,
-          );
+          ProjectStorageRepository.updateDiagram(project.id, diagramType, seeded, result.index);
           result = { index: result.index, diagram: seeded };
         }
       }
@@ -731,10 +697,7 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
  */
 export const setElementLineageThunk = createAsyncThunk(
   'workspace/setElementLineage',
-  async (
-    { derivedDiagramId, mapping }: { derivedDiagramId: string; mapping: ElementLineageMap },
-    { getState },
-  ) => {
+  async ({ derivedDiagramId, mapping }: { derivedDiagramId: string; mapping: ElementLineageMap }, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -752,10 +715,7 @@ export const setElementLineageThunk = createAsyncThunk(
 
 export const removeDiagramThunk = createAsyncThunk(
   'workspace/removeDiagram',
-  async (
-    { diagramType, index }: { diagramType: SupportedDiagramType; index: number },
-    { getState },
-  ) => {
+  async ({ diagramType, index }: { diagramType: SupportedDiagramType; index: number }, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -797,9 +757,7 @@ export const renameDiagramThunk = createAsyncThunk(
     // agents by name, so duplicates silently overwrite each other.
     if (diagramType === 'AgentDiagram') {
       const trimmed = newTitle.trim();
-      const collision = diagrams.some(
-        (d, i) => i !== index && d.title.trim().toLowerCase() === trimmed.toLowerCase(),
-      );
+      const collision = diagrams.some((d, i) => i !== index && d.title.trim().toLowerCase() === trimmed.toLowerCase());
       if (collision) {
         throw new Error(`An agent named "${trimmed}" already exists in this project.`);
       }
@@ -845,10 +803,7 @@ const workspaceSlice = createSlice({
     clearError(state) {
       state.error = null;
     },
-    updateProjectInfo(
-      state,
-      action: PayloadAction<Partial<Pick<BesserProject, 'name' | 'description' | 'owner'>>>,
-    ) {
+    updateProjectInfo(state, action: PayloadAction<Partial<Pick<BesserProject, 'name' | 'description' | 'owner'>>>) {
       if (state.project) {
         Object.assign(state.project, action.payload);
         // Suppress change notification — Redux is already up-to-date
@@ -967,8 +922,7 @@ const workspaceSlice = createSlice({
         if (action.payload) {
           state.activeDiagram = action.payload;
           if (state.project) {
-            state.project.diagrams[state.activeDiagramType][state.activeDiagramIndex] =
-              action.payload;
+            state.project.diagrams[state.activeDiagramType][state.activeDiagramIndex] = action.payload;
           }
         }
       })
@@ -1022,7 +976,9 @@ const workspaceSlice = createSlice({
           if (freshProject) {
             state.project = freshProject;
           } else {
-            console.warn('[workspaceSlice] addAndSwitchDiagramThunk: storage reload failed, falling back to manual push');
+            console.warn(
+              '[workspaceSlice] addAndSwitchDiagramThunk: storage reload failed, falling back to manual push',
+            );
             state.project.diagrams[diagramType].push(diagram);
           }
           state.project.currentDiagramIndices[diagramType] = index;
@@ -1190,10 +1146,7 @@ const EMPTY_DIAGRAMS: ProjectDiagram[] = [];
 
 export const selectProjectId = createSelector(selectProject, (project) => project?.id);
 
-export const selectDiagrams = createSelector(
-  selectProject,
-  (project) => project?.diagrams,
-);
+export const selectDiagrams = createSelector(selectProject, (project) => project?.diagrams);
 
 export const selectClassDiagrams = createSelector(
   selectDiagrams,
@@ -1225,10 +1178,7 @@ export const selectQuantumCircuitDiagrams = createSelector(
   (diagrams) => diagrams?.QuantumCircuitDiagram ?? EMPTY_DIAGRAMS,
 );
 
-export const selectNNDiagrams = createSelector(
-  selectDiagrams,
-  (diagrams) => diagrams?.NNDiagram ?? EMPTY_DIAGRAMS,
-);
+export const selectNNDiagrams = createSelector(selectDiagrams, (diagrams) => diagrams?.NNDiagram ?? EMPTY_DIAGRAMS);
 
 export const selectUMLDiagramType = createSelector(
   selectActiveDiagramType,
@@ -1255,12 +1205,8 @@ export const selectIsQuantumEditor = createSelector(
   (activeDiagramType) => activeDiagramType === 'QuantumCircuitDiagram',
 );
 
-export const selectPerspectives = createSelector(
-  selectProject,
-  (project) => project?.settings?.perspectives,
-);
+export const selectPerspectives = createSelector(selectProject, (project) => project?.settings?.perspectives);
 
-export const selectVisiblePerspectives = createSelector(
-  selectPerspectives,
-  (perspectives) => ALL_DIAGRAM_TYPES.filter((t) => isPerspectiveVisible(perspectives, t)),
+export const selectVisiblePerspectives = createSelector(selectPerspectives, (perspectives) =>
+  ALL_DIAGRAM_TYPES.filter((t) => isPerspectiveVisible(perspectives, t)),
 );

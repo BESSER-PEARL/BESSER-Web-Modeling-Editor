@@ -8,7 +8,12 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { ComponentProps } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
-import { Position, ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
+import {
+  Position,
+  ReactFlowProvider,
+  type Edge,
+  type Node,
+} from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import {
   AssessmentSelectionStoreContext,
@@ -78,11 +83,17 @@ describe("parseA2AOutTags / a2aTitle", () => {
   })
 })
 
-const wrap = (ydoc: Y.Doc, diagram: StoreApi<DiagramStore>, ui: React.ReactNode) => (
+const wrap = (
+  ydoc: Y.Doc,
+  diagram: StoreApi<DiagramStore>,
+  ui: React.ReactNode
+) => (
   <DiagramStoreContext.Provider value={diagram}>
     <MetadataStoreContext.Provider value={createMetadataStore(ydoc)}>
       <PopoverStoreContext.Provider value={createPopoverStore()}>
-        <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+        <AssessmentSelectionStoreContext.Provider
+          value={createAssessmentSelectionStore()}
+        >
           {ui}
         </AssessmentSelectionStoreContext.Provider>
       </PopoverStoreContext.Provider>
@@ -113,7 +124,12 @@ const renderState = (data: Record<string, unknown>, height = 90) => {
             style={{ transform: "translate(0px, 0px)", width: 250, height }}
           >
             <AgentState
-              {...({ id: node.id, width: 250, height, data: node.data } as unknown as ComponentProps<typeof AgentState>)}
+              {...({
+                id: node.id,
+                width: 250,
+                height,
+                data: node.data,
+              } as unknown as ComponentProps<typeof AgentState>)}
             />
           </div>
         </div>
@@ -132,7 +148,9 @@ describe("AgentState outbound A2A badge", () => {
     renderState({ bodies: [reply], description: `${OUT_1}\n${OUT_2}` })
     const badge = screen.getByTestId("a2a-out-badge")
     expect(badge.textContent).toBe("A2A×2")
-    expect(badge.getAttribute("title")).toBe("Send to AgentReviewer\nSend to Coder2")
+    expect(badge.getAttribute("title")).toBe(
+      "Send to AgentReviewer\nSend to Coder2"
+    )
   })
 
   it("is drawn inside the exported card, below the replies", () => {
@@ -156,7 +174,9 @@ describe("AgentState outbound A2A badge", () => {
     expect(screen.queryByTestId("a2a-details")).toBeNull()
     fireEvent.click(badge)
     expect(badge.getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getByTestId("a2a-details").textContent).toBe("Send to AgentReviewer")
+    expect(screen.getByTestId("a2a-details").textContent).toBe(
+      "Send to AgentReviewer"
+    )
     fireEvent.click(badge)
     expect(screen.queryByTestId("a2a-details")).toBeNull()
   })
@@ -171,7 +191,11 @@ describe("AgentState outbound A2A badge", () => {
 
   it("reaches the SVG export", () => {
     const { container } = renderState({ bodies: [reply], description: OUT_1 })
-    const svg = getSVG(container, { x: 0, y: 0, width: 400, height: 300 }, { svgMode: "web" })
+    const svg = getSVG(
+      container,
+      { x: 0, y: 0, width: 400, height: 300 },
+      { svgMode: "web" }
+    )
     expect(svg).toContain(">A2A</text>")
   })
 })
@@ -188,7 +212,13 @@ const node = (id: string, x: number, y: number): Node => ({
 
 const renderEdge = (data: Record<string, unknown>, targetY = 300) => {
   const nodes = [node("a", 0, 0), node("b", 0, targetY)]
-  const edge: Edge = { id: "t", type: "AgentStateTransition", source: "a", target: "b", data }
+  const edge: Edge = {
+    id: "t",
+    type: "AgentStateTransition",
+    source: "a",
+    target: "b",
+    data,
+  }
   const ydoc = new Y.Doc()
   const diagram = createDiagramStore(ydoc) as StoreApi<DiagramStore>
   act(() => {
@@ -247,7 +277,9 @@ describe("AgentStateTransition inbound A2A badge", () => {
     expect(label.textContent).not.toContain("a2a:")
     expect(label.textContent).toContain("recv_AgentReviewer")
     const badge = screen.getByTestId("a2a-in-badge")
-    expect(badge.querySelector("title")?.textContent).toBe("Receive from AgentReviewer")
+    expect(badge.querySelector("title")?.textContent).toBe(
+      "Receive from AgentReviewer"
+    )
   })
 
   it("stacks above a label that sits on the curve, clear of it", () => {
@@ -279,7 +311,9 @@ describe("AgentStateTransition inbound A2A badge", () => {
     renderEdge(inbound)
     const badge = screen.getByTestId("a2a-in-badge")
     fireEvent.click(badge)
-    expect(screen.getByTestId("a2a-details").textContent).toBe("Receive from AgentReviewer")
+    expect(screen.getByTestId("a2a-details").textContent).toBe(
+      "Receive from AgentReviewer"
+    )
     fireEvent.click(badge)
     expect(screen.queryByTestId("a2a-details")).toBeNull()
   })
@@ -295,7 +329,11 @@ describe("AgentStateTransition inbound A2A badge", () => {
 
   it("reaches the SVG export with the edge labels", () => {
     const { container } = renderEdge(inbound)
-    const svg = getSVG(container, { x: 0, y: 0, width: 400, height: 400 }, { svgMode: "web" })
+    const svg = getSVG(
+      container,
+      { x: 0, y: 0, width: 400, height: 400 },
+      { svgMode: "web" }
+    )
     // Only the `.edge-labels` group is cloned: it must carry its own position
     // (live: the badge landed at the diagram origin).
     const doc = new DOMParser().parseFromString(svg, "image/svg+xml")

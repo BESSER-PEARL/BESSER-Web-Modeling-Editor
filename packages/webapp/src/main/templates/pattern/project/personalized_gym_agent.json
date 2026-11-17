@@ -592,9 +592,7 @@
                 "name": "Muscles_intent",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [
-                  "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-                ],
+                "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
                 "intent_description": "Question about how to become muscular and which exercises to perform."
               },
               "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -608,9 +606,7 @@
                 "name": "Nutrition_intent",
                 "type": "AgentIntent",
                 "owner": null,
-                "bodies": [
-                  "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-                ],
+                "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
                 "intent_description": "Question about nutrition in gym."
               },
               "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {
@@ -642,12 +638,8 @@
           "lastUpdate": "2026-05-06T13:49:26.796Z",
           "config": {
             "agentLanguage": "original",
-            "inputModalities": [
-              "text"
-            ],
-            "outputModalities": [
-              "text"
-            ],
+            "inputModalities": ["text"],
+            "outputModalities": ["text"],
             "agentPlatform": "streamlit",
             "responseTiming": "instant",
             "agentStyle": "original",
@@ -1225,9 +1217,7 @@
                       "name": "Muscles_intent",
                       "type": "AgentIntent",
                       "owner": null,
-                      "bodies": [
-                        "ccd1dced-243c-49c4-9a00-80e7f772327a"
-                      ],
+                      "bodies": ["ccd1dced-243c-49c4-9a00-80e7f772327a"],
                       "intent_description": "Question about how to become muscular and which exercises to perform."
                     },
                     "651f4205-d406-482c-8bb4-975fdf9e456f": {
@@ -1241,9 +1231,7 @@
                       "name": "Nutrition_intent",
                       "type": "AgentIntent",
                       "owner": null,
-                      "bodies": [
-                        "651f4205-d406-482c-8bb4-975fdf9e456f"
-                      ],
+                      "bodies": ["651f4205-d406-482c-8bb4-975fdf9e456f"],
                       "intent_description": "Question about nutrition in gym."
                     },
                     "4037bf46-f138-4c9c-a891-c8f5639a19a0": {
@@ -1817,9 +1805,7 @@
                       "name": "Muscles_intent",
                       "type": "AgentIntent",
                       "owner": null,
-                      "bodies": [
-                        "6b718df7-70ef-4e1c-8c6b-c82133964f86"
-                      ],
+                      "bodies": ["6b718df7-70ef-4e1c-8c6b-c82133964f86"],
                       "intent_description": "Question about how to become muscular and which exercises to perform."
                     },
                     "192db72d-4d0e-49b0-b49c-5050fb0dbb68": {
@@ -1833,9 +1819,7 @@
                       "name": "Nutrition_intent",
                       "type": "AgentIntent",
                       "owner": null,
-                      "bodies": [
-                        "192db72d-4d0e-49b0-b49c-5050fb0dbb68"
-                      ],
+                      "bodies": ["192db72d-4d0e-49b0-b49c-5050fb0dbb68"],
                       "intent_description": "Question about nutrition in gym."
                     },
                     "90d28305-378e-4bad-b3ea-61c3ddaa5921": {
@@ -2228,12 +2212,8 @@
       "savedAt": "2026-05-06T13:45:22.587Z",
       "config": {
         "agentLanguage": "original",
-        "inputModalities": [
-          "text"
-        ],
-        "outputModalities": [
-          "text"
-        ],
+        "inputModalities": ["text"],
+        "outputModalities": ["text"],
         "agentPlatform": "streamlit",
         "responseTiming": "instant",
         "agentStyle": "informal",
@@ -2802,9 +2782,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-            ],
+            "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -2818,9 +2796,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-            ],
+            "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
             "intent_description": "Question about nutrition in gym."
           },
           "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {
@@ -3390,9 +3366,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-            ],
+            "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -3406,9 +3380,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-            ],
+            "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
             "intent_description": "Question about nutrition in gym."
           },
           "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {
@@ -3980,9 +3952,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "ccd1dced-243c-49c4-9a00-80e7f772327a"
-            ],
+            "bodies": ["ccd1dced-243c-49c4-9a00-80e7f772327a"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "651f4205-d406-482c-8bb4-975fdf9e456f": {
@@ -3996,9 +3966,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "651f4205-d406-482c-8bb4-975fdf9e456f"
-            ],
+            "bodies": ["651f4205-d406-482c-8bb4-975fdf9e456f"],
             "intent_description": "Question about nutrition in gym."
           },
           "4037bf46-f138-4c9c-a891-c8f5639a19a0": {
@@ -4028,12 +3996,8 @@
       "savedAt": "2026-05-06T13:49:25.848Z",
       "config": {
         "agentLanguage": "original",
-        "inputModalities": [
-          "text"
-        ],
-        "outputModalities": [
-          "text"
-        ],
+        "inputModalities": ["text"],
+        "outputModalities": ["text"],
         "agentPlatform": "streamlit",
         "responseTiming": "instant",
         "agentStyle": "original",
@@ -4602,9 +4566,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-            ],
+            "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -4618,9 +4580,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-            ],
+            "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
             "intent_description": "Question about nutrition in gym."
           },
           "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {
@@ -5190,9 +5150,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-            ],
+            "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -5206,9 +5164,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-            ],
+            "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
             "intent_description": "Question about nutrition in gym."
           },
           "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {
@@ -5780,9 +5736,7 @@
             "name": "Muscles_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "6b718df7-70ef-4e1c-8c6b-c82133964f86"
-            ],
+            "bodies": ["6b718df7-70ef-4e1c-8c6b-c82133964f86"],
             "intent_description": "Question about how to become muscular and which exercises to perform."
           },
           "192db72d-4d0e-49b0-b49c-5050fb0dbb68": {
@@ -5796,9 +5750,7 @@
             "name": "Nutrition_intent",
             "type": "AgentIntent",
             "owner": null,
-            "bodies": [
-              "192db72d-4d0e-49b0-b49c-5050fb0dbb68"
-            ],
+            "bodies": ["192db72d-4d0e-49b0-b49c-5050fb0dbb68"],
             "intent_description": "Question about nutrition in gym."
           },
           "90d28305-378e-4bad-b3ea-61c3ddaa5921": {
@@ -6746,9 +6698,7 @@
           "name": "Muscles_intent",
           "type": "AgentIntent",
           "owner": null,
-          "bodies": [
-            "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"
-          ],
+          "bodies": ["a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b"],
           "intent_description": "Question about how to become muscular and which exercises to perform."
         },
         "a0a69f3a-bb64-42ee-b9e6-a8bacdf2818b": {
@@ -6762,9 +6712,7 @@
           "name": "Nutrition_intent",
           "type": "AgentIntent",
           "owner": null,
-          "bodies": [
-            "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"
-          ],
+          "bodies": ["f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0"],
           "intent_description": "Question about nutrition in gym."
         },
         "f1fc7bc1-016d-404f-90a8-c2c8f4a8dad0": {

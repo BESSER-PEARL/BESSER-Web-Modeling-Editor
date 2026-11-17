@@ -26,8 +26,16 @@ function nowTimestamp(): string {
 
 function tryParseMessage(raw: unknown): unknown {
   if (typeof raw !== 'string') return raw;
-  try { return JSON.parse(raw); } catch { /* ignore */ }
-  try { return JSON.parse((raw as string).replace(/'/g, '"')); } catch { /* ignore */ }
+  try {
+    return JSON.parse(raw);
+  } catch {
+    /* ignore */
+  }
+  try {
+    return JSON.parse((raw as string).replace(/'/g, '"'));
+  } catch {
+    /* ignore */
+  }
   return raw;
 }
 
@@ -36,7 +44,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function isReasoningTraceMessage(message: unknown): message is ReasoningTraceMessage {
-  return isObject(message) && Array.isArray(message.steps) && Array.isArray(message.tasks) && typeof message.inProgress === 'boolean';
+  return (
+    isObject(message) &&
+    Array.isArray(message.steps) &&
+    Array.isArray(message.tasks) &&
+    typeof message.inProgress === 'boolean'
+  );
 }
 
 function parseReasoningStep(message: unknown): ReasoningStep | null {
@@ -75,10 +88,10 @@ function findActiveTraceIndex(messages: ChatMessage[]): number {
   for (let idx = messages.length - 1; idx >= 0; idx -= 1) {
     const candidate = messages[idx];
     if (
-      !candidate.isUser
-      && candidate.action === REASONING_TRACE_ACTION
-      && isReasoningTraceMessage(candidate.message)
-      && candidate.message.inProgress
+      !candidate.isUser &&
+      candidate.action === REASONING_TRACE_ACTION &&
+      isReasoningTraceMessage(candidate.message) &&
+      candidate.message.inProgress
     ) {
       return idx;
     }
@@ -272,12 +285,7 @@ export const BafChatWrapper: React.FC<BafChatWrapperProps> = () => {
     <div className="baf-chat flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* BAF ChatArea fills remaining space */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ChatArea
-          messages={messages}
-          setMessages={setMessages}
-          status={wsStatus}
-          send={send}
-        />
+        <ChatArea messages={messages} setMessages={setMessages} status={wsStatus} send={send} />
       </div>
 
       {/* Privacy warning */}

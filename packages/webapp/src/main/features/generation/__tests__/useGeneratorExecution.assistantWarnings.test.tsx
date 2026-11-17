@@ -36,7 +36,11 @@ vi.mock('../../../shared/services/analytics/events', async (importOriginal) => (
 }));
 
 const editor = { model: { type: 'ClassDiagram', elements: { a: {} }, relationships: {} } } as never;
-const sent = (event: string) => vi.mocked(track).mock.calls.filter(([name]) => name === event).map(([, props]) => props);
+const sent = (event: string) =>
+  vi
+    .mocked(track)
+    .mock.calls.filter(([name]) => name === event)
+    .map(([, props]) => props);
 
 const generateFromAssistant = async (): Promise<GenerationResult> => {
   const { result } = renderHook(() => useGeneratorExecution(editor));
@@ -52,9 +56,14 @@ describe('handleAssistantGenerate with validation warnings', () => {
     vi.clearAllMocks();
     project.current = createDefaultProject('Shop', '', '');
     vi.mocked(validateDiagram).mockResolvedValue({
-      isValid: true, errors: [], warnings: ['⚠️ Class Shop has no attributes'],
+      isValid: true,
+      errors: [],
+      warnings: ['⚠️ Class Shop has no attributes'],
     } as never);
-    vi.mocked(generateFromDiagram).mockResolvedValue({ blob: new Blob(['CREATE TABLE shop;']), headers: new Headers() } as never);
+    vi.mocked(generateFromDiagram).mockResolvedValue({
+      blob: new Blob(['CREATE TABLE shop;']),
+      headers: new Headers(),
+    } as never);
   });
 
   it('shows the warnings dialog and, when declined, generates nothing and resolves with warnings_declined', async () => {

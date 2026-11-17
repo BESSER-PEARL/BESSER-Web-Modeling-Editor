@@ -15,9 +15,7 @@ const v3Model = (type: 'ComponentDiagram' | 'DeploymentDiagram', elements: Recor
   type,
   size: { width: 800, height: 600 },
   interactive: { elements: {}, relationships: {} },
-  elements: Object.fromEntries(
-    Object.entries(elements).map(([id, el]) => [id, { id, owner: null, bounds, ...el }]),
-  ),
+  elements: Object.fromEntries(Object.entries(elements).map(([id, el]) => [id, { id, owner: null, bounds, ...el }])),
   relationships: {},
   assessments: {},
 });

@@ -15,7 +15,10 @@ import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { createMetadataStore } from "@/store/metadataStore"
 import { createPopoverStore } from "@/store/popoverStore"
 import { HostProviderSlot } from "@/components/hostProviders/hostProvider"
-import { lineageContext, type LineageProvider } from "@/components/hostProviders/contexts"
+import {
+  lineageContext,
+  type LineageProvider,
+} from "@/components/hostProviders/contexts"
 import { CommentConfig, dropElementConfigs } from "@/constants"
 import { Locale } from "@/typings"
 import { UMLDiagramType } from "@/types"
@@ -56,7 +59,12 @@ afterEach(() => {
 
 const mount = (
   ui: React.ReactElement,
-  { nodes = [], edges = [], locale = Locale.en, agenticEnabled = false }: {
+  {
+    nodes = [],
+    edges = [],
+    locale = Locale.en,
+    agenticEnabled = false,
+  }: {
     nodes?: Node[]
     edges?: Edge[]
     locale?: Locale
@@ -77,7 +85,9 @@ const mount = (
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             {/* No initial RF nodes: inspectors then read the diagram store live. */}
             <ReactFlowProvider>{ui}</ReactFlowProvider>
           </AssessmentSelectionStoreContext.Provider>
@@ -86,11 +96,19 @@ const mount = (
     </DiagramStoreContext.Provider>
   )
   const data = (id: string) =>
-    diagram.getState().nodes.find((n) => n.id === id)!.data as Record<string, unknown>
+    diagram.getState().nodes.find((n) => n.id === id)!.data as Record<
+      string,
+      unknown
+    >
   return { diagram, data, ...utils }
 }
 
-const box = (id: string, type: string, data: Record<string, unknown> = {}, x = 0): Node => ({
+const box = (
+  id: string,
+  type: string,
+  data: Record<string, unknown> = {},
+  x = 0
+): Node => ({
   id,
   type,
   position: { x, y: 0 },
@@ -113,13 +131,19 @@ describe("A4 default stereotype written at creation", () => {
     dropElementConfigs[diagramType].find((c) => c.type === type)!.defaultData
 
   it("component, subsystem and deployment component palette entries carry develop's default", () => {
-    expect(paletteData(UMLDiagramType.ComponentDiagram, "component")).toMatchObject({
+    expect(
+      paletteData(UMLDiagramType.ComponentDiagram, "component")
+    ).toMatchObject({
       stereotype: "component",
     })
-    expect(paletteData(UMLDiagramType.ComponentDiagram, "componentSubsystem")).toMatchObject({
+    expect(
+      paletteData(UMLDiagramType.ComponentDiagram, "componentSubsystem")
+    ).toMatchObject({
       stereotype: "subsystem",
     })
-    expect(paletteData(UMLDiagramType.DeploymentDiagram, "deploymentComponent")).toMatchObject({
+    expect(
+      paletteData(UMLDiagramType.DeploymentDiagram, "deploymentComponent")
+    ).toMatchObject({
       stereotype: "component",
     })
   })
@@ -133,7 +157,10 @@ describe("A5 subsystem header", () => {
           id="s"
           width={450}
           height={280}
-          data={{ name: "Project Repository", isComponentSubsystemHeaderShown: true }}
+          data={{
+            name: "Project Repository",
+            isComponentSubsystemHeaderShown: true,
+          }}
         />
       </svg>
     )
@@ -144,20 +171,45 @@ describe("A5 subsystem header", () => {
 
 describe("A6 quarter / three-quarter required-interface edges", () => {
   it.each([
-    ["ComponentRequiredQuarterInterface", ComponentEdgeEditPopover, "component", "componentInterface"],
-    ["ComponentRequiredThreeQuarterInterface", ComponentEdgeEditPopover, "component", "componentInterface"],
-    ["DeploymentRequiredQuarterInterface", DeploymentEdgeEditPopover, "deploymentComponent", "deploymentInterface"],
-    ["DeploymentRequiredThreeQuarterInterface", DeploymentEdgeEditPopover, "deploymentComponent", "deploymentInterface"],
-  ] as const)("%s shows Required Interface as its edge type", (type, Popover, src, tgt) => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-    const edge: Edge = { id: "e1", type, source: "a", target: "b", data: {} }
-    mount(<Popover elementId="e1" />, {
-      nodes: [box("a", src), box("b", tgt, {}, 400)],
-      edges: [edge],
-    })
-    expect(screen.getByRole("combobox")).toHaveTextContent("Required Interface")
-    expect(warn.mock.calls.flat().join(" ")).not.toMatch(/out-of-range value/)
-  })
+    [
+      "ComponentRequiredQuarterInterface",
+      ComponentEdgeEditPopover,
+      "component",
+      "componentInterface",
+    ],
+    [
+      "ComponentRequiredThreeQuarterInterface",
+      ComponentEdgeEditPopover,
+      "component",
+      "componentInterface",
+    ],
+    [
+      "DeploymentRequiredQuarterInterface",
+      DeploymentEdgeEditPopover,
+      "deploymentComponent",
+      "deploymentInterface",
+    ],
+    [
+      "DeploymentRequiredThreeQuarterInterface",
+      DeploymentEdgeEditPopover,
+      "deploymentComponent",
+      "deploymentInterface",
+    ],
+  ] as const)(
+    "%s shows Required Interface as its edge type",
+    (type, Popover, src, tgt) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const edge: Edge = { id: "e1", type, source: "a", target: "b", data: {} }
+      mount(<Popover elementId="e1" />, {
+        nodes: [box("a", src), box("b", tgt, {}, 400)],
+        edges: [edge],
+      })
+      expect(screen.getByRole("combobox")).toHaveTextContent(
+        "Required Interface"
+      )
+      expect(warn.mock.calls.flat().join(" ")).not.toMatch(/out-of-range value/)
+    }
+  )
 })
 
 const pool: Node = { ...box("pool", "bpmnPool"), width: 600, height: 240 }
@@ -179,13 +231,22 @@ const toggleAgentic = () => fireEvent.click(screen.getByLabelText("Agentic"))
 
 describe("A7 agentic off -> on restores the previous values within the session", () => {
   it("task: reflection, reviewer and trust come back; the plain JSON has none", () => {
-    const values = { reflectionMode: "cross", reflectionReviewerLaneId: "lane2", trustScore: 70 }
+    const values = {
+      reflectionMode: "cross",
+      reflectionReviewerLaneId: "lane2",
+      trustScore: 70,
+    }
     const { data } = mount(<BPMNTaskEditPopover elementId="task" />, {
-      nodes: [pool, lane({ isAgentic: true }), task({ isAgentic: true, ...values })],
+      nodes: [
+        pool,
+        lane({ isAgentic: true }),
+        task({ isAgentic: true, ...values }),
+      ],
       agenticEnabled: true,
     })
     toggleAgentic()
-    for (const key of ["isAgentic", ...Object.keys(values)]) expect(data("task")).not.toHaveProperty(key)
+    for (const key of ["isAgentic", ...Object.keys(values)])
+      expect(data("task")).not.toHaveProperty(key)
     toggleAgentic()
     expect(data("task")).toMatchObject({ isAgentic: true, ...values })
   })
@@ -197,42 +258,67 @@ describe("A7 agentic off -> on restores the previous values within the session",
       agenticEnabled: true,
     })
     toggleAgentic()
-    for (const key of ["isAgentic", ...Object.keys(values)]) expect(data("lane")).not.toHaveProperty(key)
+    for (const key of ["isAgentic", ...Object.keys(values)])
+      expect(data("lane")).not.toHaveProperty(key)
     toggleAgentic()
     expect(data("lane")).toMatchObject({ isAgentic: true, ...values })
   })
 
   it("gateway: role, trust and governance DSL come back", () => {
-    const values = { gatewayRole: "merging", trustScore: 40, governanceDsl: "Scope s { }" }
+    const values = {
+      gatewayRole: "merging",
+      trustScore: 40,
+      governanceDsl: "Scope s { }",
+    }
     const { data } = mount(<BPMNGatewayEditPopover elementId="gw" />, {
       nodes: [pool, lane(), gateway({ isAgentic: true, ...values })],
       agenticEnabled: true,
     })
     toggleAgentic()
-    for (const key of ["isAgentic", ...Object.keys(values)]) expect(data("gw")).not.toHaveProperty(key)
+    for (const key of ["isAgentic", ...Object.keys(values)])
+      expect(data("gw")).not.toHaveProperty(key)
     toggleAgentic()
     expect(data("gw")).toMatchObject({ isAgentic: true, ...values })
   })
 
   it("undo of the switch-off still restores the stored values", () => {
-    const { diagram, data } = mount(<BPMNSwimlaneEditPopover elementId="lane" />, {
-      nodes: [pool, lane({ isAgentic: true, role: "solution", trustScore: 12, multiplicity: 2 })],
-      agenticEnabled: true,
-    })
+    const { diagram, data } = mount(
+      <BPMNSwimlaneEditPopover elementId="lane" />,
+      {
+        nodes: [
+          pool,
+          lane({
+            isAgentic: true,
+            role: "solution",
+            trustScore: 12,
+            multiplicity: 2,
+          }),
+        ],
+        agenticEnabled: true,
+      }
+    )
     toggleAgentic()
     expect(diagram.getState().undoManager!.undoStack).toHaveLength(1)
     act(() => {
       diagram.getState().undo()
       diagram.getState().updateNodesFromYjs()
     })
-    expect(data("lane")).toMatchObject({ isAgentic: true, trustScore: 12, multiplicity: 2 })
+    expect(data("lane")).toMatchObject({
+      isAgentic: true,
+      trustScore: 12,
+      multiplicity: 2,
+    })
     act(() => {
       diagram.getState().redo()
       diagram.getState().updateNodesFromYjs()
     })
     expect(data("lane")).not.toHaveProperty("trustScore")
     toggleAgentic()
-    expect(data("lane")).toMatchObject({ isAgentic: true, trustScore: 12, multiplicity: 2 })
+    expect(data("lane")).toMatchObject({
+      isAgentic: true,
+      trustScore: 12,
+      multiplicity: 2,
+    })
   })
 
   it("a negative trust entry clamps to 0", () => {
@@ -244,9 +330,17 @@ describe("A7 agentic off -> on restores the previous values within the session",
 describe("A8 agentic lane header gap", () => {
   it("children of an agentic lane keep clear of its 60 px header", () => {
     const agentic = { type: "bpmnSwimlane", data: { isAgentic: true } }
-    expect(clampIntoLaneBody({ x: 35, y: 10 }, agentic)).toEqual({ x: 60, y: 10 })
-    expect(clampIntoLaneBody({ x: 35, y: 10 }, { type: "bpmnSwimlane", data: {} })).toEqual({ x: 35, y: 10 })
-    expect(clampIntoLaneBody({ x: 10, y: 10 }, "bpmnSwimlane")).toEqual({ x: 30, y: 10 })
+    expect(clampIntoLaneBody({ x: 35, y: 10 }, agentic)).toEqual({
+      x: 60,
+      y: 10,
+    })
+    expect(
+      clampIntoLaneBody({ x: 35, y: 10 }, { type: "bpmnSwimlane", data: {} })
+    ).toEqual({ x: 35, y: 10 })
+    expect(clampIntoLaneBody({ x: 10, y: 10 }, "bpmnSwimlane")).toEqual({
+      x: 30,
+      y: 10,
+    })
   })
 })
 
@@ -258,7 +352,15 @@ describe("A9 out-of-range trust score / copies from an imported JSON", () => {
           id="l"
           width={560}
           height={120}
-          data={{ name: "Coder", isAgentic: true, role: "solution", trustScore: 150, multiplicity: 0 } as never}
+          data={
+            {
+              name: "Coder",
+              isAgentic: true,
+              role: "solution",
+              trustScore: 150,
+              multiplicity: 0,
+            } as never
+          }
         />
       </svg>
     )
@@ -269,25 +371,45 @@ describe("A9 out-of-range trust score / copies from an imported JSON", () => {
 
   it("the inspectors show them clamped", () => {
     mount(<BPMNSwimlaneEditPopover elementId="lane" />, {
-      nodes: [pool, lane({ isAgentic: true, role: "solution", trustScore: 150, multiplicity: -2 })],
+      nodes: [
+        pool,
+        lane({
+          isAgentic: true,
+          role: "solution",
+          trustScore: 150,
+          multiplicity: -2,
+        }),
+      ],
       agenticEnabled: true,
     })
-    expect((screen.getByLabelText("Trust score (0-100)") as HTMLInputElement).value).toBe("100")
-    expect((screen.getByLabelText("Copies (≥1)") as HTMLInputElement).value).toBe("1")
+    expect(
+      (screen.getByLabelText("Trust score (0-100)") as HTMLInputElement).value
+    ).toBe("100")
+    expect(
+      (screen.getByLabelText("Copies (≥1)") as HTMLInputElement).value
+    ).toBe("1")
     cleanup()
     mount(<BPMNTaskEditPopover elementId="task" />, {
       nodes: [pool, lane(), task({ isAgentic: true, trustScore: -5 })],
       agenticEnabled: true,
     })
-    expect((screen.getByLabelText("Trust score (0-100)") as HTMLInputElement).value).toBe("0")
+    expect(
+      (screen.getByLabelText("Trust score (0-100)") as HTMLInputElement).value
+    ).toBe("0")
   })
 })
 
 describe("A10 element-type header", () => {
   it("names subsystems and data stores like the palette", () => {
-    expect(getTypeLabel("componentSubsystem", "ComponentDiagram", Locale.en)).toBe("Subsystem")
-    expect(getTypeLabel("bpmnDataStore", "BPMNDiagram", Locale.en)).toBe("Data Store")
-    expect(getTypeLabel("bpmnDataStore", "BPMNDiagram", Locale.de)).toBe("Datenspeicher")
+    expect(
+      getTypeLabel("componentSubsystem", "ComponentDiagram", Locale.en)
+    ).toBe("Subsystem")
+    expect(getTypeLabel("bpmnDataStore", "BPMNDiagram", Locale.en)).toBe(
+      "Data Store"
+    )
+    expect(getTypeLabel("bpmnDataStore", "BPMNDiagram", Locale.de)).toBe(
+      "Datenspeicher"
+    )
   })
 
   it("never leads with a lowercase word or a bpmn prefix for any node type", () => {
@@ -319,7 +441,9 @@ describe("A13 lineage link on the default popover", () => {
     mount(withLineage(<DefaultNodeEditPopover elementId="art" />), {
       nodes: [box("art", "deploymentArtifact")],
     })
-    expect(screen.getByRole("button", { name: "← Source: Coder (BPMNSwimlane)" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "← Source: Coder (BPMNSwimlane)" })
+    ).toBeInTheDocument()
   })
 
   it("popovers built on it show the link once", () => {
@@ -334,7 +458,11 @@ describe("A14 names are single-line", () => {
   it("Enter commits instead of inserting a line break; pasted breaks become spaces", () => {
     const update = vi.fn()
     render(
-      <NodeStyleEditor nodeData={{ name: "Planner" }} handleDataFieldUpdate={update} isMultilineName />
+      <NodeStyleEditor
+        nodeData={{ name: "Planner" }}
+        handleDataFieldUpdate={update}
+        isMultilineName
+      />
     )
     const field = screen.getByLabelText("Enter node name")
     field.focus()
@@ -348,13 +476,25 @@ describe("A14 names are single-line", () => {
 
 describe("A18 translated labels and the stereotype toggle", () => {
   it("the agent palette state card is translated", () => {
-    mount(<AgentStateSVG id="s" width={200} height={120} data={{ name: "AgentState" }} />, { locale: Locale.de })
+    mount(
+      <AgentStateSVG
+        id="s"
+        width={200}
+        height={120}
+        data={{ name: "AgentState" }}
+      />,
+      { locale: Locale.de }
+    )
     expect(screen.getByText("Zustand")).toBeInTheDocument()
   })
 
   it("the palette comment is named in the editor language", () => {
-    expect(resolvePaletteDefaultData(CommentConfig, Locale.de)?.name).toBe("Kommentar")
-    expect(resolvePaletteDefaultData(CommentConfig, Locale.en)?.name).toBe("Comment")
+    expect(resolvePaletteDefaultData(CommentConfig, Locale.de)?.name).toBe(
+      "Kommentar"
+    )
+    expect(resolvePaletteDefaultData(CommentConfig, Locale.en)?.name).toBe(
+      "Comment"
+    )
   })
 
   it("the «» header toggle is a labelled toggle button", () => {
@@ -376,7 +516,13 @@ describe("A19 object icon view", () => {
           id="o"
           width={200}
           height={100}
-          data={{ name: "book1", attributes: [{ id: "a", name: "title", value: "Dune" }], methods: [] } as never}
+          data={
+            {
+              name: "book1",
+              attributes: [{ id: "a", name: "title", value: "Dune" }],
+              methods: [],
+            } as never
+          }
         />
       </svg>
     )

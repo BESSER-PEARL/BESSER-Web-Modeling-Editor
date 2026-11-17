@@ -72,7 +72,12 @@ describe('laneToAgentModel', () => {
     const m = bpmn(
       [
         lane('L'),
-        makeNode('P', 'bpmnSwimlane', { name: 'Peer;evil\nkind=x', isAgentic: true }, { x: 0, y: 200, width: 400, height: 80 }),
+        makeNode(
+          'P',
+          'bpmnSwimlane',
+          { name: 'Peer;evil\nkind=x', isAgentic: true },
+          { x: 0, y: 200, width: 400, height: 80 },
+        ),
         task('t1', 'Plan', 10),
         task('p1', 'Send', 10, 'P'),
       ],
@@ -507,7 +512,11 @@ describe('laneToAgentModel', () => {
         predefinedType: 'when_intent_matched',
         intentName: 'Plan_rejected',
       });
-      expect(intents(r.model).map((c) => c.name).sort()).toEqual(['Plan_approved', 'Plan_rejected']);
+      expect(
+        intents(r.model)
+          .map((c) => c.name)
+          .sort(),
+      ).toEqual(['Plan_approved', 'Plan_rejected']);
     });
 
     it("'cross' with named reviewer lane: peer=<laneName>, ref=<lane's Agent diagram>, intent recv_<laneName>_<task>", () => {
@@ -550,7 +559,12 @@ describe('laneToAgentModel', () => {
       const m = bpmn(
         [
           lane('L'),
-          makeNode('L2', 'bpmnSwimlane', { name: 'Supervisor', isAgentic: true }, { x: 0, y: 200, width: 400, height: 80 }),
+          makeNode(
+            'L2',
+            'bpmnSwimlane',
+            { name: 'Supervisor', isAgentic: true },
+            { x: 0, y: 200, width: 400, height: 80 },
+          ),
           task('t1', 'Plan', 10, 'L', { reflectionMode: 'cross' }), // no reflectionReviewerLaneId
           task('t2', 'Code', 200),
         ],

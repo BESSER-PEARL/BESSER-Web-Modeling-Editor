@@ -37,7 +37,11 @@ export const useExportKgRdf = () => {
       const kgDiagram = getActiveDiagram(project, 'KnowledgeGraphDiagram');
       if (!kgDiagram || !kgDiagram.model) {
         reportError(t('export.kg.toasts.noDiagram'));
-        track('generator_failed', { generator_type: `kg_export_${format}`, diagram_type: project.currentDiagramType, reason: 'invalid_input' });
+        track('generator_failed', {
+          generator_type: `kg_export_${format}`,
+          diagram_type: project.currentDiagramType,
+          reason: 'invalid_input',
+        });
         return false;
       }
 
@@ -50,8 +54,7 @@ export const useExportKgRdf = () => {
         downloadFile({ file: blob, filename: serverFilename ?? fallback });
         // Composed from two keys rather than concatenating an English
         // clause onto a translated one.
-        const vocabSuffix =
-          vocab === 'both' ? '' : t('export.kg.toasts.vocabSuffix', { vocab: vocab.toUpperCase() });
+        const vocabSuffix = vocab === 'both' ? '' : t('export.kg.toasts.vocabSuffix', { vocab: vocab.toUpperCase() });
         toast.success(t('export.kg.toasts.exportCompleted', { format: format.toUpperCase(), suffix: vocabSuffix }));
         track('generator_used', {
           generator_type: `kg_export_${format}`,

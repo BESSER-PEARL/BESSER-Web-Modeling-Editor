@@ -171,8 +171,9 @@ describe("AgentDiagram multi-LLM v4 → v3 inverse", () => {
   const v3 = convertV4ToV3Agent(v4)
 
   it("re-emits the components map on the v3 wire form", () => {
-    const components = (v3 as { components?: Record<string, Record<string, unknown>> })
-      .components
+    const components = (
+      v3 as { components?: Record<string, Record<string, unknown>> }
+    ).components
     const llm = components?.["llm-1"]
     expect(llm).toBeDefined()
     expect(llm!.type).toBe("AgentLLM")
@@ -223,8 +224,9 @@ describe("AgentDiagram multi-LLM v4 → v3 inverse", () => {
   })
 
   it("v3 → v4 → v3 keeps the multi-LLM fields intact", () => {
-    const llm2 = (v3 as { components?: Record<string, Record<string, unknown>> })
-      .components?.["llm-2"] as Record<string, unknown>
+    const llm2 = (
+      v3 as { components?: Record<string, Record<string, unknown>> }
+    ).components?.["llm-2"] as Record<string, unknown>
     expect(llm2.provider).toBe("replicate")
     expect(llm2.parameters).toEqual({})
     expect(llm2.num_previous_messages).toBe(1)

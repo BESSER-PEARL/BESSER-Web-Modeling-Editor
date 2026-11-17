@@ -49,7 +49,9 @@ describe('displayLabel', () => {
   });
 
   it('prefers the stored label when there is one', () => {
-    expect(displayLabel(node({ id: 'c', nodeType: 'class', label: 'Person', iri: 'http://ex.org/onto#Thing' }))).toBe('Person');
+    expect(displayLabel(node({ id: 'c', nodeType: 'class', label: 'Person', iri: 'http://ex.org/onto#Thing' }))).toBe(
+      'Person',
+    );
   });
 });
 
@@ -237,7 +239,12 @@ describe('syncElementData (inspector edits reaching the canvas)', () => {
       node({ id: 'lit', nodeType: 'literal', label: '', value: 'old' }, 10, 10),
       node({ id: 'c', nodeType: 'class', label: '', iri: 'http://ex.org/onto#Old' }, 50, 10),
       node(
-        { id: 's', nodeType: 'nodeConstraint', label: 'Shape', metadata: { constraintSpecs: [{ kind: 'minCount', value: 1 }] } },
+        {
+          id: 's',
+          nodeType: 'nodeConstraint',
+          label: 'Shape',
+          metadata: { constraintSpecs: [{ kind: 'minCount', value: 1 }] },
+        },
         90,
         10,
       ),
@@ -352,7 +359,11 @@ describe('nodesToReposition', () => {
 
   it('skips nodes the model has no usable position for, and nodes the canvas does not show', () => {
     const onCanvas = [at('a', 0, 0)];
-    const wanted = [node({ id: 'a', nodeType: 'class' }), at('elsewhere', 5, 5), { ...at('a', 0, 0), position: { x: NaN, y: 0 } }];
+    const wanted = [
+      node({ id: 'a', nodeType: 'class' }),
+      at('elsewhere', 5, 5),
+      { ...at('a', 0, 0), position: { x: NaN, y: 0 } },
+    ];
 
     expect(nodesToReposition(onCanvas, wanted)).toEqual([]);
   });

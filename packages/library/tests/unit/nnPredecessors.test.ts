@@ -77,7 +77,10 @@ describe("computeNNPredecessors", () => {
   })
 
   it("is cycle-safe (A→B→A)", () => {
-    const nodes = [node("a", "Conv2DLayer", "A"), node("b", "PoolingLayer", "B")]
+    const nodes = [
+      node("a", "Conv2DLayer", "A"),
+      node("b", "PoolingLayer", "B"),
+    ]
     const edges = [next("a", "b"), next("b", "a")]
     expect(computeNNPredecessors(nodes, edges, "b")).toEqual([
       { id: "a", name: "A" },

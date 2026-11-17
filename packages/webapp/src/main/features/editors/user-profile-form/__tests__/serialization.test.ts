@@ -323,10 +323,30 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
     });
     model.nodes.push(
       // A box of a class outside the form's tree, and a free-floating second User box.
-      { id: 'note-1', type: USER_NODE_TYPE, position: { x: 7, y: 9 }, width: 200, height: 50, data: { name: 'x', className: 'Outside' } },
-      { id: 'user-2', type: USER_NODE_TYPE, position: { x: 70, y: 90 }, width: 200, height: 50, data: { name: 'other', className: 'User' } },
+      {
+        id: 'note-1',
+        type: USER_NODE_TYPE,
+        position: { x: 7, y: 9 },
+        width: 200,
+        height: 50,
+        data: { name: 'x', className: 'Outside' },
+      },
+      {
+        id: 'user-2',
+        type: USER_NODE_TYPE,
+        position: { x: 70, y: 90 },
+        width: 200,
+        height: 50,
+        data: { name: 'other', className: 'User' },
+      },
     );
-    model.edges.push({ id: 'free-link', type: USER_LINK_TYPE, source: 'user-2', target: 'note-1', data: { points: [] } });
+    model.edges.push({
+      id: 'free-link',
+      type: USER_LINK_TYPE,
+      source: 'user-2',
+      target: 'note-1',
+      data: { points: [] },
+    });
     return model;
   };
 
@@ -374,15 +394,21 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
   it('gives a newly added part the next free name and a spot that overlaps nothing', () => {
     const existing = canvas() as any;
     // disability_1 and disability_2 are on the canvas.
-    boxesOf(existing).forEach((box: any) => { box.data.name = box.data.name.replace('_renamed', ''); });
+    boxesOf(existing).forEach((box: any) => {
+      box.data.name = box.data.name.replace('_renamed', '');
+    });
     const state = parseUserDiagramModel(existing, syntheticTree)!;
     state.children.Accessibility[0].children.Disability.push(createEmptyInstance(syntheticTree.byClassName.Disability));
 
     const rebuilt = buildUserDiagramModel(state, syntheticTree, existing) as any;
     const added = rebuilt.nodes.find((n: any) => !existing.nodes.some((e: any) => e.id === n.id));
     expect(added.data.name).toBe('disability_3');
-    const overlaps = rebuilt.nodes.some((n: any) => n !== added
-      && Math.abs(n.position.x - added.position.x) < 200 && Math.abs(n.position.y - added.position.y) < 50);
+    const overlaps = rebuilt.nodes.some(
+      (n: any) =>
+        n !== added &&
+        Math.abs(n.position.x - added.position.x) < 200 &&
+        Math.abs(n.position.y - added.position.y) < 50,
+    );
     expect(overlaps).toBe(false);
   });
 });

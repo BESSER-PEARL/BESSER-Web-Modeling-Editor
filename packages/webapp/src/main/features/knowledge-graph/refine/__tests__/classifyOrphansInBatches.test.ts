@@ -7,11 +7,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../../../shared/api/knowledgeGraph', () => api);
 
 import type { KgIssue, KgPreflightReport } from '../../../../shared/api/knowledgeGraph';
-import {
-  classifyOrphansInBatches,
-  InvalidOrphanReportError,
-  mergeOrphanReports,
-} from '../classifyOrphansInBatches';
+import { classifyOrphansInBatches, InvalidOrphanReportError, mergeOrphanReports } from '../classifyOrphansInBatches';
 
 const diagram = {
   id: 'd1',
@@ -61,7 +57,9 @@ describe('classifyOrphansInBatches', () => {
     const progress: Array<{ done: number; total: number }> = [];
 
     const merged = await classifyOrphansInBatches(
-      request(['n1', 'n2', 'n3', 'n4', 'n5', 'n1'], { onProgress: (p: { done: number; total: number }) => progress.push(p) }),
+      request(['n1', 'n2', 'n3', 'n4', 'n5', 'n1'], {
+        onProgress: (p: { done: number; total: number }) => progress.push(p),
+      }),
     );
 
     expect(sentBatches()).toEqual([['n1', 'n2'], ['n3', 'n4'], ['n5']]);
@@ -79,16 +77,25 @@ describe('classifyOrphansInBatches', () => {
   });
 
   it('fails the whole classification when one batch fails, and sends no batch after it', async () => {
-    api.classifyOrphansWithLlm.mockResolvedValueOnce(report([issue('i1', 'n1')])).mockRejectedValueOnce(new Error('502'));
+    api.classifyOrphansWithLlm
+      .mockResolvedValueOnce(report([issue('i1', 'n1')]))
+      .mockRejectedValueOnce(new Error('502'));
 
     await expect(classifyOrphansInBatches(request(['n1', 'n2', 'n3', 'n4', 'n5']))).rejects.toThrow('502');
-    expect(sentBatches()).toEqual([['n1', 'n2'], ['n3', 'n4']]);
+    expect(sentBatches()).toEqual([
+      ['n1', 'n2'],
+      ['n3', 'n4'],
+    ]);
   });
 
   it('rejects a malformed answer instead of passing it on', async () => {
-    api.classifyOrphansWithLlm.mockResolvedValueOnce(report([issue('i1', 'n1')])).mockResolvedValueOnce({ detail: 'x' });
+    api.classifyOrphansWithLlm
+      .mockResolvedValueOnce(report([issue('i1', 'n1')]))
+      .mockResolvedValueOnce({ detail: 'x' });
 
-    await expect(classifyOrphansInBatches(request(['n1', 'n2', 'n3']))).rejects.toBeInstanceOf(InvalidOrphanReportError);
+    await expect(classifyOrphansInBatches(request(['n1', 'n2', 'n3']))).rejects.toBeInstanceOf(
+      InvalidOrphanReportError,
+    );
   });
 
   it('stops after the running batch when the signal aborts, and rejects with its reason', async () => {
@@ -98,9 +105,9 @@ describe('classifyOrphansInBatches', () => {
       return report([issue('i1', 'n1')]);
     });
 
-    const error = (await classifyOrphansInBatches(request(['n1', 'n2', 'n3', 'n4'], { signal: controller.signal })).catch(
-      (e: unknown) => e,
-    )) as Error;
+    const error = (await classifyOrphansInBatches(
+      request(['n1', 'n2', 'n3', 'n4'], { signal: controller.signal }),
+    ).catch((e: unknown) => e)) as Error;
 
     expect(error.name).toBe('AbortError');
     expect(sentBatches()).toEqual([['n1', 'n2']]);

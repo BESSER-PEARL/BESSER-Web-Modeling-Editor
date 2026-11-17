@@ -203,8 +203,9 @@ describe("NNDiagram v3 → v4 round-trip", () => {
     const v3Round = convertV4ToV3NN(v4)
     const v4Again = migrateNNDiagramV3ToV4(v3Round)
     const conv2dAgain = v4Again.nodes.find((n) => n.id === "layer-conv2d")!
-    expect((conv2dAgain.data as NNLayerNodeProps).attributes["out_channels"])
-      .toBe("64")
+    expect(
+      (conv2dAgain.data as NNLayerNodeProps).attributes["out_channels"]
+    ).toBe("64")
   })
 })
 
@@ -352,9 +353,9 @@ describe("SA-FIX-NN-DROPS: container drop validation", () => {
     expect(canDropIntoParent("AgentIntentDescription", "AgentIntent")).toBe(
       true
     )
-    expect(
-      canDropIntoParent("AgentIntentObjectComponent", "AgentIntent")
-    ).toBe(true)
+    expect(canDropIntoParent("AgentIntentObjectComponent", "AgentIntent")).toBe(
+      true
+    )
     expect(canDropIntoParent("Conv2DLayer", "AgentIntent")).toBe(false)
   })
 
@@ -643,9 +644,7 @@ describe("SA-FIX-NN-ATTRS: per-layer v3 attribute schema parity", () => {
           // Optional dropdowns store the default on the widget config,
           // optional numerics fall back through NN_ATTRIBUTE_DEFAULTS.
           const resolved =
-            v4Field.defaultValue ??
-            NN_ATTRIBUTE_DEFAULTS[f.slug] ??
-            ""
+            v4Field.defaultValue ?? NN_ATTRIBUTE_DEFAULTS[f.slug] ?? ""
           // `name_module_input` defaults to empty in v3 — already filtered.
           expect(resolved).toBe(f.default)
         }
@@ -720,9 +719,9 @@ describe("SA-FIX-NN-ATTRS: NNContainer / NNReference / Dataset / Configuration",
     const v4 = migrateNNDiagramV3ToV4(v3 as never)
     const ref = v4.nodes.find((n) => n.id === "ref-1")!
     expect(ref.type).toBe("NNReference")
-    expect(
-      (ref.data as { referenceTarget?: string }).referenceTarget
-    ).toBe("MyTargetNN")
+    expect((ref.data as { referenceTarget?: string }).referenceTarget).toBe(
+      "MyTargetNN"
+    )
   })
 
   it("preserves NNReference target across v4 -> v3 -> v4 round trip", () => {
@@ -773,8 +772,9 @@ describe("SA-FIX-NN-ATTRS: NNContainer / NNReference / Dataset / Configuration",
       defaultData?: Record<string, unknown>
     }>
     const pooling = nnPalette.find((p) => p.type === "PoolingLayer")!
-    const attrs = (pooling.defaultData as { attributes: Record<string, unknown> })
-      .attributes
+    const attrs = (
+      pooling.defaultData as { attributes: Record<string, unknown> }
+    ).attributes
     expect(attrs["pooling.dimension"]).toBe("2D")
     expect(attrs["pooling_type"]).toBe("max")
   })
@@ -809,10 +809,7 @@ describe("SA-FIX-NN-ATTRS: NNContainer / NNReference / Dataset / Configuration",
 
 /** Minimal v3 NN model: one element of `layerType` with the given
  *  attribute children (`[v3AttrType, value]`). */
-const v3WithLayer = (
-  layerType: string,
-  attrs: Array<[string, string]>
-) => ({
+const v3WithLayer = (layerType: string, attrs: Array<[string, string]>) => ({
   version: "3.0.0",
   type: "NNDiagram",
   size: { width: 800, height: 600 },
@@ -962,10 +959,7 @@ describe("Wave-3 NN edges: label + composition endpoint normalization", () => {
     expect(v3Round.relationships["next-1"].name).toBe("next")
   })
 
-  const v3WithComposition = (
-    sourceId: string,
-    targetId: string
-  ) => ({
+  const v3WithComposition = (sourceId: string, targetId: string) => ({
     version: "3.0.0",
     type: "NNDiagram",
     size: { width: 800, height: 600 },
@@ -1069,10 +1063,7 @@ describe("Wave-3 NN-7: NNContainer unique naming", () => {
       nextUniqueNNLayerName(
         "Neural_Network",
         "NNContainer",
-        [
-          container("c1", "Neural_Network"),
-          container("c2", "Neural_Network2"),
-        ],
+        [container("c1", "Neural_Network"), container("c2", "Neural_Network2")],
         "c3"
       )
     ).toBe("Neural_Network3")

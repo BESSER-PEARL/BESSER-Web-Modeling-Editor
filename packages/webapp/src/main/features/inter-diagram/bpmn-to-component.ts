@@ -1,10 +1,5 @@
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
-import {
-  UMLDiagramType,
-  bpmnEdgeTypeToFlowType,
-  componentStereotypeForLaneRole,
-  isSupervisorRole,
-} from '@besser/wme';
+import { UMLDiagramType, bpmnEdgeTypeToFlowType, componentStereotypeForLaneRole, isSupervisorRole } from '@besser/wme';
 import type { ElementLineageMap } from '../../shared/types/project';
 import { DiagramBuilder, ModelIndex, nodeName, type Box, type Side } from './diagram-builder';
 import { ceilToGrid, estimateTextWidth } from './text-metrics';
@@ -707,7 +702,12 @@ function addSubsystem(out: DiagramBuilder, name: string, bounds: Box): string {
 }
 
 function emitSubsystem(out: DiagramBuilder, pool: BesserNode, layout: LayoutCursor): string {
-  const bounds = { x: layout.subsystemX, y: layout.subsystemY, width: SUBSYSTEM_MIN_WIDTH, height: SUBSYSTEM_MIN_HEIGHT };
+  const bounds = {
+    x: layout.subsystemX,
+    y: layout.subsystemY,
+    width: SUBSYSTEM_MIN_WIDTH,
+    height: SUBSYSTEM_MIN_HEIGHT,
+  };
   layout.currentSubsystemBounds = bounds;
   layout.laneInSubsystemX = bounds.x + LANE_SUBSYSTEM_PAD_X;
   layout.laneRowRight = bounds.x;

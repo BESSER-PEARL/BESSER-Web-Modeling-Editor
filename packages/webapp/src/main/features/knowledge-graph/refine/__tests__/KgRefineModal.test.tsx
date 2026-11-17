@@ -128,30 +128,22 @@ describe('KgRefineModal — partial-apply UX', () => {
     });
     const summary = screen.getByTestId('kg-refine-static-summary');
     // Default: 2 selected, both recommended.
-    expect(
-      screen.getByTestId('kg-refine-static-summary-recommended'),
-    ).toHaveTextContent('2 via recommended');
+    expect(screen.getByTestId('kg-refine-static-summary-recommended')).toHaveTextContent('2 via recommended');
     expect(screen.getByTestId('kg-refine-static-summary-llm')).toHaveTextContent('0 via LLM');
 
     // Flip the first row to LLM.
     fireEvent.click(screen.getByTestId('kg-issue-routing-llm-s1'));
-    expect(
-      screen.getByTestId('kg-refine-static-summary-recommended'),
-    ).toHaveTextContent('1 via recommended');
+    expect(screen.getByTestId('kg-refine-static-summary-recommended')).toHaveTextContent('1 via recommended');
     expect(screen.getByTestId('kg-refine-static-summary-llm')).toHaveTextContent('1 via LLM');
 
     // Apply button label reflects the mix.
-    expect(screen.getByTestId('kg-refine-static-apply')).toHaveTextContent(
-      'Apply 2 (1 rec + 1 LLM)',
-    );
+    expect(screen.getByTestId('kg-refine-static-apply')).toHaveTextContent('Apply 2 (1 rec + 1 LLM)');
 
     // Deselecting an LLM-routed row must reduce the LLM count, not the
     // recommended count — confirms select-all toggles only inclusion.
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
-    expect(
-      screen.getByTestId('kg-refine-static-summary-llm'),
-    ).toHaveTextContent('0 via LLM');
+    expect(screen.getByTestId('kg-refine-static-summary-llm')).toHaveTextContent('0 via LLM');
     expect(summary).toHaveTextContent('1 of 2 will be fixed');
   });
 
@@ -162,21 +154,12 @@ describe('KgRefineModal — partial-apply UX', () => {
       expect(screen.getByTestId('kg-refine-static-issue-list')).toBeInTheDocument();
     });
     // Initial: both rows routed to "Recommended".
-    expect(screen.getByTestId('kg-issue-routing-recommended-s1')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(screen.getByTestId('kg-issue-routing-recommended-s2')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    expect(screen.getByTestId('kg-issue-routing-recommended-s1')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('kg-issue-routing-recommended-s2')).toHaveAttribute('aria-checked', 'true');
 
     // Flip s2 to LLM.
     fireEvent.click(screen.getByTestId('kg-issue-routing-llm-s2'));
-    expect(screen.getByTestId('kg-issue-routing-llm-s2')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    expect(screen.getByTestId('kg-issue-routing-llm-s2')).toHaveAttribute('aria-checked', 'true');
 
     // Deselect all → all checkboxes unchecked, routing toggles disappear
     // (because they only render when the row is selected).
@@ -189,22 +172,10 @@ describe('KgRefineModal — partial-apply UX', () => {
     // *previous* routing intact: s1=recommended, s2=llm. Select-all must
     // NOT flip routing.
     fireEvent.click(screen.getByTestId('kg-refine-static-select-all'));
-    expect(screen.getByTestId('kg-issue-routing-recommended-s1')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(screen.getByTestId('kg-issue-routing-llm-s1')).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect(screen.getByTestId('kg-issue-routing-recommended-s2')).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect(screen.getByTestId('kg-issue-routing-llm-s2')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    expect(screen.getByTestId('kg-issue-routing-recommended-s1')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('kg-issue-routing-llm-s1')).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('kg-issue-routing-recommended-s2')).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('kg-issue-routing-llm-s2')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('Unchecked rows are OMITTED from the wire payload (issue is left untouched)', async () => {
@@ -257,9 +228,11 @@ describe('KgRefineModal — partial-apply UX', () => {
 
   it('issues routed to the AI tab need no description: it is an optional add-on', async () => {
     const mod = await import('../useKgRefine');
-    const mock = (mod as unknown as {
-      __mock: { runLlmFullCleanup: ReturnType<typeof vi.fn> };
-    }).__mock;
+    const mock = (
+      mod as unknown as {
+        __mock: { runLlmFullCleanup: ReturnType<typeof vi.fn> };
+      }
+    ).__mock;
     window.sessionStorage.setItem('besser_llm_api_key', 'sk-openai-key');
     window.sessionStorage.setItem('besser_llm_provider', 'openai');
     try {
@@ -315,15 +288,7 @@ describe('KgRefineModal — partial-apply UX', () => {
 
     const onConvert = vi.fn();
     const onClose = vi.fn();
-    render(
-      <FreshModal
-        open
-        onClose={onClose}
-        onFixInKg={vi.fn()}
-        convertMode
-        onConvert={onConvert}
-      />,
-    );
+    render(<FreshModal open onClose={onClose} onFixInKg={vi.fn()} convertMode onConvert={onConvert} />);
 
     await waitFor(() => {
       expect(screen.getByTestId('kg-refine-convert-ready')).toBeInTheDocument();
@@ -342,15 +307,7 @@ describe('KgRefineModal — partial-apply UX', () => {
   });
 
   it('convert mode: while issues remain, Apply is shown and Convert is hidden', async () => {
-    render(
-      <KgRefineModal
-        open
-        onClose={vi.fn()}
-        onFixInKg={vi.fn()}
-        convertMode
-        onConvert={vi.fn()}
-      />,
-    );
+    render(<KgRefineModal open onClose={vi.fn()} onFixInKg={vi.fn()} convertMode onConvert={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByTestId('kg-refine-static-issue-list')).toBeInTheDocument();
@@ -405,9 +362,7 @@ describe('KgRefineModal — partial-apply UX', () => {
     };
 
     const onClose = vi.fn();
-    render(
-      <FreshModal open onClose={onClose} onFixInKg={vi.fn()} convertMode onConvert={vi.fn()} />,
-    );
+    render(<FreshModal open onClose={onClose} onFixInKg={vi.fn()} convertMode onConvert={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByTestId('kg-refine-static-issue-list')).toBeInTheDocument();

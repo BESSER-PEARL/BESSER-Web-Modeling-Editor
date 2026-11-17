@@ -31,7 +31,7 @@ export class UmlAgentRateLimiterResource {
   checkRateLimit(req: Request, res: Response): void {
     const clientKey = this.getClientKey(req);
     this.log('📥 Rate limit check request from:', clientKey);
-    
+
     const lengthValue = (req.body?.messageLength ?? req.query?.messageLength) as unknown;
     const messageLength = Number(lengthValue);
 

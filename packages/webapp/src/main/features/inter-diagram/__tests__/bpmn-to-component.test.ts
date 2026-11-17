@@ -12,7 +12,8 @@ import poolMessage from './fixtures/pool-message.json';
 
 const fixture = (f: unknown): UMLModel => structuredClone(f) as UMLModel;
 
-const stereoOf = (x: BesserNode | BesserEdge | undefined): string | undefined => field<string | undefined>(x, 'stereotype');
+const stereoOf = (x: BesserNode | BesserEdge | undefined): string | undefined =>
+  field<string | undefined>(x, 'stereotype');
 const components = (m: UMLModel): BesserNode[] => nodesOfType(m, 'component');
 const subsystems = (m: UMLModel): BesserNode[] => nodesOfType(m, 'componentSubsystem');
 const byStereo = (m: UMLModel, s: string): BesserNode[] => m.nodes.filter((n) => stereoOf(n) === s);
@@ -21,14 +22,21 @@ const edgesByStereo = (m: UMLModel, s: string): BesserEdge[] => m.edges.filter((
 // ── v4 BPMN / Agent builders (positions are parent-relative) ──
 const pool = (id: string, name: string, width = 400, height = 200): BesserNode =>
   makeNode(id, 'bpmnPool', { name }, { x: 0, y: 0, width, height });
-const lane = (id: string, parentId: string, data: Record<string, unknown>, y = 0, width = 380, height = 200): BesserNode =>
-  makeNode(id, 'bpmnSwimlane', data, { x: 20, y, width, height }, parentId);
+const lane = (
+  id: string,
+  parentId: string,
+  data: Record<string, unknown>,
+  y = 0,
+  width = 380,
+  height = 200,
+): BesserNode => makeNode(id, 'bpmnSwimlane', data, { x: 20, y, width, height }, parentId);
 const task = (id: string, parentId: string, data: Record<string, unknown>): BesserNode =>
   makeNode(id, 'bpmnTask', data, { x: 20, y: 20, width: 100, height: 60 }, parentId);
 const bpmnModel = (...nodes: BesserNode[]): UMLModel => makeModel('BPMNDiagram', nodes);
 const agentDiagram = (nodes: BesserNode[], extra: Partial<UMLModel> = {}): UMLModel =>
   makeModel('AgentDiagram', nodes, [], extra);
-const cap = (type: string, name: string, id: string): BesserNode => makeNode(id, type, { name }, { x: 0, y: 0, width: 1, height: 1 });
+const cap = (type: string, name: string, id: string): BesserNode =>
+  makeNode(id, type, { name }, { x: 0, y: 0, width: 1, height: 1 });
 
 describe('Inter-diagram — bpmnModelToComponentModel', () => {
   describe('refusals', () => {
@@ -296,8 +304,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
     ]);
     const agentDiagramsById = new Map([['ad1', agentModel]]);
 
-    const capStereos = (m: UMLModel) =>
-      m.nodes.map((n) => stereoOf(n)).filter((s) => s === 'tool' || s === 'skill');
+    const capStereos = (m: UMLModel) => m.nodes.map((n) => stereoOf(n)).filter((s) => s === 'tool' || s === 'skill');
 
     it('T-U1 — default (no opts): emits no tool/skill Components (clean swarm)', () => {
       const r = bpmnModelToComponentModel(makeBpmn());
@@ -527,8 +534,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
 
     const danglingWarnings = (m: { warnings: Array<{ kind: string }> }) =>
       m.warnings.filter((w) => w.kind === 'dangling-agent-ref');
-    const capStereos = (m: UMLModel) =>
-      m.nodes.map((n) => stereoOf(n)).filter((s) => s === 'tool' || s === 'skill');
+    const capStereos = (m: UMLModel) => m.nodes.map((n) => stereoOf(n)).filter((s) => s === 'tool' || s === 'skill');
 
     it('T-D1 — dangling ref in capability mode → one dangling-agent-ref warning, no caps', () => {
       const r = bpmnModelToComponentModel(makeBpmn('gone'), { agentDiagramsById: byId, includeCapabilities: true });
@@ -747,7 +753,10 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
 
     /** One AgentState carrying an LLM reply body with an empty llm_name. */
     const llmBodyState = () =>
-      makeNode('state', 'AgentState', { name: 'S', bodies: [{ id: 'body', name: '', replyType: 'llm', llm_name: '' }] });
+      makeNode('state', 'AgentState', {
+        name: 'S',
+        bodies: [{ id: 'body', name: '', replyType: 'llm', llm_name: '' }],
+      });
 
     it('derives named tools, skills, LLMs, RAGs and SQL databases with the existing edges and lane lineage', () => {
       const result = bpmnModelToComponentModel(linkedBpmn(), {
@@ -757,7 +766,9 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       });
       if (!result.ok) throw new Error('expected ok');
 
-      const resources = result.model.nodes.filter((n) => ['tool', 'skill', 'llm', 'rag', 'db'].includes(stereoOf(n) ?? ''));
+      const resources = result.model.nodes.filter((n) =>
+        ['tool', 'skill', 'llm', 'rag', 'db'].includes(stereoOf(n) ?? ''),
+      );
       expect(resources.map((n) => [nameOf(n), stereoOf(n)]).sort()).toEqual([
         ['GPT model', 'llm'],
         ['Knowledge base', 'rag'],
@@ -780,7 +791,10 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
     it('keeps reply-body resources and deduplicates them against configured resources', () => {
       const model = structuredClone(agentModel);
       model.nodes = [llmBodyState()];
-      model.components = { ...model.components, llm: component('llm', 'AgentLLM', 'gpt-6-luna') } as UMLModel['components'];
+      model.components = {
+        ...model.components,
+        llm: component('llm', 'AgentLLM', 'gpt-6-luna'),
+      } as UMLModel['components'];
       const result = bpmnModelToComponentModel(linkedBpmn(), {
         agentDiagramsById: new Map([['agent-1', model]]),
         includeCapabilities: true,

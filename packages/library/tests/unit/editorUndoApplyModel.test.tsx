@@ -59,7 +59,8 @@ const modelOf = (...ids: string[]): UMLModel =>
     assessments: {},
   }) as unknown as UMLModel
 
-const ids = (e: Pick<BesserEditor, "model">) => e.model.nodes.map((n) => n.id).sort()
+const ids = (e: Pick<BesserEditor, "model">) =>
+  e.model.nodes.map((n) => n.id).sort()
 
 describe("BesserEditor.applyModel", () => {
   // The assistant / scaffold / user-profile form replaced the model through
@@ -72,7 +73,9 @@ describe("BesserEditor.applyModel", () => {
     })
     const um = e.diagramStore.getState().undoManager!
     act(() => {
-      e.diagramStore.getState().setNodes((nodes) => [...nodes, classNode("B", 300)])
+      e.diagramStore
+        .getState()
+        .setNodes((nodes) => [...nodes, classNode("B", 300)])
     })
     um.stopCapturing()
     act(() => e.applyModel(modelOf("A", "B", "C", "D")))
@@ -96,7 +99,9 @@ describe("BesserEditor.applyModel", () => {
     })
     // No stopCapturing between the user edit and the apply: still two steps.
     act(() => {
-      e.diagramStore.getState().setNodes((nodes) => [...nodes, classNode("B", 300)])
+      e.diagramStore
+        .getState()
+        .setNodes((nodes) => [...nodes, classNode("B", 300)])
       e.applyModel(modelOf("X"))
     })
     act(() => e.undo())

@@ -37,7 +37,8 @@ vi.mock('../../../app/hooks/useProject', () => ({
 vi.mock('../../../app/store/hooks', () => ({ useAppSelector: () => diagrams.active }));
 
 const button = (name: string) => screen.getByRole('button', { name });
-const open = () => render(<ExportDialog open onOpenChange={() => {}} editor={{} as never} currentDiagramTitle="Library" />);
+const open = () =>
+  render(<ExportDialog open onOpenChange={() => {}} editor={{} as never} currentDiagramTitle="Library" />);
 
 describe('ExportDialog — unmigrated diagram', () => {
   it('offers only the JSON of the current diagram and says why', () => {

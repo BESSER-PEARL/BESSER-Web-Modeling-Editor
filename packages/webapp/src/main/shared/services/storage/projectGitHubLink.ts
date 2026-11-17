@@ -107,8 +107,12 @@ const CURRENT_MODEL_FILES = new Set(['buml/diagrams.json', '.besser/project.json
 
 /** A relative `.json` path inside the repo, other than the files a save writes now. */
 const isLegacyModelPath = (value: unknown): value is string =>
-  typeof value === 'string' && value.endsWith('.json') && !value.startsWith('/') && !value.includes('\\')
-  && !value.split('/').includes('..') && !CURRENT_MODEL_FILES.has(value);
+  typeof value === 'string' &&
+  value.endsWith('.json') &&
+  !value.startsWith('/') &&
+  !value.includes('\\') &&
+  !value.split('/').includes('..') &&
+  !CURRENT_MODEL_FILES.has(value);
 
 /** `path` when it is a model file an older editor saved (the next save replaces it), else undefined. */
 export const legacyModelPath = (path: string | null | undefined): string | undefined =>
@@ -116,8 +120,12 @@ export const legacyModelPath = (path: string | null | undefined): string | undef
 
 const isPendingChange = (value: unknown): value is PendingGitHubChange => {
   const pending = value as Partial<PendingGitHubChange> | null;
-  return !!pending && (pending.kind === 'conflict' || pending.kind === 'pull_request')
-    && typeof pending.branch === 'string' && typeof pending.createdAt === 'string';
+  return (
+    !!pending &&
+    (pending.kind === 'conflict' || pending.kind === 'pull_request') &&
+    typeof pending.branch === 'string' &&
+    typeof pending.createdAt === 'string'
+  );
 };
 
 const isRepoRecap = (value: unknown): value is Omit<RepoRecap, 'commit_count'> => {
@@ -146,8 +154,8 @@ const parseLink = (raw: string | null): ProjectGitHubLink | null => {
         ...(isLegacyModelPath(value.legacyFilePath) ? { legacyFilePath: value.legacyFilePath } : {}),
         ...(typeof value.hasCode === 'boolean' ? { hasCode: value.hasCode } : {}),
         ...(isRepoRecap(value.recap)
-          // Stored before the total existed: what it lists is all it knows.
-          ? { recap: { commit_count: value.recap.commits_since_run.length, ...value.recap } as RepoRecap }
+          ? // Stored before the total existed: what it lists is all it knows.
+            { recap: { commit_count: value.recap.commits_since_run.length, ...value.recap } as RepoRecap }
           : {}),
         ...(Array.isArray(value.syncedElements)
           ? { syncedElements: value.syncedElements.filter((id: unknown) => typeof id === 'string') as string[] }
@@ -180,15 +188,17 @@ const adoptLegacyLink = (projectId: string): ProjectGitHubLink | null => {
   const pushLink = LocalStorageRepository.getDeployLinkedRepo(projectId, LEGACY_PUSH_TARGET);
   const legacySidebar = sidebarLinks[projectId] as { lastCommitSha?: unknown; filePath?: unknown } | undefined;
   // The sidebar saved the model at its own `filePath`; keep it so the next save removes that file.
-  const sidebarLink = parseLink(JSON.stringify(
-    legacySidebar
-      ? {
-          ...legacySidebar,
-          ...(typeof legacySidebar.lastCommitSha === 'string' ? { baseCommitSha: legacySidebar.lastCommitSha } : {}),
-          legacyFilePath: legacySidebar.filePath,
-        }
-      : null,
-  ));
+  const sidebarLink = parseLink(
+    JSON.stringify(
+      legacySidebar
+        ? {
+            ...legacySidebar,
+            ...(typeof legacySidebar.lastCommitSha === 'string' ? { baseCommitSha: legacySidebar.lastCommitSha } : {}),
+            legacyFilePath: legacySidebar.filePath,
+          }
+        : null,
+    ),
+  );
   const sameRepo = (a: ProjectGitHubLink, b: { owner: string; repo: string }) =>
     a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
   const adopted: ProjectGitHubLink | null = pushLink
@@ -196,7 +206,9 @@ const adoptLegacyLink = (projectId: string): ProjectGitHubLink | null => {
         owner: pushLink.owner,
         repo: pushLink.repo,
         branch: pushLink.branch || 'main',
-        ...(sidebarLink?.legacyFilePath && sameRepo(sidebarLink, pushLink) ? { legacyFilePath: sidebarLink.legacyFilePath } : {}),
+        ...(sidebarLink?.legacyFilePath && sameRepo(sidebarLink, pushLink)
+          ? { legacyFilePath: sidebarLink.legacyFilePath }
+          : {}),
       }
     : sidebarLink;
   if (!adopted) return null;
@@ -292,11 +304,15 @@ export function modelContentFingerprint(project: BesserProject): string {
     for (const diagram of Array.isArray(diagrams) ? diagrams : [diagrams]) {
       const model = (diagram as { model?: Record<string, unknown> } | undefined)?.model;
       const parts = model ? [model.elements, model.relationships, model.nodes, model.edges] : [];
-      const items = parts.flatMap((part) => (part && typeof part === 'object' ? Object.values(part) : [])) as Array<Record<string, unknown> | null>;
+      const items = parts.flatMap((part) =>
+        part && typeof part === 'object' ? Object.values(part) : [],
+      ) as Array<Record<string, unknown> | null>;
       if (items.length) {
         for (const item of items) {
           const data = (item?.data ?? {}) as Record<string, unknown>;
-          lines.push(`${type}|${String(item?.id)}|${String(item?.type)}|${bareMemberName(String(item?.name ?? data.name ?? ''))}`);
+          lines.push(
+            `${type}|${String(item?.id)}|${String(item?.type)}|${bareMemberName(String(item?.name ?? data.name ?? ''))}`,
+          );
         }
       } else if (model && !parts.some(Boolean)) {
         // Not a diagram of elements (a GUI, a circuit): nothing rewrites these on load.

@@ -54,11 +54,23 @@ const RECAP = {
 };
 
 const project = (name = 'Library') =>
-  ({ id: 'p1', name, diagrams: { ClassDiagram: [{ id: 'c1', title: name, model: { name } }] } }) as unknown as BesserProject;
+  ({
+    id: 'p1',
+    name,
+    diagrams: { ClassDiagram: [{ id: 'c1', title: name, model: { name } }] },
+  }) as unknown as BesserProject;
 
 const imported = (overrides: Record<string, unknown> = {}) => ({
-  run_id: NEW_RUN, owner: 'ana', repo: 'library', branch: 'main', commit_sha: SYNCED,
-  has_model: true, has_code: true, project: { project: {} }, recap: RECAP, ...overrides,
+  run_id: NEW_RUN,
+  owner: 'ana',
+  repo: 'library',
+  branch: 'main',
+  commit_sha: SYNCED,
+  has_model: true,
+  has_code: true,
+  project: { project: {} },
+  recap: RECAP,
+  ...overrides,
 });
 
 const params = (overrides: Record<string, unknown> = {}) => ({
@@ -308,7 +320,12 @@ describe('resolveLinkedRepoBase: what changed during the import', () => {
 
   it('keeps a pending change recorded during the import', async () => {
     linkAt(SYNCED);
-    const pending = { kind: 'conflict' as const, branch: 'besser/merge', title: 't', createdAt: '2026-11-04T00:00:00Z' };
+    const pending = {
+      kind: 'conflict' as const,
+      branch: 'besser/merge',
+      title: 't',
+      createdAt: '2026-11-04T00:00:00Z',
+    };
     importRepoAsRun.mockImplementation(async () => {
       setPendingGitHubChange('p1', pending);
       return imported();
@@ -357,7 +374,7 @@ describe('resolveLinkedRepoBase: a repo holding only a model', () => {
 });
 
 describe('resolveLinkedRepoBase: why a run did not start', () => {
-  it('names the server\'s reason in the question when GitHub answered', async () => {
+  it("names the server's reason in the question when GitHub answered", async () => {
     linkAt(SYNCED);
     importRepoAsRun.mockRejectedValue(new ApiError(400, 'This repository is too large to import.'));
 

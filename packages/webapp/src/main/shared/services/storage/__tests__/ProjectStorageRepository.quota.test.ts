@@ -44,7 +44,9 @@ const v3ClassModel = {
   type: 'ClassDiagram',
   size: { width: 400, height: 300 },
   interactive: { elements: {}, relationships: {} },
-  elements: { c1: { id: 'c1', name: 'Book', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 } } },
+  elements: {
+    c1: { id: 'c1', name: 'Book', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 } },
+  },
   relationships: {},
   assessments: {},
 };
@@ -89,7 +91,11 @@ describe('pre-migration backups and the storage quota', () => {
   it('listing projects writes no backups', () => {
     storeV3Project('A', 1000);
     storeV3Project('B', 1000);
-    expect(ProjectStorageRepository.getAllProjects().map((p) => p.name).sort()).toEqual(['A', 'B']);
+    expect(
+      ProjectStorageRepository.getAllProjects()
+        .map((p) => p.name)
+        .sort(),
+    ).toEqual(['A', 'B']);
     expect(backupKeys()).toEqual([]);
   });
 

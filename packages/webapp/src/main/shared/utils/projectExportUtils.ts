@@ -122,7 +122,7 @@ function withStoredAgentComponents(model: UMLModel, diagram?: ProjectDiagram | n
 
 function getCurrentAgentDiagram(): ProjectDiagram | null {
   const project = ProjectStorageRepository.getCurrentProject();
-  return project ? getActiveDiagram(project, 'AgentDiagram') ?? null : null;
+  return project ? (getActiveDiagram(project, 'AgentDiagram') ?? null) : null;
 }
 
 /**
@@ -133,7 +133,7 @@ function getCurrentAgentDiagram(): ProjectDiagram | null {
  */
 export const buildExportableProjectPayload = (
   project: BesserProject,
-  selectedDiagramTypes?: SupportedDiagramType[]
+  selectedDiagramTypes?: SupportedDiagramType[],
 ): ExportableProjectPayload => {
   const projectClone = structuredClone(project) as ExportableProjectPayload;
   projectClone.name = normalizeProjectName(projectClone.name || 'project');

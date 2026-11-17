@@ -38,13 +38,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
   }
 
   canHandle(action: string): boolean {
-    return [
-      'add_object',
-      'modify_object',
-      'modify_attribute_value',
-      'add_link',
-      'remove_element',
-    ].includes(action);
+    return ['add_object', 'modify_object', 'modify_attribute_value', 'add_link', 'remove_element'].includes(action);
   }
 
   applyModification(model: BESSERModel, modification: ModelModification): BESSERModel {
@@ -189,7 +183,8 @@ export class ObjectDiagramModifier implements DiagramModifier {
 
   private modifyObject(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { objectId, objectName } = modification.target;
-    const node = (objectId ? ModifierHelpers.findNodeById(model, objectId) : undefined) ||
+    const node =
+      (objectId ? ModifierHelpers.findNodeById(model, objectId) : undefined) ||
       (objectName ? this.findObjectNodeByName(model, objectName) : undefined);
     // The agent has sent the new name as `objectName` as well as `name`.
     const newName = modification.changes.name || modification.changes.objectName;
@@ -315,7 +310,7 @@ export class ObjectDiagramModifier implements DiagramModifier {
     // Idempotent: already removed in an earlier batch — no-op.
     console.warn(
       `[ObjectDiagramModifier] removeElement: no object matching ${JSON.stringify(candidates)} — ` +
-      `treating as already removed (no-op).`
+        `treating as already removed (no-op).`,
     );
     return model;
   }

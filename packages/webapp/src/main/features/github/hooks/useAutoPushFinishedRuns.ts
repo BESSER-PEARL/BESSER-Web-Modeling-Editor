@@ -30,9 +30,11 @@ export function useAutoPushFinishedRuns({ githubSession }: { githubSession: stri
       const link = getProjectGitHubLink(projectId);
       if (!project || project.id !== projectId || !link?.pushRuns || pushedRuns.has(runId)) return;
       if (!session) {
-        toast.info(i18n.t('github.pushRuns.connectFirst', {
-          defaultValue: 'Connect GitHub in this tab to push the generated code; the run card can push it later.',
-        }));
+        toast.info(
+          i18n.t('github.pushRuns.connectFirst', {
+            defaultValue: 'Connect GitHub in this tab to push the generated code; the run card can push it later.',
+          }),
+        );
         return;
       }
       pushedRuns.add(runId);

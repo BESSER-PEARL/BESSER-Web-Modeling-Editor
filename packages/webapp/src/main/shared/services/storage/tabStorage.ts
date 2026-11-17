@@ -13,8 +13,7 @@ export const readDemoToken = (): string | null => window.sessionStorage.getItem(
 
 export const writeDemoToken = (token: string): void => window.sessionStorage.setItem(sessionStorageDemoToken, token);
 
-export const readPilotParticipant = (): string | null =>
-  window.sessionStorage.getItem(sessionStoragePilotParticipant);
+export const readPilotParticipant = (): string | null => window.sessionStorage.getItem(sessionStoragePilotParticipant);
 
 export const writePilotParticipant = (label: string): void =>
   window.sessionStorage.setItem(sessionStoragePilotParticipant, label);

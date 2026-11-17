@@ -58,11 +58,15 @@ function rel(
   }
 }
 
-const nodeData = (model: { nodes: { id: string; data: unknown }[] }, id: string) =>
-  model.nodes.find((n) => n.id === id)?.data as Record<string, unknown>
+const nodeData = (
+  model: { nodes: { id: string; data: unknown }[] },
+  id: string
+) => model.nodes.find((n) => n.id === id)?.data as Record<string, unknown>
 
-const edgeData = (model: { edges: { id: string; data?: unknown }[] }, id: string) =>
-  model.edges.find((e) => e.id === id)?.data as Record<string, unknown>
+const edgeData = (
+  model: { edges: { id: string; data?: unknown }[] },
+  id: string
+) => model.edges.find((e) => e.id === id)?.data as Record<string, unknown>
 
 describe("agentic BPMN fields survive v3 -> v4", () => {
   const v3 = wrap(

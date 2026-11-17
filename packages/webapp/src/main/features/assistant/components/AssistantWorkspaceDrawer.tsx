@@ -7,7 +7,20 @@
 
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
+import {
+  ArrowDown,
+  Boxes,
+  Bot,
+  ChevronDown,
+  MessageSquarePlus,
+  Layers,
+  Palette,
+  Code2,
+  Sparkles,
+  Flag,
+  KeyRound,
+  Check,
+} from 'lucide-react';
 import { ChatForm } from '@/components/chatbot-kit/ui/chat';
 import { MessageInput } from '@/components/chatbot-kit/ui/message-input';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
@@ -29,7 +42,11 @@ import { ModelOverviewPanel } from './ModelOverviewPanel';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../../editors';
-import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
+import {
+  clearElementFocusRequest,
+  focusElementOnCanvas,
+  requestElementFocusOnNextSetup,
+} from '../../../shared/utils/elementFocusSignal';
 import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
@@ -356,17 +373,20 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // on the canvas (it's already rendered) — never relayed to the agent. A
   // "view/modify the GUI" chip switches to the GUI tab instead of relaying a
   // prompt the agent can't act on; every other chip relays its prompt as chat.
-  const handleQuickAction = useCallback((action: GuiActionRouteInput) => {
-    if (isReviewSpecAction(action)) {
-      onOpenChange(false);
-      return;
-    }
-    if (shouldOpenGuiTab(action)) {
-      void switchDiagram('GUINoCodeDiagram');
-      return;
-    }
-    handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit, onOpenChange]);
+  const handleQuickAction = useCallback(
+    (action: GuiActionRouteInput) => {
+      if (isReviewSpecAction(action)) {
+        onOpenChange(false);
+        return;
+      }
+      if (shouldOpenGuiTab(action)) {
+        void switchDiagram('GUINoCodeDiagram');
+        return;
+      }
+      handleSubmit(undefined, { overrideText: action.prompt ?? '' });
+    },
+    [handleSubmit, onOpenChange],
+  );
 
   // Stable so memoised chat messages skip re-rendering. Opening the push
   // dialog is a pure dispatch — the dialog is mounted app-level
@@ -385,15 +405,18 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // diagram, switching to it first when another diagram (or page) is open.
   const { editor } = useContext(BesserEditorContext);
   const activeDiagramType = useAppSelector(selectActiveDiagramType);
-  const focusModelElement = useCallback(async (elementId: string) => {
-    onOpenChange(false);
-    if (editor && activeDiagramType === 'ClassDiagram') {
-      focusElementOnCanvas(editor, elementId);
-      return;
-    }
-    requestElementFocusOnNextSetup(elementId);
-    if (!(await switchDiagram('ClassDiagram'))) clearElementFocusRequest();
-  }, [editor, activeDiagramType, onOpenChange]);
+  const focusModelElement = useCallback(
+    async (elementId: string) => {
+      onOpenChange(false);
+      if (editor && activeDiagramType === 'ClassDiagram') {
+        focusElementOnCanvas(editor, elementId);
+        return;
+      }
+      requestElementFocusOnNextSetup(elementId);
+      if (!(await switchDiagram('ClassDiagram'))) clearElementFocusRequest();
+    },
+    [editor, activeDiagramType, onOpenChange],
+  );
 
   /* ---- Last assistant message meta (for QuickActions) ---- */
 
@@ -652,11 +675,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
         obstacle: fab && fab.width > 0 ? fab : null,
       });
       setPillPlacement((prev) =>
-        prev &&
-        Math.abs(prev.left - next.left) < 0.5 &&
-        Math.abs(prev.maxWidth - next.maxWidth) < 0.5
-          ? prev
-          : next,
+        prev && Math.abs(prev.left - next.left) < 0.5 && Math.abs(prev.maxWidth - next.maxWidth) < 0.5 ? prev : next,
       );
     };
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -772,7 +791,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
         ref={backdropRef}
         className={cn(
           'pointer-events-none absolute inset-0 z-30 bg-slate-950/50 opacity-0 backdrop-blur-[3px]',
-          !isDragging && 'transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          !isDragging &&
+            'transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
           (open || isDragging) && 'pointer-events-auto',
         )}
         onClick={() => onOpenChange(false)}
@@ -784,7 +804,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
         className={cn(
           'pointer-events-none absolute inset-0 z-40 flex flex-col overflow-visible bg-transparent',
           // iOS-style drawer curve (as in Vaul).
-          !isDragging && 'transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          !isDragging &&
+            'transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
         )}
         // transform is written imperatively (applySheetOffset), never by React.
         aria-hidden={!open && !isDragging}
@@ -794,7 +815,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
         <div
           className={cn(
             'relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background shadow-[0_-12px_40px_-16px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*20%),transparent)] transition-opacity duration-300',
-            (open || isDragging) ? 'pointer-events-auto' : 'pointer-events-none',
+            open || isDragging ? 'pointer-events-auto' : 'pointer-events-none',
             !open && !isDragging && 'opacity-0',
           )}
         >
@@ -814,88 +835,162 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             /* ================================================================ */
             <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden overscroll-contain pb-14">
               {/* ---- Floating side decorations (hidden on small screens) ---- */}
-              {SHOW_FLOATING_CARDS && <div className="pointer-events-none absolute inset-0 hidden lg:block">
-                {/* Left floating cards */}
-                <div className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30" style={{ '--float-duration': '7s', '--float-delay': '0s', '--float-rotate': '-6deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <Layers className="size-3 text-brand" />
+              {SHOW_FLOATING_CARDS && (
+                <div className="pointer-events-none absolute inset-0 hidden lg:block">
+                  {/* Left floating cards */}
+                  <div
+                    className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30"
+                    style={
+                      {
+                        '--float-duration': '7s',
+                        '--float-delay': '0s',
+                        '--float-rotate': '-6deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <Layers className="size-3 text-brand" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">Class Diagram</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Class Diagram</span>
+                    <div className="mt-2 flex flex-col gap-1">
+                      <div className="h-1.5 w-20 rounded-full bg-brand/10" />
+                      <div className="h-1.5 w-14 rounded-full bg-brand/7" />
+                    </div>
                   </div>
-                  <div className="mt-2 flex flex-col gap-1">
-                    <div className="h-1.5 w-20 rounded-full bg-brand/10" />
-                    <div className="h-1.5 w-14 rounded-full bg-brand/7" />
-                  </div>
-                </div>
 
-                <div className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25" style={{ '--float-duration': '8s', '--float-delay': '1.5s', '--float-rotate': '-3deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <svg className="size-3 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                  <div
+                    className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25"
+                    style={
+                      {
+                        '--float-duration': '8s',
+                        '--float-delay': '1.5s',
+                        '--float-rotate': '-3deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <svg
+                          className="size-3 text-brand"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
+                        </svg>
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">State Machine</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">State Machine</span>
+                    <div className="mt-2 flex gap-1.5">
+                      <div className="size-4 rounded-full border border-brand/15 bg-brand/5" />
+                      <div className="h-1.5 w-10 self-center rounded-full bg-brand/10" />
+                      <div className="size-4 rounded border border-brand/15 bg-brand/5" />
+                    </div>
                   </div>
-                  <div className="mt-2 flex gap-1.5">
-                    <div className="size-4 rounded-full border border-brand/15 bg-brand/5" />
-                    <div className="h-1.5 w-10 self-center rounded-full bg-brand/10" />
-                    <div className="size-4 rounded border border-brand/15 bg-brand/5" />
-                  </div>
-                </div>
 
-                <div className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20" style={{ '--float-duration': '9s', '--float-delay': '3s', '--float-rotate': '2deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <Code2 className="size-3 text-brand" />
+                  <div
+                    className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20"
+                    style={
+                      {
+                        '--float-duration': '9s',
+                        '--float-delay': '3s',
+                        '--float-rotate': '2deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <Code2 className="size-3 text-brand" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">Django</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Django</span>
+                    <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
+                      <div>class Model:</div>
+                      <div className="pl-2">name = CharField()</div>
+                    </div>
                   </div>
-                  <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
-                    <div>class Model:</div>
-                    <div className="pl-2">name = CharField()</div>
-                  </div>
-                </div>
 
-                {/* Right floating cards */}
-                <div className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30" style={{ '--float-duration': '8s', '--float-delay': '0.5s', '--float-rotate': '5deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <Palette className="size-3 text-brand" />
+                  {/* Right floating cards */}
+                  <div
+                    className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30"
+                    style={
+                      {
+                        '--float-duration': '8s',
+                        '--float-delay': '0.5s',
+                        '--float-rotate': '5deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <Palette className="size-3 text-brand" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">GUI Design</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">GUI Design</span>
+                    <div className="mt-2 flex gap-1">
+                      <div className="h-6 w-10 rounded border border-brand/12 bg-brand/5" />
+                      <div className="h-6 flex-1 rounded border border-brand/12 bg-brand/3" />
+                    </div>
                   </div>
-                  <div className="mt-2 flex gap-1">
-                    <div className="h-6 w-10 rounded border border-brand/12 bg-brand/5" />
-                    <div className="h-6 flex-1 rounded border border-brand/12 bg-brand/3" />
-                  </div>
-                </div>
 
-                <div className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25" style={{ '--float-duration': '7s', '--float-delay': '2s', '--float-rotate': '3deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <svg className="size-3 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                  <div
+                    className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25"
+                    style={
+                      {
+                        '--float-duration': '7s',
+                        '--float-delay': '2s',
+                        '--float-rotate': '3deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <svg
+                          className="size-3 text-brand"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <path d="M3 9h18M9 21V9" />
+                        </svg>
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">Object Diagram</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Object Diagram</span>
+                    <div className="mt-2 space-y-1">
+                      <div className="h-1.5 w-16 rounded-full bg-brand/10" />
+                      <div className="h-1.5 w-12 rounded-full bg-brand/7" />
+                    </div>
                   </div>
-                  <div className="mt-2 space-y-1">
-                    <div className="h-1.5 w-16 rounded-full bg-brand/10" />
-                    <div className="h-1.5 w-12 rounded-full bg-brand/7" />
-                  </div>
-                </div>
 
-                <div className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20" style={{ '--float-duration': '9s', '--float-delay': '3.5s', '--float-rotate': '-4deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
-                      <Sparkles className="size-3 text-brand" />
+                  <div
+                    className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20"
+                    style={
+                      {
+                        '--float-duration': '9s',
+                        '--float-delay': '3.5s',
+                        '--float-rotate': '-4deg',
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
+                        <Sparkles className="size-3 text-brand" />
+                      </div>
+                      <span className="text-[11px] font-semibold text-foreground/60">React App</span>
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">React App</span>
-                  </div>
-                  <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
-                    <div>{'<Dashboard />'}</div>
-                    <div>{'<UserTable />'}</div>
+                    <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
+                      <div>{'<Dashboard />'}</div>
+                      <div>{'<UserTable />'}</div>
+                    </div>
                   </div>
                 </div>
-              </div>}
+              )}
 
               {/* Top spacer — pushes content to vertical center */}
               <div className="flex-[1_1_10%] min-h-6" />
@@ -905,9 +1000,12 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   are keyed on entranceKey (remount restarts the animation); the
                   composer wrapper restarts via a ref so draft + files survive. */}
               <div className="relative z-10 w-full max-w-5xl px-6 sm:px-8">
-
                 {/* Brand mark + AI badge */}
-                <div key={`entrance-logo-${entranceKey}`} className="animate-fade-up flex items-center justify-center gap-3" style={entrance(0)}>
+                <div
+                  key={`entrance-logo-${entranceKey}`}
+                  className="animate-fade-up flex items-center justify-center gap-3"
+                  style={entrance(0)}
+                >
                   <img
                     src="/images/logo.png"
                     alt="BESSER"
@@ -931,7 +1029,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   style={entrance(1)}
                 >
                   {t('assistant.welcome.headlinePre')}{' '}
-                  <em className="text-brand">{t('assistant.welcome.headlineEmphasis')}</em> {t('assistant.welcome.headlinePost')}
+                  <em className="text-brand">{t('assistant.welcome.headlineEmphasis')}</em>{' '}
+                  {t('assistant.welcome.headlinePost')}
                 </h1>
 
                 {/* Subtitle + connection status */}
@@ -942,20 +1041,16 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 >
                   {t('assistant.welcome.subtitle')}
                   <span className="ml-2.5 inline-flex items-center gap-1.5 text-xs font-medium">
-                    <span className={cn('inline-block size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
+                    <span
+                      className={cn('inline-block size-1.5 rounded-full', getConnectionDotClass(connectionStatus))}
+                    />
                     <span className="text-muted-foreground">{t(getConnectionLabelKey(connectionStatus))}</span>
                   </span>
                 </p>
 
                 {/* Chat input — one bordered field (no outer panel), capped at max-w-2xl */}
-                <div
-                  ref={composerEntranceRef}
-                  className="animate-fade-up mx-auto mt-9 max-w-2xl"
-                  style={entrance(3)}
-                >
-                  <div className="rounded-xl shadow-elevation-2">
-                    {renderComposer('w-full')}
-                  </div>
+                <div ref={composerEntranceRef} className="animate-fade-up mx-auto mt-9 max-w-2xl" style={entrance(3)}>
+                  <div className="rounded-xl shadow-elevation-2">{renderComposer('w-full')}</div>
                   {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
                   <p className="mt-2.5 text-center text-xs text-muted-foreground">
                     {t('assistant.welcome.freeTier')}{' '}
@@ -989,47 +1084,68 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
                 {/* Capability cards — three branded cards (hidden; set to true to show) */}
                 {false && (
-                <div
-                  className="animate-fade-up mt-10 grid grid-cols-3 gap-3"
-                  style={entrance(5)}
-                >
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Layers className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.systemDesign.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.systemDesign.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Palette className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.visualInterfaces.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.visualInterfaces.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Code2 className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.codeGeneration.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.codeGeneration.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
+                  <div className="animate-fade-up mt-10 grid grid-cols-3 gap-3" style={entrance(5)}>
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)',
+                        }}
+                      />
+                      <CardContent className="p-4 text-center">
+                        <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
+                          <Layers className="size-4" />
+                        </div>
+                        <p className="mt-2.5 text-xs font-medium text-muted-foreground">
+                          {t('assistant.capabilities.systemDesign.title')}
+                        </p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                          {t('assistant.capabilities.systemDesign.body')}
+                        </p>
+                      </CardContent>
+                    </Card>
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)',
+                        }}
+                      />
+                      <CardContent className="p-4 text-center">
+                        <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
+                          <Palette className="size-4" />
+                        </div>
+                        <p className="mt-2.5 text-xs font-medium text-muted-foreground">
+                          {t('assistant.capabilities.visualInterfaces.title')}
+                        </p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                          {t('assistant.capabilities.visualInterfaces.body')}
+                        </p>
+                      </CardContent>
+                    </Card>
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                      <div
+                        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, color-mix(in srgb, var(--brand) 6%, transparent) 0%, transparent 100%)',
+                        }}
+                      />
+                      <CardContent className="p-4 text-center">
+                        <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
+                          <Code2 className="size-4" />
+                        </div>
+                        <p className="mt-2.5 text-xs font-medium text-muted-foreground">
+                          {t('assistant.capabilities.codeGeneration.title')}
+                        </p>
+                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                          {t('assistant.capabilities.codeGeneration.body')}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
                 )}
               </div>
 
@@ -1038,7 +1154,11 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               {/* Study-mode notice (regular sessions render nothing) */}
               <PilotSessionNotice className="pb-1.5" />
               {/* Keyboard hint: hidden on touch screens, which have no Esc key. */}
-              <p key={`entrance-hint-${entranceKey}`} className="animate-fade-up pb-4 text-center text-[11px] text-muted-foreground pointer-coarse:hidden" style={entrance(5)}>
+              <p
+                key={`entrance-hint-${entranceKey}`}
+                className="animate-fade-up pb-4 text-center text-[11px] text-muted-foreground pointer-coarse:hidden"
+                style={entrance(5)}
+              >
                 {t('assistant.welcome.pressEscPre')} <Kbd>Esc</Kbd> {t('assistant.welcome.pressEscPost')}
               </p>
             </div>
@@ -1049,7 +1169,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             <>
               {/* Messages — kept at max-w-4xl (896px) for readability */}
               <div className="relative min-h-0 flex-1">
-                <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8">
+                <div
+                  ref={messageListContainerRef}
+                  className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8"
+                >
                   <div className="mx-auto w-full max-w-4xl">
                     {/* Study-mode notice (regular sessions render nothing) */}
                     <PilotSessionNotice className="mb-4" />
@@ -1061,7 +1184,6 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       showTimeStamps={false}
                       messageOptions={messageOptions}
                     />
-
 
                     {/* Quick actions after last assistant message */}
                     {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
@@ -1168,9 +1290,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               </div>
             </>
           )}
-
         </div>
-
       </section>
 
       {/* ── Bring-your-own-key dialog ── */}

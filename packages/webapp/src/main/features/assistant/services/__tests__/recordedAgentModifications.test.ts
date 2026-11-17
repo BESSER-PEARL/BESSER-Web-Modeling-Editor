@@ -14,22 +14,46 @@ import { ObjectDiagramModifier } from '../modifiers/ObjectDiagramModifier';
 import { StateMachineModifier } from '../modifiers/StateMachineModifier';
 
 const SM_CHANGES_NULLS = {
-  name: null, stateType: null, entryAction: null, exitAction: null, doActivity: null,
-  trigger: null, guard: null, effect: null, code: null, language: null,
+  name: null,
+  stateType: null,
+  entryAction: null,
+  exitAction: null,
+  doActivity: null,
+  trigger: null,
+  guard: null,
+  effect: null,
+  code: null,
+  language: null,
 };
 
 function trafficLight(): any {
   const state = (id: string, name: string, x: number) => ({
-    id, type: 'State', position: { x, y: 0 }, width: 160, height: 100,
+    id,
+    type: 'State',
+    position: { x, y: 0 },
+    width: 160,
+    height: 100,
     measured: { width: 160, height: 100 },
-    data: { name, bodies: [{ id: `${id}-b`, name: 'light_body' }], fallbackBodies: [{ id: `${id}-f`, name: 'fallback_body' }] },
+    data: {
+      name,
+      bodies: [{ id: `${id}-b`, name: 'light_body' }],
+      fallbackBodies: [{ id: `${id}-f`, name: 'fallback_body' }],
+    },
   });
   const edge = (id: string, source: string, target: string, name?: string) => ({
-    id, type: 'StateTransition', source, target, sourceHandle: 'right', targetHandle: 'left',
+    id,
+    type: 'StateTransition',
+    source,
+    target,
+    sourceHandle: 'right',
+    targetHandle: 'left',
     data: { ...(name ? { name } : {}), params: {}, points: [], isManuallyLayouted: false },
   });
   return {
-    version: '4.0.0', id: 'sm', title: '', type: 'StateMachineDiagram',
+    version: '4.0.0',
+    id: 'sm',
+    title: '',
+    type: 'StateMachineDiagram',
     nodes: [
       { id: 'init', type: 'StateInitialNode', position: { x: -300, y: 0 }, width: 45, height: 45, data: { name: '' } },
       state('red', 'Red', 0),
@@ -53,10 +77,27 @@ const edgesBetween = (model: any, s: string, t: string) =>
 
 describe('ObjectDiagramModifier — recorded add_link', () => {
   const objects = (): any => ({
-    version: '4.0.0', id: '', title: 'LibraryObjects', type: 'ObjectDiagram',
+    version: '4.0.0',
+    id: '',
+    title: 'LibraryObjects',
+    type: 'ObjectDiagram',
     nodes: [
-      { id: 'o1', type: 'objectName', position: { x: 0, y: 0 }, width: 240, height: 140, data: { name: 'cityLib', attributes: [], className: 'Library' } },
-      { id: 'o2', type: 'objectName', position: { x: 0, y: 200 }, width: 240, height: 170, data: { name: 'dune', attributes: [], className: 'Book' } },
+      {
+        id: 'o1',
+        type: 'objectName',
+        position: { x: 0, y: 0 },
+        width: 240,
+        height: 140,
+        data: { name: 'cityLib', attributes: [], className: 'Library' },
+      },
+      {
+        id: 'o2',
+        type: 'objectName',
+        position: { x: 0, y: 200 },
+        width: 240,
+        height: 170,
+        data: { name: 'dune', attributes: [], className: 'Book' },
+      },
     ],
     edges: [],
     assessments: {},
@@ -66,7 +107,14 @@ describe('ObjectDiagramModifier — recorded add_link', () => {
     const result: any = new ObjectDiagramModifier().applyModification(objects(), {
       action: 'add_link',
       target: { objectName: null, attributeName: null, sourceObject: 'cityLib', targetObject: 'dune' },
-      changes: { objectName: null, className: null, classId: null, attributes: null, value: null, relationshipType: 'has' },
+      changes: {
+        objectName: null,
+        className: null,
+        classId: null,
+        attributes: null,
+        value: null,
+        relationshipType: 'has',
+      },
     } as any);
 
     expect(result.edges).toHaveLength(1);
@@ -156,19 +204,28 @@ describe('StateMachineModifier — recorded modifications', () => {
 
   it('modify_state replaces an existing entry action rather than adding a second', () => {
     let model: any = modifier.applyModification(trafficLight(), {
-      action: 'modify_state', target: { stateName: 'Red' }, changes: { entryAction: 'beep', exitAction: 'stop' },
+      action: 'modify_state',
+      target: { stateName: 'Red' },
+      changes: { entryAction: 'beep', exitAction: 'stop' },
     } as any);
     model = modifier.applyModification(model, {
-      action: 'modify_state', target: { stateName: 'Red' }, changes: { entryAction: 'ring', doActivity: 'glow' },
+      action: 'modify_state',
+      target: { stateName: 'Red' },
+      changes: { entryAction: 'ring', doActivity: 'glow' },
     } as any);
     expect(node(model, 'Red').data.bodies.map((b: any) => b.name)).toEqual([
-      'light_body', 'entry / ring', 'exit / stop', 'do / glow',
+      'light_body',
+      'entry / ring',
+      'exit / stop',
+      'do / glow',
     ]);
   });
 
   it('modify_state with stateType "initial" re-points the initial pseudo-state', () => {
     const result: any = modifier.applyModification(trafficLight(), {
-      action: 'modify_state', target: { stateName: 'Green' }, changes: { stateType: 'initial' },
+      action: 'modify_state',
+      target: { stateName: 'Green' },
+      changes: { stateType: 'initial' },
     } as any);
     const fromInit = result.edges.filter((e: any) => e.source === 'init');
     expect(fromInit).toHaveLength(1);
@@ -177,7 +234,9 @@ describe('StateMachineModifier — recorded modifications', () => {
 
   it('modify_state with stateType "final" leads the state into the final pseudo-state', () => {
     const result: any = modifier.applyModification(trafficLight(), {
-      action: 'modify_state', target: { stateName: 'Amber' }, changes: { stateType: 'final' },
+      action: 'modify_state',
+      target: { stateName: 'Amber' },
+      changes: { stateType: 'final' },
     } as any);
     expect(result.edges.some((e: any) => e.source === 'amber' && e.target === 'fin')).toBe(true);
   });
@@ -203,7 +262,9 @@ describe('StateMachineModifier — recorded modifications', () => {
 
   it('remove_element with a state name removes the state and its transitions', () => {
     const result: any = modifier.applyModification(trafficLight(), {
-      action: 'remove_element', target: { stateName: 'Green' }, changes: null,
+      action: 'remove_element',
+      target: { stateName: 'Green' },
+      changes: null,
     } as any);
     expect(node(result, 'Green')).toBeUndefined();
     expect(result.edges.map((e: any) => e.id)).toEqual(['t0', 't3']);
@@ -211,11 +272,15 @@ describe('StateMachineModifier — recorded modifications', () => {
 
   it('remove_transition by endpoints or by id', () => {
     let result: any = modifier.applyModification(trafficLight(), {
-      action: 'remove_transition', target: { sourceState: 'Amber', targetState: 'Red' }, changes: {},
+      action: 'remove_transition',
+      target: { sourceState: 'Amber', targetState: 'Red' },
+      changes: {},
     } as any);
     expect(result.edges.map((e: any) => e.id)).toEqual(['t0', 't1', 't2']);
     result = modifier.applyModification(result, {
-      action: 'remove_transition', target: { transitionId: 't1' }, changes: {},
+      action: 'remove_transition',
+      target: { transitionId: 't1' },
+      changes: {},
     } as any);
     expect(result.edges.map((e: any) => e.id)).toEqual(['t0', 't2']);
   });

@@ -115,7 +115,17 @@ const createProjectWithContent = (): BesserProject => {
     id: 'cd-test',
     title: 'Class Diagram',
     type: UMLDiagramType.ClassDiagram,
-    nodes: [{ id: 'element-1', type: 'class', position: { x: 0, y: 0 }, width: 100, height: 50, measured: { width: 100, height: 50 }, data: { name: 'User' } } as any],
+    nodes: [
+      {
+        id: 'element-1',
+        type: 'class',
+        position: { x: 0, y: 0 },
+        width: 100,
+        height: 50,
+        measured: { width: 100, height: 50 },
+        data: { name: 'User' },
+      } as any,
+    ],
     edges: [],
     interactive: { elements: {}, relationships: {} },
     assessments: {},
@@ -190,7 +200,8 @@ describe('ProjectSettingsPanel', () => {
     expect(screen.getByTestId('perspective-preset-agent')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-preset-agenticSwarm')).toHaveTextContent('Multi-Agent');
     expect(screen.getByTestId('perspective-preset-agenticSwarm')).toHaveAttribute(
-      'title', 'Agentic BPMN, agent, component, and deployment diagrams.',
+      'title',
+      'Agentic BPMN, agent, component, and deployment diagrams.',
     );
     expect(screen.getByTestId('perspective-preset-fullApp')).toBeInTheDocument();
     expect(screen.getByTestId('perspective-preset-knowledge')).toBeInTheDocument();
@@ -331,13 +342,12 @@ describe('ProjectSettingsPanel', () => {
     renderWithStore(project);
 
     expect(screen.getByText('Show Instanced Objects')).toBeInTheDocument();
-    expect(
-      screen.getByText('Show one draggable instance per class in the Object Diagram palette'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Show one draggable instance per class in the Object Diagram palette')).toBeInTheDocument();
   });
 
   describe('analytics', () => {
-    const changes = () => mockCapture.mock.calls.filter(([event]) => event === 'settings_changed').map(([, props]) => props);
+    const changes = () =>
+      mockCapture.mock.calls.filter(([event]) => event === 'settings_changed').map(([, props]) => props);
 
     it('reports a field once per visit, by name and never its value', () => {
       const project = createDefaultProject('Old Name', '', 'owner');

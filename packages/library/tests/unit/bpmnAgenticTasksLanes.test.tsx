@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest"
 import React from "react"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import * as Y from "yjs"
 import { ReactFlowProvider, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
@@ -44,7 +51,11 @@ const pool: Node = {
   height: 240,
   data: { name: "Pool" },
 }
-const lane = (id: string, y: number, data: Record<string, unknown> = {}): Node => ({
+const lane = (
+  id: string,
+  y: number,
+  data: Record<string, unknown> = {}
+): Node => ({
   id,
   type: "bpmnSwimlane",
   parentId: "pool",
@@ -54,7 +65,10 @@ const lane = (id: string, y: number, data: Record<string, unknown> = {}): Node =
   draggable: false,
   data: { name: id, ...data },
 })
-const task = (data: Record<string, unknown> = {}, parentId = "laneA"): Node => ({
+const task = (
+  data: Record<string, unknown> = {},
+  parentId = "laneA"
+): Node => ({
   id: "task",
   type: "bpmnTask",
   parentId,
@@ -64,7 +78,11 @@ const task = (data: Record<string, unknown> = {}, parentId = "laneA"): Node => (
   data: { name: "Fix bug", taskType: "user", marker: "loop", ...data },
 })
 
-const setup = (ui: React.ReactElement, nodes: Node[], agenticEnabled = true) => {
+const setup = (
+  ui: React.ReactElement,
+  nodes: Node[],
+  agenticEnabled = true
+) => {
   const ydoc = new Y.Doc()
   const metadata = createMetadataStore(ydoc)
   const diagram = createDiagramStore(ydoc)
@@ -83,7 +101,8 @@ const setup = (ui: React.ReactElement, nodes: Node[], agenticEnabled = true) => 
       </MetadataStoreContext.Provider>
     </DiagramStoreContext.Provider>
   )
-  const byId = (id: string) => diagram.getState().nodes.find((n) => n.id === id)!
+  const byId = (id: string) =>
+    diagram.getState().nodes.find((n) => n.id === id)!
   return { diagram, metadata, byId }
 }
 
@@ -103,20 +122,26 @@ describe("agentic task canvas", () => {
         id="t"
         width={160}
         height={67}
-        data={{
-          name: "Check",
-          taskType: "user",
-          marker: "loop",
-          isAgentic: true,
-          reflectionMode: "self",
-        } as never}
+        data={
+          {
+            name: "Check",
+            taskType: "user",
+            marker: "loop",
+            isAgentic: true,
+            reflectionMode: "self",
+          } as never
+        }
       />
     )
-    expect(container.querySelector('[data-testid="agentic-bot-icon"]')).not.toBeNull()
+    expect(
+      container.querySelector('[data-testid="agentic-bot-icon"]')
+    ).not.toBeNull()
     // The user-task glyph (head circle) and the loop arc are gone.
     expect(container.querySelector("circle")).toBeNull()
     expect(container.querySelector('path[d^="M7,3 A"]')).toBeNull()
-    const marker = container.querySelector('[data-testid="bpmn-reflection-marker"]')!
+    const marker = container.querySelector(
+      '[data-testid="bpmn-reflection-marker"]'
+    )!
     expect(marker.textContent).toBe("s")
     expect(marker.getAttribute("x")).toBe(String(160 / 2 - 8))
     expect(marker.getAttribute("y")).toBe(String(67 - 25))
@@ -128,10 +153,19 @@ describe("agentic task canvas", () => {
         id="t"
         width={160}
         height={60}
-        data={{ name: "Do", taskType: "default", marker: "loop", isAgentic: true } as never}
+        data={
+          {
+            name: "Do",
+            taskType: "default",
+            marker: "loop",
+            isAgentic: true,
+          } as never
+        }
       />
     )
-    expect(container.querySelector('[data-testid="bpmn-reflection-marker"]')).toBeNull()
+    expect(
+      container.querySelector('[data-testid="bpmn-reflection-marker"]')
+    ).toBeNull()
     expect(container.querySelector('path[d^="M7,3 A"]')).toBeNull()
   })
 
@@ -144,15 +178,21 @@ describe("agentic task canvas", () => {
         data={{ name: "Do", taskType: "user", marker: "loop" } as never}
       />
     )
-    expect(container.querySelector('[data-testid="agentic-bot-icon"]')).toBeNull()
+    expect(
+      container.querySelector('[data-testid="agentic-bot-icon"]')
+    ).toBeNull()
     expect(container.querySelector("circle")).not.toBeNull()
     expect(container.querySelector('path[d^="M7,3 A"]')).not.toBeNull()
   })
 
   it("min height floor matches develop (39, or 67 with reflection)", () => {
     expect(agenticTaskMinHeight({})).toBe(0)
-    expect(agenticTaskMinHeight({ isAgentic: true, reflectionMode: "none" })).toBe(39)
-    expect(agenticTaskMinHeight({ isAgentic: true, reflectionMode: "cross" })).toBe(67)
+    expect(
+      agenticTaskMinHeight({ isAgentic: true, reflectionMode: "none" })
+    ).toBe(39)
+    expect(
+      agenticTaskMinHeight({ isAgentic: true, reflectionMode: "cross" })
+    ).toBe(67)
   })
 })
 
@@ -163,12 +203,26 @@ describe("agentic lane canvas", () => {
         id="l"
         width={560}
         height={150}
-        data={{ name: "Coder", isAgentic: true, role: "supervision", trustScore: 82, multiplicity: 3 } as never}
+        data={
+          {
+            name: "Coder",
+            isAgentic: true,
+            role: "supervision",
+            trustScore: 82,
+            multiplicity: 3,
+          } as never
+        }
       />
     )
-    const markers = container.querySelector('[data-testid="agentic-lane-markers"]') as HTMLElement
-    expect(markers.querySelector('[data-testid="agentic-bot-icon"]')).not.toBeNull()
-    const texts = Array.from(markers.querySelectorAll("text")).map((t) => t.textContent)
+    const markers = container.querySelector(
+      '[data-testid="agentic-lane-markers"]'
+    ) as HTMLElement
+    expect(
+      markers.querySelector('[data-testid="agentic-bot-icon"]')
+    ).not.toBeNull()
+    const texts = Array.from(markers.querySelectorAll("text")).map(
+      (t) => t.textContent
+    )
     expect(texts).toEqual(["Sv", "82", "×3"])
   })
 
@@ -178,15 +232,36 @@ describe("agentic lane canvas", () => {
         id="l"
         width={560}
         height={150}
-        data={{ name: "A", isAgentic: true, role: "solution", trustScore: 0, multiplicity: 1 } as never}
+        data={
+          {
+            name: "A",
+            isAgentic: true,
+            role: "solution",
+            trustScore: 0,
+            multiplicity: 1,
+          } as never
+        }
       />
     )
-    expect(Array.from(one.container.querySelectorAll('[data-testid="agentic-lane-markers"] text')).map((t) => t.textContent)).toEqual(["S", "0"])
+    expect(
+      Array.from(
+        one.container.querySelectorAll(
+          '[data-testid="agentic-lane-markers"] text'
+        )
+      ).map((t) => t.textContent)
+    ).toEqual(["S", "0"])
     cleanup()
     const plain = renderSvg(
-      <BPMNSwimlaneNodeSVG id="l" width={560} height={150} data={{ name: "A" } as never} />
+      <BPMNSwimlaneNodeSVG
+        id="l"
+        width={560}
+        height={150}
+        data={{ name: "A" } as never}
+      />
     )
-    expect(plain.container.querySelector('[data-testid="agentic-lane-markers"]')).toBeNull()
+    expect(
+      plain.container.querySelector('[data-testid="agentic-lane-markers"]')
+    ).toBeNull()
   })
 
   it("badges legacy and custom roles", () => {
@@ -199,7 +274,11 @@ describe("agentic lane canvas", () => {
 
 describe("task popover", () => {
   it("hides the agentic controls without the agentic perspective", () => {
-    setup(<BPMNTaskEditPopover elementId="task" />, [pool, lane("laneA", 0), task()], false)
+    setup(
+      <BPMNTaskEditPopover elementId="task" />,
+      [pool, lane("laneA", 0), task()],
+      false
+    )
     expect(screen.queryByLabelText("Agentic")).toBeNull()
   })
 
@@ -211,10 +290,19 @@ describe("task popover", () => {
     ])
     expect(byId("task").data).not.toHaveProperty("isAgentic")
     fireEvent.click(screen.getByLabelText("Agentic"))
-    expect(byId("task").data).toMatchObject({ isAgentic: true, reflectionMode: "none", trustScore: 0 })
+    expect(byId("task").data).toMatchObject({
+      isAgentic: true,
+      reflectionMode: "none",
+      trustScore: 0,
+    })
     fireEvent.click(screen.getByLabelText("Agentic"))
     const data = byId("task").data
-    for (const key of ["isAgentic", "reflectionMode", "trustScore", "reflectionReviewerLaneId"]) {
+    for (const key of [
+      "isAgentic",
+      "reflectionMode",
+      "trustScore",
+      "reflectionReviewerLaneId",
+    ]) {
       expect(data).not.toHaveProperty(key)
     }
     expect(data.agentDiagramRef).toBe("agent-1")
@@ -240,8 +328,12 @@ describe("task popover", () => {
       lane("Human", 240),
       task({ isAgentic: true, reflectionMode: "cross", trustScore: 0 }),
     ])
-    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Reviewer agent" }))
-    const options = within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent)
+    fireEvent.mouseDown(
+      screen.getByRole("combobox", { name: "Reviewer agent" })
+    )
+    const options = within(screen.getByRole("listbox"))
+      .getAllByRole("option")
+      .map((o) => o.textContent)
     expect(options).toEqual(["(Unspecified)", "Reviewer"])
   })
 
@@ -251,9 +343,13 @@ describe("task popover", () => {
       lane("laneA", 0),
       task({ isAgentic: true, reflectionMode: "none", trustScore: 0 }),
     ])
-    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), { target: { value: "250" } })
+    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), {
+      target: { value: "250" },
+    })
     expect(byId("task").data.trustScore).toBe(100)
-    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), { target: { value: "abc" } })
+    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), {
+      target: { value: "abc" },
+    })
     expect(byId("task").data.trustScore).toBe(0)
   })
 })
@@ -267,11 +363,16 @@ describe("lane popover", () => {
   ]
 
   it("is the registered inspector for lanes", () => {
-    expect(resolveElementInspector("bpmnSwimlane", "edit")).toBe(BPMNSwimlaneEditPopover)
+    expect(resolveElementInspector("bpmnSwimlane", "edit")).toBe(
+      BPMNSwimlaneEditPopover
+    )
   })
 
   it("moves a lane down and back up", () => {
-    const { byId } = setup(<BPMNSwimlaneEditPopover elementId="laneA" />, laneNodes())
+    const { byId } = setup(
+      <BPMNSwimlaneEditPopover elementId="laneA" />,
+      laneNodes()
+    )
     expect(screen.getByLabelText("Move lane up")).toBeDisabled()
     fireEvent.click(screen.getByLabelText("Move lane down"))
     expect(byId("laneA").position.y).toBe(120)
@@ -282,7 +383,10 @@ describe("lane popover", () => {
   })
 
   it("deletes the lane, merging its content into the neighbour", () => {
-    const { diagram, byId } = setup(<BPMNSwimlaneEditPopover elementId="laneA" />, laneNodes())
+    const { diagram, byId } = setup(
+      <BPMNSwimlaneEditPopover elementId="laneA" />,
+      laneNodes()
+    )
     fireEvent.click(screen.getByLabelText("Delete lane"))
     expect(diagram.getState().nodes.some((n) => n.id === "laneA")).toBe(false)
     expect(byId("task").parentId).toBe("laneB")
@@ -294,9 +398,17 @@ describe("lane popover", () => {
   })
 
   it("agentic on: defaults, children leave the wider header, one undo step", () => {
-    const { diagram, byId } = setup(<BPMNSwimlaneEditPopover elementId="laneA" />, laneNodes())
+    const { diagram, byId } = setup(
+      <BPMNSwimlaneEditPopover elementId="laneA" />,
+      laneNodes()
+    )
     fireEvent.click(screen.getByLabelText("Agentic"))
-    expect(byId("laneA").data).toMatchObject({ isAgentic: true, role: "solution", trustScore: 0, multiplicity: 1 })
+    expect(byId("laneA").data).toMatchObject({
+      isAgentic: true,
+      role: "solution",
+      trustScore: 0,
+      multiplicity: 1,
+    })
     expect(byId("task").position.x).toBe(60)
     expect(diagram.getState().undoManager!.undoStack).toHaveLength(1)
     act(() => {
@@ -310,7 +422,13 @@ describe("lane popover", () => {
   it("agentic off strips the agentic keys but keeps the agent link", () => {
     const { byId } = setup(<BPMNSwimlaneEditPopover elementId="laneA" />, [
       pool,
-      lane("laneA", 0, { isAgentic: true, role: "supervision", trustScore: 9, multiplicity: 2, agentDiagramRef: "a1" }),
+      lane("laneA", 0, {
+        isAgentic: true,
+        role: "supervision",
+        trustScore: 9,
+        multiplicity: 2,
+        agentDiagramRef: "a1",
+      }),
     ])
     fireEvent.click(screen.getByLabelText("Agentic"))
     const data = byId("laneA").data
@@ -323,20 +441,33 @@ describe("lane popover", () => {
   it("edits role (with presets), trust score and copies", () => {
     const { byId } = setup(<BPMNSwimlaneEditPopover elementId="laneA" />, [
       pool,
-      lane("laneA", 0, { isAgentic: true, role: "manager", trustScore: 0, multiplicity: 1 }),
+      lane("laneA", 0, {
+        isAgentic: true,
+        role: "manager",
+        trustScore: 0,
+        multiplicity: 1,
+      }),
     ])
     // A legacy role shows as its current preset.
     expect(screen.getByLabelText("Role")).toHaveValue("supervision")
-    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "code reviewer" } })
+    fireEvent.change(screen.getByLabelText("Role"), {
+      target: { value: "code reviewer" },
+    })
     expect(byId("laneA").data.role).toBe("code reviewer")
     fireEvent.click(screen.getByRole("button", { name: "Preset" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Solution" }))
     expect(byId("laneA").data.role).toBe("solution")
-    fireEvent.change(screen.getByLabelText("Copies (≥1)"), { target: { value: "0" } })
+    fireEvent.change(screen.getByLabelText("Copies (≥1)"), {
+      target: { value: "0" },
+    })
     expect(byId("laneA").data.multiplicity).toBe(1)
-    fireEvent.change(screen.getByLabelText("Copies (≥1)"), { target: { value: "4" } })
+    fireEvent.change(screen.getByLabelText("Copies (≥1)"), {
+      target: { value: "4" },
+    })
     expect(byId("laneA").data.multiplicity).toBe(4)
-    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), { target: { value: "-5" } })
+    fireEvent.change(screen.getByLabelText("Trust score (0-100)"), {
+      target: { value: "-5" },
+    })
     expect(byId("laneA").data.trustScore).toBe(0)
   })
 

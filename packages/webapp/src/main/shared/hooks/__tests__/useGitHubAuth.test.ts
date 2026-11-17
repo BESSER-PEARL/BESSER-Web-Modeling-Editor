@@ -155,9 +155,15 @@ describe('useGitHubAuth', () => {
     const { result } = renderHook(() => useGitHubAuth());
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: false, status: 401, statusText: 'Unauthorized', json: async () => ({ detail: 'GitHub session expired' }),
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        json: async () => ({ detail: 'GitHub session expired' }),
+      }),
+    );
     await act(async () => {
       await apiClient.get('/github/repos', { headers: { 'X-GitHub-Session': SESSION } }).catch(() => undefined);
     });

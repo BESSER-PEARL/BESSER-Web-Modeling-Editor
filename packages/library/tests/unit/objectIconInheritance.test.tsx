@@ -27,7 +27,12 @@ const classDiagramData = {
         name: "Dog",
         icon: DOG_ICON,
         attributes: [
-          { id: "attr-name", name: "name", attributeType: "str", visibility: "public" },
+          {
+            id: "attr-name",
+            name: "name",
+            attributeType: "str",
+            visibility: "public",
+          },
         ],
       },
     },

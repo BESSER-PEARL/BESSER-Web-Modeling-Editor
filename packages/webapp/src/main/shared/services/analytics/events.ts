@@ -117,7 +117,8 @@ export interface AnalyticsEvents {
   spec_run_failed: SpecRunProperties &
     SpecRunOutcome &
     Partial<ErrorProperties> & { error_code: string; stage: SpecRunStage; events_received?: number };
-  spec_run_cancelled: SpecRunProperties & SpecRunOutcome & { reason: 'user' | 'abandoned' | SpecRunStopReason; stage: SpecRunStage };
+  spec_run_cancelled: SpecRunProperties &
+    SpecRunOutcome & { reason: 'user' | 'abandoned' | SpecRunStopReason; stage: SpecRunStage };
   /** A non-terminal notice: the run goes on and `done` follows. */
   spec_run_warning: { code: 'COST_CAP' | 'TIMEOUT' | 'INCOMPLETE' };
   /** The live stream dropped and the client is reconnecting (proxies cut long streams). */
@@ -143,7 +144,9 @@ export interface AnalyticsEvents {
     provider?: string;
   };
   /** A message that was never sent. */
-  assistant_message_blocked: { reason: 'rate_limited' | 'file_too_large' | 'attachment_read_failed' | 'exception' } & Partial<ErrorProperties>;
+  assistant_message_blocked: {
+    reason: 'rate_limited' | 'file_too_large' | 'attachment_read_failed' | 'exception';
+  } & Partial<ErrorProperties>;
   /** A reply arrived; `action` is the structured action, or `text` for prose. */
   assistant_reply: { action: string; latency_ms?: number; diagram_type?: string };
   assistant_model_applied: { action: string; diagram_type?: string };
@@ -168,7 +171,10 @@ export interface AnalyticsEvents {
     armed_assistant?: boolean;
     budget_set?: boolean;
   };
-  llm_key_save_failed: { reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'storage'; provider?: string };
+  llm_key_save_failed: {
+    reason: 'provider_mismatch' | 'custom_model_empty' | 'custom_model_invalid' | 'local_url_invalid' | 'storage';
+    provider?: string;
+  };
   llm_key_removed: { provider?: string };
   free_tier_selected: { model?: string; surface?: string };
 
@@ -187,7 +193,16 @@ export interface AnalyticsEvents {
     generator_type: string;
     diagram_type?: string;
     source?: 'menu' | 'assistant';
-    reason: 'no_project' | 'wrong_context' | 'no_editor' | 'gui_empty' | 'auto_gui' | 'invalid_input' | 'validation' | 'request' | 'exception';
+    reason:
+      | 'no_project'
+      | 'wrong_context'
+      | 'no_editor'
+      | 'gui_empty'
+      | 'auto_gui'
+      | 'invalid_input'
+      | 'validation'
+      | 'request'
+      | 'exception';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
   /** The user chose not to run a generator: fix the validation warnings first. Not a failure. */
@@ -203,13 +218,23 @@ export interface AnalyticsEvents {
     reason: 'no_project' | 'not_supported' | 'no_diagram' | 'empty_diagram' | 'exception';
   } & Partial<ErrorProperties>;
   /** Local deploy refused before it started (no diagram open, invalid names). */
-  local_deploy_blocked: { generator_type: string; reason: 'no_diagram' | 'invalid_input' | 'validation' | 'warnings_declined' | 'request' };
+  local_deploy_blocked: {
+    generator_type: string;
+    reason: 'no_diagram' | 'invalid_input' | 'validation' | 'warnings_declined' | 'request';
+  };
   local_deploy_succeeded: { duration_ms: number };
   local_deploy_failed: { duration_ms: number } & ErrorProperties;
 
   // ── Deploy to Render (via GitHub) ──
-  render_deploy_blocked: { reason: 'unavailable' | 'not_signed_in' | 'no_project' | 'missing_diagrams' | 'invalid_input' };
-  render_deploy_started: { deployment_target: string; is_private: boolean; is_redeployment: boolean; personalization: boolean };
+  render_deploy_blocked: {
+    reason: 'unavailable' | 'not_signed_in' | 'no_project' | 'missing_diagrams' | 'invalid_input';
+  };
+  render_deploy_started: {
+    deployment_target: string;
+    is_private: boolean;
+    is_redeployment: boolean;
+    personalization: boolean;
+  };
   render_deploy_success: {
     deployment_status: 'success';
     is_private: boolean;
@@ -229,7 +254,10 @@ export interface AnalyticsEvents {
   } & Partial<ErrorProperties>;
 
   // ── Projects, diagrams, import and export ──
-  project_creation_failed: { via: ProjectCreationSource; reason?: 'request' | 'import' | 'invalid_input' | 'exception' } & Partial<ErrorProperties>;
+  project_creation_failed: {
+    via: ProjectCreationSource;
+    reason?: 'request' | 'import' | 'invalid_input' | 'exception';
+  } & Partial<ErrorProperties>;
   project_opened: { source: 'hub' | 'startup' };
   project_open_failed: { source: 'hub' | 'startup' } & ErrorProperties;
   project_deleted: { remaining_projects: number };
@@ -251,7 +279,11 @@ export interface AnalyticsEvents {
     reason: 'unsupported' | 'limit_reached' | 'invalid' | 'request' | 'no_project' | 'exception';
   } & Partial<ErrorProperties>;
   diagram_exported: { format: string; diagram_count?: number; diagram_type?: string; source?: ExportSource };
-  diagram_export_failed: { format: string; reason: 'validation' | 'no_model' | 'request' | 'exception'; source?: ExportSource } & Partial<ErrorProperties>;
+  diagram_export_failed: {
+    format: string;
+    reason: 'validation' | 'no_model' | 'request' | 'exception';
+    source?: ExportSource;
+  } & Partial<ErrorProperties>;
 
   // ── GitHub ──
   github_sign_in_started: { source: string };
@@ -275,7 +307,18 @@ export interface AnalyticsEvents {
   };
   github_push_failed: {
     /** `upload_failed`: a deterministic generator's output could not be stored as a run to push. */
-    code: 'expired' | 'repo_missing' | 'auth' | 'forbidden' | 'conflict' | 'branch_moved' | 'other' | 'nothing_to_push' | 'no_session' | 'no_project' | 'upload_failed';
+    code:
+      | 'expired'
+      | 'repo_missing'
+      | 'auth'
+      | 'forbidden'
+      | 'conflict'
+      | 'branch_moved'
+      | 'other'
+      | 'nothing_to_push'
+      | 'no_session'
+      | 'no_project'
+      | 'upload_failed';
     new_repo?: boolean;
     automatic?: boolean;
   } & Partial<ErrorProperties>;
@@ -289,7 +332,10 @@ export interface AnalyticsEvents {
     ai_reading?: boolean;
     entity_count?: number;
   };
-  github_repo_open_failed: { source: 'hub' | 'start_dialog' | 'assistant'; reason: 'invalid_link' | 'not_signed_in' | 'request' | 'exception' } & Partial<ErrorProperties>;
+  github_repo_open_failed: {
+    source: 'hub' | 'start_dialog' | 'assistant';
+    reason: 'invalid_link' | 'not_signed_in' | 'request' | 'exception';
+  } & Partial<ErrorProperties>;
   /** The smaller GitHub actions, one event pair keyed by `action`. */
   github_action_completed: {
     action: GitHubAction;
@@ -343,7 +389,12 @@ export interface AnalyticsEvents {
     issue_count?: number;
     kind?: string;
   };
-  editor_action_failed: { editor: EditorKind; action: string; kind?: string; reason?: string } & Partial<ErrorProperties>;
+  editor_action_failed: {
+    editor: EditorKind;
+    action: string;
+    kind?: string;
+    reason?: string;
+  } & Partial<ErrorProperties>;
 
   // ── Agent features ──
   agent_simulation_checked: {
@@ -353,9 +404,17 @@ export interface AnalyticsEvents {
     intent_recognition?: string;
     llm_provider?: string;
   };
-  agent_simulation_started: { key_mode: string; has_openai_key: boolean; has_hf_token: boolean; has_replicate_key: boolean };
+  agent_simulation_started: {
+    key_mode: string;
+    has_openai_key: boolean;
+    has_hf_token: boolean;
+    has_replicate_key: boolean;
+  };
   agent_simulation_start_failed: { reason?: string } & Partial<ErrorProperties>;
-  agent_simulation_connection: { state: 'connected' | 'auth_failed' | 'refused' | 'error' | 'no_url'; close_code?: number };
+  agent_simulation_connection: {
+    state: 'connected' | 'auth_failed' | 'refused' | 'error' | 'no_url';
+    close_code?: number;
+  };
   agent_simulation_stopped: { source: string; duration_s?: number };
   agent_simulation_runtime_error: Record<string, never>;
   agent_config_action: {
@@ -370,12 +429,22 @@ export interface AnalyticsEvents {
   agent_config_action_failed: { action: string; reason?: string } & Partial<ErrorProperties>;
   agent_component_changed: { change: 'added' | 'removed'; type: string };
   inter_diagram_derived: { kind: 'component' | 'deployment' | 'lane_agent'; warnings_count: number };
-  inter_diagram_derive_failed: { kind: 'component' | 'deployment' | 'lane_agent'; reason: string } & Partial<ErrorProperties>;
+  inter_diagram_derive_failed: {
+    kind: 'component' | 'deployment' | 'lane_agent';
+    reason: string;
+  } & Partial<ErrorProperties>;
 
   // ── Settings ──
   /** A setting changed; `value` only when it is an enum, boolean or number. */
-  settings_changed: { area: 'project' | 'display' | 'perspective' | 'kg' | 'github'; setting: string; value?: string | boolean | number };
-  settings_change_failed: { area: 'project' | 'display' | 'perspective' | 'kg'; setting: string } & Partial<ErrorProperties>;
+  settings_changed: {
+    area: 'project' | 'display' | 'perspective' | 'kg' | 'github';
+    setting: string;
+    value?: string | boolean | number;
+  };
+  settings_change_failed: {
+    area: 'project' | 'display' | 'perspective' | 'kg';
+    setting: string;
+  } & Partial<ErrorProperties>;
 }
 
 /** Where an export was asked for. */

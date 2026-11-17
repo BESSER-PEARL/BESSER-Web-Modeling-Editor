@@ -5,7 +5,16 @@ import type { RepoSyncState } from '../../hooks/useRepoSync';
 
 const HEAD = 'b'.repeat(40);
 const BASE = 'a'.repeat(40);
-const commit = { sha: HEAD, message: 'Add Spa', author: 'Ben Smith', author_login: 'ben', is_merge: false, date: '', html_url: '', origin: 'editor' };
+const commit = {
+  sha: HEAD,
+  message: 'Add Spa',
+  author: 'Ben Smith',
+  author_login: 'ben',
+  is_merge: false,
+  date: '',
+  html_url: '',
+  origin: 'editor',
+};
 const sync = {
   link: { owner: 'ana', repo: 'grand-hotel', branch: 'main', baseCommitSha: BASE },
   state: 'behind' as RepoSyncState,
@@ -38,10 +47,14 @@ vi.mock('../../../../shared/api/github', async (importOriginal) => ({
 }));
 vi.mock('@besser/wme', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@besser/wme')>()),
-  ApollonEditor: { exportModelAsSvg: vi.fn(async () => ({ svg: '<svg></svg>', clip: { x: 0, y: 0, width: 10, height: 10 } })) },
+  ApollonEditor: {
+    exportModelAsSvg: vi.fn(async () => ({ svg: '<svg></svg>', clip: { x: 0, y: 0, width: 10, height: 10 } })),
+  },
 }));
 const reportError = vi.fn();
-vi.mock('../../../../shared/services/errors/reportError', () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
+vi.mock('../../../../shared/services/errors/reportError', () => ({
+  reportError: (...args: unknown[]) => reportError(...args),
+}));
 vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConfirm: vi.fn(async () => true) }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn() } }));
 
@@ -222,7 +235,15 @@ describe('RepoChangePreview', () => {
     loadModelAtCommit.mockImplementation(async (_session, _owner, _repo, sha) => ({
       project: {
         ...envelope({ room, spa }),
-        project: { ...project({ room, spa }), type: 'Project', name: 'Hotel', schemaVersion: 3, diagrams: { ClassDiagram: [{ id: 'd1', model: { elements: { room, spa }, relationships: sha === HEAD ? { r1 } : {} } }] } },
+        project: {
+          ...project({ room, spa }),
+          type: 'Project',
+          name: 'Hotel',
+          schemaVersion: 3,
+          diagrams: {
+            ClassDiagram: [{ id: 'd1', model: { elements: { room, spa }, relationships: sha === HEAD ? { r1 } : {} } }],
+          },
+        },
       },
     }));
     await showPreview();

@@ -13,13 +13,20 @@ import {
 import { computeFloatingLayout } from "../../lib/utils/floatingEdges"
 import { routeOrthogonalEdges } from "../../lib/utils/orthogonalRouter"
 import { LANE_HEADER_WIDTH } from "../../lib/utils/bpmnConstraints"
-import { POOL_HEADER_WIDTH, SWIMLANE_MIN_HEIGHT } from "../../lib/hooks/useSwimlaneLayout"
+import {
+  POOL_HEADER_WIDTH,
+  SWIMLANE_MIN_HEIGHT,
+} from "../../lib/hooks/useSwimlaneLayout"
 import { UMLDiagramType } from "../../lib/types"
 
 type P = { x: number; y: number }
 type R = { x: number; y: number; width: number; height: number }
 
-const node = (id: string, type: string, overrides: Partial<Node> = {}): Node => ({
+const node = (
+  id: string,
+  type: string,
+  overrides: Partial<Node> = {}
+): Node => ({
   id,
   type,
   position: { x: 0, y: 0 },
@@ -30,17 +37,40 @@ const node = (id: string, type: string, overrides: Partial<Node> = {}): Node => 
   ...overrides,
 })
 
-const sized = (id: string, type: string, w: number, h: number, overrides: Partial<Node> = {}): Node =>
-  node(id, type, { width: w, height: h, measured: { width: w, height: h }, ...overrides })
+const sized = (
+  id: string,
+  type: string,
+  w: number,
+  h: number,
+  overrides: Partial<Node> = {}
+): Node =>
+  node(id, type, {
+    width: w,
+    height: h,
+    measured: { width: w, height: h },
+    ...overrides,
+  })
 
-const edge = (id: string, source: string, target: string, type: string, data: Record<string, unknown> = {}): Edge => ({
+const edge = (
+  id: string,
+  source: string,
+  target: string,
+  type: string,
+  data: Record<string, unknown> = {}
+): Edge => ({
   id,
   source,
   target,
   type,
   sourceHandle: "top-left",
   targetHandle: "top-left",
-  data: { points: [{ x: -999, y: -999 }, { x: -998, y: -999 }], ...data },
+  data: {
+    points: [
+      { x: -999, y: -999 },
+      { x: -998, y: -999 },
+    ],
+    ...data,
+  },
 })
 
 /** Absolute rects following parentId. */
@@ -68,7 +98,10 @@ const rects = (nodes: Node[]): Map<string, R> => {
 }
 
 const overlap = (a: R, b: R) =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
 
 const inside = (inner: R, outer: R) =>
   inner.x >= outer.x - 0.5 &&
@@ -88,17 +121,32 @@ const routeHits = (pts: P[], r: R) =>
     const maxX = Math.max(a.x, p.x)
     const minY = Math.min(a.y, p.y)
     const maxY = Math.max(a.y, p.y)
-    return maxX > r.x + 1 && minX < r.x + r.width - 1 && maxY > r.y + 1 && minY < r.y + r.height - 1
+    return (
+      maxX > r.x + 1 &&
+      minX < r.x + r.width - 1 &&
+      maxY > r.y + 1 &&
+      minY < r.y + r.height - 1
+    )
   })
 
 describe("auto-layout profiles", () => {
   it("offers per-family strategies with the default first", () => {
-    expect(getAutoLayoutStrategies(UMLDiagramType.ClassDiagram)).toEqual(["compact", "hierarchical"])
-    expect(getAutoLayoutStrategies(UMLDiagramType.ObjectDiagram)).toEqual(["hierarchical", "compact"])
-    expect(getAutoLayoutStrategies(UMLDiagramType.StateMachineDiagram)).toEqual(["horizontal", "vertical"])
+    expect(getAutoLayoutStrategies(UMLDiagramType.ClassDiagram)).toEqual([
+      "compact",
+      "hierarchical",
+    ])
+    expect(getAutoLayoutStrategies(UMLDiagramType.ObjectDiagram)).toEqual([
+      "hierarchical",
+      "compact",
+    ])
+    expect(getAutoLayoutStrategies(UMLDiagramType.StateMachineDiagram)).toEqual(
+      ["horizontal", "vertical"]
+    )
     expect(getAutoLayoutStrategies(UMLDiagramType.Sfc)[0]).toBe("vertical")
     expect(getAutoLayoutStrategies(UMLDiagramType.BPMN)).toEqual(["horizontal"])
-    expect(getAutoLayoutStrategies(UMLDiagramType.SyntaxTree)).toEqual(["vertical"])
+    expect(getAutoLayoutStrategies(UMLDiagramType.SyntaxTree)).toEqual([
+      "vertical",
+    ])
     expect(getLayoutDirection(UMLDiagramType.UseCaseDiagram)).toBe("RIGHT")
     expect(getLayoutDirection(UMLDiagramType.ComponentDiagram)).toBe("DOWN")
   })
@@ -112,7 +160,8 @@ describe("auto-layout profiles", () => {
 
 describe("class diagram default strategy", () => {
   const classes = ["A", "B", "C", "D"].map((id) => node(id, "class"))
-  const positions = (out: { nodes: Node[] }) => out.nodes.map((n) => [n.id, n.position.x, n.position.y])
+  const positions = (out: { nodes: Node[] }) =>
+    out.nodes.map((n) => [n.id, n.position.x, n.position.y])
 
   it("lays out an association-heavy class diagram with Compact when no strategy is given", async () => {
     const assoc = [
@@ -121,8 +170,17 @@ describe("class diagram default strategy", () => {
       edge("3", "B", "D", "ClassComposition"),
       edge("4", "C", "D", "ClassBidirectional"),
     ]
-    const auto = await computeAutoLayout(classes, assoc, UMLDiagramType.ClassDiagram)
-    const compact = await computeAutoLayout(classes, assoc, UMLDiagramType.ClassDiagram, { strategy: "compact" })
+    const auto = await computeAutoLayout(
+      classes,
+      assoc,
+      UMLDiagramType.ClassDiagram
+    )
+    const compact = await computeAutoLayout(
+      classes,
+      assoc,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "compact" }
+    )
     expect(positions(auto)).toEqual(positions(compact))
   })
 
@@ -132,8 +190,17 @@ describe("class diagram default strategy", () => {
       edge("2", "C", "A", "ClassInheritance"),
       edge("3", "D", "B", "ClassBidirectional"),
     ]
-    const auto = await computeAutoLayout(classes, tree, UMLDiagramType.ClassDiagram)
-    const hier = await computeAutoLayout(classes, tree, UMLDiagramType.ClassDiagram, { strategy: "hierarchical" })
+    const auto = await computeAutoLayout(
+      classes,
+      tree,
+      UMLDiagramType.ClassDiagram
+    )
+    const hier = await computeAutoLayout(
+      classes,
+      tree,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "hierarchical" }
+    )
     expect(positions(auto)).toEqual(positions(hier))
   })
 })
@@ -147,19 +214,29 @@ describe("class diagrams (hierarchical)", () => {
     node("Dog", "class"),
     node("Cat", "class"),
     node("Owner", "class"),
-    node("Status", "class", { data: { name: "Status", stereotype: "Enumeration" } }),
+    node("Status", "class", {
+      data: { name: "Status", stereotype: "Enumeration" },
+    }),
   ]
   const edges = [
     edge("i1", "Mammal", "Animal", "ClassInheritance"),
     edge("i2", "Bird", "Animal", "ClassInheritance"),
     edge("i3", "Dog", "Mammal", "ClassInheritance"),
     edge("i4", "Cat", "Mammal", "ClassRealization"),
-    edge("a1", "Dog", "Owner", "ClassBidirectional", { sourceMultiplicity: "*", targetMultiplicity: "1" }),
+    edge("a1", "Dog", "Owner", "ClassBidirectional", {
+      sourceMultiplicity: "*",
+      targetMultiplicity: "1",
+    }),
     edge("a2", "Owner", "Cat", "ClassBidirectional"),
   ]
 
   it("places every generalization parent above its child", async () => {
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram, { strategy: "hierarchical" })
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "hierarchical" }
+    )
     const r = rects(out.nodes)
     for (const e of edges.filter((x) => x.type !== "ClassBidirectional")) {
       const child = r.get(e.source)!
@@ -169,7 +246,12 @@ describe("class diagrams (hierarchical)", () => {
   })
 
   it("stores no route for floating-port class edges; their live route avoids the other nodes", async () => {
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram, { strategy: "hierarchical" })
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "hierarchical" }
+    )
     const r = rects(out.nodes)
     const live = computeFloatingLayout(out.nodes, out.edges)
     for (const e of out.edges) {
@@ -186,7 +268,12 @@ describe("class diagrams (hierarchical)", () => {
 
   it("maps the three ELK ports on a parent's bottom side to three distinct handles", async () => {
     const out = await computeAutoLayout(
-      [node("P", "class"), node("A", "class"), node("B", "class"), node("C", "class")],
+      [
+        node("P", "class"),
+        node("A", "class"),
+        node("B", "class"),
+        node("C", "class"),
+      ],
       [
         edge("x", "A", "P", "ClassInheritance"),
         edge("y", "B", "P", "ClassInheritance"),
@@ -195,18 +282,29 @@ describe("class diagrams (hierarchical)", () => {
       UMLDiagramType.ClassDiagram
     )
     const handles = out.edges.map((e) => e.targetHandle)
-    expect(new Set(handles)).toEqual(new Set(["bottom-left", "bottom", "bottom-right"]))
+    expect(new Set(handles)).toEqual(
+      new Set(["bottom-left", "bottom", "bottom-right"])
+    )
     // Children enter from the top.
     out.edges.forEach((e) => expect(e.sourceHandle).toMatch(/^top/))
   })
 
   it("packs isolated elements (enumerations) without overlaps next to the graph", async () => {
-    const enums = Array.from({ length: 8 }, (_, i) => node(`E${i}`, "class", { data: { name: `E${i}`, stereotype: "Enumeration" } }))
-    const out = await computeAutoLayout([...nodes, ...enums], edges, UMLDiagramType.ClassDiagram)
+    const enums = Array.from({ length: 8 }, (_, i) =>
+      node(`E${i}`, "class", {
+        data: { name: `E${i}`, stereotype: "Enumeration" },
+      })
+    )
+    const out = await computeAutoLayout(
+      [...nodes, ...enums],
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
     const r = rects(out.nodes)
     const list = [...r.values()]
     for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) expect(overlap(list[i], list[j])).toBe(false)
+      for (let j = i + 1; j < list.length; j++)
+        expect(overlap(list[i], list[j])).toBe(false)
     }
     // Not one long row: the enums use more than one row.
     const enumRows = new Set(enums.map((e) => r.get(e.id)!.y))
@@ -214,11 +312,17 @@ describe("class diagrams (hierarchical)", () => {
   })
 
   it("compact strategy: no overlaps, orthogonal routes around the nodes", async () => {
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram, { strategy: "compact" })
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "compact" }
+    )
     const r = rects(out.nodes)
     const list = [...r.entries()]
     for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) expect(overlap(list[i][1], list[j][1])).toBe(false)
+      for (let j = i + 1; j < list.length; j++)
+        expect(overlap(list[i][1], list[j][1])).toBe(false)
     }
     for (const e of out.edges) {
       const pts = (e.data as { points: P[] }).points
@@ -232,7 +336,10 @@ describe("class diagrams (hierarchical)", () => {
 
   it("drops stale waypoints for straight / bézier edge renderers", async () => {
     const agent = await computeAutoLayout(
-      [node("s1", "AgentState", { data: { name: "s1", initial: true } }), node("s2", "AgentState")],
+      [
+        node("s1", "AgentState", { data: { name: "s1", initial: true } }),
+        node("s2", "AgentState"),
+      ],
       [edge("t", "s1", "s2", "AgentStateTransition")],
       UMLDiagramType.AgentDiagram
     )
@@ -263,7 +370,11 @@ describe("flow diagrams", () => {
       edge("t3", "B", "B", "StateTransition", { label: "stay" }),
       edge("t4", "B", "final", "StateTransition"),
     ]
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.StateMachineDiagram)
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.StateMachineDiagram
+    )
     const r = rects(out.nodes)
     const x = (id: string) => r.get(id)!.x
     expect(x("init")).toBeLessThan(x("A"))
@@ -278,13 +389,21 @@ describe("flow diagrams", () => {
   })
 
   it("agent diagram: the initial state starts the flow even inside a cycle", async () => {
-    const nodes = [node("idle", "AgentState"), node("other", "AgentState"), node("hello", "AgentState", { data: { name: "hello", initial: true } })]
+    const nodes = [
+      node("idle", "AgentState"),
+      node("other", "AgentState"),
+      node("hello", "AgentState", { data: { name: "hello", initial: true } }),
+    ]
     const edges = [
       edge("a", "hello", "idle", "AgentStateTransition"),
       edge("b", "idle", "other", "AgentStateTransition"),
       edge("c", "other", "idle", "AgentStateTransition"),
     ]
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.AgentDiagram)
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.AgentDiagram
+    )
     const r = rects(out.nodes)
     expect(r.get("hello")!.x).toBeLessThan(r.get("idle")!.x)
     expect(r.get("idle")!.x).toBeLessThan(r.get("other")!.x)
@@ -298,7 +417,9 @@ describe("flow diagrams", () => {
       { strategy: "vertical" }
     )
     const r = rects(out.nodes)
-    expect(r.get("b")!.y).toBeGreaterThan(r.get("a")!.y + r.get("a")!.height - 1)
+    expect(r.get("b")!.y).toBeGreaterThan(
+      r.get("a")!.y + r.get("a")!.height - 1
+    )
   })
 })
 
@@ -320,7 +441,8 @@ describe("NN containers", () => {
     const r = rects(out.nodes)
     const net = r.get("net")!
     expect(net.width).toBeGreaterThan(3 * 110)
-    for (const id of ["l1", "l2", "l3"]) expect(inside(r.get(id)!, net)).toBe(true)
+    for (const id of ["l1", "l2", "l3"])
+      expect(inside(r.get(id)!, net)).toBe(true)
     expect(r.get("l1")!.x).toBeLessThan(r.get("l2")!.x)
     expect(r.get("l2")!.x).toBeLessThan(r.get("l3")!.x)
     expect(out.nodes.find((n) => n.id === "l1")!.parentId).toBe("net")
@@ -339,12 +461,23 @@ describe("BPMN", () => {
       sized("c2", "bpmnTask", 110, 60, { position: { x: 200, y: 70 } }),
       sized("c3", "bpmnEndEvent", 40, 40, { position: { x: 400, y: 80 } }),
       sized("V", "bpmnPool", 800, 300, { position: { x: 0, y: 300 } }),
-      sized("laneA", "bpmnSwimlane", 760, 150, { parentId: "V", position: { x: 40, y: 0 } }),
-      sized("laneB", "bpmnSwimlane", 760, 150, { parentId: "V", position: { x: 40, y: 150 } }),
+      sized("laneA", "bpmnSwimlane", 760, 150, {
+        parentId: "V",
+        position: { x: 40, y: 0 },
+      }),
+      sized("laneB", "bpmnSwimlane", 760, 150, {
+        parentId: "V",
+        position: { x: 40, y: 150 },
+      }),
       sized("v1", "bpmnTask", 110, 60, { position: { x: 120, y: 340 } }),
-      sized("v2", "bpmnTask", 110, 60, { parentId: "laneB", position: { x: 200, y: 40 } }),
+      sized("v2", "bpmnTask", 110, 60, {
+        parentId: "laneB",
+        position: { x: 200, y: 40 },
+      }),
       sized("v3", "bpmnEndEvent", 40, 40, { position: { x: 500, y: 350 } }),
-      sized("timer", "bpmnIntermediateEvent", 30, 30, { position: { x: 180, y: 380 } }), // on v1's border
+      sized("timer", "bpmnIntermediateEvent", 30, 30, {
+        position: { x: 180, y: 380 },
+      }), // on v1's border
     ]
     const edges: Edge[] = [
       edge("f1", "c1", "c2", "BPMNSequenceFlow"),
@@ -375,15 +508,20 @@ describe("BPMN", () => {
     expect(V.height).toBe(laneA.height + laneB.height)
     expect(laneA.width).toBe(V.width - BPMN_POOL_HEADER_WIDTH)
     // Membership kept (geometric for root nodes, real parent for v2).
-    for (const id of ["c1", "c2", "c3"]) expect(inside(r.get(id)!, C)).toBe(true)
+    for (const id of ["c1", "c2", "c3"])
+      expect(inside(r.get(id)!, C)).toBe(true)
     expect(inside(r.get("v1")!, laneA)).toBe(true)
-    expect(inside(r.get("v3")!, laneB) || inside(r.get("v3")!, laneA)).toBe(true)
+    expect(inside(r.get("v3")!, laneB) || inside(r.get("v3")!, laneA)).toBe(
+      true
+    )
     expect(inside(r.get("v2")!, laneB)).toBe(true)
     expect(byId.get("v2")!.parentId).toBe("laneB")
     expect(byId.get("v1")!.parentId).toBeUndefined()
     // Lane header strip stays clear.
     for (const id of ["v1", "v2", "v3"]) {
-      expect(r.get(id)!.x).toBeGreaterThanOrEqual(laneA.x + BPMN_LANE_HEADER_WIDTH)
+      expect(r.get(id)!.x).toBeGreaterThanOrEqual(
+        laneA.x + BPMN_LANE_HEADER_WIDTH
+      )
     }
     // Flow order left-to-right inside the pools.
     expect(r.get("c1")!.x).toBeLessThan(r.get("c2")!.x)
@@ -412,12 +550,23 @@ describe("BPMN", () => {
 
 describe("syntax tree", () => {
   it("uses a top-down tree with the root above its children", async () => {
-    const nodes = [node("leaf1", "syntaxTreeTerminal"), node("root", "syntaxTreeNonterminal"), node("leaf2", "syntaxTreeTerminal")]
-    const edges = [edge("l1", "root", "leaf1", "SyntaxTreeLink"), edge("l2", "root", "leaf2", "SyntaxTreeLink")]
+    const nodes = [
+      node("leaf1", "syntaxTreeTerminal"),
+      node("root", "syntaxTreeNonterminal"),
+      node("leaf2", "syntaxTreeTerminal"),
+    ]
+    const edges = [
+      edge("l1", "root", "leaf1", "SyntaxTreeLink"),
+      edge("l2", "root", "leaf2", "SyntaxTreeLink"),
+    ]
     const out = await computeAutoLayout(nodes, edges, UMLDiagramType.SyntaxTree)
     const r = rects(out.nodes)
-    expect(r.get("root")!.y + r.get("root")!.height).toBeLessThanOrEqual(r.get("leaf1")!.y)
-    expect(r.get("root")!.y + r.get("root")!.height).toBeLessThanOrEqual(r.get("leaf2")!.y)
+    expect(r.get("root")!.y + r.get("root")!.height).toBeLessThanOrEqual(
+      r.get("leaf1")!.y
+    )
+    expect(r.get("root")!.y + r.get("root")!.height).toBeLessThanOrEqual(
+      r.get("leaf2")!.y
+    )
     out.edges.forEach((e) => expect(e.sourceHandle).toMatch(/^bottom/))
   })
 })
@@ -426,7 +575,10 @@ describe("helpers", () => {
   it("packRectangles never overlaps items", () => {
     const items = [
       { width: 400, height: 600 },
-      ...Array.from({ length: 10 }, (_, i) => ({ width: 100 + i * 7, height: 60 + (i % 3) * 30 })),
+      ...Array.from({ length: 10 }, (_, i) => ({
+        width: 100 + i * 7,
+        height: 60 + (i % 3) * 30,
+      })),
     ]
     const pos = packRectangles(items, 20, 900)
     for (let i = 0; i < items.length; i++) {

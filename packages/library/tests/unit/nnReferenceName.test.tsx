@@ -47,7 +47,9 @@ describe("NNReference name", () => {
 
   it("a reference whose target is gone keeps its own name", () => {
     const nodes = [
-      nn("ref", "NNReference", "encoder", undefined, { referenceTarget: "gone" }),
+      nn("ref", "NNReference", "encoder", undefined, {
+        referenceTarget: "gone",
+      }),
       nn("fc", "LinearLayer", "fc"),
     ]
     const edges = [{ type: "NNNext", source: "ref", target: "fc" }]
@@ -65,6 +67,8 @@ describe("NNReference name", () => {
       </DiagramStoreContext.Provider>
     )
     expect(screen.getByText("references")).toBeTruthy()
-    expect(screen.getByText("No other NN container in this diagram yet.")).toBeTruthy()
+    expect(
+      screen.getByText("No other NN container in this diagram yet.")
+    ).toBeTruthy()
   })
 })

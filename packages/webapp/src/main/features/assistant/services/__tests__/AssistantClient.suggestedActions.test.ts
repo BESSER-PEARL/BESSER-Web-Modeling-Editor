@@ -13,7 +13,7 @@ import { AssistantClient } from '../AssistantClient';
 import type { ChatMessage } from '../assistant-types';
 
 const wire = (inner: Record<string, unknown>): MessageEvent =>
-  ({ data: JSON.stringify({ action: 'agent_reply_str', message: JSON.stringify(inner) }) } as MessageEvent);
+  ({ data: JSON.stringify({ action: 'agent_reply_str', message: JSON.stringify(inner) }) }) as MessageEvent;
 
 const clients: AssistantClient[] = [];
 

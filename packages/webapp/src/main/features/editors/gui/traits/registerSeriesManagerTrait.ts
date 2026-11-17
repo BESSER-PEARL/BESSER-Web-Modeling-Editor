@@ -1,4 +1,3 @@
-
 import './seriesManagerPanel.css';
 import { Z_INDEX } from '../../../../shared/constants/z-index';
 import {
@@ -85,8 +84,8 @@ export function setSeriesEndpoint(item: SeriesItem, typed: string): boolean {
 export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
   editor.TraitManager.addType('series-manager', {
     createInput({ trait, component }: { trait: any; component: GrapesJSComponent }) {
-  const el = document.createElement('div');
-  el.className = 'series-manager-panel';
+      const el = document.createElement('div');
+      el.className = 'series-manager-panel';
 
       // Helper to get dropdown options for a classId (all fields including relationships)
       function getFieldOptions(classId: string) {
@@ -109,36 +108,39 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
       // Parse current series from attributes or default, with robust check
       let series: SeriesItem[] = parseSeries(component.getAttributes()['series']);
 
-    // Track React roots created for palette dropdowns so they can be
-    // properly unmounted before the next render (prevents memory leaks).
-    let paletteRoots: Array<{ unmount: () => void }> = [];
+      // Track React roots created for palette dropdowns so they can be
+      // properly unmounted before the next render (prevents memory leaks).
+      let paletteRoots: Array<{ unmount: () => void }> = [];
 
-    // Render the UI
-    const render = () => {
-  // Unmount any previously mounted palette dropdown React roots
-  paletteRoots.forEach(root => { try { root.unmount(); } catch {} });
-  paletteRoots = [];
-  el.innerHTML = '';
-  // Add a title for the section
-  const title = document.createElement('div');
-  title.textContent = i18n.t('editors.gui.seriesManager.title');
-  title.className = 'series-title';
-  el.appendChild(title);
-  // Add a horizontal line after the title
-  const hr = document.createElement('hr');
-  hr.className = 'series-title-separator';
-  el.appendChild(hr);
+      // Render the UI
+      const render = () => {
+        // Unmount any previously mounted palette dropdown React roots
+        paletteRoots.forEach((root) => {
+          try {
+            root.unmount();
+          } catch {}
+        });
+        paletteRoots = [];
+        el.innerHTML = '';
+        // Add a title for the section
+        const title = document.createElement('div');
+        title.textContent = i18n.t('editors.gui.seriesManager.title');
+        title.className = 'series-title';
+        el.appendChild(title);
+        // Add a horizontal line after the title
+        const hr = document.createElement('hr');
+        hr.className = 'series-title-separator';
+        el.appendChild(hr);
 
-  // Detect chart type from component class (for single-series restriction)
-  const chartClass = (component.getAttributes()?.class || '').toLowerCase();
-  const isPieOrRadial = chartClass.includes('pie-chart') || chartClass.includes('radial-bar-chart');
-
+        // Detect chart type from component class (for single-series restriction)
+        const chartClass = (component.getAttributes()?.class || '').toLowerCase();
+        const isPieOrRadial = chartClass.includes('pie-chart') || chartClass.includes('radial-bar-chart');
 
         series.forEach((s: SeriesItem, idx: number) => {
           const row = document.createElement('div');
           // Collapsible state
           let expanded = true;
-          if (typeof s["_expanded"] === "boolean") expanded = s["_expanded"];
+          if (typeof s['_expanded'] === 'boolean') expanded = s['_expanded'];
           row.className = 'series-row' + (expanded ? '' : ' collapsed');
 
           // Header bar
@@ -244,7 +246,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             const classOptions = getClassOptions();
             dataSourceOptions = classOptions.map((opt: any) => ({ value: opt.value, name: opt.label || opt.value }));
           } catch (e) {}
-          dataSourceOptions.forEach(opt => {
+          dataSourceOptions.forEach((opt) => {
             const option = document.createElement('option');
             option.value = opt.value;
             option.textContent = opt.name;
@@ -266,7 +268,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           if (s['data-source']) {
             labelFieldOptions = getFieldOptions(s['data-source']);
           }
-          labelFieldOptions.forEach(opt => {
+          labelFieldOptions.forEach((opt) => {
             const option = document.createElement('option');
             option.value = opt.value;
             option.textContent = opt.label;
@@ -288,7 +290,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             // Use attribute-only options for data field (numeric values)
             dataFieldOptions = getAttributeOnlyOptions(s['data-source']);
           }
-          dataFieldOptions.forEach(opt => {
+          dataFieldOptions.forEach((opt) => {
             const option = document.createElement('option');
             option.value = opt.value;
             option.textContent = opt.label;
@@ -326,7 +328,15 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
           let colorInputContainer: HTMLElement;
           // Predefined palette
           const palette = [
-            '#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#F39C12', '#4CAF50', '#8884d8', '#3498db'
+            '#0088FE',
+            '#00C49F',
+            '#FFBB28',
+            '#FF8042',
+            '#A569BD',
+            '#F39C12',
+            '#4CAF50',
+            '#8884d8',
+            '#3498db',
           ];
           if (isPieOrRadial) {
             // Dropdown for palette sets (list of lists)
@@ -367,9 +377,13 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
                   const palette = paletteSets[idx];
                   if (s.data && Array.isArray(s.data)) {
                     if ('fill' in s.data[0]) {
-                      s.data.forEach((d, i) => { (d as any).fill = palette[i % palette.length]; });
+                      s.data.forEach((d, i) => {
+                        (d as any).fill = palette[i % palette.length];
+                      });
                     } else {
-                      s.data.forEach((d, i) => { (d as any).color = palette[i % palette.length]; });
+                      s.data.forEach((d, i) => {
+                        (d as any).color = palette[i % palette.length];
+                      });
                     }
                   }
                   s.color = palette[0];
@@ -498,7 +512,7 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
             // Only toggle if not clicking the remove button or the name span/input
             if (target.classList.contains('remove-btn') || target === nameSpan || target.tagName === 'INPUT') return;
             expanded = !expanded;
-            s["_expanded"] = expanded;
+            s['_expanded'] = expanded;
             details.style.display = expanded ? 'block' : 'none';
             chevron.innerHTML = expanded ? '&#9660;' : '&#9654;';
             header.style.marginBottom = expanded ? '10px' : '0';
@@ -513,55 +527,95 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
         });
 
         // Add button (disabled/hidden for PieChart and RadialBarChart if already one series)
-    if (!(isPieOrRadial && series.length >= 1)) {
-      const addBtn = document.createElement('button');
-      addBtn.innerHTML = '<span class="add-btn-plus">&#43;</span>';
-      addBtn.type = 'button';
-      addBtn.className = 'add-btn add-btn-circle';
-      addBtn.title = i18n.t('editors.gui.seriesManager.addSeries');
-      addBtn.onclick = () => {
-        // Generate random but close values for each new series
-        const defaultNames = ['A', 'B', 'C', 'D', 'E'];
-        const idx = series.length;
-        function randNear(base: number, spread: number): number {
-          return Math.round(base + (Math.random() - 0.5) * spread);
+        if (!(isPieOrRadial && series.length >= 1)) {
+          const addBtn = document.createElement('button');
+          addBtn.innerHTML = '<span class="add-btn-plus">&#43;</span>';
+          addBtn.type = 'button';
+          addBtn.className = 'add-btn add-btn-circle';
+          addBtn.title = i18n.t('editors.gui.seriesManager.addSeries');
+          addBtn.onclick = () => {
+            // Generate random but close values for each new series
+            const defaultNames = ['A', 'B', 'C', 'D', 'E'];
+            const idx = series.length;
+            function randNear(base: number, spread: number): number {
+              return Math.round(base + (Math.random() - 0.5) * spread);
+            }
+            const barBase = 50 + idx * 10;
+            const barData = defaultNames.map((n) => ({ name: `Category ${n}`, value: randNear(barBase, 40) }));
+            const radarBase = 75 + idx * 6;
+            const radarData = defaultNames.map((n) => ({
+              subject: `Category ${n}`,
+              value: randNear(radarBase, 30),
+              fullMark: 100,
+            }));
+            // PieChart and RadialBarChart: 5 categories, use color/fill keys
+            if (isPieOrRadial) {
+              // Use palette 0 as default
+              const palette = ['#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'];
+              if (chartClass.includes('pie-chart')) {
+                const pieData = defaultNames.map((n, i) => ({
+                  name: `Category ${n}`,
+                  value: randNear(barBase, 40),
+                  color: palette[i],
+                }));
+                series.push({ name: `Series ${idx + 1}`, color: palette[0], data: pieData });
+              } else {
+                // RadialBarChart
+                const radialData = defaultNames.map((n, i) => ({
+                  name: `Category ${n}`,
+                  value: randNear(barBase, 40),
+                  fill: palette[i],
+                }));
+                series.push({ name: `Series ${idx + 1}`, color: palette[0], data: radialData });
+              }
+            } else if (
+              chartClass.includes('radar-chart') ||
+              chartClass.includes('line-chart') ||
+              chartClass.includes('bar-chart')
+            ) {
+              // Assign a random color from the palette for radar, line, and bar charts
+              const palette = [
+                '#0088FE',
+                '#00C49F',
+                '#FFBB28',
+                '#FF8042',
+                '#A569BD',
+                '#F39C12',
+                '#4CAF50',
+                '#8884d8',
+                '#3498db',
+              ];
+              const randomColor = palette[Math.floor(Math.random() * palette.length)];
+              let data;
+              if (chartClass.includes('radar-chart')) {
+                // Map radarData to use 'name' instead of 'subject' for type compatibility
+                data = radarData.map((d) => ({ name: d.subject, value: d.value, fullMark: d.fullMark }));
+              } else {
+                data = barData;
+              }
+              series.push({
+                name: `Series ${idx + 1}`,
+                'data-source': '',
+                'label-field': '',
+                'data-field': '',
+                color: randomColor,
+                data,
+              });
+            } else {
+              // Default fallback
+              series.push({
+                name: `Series ${idx + 1}`,
+                'data-source': '',
+                'label-field': '',
+                'data-field': '',
+                color: '#4CAF50',
+                data: barData,
+              });
+            }
+            update();
+          };
+          el.appendChild(addBtn);
         }
-        const barBase = 50 + idx * 10;
-        const barData = defaultNames.map((n) => ({ name: `Category ${n}`, value: randNear(barBase, 40) }));
-        const radarBase = 75 + idx * 6;
-        const radarData = defaultNames.map((n) => ({ subject: `Category ${n}`, value: randNear(radarBase, 30), fullMark: 100 }));
-        // PieChart and RadialBarChart: 5 categories, use color/fill keys
-        if (isPieOrRadial) {
-          // Use palette 0 as default
-          const palette = ['#00C49F', '#0088FE', '#FFBB28', '#FF8042', '#A569BD'];
-          if (chartClass.includes('pie-chart')) {
-            const pieData = defaultNames.map((n, i) => ({ name: `Category ${n}`, value: randNear(barBase, 40), color: palette[i] }));
-            series.push({ name: `Series ${idx + 1}`, color: palette[0], data: pieData });
-          } else {
-            // RadialBarChart
-            const radialData = defaultNames.map((n, i) => ({ name: `Category ${n}`, value: randNear(barBase, 40), fill: palette[i] }));
-            series.push({ name: `Series ${idx + 1}`, color: palette[0], data: radialData });
-          }
-        } else if (chartClass.includes('radar-chart') || chartClass.includes('line-chart') || chartClass.includes('bar-chart')) {
-          // Assign a random color from the palette for radar, line, and bar charts
-          const palette = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#A569BD', '#F39C12', '#4CAF50', '#8884d8', '#3498db'];
-          const randomColor = palette[Math.floor(Math.random() * palette.length)];
-          let data;
-          if (chartClass.includes('radar-chart')) {
-            // Map radarData to use 'name' instead of 'subject' for type compatibility
-            data = radarData.map((d) => ({ name: d.subject, value: d.value, fullMark: d.fullMark }));
-          } else {
-            data = barData;
-          }
-          series.push({ name: `Series ${idx + 1}`, 'data-source': '', 'label-field': '', 'data-field': '', color: randomColor, data });
-        } else {
-          // Default fallback
-          series.push({ name: `Series ${idx + 1}`, 'data-source': '', 'label-field': '', 'data-field': '', color: '#4CAF50', data: barData });
-        }
-        update();
-      };
-      el.appendChild(addBtn);
-    }
       };
 
       // Update component attribute when changed
@@ -648,7 +702,6 @@ export default function registerSeriesManagerTrait(editor: GrapesJSEditor) {
     },
     onEvent({ elInput, component }: { elInput: HTMLElement; component: GrapesJSComponent }) {
       // No-op: handled in createInput
-    }
+    },
   });
 }
-

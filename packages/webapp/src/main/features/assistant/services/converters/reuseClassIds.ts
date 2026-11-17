@@ -13,7 +13,12 @@ const MEMBER_LISTS = ['attributes', 'methods'] as const;
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /** "+ title: str" -> "title", "read(x: int): str" -> "read". */
-const memberName = (value: unknown): string => text(text(value).replace(/^[+\-#~]\s*/, '').split(/[:(]/)[0]);
+const memberName = (value: unknown): string =>
+  text(
+    text(value)
+      .replace(/^[+\-#~]\s*/, '')
+      .split(/[:(]/)[0],
+  );
 
 /** Associations of every flavour share one kind; inheritance, realization and dependency keep their own. */
 const relationshipKind = (type: unknown): string => {

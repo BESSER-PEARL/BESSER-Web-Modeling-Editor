@@ -135,7 +135,12 @@ export const useKgRefine = (): UseKgRefineReturn => {
         const message = kgApiErrorMessage(error, t, t('knowledgeGraph.refine.applyFailed'));
         dispatch(displayError(t('knowledgeGraph.refine.failedTitle'), message));
         reportError(message, { error });
-        track('editor_action_failed', { editor: 'kg', action: 'refine_apply', kind: 'static', ...errorProperties(error) });
+        track('editor_action_failed', {
+          editor: 'kg',
+          action: 'refine_apply',
+          kind: 'static',
+          ...errorProperties(error),
+        });
         return null;
       }
     },
@@ -170,13 +175,23 @@ export const useKgRefine = (): UseKgRefineReturn => {
         }
         setLlmReport(data);
         setLlmStatus('success');
-        track('editor_action', { editor: 'kg', action: 'ai_review', kind: 'full_cleanup', issue_count: data.issues.length });
+        track('editor_action', {
+          editor: 'kg',
+          action: 'ai_review',
+          kind: 'full_cleanup',
+          issue_count: data.issues.length,
+        });
         return data;
       } catch (error) {
         if (signal.aborted) return null;
         const message = kgApiErrorMessage(error, t, t('knowledgeGraph.refine.aiFailed'));
         reportError(message, { error });
-        track('editor_action_failed', { editor: 'kg', action: 'ai_review', kind: 'full_cleanup', ...errorProperties(error) });
+        track('editor_action_failed', {
+          editor: 'kg',
+          action: 'ai_review',
+          kind: 'full_cleanup',
+          ...errorProperties(error),
+        });
         setLlmStatus('error');
         setLlmReport(null);
         return null;
@@ -228,7 +243,12 @@ export const useKgRefine = (): UseKgRefineReturn => {
         return data;
       } catch (error) {
         if (signal.aborted) return null;
-        track('editor_action_failed', { editor: 'kg', action: 'ai_review', kind: 'orphans', ...errorProperties(error) });
+        track('editor_action_failed', {
+          editor: 'kg',
+          action: 'ai_review',
+          kind: 'orphans',
+          ...errorProperties(error),
+        });
         const message =
           error instanceof InvalidOrphanReportError
             ? t('knowledgeGraph.refine.invalidOrphanResponse')

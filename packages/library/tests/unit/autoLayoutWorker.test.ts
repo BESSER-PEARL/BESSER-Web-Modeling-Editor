@@ -72,7 +72,11 @@ describe("auto-layout ELK runs off the main thread", () => {
     vi.stubGlobal("Worker", FakeWorker)
     const { computeAutoLayout } = await import("@/utils/autoLayout")
     const { nodes, edges } = classes(4)
-    const first = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
+    const first = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
     await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
     expect(api.graphs.length).toBeGreaterThanOrEqual(2)
     expect(api.workers).toBe(1)
@@ -84,9 +88,15 @@ describe("auto-layout ELK runs off the main thread", () => {
     api.hang = true
     const { computeAutoLayout } = await import("@/utils/autoLayout")
     const { nodes, edges } = classes(4)
-    const result = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
+    const result = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
     expect(result.nodes).toHaveLength(4)
-    expect(result.nodes.some((n, i) => n.position !== nodes[i].position)).toBe(true)
+    expect(result.nodes.some((n, i) => n.position !== nodes[i].position)).toBe(
+      true
+    )
   })
 
   // A CSP / SecurityError makes `new Worker` throw; the rejected promise must
@@ -104,8 +114,16 @@ describe("auto-layout ELK runs off the main thread", () => {
     )
     const { computeAutoLayout } = await import("@/utils/autoLayout")
     const { nodes, edges } = classes(3)
-    const first = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
-    const second = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
+    const first = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
+    const second = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
     expect(first.nodes).toHaveLength(3)
     expect(second.nodes).toHaveLength(3)
     expect(constructed).toBe(1)

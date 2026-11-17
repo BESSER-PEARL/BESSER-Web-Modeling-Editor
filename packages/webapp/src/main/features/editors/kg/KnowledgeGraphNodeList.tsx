@@ -74,7 +74,10 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
       const selectedIds = filtered.filter((n) => visibleSet.has(n.id)).map((n) => n.id);
       onBulkToggle(selectedIds, false);
     } else {
-      onBulkToggle(filtered.map((n) => n.id), true);
+      onBulkToggle(
+        filtered.map((n) => n.id),
+        true,
+      );
     }
   };
 
@@ -121,14 +124,10 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
           disabled={filtered.length === 0}
           onChange={toggleAll}
           aria-label={
-            selectedInFiltered > 0
-              ? t('editors.kg.nodeList.unselectAllAria')
-              : t('editors.kg.nodeList.selectAllAria')
+            selectedInFiltered > 0 ? t('editors.kg.nodeList.unselectAllAria') : t('editors.kg.nodeList.selectAllAria')
           }
           title={
-            selectedInFiltered > 0
-              ? t('editors.kg.nodeList.unselectAllTitle')
-              : t('editors.kg.nodeList.selectAllTitle')
+            selectedInFiltered > 0 ? t('editors.kg.nodeList.unselectAllTitle') : t('editors.kg.nodeList.selectAllTitle')
           }
         />
         <span className="flex-1 truncate text-[11px] text-muted-foreground">
@@ -145,9 +144,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
             onClick={toggleAll}
             className="text-[11px] text-brand-dark underline-offset-2 hover:underline dark:text-brand"
           >
-            {selectedInFiltered > 0
-              ? t('editors.kg.nodeList.unselectAll')
-              : t('editors.kg.nodeList.selectAll')}
+            {selectedInFiltered > 0 ? t('editors.kg.nodeList.unselectAll') : t('editors.kg.nodeList.selectAll')}
           </button>
         )}
       </div>

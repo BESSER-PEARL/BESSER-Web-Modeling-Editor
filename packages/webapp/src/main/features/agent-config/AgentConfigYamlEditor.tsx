@@ -68,8 +68,24 @@ export interface AgentConfigFormData {
     a2a: { enabled: boolean; port: string };
   };
   db: {
-    monitoring: { enabled: boolean; dialect: string; host: string; port: string; database: string; username: string; password: string };
-    streamlit_db: { enabled: boolean; dialect: string; host: string; port: string; database: string; username: string; password: string };
+    monitoring: {
+      enabled: boolean;
+      dialect: string;
+      host: string;
+      port: string;
+      database: string;
+      username: string;
+      password: string;
+    };
+    streamlit_db: {
+      enabled: boolean;
+      dialect: string;
+      host: string;
+      port: string;
+      database: string;
+      username: string;
+      password: string;
+    };
     sqlDatabases: SqlDatabaseEntry[];
   };
 }
@@ -111,13 +127,39 @@ export const DEFAULT_AGENT_CONFIG_FORM: AgentConfigFormData = {
       chat_contrast: 'medium',
     },
     telegram: { enabled: false, token: 'YOUR-BOT-TOKEN' },
-    github: { enabled: false, personal_token: 'YOUR-PERSONAL-TOKEN', webhook_token: 'YOUR-WEBHOOK-TOKEN', webhook_port: '8901' },
-    gitlab: { enabled: false, personal_token: 'YOUR-PERSONAL-TOKEN', webhook_token: 'YOUR-WEBHOOK-TOKEN', webhook_port: '8901' },
+    github: {
+      enabled: false,
+      personal_token: 'YOUR-PERSONAL-TOKEN',
+      webhook_token: 'YOUR-WEBHOOK-TOKEN',
+      webhook_port: '8901',
+    },
+    gitlab: {
+      enabled: false,
+      personal_token: 'YOUR-PERSONAL-TOKEN',
+      webhook_token: 'YOUR-WEBHOOK-TOKEN',
+      webhook_port: '8901',
+    },
     a2a: { enabled: false, port: '8000' },
   },
   db: {
-    monitoring: { enabled: false, dialect: 'postgresql', host: 'YOUR-DB-HOST', port: '5432', database: 'YOUR-DB-NAME', username: 'YOUR-DB-USERNAME', password: 'YOUR-DB-PASSWORD' },
-    streamlit_db: { enabled: false, dialect: 'postgresql', host: 'YOUR-DB-HOST', port: '5432', database: 'YOUR-DB-NAME', username: 'YOUR-DB-USERNAME', password: 'YOUR-DB-PASSWORD' },
+    monitoring: {
+      enabled: false,
+      dialect: 'postgresql',
+      host: 'YOUR-DB-HOST',
+      port: '5432',
+      database: 'YOUR-DB-NAME',
+      username: 'YOUR-DB-USERNAME',
+      password: 'YOUR-DB-PASSWORD',
+    },
+    streamlit_db: {
+      enabled: false,
+      dialect: 'postgresql',
+      host: 'YOUR-DB-HOST',
+      port: '5432',
+      database: 'YOUR-DB-NAME',
+      username: 'YOUR-DB-USERNAME',
+      password: 'YOUR-DB-PASSWORD',
+    },
     sqlDatabases: [],
   },
 };
@@ -155,19 +197,58 @@ export function agentConfigFormToYaml(form: AgentConfigFormData): string {
   if (form.nlp.timezone) lines.push(`  timezone: ${yamlValue(form.nlp.timezone)}`);
   lines.push(`  pre_processing: ${form.nlp.pre_processing ? 'True' : 'False'}`);
   if (form.nlp.intent_threshold.trim()) lines.push(`  intent_threshold: ${yamlValue(form.nlp.intent_threshold)}`);
-  if (form.nlp.huggingface_token) { lines.push('  huggingface:'); lines.push(`    token: ${yamlValue(form.nlp.huggingface_token)}`); }
-  if (form.nlp.openai_api_key) { lines.push('  openai:'); lines.push(`    api_key: ${yamlValue(form.nlp.openai_api_key)}`); }
-  if (form.nlp.replicate_api_key) { lines.push('  replicate:'); lines.push(`    api_key: ${yamlValue(form.nlp.replicate_api_key)}`); }
-  if (form.nlp.mistral_api_key) { lines.push('  mistral:'); lines.push(`    api_key: ${yamlValue(form.nlp.mistral_api_key)}`); }
-  if (form.nlp.deepseek_api_key) { lines.push('  deepseek:'); lines.push(`    api_key: ${yamlValue(form.nlp.deepseek_api_key)}`); }
-  if (form.nlp.google_api_key) { lines.push('  google:'); lines.push(`    api_key: ${yamlValue(form.nlp.google_api_key)}`); }
-  if (form.nlp.meta_api_key) { lines.push('  meta:'); lines.push(`    api_key: ${yamlValue(form.nlp.meta_api_key)}`); }
-  if (form.nlp.anthropic_api_key) { lines.push('  anthropic:'); lines.push(`    api_key: ${yamlValue(form.nlp.anthropic_api_key)}`); }
-  if (form.nlp.qwen_api_key) { lines.push('  qwen:'); lines.push(`    api_key: ${yamlValue(form.nlp.qwen_api_key)}`); }
-  if (form.nlp.xai_api_key) { lines.push('  xai:'); lines.push(`    api_key: ${yamlValue(form.nlp.xai_api_key)}`); }
-  if (form.nlp.groq_api_key) { lines.push('  groq:'); lines.push(`    api_key: ${yamlValue(form.nlp.groq_api_key)}`); }
-  if (form.nlp.together_api_key) { lines.push('  together:'); lines.push(`    api_key: ${yamlValue(form.nlp.together_api_key)}`); }
-  if (form.nlp.openrouter_api_key) { lines.push('  openrouter:'); lines.push(`    api_key: ${yamlValue(form.nlp.openrouter_api_key)}`); }
+  if (form.nlp.huggingface_token) {
+    lines.push('  huggingface:');
+    lines.push(`    token: ${yamlValue(form.nlp.huggingface_token)}`);
+  }
+  if (form.nlp.openai_api_key) {
+    lines.push('  openai:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.openai_api_key)}`);
+  }
+  if (form.nlp.replicate_api_key) {
+    lines.push('  replicate:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.replicate_api_key)}`);
+  }
+  if (form.nlp.mistral_api_key) {
+    lines.push('  mistral:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.mistral_api_key)}`);
+  }
+  if (form.nlp.deepseek_api_key) {
+    lines.push('  deepseek:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.deepseek_api_key)}`);
+  }
+  if (form.nlp.google_api_key) {
+    lines.push('  google:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.google_api_key)}`);
+  }
+  if (form.nlp.meta_api_key) {
+    lines.push('  meta:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.meta_api_key)}`);
+  }
+  if (form.nlp.anthropic_api_key) {
+    lines.push('  anthropic:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.anthropic_api_key)}`);
+  }
+  if (form.nlp.qwen_api_key) {
+    lines.push('  qwen:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.qwen_api_key)}`);
+  }
+  if (form.nlp.xai_api_key) {
+    lines.push('  xai:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.xai_api_key)}`);
+  }
+  if (form.nlp.groq_api_key) {
+    lines.push('  groq:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.groq_api_key)}`);
+  }
+  if (form.nlp.together_api_key) {
+    lines.push('  together:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.together_api_key)}`);
+  }
+  if (form.nlp.openrouter_api_key) {
+    lines.push('  openrouter:');
+    lines.push(`    api_key: ${yamlValue(form.nlp.openrouter_api_key)}`);
+  }
   lines.push('');
 
   // ── Platforms ──────────────────────────────
@@ -307,10 +388,15 @@ function Section({ title, defaultOpen = true, right, children, indent = false }:
         <CollapsibleTrigger asChild>
           <div className="flex cursor-pointer select-none items-center justify-between px-3 py-2 hover:bg-muted/40 transition-colors rounded-t-md">
             <div className="flex items-center gap-2">
-              <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform duration-200', open && 'rotate-180')} />
+              <ChevronDown
+                className={cn(
+                  'h-3.5 w-3.5 text-muted-foreground transition-transform duration-200',
+                  open && 'rotate-180',
+                )}
+              />
               <span className="text-sm font-medium">{title}</span>
             </div>
-            {right && <div onClick={e => e.stopPropagation()}>{right}</div>}
+            {right && <div onClick={(e) => e.stopPropagation()}>{right}</div>}
           </div>
         </CollapsibleTrigger>
         <CollapsibleContent>
@@ -341,16 +427,26 @@ function Field({ id, label, description, children }: FieldProps) {
 }
 
 function TextField({
-  id, label, description, value, onChange, placeholder,
+  id,
+  label,
+  description,
+  value,
+  onChange,
+  placeholder,
 }: {
-  id: string; label: string; description?: string; value: string; onChange: (v: string) => void; placeholder?: string;
+  id: string;
+  label: string;
+  description?: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
 }) {
   return (
     <Field id={id} label={label} description={description}>
       <Input
         id={id}
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="h-7 text-sm font-mono"
       />
@@ -358,8 +454,18 @@ function TextField({
   );
 }
 
-function BoolField({ id, label, description, value, onChange }: {
-  id: string; label: string; description?: string; value: boolean; onChange: (v: boolean) => void;
+function BoolField({
+  id,
+  label,
+  description,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
 }) {
   return (
     <Field id={id} label={label} description={description}>
@@ -372,7 +478,9 @@ function BoolField({ id, label, description, value, onChange }: {
 }
 
 function DbFields({
-  prefix, value, onChange,
+  prefix,
+  value,
+  onChange,
 }: {
   prefix: string;
   value: AgentConfigFormData['db']['monitoring'];
@@ -381,12 +489,48 @@ function DbFields({
   const { t } = useTranslation();
   return (
     <div className="grid grid-cols-2 gap-3">
-      <TextField id={`${prefix}-dialect`} label="dialect" value={value.dialect} onChange={v => onChange({ dialect: v })} description={t('agentConfig.yamlEditor.fields.dbDialect')} />
-      <TextField id={`${prefix}-host`} label="host" value={value.host} onChange={v => onChange({ host: v })} description={t('agentConfig.yamlEditor.fields.dbHost')} />
-      <TextField id={`${prefix}-port`} label="port" value={value.port} onChange={v => onChange({ port: v })} description={t('agentConfig.yamlEditor.fields.dbPort')} />
-      <TextField id={`${prefix}-database`} label="database" value={value.database} onChange={v => onChange({ database: v })} description={t('agentConfig.yamlEditor.fields.dbDatabase')} />
-      <TextField id={`${prefix}-username`} label="username" value={value.username} onChange={v => onChange({ username: v })} description={t('agentConfig.yamlEditor.fields.dbUsername')} />
-      <TextField id={`${prefix}-password`} label="password" value={value.password} onChange={v => onChange({ password: v })} description={t('agentConfig.yamlEditor.fields.dbPassword')} />
+      <TextField
+        id={`${prefix}-dialect`}
+        label="dialect"
+        value={value.dialect}
+        onChange={(v) => onChange({ dialect: v })}
+        description={t('agentConfig.yamlEditor.fields.dbDialect')}
+      />
+      <TextField
+        id={`${prefix}-host`}
+        label="host"
+        value={value.host}
+        onChange={(v) => onChange({ host: v })}
+        description={t('agentConfig.yamlEditor.fields.dbHost')}
+      />
+      <TextField
+        id={`${prefix}-port`}
+        label="port"
+        value={value.port}
+        onChange={(v) => onChange({ port: v })}
+        description={t('agentConfig.yamlEditor.fields.dbPort')}
+      />
+      <TextField
+        id={`${prefix}-database`}
+        label="database"
+        value={value.database}
+        onChange={(v) => onChange({ database: v })}
+        description={t('agentConfig.yamlEditor.fields.dbDatabase')}
+      />
+      <TextField
+        id={`${prefix}-username`}
+        label="username"
+        value={value.username}
+        onChange={(v) => onChange({ username: v })}
+        description={t('agentConfig.yamlEditor.fields.dbUsername')}
+      />
+      <TextField
+        id={`${prefix}-password`}
+        label="password"
+        value={value.password}
+        onChange={(v) => onChange({ password: v })}
+        description={t('agentConfig.yamlEditor.fields.dbPassword')}
+      />
     </div>
   );
 }
@@ -420,7 +564,11 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
     const d = currentProject ? getActiveDiagram(currentProject, 'AgentDiagram') : null;
     if (typeof d?.agentConfigCustomYaml === 'string') return d.agentConfigCustomYaml;
     // Migration: if hand-written configYaml exists but no form data, move it to custom YAML.
-    if (!d?.agentConfigForm && typeof d?.configYaml === 'string' && d.configYaml !== agentConfigFormToYaml(DEFAULT_AGENT_CONFIG_FORM)) {
+    if (
+      !d?.agentConfigForm &&
+      typeof d?.configYaml === 'string' &&
+      d.configYaml !== agentConfigFormToYaml(DEFAULT_AGENT_CONFIG_FORM)
+    ) {
       return d.configYaml;
     }
     return '';
@@ -431,8 +579,12 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
   const [activeTab, setActiveTab] = useState<'form' | 'raw'>('form');
   const [customYamlError, setCustomYamlError] = useState<string | null>(null);
 
-  useEffect(() => { setForm(initialForm); }, [initialForm]);
-  useEffect(() => { setCustomYaml(initialCustomYaml); }, [initialCustomYaml]);
+  useEffect(() => {
+    setForm(initialForm);
+  }, [initialForm]);
+  useEffect(() => {
+    setCustomYaml(initialCustomYaml);
+  }, [initialCustomYaml]);
 
   const generatedYaml = useMemo(() => buildConfigYaml(form, customYaml), [form, customYaml]);
 
@@ -451,53 +603,58 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
     });
   }, []);
 
-  const updateForm = useCallback((updater: (prev: AgentConfigFormData) => AgentConfigFormData) => {
-    setForm(prev => {
-      const next = updater(prev);
-      persist(next, customYaml);
-      return next;
-    });
-  }, [customYaml, persist]);
+  const updateForm = useCallback(
+    (updater: (prev: AgentConfigFormData) => AgentConfigFormData) => {
+      setForm((prev) => {
+        const next = updater(prev);
+        persist(next, customYaml);
+        return next;
+      });
+    },
+    [customYaml, persist],
+  );
 
-  const updateCustomYaml = useCallback((value: string) => {
-    setCustomYaml(value);
-    persist(form, value);
-    try {
-      if (value.trim()) jsyaml.load(value);
-      setCustomYamlError(null);
-    } catch (e: any) {
-      setCustomYamlError(e.message ?? String(e));
-    }
-  }, [form, persist]);
+  const updateCustomYaml = useCallback(
+    (value: string) => {
+      setCustomYaml(value);
+      persist(form, value);
+      try {
+        if (value.trim()) jsyaml.load(value);
+        setCustomYamlError(null);
+      } catch (e: any) {
+        setCustomYamlError(e.message ?? String(e));
+      }
+    },
+    [form, persist],
+  );
 
   const yamlExtensions = useMemo(() => [yaml(), EditorView.lineWrapping], []);
 
   // ── Section updaters ─────────────────────────────────────
   const setAgent = (v: Partial<AgentConfigFormData['agent']>) =>
-    updateForm(f => ({ ...f, agent: { ...f.agent, ...v } }));
-  const setNlp = (v: Partial<AgentConfigFormData['nlp']>) =>
-    updateForm(f => ({ ...f, nlp: { ...f.nlp, ...v } }));
+    updateForm((f) => ({ ...f, agent: { ...f.agent, ...v } }));
+  const setNlp = (v: Partial<AgentConfigFormData['nlp']>) => updateForm((f) => ({ ...f, nlp: { ...f.nlp, ...v } }));
   const setWs = (v: Partial<AgentConfigFormData['platforms']['websocket']>) =>
-    updateForm(f => ({ ...f, platforms: { ...f.platforms, websocket: { ...f.platforms.websocket, ...v } } }));
+    updateForm((f) => ({ ...f, platforms: { ...f.platforms, websocket: { ...f.platforms.websocket, ...v } } }));
   const setTelegram = (v: Partial<AgentConfigFormData['platforms']['telegram']>) =>
-    updateForm(f => ({ ...f, platforms: { ...f.platforms, telegram: { ...f.platforms.telegram, ...v } } }));
+    updateForm((f) => ({ ...f, platforms: { ...f.platforms, telegram: { ...f.platforms.telegram, ...v } } }));
   const setGithub = (v: Partial<AgentConfigFormData['platforms']['github']>) =>
-    updateForm(f => ({ ...f, platforms: { ...f.platforms, github: { ...f.platforms.github, ...v } } }));
+    updateForm((f) => ({ ...f, platforms: { ...f.platforms, github: { ...f.platforms.github, ...v } } }));
   const setGitlab = (v: Partial<AgentConfigFormData['platforms']['gitlab']>) =>
-    updateForm(f => ({ ...f, platforms: { ...f.platforms, gitlab: { ...f.platforms.gitlab, ...v } } }));
+    updateForm((f) => ({ ...f, platforms: { ...f.platforms, gitlab: { ...f.platforms.gitlab, ...v } } }));
   const setA2a = (v: Partial<AgentConfigFormData['platforms']['a2a']>) =>
-    updateForm(f => ({ ...f, platforms: { ...f.platforms, a2a: { ...f.platforms.a2a, ...v } } }));
+    updateForm((f) => ({ ...f, platforms: { ...f.platforms, a2a: { ...f.platforms.a2a, ...v } } }));
   const setMonitoring = (v: Partial<AgentConfigFormData['db']['monitoring']>) =>
-    updateForm(f => ({ ...f, db: { ...f.db, monitoring: { ...f.db.monitoring, ...v } } }));
+    updateForm((f) => ({ ...f, db: { ...f.db, monitoring: { ...f.db.monitoring, ...v } } }));
   const setStreamlitDb = (v: Partial<AgentConfigFormData['db']['streamlit_db']>) =>
-    updateForm(f => ({ ...f, db: { ...f.db, streamlit_db: { ...f.db.streamlit_db, ...v } } }));
+    updateForm((f) => ({ ...f, db: { ...f.db, streamlit_db: { ...f.db.streamlit_db, ...v } } }));
 
   // ── Render ───────────────────────────────────────────────
   return (
     <div className="space-y-3">
       {/* Tab switcher */}
       <div className="flex rounded-md border border-input bg-muted/40 p-0.5 w-fit">
-        {(['form', 'raw'] as const).map(tab => (
+        {(['form', 'raw'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
@@ -517,14 +674,13 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
       {/* ── FORM TAB ─────────────────────────────────── */}
       {activeTab === 'form' && (
         <div className="space-y-3">
-
           {/* Agent */}
           <Section title={t('agentConfig.yamlEditor.section.agent')} defaultOpen>
             <TextField
               id="agent-ctd"
               label="check_transitions_delay"
               value={form.agent.check_transitions_delay}
-              onChange={v => setAgent({ check_transitions_delay: v })}
+              onChange={(v) => setAgent({ check_transitions_delay: v })}
               description={t('agentConfig.yamlEditor.fields.checkTransitionsDelay')}
             />
           </Section>
@@ -532,82 +688,249 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
           {/* NLP */}
           <Section title={t('agentConfig.yamlEditor.section.nlp')} defaultOpen>
             <div className="grid grid-cols-2 gap-3">
-              <TextField id="nlp-lang" label="language" value={form.nlp.language} onChange={v => setNlp({ language: v })} description={t('agentConfig.yamlEditor.fields.nlpLanguage')} />
-              <TextField id="nlp-region" label="region" value={form.nlp.region} onChange={v => setNlp({ region: v })} description={t('agentConfig.yamlEditor.fields.nlpRegion')} />
-              <TextField id="nlp-tz" label="timezone" value={form.nlp.timezone} onChange={v => setNlp({ timezone: v })} description={t('agentConfig.yamlEditor.fields.nlpTimezone')} />
-              <TextField id="nlp-thresh" label="intent_threshold" value={form.nlp.intent_threshold} onChange={v => setNlp({ intent_threshold: v })} description={t('agentConfig.yamlEditor.fields.nlpIntentThreshold')} />
+              <TextField
+                id="nlp-lang"
+                label="language"
+                value={form.nlp.language}
+                onChange={(v) => setNlp({ language: v })}
+                description={t('agentConfig.yamlEditor.fields.nlpLanguage')}
+              />
+              <TextField
+                id="nlp-region"
+                label="region"
+                value={form.nlp.region}
+                onChange={(v) => setNlp({ region: v })}
+                description={t('agentConfig.yamlEditor.fields.nlpRegion')}
+              />
+              <TextField
+                id="nlp-tz"
+                label="timezone"
+                value={form.nlp.timezone}
+                onChange={(v) => setNlp({ timezone: v })}
+                description={t('agentConfig.yamlEditor.fields.nlpTimezone')}
+              />
+              <TextField
+                id="nlp-thresh"
+                label="intent_threshold"
+                value={form.nlp.intent_threshold}
+                onChange={(v) => setNlp({ intent_threshold: v })}
+                description={t('agentConfig.yamlEditor.fields.nlpIntentThreshold')}
+              />
             </div>
-            <BoolField id="nlp-prep" label="pre_processing" value={form.nlp.pre_processing} onChange={v => setNlp({ pre_processing: v })} description={t('agentConfig.yamlEditor.fields.nlpPreProcessing')} />
+            <BoolField
+              id="nlp-prep"
+              label="pre_processing"
+              value={form.nlp.pre_processing}
+              onChange={(v) => setNlp({ pre_processing: v })}
+              description={t('agentConfig.yamlEditor.fields.nlpPreProcessing')}
+            />
             <Section title={t('agentConfig.yamlEditor.provider.openai')} defaultOpen={false} indent>
-              <TextField id="nlp-oai-key" label="api_key" value={form.nlp.openai_api_key} onChange={v => setNlp({ openai_api_key: v })} description={t('agentConfig.yamlEditor.fields.openaiKey')} />
+              <TextField
+                id="nlp-oai-key"
+                label="api_key"
+                value={form.nlp.openai_api_key}
+                onChange={(v) => setNlp({ openai_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.openaiKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.mistral')} defaultOpen={false} indent>
-              <TextField id="nlp-mistral-key" label="api_key" value={form.nlp.mistral_api_key} onChange={v => setNlp({ mistral_api_key: v })} description={t('agentConfig.yamlEditor.fields.mistralKey')} />
+              <TextField
+                id="nlp-mistral-key"
+                label="api_key"
+                value={form.nlp.mistral_api_key}
+                onChange={(v) => setNlp({ mistral_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.mistralKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.deepseek')} defaultOpen={false} indent>
-              <TextField id="nlp-deepseek-key" label="api_key" value={form.nlp.deepseek_api_key} onChange={v => setNlp({ deepseek_api_key: v })} description={t('agentConfig.yamlEditor.fields.deepseekKey')} />
+              <TextField
+                id="nlp-deepseek-key"
+                label="api_key"
+                value={form.nlp.deepseek_api_key}
+                onChange={(v) => setNlp({ deepseek_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.deepseekKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.google')} defaultOpen={false} indent>
-              <TextField id="nlp-google-key" label="api_key" value={form.nlp.google_api_key} onChange={v => setNlp({ google_api_key: v })} description={t('agentConfig.yamlEditor.fields.googleKey')} />
+              <TextField
+                id="nlp-google-key"
+                label="api_key"
+                value={form.nlp.google_api_key}
+                onChange={(v) => setNlp({ google_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.googleKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.meta')} defaultOpen={false} indent>
-              <TextField id="nlp-meta-key" label="api_key" value={form.nlp.meta_api_key} onChange={v => setNlp({ meta_api_key: v })} description={t('agentConfig.yamlEditor.fields.metaKey')} />
+              <TextField
+                id="nlp-meta-key"
+                label="api_key"
+                value={form.nlp.meta_api_key}
+                onChange={(v) => setNlp({ meta_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.metaKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.anthropic')} defaultOpen={false} indent>
-              <TextField id="nlp-anthropic-key" label="api_key" value={form.nlp.anthropic_api_key} onChange={v => setNlp({ anthropic_api_key: v })} description={t('agentConfig.yamlEditor.fields.anthropicKey')} />
+              <TextField
+                id="nlp-anthropic-key"
+                label="api_key"
+                value={form.nlp.anthropic_api_key}
+                onChange={(v) => setNlp({ anthropic_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.anthropicKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.qwen')} defaultOpen={false} indent>
-              <TextField id="nlp-qwen-key" label="api_key" value={form.nlp.qwen_api_key} onChange={v => setNlp({ qwen_api_key: v })} description={t('agentConfig.yamlEditor.fields.qwenKey')} />
+              <TextField
+                id="nlp-qwen-key"
+                label="api_key"
+                value={form.nlp.qwen_api_key}
+                onChange={(v) => setNlp({ qwen_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.qwenKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.xai')} defaultOpen={false} indent>
-              <TextField id="nlp-xai-key" label="api_key" value={form.nlp.xai_api_key} onChange={v => setNlp({ xai_api_key: v })} description={t('agentConfig.yamlEditor.fields.xaiKey')} />
+              <TextField
+                id="nlp-xai-key"
+                label="api_key"
+                value={form.nlp.xai_api_key}
+                onChange={(v) => setNlp({ xai_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.xaiKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.groq')} defaultOpen={false} indent>
-              <TextField id="nlp-groq-key" label="api_key" value={form.nlp.groq_api_key} onChange={v => setNlp({ groq_api_key: v })} description={t('agentConfig.yamlEditor.fields.groqKey')} />
+              <TextField
+                id="nlp-groq-key"
+                label="api_key"
+                value={form.nlp.groq_api_key}
+                onChange={(v) => setNlp({ groq_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.groqKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.together')} defaultOpen={false} indent>
-              <TextField id="nlp-together-key" label="api_key" value={form.nlp.together_api_key} onChange={v => setNlp({ together_api_key: v })} description={t('agentConfig.yamlEditor.fields.togetherKey')} />
+              <TextField
+                id="nlp-together-key"
+                label="api_key"
+                value={form.nlp.together_api_key}
+                onChange={(v) => setNlp({ together_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.togetherKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.openrouter')} defaultOpen={false} indent>
-              <TextField id="nlp-openrouter-key" label="api_key" value={form.nlp.openrouter_api_key} onChange={v => setNlp({ openrouter_api_key: v })} description={t('agentConfig.yamlEditor.fields.openrouterKey')} />
+              <TextField
+                id="nlp-openrouter-key"
+                label="api_key"
+                value={form.nlp.openrouter_api_key}
+                onChange={(v) => setNlp({ openrouter_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.openrouterKey')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.huggingface')} defaultOpen={false} indent>
-              <TextField id="nlp-hf-token" label="token" value={form.nlp.huggingface_token} onChange={v => setNlp({ huggingface_token: v })} description={t('agentConfig.yamlEditor.fields.hfToken')} />
+              <TextField
+                id="nlp-hf-token"
+                label="token"
+                value={form.nlp.huggingface_token}
+                onChange={(v) => setNlp({ huggingface_token: v })}
+                description={t('agentConfig.yamlEditor.fields.hfToken')}
+              />
             </Section>
             <Section title={t('agentConfig.yamlEditor.provider.replicate')} defaultOpen={false} indent>
-              <TextField id="nlp-rep-key" label="api_key" value={form.nlp.replicate_api_key} onChange={v => setNlp({ replicate_api_key: v })} description={t('agentConfig.yamlEditor.fields.replicateKey')} />
+              <TextField
+                id="nlp-rep-key"
+                label="api_key"
+                value={form.nlp.replicate_api_key}
+                onChange={(v) => setNlp({ replicate_api_key: v })}
+                description={t('agentConfig.yamlEditor.fields.replicateKey')}
+              />
             </Section>
           </Section>
 
           {/* Platforms */}
           <Section title={t('agentConfig.yamlEditor.section.platforms')} defaultOpen>
-
             {/* WebSocket */}
             <Section
               title={t('agentConfig.yamlEditor.subsection.websocket')}
               defaultOpen={form.platforms.websocket.enabled}
               indent
-              right={<Toggle value={form.platforms.websocket.enabled} onChange={v => setWs({ enabled: v })} />}
+              right={<Toggle value={form.platforms.websocket.enabled} onChange={(v) => setWs({ enabled: v })} />}
             >
               {form.platforms.websocket.enabled && (
                 <>
                   <div className="grid grid-cols-2 gap-3">
-                    <TextField id="ws-host" label="host" value={form.platforms.websocket.host} onChange={v => setWs({ host: v })} description={t('agentConfig.yamlEditor.fields.wsHost')} />
-                    <TextField id="ws-port" label="port" value={form.platforms.websocket.port} onChange={v => setWs({ port: v })} description={t('agentConfig.yamlEditor.fields.wsPort')} />
+                    <TextField
+                      id="ws-host"
+                      label="host"
+                      value={form.platforms.websocket.host}
+                      onChange={(v) => setWs({ host: v })}
+                      description={t('agentConfig.yamlEditor.fields.wsHost')}
+                    />
+                    <TextField
+                      id="ws-port"
+                      label="port"
+                      value={form.platforms.websocket.port}
+                      onChange={(v) => setWs({ port: v })}
+                      description={t('agentConfig.yamlEditor.fields.wsPort')}
+                    />
                   </div>
                   <Section title={t('agentConfig.yamlEditor.subsection.streamlit')} defaultOpen={false} indent>
                     <div className="grid grid-cols-2 gap-3">
-                      <TextField id="ws-st-host" label="host" value={form.platforms.websocket.streamlit_host} onChange={v => setWs({ streamlit_host: v })} description={t('agentConfig.yamlEditor.fields.wsStreamlitHost')} />
-                      <TextField id="ws-st-port" label="port" value={form.platforms.websocket.streamlit_port} onChange={v => setWs({ streamlit_port: v })} description={t('agentConfig.yamlEditor.fields.wsStreamlitPort')} />
+                      <TextField
+                        id="ws-st-host"
+                        label="host"
+                        value={form.platforms.websocket.streamlit_host}
+                        onChange={(v) => setWs({ streamlit_host: v })}
+                        description={t('agentConfig.yamlEditor.fields.wsStreamlitHost')}
+                      />
+                      <TextField
+                        id="ws-st-port"
+                        label="port"
+                        value={form.platforms.websocket.streamlit_port}
+                        onChange={(v) => setWs({ streamlit_port: v })}
+                        description={t('agentConfig.yamlEditor.fields.wsStreamlitPort')}
+                      />
                     </div>
                     <Section title={t('agentConfig.yamlEditor.subsection.chat')} defaultOpen={false} indent>
                       <div className="grid grid-cols-2 gap-3">
-                        <TextField id="ws-chat-size" label="size" value={form.platforms.websocket.chat_size} onChange={v => setWs({ chat_size: v })} description={t('agentConfig.yamlEditor.fields.chatSize')} />
-                        <TextField id="ws-chat-font" label="font" value={form.platforms.websocket.chat_font} onChange={v => setWs({ chat_font: v })} description={t('agentConfig.yamlEditor.fields.chatFont')} />
-                        <TextField id="ws-chat-ls" label="line_spacing" value={form.platforms.websocket.chat_line_spacing} onChange={v => setWs({ chat_line_spacing: v })} description={t('agentConfig.yamlEditor.fields.chatLineSpacing')} />
-                        <TextField id="ws-chat-align" label="alignment" value={form.platforms.websocket.chat_alignment} onChange={v => setWs({ chat_alignment: v })} description={t('agentConfig.yamlEditor.fields.chatAlignment')} />
-                        <TextField id="ws-chat-color" label="color" value={form.platforms.websocket.chat_color} onChange={v => setWs({ chat_color: v })} description={t('agentConfig.yamlEditor.fields.chatColor')} />
-                        <TextField id="ws-chat-contrast" label="contrast" value={form.platforms.websocket.chat_contrast} onChange={v => setWs({ chat_contrast: v })} description={t('agentConfig.yamlEditor.fields.chatContrast')} />
+                        <TextField
+                          id="ws-chat-size"
+                          label="size"
+                          value={form.platforms.websocket.chat_size}
+                          onChange={(v) => setWs({ chat_size: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatSize')}
+                        />
+                        <TextField
+                          id="ws-chat-font"
+                          label="font"
+                          value={form.platforms.websocket.chat_font}
+                          onChange={(v) => setWs({ chat_font: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatFont')}
+                        />
+                        <TextField
+                          id="ws-chat-ls"
+                          label="line_spacing"
+                          value={form.platforms.websocket.chat_line_spacing}
+                          onChange={(v) => setWs({ chat_line_spacing: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatLineSpacing')}
+                        />
+                        <TextField
+                          id="ws-chat-align"
+                          label="alignment"
+                          value={form.platforms.websocket.chat_alignment}
+                          onChange={(v) => setWs({ chat_alignment: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatAlignment')}
+                        />
+                        <TextField
+                          id="ws-chat-color"
+                          label="color"
+                          value={form.platforms.websocket.chat_color}
+                          onChange={(v) => setWs({ chat_color: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatColor')}
+                        />
+                        <TextField
+                          id="ws-chat-contrast"
+                          label="contrast"
+                          value={form.platforms.websocket.chat_contrast}
+                          onChange={(v) => setWs({ chat_contrast: v })}
+                          description={t('agentConfig.yamlEditor.fields.chatContrast')}
+                        />
                       </div>
                     </Section>
                   </Section>
@@ -620,10 +943,16 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.telegram')}
               defaultOpen={form.platforms.telegram.enabled}
               indent
-              right={<Toggle value={form.platforms.telegram.enabled} onChange={v => setTelegram({ enabled: v })} />}
+              right={<Toggle value={form.platforms.telegram.enabled} onChange={(v) => setTelegram({ enabled: v })} />}
             >
               {form.platforms.telegram.enabled && (
-                <TextField id="tg-token" label="token" value={form.platforms.telegram.token} onChange={v => setTelegram({ token: v })} description={t('agentConfig.yamlEditor.fields.telegramToken')} />
+                <TextField
+                  id="tg-token"
+                  label="token"
+                  value={form.platforms.telegram.token}
+                  onChange={(v) => setTelegram({ token: v })}
+                  description={t('agentConfig.yamlEditor.fields.telegramToken')}
+                />
               )}
             </Section>
 
@@ -632,13 +961,31 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.github')}
               defaultOpen={form.platforms.github.enabled}
               indent
-              right={<Toggle value={form.platforms.github.enabled} onChange={v => setGithub({ enabled: v })} />}
+              right={<Toggle value={form.platforms.github.enabled} onChange={(v) => setGithub({ enabled: v })} />}
             >
               {form.platforms.github.enabled && (
                 <div className="grid grid-cols-2 gap-3">
-                  <TextField id="gh-pt" label="personal_token" value={form.platforms.github.personal_token} onChange={v => setGithub({ personal_token: v })} description={t('agentConfig.yamlEditor.fields.githubPersonalToken')} />
-                  <TextField id="gh-wt" label="webhook_token" value={form.platforms.github.webhook_token} onChange={v => setGithub({ webhook_token: v })} description={t('agentConfig.yamlEditor.fields.githubWebhookToken')} />
-                  <TextField id="gh-wp" label="webhook_port" value={form.platforms.github.webhook_port} onChange={v => setGithub({ webhook_port: v })} description={t('agentConfig.yamlEditor.fields.githubWebhookPort')} />
+                  <TextField
+                    id="gh-pt"
+                    label="personal_token"
+                    value={form.platforms.github.personal_token}
+                    onChange={(v) => setGithub({ personal_token: v })}
+                    description={t('agentConfig.yamlEditor.fields.githubPersonalToken')}
+                  />
+                  <TextField
+                    id="gh-wt"
+                    label="webhook_token"
+                    value={form.platforms.github.webhook_token}
+                    onChange={(v) => setGithub({ webhook_token: v })}
+                    description={t('agentConfig.yamlEditor.fields.githubWebhookToken')}
+                  />
+                  <TextField
+                    id="gh-wp"
+                    label="webhook_port"
+                    value={form.platforms.github.webhook_port}
+                    onChange={(v) => setGithub({ webhook_port: v })}
+                    description={t('agentConfig.yamlEditor.fields.githubWebhookPort')}
+                  />
                 </div>
               )}
             </Section>
@@ -648,13 +995,31 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.gitlab')}
               defaultOpen={form.platforms.gitlab.enabled}
               indent
-              right={<Toggle value={form.platforms.gitlab.enabled} onChange={v => setGitlab({ enabled: v })} />}
+              right={<Toggle value={form.platforms.gitlab.enabled} onChange={(v) => setGitlab({ enabled: v })} />}
             >
               {form.platforms.gitlab.enabled && (
                 <div className="grid grid-cols-2 gap-3">
-                  <TextField id="gl-pt" label="personal_token" value={form.platforms.gitlab.personal_token} onChange={v => setGitlab({ personal_token: v })} description={t('agentConfig.yamlEditor.fields.gitlabPersonalToken')} />
-                  <TextField id="gl-wt" label="webhook_token" value={form.platforms.gitlab.webhook_token} onChange={v => setGitlab({ webhook_token: v })} description={t('agentConfig.yamlEditor.fields.gitlabWebhookToken')} />
-                  <TextField id="gl-wp" label="webhook_port" value={form.platforms.gitlab.webhook_port} onChange={v => setGitlab({ webhook_port: v })} description={t('agentConfig.yamlEditor.fields.gitlabWebhookPort')} />
+                  <TextField
+                    id="gl-pt"
+                    label="personal_token"
+                    value={form.platforms.gitlab.personal_token}
+                    onChange={(v) => setGitlab({ personal_token: v })}
+                    description={t('agentConfig.yamlEditor.fields.gitlabPersonalToken')}
+                  />
+                  <TextField
+                    id="gl-wt"
+                    label="webhook_token"
+                    value={form.platforms.gitlab.webhook_token}
+                    onChange={(v) => setGitlab({ webhook_token: v })}
+                    description={t('agentConfig.yamlEditor.fields.gitlabWebhookToken')}
+                  />
+                  <TextField
+                    id="gl-wp"
+                    label="webhook_port"
+                    value={form.platforms.gitlab.webhook_port}
+                    onChange={(v) => setGitlab({ webhook_port: v })}
+                    description={t('agentConfig.yamlEditor.fields.gitlabWebhookPort')}
+                  />
                 </div>
               )}
             </Section>
@@ -664,10 +1029,16 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.a2a')}
               defaultOpen={form.platforms.a2a.enabled}
               indent
-              right={<Toggle value={form.platforms.a2a.enabled} onChange={v => setA2a({ enabled: v })} />}
+              right={<Toggle value={form.platforms.a2a.enabled} onChange={(v) => setA2a({ enabled: v })} />}
             >
               {form.platforms.a2a.enabled && (
-                <TextField id="a2a-port" label="port" value={form.platforms.a2a.port} onChange={v => setA2a({ port: v })} description={t('agentConfig.yamlEditor.fields.a2aPort')} />
+                <TextField
+                  id="a2a-port"
+                  label="port"
+                  value={form.platforms.a2a.port}
+                  onChange={(v) => setA2a({ port: v })}
+                  description={t('agentConfig.yamlEditor.fields.a2aPort')}
+                />
               )}
             </Section>
           </Section>
@@ -679,14 +1050,10 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.monitoring')}
               defaultOpen={form.db.monitoring.enabled}
               indent
-              right={<Toggle value={form.db.monitoring.enabled} onChange={v => setMonitoring({ enabled: v })} />}
+              right={<Toggle value={form.db.monitoring.enabled} onChange={(v) => setMonitoring({ enabled: v })} />}
             >
               {form.db.monitoring.enabled && (
-                <DbFields
-                  prefix="mon"
-                  value={form.db.monitoring}
-                  onChange={v => setMonitoring(v)}
-                />
+                <DbFields prefix="mon" value={form.db.monitoring} onChange={(v) => setMonitoring(v)} />
               )}
             </Section>
 
@@ -695,14 +1062,10 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
               title={t('agentConfig.yamlEditor.subsection.streamlit')}
               defaultOpen={form.db.streamlit_db.enabled}
               indent
-              right={<Toggle value={form.db.streamlit_db.enabled} onChange={v => setStreamlitDb({ enabled: v })} />}
+              right={<Toggle value={form.db.streamlit_db.enabled} onChange={(v) => setStreamlitDb({ enabled: v })} />}
             >
               {form.db.streamlit_db.enabled && (
-                <DbFields
-                  prefix="stdb"
-                  value={form.db.streamlit_db}
-                  onChange={v => setStreamlitDb(v)}
-                />
+                <DbFields prefix="stdb" value={form.db.streamlit_db} onChange={(v) => setStreamlitDb(v)} />
               )}
             </Section>
           </Section>
@@ -717,9 +1080,7 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
             <Label className="text-xs font-medium text-muted-foreground">
               {t('agentConfig.yamlEditor.customLabel')}
             </Label>
-            <p className="text-[11px] text-muted-foreground/70">
-              {t('agentConfig.yamlEditor.customDescription')}
-            </p>
+            <p className="text-[11px] text-muted-foreground/70">{t('agentConfig.yamlEditor.customDescription')}</p>
             <div className="overflow-hidden rounded-md border border-input text-sm font-mono [&_.cm-editor]:min-h-[80px]">
               <CodeMirror
                 value={customYaml}
@@ -735,9 +1096,7 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
       {/* ── RAW YAML TAB ─────────────────────────────── */}
       {activeTab === 'raw' && (
         <div className="space-y-1.5">
-          <p className="text-[11px] text-muted-foreground/70">
-            {t('agentConfig.yamlEditor.rawDescription')}
-          </p>
+          <p className="text-[11px] text-muted-foreground/70">{t('agentConfig.yamlEditor.rawDescription')}</p>
           <div className="overflow-hidden rounded-md border border-input bg-muted/30 text-sm font-mono [&_.cm-editor]:min-h-[400px]">
             <CodeMirror
               value={generatedYaml}

@@ -15,10 +15,7 @@ import { useEffect } from 'react';
  * @param onExternalChange  Called with the new value (or null if removed)
  *                          whenever another tab modifies this key.
  */
-export function useCrossTabSync(
-  key: string,
-  onExternalChange: (newValue: string | null) => void,
-): void {
+export function useCrossTabSync(key: string, onExternalChange: (newValue: string | null) => void): void {
   useEffect(() => {
     const handler = (e: StorageEvent) => {
       if (e.key === key) {

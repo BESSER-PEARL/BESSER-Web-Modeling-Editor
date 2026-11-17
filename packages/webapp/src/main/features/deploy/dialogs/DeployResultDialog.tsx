@@ -12,11 +12,7 @@ interface DeployResultDialogProps {
   onOpenExternal?: (url: string) => void;
 }
 
-export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({
-  open,
-  deploymentResult,
-  onOpenChange,
-}) => {
+export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({ open, deploymentResult, onOpenChange }) => {
   const { t } = useTranslation();
   // Redeploys reuse the existing render.yaml suffix so the live frontend URL
   // is stable. On a first deploy we still send the user through Render's
@@ -29,9 +25,12 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({
   const renderUrl = deploymentResult?.deployment_urls.render;
   const liveTarget = isAgentDeployment ? liveAgent : liveFrontend;
   const primaryUrl = isRedeploy && liveTarget ? liveTarget : renderUrl;
-  const primaryLabel = isRedeploy && liveTarget
-    ? (isAgentDeployment ? t('deploy.result.openLiveAgent') : t('deploy.result.openLiveApp'))
-    : t('deploy.result.openRenderDeployment');
+  const primaryLabel =
+    isRedeploy && liveTarget
+      ? isAgentDeployment
+        ? t('deploy.result.openLiveAgent')
+        : t('deploy.result.openLiveApp')
+      : t('deploy.result.openRenderDeployment');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,17 +38,21 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({
         <DialogHeader>
           <DialogTitle>
             {isRedeploy
-              ? (isAgentDeployment ? t('deploy.result.titleUpdatedAgent') : t('deploy.result.titleUpdated'))
-              : (isAgentDeployment ? t('deploy.result.titleCreatedAgent') : t('deploy.result.titleCreated'))}
+              ? isAgentDeployment
+                ? t('deploy.result.titleUpdatedAgent')
+                : t('deploy.result.titleUpdated')
+              : isAgentDeployment
+                ? t('deploy.result.titleCreatedAgent')
+                : t('deploy.result.titleCreated')}
           </DialogTitle>
           <DialogDescription>
             {isRedeploy
-              ? (isAgentDeployment
+              ? isAgentDeployment
                 ? t('deploy.result.descUpdatedAgent')
-                : t('deploy.result.descUpdated'))
-              : (isAgentDeployment
+                : t('deploy.result.descUpdated')
+              : isAgentDeployment
                 ? t('deploy.result.descCreatedAgent')
-                : t('deploy.result.descCreated'))}
+                : t('deploy.result.descCreated')}
           </DialogDescription>
         </DialogHeader>
         {deploymentResult && (

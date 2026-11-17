@@ -28,12 +28,19 @@ describe('export file names', () => {
     const OriginalImage = globalThis.Image;
     globalThis.Image = class {
       onload: (() => void) | null = null;
-      set src(_v: string) { setTimeout(() => this.onload?.(), 0); }
+      set src(_v: string) {
+        setTimeout(() => this.onload?.(), 0);
+      }
     } as any;
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      fillRect: vi.fn(), scale: vi.fn(), drawImage: vi.fn(), fillStyle: '',
+      fillRect: vi.fn(),
+      scale: vi.fn(),
+      drawImage: vi.fn(),
+      fillStyle: '',
     } as any);
-    const toBlob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb: BlobCallback) => cb(new Blob(['x'])));
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((cb: BlobCallback) => cb(new Blob(['x'])));
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     try {

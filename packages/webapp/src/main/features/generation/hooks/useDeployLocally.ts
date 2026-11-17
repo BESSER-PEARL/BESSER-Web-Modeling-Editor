@@ -26,8 +26,12 @@ export type GeneratorConfig = {
 export const useDeployLocally = () => {
   const { t } = useTranslation();
   const deployLocally = useCallback(
-    async (editor: BesserEditor, generatorType: string, diagramTitle: string, config?: GeneratorConfig[keyof GeneratorConfig]): Promise<void> => {
-      
+    async (
+      editor: BesserEditor,
+      generatorType: string,
+      diagramTitle: string,
+      config?: GeneratorConfig[keyof GeneratorConfig],
+    ): Promise<void> => {
       // Validate diagram before generation
       const validationResult = await validateDiagram(editor, diagramTitle);
       if (!validationResult.isValid) {
@@ -51,7 +55,7 @@ export const useDeployLocally = () => {
 
       // Create a persistent loading toast
       const toastId = toast.loading(t('generation.toasts.localDeploymentInProgress'), {
-        position: "top-center",
+        position: 'top-center',
         autoClose: false,
         hideProgressBar: false,
         closeOnClick: false,
@@ -70,7 +74,9 @@ export const useDeployLocally = () => {
         });
 
         toast.update(toastId, {
-          render: React.createElement('div', null,
+          render: React.createElement(
+            'div',
+            null,
             React.createElement('p', null, t('generation.toasts.localDeploymentCompleted')),
             React.createElement(
               'p',
@@ -82,11 +88,11 @@ export const useDeployLocally = () => {
                   href: 'http://localhost:8000/admin',
                   target: '_blank',
                   rel: 'noopener noreferrer',
-                  style: { color: '#4caf50', textDecoration: 'underline' }
+                  style: { color: '#4caf50', textDecoration: 'underline' },
                 },
-                'http://localhost:8000/admin'
-              )
-            )
+                'http://localhost:8000/admin',
+              ),
+            ),
           ),
           type: 'success',
           isLoading: false,
@@ -116,7 +122,7 @@ export const useDeployLocally = () => {
         reportError(errorMessage, { updateToast: toastId, isLoading: false, autoClose: 5000, error });
       }
     },
-    [t]
+    [t],
   );
 
   return deployLocally;

@@ -230,7 +230,10 @@ const LOG_TRUNCATION_NOTICE = '… (older log lines truncated)';
 
 /** First line of a message, stripped of markdown noise, for use in a title. */
 const firstLine = (text: string): string =>
-  (text.split('\n', 1)[0] ?? '').replace(/[`#*_]/g, '').replace(/\s+/g, ' ').trim();
+  (text.split('\n', 1)[0] ?? '')
+    .replace(/[`#*_]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /**
  * Derive a short issue title from the report: the first error line when the
@@ -239,9 +242,7 @@ const firstLine = (text: string): string =>
  */
 export function buildGithubIssueTitle(report: IssueReport): string {
   const errorMessage = report.messages.find((m) => m.isError && m.content.trim().length > 0);
-  const lastUserMessage = [...report.messages]
-    .reverse()
-    .find((m) => m.role === 'user' && m.content.trim().length > 0);
+  const lastUserMessage = [...report.messages].reverse().find((m) => m.role === 'user' && m.content.trim().length > 0);
 
   const summary =
     (errorMessage && firstLine(errorMessage.content)) ||

@@ -40,12 +40,6 @@ export const errorReducer = errorSlice.reducer;
 
 export const selectErrors = (state: { errors: BesserError[] }) => state.errors;
 
-export const selectHasErrors = createSelector(
-  selectErrors,
-  (errors) => errors.length > 0,
-);
+export const selectHasErrors = createSelector(selectErrors, (errors) => errors.length > 0);
 
-export const selectErrorCount = createSelector(
-  selectErrors,
-  (errors) => errors.length,
-);
+export const selectErrorCount = createSelector(selectErrors, (errors) => errors.length);

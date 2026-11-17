@@ -1,14 +1,7 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Link2 } from 'lucide-react';
-import {
-  AutoLayoutIcon,
-  FitViewIcon,
-  RedoIcon,
-  UndoIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-} from '@besser/wme';
+import { AutoLayoutIcon, FitViewIcon, RedoIcon, UndoIcon, ZoomInIcon, ZoomOutIcon } from '@besser/wme';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { CytoscapeCanvasHandle } from './CytoscapeCanvas';
 import { KG_MAX_ZOOM, KG_MIN_ZOOM, type ConnectMode } from './types';

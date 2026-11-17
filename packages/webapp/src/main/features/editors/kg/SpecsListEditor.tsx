@@ -24,13 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { KGConstraintSpec, KGNestedShape, KGNodeData, KnowledgeGraphData } from './types';
-import {
-  catalogDescription,
-  catalogLabel,
-  categoryLabel,
-  templateDescription,
-  templateLabel,
-} from './i18n-keys';
+import { catalogDescription, catalogLabel, categoryLabel, templateDescription, templateLabel } from './i18n-keys';
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -196,9 +190,7 @@ export const SpecsListEditor: React.FC<SpecsListEditorProps> = ({
     copy.splice(index, 1);
     onChange(copy);
   };
-  const appendSpecs = (
-    toAdd: Array<{ kind: string; value?: unknown; on_class?: string }>,
-  ) => {
+  const appendSpecs = (toAdd: Array<{ kind: string; value?: unknown; on_class?: string }>) => {
     onChange([...specs, ...toAdd.map((s) => ({ ...s }))]);
   };
 
@@ -216,9 +208,7 @@ export const SpecsListEditor: React.FC<SpecsListEditorProps> = ({
 
       {templates.length > 0 && depth === 0 && (
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">
-            {t('editors.kg.constraints.editor.quickAdd')}
-          </Label>
+          <Label className="text-xs text-muted-foreground">{t('editors.kg.constraints.editor.quickAdd')}</Label>
           <div className="flex flex-wrap gap-1">
             {templates.map((tmpl) => (
               <Button
@@ -413,13 +403,7 @@ const SpecValueEditor: React.FC<{
         />
       );
     case 'string':
-      return (
-        <Input
-          value={String(spec.value ?? '')}
-          onChange={(e) => setValue(e.target.value)}
-          className="h-8"
-        />
-      );
+      return <Input value={String(spec.value ?? '')} onChange={(e) => setValue(e.target.value)} className="h-8" />;
     case 'boolean':
       return (
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -467,7 +451,9 @@ const SpecValueEditor: React.FC<{
     case 'literal-list':
       return <LiteralListEditor values={asArray(spec.value)} onChange={setValue} />;
     case 'language-list':
-      return <IriListEditor values={asStringArray(spec.value)} onChange={setValue} options={[]} placeholder="en, de-CH …" />;
+      return (
+        <IriListEditor values={asStringArray(spec.value)} onChange={setValue} options={[]} placeholder="en, de-CH …" />
+      );
     case 'qualified-cardinality':
       return (
         <div className="flex items-end gap-2">
@@ -641,17 +627,18 @@ const IriListEditor: React.FC<{
       {values.map((v, i) => (
         <div key={i} className="flex gap-1">
           <IriPicker value={v} options={options} placeholder={placeholder} onChange={(nv) => updateAt(i, nv)} />
-          <Button variant="ghost" size="icon" className="size-7" onClick={() => removeAt(i)} aria-label={t('editors.kg.constraints.editor.removeValue')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={() => removeAt(i)}
+            aria-label={t('editors.kg.constraints.editor.removeValue')}
+          >
             <Trash2 className="size-3.5" />
           </Button>
         </div>
       ))}
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 gap-1 px-2 text-xs"
-        onClick={() => onChange([...values, ''])}
-      >
+      <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => onChange([...values, ''])}>
         <Plus className="size-3.5" />
         {t('editors.kg.constraints.editor.addValue')}
       </Button>
@@ -690,7 +677,13 @@ const LiteralListEditor: React.FC<{
             className="h-8 flex-1"
             onChange={(e) => updateAt(i, { value: e.target.value })}
           />
-          <Button variant="ghost" size="icon" className="size-7" onClick={() => removeAt(i)} aria-label={t('editors.kg.constraints.editor.removeValue')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={() => removeAt(i)}
+            aria-label={t('editors.kg.constraints.editor.removeValue')}
+          >
             <Trash2 className="size-3.5" />
           </Button>
         </div>
@@ -924,9 +917,7 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
   const { t } = useTranslation();
   const labels = KIND_LABELS[kind] ?? { intro: kind, allowAdd: true };
   // Unknown operators fall back to the raw discriminator, as elsewhere.
-  const intro = KIND_INTRO_KEYS[kind]
-    ? t(KIND_INTRO_KEYS[kind], { defaultValue: labels.intro })
-    : labels.intro;
+  const intro = KIND_INTRO_KEYS[kind] ? t(KIND_INTRO_KEYS[kind], { defaultValue: labels.intro }) : labels.intro;
 
   const setSlot = (index: number, next: KGNestedShape) => {
     const copy = value.slice();
@@ -943,8 +934,7 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
   // For shaclNot we always render exactly one slot. If `value` is empty (e.g.
   // imported as-is from a malformed source), synthesise an empty inline slot
   // for editing.
-  const slots: KGNestedShape[] =
-    kind === 'shaclNot' && value.length === 0 ? [{ specs: [] }] : value;
+  const slots: KGNestedShape[] = kind === 'shaclNot' && value.length === 0 ? [{ specs: [] }] : value;
 
   return (
     <div
@@ -979,12 +969,7 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
       </ul>
 
       {labels.allowAdd && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 px-2 text-xs"
-          onClick={addInline}
-        >
+        <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={addInline}>
           <Plus className="size-3.5" />
           {t('editors.kg.constraints.nested.addShape')}
         </Button>
@@ -1117,9 +1102,7 @@ const RefPicker: React.FC<{
   // Same kind as the owner — a NodeConstraint's logical operator references
   // NodeShapes; a PropertyConstraint's references PropertyShapes. Self-refs
   // are filtered to prevent trivial cycles.
-  const candidates: KGNodeData[] = model.nodes.filter(
-    (n) => n.nodeType === nodeType && n.id !== ownerNodeId,
-  );
+  const candidates: KGNodeData[] = model.nodes.filter((n) => n.nodeType === nodeType && n.id !== ownerNodeId);
   // Stable across renders (a random id here changed on every render).
   const datalistId = `nested-ref-${useId()}`;
   const selected = candidates.find((n) => n.id === value);
@@ -1176,9 +1159,7 @@ const InlineSpecs: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="space-y-2">
-      <p className="text-[11px] italic text-muted-foreground">
-        {describeSpecList(t, specs)}
-      </p>
+      <p className="text-[11px] italic text-muted-foreground">{describeSpecList(t, specs)}</p>
       <SpecsListEditor
         specs={specs}
         onChange={onChange}

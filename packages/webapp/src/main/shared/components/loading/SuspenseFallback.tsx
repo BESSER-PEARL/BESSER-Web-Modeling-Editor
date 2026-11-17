@@ -26,51 +26,44 @@ interface SuspenseFallbackProps {
   showSkeleton?: boolean;
 }
 
-export const SuspenseFallback: React.FC<SuspenseFallbackProps> = ({
-  message,
-  showSkeleton = false,
-}) => {
+export const SuspenseFallback: React.FC<SuspenseFallbackProps> = ({ message, showSkeleton = false }) => {
   const { t } = useTranslation();
   const resolvedMessage = message ?? t('common.loading');
   return (
-  <div
-    className="flex h-full w-full flex-col items-center justify-center gap-5 px-6 text-muted-foreground"
-    role="status"
-    aria-live="polite"
-  >
-    {/* App logo */}
-    <img
-      src="/images/logo.png"
-      alt="BESSER"
-      className="h-8 w-auto opacity-60 brightness-0 dark:invert"
-    />
+    <div
+      className="flex h-full w-full flex-col items-center justify-center gap-5 px-6 text-muted-foreground"
+      role="status"
+      aria-live="polite"
+    >
+      {/* App logo */}
+      <img src="/images/logo.png" alt="BESSER" className="h-8 w-auto opacity-60 brightness-0 dark:invert" />
 
-    {/* Animated progress bar */}
-    <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
-      <div className="h-full w-1/3 animate-[progress-slide_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
-    </div>
-
-    {/* Message */}
-    <span className="text-sm font-medium">{resolvedMessage}</span>
-
-    {/* Optional skeleton lines */}
-    {showSkeleton && (
-      <div className="mt-4 flex w-full max-w-md flex-col gap-3">
-        <SkeletonLine width="90%" />
-        <SkeletonLine width="70%" />
-        <SkeletonLine width="80%" />
-        <SkeletonBlock height="120px" className="mt-2 rounded-lg" />
+      {/* Animated progress bar */}
+      <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-1/3 animate-[progress-slide_1.4s_ease-in-out_infinite] rounded-full bg-brand" />
       </div>
-    )}
 
-    {/* Inline keyframe — scoped to this component so it works even if
+      {/* Message */}
+      <span className="text-sm font-medium">{resolvedMessage}</span>
+
+      {/* Optional skeleton lines */}
+      {showSkeleton && (
+        <div className="mt-4 flex w-full max-w-md flex-col gap-3">
+          <SkeletonLine width="90%" />
+          <SkeletonLine width="70%" />
+          <SkeletonLine width="80%" />
+          <SkeletonBlock height="120px" className="mt-2 rounded-lg" />
+        </div>
+      )}
+
+      {/* Inline keyframe — scoped to this component so it works even if
         the tailwind config hasn't been extended with this animation. */}
-    <style>{`
+      <style>{`
       @keyframes progress-slide {
         0%   { transform: translateX(-150%); }
         100% { transform: translateX(450%); }
       }
     `}</style>
-  </div>
+    </div>
   );
 };

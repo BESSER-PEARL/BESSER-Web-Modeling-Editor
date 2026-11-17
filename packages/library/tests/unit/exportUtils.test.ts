@@ -142,9 +142,7 @@ describe("resolveCSSVariable", () => {
   })
 
   it("resolves --besser-primary-contrast", () => {
-    expect(resolveCSSVariable("var(--besser-primary-contrast)")).toBe(
-      "#000000"
-    )
+    expect(resolveCSSVariable("var(--besser-primary-contrast)")).toBe("#000000")
   })
 
   it("resolves --besser-background", () => {
@@ -625,7 +623,14 @@ describe("getNodeBoundsFromDOM under a zoomed-out export view", () => {
       '<svg viewBox="0 0 220 110" width="220" height="110"></svg></div>'
     const svg = container.querySelector("svg")!
     svg.getBoundingClientRect = () =>
-      ({ width: 220 * zoom, height: 110 * zoom, left: 0, top: 0, right: 0, bottom: 0 }) as DOMRect
+      ({
+        width: 220 * zoom,
+        height: 110 * zoom,
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+      }) as DOMRect
     ;(svg as unknown as SVGGraphicsElement).getBBox = () =>
       ({ x: 0, y: 0, width: 220, height: 110 }) as DOMRect
     return container

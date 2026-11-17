@@ -30,12 +30,7 @@ import { Provider } from 'react-redux';
 import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  closeByokDialog,
-  openByokDialog,
-  setApiKeyPresent,
-  specDrivenReducer,
-} from '../../state/specDrivenSlice';
+import { closeByokDialog, openByokDialog, setApiKeyPresent, specDrivenReducer } from '../../state/specDrivenSlice';
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
@@ -115,7 +110,9 @@ vi.mock('../../services/specDrivenSseClient', () => ({
     const scripted = [..._mockController.events];
     return {
       controller: new AbortController(),
-      abort: () => { _mockController.abortCalled = true; },
+      abort: () => {
+        _mockController.abortCalled = true;
+      },
       events: (async function* () {
         for (const ev of scripted) {
           yield ev;
@@ -193,11 +190,7 @@ function renderHarness(
   const apiRef: { current: HarnessAPI | null } = { current: null };
   const result = render(
     <Provider store={store}>
-      <Harness
-        apiRef={apiRef}
-        hasProject={opts.hasProject}
-        onRunFinished={opts.onRunFinished}
-      />
+      <Harness apiRef={apiRef} hasProject={opts.hasProject} onRunFinished={opts.onRunFinished} />
     </Provider>,
   );
   return { store, apiRef, ...result };
@@ -267,9 +260,7 @@ beforeEach(async () => {
   // the config mock's default (free tier OFF) — a test that overrides it to
   // free-available must not leak that into later tests.
   const cfg = await import('../../../../shared/services/specDrivenConfig');
-  vi.mocked(cfg.getSpecDrivenConfig).mockImplementation(() =>
-    Promise.resolve(cfg.FALLBACK_SMART_GEN_CONFIG),
-  );
+  vi.mocked(cfg.getSpecDrivenConfig).mockImplementation(() => Promise.resolve(cfg.FALLBACK_SMART_GEN_CONFIG));
 });
 
 afterEach(() => {
@@ -279,7 +270,14 @@ afterEach(() => {
 
 // Reusable scripted event sequence representing a successful run.
 const HAPPY_EVENTS: SpecDrivenEvent[] = [
-  { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+  {
+    event: 'start',
+    runId: 'a'.repeat(32),
+    provider: 'anthropic',
+    llmModel: 'claude-sonnet-4-6',
+    maxCost: 1.0,
+    maxRuntime: 600,
+  },
   { event: 'phase', phase: 'select', message: 'Selecting generator' },
   { event: 'phase', phase: 'generate', message: 'running fastapi_backend' },
   { event: 'text', delta: 'Building your app…' },
@@ -295,17 +293,22 @@ const HAPPY_EVENTS: SpecDrivenEvent[] = [
   },
 ];
 
-
 describe('useSpecDrivenTrigger — durable reload recovery', () => {
   it('replays a saved active run into a new card and clears the pointer on done', async () => {
     const values = new Map<string, string>();
     const fakeLocalStorage: Storage = {
-      get length() { return values.size; },
+      get length() {
+        return values.size;
+      },
       clear: () => values.clear(),
       getItem: (key) => values.get(key) ?? null,
       key: (index) => [...values.keys()][index] ?? null,
-      removeItem: (key) => { values.delete(key); },
-      setItem: (key, value) => { values.set(key, String(value)); },
+      removeItem: (key) => {
+        values.delete(key);
+      },
+      setItem: (key, value) => {
+        values.set(key, String(value));
+      },
     };
     Object.defineProperty(window, 'localStorage', {
       configurable: true,
@@ -325,13 +328,23 @@ describe('useSpecDrivenTrigger — durable reload recovery', () => {
     );
     _mockController.followEvents = [
       {
-        event: 'start', runId, provider: 'anthropic', llmModel: 'claude-sonnet-4-6',
-        maxCost: 1, maxRuntime: 600, sequence: 1,
+        event: 'start',
+        runId,
+        provider: 'anthropic',
+        llmModel: 'claude-sonnet-4-6',
+        maxCost: 1,
+        maxRuntime: 600,
+        sequence: 1,
       },
       { event: 'phase', phase: 'generate', message: 'building', sequence: 2 },
       {
-        event: 'done', runId, downloadUrl: `/download/${runId}`,
-        fileName: 'recovered.zip', isZip: true, recipe: {}, sequence: 3,
+        event: 'done',
+        runId,
+        downloadUrl: `/download/${runId}`,
+        fileName: 'recovered.zip',
+        isZip: true,
+        recipe: {},
+        sequence: 3,
       },
     ];
     const onRunFinished = vi.fn();
@@ -341,9 +354,7 @@ describe('useSpecDrivenTrigger — durable reload recovery', () => {
     await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
     const client = await import('../../services/specDrivenSseClient');
     expect(vi.mocked(client.followSpecDrivenRun)).toHaveBeenCalledWith(runId, 0);
-    expect(onRunFinished).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: true, runId, fileName: 'recovered.zip' }),
-    );
+    expect(onRunFinished).toHaveBeenCalledWith(expect.objectContaining({ ok: true, runId, fileName: 'recovered.zip' }));
     expect(fakeLocalStorage.getItem(localStorageSpecDrivenActiveRunV1)).toBeNull();
     const card = (apiRef.current!.getMessages() as any[]).find((message) => message.specDriven);
     expect(card.specDriven.status).toBe('done');
@@ -367,31 +378,20 @@ describe('useSpecDrivenTrigger — durable reload recovery', () => {
     renderHarness({ onRunFinished });
 
     await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
-    expect(onRunFinished).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: false, runId }),
-    );
-    expect(
-      window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
-    ).toBeNull();
+    expect(onRunFinished).toHaveBeenCalledWith(expect.objectContaining({ ok: false, runId }));
+    expect(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1)).toBeNull();
   });
 });
-
 
 /** Minimal Web Locks stand-in; `held` models locks other tabs hold. */
 function installFakeLocks(heldElsewhere: string[] = []) {
   const held = new Set<string>(heldElsewhere);
   const requests: Array<{ name: string; ifAvailable?: boolean }> = [];
   const locks = {
-    request: (
-      name: string,
-      opts: { ifAvailable?: boolean },
-      callback: (lock: unknown) => Promise<void> | void,
-    ) => {
+    request: (name: string, opts: { ifAvailable?: boolean }, callback: (lock: unknown) => Promise<void> | void) => {
       requests.push({ name, ifAvailable: opts.ifAvailable });
       if (held.has(name)) {
-        return opts.ifAvailable
-          ? Promise.resolve(callback(null))
-          : new Promise(() => {});
+        return opts.ifAvailable ? Promise.resolve(callback(null)) : new Promise(() => {});
       }
       held.add(name);
       return Promise.resolve(callback({ name })).finally(() => held.delete(name));
@@ -457,7 +457,6 @@ describe('useSpecDrivenTrigger — run ownership across tabs', () => {
   });
 });
 
-
 describe('useSpecDrivenTrigger — happy path', () => {
   it('runs the full stream and surfaces a Download action on done (no auto-save)', async () => {
     setSessionKey();
@@ -499,7 +498,6 @@ describe('useSpecDrivenTrigger — happy path', () => {
     expect(apiRef.current!.getIsGenerating()).toBe(false);
   });
 });
-
 
 describe('useSpecDrivenTrigger — BYOK missing flow', () => {
   it('opens BYOK dialog when no key is stored', async () => {
@@ -575,14 +573,9 @@ describe('useSpecDrivenTrigger — BYOK missing flow', () => {
     // …and the run no longer appends a mid-run free-tier note (the upgrade
     // affordance moved to the pre-run confirmation copy).
     const msgs = apiRef.current!.getMessages() as any[];
-    expect(
-      msgs.some(
-        (m) => typeof m.content === 'string' && m.content.includes('wme:add-key'),
-      ),
-    ).toBe(false);
+    expect(msgs.some((m) => typeof m.content === 'string' && m.content.includes('wme:add-key'))).toBe(false);
   });
 });
-
 
 describe('useSpecDrivenTrigger — explicit free-model choice', () => {
   const FREE_CONFIG_WITH_FALLBACK = {
@@ -655,12 +648,18 @@ describe('useSpecDrivenTrigger — explicit free-model choice', () => {
   });
 });
 
-
 describe('useSpecDrivenTrigger — invalid key error handling', () => {
   it('clears the session key when an INVALID_KEY error event arrives', async () => {
     setSessionKey('sk-ant-bogus');
     _mockController.events = [
-      { event: 'start', runId: 'a'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+      {
+        event: 'start',
+        runId: 'a'.repeat(32),
+        provider: 'anthropic',
+        llmModel: 'claude-sonnet-4-6',
+        maxCost: 1.0,
+        maxRuntime: 600,
+      },
       { event: 'error', code: 'INVALID_KEY', message: 'No API key' },
     ];
     globalThis.fetch = vi.fn();
@@ -683,7 +682,14 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'local');
     window.sessionStorage.setItem(sessionStorageLlmBaseUrl, 'http://localhost:11434/v1');
     _mockController.events = [
-      { event: 'start', runId: 'a'.repeat(32), provider: 'openai', llmModel: 'qwen2.5-coder:7b', maxCost: 1.0, maxRuntime: 600 },
+      {
+        event: 'start',
+        runId: 'a'.repeat(32),
+        provider: 'openai',
+        llmModel: 'qwen2.5-coder:7b',
+        maxCost: 1.0,
+        maxRuntime: 600,
+      },
       { event: 'error', code: 'INVALID_KEY', message: 'Rejected' },
     ];
     globalThis.fetch = vi.fn();
@@ -701,7 +707,6 @@ describe('useSpecDrivenTrigger — invalid key error handling', () => {
     expect(window.sessionStorage.getItem(sessionStorageLlmBaseUrl)).toBeNull();
   });
 });
-
 
 describe('useSpecDrivenTrigger — done event (consent-based download)', () => {
   it('does NOT auto-save the artifact: no download fetch fires on done', async () => {
@@ -770,7 +775,6 @@ describe('useSpecDrivenTrigger — done event (consent-based download)', () => {
   });
 });
 
-
 describe('useSpecDrivenTrigger — concurrent trigger guard', () => {
   it('rejects a second trigger while one is already running', async () => {
     setSessionKey();
@@ -803,7 +807,6 @@ describe('useSpecDrivenTrigger — concurrent trigger guard', () => {
   });
 });
 
-
 describe('useSpecDrivenTrigger — no project', () => {
   it('appends an error message when there is no active project', async () => {
     setSessionKey();
@@ -820,9 +823,8 @@ describe('useSpecDrivenTrigger — no project', () => {
   });
 });
 
-
 describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
-  it('uses the provider from sessionStorage, NOT the agent\'s trigger payload hint', async () => {
+  it("uses the provider from sessionStorage, NOT the agent's trigger payload hint", async () => {
     // Scenario: the modeling agent emits trigger_smart_generator with
     // its default hint ``provider="anthropic"``, but the user has
     // already selected "openai" in the BYOK dialog and saved an OpenAI
@@ -833,9 +835,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
 
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -866,7 +866,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     expect(callArgs.apiKey).toBe('sk-proj-openai-TEST');
   });
 
-  it('DROPS the agent\'s llmModel hint when the provider is overridden', async () => {
+  it("DROPS the agent's llmModel hint when the provider is overridden", async () => {
     // Scenario: agent hints ``provider=anthropic, llmModel=claude-sonnet-4-6``.
     // User picked openai in the BYOK dropdown. The provider correctly
     // flips to openai (prior test). But the model name
@@ -878,9 +878,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
 
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -888,7 +886,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
       action: 'trigger_smart_generator',
       instructions: 'build a thing',
       provider: 'anthropic',
-      llmModel: 'claude-sonnet-4-6',  // Anthropic model hint — wrong for openai
+      llmModel: 'claude-sonnet-4-6', // Anthropic model hint — wrong for openai
       message: 'handing off…',
       planApproved: true,
     };
@@ -906,24 +904,19 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     const startSpecDrivenRunMock = vi.mocked(sseClientModule.startSpecDrivenRun);
     const callArgs = startSpecDrivenRunMock.mock.calls[0][0];
     expect(callArgs.provider).toBe('openai');
-    expect(callArgs.llmModel).toBeUndefined();  // dropped
+    expect(callArgs.llmModel).toBeUndefined(); // dropped
   });
 
-  it('USES the user\'s chosen model from sessionStorage over any agent hint', async () => {
+  it("USES the user's chosen model from sessionStorage over any agent hint", async () => {
     // Scenario: user saved ``provider=openai, llmModel=o1`` in the
     // dialog. Agent hints ``provider=anthropic, llmModel=claude-sonnet-4-6``.
     // User's choice wins on BOTH fields.
     window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-proj-openai-TEST');
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'openai');
-    window.sessionStorage.setItem(
-      'besser_llm_model',
-      'o1',
-    );
+    window.sessionStorage.setItem('besser_llm_model', 'o1');
 
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -952,7 +945,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     expect(callArgs.llmModel).toBe('o1');
   });
 
-  it('KEEPS the agent\'s llmModel hint when the provider matches', async () => {
+  it("KEEPS the agent's llmModel hint when the provider matches", async () => {
     // Scenario: agent hints anthropic, user picked anthropic. The
     // hint is valid — keep it so the user gets the agent's preferred
     // model instead of the backend default (which may be a smaller
@@ -961,9 +954,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
 
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -971,7 +962,7 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
       action: 'trigger_smart_generator',
       instructions: 'build a thing',
       provider: 'anthropic',
-      llmModel: 'claude-opus-4-6',  // agent's pinned preferred model
+      llmModel: 'claude-opus-4-6', // agent's pinned preferred model
       message: 'handing off…',
       planApproved: true,
     };
@@ -989,10 +980,9 @@ describe('useSpecDrivenTrigger — BYOK provider wins over agent hint', () => {
     const startSpecDrivenRunMock = vi.mocked(sseClientModule.startSpecDrivenRun);
     const callArgs = startSpecDrivenRunMock.mock.calls[0][0];
     expect(callArgs.provider).toBe('anthropic');
-    expect(callArgs.llmModel).toBe('claude-opus-4-6');  // preserved
+    expect(callArgs.llmModel).toBe('claude-opus-4-6'); // preserved
   });
 });
-
 
 describe('useSpecDrivenTrigger — double-instance race (the double-paid-run bug)', () => {
   it('starts exactly ONE run when two hook instances resume the same pending trigger', async () => {
@@ -1128,7 +1118,14 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
   it('reports ok:false with the errorCode on a terminal error', async () => {
     setSessionKey();
     _mockController.events = [
-      { event: 'start', runId: 'b'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+      {
+        event: 'start',
+        runId: 'b'.repeat(32),
+        provider: 'anthropic',
+        llmModel: 'claude-sonnet-4-6',
+        maxCost: 1.0,
+        maxRuntime: 600,
+      },
       { event: 'error', code: 'UPSTREAM_LLM', message: 'provider exploded' },
     ];
     globalThis.fetch = vi.fn();
@@ -1155,7 +1152,14 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
   it('explains an abandoned run as a disconnect stop rather than a provider error', async () => {
     setSessionKey();
     _mockController.events = [
-      { event: 'start', runId: '9'.repeat(32), provider: 'anthropic', llmModel: 'claude-sonnet-4-6', maxCost: 1.0, maxRuntime: 600 },
+      {
+        event: 'start',
+        runId: '9'.repeat(32),
+        provider: 'anthropic',
+        llmModel: 'claude-sonnet-4-6',
+        maxCost: 1.0,
+        maxRuntime: 600,
+      },
       {
         event: 'error',
         code: 'CANCELLED',
@@ -1173,16 +1177,8 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
 
     await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
     const messages = apiRef.current!.getMessages() as any[];
-    expect(
-      messages.some((message) =>
-        message.content?.includes('Generation stopped after disconnect'),
-      ),
-    ).toBe(true);
-    expect(
-      messages.some((message) =>
-        message.content?.includes('Spec-Driven Agent error (CANCELLED)'),
-      ),
-    ).toBe(false);
+    expect(messages.some((message) => message.content?.includes('Generation stopped after disconnect'))).toBe(true);
+    expect(messages.some((message) => message.content?.includes('Spec-Driven Agent error (CANCELLED)'))).toBe(false);
   });
 
   it('treats a clean SSE EOF without a terminal event as an error', async () => {
@@ -1199,9 +1195,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     await waitFor(() => {
       expect(onRunFinished).toHaveBeenCalledTimes(1);
     });
-    expect(onRunFinished).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: false, errorCode: 'INTERNAL' }),
-    );
+    expect(onRunFinished).toHaveBeenCalledWith(expect.objectContaining({ ok: false, errorCode: 'INTERNAL' }));
     const messages = apiRef.current!.getMessages() as any[];
     expect(messages.some((message) => message.specDriven?.status === 'error')).toBe(true);
     expect(messages.some((message) => message.content?.includes('ended early'))).toBe(true);
@@ -1299,9 +1293,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     // Without this the local abort only closes the SSE reader; the backend
     // keeps running and billing the user's key (the orphan-run bug #2).
     setSessionKey();
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response('{"status":"cancelled"}', { status: 200 }),
-    );
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"status":"cancelled"}', { status: 200 }));
     globalThis.fetch = fetchMock;
     const RUN_ID = 'd'.repeat(32);
     let releaseStream: () => void = () => {};
@@ -1339,10 +1331,7 @@ describe('useSpecDrivenTrigger — onRunFinished (agent loop)', () => {
     });
 
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        cancelSpecDrivenUrl(RUN_ID),
-        expect.objectContaining({ method: 'POST' }),
-      );
+      expect(fetchMock).toHaveBeenCalledWith(cancelSpecDrivenUrl(RUN_ID), expect.objectContaining({ method: 'POST' }));
     });
 
     releaseStream();
@@ -1358,9 +1347,7 @@ describe('useSpecDrivenTrigger — run budget from sessionStorage', () => {
     window.sessionStorage.setItem(sessionStorageSpecDrivenMaxCostUsd, '1.5');
     window.sessionStorage.setItem(sessionStorageSpecDrivenMaxRuntimeSeconds, '300');
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -1379,9 +1366,7 @@ describe('useSpecDrivenTrigger — run budget from sessionStorage', () => {
   it('omits the budget params when nothing is saved', async () => {
     setSessionKey();
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef } = renderHarness();
 
@@ -1454,9 +1439,7 @@ describe('useSpecDrivenTrigger — abort', () => {
   it('abortActive after a completed run is a safe no-op', async () => {
     setSessionKey();
     _mockController.events = HAPPY_EVENTS;
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(new Blob(['fake']), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(new Blob(['fake']), { status: 200 }));
 
     const { apiRef, store } = renderHarness();
 
@@ -1512,9 +1495,7 @@ describe('useSpecDrivenTrigger — mid-run model switch (model_update)', () => {
     // Header model reflects the model actually serving the run…
     expect(card.specDriven.model).toBe('qwen3-coder:30b');
     // …and the switch is visible as a step in the run timeline.
-    const switchRow = card.specDriven.phases.find(
-      (p: any) => p.phase === 'model',
-    );
+    const switchRow = card.specDriven.phases.find((p: any) => p.phase === 'model');
     expect(switchRow).toBeTruthy();
     expect(switchRow.label).toBe('Switched to qwen3-coder:30b');
     expect(switchRow.message).toBe('The primary model was unavailable.');
@@ -1530,8 +1511,7 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
       {
         ...(HAPPY_EVENTS[HAPPY_EVENTS.length - 1] as any),
         incomplete: true,
-        incompleteReason:
-          'The app was generated, but 2 unresolved implementation or verification issues remain.',
+        incompleteReason: 'The app was generated, but 2 unresolved implementation or verification issues remain.',
         blockerCount: 2,
       },
     ];
@@ -1545,9 +1525,7 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
       expect(results.length).toBe(1);
     });
     const msgs = apiRef.current!.getMessages() as any[];
-    const summary = msgs.find(
-      (m) => typeof m.content === 'string' && m.content.includes('unresolved implementation'),
-    );
+    const summary = msgs.find((m) => typeof m.content === 'string' && m.content.includes('unresolved implementation'));
     expect(summary).toBeTruthy();
     expect(summary.content).toContain('finished with 2 unresolved implementation or verification issues');
     expect(summary.content).toContain('not verified complete');
@@ -1586,9 +1564,7 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
       expect(results.length).toBe(1);
     });
     const msgs = apiRef.current!.getMessages() as any[];
-    const summary = msgs.find(
-      (m) => typeof m.content === 'string' && m.content.includes('could not be verified'),
-    );
+    const summary = msgs.find((m) => typeof m.content === 'string' && m.content.includes('could not be verified'));
     expect(summary).toBeTruthy();
     expect(summary.content).toContain('2 checks could not be verified');
     expect(summary.content).not.toContain('unresolved');
@@ -1607,8 +1583,7 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
       {
         ...(HAPPY_EVENTS[HAPPY_EVENTS.length - 1] as any),
         incomplete: true,
-        incompleteReason:
-          'The customization loop reached its step limit before finishing every requested change.',
+        incompleteReason: 'The customization loop reached its step limit before finishing every requested change.',
       },
     ];
 
@@ -1619,11 +1594,7 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
 
     await waitFor(() => {
       const msgs = apiRef.current!.getMessages() as any[];
-      expect(
-        msgs.some(
-          (m) => typeof m.content === 'string' && m.content.includes('stopped early'),
-        ),
-      ).toBe(true);
+      expect(msgs.some((m) => typeof m.content === 'string' && m.content.includes('stopped early'))).toBe(true);
     });
     const card = (apiRef.current!.getMessages() as any[]).find((m) => m.specDriven).specDriven;
     expect(card.incomplete).toBe(true);
@@ -1692,13 +1663,7 @@ describe('useSpecDrivenTrigger — failsafe honesty', () => {
         await flushMicrotasks();
       });
       const msgs = apiRef.current!.getMessages() as any[];
-      expect(
-        msgs.some(
-          (m) =>
-            typeof m.content === 'string' &&
-            m.content.includes('ended unexpectedly'),
-        ),
-      ).toBe(false);
+      expect(msgs.some((m) => typeof m.content === 'string' && m.content.includes('ended unexpectedly'))).toBe(false);
       expect(_mockController.abortCalled).toBe(false);
 
       act(() => apiRef.current!.abortActive());
@@ -1728,14 +1693,9 @@ describe('useSpecDrivenTrigger — failsafe honesty', () => {
       });
 
       const msgs = apiRef.current!.getMessages() as any[];
-      const failsafeMsg = msgs.find(
-        (m) =>
-          typeof m.content === 'string' && m.content.includes('ended unexpectedly'),
-      );
+      const failsafeMsg = msgs.find((m) => typeof m.content === 'string' && m.content.includes('ended unexpectedly'));
       expect(failsafeMsg).toBeTruthy();
-      expect(failsafeMsg.content).toContain(
-        'The run ended unexpectedly before reporting a result.',
-      );
+      expect(failsafeMsg.content).toContain('The run ended unexpectedly before reporting a result.');
       // The old copy blamed the cost/runtime cap even when the real cause
       // was a provider outage or crash — that wording must be gone.
       expect(failsafeMsg.content).not.toContain('exceeded the cost/runtime cap');

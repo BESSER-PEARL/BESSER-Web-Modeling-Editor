@@ -22,10 +22,7 @@
 
 import React, { useEffect, useRef } from 'react';
 
-import {
-  LlmKeyDialog,
-  type LlmKeySavedDetail,
-} from '../../../shared/components/byok/LlmKeyDialog';
+import { LlmKeyDialog, type LlmKeySavedDetail } from '../../../shared/components/byok/LlmKeyDialog';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { RootState } from '../../../app/store/store';
 import {

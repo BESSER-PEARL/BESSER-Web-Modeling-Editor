@@ -17,7 +17,10 @@ const EDITOR_VERSION = JSON.parse(
 ).version;
 
 const stubBackend = (body: unknown, ok = true) =>
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok, json: async () => body })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok, json: async () => body })),
+  );
 
 const jsonFile = (data: unknown) => new File([JSON.stringify(data)], 'project.json', { type: 'application/json' });
 
@@ -38,7 +41,12 @@ describe('export version metadata', () => {
   });
 
   it('omits besserVersion when the backend cannot be reached, rather than guessing', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
     await expect(loadBesserVersion()).resolves.toBeUndefined();
 
     const env = buildProjectExportEnvelope(createDefaultProject('P', 'd', 'o'));

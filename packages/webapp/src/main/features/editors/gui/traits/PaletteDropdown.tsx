@@ -11,7 +11,11 @@ interface PaletteDropdownProps {
 const Swatches: React.FC<{ colors: string[] }> = ({ colors }) => (
   <span className="flex gap-0.5" aria-hidden="true">
     {colors.map((color, i) => (
-      <span key={i} className="inline-block size-[18px] rounded-[3px] border border-border" style={{ background: color }} />
+      <span
+        key={i}
+        className="inline-block size-[18px] rounded-[3px] border border-border"
+        style={{ background: color }}
+      />
     ))}
   </span>
 );

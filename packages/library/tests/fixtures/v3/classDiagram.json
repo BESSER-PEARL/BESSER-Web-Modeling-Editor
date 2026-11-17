@@ -124,7 +124,10 @@
       "type": "ClassInheritance",
       "owner": null,
       "bounds": { "x": 200, "y": 200, "width": 0, "height": 0 },
-      "path": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }],
+      "path": [
+        { "x": 0, "y": 0 },
+        { "x": 100, "y": 0 }
+      ],
       "source": { "element": "node-Dog", "direction": "Up" },
       "target": { "element": "node-Animal", "direction": "Down" }
     },
@@ -134,7 +137,10 @@
       "type": "ClassBidirectional",
       "owner": null,
       "bounds": { "x": 350, "y": 150, "width": 0, "height": 0 },
-      "path": [{ "x": 0, "y": 0 }, { "x": 50, "y": 0 }],
+      "path": [
+        { "x": 0, "y": 0 },
+        { "x": 50, "y": 0 }
+      ],
       "source": {
         "element": "node-Owner",
         "direction": "Left",

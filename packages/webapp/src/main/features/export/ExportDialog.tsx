@@ -6,7 +6,14 @@ import { reportError } from '../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogDisplayTitleClass } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  dialogDisplayTitleClass,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { UMLModel } from '@besser/wme';
 import { useProject } from '../../app/hooks/useProject';
@@ -166,7 +173,10 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
       }
       onOpenChange(false);
     } catch (error) {
-      reportError(t('export.toasts.failed', { error: error instanceof Error ? error.message : t('export.toasts.unknownError') }), { error });
+      reportError(
+        t('export.toasts.failed', { error: error instanceof Error ? error.message : t('export.toasts.unknownError') }),
+        { error },
+      );
       track('diagram_export_failed', { format, reason: 'exception', source: 'dialog', ...errorProperties(error) });
     } finally {
       pendingRef.current = null;
@@ -291,72 +301,72 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
               <KgRdfExportSection nodes={kgNodes} busy={pendingFormat !== null} onExport={handleKgExport} />
             ) : (
               <>
-              <div className="grid gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => handleExport('SVG')}
-                  disabled={pendingFormat !== null || isUnmigrated}
-                  aria-busy={pendingFormat === 'SVG'}
-                  className="justify-start gap-2 border-border/50 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
-                >
-                  {exportIcon('SVG', FileCode2)}
-                  {t('export.dialog.exportSvg')}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleExport('PNG_WHITE')}
-                  disabled={pendingFormat !== null || isUnmigrated}
-                  aria-busy={pendingFormat === 'PNG_WHITE'}
-                  className="justify-start gap-2 border-border/50"
-                >
-                  {exportIcon('PNG_WHITE', FileImage)}
-                  {t('export.dialog.exportPngWhite')}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleExport('PNG')}
-                  disabled={pendingFormat !== null || isUnmigrated}
-                  aria-busy={pendingFormat === 'PNG'}
-                  className="justify-start gap-2 border-border/50"
-                >
-                  {exportIcon('PNG', FileImage)}
-                  {t('export.dialog.exportPngTransparent')}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleExport('SINGLE_JSON')}
-                  disabled={pendingFormat !== null}
-                  aria-busy={pendingFormat === 'SINGLE_JSON'}
-                  className="justify-start gap-2 border-border/50"
-                >
-                  {exportIcon('SINGLE_JSON', FileJson2)}
-                  {t('export.dialog.exportDiagramJson')}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleExport('SINGLE_BUML')}
-                  disabled={pendingFormat !== null || isUnmigrated}
-                  aria-busy={pendingFormat === 'SINGLE_BUML'}
-                  className="justify-start gap-2 border-border/50"
-                >
-                  {exportIcon('SINGLE_BUML', FileCode2)}
-                  {t('export.dialog.exportDiagramBuml')}
-                </Button>
-              </div>
+                <div className="grid gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => handleExport('SVG')}
+                    disabled={pendingFormat !== null || isUnmigrated}
+                    aria-busy={pendingFormat === 'SVG'}
+                    className="justify-start gap-2 border-border/50 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
+                  >
+                    {exportIcon('SVG', FileCode2)}
+                    {t('export.dialog.exportSvg')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleExport('PNG_WHITE')}
+                    disabled={pendingFormat !== null || isUnmigrated}
+                    aria-busy={pendingFormat === 'PNG_WHITE'}
+                    className="justify-start gap-2 border-border/50"
+                  >
+                    {exportIcon('PNG_WHITE', FileImage)}
+                    {t('export.dialog.exportPngWhite')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleExport('PNG')}
+                    disabled={pendingFormat !== null || isUnmigrated}
+                    aria-busy={pendingFormat === 'PNG'}
+                    className="justify-start gap-2 border-border/50"
+                  >
+                    {exportIcon('PNG', FileImage)}
+                    {t('export.dialog.exportPngTransparent')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleExport('SINGLE_JSON')}
+                    disabled={pendingFormat !== null}
+                    aria-busy={pendingFormat === 'SINGLE_JSON'}
+                    className="justify-start gap-2 border-border/50"
+                  >
+                    {exportIcon('SINGLE_JSON', FileJson2)}
+                    {t('export.dialog.exportDiagramJson')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleExport('SINGLE_BUML')}
+                    disabled={pendingFormat !== null || isUnmigrated}
+                    aria-busy={pendingFormat === 'SINGLE_BUML'}
+                    className="justify-start gap-2 border-border/50"
+                  >
+                    {exportIcon('SINGLE_BUML', FileCode2)}
+                    {t('export.dialog.exportDiagramBuml')}
+                  </Button>
+                </div>
 
-              {isUnmigrated && (
-                <p
-                  data-testid="export-unmigrated-notice"
-                  className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200"
-                >
-                  {t('export.dialog.unmigratedDiagram')}
-                </p>
-              )}
-              {!editor && (
-                <p className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200">
-                  {t('export.dialog.requiresUmlView')}
-                </p>
-              )}
+                {isUnmigrated && (
+                  <p
+                    data-testid="export-unmigrated-notice"
+                    className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200"
+                  >
+                    {t('export.dialog.unmigratedDiagram')}
+                  </p>
+                )}
+                {!editor && (
+                  <p className="mt-3 rounded-lg border border-amber-300/40 bg-amber-50/80 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-200">
+                    {t('export.dialog.requiresUmlView')}
+                  </p>
+                )}
               </>
             )}
           </section>

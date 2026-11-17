@@ -13,7 +13,11 @@ vi.mock('../../../services/project-import/projectImport', () => ({
 }));
 const localProjects: { id: string; name: string; diagrams: Record<string, unknown> }[] = [];
 vi.mock('../../../services/storage/ProjectStorageRepository', () => ({
-  ProjectStorageRepository: { getAllProjects: () => localProjects, loadProject: () => null, getLatestProjectId: () => null },
+  ProjectStorageRepository: {
+    getAllProjects: () => localProjects,
+    loadProject: () => null,
+    getLatestProjectId: () => null,
+  },
 }));
 const track = vi.fn();
 vi.mock('../../analytics/events', async (importOriginal) => ({
@@ -25,7 +29,12 @@ vi.mock('../../../services/confirm/globalConfirm', () => ({
   globalConfirm: (...args: unknown[]) => globalConfirm(...(args as [])),
 }));
 
-import { continueFromGithubRepo, describeOpenedRepo, describeRepoRecap, githubRepoContext } from '../continueFromGithub';
+import {
+  continueFromGithubRepo,
+  describeOpenedRepo,
+  describeRepoRecap,
+  githubRepoContext,
+} from '../continueFromGithub';
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
@@ -66,8 +75,15 @@ describe('continueFromGithubRepo', () => {
   it('passes on what the repo holds, to the link and to the chat', async () => {
     const recap = { runs: [], open_items: [], open_item_count: 0, commits_since_run: [], commit_count: 0 };
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: { project: {} }, has_model: true, has_code: true, recap,
-      owner: 'me', repo: 'app', branch: 'main', commit_sha: HEAD,
+      run_id: RUN,
+      project: { project: {} },
+      has_model: true,
+      has_code: true,
+      recap,
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      commit_sha: HEAD,
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'app', githubSession: 's' });
@@ -77,11 +93,24 @@ describe('continueFromGithubRepo', () => {
   });
 
   it('reopening a repo with no code offers no run to continue from', async () => {
-    setProjectGitHubLink('p-old', { owner: 'me', repo: 'app', branch: 'main', baseCommitSha: HEAD, baselinePending: true });
+    setProjectGitHubLink('p-old', {
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      baseCommitSha: HEAD,
+      baselinePending: true,
+    });
     localProjects.push({ id: 'p-old', name: 'App', diagrams: {} });
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false, has_code: false, recap: null,
-      owner: 'me', repo: 'app', branch: 'main', commit_sha: HEAD,
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      has_code: false,
+      recap: null,
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      commit_sha: HEAD,
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'app', githubSession: 's' });
@@ -93,48 +122,87 @@ describe('continueFromGithubRepo', () => {
 
   it('links the new project to the repo at the imported commit', async () => {
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: { project: {} }, has_model: true,
-      owner: 'me', repo: 'app', branch: 'main', commit_sha: HEAD,
+      run_id: RUN,
+      project: { project: {} },
+      has_model: true,
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      commit_sha: HEAD,
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'app', githubSession: 's' });
 
     expect(result).toMatchObject({ ok: true, projectId: 'p-new', runId: RUN });
     // The base commit is what makes the next push merge newer commits instead of reverting them.
-    expect(getProjectGitHubLink('p-new')).toMatchObject({ owner: 'me', repo: 'app', branch: 'main', baseCommitSha: HEAD });
+    expect(getProjectGitHubLink('p-new')).toMatchObject({
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      baseCommitSha: HEAD,
+    });
     expect(readProjectLastRun('p-new')?.runId).toBe(RUN);
   });
 
   it('a plain import links the repo but leaves the next Spec-Driven run unprimed', async () => {
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: { project: {} }, has_model: true, has_code: true,
-      owner: 'me', repo: 'app', branch: 'main', commit_sha: HEAD,
+      run_id: RUN,
+      project: { project: {} },
+      has_model: true,
+      has_code: true,
+      owner: 'me',
+      repo: 'app',
+      branch: 'main',
+      commit_sha: HEAD,
     });
 
-    const result = await continueFromGithubRepo({ owner: 'me', repo: 'app', githubSession: 's', source: 'hub', primeNextRun: false });
+    const result = await continueFromGithubRepo({
+      owner: 'me',
+      repo: 'app',
+      githubSession: 's',
+      source: 'hub',
+      primeNextRun: false,
+    });
 
     expect(result).toMatchObject({ ok: true, projectId: 'p-new' });
     expect(result.runId).toBeUndefined();
     // The link is what lets a later run start from the repo (resolveLinkedRepoBase).
-    expect(getProjectGitHubLink('p-new')).toMatchObject({ owner: 'me', repo: 'app', baseCommitSha: HEAD, hasCode: true });
+    expect(getProjectGitHubLink('p-new')).toMatchObject({
+      owner: 'me',
+      repo: 'app',
+      baseCommitSha: HEAD,
+      hasCode: true,
+    });
     expect(readProjectLastRun('p-new')).toBeNull();
   });
 
   it('opens a repo without a BESSER model with the model BESSER read from its code, as a proposal', async () => {
     // As the backend sends it: v4, every class at the origin.
     const classNode = (id: string, name: string) => ({
-      id, type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100,
+      id,
+      type: 'class',
+      position: { x: 0, y: 0 },
+      width: 160,
+      height: 100,
       data: { name, attributes: [], methods: [] },
     });
     const model = {
-      version: '4.0.0', type: 'ClassDiagram',
+      version: '4.0.0',
+      type: 'ClassDiagram',
       nodes: [classNode('a', 'Book'), classNode('b', 'Author')],
-      edges: [], assessments: {},
+      edges: [],
+      assessments: {},
     };
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false,
-      owner: 'me', repo: 'shop', branch: 'main', commit_sha: HEAD,
-      analysis: ANALYSIS, proposed_diagram: { title: 'shop model', model, diagramType: 'ClassDiagram' },
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      owner: 'me',
+      repo: 'shop',
+      branch: 'main',
+      commit_sha: HEAD,
+      analysis: ANALYSIS,
+      proposed_diagram: { title: 'shop model', model, diagramType: 'ClassDiagram' },
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's' });
@@ -165,9 +233,15 @@ describe('continueFromGithubRepo', () => {
     };
     const model = { elements: { a: { name: 'Order' } }, relationships: {}, type: 'ClassDiagram' };
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false,
-      owner: 'me', repo: 'shop', branch: 'main', commit_sha: HEAD,
-      analysis: aiAnalysis, proposed_diagram: { title: 'shop model', model, diagramType: 'ClassDiagram' },
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      owner: 'me',
+      repo: 'shop',
+      branch: 'main',
+      commit_sha: HEAD,
+      analysis: aiAnalysis,
+      proposed_diagram: { title: 'shop model', model, diagramType: 'ClassDiagram' },
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's' });
@@ -184,11 +258,18 @@ describe('continueFromGithubRepo', () => {
     // Live on experimental: the AI reading of ArmenSl/MVC-Java-App timed out, and the chat
     // still said "I found no data classes I can read".
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false,
-      owner: 'me', repo: 'cantine', branch: 'main', commit_sha: HEAD,
-      analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] }, proposed_diagram: null,
-      message: 'This repo has no data classes BESSER can read directly, and the AI model '
-        + 'could not read a model from its code; you can still work on its code.',
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      owner: 'me',
+      repo: 'cantine',
+      branch: 'main',
+      commit_sha: HEAD,
+      analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] },
+      proposed_diagram: null,
+      message:
+        'This repo has no data classes BESSER can read directly, and the AI model ' +
+        'could not read a model from its code; you can still work on its code.',
     });
 
     const text = describeOpenedRepo(await continueFromGithubRepo({ owner: 'me', repo: 'cantine', githubSession: 's' }));
@@ -200,9 +281,15 @@ describe('continueFromGithubRepo', () => {
 
   it('opens a repo with no readable data classes as an empty project the agent can still change', async () => {
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false,
-      owner: 'me', repo: 'notes', branch: 'main', commit_sha: HEAD,
-      analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] }, proposed_diagram: null,
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      owner: 'me',
+      repo: 'notes',
+      branch: 'main',
+      commit_sha: HEAD,
+      analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] },
+      proposed_diagram: null,
     });
 
     const result = await continueFromGithubRepo({ owner: 'me', repo: 'notes', githubSession: 's' });
@@ -219,8 +306,13 @@ describe('continueFromGithubRepo — a repo a local project already links to', (
   const OLD = 'a'.repeat(40);
   const local = { id: 'p-local', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } };
   const imported = {
-    run_id: RUN, project: { project: {} }, has_model: true,
-    owner: 'Me', repo: 'App', branch: 'main', commit_sha: HEAD,
+    run_id: RUN,
+    project: { project: {} },
+    has_model: true,
+    owner: 'Me',
+    repo: 'App',
+    branch: 'main',
+    commit_sha: HEAD,
   };
 
   const linkLocal = (changedSinceSync: boolean) => {
@@ -282,14 +374,29 @@ describe('continueFromGithubRepo — a repo a local project already links to', (
 
 describe('continueFromGithubRepo — reading the code with AI', () => {
   const offered = {
-    run_id: RUN, project: null, has_model: false, owner: 'me', repo: 'shop', branch: 'dev', commit_sha: HEAD,
-    analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] }, proposed_diagram: null,
-    message: 'This repo has no data classes BESSER can read directly', ai_reading_offered: true,
+    run_id: RUN,
+    project: null,
+    has_model: false,
+    owner: 'me',
+    repo: 'shop',
+    branch: 'dev',
+    commit_sha: HEAD,
+    analysis: { ...ANALYSIS, model_source: null, source_files: [], entities: [] },
+    proposed_diagram: null,
+    message: 'This repo has no data classes BESSER can read directly',
+    ai_reading_offered: true,
   };
   const aiRead = {
-    ...offered, run_id: 'e'.repeat(32), ai_reading_offered: false, message: undefined,
+    ...offered,
+    run_id: 'e'.repeat(32),
+    ai_reading_offered: false,
+    message: undefined,
     analysis: { ...ANALYSIS, ai: true },
-    proposed_diagram: { title: 'shop model', model: { elements: {}, relationships: {}, type: 'ClassDiagram' }, diagramType: 'ClassDiagram' },
+    proposed_diagram: {
+      title: 'shop model',
+      model: { elements: {}, relationships: {}, type: 'ClassDiagram' },
+      diagramType: 'ClassDiagram',
+    },
   };
 
   it('asks before any code goes to the AI model, and reads it with AI once the user agrees', async () => {
@@ -333,9 +440,15 @@ describe('continueFromGithubRepo — reading the code with AI', () => {
 describe('continueFromGithubRepo — analytics', () => {
   it('reports an opened repo with its source and what BESSER read, never its name', async () => {
     importRepoAsRun.mockResolvedValue({
-      run_id: RUN, project: null, has_model: false,
-      owner: 'me', repo: 'shop', branch: 'main', commit_sha: HEAD,
-      analysis: { ...ANALYSIS, ai: true }, proposed_diagram: { title: 't', model: {}, diagramType: 'ClassDiagram' },
+      run_id: RUN,
+      project: null,
+      has_model: false,
+      owner: 'me',
+      repo: 'shop',
+      branch: 'main',
+      commit_sha: HEAD,
+      analysis: { ...ANALYSIS, ai: true },
+      proposed_diagram: { title: 't', model: {}, diagramType: 'ClassDiagram' },
     });
     await continueFromGithubRepo({ owner: 'me', repo: 'shop', githubSession: 's', source: 'assistant' });
     expect(track).toHaveBeenCalledWith('github_repo_opened', {
@@ -351,7 +464,11 @@ describe('continueFromGithubRepo — analytics', () => {
   });
 
   it('reports a repo reopened in its linked project, keeping local changes', async () => {
-    const project = { id: 'p-linked', name: 'Shop', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } as Record<string, unknown> };
+    const project = {
+      id: 'p-linked',
+      name: 'Shop',
+      diagrams: { ClassDiagram: [{ model: { v: 1 } }] } as Record<string, unknown>,
+    };
     localProjects.push(project);
     markProjectGitHubSynced({ owner: 'me', repo: 'shop', branch: 'main' }, project as never, HEAD);
     project.diagrams = { ClassDiagram: [{ model: { v: 2 } }] };

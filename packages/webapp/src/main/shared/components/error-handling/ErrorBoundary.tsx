@@ -38,12 +38,8 @@ export class EditorErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex h-full w-full items-center justify-center bg-background p-8">
           <div className="max-w-md rounded-lg border border-destructive/30 bg-card p-6 shadow-xs">
-            <h3 className="mb-2 text-lg font-semibold text-destructive">
-              {i18n.t('shared.errorBoundary.title')}
-            </h3>
-            <p className="mb-4 text-sm text-muted-foreground">
-              {i18n.t('shared.errorBoundary.description')}
-            </p>
+            <h3 className="mb-2 text-lg font-semibold text-destructive">{i18n.t('shared.errorBoundary.title')}</h3>
+            <p className="mb-4 text-sm text-muted-foreground">{i18n.t('shared.errorBoundary.description')}</p>
             <p className="mb-4 rounded bg-destructive/10 p-2 font-mono text-xs text-destructive">
               {this.state.error?.message || i18n.t('shared.errorBoundary.unknownError')}
             </p>

@@ -10,7 +10,13 @@ import {
 } from '../AgentConfigYamlEditor';
 
 const entry = (overrides: Partial<SqlDatabaseEntry>): SqlDatabaseEntry => ({
-  name: 'db1', dialect: 'sqlite', database: 'shop.db', host: '', port: '', username: '', password: '',
+  name: 'db1',
+  dialect: 'sqlite',
+  database: 'shop.db',
+  host: '',
+  port: '',
+  username: '',
+  password: '',
   ...overrides,
 });
 
@@ -30,10 +36,25 @@ describe('agentConfigFormToYaml sql databases', () => {
 
   it('keeps database: for server dialects', () => {
     const sql = sqlSection([
-      entry({ name: 'crm', dialect: 'postgresql', database: 'crm', host: 'db', port: '5432', username: 'u', password: 'p' }),
+      entry({
+        name: 'crm',
+        dialect: 'postgresql',
+        database: 'crm',
+        host: 'db',
+        port: '5432',
+        username: 'u',
+        password: 'p',
+      }),
       entry({ name: 'erp', dialect: 'mysql', database: 'erp', host: 'db', port: '3306', username: 'u', password: 'p' }),
     ]);
-    expect(sql.crm).toEqual({ dialect: 'postgresql', database: 'crm', host: 'db', port: 5432, username: 'u', password: 'p' });
+    expect(sql.crm).toEqual({
+      dialect: 'postgresql',
+      database: 'crm',
+      host: 'db',
+      port: 5432,
+      username: 'u',
+      password: 'p',
+    });
     expect(sql.erp.database).toBe('erp');
     expect(sql.erp).not.toHaveProperty('file');
   });

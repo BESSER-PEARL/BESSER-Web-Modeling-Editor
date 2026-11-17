@@ -10,26 +10,26 @@ export const getPageOptions = (editor: any) => {
     { value: '', label: i18n.t('editors.gui.utils.selectPage') },
     { value: 'custom', label: i18n.t('editors.gui.utils.customUrl') },
   ];
-  
+
   // Check if Pages API is available
   if (!editor.Pages) {
     console.warn('Pages API is not available. Returning default options.');
     return options;
   }
-  
+
   try {
     const pages = editor.Pages.getAll();
     pages.forEach((page: any) => {
       const pageName = page.getName();
       const pageId = page.getId();
-      options.push({ 
-        value: `page:${pageId}`, 
-        label: `📄 ${pageName}` 
+      options.push({
+        value: `page:${pageId}`,
+        label: `📄 ${pageName}`,
       });
     });
   } catch (error) {
     console.warn('Error getting pages:', error);
   }
-  
+
   return options;
 };

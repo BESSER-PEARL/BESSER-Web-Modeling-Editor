@@ -92,7 +92,11 @@ function envelopeForCodeRepo(response: ImportedRun): unknown {
       currentDiagramType: 'ClassDiagram',
       currentDiagramIndices: { ClassDiagram: 0 },
       diagrams: diagram
-        ? { ClassDiagram: [{ id: proposalDiagramId(response), title: diagram.title, model: diagram.model, lastUpdate: now }] }
+        ? {
+            ClassDiagram: [
+              { id: proposalDiagramId(response), title: diagram.title, model: diagram.model, lastUpdate: now },
+            ],
+          }
         : {},
       settings: {},
     },
@@ -117,10 +121,10 @@ export function confirmAiReading(owner: string, repo: string): Promise<boolean> 
     title: i18n.t('github.aiReading.title', { defaultValue: 'Read this repository with AI?' }),
     description: i18n.t('github.aiReading.description', {
       defaultValue:
-        'BESSER could not read the data classes of {{repo}} directly. It can send a short excerpt of the code '
-        + '(up to about 40,000 characters, with secret files and keys removed) to the AI model the BESSER server '
-        + 'uses, which may be run by a third-party provider. Your code then leaves BESSER\'s server. '
-        + 'Nothing is sent unless you agree.',
+        'BESSER could not read the data classes of {{repo}} directly. It can send a short excerpt of the code ' +
+        '(up to about 40,000 characters, with secret files and keys removed) to the AI model the BESSER server ' +
+        "uses, which may be run by a third-party provider. Your code then leaves BESSER's server. " +
+        'Nothing is sent unless you agree.',
       repo: `${owner}/${repo}`,
     }),
     confirmLabel: i18n.t('github.aiReading.accept', { defaultValue: 'Read with AI' }),
@@ -159,7 +163,11 @@ async function continueInLinkedProject(
     });
     if (!replace) return { ...opened, branch: link.branch, keptLocalChanges: true };
   }
-  const imported = await pullRepoIntoProject(args.githubSession, { ...link, branch: args.branch ?? link.branch }, project.id);
+  const imported = await pullRepoIntoProject(
+    args.githubSession,
+    { ...link, branch: args.branch ?? link.branch },
+    project.id,
+  );
   return {
     ...opened,
     ...(imported.has_code !== false ? { runId: imported.run_id } : {}),
@@ -220,8 +228,12 @@ export async function continueFromGithubRepo(args: {
       // and merges any commits made after this one. An older editor's model
       // file is remembered so that push replaces it.
       const legacyFilePath = legacyModelPath(response.model_path);
-      markProjectGitHubSynced({ ...link, ...(legacyFilePath ? { legacyFilePath } : {}) }, imported,
-        response.commit_sha, { loadedFromRepo: true });
+      markProjectGitHubSynced(
+        { ...link, ...(legacyFilePath ? { legacyFilePath } : {}) },
+        imported,
+        response.commit_sha,
+        { loadedFromRepo: true },
+      );
     } else {
       // The repo holds no model yet: the project counts as unsaved until the
       // user saves its model, and a proposed one waits on the canvas for review.
@@ -258,11 +270,13 @@ export async function continueFromGithubRepo(args: {
       repo: response.repo,
       branch: response.branch,
       recap: response.recap,
-      ...(isBesserRepo ? {} : {
-        analysis: response.analysis ?? undefined,
-        proposedModel: !!response.proposed_diagram,
-        message: response.message || undefined,
-      }),
+      ...(isBesserRepo
+        ? {}
+        : {
+            analysis: response.analysis ?? undefined,
+            proposedModel: !!response.proposed_diagram,
+            message: response.message || undefined,
+          }),
     };
   } catch (error) {
     const failure = errorProperties(error);
@@ -322,29 +336,41 @@ function openItemLine(item: RepoRecap['open_items'][number]): string {
 export function describeRepoRecap(recap: RepoRecap | null | undefined): string {
   if (!recap) return '';
   const sections: string[] = [];
-  const runs = recap.runs.filter((run) => run.request).slice(-RECAP_LINES_SHOWN).reverse();
+  const runs = recap.runs
+    .filter((run) => run.request)
+    .slice(-RECAP_LINES_SHOWN)
+    .reverse();
   if (runs.length) {
-    sections.push([
-      `**${i18n.t('github.recap.recentWork', { defaultValue: 'Recent work' })}**`,
-      ...runs.map((run) => `- ${run.date ? `${escapeMarkdownText(run.date)}: ` : ''}${markdownCode(run.request)}`),
-    ].join('\n'));
+    sections.push(
+      [
+        `**${i18n.t('github.recap.recentWork', { defaultValue: 'Recent work' })}**`,
+        ...runs.map((run) => `- ${run.date ? `${escapeMarkdownText(run.date)}: ` : ''}${markdownCode(run.request)}`),
+      ].join('\n'),
+    );
   }
   if (recap.open_items.length) {
     const hidden = recap.open_item_count - Math.min(recap.open_items.length, RECAP_LINES_SHOWN);
-    sections.push([
-      `**${i18n.t('github.recap.stillOpen', { defaultValue: 'Still open when the last run ended' })}**`,
-      ...recap.open_items.slice(0, RECAP_LINES_SHOWN).map((item) => `- ${openItemLine(item)}`),
-      ...(hidden > 0 ? [andMore(hidden)] : []),
-    ].join('\n'));
+    sections.push(
+      [
+        `**${i18n.t('github.recap.stillOpen', { defaultValue: 'Still open when the last run ended' })}**`,
+        ...recap.open_items.slice(0, RECAP_LINES_SHOWN).map((item) => `- ${openItemLine(item)}`),
+        ...(hidden > 0 ? [andMore(hidden)] : []),
+      ].join('\n'),
+    );
   }
   if (recap.commits_since_run.length) {
     const shown = recap.commits_since_run.slice(-RECAP_LINES_SHOWN);
     const hidden = recap.commit_count - shown.length;
-    sections.push([
-      `**${i18n.t('github.recap.newOnGitHub', { defaultValue: 'New on GitHub since then' })}**`,
-      ...shown.map((commit) => `- ${markdownCode(commit.sha)} ${escapeMarkdownText(commit.message)} (${escapeMarkdownText(commit.author)})`),
-      ...(hidden > 0 ? [andMore(hidden)] : []),
-    ].join('\n'));
+    sections.push(
+      [
+        `**${i18n.t('github.recap.newOnGitHub', { defaultValue: 'New on GitHub since then' })}**`,
+        ...shown.map(
+          (commit) =>
+            `- ${markdownCode(commit.sha)} ${escapeMarkdownText(commit.message)} (${escapeMarkdownText(commit.author)})`,
+        ),
+        ...(hidden > 0 ? [andMore(hidden)] : []),
+      ].join('\n'),
+    );
   }
   return sections.join('\n\n');
 }
@@ -354,7 +380,11 @@ export function githubRepoContext(projectId: string | undefined) {
   const link = projectId ? getProjectGitHubLink(projectId) : null;
   if (!link) return undefined;
   // Unknown is not an app: the agent would promise to update one. A run still finds out, and says so in the chat.
-  return { fullName: `${link.owner}/${link.repo}`, hasCode: link.hasCode === true, recap: describeRepoRecap(link.recap) };
+  return {
+    fullName: `${link.owner}/${link.repo}`,
+    hasCode: link.hasCode === true,
+    recap: describeRepoRecap(link.recap),
+  };
 }
 
 const withRecap = (text: string, recap: RepoRecap | null | undefined): string => {
@@ -369,10 +399,11 @@ export function describeContinuedRepo(link: ProjectGitHubLink, imported: Importe
   return withRecap(
     pulled
       ? i18n.t('github.recap.continuingPulled', {
-        defaultValue: 'Continuing from {{repo}} on {{branch}}. It had a newer model, so I brought it into this project first.',
-        repo,
-        branch,
-      })
+          defaultValue:
+            'Continuing from {{repo}} on {{branch}}. It had a newer model, so I brought it into this project first.',
+          repo,
+          branch,
+        })
       : i18n.t('github.recap.continuing', { defaultValue: 'Continuing from {{repo}} on {{branch}}.', repo, branch }),
     imported.recap,
   );

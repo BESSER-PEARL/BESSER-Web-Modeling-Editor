@@ -81,7 +81,10 @@ describe('BPMNDiagramModifier pools and lanes', () => {
   });
 
   it('adds a plain lane unless the change asks for an agentic one', () => {
-    const plain = modifier.applyModification(pooledBpmn(), mod('add_swimlane', { nodeName: 'Ops' }, { poolName: 'Shop' }));
+    const plain = modifier.applyModification(
+      pooledBpmn(),
+      mod('add_swimlane', { nodeName: 'Ops' }, { poolName: 'Shop' }),
+    );
     expect(byName(plain, 'Ops')).toMatchObject({ type: 'bpmnSwimlane', parentId: 'pool' });
     expect(byName(plain, 'Ops').data).not.toHaveProperty('isAgentic');
 
@@ -95,19 +98,30 @@ describe('BPMNDiagramModifier pools and lanes', () => {
   it('migrates a legacy lane role and clamps lane numbers', () => {
     const added = modifier.applyModification(
       pooledBpmn(),
-      mod('add_swimlane', { nodeName: 'Boss' }, { poolName: 'Shop', isAgentic: true, role: 'manager', trustScore: 150, multiplicity: 0 }),
+      mod(
+        'add_swimlane',
+        { nodeName: 'Boss' },
+        { poolName: 'Shop', isAgentic: true, role: 'manager', trustScore: 150, multiplicity: 0 },
+      ),
     );
     expect(byName(added, 'Boss').data).toMatchObject({ role: 'supervision', trustScore: 100, multiplicity: 1 });
 
     const modified = modifier.applyModification(
       pooledBpmn(),
-      mod('modify_swimlane', { swimlaneName: 'Sales' }, { isAgentic: true, role: 'worker', trustScore: -5, multiplicity: 3 }),
+      mod(
+        'modify_swimlane',
+        { swimlaneName: 'Sales' },
+        { isAgentic: true, role: 'worker', trustScore: -5, multiplicity: 3 },
+      ),
     );
     expect(byName(modified, 'Sales').data).toMatchObject({ role: 'solution', trustScore: 0, multiplicity: 3 });
   });
 
   it('puts a task added to a lane inside that lane', () => {
-    const result = modifier.applyModification(pooledBpmn(), mod('add_task', { nodeName: 'Ship' }, { owner: 'Billing' }));
+    const result = modifier.applyModification(
+      pooledBpmn(),
+      mod('add_task', { nodeName: 'Ship' }, { owner: 'Billing' }),
+    );
     const task = byName(result, 'Ship');
     expect(task.parentId).toBe('other');
     const lane = byName(result, 'Billing');
@@ -200,14 +214,17 @@ describe('DeploymentDiagramModifier', () => {
 
   it('throws when an artifact names a Node that does not exist', () => {
     const empty = model('DeploymentDiagram', []);
-    expect(() => modifier.applyModification(empty, mod('add_artifact', { elementName: 'a' }, { owner: 'Nope' }))).toThrow(
-      /not found/,
-    );
+    expect(() =>
+      modifier.applyModification(empty, mod('add_artifact', { elementName: 'a' }, { owner: 'Nope' })),
+    ).toThrow(/not found/);
   });
 
   it('stacks an artifact inside the named Node', () => {
     const withNode = model('DeploymentDiagram', [node('node', 'deploymentNode', 'Server')]);
-    const result = modifier.applyModification(withNode, mod('add_artifact', { elementName: 'app.jar' }, { owner: 'Server' }));
+    const result = modifier.applyModification(
+      withNode,
+      mod('add_artifact', { elementName: 'app.jar' }, { owner: 'Server' }),
+    );
     const artifact = byName(result, 'app.jar');
     expect(artifact).toMatchObject({ type: 'deploymentArtifact', parentId: 'node', data: { manifests: [] } });
     expect(artifact.position.y + artifact.height).toBeLessThanOrEqual(byName(result, 'Server').height);

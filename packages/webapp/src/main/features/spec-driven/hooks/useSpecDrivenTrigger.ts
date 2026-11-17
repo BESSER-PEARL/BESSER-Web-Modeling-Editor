@@ -59,19 +59,26 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import i18n from '../../../shared/i18n';
 import { track, type SpecRunStopReason, type SpecRunTier } from '../../../shared/services/analytics/events';
-import { catalogModelIds, runProperties, trackRunFinished, type RunAnalytics, type RunFinishDetails } from '../runAnalytics';
+import {
+  catalogModelIds,
+  runProperties,
+  trackRunFinished,
+  type RunAnalytics,
+  type RunFinishDetails,
+} from '../runAnalytics';
 
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { cancelSpecDrivenRun, wasSpecDrivenRunCancelAccepted } from '../../../shared/api/specDriven';
 import type { BesserProject } from '../../../shared/types/project';
 import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
-import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
-import { recordProjectRunRequest, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
 import {
-  SseHttpError,
-  SseStallError,
-} from '../../../shared/api/sseClient';
+  getProjectGitHubLink,
+  modelContentFingerprint,
+  modelFingerprint,
+} from '../../../shared/services/storage/projectGitHubLink';
+import { recordProjectRunRequest, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
+import { SseHttpError, SseStallError } from '../../../shared/api/sseClient';
 
 import {
   claimRunSlot,
@@ -114,22 +121,14 @@ import {
   startSpecDrivenRun,
   type StartSpecDrivenRunParams,
 } from '../services/specDrivenSseClient';
-import {
-  getSpecDrivenConfig,
-  resolveFreeRunModel,
-} from '../../../shared/services/specDrivenConfig';
+import { getSpecDrivenConfig, resolveFreeRunModel } from '../../../shared/services/specDrivenConfig';
 import { resolveRunMode } from '../runModeDecision';
 import { readRunTier } from '../generationKey';
 import { announceRunFinished } from '../runFinishNotice';
 import { announceRunSucceeded } from '../runSucceeded';
 import type { RunModeDecision } from '../runModeDecision';
 import { isPilotSession } from '@/main/shared/services/telemetry/pilotTelemetry';
-import type {
-  SpecDrivenEvent,
-  SpecDrivenMessageState,
-  SpecDrivenProvider,
-  TriggerSpecDrivenPayload,
-} from '../types';
+import type { SpecDrivenEvent, SpecDrivenMessageState, SpecDrivenProvider, TriggerSpecDrivenPayload } from '../types';
 
 // Longest we're willing to wait after a COST_CAP or TIMEOUT warning
 // before we give up on the backend sending a `done` event and
@@ -145,10 +144,7 @@ const COST_TIMEOUT_FAILSAFE_MS = 45_000;
 const DEFAULT_DOWNLOAD_TTL_SECONDS = 1800;
 
 const isNonTerminalErrorEvent = (event: SpecDrivenEvent): boolean =>
-  event.event === 'error' &&
-  (event.code === 'COST_CAP' ||
-    event.code === 'TIMEOUT' ||
-    event.code === 'INCOMPLETE');
+  event.event === 'error' && (event.code === 'COST_CAP' || event.code === 'TIMEOUT' || event.code === 'INCOMPLETE');
 
 const createMessageId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -174,7 +170,10 @@ const emptyCard = (liveKey: string): SpecDrivenMessageState => ({
  * says so on `done`; an older server only tells by this tab's accepted stop
  * request together with an incomplete result.
  */
-export function wasStoppedByUser(event: Extract<SpecDrivenEvent, { event: 'done' }>, runId: string | undefined): boolean {
+export function wasStoppedByUser(
+  event: Extract<SpecDrivenEvent, { event: 'done' }>,
+  runId: string | undefined,
+): boolean {
   if (typeof event.cancelled === 'boolean') return event.cancelled;
   return !!runId && wasSpecDrivenRunCancelAccepted(runId) && event.incomplete === true;
 }
@@ -239,9 +238,7 @@ export interface UseSpecDrivenTriggerReturn {
   abortActive: () => void;
 }
 
-export function useSpecDrivenTrigger(
-  options: UseSpecDrivenTriggerOptions,
-): UseSpecDrivenTriggerReturn {
+export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseSpecDrivenTriggerReturn {
   const dispatch = useAppDispatch();
   const { currentProjectRef, setMessages, setIsGenerating } = options;
 
@@ -279,9 +276,7 @@ export function useSpecDrivenTrigger(
   // The active run's live key + card message id, so `abortActive` can
   // finalize the card immediately (a hung stream may never surface the
   // AbortError that would otherwise drive the finalize path).
-  const activeCardRef = useRef<{ liveKey: string; streamingId: string } | null>(
-    null,
-  );
+  const activeCardRef = useRef<{ liveKey: string; streamingId: string } | null>(null);
 
   // The run's analytics set-up, for its one terminal event.
   const runAnalyticsRef = useRef<RunAnalytics | null>(null);
@@ -350,11 +345,7 @@ export function useSpecDrivenTrigger(
    * from the conversation in between.
    */
   const upsertCardMessage = useCallback(
-    (
-      messageId: string,
-      card: SpecDrivenMessageState,
-      opts: { stopStreaming?: boolean } = {},
-    ) => {
+    (messageId: string, card: SpecDrivenMessageState, opts: { stopStreaming?: boolean } = {}) => {
       setMessages((prev) => {
         const idx = prev.findIndex((m) => m.id === messageId);
         if (idx === -1) {
@@ -435,13 +426,10 @@ export function useSpecDrivenTrigger(
    * `navigator.sendBeacon` for the page-unload path (a normal fetch is killed
    * when the document is torn down); every other path uses a keepalive fetch.
    */
-  const cancelRunOnServer = useCallback(
-    (runId: string | undefined, opts: { beacon?: boolean } = {}) => {
-      if (!runId) return;
-      cancelSpecDrivenRun(runId, opts);
-    },
-    [],
-  );
+  const cancelRunOnServer = useCallback((runId: string | undefined, opts: { beacon?: boolean } = {}) => {
+    if (!runId) return;
+    cancelSpecDrivenRun(runId, opts);
+  }, []);
 
   // Page unload (tab close, refresh, navigating away from the editor) would
   // otherwise ORPHAN a running Spec-Driven generation on the server — it keeps
@@ -458,7 +446,7 @@ export function useSpecDrivenTrigger(
   // not apply at all; an abandoned run simply completes (bounded by the cost
   // cap). Explicit cancels (the Stop button and New Chat -> abortActive) still
   // stop a run on real user intent. Durable replay now reattaches after a refresh.
-  void cancelRunOnServer;  // retained for the explicit-cancel paths
+  void cancelRunOnServer; // retained for the explicit-cancel paths
 
   /**
    * Terminal point for a run's LIVE state. Reads the final card from the
@@ -476,11 +464,7 @@ export function useSpecDrivenTrigger(
    * reducer are never overwritten.
    */
   const finalizeLiveRun = useCallback(
-    (
-      liveKey: string,
-      messageId: string,
-      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number } = {},
-    ) => {
+    (liveKey: string, messageId: string, opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number } = {}) => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
       if (!live) return;
       dispatch(liveRunEnded({ key: liveKey }));
@@ -488,10 +472,7 @@ export function useSpecDrivenTrigger(
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
         liveKey: undefined,
-        status:
-          live.status === 'running'
-            ? (opts.statusIfRunning ?? 'done')
-            : live.status,
+        status: live.status === 'running' ? (opts.statusIfRunning ?? 'done') : live.status,
       };
       upsertCardMessage(messageId, snapshot, { stopStreaming: true });
     },
@@ -507,10 +488,7 @@ export function useSpecDrivenTrigger(
    * the run-outcome report, the failsafe timer).
    */
   const handleSseEvent = useCallback(
-    async (
-      event: SpecDrivenEvent,
-      run: { liveKey: string; streamingId: string; projectId: string },
-    ): Promise<void> => {
+    async (event: SpecDrivenEvent, run: { liveKey: string; streamingId: string; projectId: string }): Promise<void> => {
       if (abortRequestedRef.current) return;
       // A finalized run accepts no more events: once its slice entry is
       // gone (failsafe fired, user aborted) the message already holds
@@ -521,10 +499,11 @@ export function useSpecDrivenTrigger(
       // signal — exactly the failure mode a Report-issue console log
       // needs to name.
       if (!dispatch(readLiveSpecDrivenRun(run.liveKey))) {
-        console.error(
-          '[useSpecDrivenTrigger] dropping SSE event — no live slice entry for this run key',
-          { liveKey: run.liveKey, event: event.event, runId: currentRunIdRef.current },
-        );
+        console.error('[useSpecDrivenTrigger] dropping SSE event — no live slice entry for this run key', {
+          liveKey: run.liveKey,
+          event: event.event,
+          runId: currentRunIdRef.current,
+        });
         return;
       }
 
@@ -546,27 +525,15 @@ export function useSpecDrivenTrigger(
       }
 
       if (event.event === 'start') currentRunIdRef.current = event.runId;
-      if (
-        typeof event.sequence === 'number' &&
-        Number.isFinite(event.sequence) &&
-        event.sequence > 0
-      ) {
+      if (typeof event.sequence === 'number' && Number.isFinite(event.sequence) && event.sequence > 0) {
         lastSequenceRef.current = Math.trunc(event.sequence);
       }
       const durableRunId = currentRunIdRef.current;
       // Avoid synchronous localStorage writes for every text delta. Start
       // guarantees the pointer exists; phase/cost updates checkpoint it at a
       // low cadence while the live reconnect still consumes every sequence.
-      const shouldPersistCursor =
-        event.event === 'start' ||
-        event.event === 'phase' ||
-        event.event === 'cost';
-      if (
-        shouldPersistCursor &&
-        durableRunId &&
-        run.projectId &&
-        lastSequenceRef.current > 0
-      ) {
+      const shouldPersistCursor = event.event === 'start' || event.event === 'phase' || event.event === 'cost';
+      if (shouldPersistCursor && durableRunId && run.projectId && lastSequenceRef.current > 0) {
         writeActiveSpecDrivenRun({
           runId: durableRunId,
           projectId: run.projectId,
@@ -603,8 +570,7 @@ export function useSpecDrivenTrigger(
         case 'done': {
           clearFailsafeTimer();
           if (abortRequestedRef.current) return;
-          const doneRunId =
-            event.runId || extractSpecDrivenRunId(event.downloadUrl) || undefined;
+          const doneRunId = event.runId || extractSpecDrivenRunId(event.downloadUrl) || undefined;
           if (doneRunId) currentRunIdRef.current = doneRunId;
           clearActiveSpecDrivenRun(doneRunId);
           // The deterministic Phase-1 generator BESSER ran (e.g. `fastapi`,
@@ -612,22 +578,15 @@ export function useSpecDrivenTrigger(
           // signal available client-side — a richer summary (file count, full
           // stack) would need a dedicated backend field on the done event.
           const generatorUsed =
-            typeof event.recipe?.generator_used === 'string'
-              ? event.recipe.generator_used
-              : undefined;
+            typeof event.recipe?.generator_used === 'string' ? event.recipe.generator_used : undefined;
           // Concrete "what was generated" facts from the backend done event.
-          const fileCount =
-            typeof event.fileCount === 'number' && event.fileCount > 0
-              ? event.fileCount
-              : undefined;
+          const fileCount = typeof event.fileCount === 'number' && event.fileCount > 0 ? event.fileCount : undefined;
           const topLevel = Array.isArray(event.topLevel) ? event.topLevel : [];
           // Unresolved blocker-severity issues left by a run whose loop
           // COMPLETED. When > 0 the run did NOT "stop early" — it
           // finished, with issues — and the copy must say so.
           const blockerCount =
-            typeof event.blockerCount === 'number' && event.blockerCount > 0
-              ? event.blockerCount
-              : 0;
+            typeof event.blockerCount === 'number' && event.blockerCount > 0 ? event.blockerCount : 0;
           // Rules the run CHECKED and found missing from the delivered code.
           // Independent of `incomplete` and of `blockerCount`: a run can
           // finish clean, report zero blockers, and still ship an app that
@@ -637,10 +596,7 @@ export function useSpecDrivenTrigger(
             ? {
                 verified: Math.max(0, Math.round(vCounts.verified ?? 0)),
                 notVerified: Math.max(0, Math.round(vCounts.notVerified ?? 0)),
-                shippedUnenforced: Math.max(
-                  0,
-                  Math.round(vCounts.shippedUnenforced ?? 0),
-                ),
+                shippedUnenforced: Math.max(0, Math.round(vCounts.shippedUnenforced ?? 0)),
               }
             : undefined;
           const unenforcedCount = verificationCounts?.shippedUnenforced ?? 0;
@@ -654,9 +610,7 @@ export function useSpecDrivenTrigger(
           // within the download TTL, sends `mode:'modify'` + base_run_id.
           // A run the user stopped is not a base: the previous record stays.
           if (doneRunId && run.projectId && !stoppedByUser) {
-            dispatch(
-              setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
-            );
+            dispatch(setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }));
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
           }
           // A whole result of a project: a linked one may push it to GitHub.
@@ -678,15 +632,11 @@ export function useSpecDrivenTrigger(
             const filesPhrase = fileCount
               ? `**${fileCount}** file${fileCount === 1 ? '' : 's'}`
               : 'your application code';
-            const withGen = generatorUsed
-              ? ` with BESSER's \`${generatorUsed}\` generator`
-              : '';
+            const withGen = generatorUsed ? ` with BESSER's \`${generatorUsed}\` generator` : '';
             // Only list top-level entries when they actually say something —
             // "Top level: .gitignore, web_app" is noise. Drop the phrase when it
             // would just echo a wrapper dir and dotfiles.
-            const _informativeTop = topLevel.filter(
-              (e) => typeof e === 'string' && !e.startsWith('.'),
-            );
+            const _informativeTop = topLevel.filter((e) => typeof e === 'string' && !e.startsWith('.'));
             const topPhrase =
               _informativeTop.length > 1
                 ? ` Top level: ${_informativeTop
@@ -735,9 +685,7 @@ export function useSpecDrivenTrigger(
                   : `✅ Generated ${filesPhrase}${withGen}.${unverifiedPhrase}${splitPhrase}${topPhrase} Use the **Download** button on the run card to save it.`,
             );
             if (unenforcedCount > 0) {
-              toast.warning(
-                `Delivered — ${unenforcedCount} rule${unenforcedCount === 1 ? '' : 's'} not enforced`,
-              );
+              toast.warning(`Delivered — ${unenforcedCount} rule${unenforcedCount === 1 ? '' : 's'} not enforced`);
             } else if (incomplete) {
               toast.warning('Generation incomplete — output available to inspect');
             } else {
@@ -746,33 +694,32 @@ export function useSpecDrivenTrigger(
           }
           // ok means output is available, not that the app is verified.
           // Preserve incomplete separately for the modeling agent's verdict.
-          reportRunFinished({
-            ok: true,
-            runId: doneRunId,
-            fileName: event.fileName,
-            costUsd: lastCostRef.current,
-            generatorUsed,
-            incomplete,
-            incompleteReason: event.incompleteReason,
-            stoppedByUser,
-            blockerCount: blockerCount > 0 ? blockerCount : undefined,
-            verificationCounts,
-          }, {
-            stats: {
-              fileCount,
-              changedFileCount: event.changedFileCount,
-              tokensUsed: event.tokensUsed,
-              isZip: event.isZip,
+          reportRunFinished(
+            {
+              ok: true,
+              runId: doneRunId,
+              fileName: event.fileName,
+              costUsd: lastCostRef.current,
+              generatorUsed,
+              incomplete,
+              incompleteReason: event.incompleteReason,
+              stoppedByUser,
+              blockerCount: blockerCount > 0 ? blockerCount : undefined,
+              verificationCounts,
             },
-          });
+            {
+              stats: {
+                fileCount,
+                changedFileCount: event.changedFileCount,
+                tokensUsed: event.tokensUsed,
+                isZip: event.isZip,
+              },
+            },
+          );
           return;
         }
         case 'error': {
-          if (
-            event.code === 'COST_CAP' ||
-            event.code === 'TIMEOUT' ||
-            event.code === 'INCOMPLETE'
-          ) {
+          if (event.code === 'COST_CAP' || event.code === 'TIMEOUT' || event.code === 'INCOMPLETE') {
             track('spec_run_warning', { code: event.code });
             // Non-terminal — the stream continues; the `done` event will
             // follow. The slice reducer already recorded the notice on
@@ -786,17 +733,14 @@ export function useSpecDrivenTrigger(
             // NOT arm this: it can arrive mid-run (the base-expired
             // notice at the START of a modify run) when the run still
             // has many minutes of legitimate work ahead.
-            if (
-              (event.code === 'COST_CAP' || event.code === 'TIMEOUT') &&
-              failsafeTimerRef.current === null
-            ) {
+            if ((event.code === 'COST_CAP' || event.code === 'TIMEOUT') && failsafeTimerRef.current === null) {
               const warningCode = event.code;
               failsafeTimerRef.current = setTimeout(() => {
                 if (!isRunningRef.current || abortRequestedRef.current) return;
-                console.error(
-                  '[useSpecDrivenTrigger] no done event within failsafe window',
-                  { runId: currentRunIdRef.current, lastWarning: warningCode },
-                );
+                console.error('[useSpecDrivenTrigger] no done event within failsafe window', {
+                  runId: currentRunIdRef.current,
+                  lastWarning: warningCode,
+                });
                 finalizeLiveRun(run.liveKey, run.streamingId, {
                   statusIfRunning: 'error',
                 });
@@ -806,12 +750,15 @@ export function useSpecDrivenTrigger(
                     `model provider may be temporarily unavailable.`,
                 );
                 reportError('Spec-Driven Agent run ended without a result');
-                reportRunFinished({
-                  ok: false,
-                  runId: currentRunIdRef.current,
-                  errorCode: warningCode,
-                  costUsd: lastCostRef.current,
-                }, { stage: 'no_result' });
+                reportRunFinished(
+                  {
+                    ok: false,
+                    runId: currentRunIdRef.current,
+                    errorCode: warningCode,
+                    costUsd: lastCostRef.current,
+                  },
+                  { stage: 'no_result' },
+                );
                 abortActiveInternal();
               }, COST_TIMEOUT_FAILSAFE_MS);
             }
@@ -831,17 +778,18 @@ export function useSpecDrivenTrigger(
             appendAssistantMessage(`⏹ Generation stopped after disconnect. ${event.message}`);
             toast.warning('Generation stopped after the disconnect grace period');
           } else {
-            appendErrorToChat(
-              `❌ Spec-Driven Agent error (${event.code}): ${event.message}`,
-            );
+            appendErrorToChat(`❌ Spec-Driven Agent error (${event.code}): ${event.message}`);
             reportError(`Spec-Driven Agent: ${event.code}`);
           }
-          reportRunFinished({
-            ok: false,
-            runId: currentRunIdRef.current,
-            errorCode: event.code,
-            costUsd: lastCostRef.current,
-          }, { stage: 'server', cancelReason: event.reason === 'abandoned' ? 'abandoned' : 'user' });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: currentRunIdRef.current,
+              errorCode: event.code,
+              costUsd: lastCostRef.current,
+            },
+            { stage: 'server', cancelReason: event.reason === 'abandoned' ? 'abandoned' : 'user' },
+          );
           return;
         }
         default: {
@@ -894,11 +842,7 @@ export function useSpecDrivenTrigger(
         ifAvailable: true,
       });
       if (!releaseOwnership) return;
-      if (
-        isRunningRef.current ||
-        currentProjectRef.current?.id !== saved.projectId ||
-        !dispatch(tryClaimRunSlot())
-      ) {
+      if (isRunningRef.current || currentProjectRef.current?.id !== saved.projectId || !dispatch(tryClaimRunSlot())) {
         releaseOwnership();
         return;
       }
@@ -942,9 +886,7 @@ export function useSpecDrivenTrigger(
         for await (const event of handle.events) {
           if (abortRequestedRef.current) break;
           terminalEventSeen =
-            terminalEventSeen ||
-            event.event === 'done' ||
-            (event.event === 'error' && !isNonTerminalErrorEvent(event));
+            terminalEventSeen || event.event === 'done' || (event.event === 'error' && !isNonTerminalErrorEvent(event));
           await handleSseEvent(event, runCtx);
         }
         if (!abortRequestedRef.current && !terminalEventSeen) {
@@ -957,20 +899,20 @@ export function useSpecDrivenTrigger(
           );
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
           appendErrorToChat(message);
-          reportRunFinished({
-            ok: false,
-            runId: saved.runId,
-            errorCode: 'INTERNAL',
-            costUsd: lastCostRef.current,
-          }, { stage: 'stream_ended_early' });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: saved.runId,
+              errorCode: 'INTERNAL',
+              costUsd: lastCostRef.current,
+            },
+            { stage: 'stream_ended_early' },
+          );
         }
       } catch (error) {
         const isAbort = error instanceof DOMException && error.name === 'AbortError';
         if (!isAbort) {
-          if (
-            error instanceof SseHttpError &&
-            (error.status === 404 || error.status === 410)
-          ) {
+          if (error instanceof SseHttpError && (error.status === 404 || error.status === 410)) {
             clearActiveSpecDrivenRun(saved.runId);
           }
           const message = error instanceof Error ? error.message : String(error);
@@ -983,12 +925,15 @@ export function useSpecDrivenTrigger(
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
           appendErrorToChat(`Could not reconnect to generation ${saved.runId.slice(0, 8)}: ${message}`);
           reportError('Could not reconnect to the active generation', { error });
-          reportRunFinished({
-            ok: false,
-            runId: saved.runId,
-            errorCode: 'INTERNAL',
-            costUsd: lastCostRef.current,
-          }, { stage: 'reattach', error });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: saved.runId,
+              errorCode: 'INTERNAL',
+              costUsd: lastCostRef.current,
+            },
+            { stage: 'reattach', error },
+          );
         }
       } finally {
         abortRef.current = null;
@@ -1031,9 +976,7 @@ export function useSpecDrivenTrigger(
       // store — a useAppSelector value could be stale in this commit).
       if (isRunningRef.current || dispatch(isSpecDrivenRunActive())) {
         track('spec_run_blocked', { reason: 'already_running' });
-        appendErrorToChat(
-          'Spec-Driven Agent is already running — please wait for it to finish or click Stop.',
-        );
+        appendErrorToChat('Spec-Driven Agent is already running — please wait for it to finish or click Stop.');
         return;
       }
 
@@ -1083,9 +1026,7 @@ export function useSpecDrivenTrigger(
           : (key?.provider ?? payload.provider);
       if (!isLlmProviderId(rawProvider)) {
         track('spec_run_blocked', { reason: 'invalid_provider' });
-        appendErrorToChat(
-          `Spec-Driven Agent: unknown provider ${String(rawProvider)}. Please save a valid key.`,
-        );
+        appendErrorToChat(`Spec-Driven Agent: unknown provider ${String(rawProvider)}. Please save a valid key.`);
         reportError('Spec-Driven Agent: invalid provider');
         return;
       }
@@ -1113,9 +1054,7 @@ export function useSpecDrivenTrigger(
       // first dispatch claims, the second sees it taken and backs off.
       if (!dispatch(tryClaimRunSlot('preparing'))) {
         track('spec_run_blocked', { reason: 'already_running' });
-        appendErrorToChat(
-          'Spec-Driven Agent is already running — please wait for it to finish or click Stop.',
-        );
+        appendErrorToChat('Spec-Driven Agent is already running — please wait for it to finish or click Stop.');
         return;
       }
 
@@ -1160,9 +1099,17 @@ export function useSpecDrivenTrigger(
           let lastRun = readProjectLastRun(project.id);
           // Another project opened during the import: this request was about the one it left.
           const isStillOpen = () => currentProjectRef.current?.id === project.id;
-          const repoBase: LinkedRepoBase = payload.mode === undefined
-            ? await resolveLinkedRepoBase({ project, lastRun, nowMs: Date.now(), ttlSeconds, signal: check.signal, isStillOpen })
-            : { outcome: 'none' };
+          const repoBase: LinkedRepoBase =
+            payload.mode === undefined
+              ? await resolveLinkedRepoBase({
+                  project,
+                  lastRun,
+                  nowMs: Date.now(),
+                  ttlSeconds,
+                  signal: check.signal,
+                  isStillOpen,
+                })
+              : { outcome: 'none' };
           if (repoBase.outcome === 'continue') {
             ({ lastRun } = repoBase);
             dispatch(setLastRunForProject({ projectId: project.id, ...repoBase.lastRun }));
@@ -1184,7 +1131,9 @@ export function useSpecDrivenTrigger(
                 }
               } catch (error) {
                 reportError(
-                  i18n.t('github.linkedRun.badModel', { defaultValue: 'The model in this repository could not be loaded.' }),
+                  i18n.t('github.linkedRun.badModel', {
+                    defaultValue: 'The model in this repository could not be loaded.',
+                  }),
                   { error },
                 );
                 stopReason = 'bad_model';
@@ -1279,13 +1228,9 @@ export function useSpecDrivenTrigger(
       // (see below, after the config is available).
       // Demo: the server's BESSER_SPONSORED_LLM_MODEL decides, so swapping
       // the model is an env edit, not a frontend release.
-      let llmModel: string | undefined =
-        demoToken || freeSelected ? undefined : key?.model;
+      let llmModel: string | undefined = demoToken || freeSelected ? undefined : key?.model;
       if (!demoToken && !freeSelected && !llmModel) {
-        llmModel =
-          payload.provider !== undefined && payload.provider !== provider
-            ? undefined
-            : payload.llmModel;
+        llmModel = payload.provider !== undefined && payload.provider !== provider ? undefined : payload.llmModel;
       }
 
       // Free tier model: send the stored explicit choice only when the
@@ -1293,9 +1238,7 @@ export function useSpecDrivenTrigger(
       // default (or any stale/unknown stored id) omits llm_model — the
       // identical wire shape to a run without any model choice.
       if (!demoToken && freeSelected) {
-        llmModel = resolveFreeRunModel(
-          cfg.free_tier, readFreeTierModel(), isPilotSession(),
-        );
+        llmModel = resolveFreeRunModel(cfg.free_tier, readFreeTierModel(), isPilotSession());
       }
 
       // This tab's claim on the run (see claimSpecDrivenRunOwnership). An
@@ -1330,7 +1273,12 @@ export function useSpecDrivenTrigger(
       };
 
       runAnalyticsRef.current = {
-        properties: runProperties({ ...runSetup, llmModel, catalogModels: catalogModelIds(cfg), runMode: runDecision.mode }),
+        properties: runProperties({
+          ...runSetup,
+          llmModel,
+          catalogModels: catalogModelIds(cfg),
+          runMode: runDecision.mode,
+        }),
         startedAt: activeRunStartedAtRef.current,
       };
       track('spec_run_started', runAnalyticsRef.current.properties);
@@ -1394,28 +1342,33 @@ export function useSpecDrivenTrigger(
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
           appendErrorToChat(`Spec-Driven Agent stream ended early: ${message}`);
           reportError('Spec-Driven Agent stream ended early');
-          reportRunFinished({
-            ok: false,
-            runId: currentRunIdRef.current,
-            errorCode: 'INTERNAL',
-            costUsd: lastCostRef.current,
-          }, { stage: 'stream_ended_early', eventsReceived });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: currentRunIdRef.current,
+              errorCode: 'INTERNAL',
+              costUsd: lastCostRef.current,
+            },
+            { stage: 'stream_ended_early', eventsReceived },
+          );
         }
       } catch (err) {
         // Expected: user-triggered abort surfaces as an AbortError.
         // Treat it as a soft stop (no toast) so the chat doesn't look
         // like an error occurred.
-        const isAbort =
-          err instanceof DOMException && err.name === 'AbortError';
+        const isAbort = err instanceof DOMException && err.name === 'AbortError';
         if (isAbort) {
           finalizeLiveRun(liveKey, streamingId);
           appendAssistantMessage('⏹ Spec-Driven Agent run stopped by user.');
-          reportRunFinished({
-            ok: false,
-            runId: currentRunIdRef.current,
-            errorCode: 'CANCELLED',
-            costUsd: lastCostRef.current,
-          }, { stage: 'stream' });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: currentRunIdRef.current,
+              errorCode: 'CANCELLED',
+              costUsd: lastCostRef.current,
+            },
+            { stage: 'stream' },
+          );
         } else {
           // A stalled stream (SseStallError) is a DEAD TRANSPORT, not a
           // failed run: the backend may well still be generating. Name
@@ -1431,7 +1384,9 @@ export function useSpecDrivenTrigger(
             ? `the live progress stream went quiet (no events for ${Math.round((err as SseStallError).silentMs / 1000)}s) and was closed. ` +
               `The run may still be finishing on the server — retry in a minute, or start the run again.` +
               (stallRunId ? ` (run ${stallRunId.slice(0, 8)})` : '')
-            : err instanceof Error ? err.message : String(err);
+            : err instanceof Error
+              ? err.message
+              : String(err);
           if (isStall) {
             console.error('[useSpecDrivenTrigger] SSE stream stalled — closing the run card', {
               runId: currentRunIdRef.current,
@@ -1449,16 +1404,18 @@ export function useSpecDrivenTrigger(
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
           appendErrorToChat(`Spec-Driven Agent stream error: ${msg}`);
           reportError(
-            isStall
-              ? 'Spec-Driven Agent: live progress stream went quiet'
-              : 'Spec-Driven Agent stream error', { error: err },
+            isStall ? 'Spec-Driven Agent: live progress stream went quiet' : 'Spec-Driven Agent stream error',
+            { error: err },
           );
-          reportRunFinished({
-            ok: false,
-            runId: currentRunIdRef.current,
-            errorCode: 'INTERNAL',
-            costUsd: lastCostRef.current,
-          }, { stage: isStall ? 'stall' : 'stream', error: err, eventsReceived });
+          reportRunFinished(
+            {
+              ok: false,
+              runId: currentRunIdRef.current,
+              errorCode: 'INTERNAL',
+              costUsd: lastCostRef.current,
+            },
+            { stage: isStall ? 'stall' : 'stream', error: err, eventsReceived },
+          );
         }
       } finally {
         // Reader-exit trace: names HOW the event loop ended and how many
@@ -1511,9 +1468,7 @@ export function useSpecDrivenTrigger(
       // the store) — the run may be owned by the other mounted instance.
       if (isRunningRef.current || dispatch(isSpecDrivenRunActive())) {
         track('spec_run_blocked', { reason: 'already_running' });
-        appendErrorToChat(
-          'Spec-Driven Agent is already running — please wait for it to finish or click Stop.',
-        );
+        appendErrorToChat('Spec-Driven Agent is already running — please wait for it to finish or click Stop.');
         return;
       }
       // Already authorised — a BYOK key is stored, or the free tier was
@@ -1597,21 +1552,21 @@ export function useSpecDrivenTrigger(
       // path in startRun's catch/finally (both of which stay idempotent
       // no-ops after this).
       if (activeCardRef.current) {
-        finalizeLiveRun(
-          activeCardRef.current.liveKey,
-          activeCardRef.current.streamingId,
-        );
+        finalizeLiveRun(activeCardRef.current.liveKey, activeCardRef.current.streamingId);
         activeCardRef.current = null;
       }
       // User-initiated stop is a terminal outcome — report it (the
       // exactly-once guard in reportRunFinished absorbs the AbortError
       // catch in startRun firing right after this).
-      reportRunFinished({
-        ok: false,
-        runId: currentRunIdRef.current,
-        errorCode: 'CANCELLED',
-        costUsd: lastCostRef.current,
-      }, { stage: 'stream' });
+      reportRunFinished(
+        {
+          ok: false,
+          runId: currentRunIdRef.current,
+          errorCode: 'CANCELLED',
+          costUsd: lastCostRef.current,
+        },
+        { stage: 'stream' },
+      );
     }
   }, [cancelRunOnServer, clearFailsafeTimer, dispatch, finalizeLiveRun, reportRunFinished, setIsGenerating]);
 

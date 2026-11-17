@@ -22,7 +22,12 @@ vi.mock('../../../shared/services/confirm/globalConfirm', () => ({
 }));
 
 const change = (verdict: ModelChange['verdict'], gone: number): ModelChange => ({
-  verdict, basis: 'attributes', gone, removed: [], added: [], renamed: [],
+  verdict,
+  basis: 'attributes',
+  gone,
+  removed: [],
+  added: [],
+  renamed: [],
 });
 
 // Two distinct canonical 32-hex run ids.
@@ -50,9 +55,7 @@ describe('isValidRunId', () => {
 
 describe('decideRunMode — automatic heuristic', () => {
   it('is a fresh generate when there is no last run', () => {
-    expect(
-      decideRunMode({ lastRun: null, nowMs: NOW, ttlSeconds: TTL }),
-    ).toEqual({ mode: 'generate' });
+    expect(decideRunMode({ lastRun: null, nowMs: NOW, ttlSeconds: TTL })).toEqual({ mode: 'generate' });
   });
 
   it('modifies a fresh, valid last run within the TTL window', () => {
@@ -169,17 +172,18 @@ describe('decideRunMode — the model changed since the base run', () => {
 
   it('modifies without asking on a small change or an unknown one', () => {
     for (const modelChange of [change('small', 0.05), null, undefined]) {
-      expect(
-        decideRunMode({ lastRun: recent, nowMs: NOW, ttlSeconds: TTL, modelChange }),
-      ).toEqual({ mode: 'modify', baseRunId: RUN_A });
+      expect(decideRunMode({ lastRun: recent, nowMs: NOW, ttlSeconds: TTL, modelChange })).toEqual({
+        mode: 'modify',
+        baseRunId: RUN_A,
+      });
     }
   });
 
   it('never asks when there is nothing to modify or the agent forced a mode', () => {
     const unrelated = change('unrelated', 1);
-    expect(
-      decideRunMode({ lastRun: null, nowMs: NOW, ttlSeconds: TTL, modelChange: unrelated }),
-    ).toEqual({ mode: 'generate' });
+    expect(decideRunMode({ lastRun: null, nowMs: NOW, ttlSeconds: TTL, modelChange: unrelated })).toEqual({
+      mode: 'generate',
+    });
     expect(
       decideRunMode({ lastRun: recent, nowMs: NOW, ttlSeconds: TTL, explicitMode: 'modify', modelChange: unrelated }),
     ).toEqual({ mode: 'modify', baseRunId: RUN_A });
@@ -214,7 +218,10 @@ describe('resolveRunMode — the pre-run model check', () => {
 
     vi.mocked(modelChangeService.fetchModelChange).mockClear();
     expect(await resolveRunMode({ ...params, lastRun: null }, check())).toEqual({ mode: 'generate' });
-    expect(await resolveRunMode({ ...params, explicitMode: 'modify' }, check())).toEqual({ mode: 'modify', baseRunId: RUN_A });
+    expect(await resolveRunMode({ ...params, explicitMode: 'modify' }, check())).toEqual({
+      mode: 'modify',
+      baseRunId: RUN_A,
+    });
     expect(modelChangeService.fetchModelChange).not.toHaveBeenCalled();
   });
 

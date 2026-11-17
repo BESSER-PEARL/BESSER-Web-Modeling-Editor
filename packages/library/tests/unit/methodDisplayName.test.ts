@@ -9,9 +9,9 @@ const method = (row: Parameters<typeof formatDisplayName>[0]) =>
 
 describe("formatDisplayName for method rows", () => {
   it("renders a bare name as a method signature", () => {
-    expect(method({ name: "tesr", attributeType: "str", visibility: "public" })).toBe(
-      "+ tesr(): str"
-    )
+    expect(
+      method({ name: "tesr", attributeType: "str", visibility: "public" })
+    ).toBe("+ tesr(): str")
   })
 
   it("keeps structured parameters and appends the return type once", () => {
@@ -23,30 +23,36 @@ describe("formatDisplayName for method rows", () => {
         parameters: [{ name: "title", parameterType: "str" }],
       })
     ).toBe("+ find(title: str): Book")
-    expect(method({ name: "count()", attributeType: "int", visibility: "public" })).toBe(
-      "+ count(): int"
-    )
+    expect(
+      method({ name: "count()", attributeType: "int", visibility: "public" })
+    ).toBe("+ count(): int")
   })
 
   it("turns a legacy 'name: type' method row into a signature", () => {
-    expect(method({ name: "tesr: int", attributeType: "int", visibility: "public" })).toBe(
-      "+ tesr(): int"
-    )
+    expect(
+      method({ name: "tesr: int", attributeType: "int", visibility: "public" })
+    ).toBe("+ tesr(): int")
   })
 
   it("uses the visibility and omits an empty return type", () => {
-    expect(method({ name: "reset", attributeType: "", visibility: "private" })).toBe("- reset()")
+    expect(
+      method({ name: "reset", attributeType: "", visibility: "private" })
+    ).toBe("- reset()")
   })
 
   it("leaves a legacy full signature untouched", () => {
-    expect(method({ name: "+ notify(sms: str): any", attributeType: "any" })).toBe(
-      "+ notify(sms: str): any"
-    )
+    expect(
+      method({ name: "+ notify(sms: str): any", attributeType: "any" })
+    ).toBe("+ notify(sms: str): any")
   })
 
   it("does not change attribute rows", () => {
     expect(
-      formatDisplayName({ name: "title", attributeType: "str", visibility: "public" })
+      formatDisplayName({
+        name: "title",
+        attributeType: "str",
+        visibility: "public",
+      })
     ).toBe("+ title: str")
   })
 })

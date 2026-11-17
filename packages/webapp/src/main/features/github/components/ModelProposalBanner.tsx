@@ -34,7 +34,8 @@ export const ModelProposalBanner: React.FC<{ className?: string }> = ({ classNam
     const confirmed = await globalConfirm({
       title: t('github.proposal.discardConfirmTitle', { defaultValue: 'Discard the proposed model?' }),
       description: t('github.proposal.discardConfirmDescription', {
-        defaultValue: 'The classes BESSER read from the code are removed from the canvas. The repository and its code stay as they are.',
+        defaultValue:
+          'The classes BESSER read from the code are removed from the canvas. The repository and its code stay as they are.',
       }),
       confirmLabel: t('github.proposal.discard', { defaultValue: 'Discard' }),
       variant: 'danger',

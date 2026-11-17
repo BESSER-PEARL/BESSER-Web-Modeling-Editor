@@ -11,11 +11,7 @@ vi.mock('@/main/shared/api/agentSimulation', async (importOriginal) => ({
   agentSimulationApi: api,
 }));
 
-import {
-  agentSimulationReducer,
-  startAgentSimulationThunk,
-  stopAgentSimulationThunk,
-} from '../agentSimulationSlice';
+import { agentSimulationReducer, startAgentSimulationThunk, stopAgentSimulationThunk } from '../agentSimulationSlice';
 import { agentSimulationCredentialStore } from '../credentialStore';
 
 const makeStore = () => configureStore({ reducer: { agentSimulation: agentSimulationReducer } });

@@ -302,10 +302,13 @@ function fillMissingDiagrams(project: BesserProject): BesserProject {
 
   // Ensure currentDiagramIndices is always present so consumers can index safely
   const existingIndices = (project as any).currentDiagramIndices ?? {};
-  const indices = allDiagramTypes.reduce((acc, diagramType) => {
-    acc[diagramType] = typeof existingIndices[diagramType] === 'number' ? existingIndices[diagramType] : 0;
-    return acc;
-  }, {} as Record<SupportedDiagramType, number>);
+  const indices = allDiagramTypes.reduce(
+    (acc, diagramType) => {
+      acc[diagramType] = typeof existingIndices[diagramType] === 'number' ? existingIndices[diagramType] : 0;
+      return acc;
+    },
+    {} as Record<SupportedDiagramType, number>,
+  );
   (project as any).currentDiagramIndices = indices;
 
   return project;
@@ -604,8 +607,8 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
             ObjectDiagram: UMLDiagramType.ObjectDiagram,
             StateMachineDiagram: UMLDiagramType.StateMachineDiagram,
             AgentDiagram: UMLDiagramType.AgentDiagram,
-              ComponentDiagram: UMLDiagramType.ComponentDiagram,
-              DeploymentDiagram: UMLDiagramType.DeploymentDiagram,
+            ComponentDiagram: UMLDiagramType.ComponentDiagram,
+            DeploymentDiagram: UMLDiagramType.DeploymentDiagram,
             UserDiagram: UMLDiagramType.UserDiagram,
             GUINoCodeDiagram: null,
             QuantumCircuitDiagram: null,

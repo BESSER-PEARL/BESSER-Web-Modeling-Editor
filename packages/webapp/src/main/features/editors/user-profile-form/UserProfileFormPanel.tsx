@@ -80,7 +80,10 @@ const AttributeRow: React.FC<{
 
   return (
     <div className="flex items-center gap-1.5 py-0.5">
-      <label className="min-w-[104px] max-w-[104px] truncate text-[13px] font-medium text-muted-foreground" title={attr.name}>
+      <label
+        className="min-w-[104px] max-w-[104px] truncate text-[13px] font-medium text-muted-foreground"
+        title={attr.name}
+      >
         {attr.name}
       </label>
 
@@ -256,11 +259,7 @@ const PartSection: React.FC<{
                 instance={inst}
                 cb={cb}
                 label={isSingle ? undefined : `${childRef.className} ${i + 1}`}
-                onRemove={
-                  isSingle
-                    ? undefined
-                    : () => cb.removeChild(parent.key, childRef.className, inst.key)
-                }
+                onRemove={isSingle ? undefined : () => cb.removeChild(parent.key, childRef.className, inst.key)}
               />
             ))
           ) : (
@@ -377,8 +376,8 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
           <div className="flex items-start gap-2 rounded-md border border-dashed border-border bg-muted/30 p-3 text-[13px] text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" />
             <span>
-              The user metamodel isn&apos;t available yet. Open this on a User Profile diagram once the
-              editor has finished loading.
+              The user metamodel isn&apos;t available yet. Open this on a User Profile diagram once the editor has
+              finished loading.
             </span>
           </div>
         ) : (
@@ -420,9 +419,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
                 <PartSection key={childRef.className} parent={formState} childRef={childRef} cb={cb} />
               ))}
               {rootMeta.children.length === 0 && (
-                <p className="text-[13px] italic text-muted-foreground">
-                  No parts are defined in the metamodel.
-                </p>
+                <p className="text-[13px] italic text-muted-foreground">No parts are defined in the metamodel.</p>
               )}
             </div>
           </>

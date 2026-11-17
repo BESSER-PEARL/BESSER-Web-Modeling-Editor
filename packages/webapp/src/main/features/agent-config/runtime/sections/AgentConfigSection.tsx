@@ -7,12 +7,15 @@ export function AgentConfigSection({ runtime: { form, setAgent } }: ConfigSectio
   const { t } = useTranslation();
   return (
     <>
-      <SectionHeader title={t('agentConfig.yamlEditor.section.agent')} description={t('agentConfig.runtime.section.agent.desc')} />
+      <SectionHeader
+        title={t('agentConfig.yamlEditor.section.agent')}
+        description={t('agentConfig.runtime.section.agent.desc')}
+      />
       <TextField
         id="cfg-agent-ctd"
         label="check_transitions_delay"
         value={form.agent.check_transitions_delay}
-        onChange={v => setAgent({ check_transitions_delay: v })}
+        onChange={(v) => setAgent({ check_transitions_delay: v })}
         description={t('agentConfig.runtime.field.agent.checkTransitionsDelayDesc')}
       />
     </>

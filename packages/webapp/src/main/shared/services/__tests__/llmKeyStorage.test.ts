@@ -70,7 +70,15 @@ describe('writeLlmKey ↔ free-tier flag', () => {
 describe('provider lists', () => {
   it('knows every provider once, and a key carries all but the server-paid tiers', () => {
     expect(LLM_PROVIDERS).toEqual([
-      'anthropic', 'openai', 'mistral', 'nebius', 'pia', 'gateway', 'local', 'free', 'sponsored',
+      'anthropic',
+      'openai',
+      'mistral',
+      'nebius',
+      'pia',
+      'gateway',
+      'local',
+      'free',
+      'sponsored',
     ]);
     expect(KEY_PROVIDERS).toEqual(['anthropic', 'openai', 'mistral', 'nebius', 'pia', 'gateway', 'local']);
     expect(isLlmProviderId('sponsored')).toBe(true);

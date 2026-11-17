@@ -11,9 +11,7 @@ export const KnowledgeGraphPalette: React.FC = () => {
   const { t } = useTranslation();
   return (
     <aside className="flex shrink-0 flex-col gap-2 p-3">
-      <div className="bp-section-title besser-sidebar__section-title">
-        {t('editors.kg.palette.heading')}
-      </div>
+      <div className="bp-section-title besser-sidebar__section-title">{t('editors.kg.palette.heading')}</div>
       {KG_NODE_TYPES.map((item) => (
         <div
           key={item.type}

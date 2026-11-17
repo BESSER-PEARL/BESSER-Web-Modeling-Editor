@@ -48,13 +48,13 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
       // Render the UI
       const render = () => {
         el.innerHTML = '';
-        
+
         // Add a title for the section
         const title = document.createElement('div');
         title.textContent = i18n.t('editors.gui.columnsManager.title');
         title.className = 'columns-title';
         el.appendChild(title);
-        
+
         // Add a horizontal line after the title
         const hr = document.createElement('hr');
         hr.className = 'columns-title-separator';
@@ -62,7 +62,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
 
         columns.forEach((col: ColumnItem, idx: number) => {
           const row = document.createElement('div');
-          
+
           // Collapsible state - default to false (collapsed)
           let expanded = false;
           if (typeof col._expanded === 'boolean') expanded = col._expanded;
@@ -82,7 +82,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           dragHandle.style.color = '#999';
           dragHandle.style.userSelect = 'none';
           dragHandle.draggable = true;
-          
+
           // Drag and drop functionality
           dragHandle.addEventListener('dragstart', (e: DragEvent) => {
             if (e.dataTransfer) {
@@ -92,25 +92,25 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             }
             row.style.opacity = '0.5';
           });
-          
+
           dragHandle.addEventListener('dragend', () => {
             dragHandle.style.cursor = 'grab';
             row.style.opacity = '1';
           });
-          
+
           row.addEventListener('dragover', (e: DragEvent) => {
             e.preventDefault();
             if (e.dataTransfer) {
               e.dataTransfer.dropEffect = 'move';
             }
           });
-          
+
           row.addEventListener('drop', (e: DragEvent) => {
             e.preventDefault();
             if (e.dataTransfer) {
               const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
               const toIdx = idx;
-              
+
               if (fromIdx !== toIdx) {
                 // Reorder array
                 const [movedItem] = columns.splice(fromIdx, 1);
@@ -186,7 +186,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           moveUpBtn.className = 'move-btn move-btn-up';
           moveUpBtn.title = i18n.t('editors.gui.columnsManager.moveUp');
           moveUpBtn.disabled = idx === 0; // Disable if first item
-          
+
           // Move down button
           const moveDownBtn = document.createElement('button');
           moveDownBtn.innerHTML = '&#9660;'; // Down triangle
@@ -224,7 +224,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             { value: 'lookup', label: i18n.t('editors.gui.columnsManager.columnTypeOptions.lookup') },
             { value: 'expression', label: i18n.t('editors.gui.columnsManager.columnTypeOptions.expression') },
           ];
-          columnTypeOptions.forEach(opt => {
+          columnTypeOptions.forEach((opt) => {
             const option = document.createElement('option');
             option.value = opt.value;
             option.textContent = opt.label;
@@ -245,20 +245,20 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             fieldLabel.textContent = i18n.t('editors.gui.columnsManager.field');
             const fieldSelect = document.createElement('select');
             fieldSelect.setAttribute('data-field-idx', idx.toString());
-            
+
             // Get data source to populate field options
             const dataSource = component.getAttributes()['data-source'];
             const classMetadata = dataSource ? getClassMetadata(dataSource) : undefined;
-            
+
             // Add empty option
             const emptyOption = document.createElement('option');
             emptyOption.value = '';
             emptyOption.textContent = i18n.t('editors.gui.columnsManager.selectField');
             fieldSelect.appendChild(emptyOption);
-            
+
             // Populate with class attributes if available
             if (classMetadata?.attributes?.length) {
-              classMetadata.attributes.forEach(attr => {
+              classMetadata.attributes.forEach((attr) => {
                 const option = document.createElement('option');
                 option.value = attr.name;
                 option.textContent = `${attr.name} (${attr.type || 'unknown'})`;
@@ -273,7 +273,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
               noDataOption.disabled = true;
               fieldSelect.appendChild(noDataOption);
             }
-            
+
             details.appendChild(fieldLabel);
             details.appendChild(fieldSelect);
           } else if (currentColumnType === 'lookup') {
@@ -282,20 +282,20 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             lookupPathLabel.textContent = i18n.t('editors.gui.columnsManager.lookupPath');
             const lookupPathSelect = document.createElement('select');
             lookupPathSelect.setAttribute('data-lookupentity-idx', idx.toString());
-            
+
             // Get data source to populate lookup path options
             const dataSource = component.getAttributes()['data-source'];
             const classEnds = dataSource ? getEndsByClassId(dataSource) : [];
-            
+
             // Add empty option
             const emptyPathOption = document.createElement('option');
             emptyPathOption.value = '';
             emptyPathOption.textContent = i18n.t('editors.gui.columnsManager.selectPath');
             lookupPathSelect.appendChild(emptyPathOption);
-            
+
             // Populate with class ends if available
             if (classEnds.length > 0) {
-              classEnds.forEach(end => {
+              classEnds.forEach((end) => {
                 const option = document.createElement('option');
                 option.value = end.value;
                 option.textContent = end.label || end.value;
@@ -316,18 +316,18 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             lookupFieldLabel.textContent = i18n.t('editors.gui.columnsManager.lookupField');
             const lookupFieldSelect = document.createElement('select');
             lookupFieldSelect.setAttribute('data-lookupfield-idx', idx.toString());
-            
+
             // Add empty option
             const emptyFieldOption = document.createElement('option');
             emptyFieldOption.value = '';
             emptyFieldOption.textContent = i18n.t('editors.gui.columnsManager.selectField');
             lookupFieldSelect.appendChild(emptyFieldOption);
-            
+
             // If a lookup entity is selected, populate with its attributes
             if (col.lookupEntity) {
               const targetClassMetadata = getClassMetadata(col.lookupEntity);
               if (targetClassMetadata?.attributes?.length) {
-                targetClassMetadata.attributes.forEach(attr => {
+                targetClassMetadata.attributes.forEach((attr) => {
                   const option = document.createElement('option');
                   option.value = attr.name;
                   option.textContent = `${attr.name} (${attr.type || 'unknown'})`;
@@ -374,10 +374,13 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           header.addEventListener('click', (e) => {
             const target = e.target as HTMLElement;
             // Only toggle if not clicking the remove button, label span/input, or drag handle
-            if (target.classList.contains('remove-btn') || 
-                target.classList.contains('drag-handle') ||
-                target === labelSpan || 
-                target.tagName === 'INPUT') return;
+            if (
+              target.classList.contains('remove-btn') ||
+              target.classList.contains('drag-handle') ||
+              target === labelSpan ||
+              target.tagName === 'INPUT'
+            )
+              return;
             expanded = !expanded;
             col._expanded = expanded;
             details.style.display = expanded ? 'block' : 'none';
@@ -425,10 +428,10 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           component.trigger('change:columns');
           component.trigger('change:attributes'); // Mark component as changed for autosave
         }
-        
+
         // Trigger editor storage to save changes immediately
         editor.trigger('component:update', component);
-        
+
         render();
       };
 
@@ -471,7 +474,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           const idx = Number(target.dataset.fieldIdx);
           columns[idx].field = target.value;
           // Auto-update label to match field name
-          columns[idx].label = target.value.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          columns[idx].label = target.value.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
           update();
         }
 
@@ -504,6 +507,6 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
     },
     onEvent({ elInput, component }: { elInput: HTMLElement; component: GrapesJSComponent }) {
       // No-op: handled in createInput
-    }
+    },
   });
 }

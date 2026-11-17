@@ -27,7 +27,13 @@ import { createDefaultProject, MAX_DIAGRAMS_PER_TYPE } from '../../../shared/typ
 
 const diagramFile = (name: string) =>
   new File(
-    [JSON.stringify({ id: 'x', title: 'Acme Orders', model: { type: 'ClassDiagram', version: '3.0.0', elements: {}, relationships: {} } })],
+    [
+      JSON.stringify({
+        id: 'x',
+        title: 'Acme Orders',
+        model: { type: 'ClassDiagram', version: '3.0.0', elements: {}, relationships: {} },
+      }),
+    ],
     name,
     { type: 'application/json' },
   );
@@ -57,7 +63,10 @@ describe('diagram import analytics', () => {
   it('reports an unsupported file', async () => {
     const events = await importFile(new File(['x'], 'model.txt', { type: 'text/plain' }));
     expect(events).toEqual([
-      ['diagram_import_failed', { format: 'unsupported', source: 'file', reason: 'unsupported', error_type: 'Error', network_error: false }],
+      [
+        'diagram_import_failed',
+        { format: 'unsupported', source: 'file', reason: 'unsupported', error_type: 'Error', network_error: false },
+      ],
     ]);
   });
 
@@ -70,7 +79,10 @@ describe('diagram import analytics', () => {
     vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockReturnValue(project);
     const events = await importFile(diagramFile('acme-orders.json'));
     expect(events).toEqual([
-      ['diagram_import_failed', { format: 'json', source: 'file', reason: 'limit_reached', error_type: 'Error', network_error: false }],
+      [
+        'diagram_import_failed',
+        { format: 'json', source: 'file', reason: 'limit_reached', error_type: 'Error', network_error: false },
+      ],
     ]);
   });
 });

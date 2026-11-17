@@ -14,10 +14,7 @@ import { ClassNodeElement, ClassNodeProps } from "@/types"
 vi.mock("@uiw/react-codemirror", async () => {
   const ReactModule = await import("react")
   return {
-    default: (props: {
-      value?: string
-      onChange?: (value: string) => void
-    }) =>
+    default: (props: { value?: string; onChange?: (value: string) => void }) =>
       ReactModule.createElement("textarea", {
         "data-testid": "codemirror",
         value: props.value ?? "",
@@ -65,8 +62,7 @@ const renderPanel = (nodes: Node[]) => {
 }
 
 const getData = (store: StoreApi<DiagramStore>): ClassNodeProps =>
-  store.getState().nodes.find((n) => n.id === "class-1")!
-    .data as ClassNodeProps
+  store.getState().nodes.find((n) => n.id === "class-1")!.data as ClassNodeProps
 
 const getAttr = (store: StoreApi<DiagramStore>, idx = 0): ClassNodeElement =>
   getData(store).attributes[idx]
@@ -77,9 +73,7 @@ const getMethod = (store: StoreApi<DiagramStore>, idx = 0): ClassNodeElement =>
 describe("ClassEditPanel — attribute shorthand authoring", () => {
   it("parses '- price: float' typed into the add-attribute input", () => {
     const { store } = renderPanel([classNode({})])
-    const input = screen.getByPlaceholderText(
-      "+ attribute: str"
-    )
+    const input = screen.getByPlaceholderText("+ attribute: str")
     fireEvent.change(input, { target: { value: "- price: float" } })
     fireEvent.keyDown(input, { key: "Enter" })
 
@@ -95,9 +89,7 @@ describe("ClassEditPanel — attribute shorthand authoring", () => {
 
   it("keeps plain identifiers working unchanged on add", () => {
     const { store } = renderPanel([classNode({})])
-    const input = screen.getByPlaceholderText(
-      "+ attribute: str"
-    )
+    const input = screen.getByPlaceholderText("+ attribute: str")
     fireEvent.change(input, { target: { value: "speed" } })
     fireEvent.keyDown(input, { key: "Enter" })
 
@@ -358,9 +350,7 @@ describe("ClassEditPanel — flag locks (optional ↔ id)", () => {
     ])
     expect(screen.getByRole("checkbox", { name: "Optional" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "ID" })).toBeEnabled()
-    expect(
-      screen.getByRole("checkbox", { name: "External ID" })
-    ).toBeEnabled()
+    expect(screen.getByRole("checkbox", { name: "External ID" })).toBeEnabled()
   })
 
   it("disables 'id' and 'external id' when the attribute is optional", () => {
@@ -378,9 +368,7 @@ describe("ClassEditPanel — flag locks (optional ↔ id)", () => {
       }),
     ])
     expect(screen.getByRole("checkbox", { name: "ID" })).toBeDisabled()
-    expect(
-      screen.getByRole("checkbox", { name: "External ID" })
-    ).toBeDisabled()
+    expect(screen.getByRole("checkbox", { name: "External ID" })).toBeDisabled()
     expect(screen.getByRole("checkbox", { name: "Optional" })).toBeEnabled()
   })
 
@@ -399,9 +387,7 @@ describe("ClassEditPanel — flag locks (optional ↔ id)", () => {
       }),
     ])
     expect(screen.getByRole("checkbox", { name: "ID" })).toBeEnabled()
-    expect(
-      screen.getByRole("checkbox", { name: "External ID" })
-    ).toBeEnabled()
+    expect(screen.getByRole("checkbox", { name: "External ID" })).toBeEnabled()
     expect(screen.getByRole("checkbox", { name: "Optional" })).toBeEnabled()
   })
 })
@@ -517,9 +503,7 @@ describe("ClassEditPanel — Clear Code + editor chrome", () => {
 
   it("hides 'Clear Code' when the body is empty/whitespace", () => {
     renderPanel([codeMethod("   \n")])
-    expect(
-      screen.queryByRole("button", { name: "Clear Code" })
-    ).toBeNull()
+    expect(screen.queryByRole("button", { name: "Clear Code" })).toBeNull()
   })
 
   it("labels the editor header by implementation type", () => {

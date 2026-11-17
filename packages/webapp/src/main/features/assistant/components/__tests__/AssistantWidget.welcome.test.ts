@@ -10,8 +10,7 @@ vi.mock('../../hooks/useAssistantLogic', () => ({ useAssistantLogic: () => ({}) 
 
 import { WELCOME_SUGGESTION_KEYS } from '../AssistantWidget';
 
-const lookup = (key: string): string =>
-  key.split('.').reduce<any>((node, part) => node?.[part], en) as string;
+const lookup = (key: string): string => key.split('.').reduce<any>((node, part) => node?.[part], en) as string;
 
 describe('AssistantWidget welcome', () => {
   it('offers modeling chips only', () => {

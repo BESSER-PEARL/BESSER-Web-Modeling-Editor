@@ -36,9 +36,9 @@ describe('resolveDrawerSnap', () => {
   });
 
   it('a fast upward flick opens even from near the closed position', () => {
-    expect(
-      resolveDrawerSnap(release({ moved: 30, offset: CLOSED - 30, velocity: 0.5, currentlyOpen: false })),
-    ).toBe(true);
+    expect(resolveDrawerSnap(release({ moved: 30, offset: CLOSED - 30, velocity: 0.5, currentlyOpen: false }))).toBe(
+      true,
+    );
   });
 
   it('a slow drag snaps by position: past half the travel opens, otherwise closes', () => {

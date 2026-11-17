@@ -9,7 +9,12 @@ const templates = import.meta.glob('../pattern/**/*.json', { eager: true, import
   unknown
 >;
 
-const ASSOCIATION_TYPES = new Set(['ClassBidirectional', 'ClassUnidirectional', 'ClassComposition', 'ClassAggregation']);
+const ASSOCIATION_TYPES = new Set([
+  'ClassBidirectional',
+  'ClassUnidirectional',
+  'ClassComposition',
+  'ClassAggregation',
+]);
 
 // v4 edges: `source` / `target` are node-id strings (v3 relationships carried
 // `{ element }` objects there and must not appear in templates any more).

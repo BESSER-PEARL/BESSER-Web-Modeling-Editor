@@ -14,7 +14,7 @@ export const registerButtonComponent = (editor: any) => {
         tagName: 'button',
         draggable: true,
         droppable: false,
-        attributes: { 
+        attributes: {
           class: 'action-button-component',
           type: 'button',
         },
@@ -51,35 +51,40 @@ export const registerButtonComponent = (editor: any) => {
         const label = this.get('button-label') || 'Button';
         const components = this.get('components');
         if (!components || components.length === 0) {
-          this.components([{
-            type: 'textnode',
-            content: label
-          }]);
+          this.components([
+            {
+              type: 'textnode',
+              content: label,
+            },
+          ]);
         }
-        
+
         // Calculate instance-method attribute if method-class and method are already set
         // (This handles loading from saved JSON)
         const methodClass = this.get('method-class');
         const methodName = this.get('method') || this.get('data-method');
         if (methodClass && methodName) {
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = getMethodsByClassId(methodClass).find((m) => m.name === methodName);
           if (methodMetadata) {
             const attrs = this.getAttributes();
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
             this.setAttributes(attrs);
           }
         }
-        
+
         // Dynamic trait visibility
         this.on('change:action-type', this.updateTraitVisibility);
         this.on('change:confirmation-required', this.updateTraitVisibility);
         this.on('change:method-class', this.updateMethodOptions);
-        this.on('change:button-label change:button-style change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:confirmation-required change:confirmation-message', this.updateButton);
-        
+        this.on(
+          'change:button-label change:button-style change:action-type change:method change:method-class change:instance-source change:entity-class change:target-screen change:confirmation-required change:confirmation-message',
+          this.updateButton,
+        );
+
         // Set up traits with proper visibility from the start
         this.updateTraitVisibility();
         this.updateMethodOptions();
-        
+
         // Refresh options when components or pages change
         this.__onComponentChange = () => {
           setTimeout(() => this.updateTraitVisibility(), 100);
@@ -113,9 +118,9 @@ export const registerButtonComponent = (editor: any) => {
         const traits = this.get('traits');
         const pageOptions = getPageOptions(editor);
         const classOptions = getClassOptions();
-        
+
         // console.log('[Button] Updating trait visibility for action type:', actionType);
-        
+
         // Base traits that are always visible
         const baseTraits = [
           {
@@ -152,10 +157,10 @@ export const registerButtonComponent = (editor: any) => {
             ],
           },
         ];
-        
+
         // Action-specific traits
         const actionSpecificTraits: any[] = [];
-        
+
         if (actionType === 'navigate') {
           actionSpecificTraits.push(
             {
@@ -170,9 +175,9 @@ export const registerButtonComponent = (editor: any) => {
               label: i18n.t('editors.gui.traits.requireConfirm'),
               name: 'confirmation-required',
               changeProp: 1,
-            }
+            },
           );
-          
+
           // Add Confirmation Message only if confirmation is required
           if (confirmRequired) {
             actionSpecificTraits.push({
@@ -210,9 +215,9 @@ export const registerButtonComponent = (editor: any) => {
               label: i18n.t('editors.gui.traits.requireConfirm'),
               name: 'confirmation-required',
               changeProp: 1,
-            }
+            },
           );
-          
+
           // Add Confirmation Message only if confirmation is required
           if (confirmRequired) {
             actionSpecificTraits.push({
@@ -237,21 +242,21 @@ export const registerButtonComponent = (editor: any) => {
               name: 'instance-source',
               changeProp: 1,
               options: getTableOptions(editor),
-            }
+            },
           );
         }
-        
+
         // Rebuild traits with current values preserved
         const allTraits = [...baseTraits, ...actionSpecificTraits];
-        allTraits.forEach(traitDef => {
+        allTraits.forEach((traitDef) => {
           const currentValue = this.get(traitDef.name);
           if (currentValue !== undefined) {
             traitDef.value = currentValue;
           }
         });
-        
+
         traits.reset(allTraits);
-        
+
         // If we're in run-method mode and have a method class selected, populate method options
         if (actionType === 'run-method') {
           const methodClass = this.get('method-class');
@@ -263,7 +268,7 @@ export const registerButtonComponent = (editor: any) => {
             }
           }
         }
-        
+
         // Force trait panel to re-render
         setTimeout(() => {
           this.trigger('change:traits');
@@ -274,14 +279,14 @@ export const registerButtonComponent = (editor: any) => {
         const methodClass = this.get('method-class');
         const traits = this.get('traits');
         const methodTrait = traits.where({ name: 'method' })[0];
-        
+
         if (methodTrait && methodClass) {
           const methodOptions = getMethodOptions(methodClass);
           methodTrait.set('options', methodOptions);
-          
+
           // Clear method if it's not in the new options
           const currentMethod = this.get('method');
-          const isValid = methodOptions.some(opt => opt.value === currentMethod);
+          const isValid = methodOptions.some((opt) => opt.value === currentMethod);
           if (!isValid) {
             this.set('method', '');
           }
@@ -298,17 +303,19 @@ export const registerButtonComponent = (editor: any) => {
         const instanceSource = this.get('instance-source') || '';
         const confirmRequired = this.get('confirmation-required') || false;
         const confirmMessage = this.get('confirmation-message') || 'Are you sure?';
-        
+
         // Update content with the label
         this.set('content', label);
-        
+
         // Set components array with textnode for parser extraction
         const components = this.get('components');
         if (!components || components.length === 0) {
-          this.components([{
-            type: 'textnode',
-            content: label
-          }]);
+          this.components([
+            {
+              type: 'textnode',
+              content: label,
+            },
+          ]);
         } else {
           // Update existing textnode if present
           const firstComp = components.at(0);
@@ -316,7 +323,7 @@ export const registerButtonComponent = (editor: any) => {
             firstComp.set('content', label);
           }
         }
-        
+
         // Update attributes
         const attrs: any = {
           'data-action-type': actionType,
@@ -324,7 +331,7 @@ export const registerButtonComponent = (editor: any) => {
           'data-confirmation-message': confirmMessage,
           'button-label': label, // Store label in attributes
         };
-        
+
         if (actionType === 'navigate' && targetScreen) {
           const pageId = targetScreen.startsWith('page:') ? targetScreen.replace('page:', '') : targetScreen;
           attrs['data-target-screen'] = pageId;
@@ -340,50 +347,50 @@ export const registerButtonComponent = (editor: any) => {
           if (instanceSource) {
             attrs['data-instance-source'] = instanceSource;
           }
-          
+
           // Get method metadata to determine if it's an instance method
-          const methodMetadata = getMethodsByClassId(methodClass).find(m => m.name === methodName);
+          const methodMetadata = getMethodsByClassId(methodClass).find((m) => m.name === methodName);
           if (methodMetadata) {
             attrs['instance-method'] = methodMetadata.isInstanceMethod ? 'true' : 'false';
           }
         }
-        
+
         this.addAttributes(attrs);
-        
+
         // Update styling based on button style
-        const styleColors: Record<string, {bg: string, text: string, shadow: string}> = {
-          primary: { 
-            bg: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)', 
+        const styleColors: Record<string, { bg: string; text: string; shadow: string }> = {
+          primary: {
+            bg: 'linear-gradient(90deg, #2563eb 0%, #1e40af 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(37,99,235,0.10)'
+            shadow: '0 1px 4px rgba(37,99,235,0.10)',
           },
-          secondary: { 
-            bg: 'linear-gradient(90deg, #6b7280 0%, #4b5563 100%)', 
+          secondary: {
+            bg: 'linear-gradient(90deg, #6b7280 0%, #4b5563 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(107,114,128,0.10)'
+            shadow: '0 1px 4px rgba(107,114,128,0.10)',
           },
-          success: { 
-            bg: 'linear-gradient(90deg, #10b981 0%, #059669 100%)', 
+          success: {
+            bg: 'linear-gradient(90deg, #10b981 0%, #059669 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(16,185,129,0.10)'
+            shadow: '0 1px 4px rgba(16,185,129,0.10)',
           },
-          danger: { 
-            bg: 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)', 
+          danger: {
+            bg: 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(239,68,68,0.10)'
+            shadow: '0 1px 4px rgba(239,68,68,0.10)',
           },
-          warning: { 
-            bg: 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)', 
+          warning: {
+            bg: 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(245,158,11,0.10)'
+            shadow: '0 1px 4px rgba(245,158,11,0.10)',
           },
-          info: { 
-            bg: 'linear-gradient(90deg, #06b6d4 0%, #0891b2 100%)', 
+          info: {
+            bg: 'linear-gradient(90deg, #06b6d4 0%, #0891b2 100%)',
             text: '#fff',
-            shadow: '0 1px 4px rgba(6,182,212,0.10)'
+            shadow: '0 1px 4px rgba(6,182,212,0.10)',
           },
         };
-        
+
         const colors = styleColors[buttonStyle] || styleColors.primary;
         this.addStyle({
           background: colors.bg,
@@ -421,13 +428,12 @@ export const registerButtonComponent = (editor: any) => {
     },
   });
 
-
   // Add blocks to Block Manager
   editor.BlockManager.add('action-button', {
     label: `Button`,
     category: `Basic`,
     content: { type: 'action-button' },
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="8" width="18" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   });
-  
 };

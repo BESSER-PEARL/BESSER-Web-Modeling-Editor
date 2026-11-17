@@ -18,10 +18,7 @@ export interface SkeletonLineProps {
  * A single text-line placeholder (height: 1rem by default).
  */
 export const SkeletonLine: React.FC<SkeletonLineProps> = ({ width = '100%', className = '' }) => (
-  <div
-    className={`animate-pulse rounded bg-muted h-4 ${className}`}
-    style={{ width }}
-  />
+  <div className={`animate-pulse rounded bg-muted h-4 ${className}`} style={{ width }} />
 );
 
 export interface SkeletonBlockProps {
@@ -35,10 +32,7 @@ export interface SkeletonBlockProps {
  * A rectangular block placeholder (full width by default).
  */
 export const SkeletonBlock: React.FC<SkeletonBlockProps> = ({ height = '200px', className = '' }) => (
-  <div
-    className={`animate-pulse rounded bg-muted w-full ${className}`}
-    style={{ height }}
-  />
+  <div className={`animate-pulse rounded bg-muted w-full ${className}`} style={{ height }} />
 );
 
 export interface SkeletonCircleProps {
@@ -52,8 +46,5 @@ export interface SkeletonCircleProps {
  * A circular avatar / icon placeholder.
  */
 export const SkeletonCircle: React.FC<SkeletonCircleProps> = ({ size = 40, className = '' }) => (
-  <div
-    className={`animate-pulse rounded-full bg-muted shrink-0 ${className}`}
-    style={{ width: size, height: size }}
-  />
+  <div className={`animate-pulse rounded-full bg-muted shrink-0 ${className}`} style={{ width: size, height: size }} />
 );

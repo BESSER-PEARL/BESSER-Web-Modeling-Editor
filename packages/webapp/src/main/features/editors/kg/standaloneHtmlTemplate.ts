@@ -74,25 +74,17 @@ export const CDN_SCRIPTS: readonly CdnScript[] = [
  *  by `<script` switches the parser into a mode that swallows the closing tag.
  *  U+2028/U+2029 are escaped as well, for older engines. */
 function inlineJson(value: unknown): string {
-  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  return JSON.stringify(value).replace(
+    /[<>&\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+  );
 }
 
 function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function buildStandaloneHtml({
-  title,
-  cyJson,
-  stylesheet,
-  fallbackLayout,
-  strings,
-  lang,
-}: BuildArgs): string {
+export function buildStandaloneHtml({ title, cyJson, stylesheet, fallbackLayout, strings, lang }: BuildArgs): string {
   const safeTitle = escapeHtml(title || strings.fallbackTitle);
   const cyJsonLiteral = inlineJson(cyJson);
   const styleLiteral = inlineJson(stylesheet);

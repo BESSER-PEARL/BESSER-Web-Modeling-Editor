@@ -40,7 +40,6 @@ import {
 import { nextDiagramTitle } from '../../utils/diagramTitles';
 
 export class ProjectStorageRepository {
-
   // ── Write coalescing ────────────────────────────────────────────────────
   // Multiple async thunks may call saveProject in quick succession.
   // Although localStorage is synchronous, reentrant calls (e.g. from
@@ -97,7 +96,7 @@ export class ProjectStorageRepository {
   static onProjectChange(listener: () => void): () => void {
     this.changeListeners.push(listener);
     return () => {
-      this.changeListeners = this.changeListeners.filter(l => l !== listener);
+      this.changeListeners = this.changeListeners.filter((l) => l !== listener);
     };
   }
 
@@ -180,20 +179,20 @@ export class ProjectStorageRepository {
     // Check localStorage quota and warn if approaching limit
     checkLocalStorageQuota();
   }
-  
+
   // Load complete project by ID
   static loadProject(projectId: string): BesserProject | null {
     try {
       const projectKey = `${localStorageProjectPrefix}${projectId}`;
       const projectData = localStorage.getItem(projectKey);
-      
+
       if (!projectData) {
         console.warn(`Project not found: ${projectId}`);
         return null;
       }
-      
+
       const project = JSON.parse(projectData);
-      
+
       if (!isProject(project)) {
         console.warn(`Invalid project structure: ${projectId}`);
         return null;
@@ -210,7 +209,7 @@ export class ProjectStorageRepository {
       return null;
     }
   }
-  
+
   /** Whether loading this stored project changes its models or diagram set. */
   private static needsMigration(project: BesserProject): boolean {
     if (!(project.schemaVersion >= PROJECT_SCHEMA_VERSION)) return true;
@@ -240,7 +239,9 @@ export class ProjectStorageRepository {
     );
     if (!hasV3Model) return;
     if (getLocalStorageUsageChars() + key.length + raw.length > LOCAL_STORAGE_WARNING_CHARS) {
-      console.warn(`[ProjectStorageRepository] Storage is nearly full; skipping the pre-migration backup of ${projectId}.`);
+      console.warn(
+        `[ProjectStorageRepository] Storage is nearly full; skipping the pre-migration backup of ${projectId}.`,
+      );
       return;
     }
     try {
@@ -258,7 +259,8 @@ export class ProjectStorageRepository {
       if (key?.startsWith(localStorageProjectPrefix) && key.endsWith('_v3backup')) keys.push(key);
     }
     keys.forEach((key) => localStorage.removeItem(key));
-    if (keys.length > 0) console.warn(`[ProjectStorageRepository] Storage full: removed ${keys.length} pre-migration backup(s).`);
+    if (keys.length > 0)
+      console.warn(`[ProjectStorageRepository] Storage full: removed ${keys.length} pre-migration backup(s).`);
     return keys.length > 0;
   }
 
@@ -277,10 +279,10 @@ export class ProjectStorageRepository {
     if (!latestProjectId) {
       return null;
     }
-    
+
     return this.loadProject(latestProjectId);
   }
-  
+
   private static readStoredProject(projectId: string): BesserProject | null {
     try {
       const project = JSON.parse(localStorage.getItem(`${localStorageProjectPrefix}${projectId}`) ?? 'null');
@@ -294,7 +296,7 @@ export class ProjectStorageRepository {
   static getAllProjects(): Array<Pick<BesserProject, 'id' | 'name' | 'description' | 'owner' | 'createdAt'>> {
     const projectIds = this.getProjectsList();
     const projects: Array<Pick<BesserProject, 'id' | 'name' | 'description' | 'owner' | 'createdAt'>> = [];
-    
+
     // Metadata straight from the stored JSON: `loadProject` migrates and backs
     // up v3 projects, which only a project the user opens should pay for.
     for (const id of projectIds) {
@@ -309,11 +311,11 @@ export class ProjectStorageRepository {
         });
       }
     }
-    
+
     // Sort by creation date (newest first)
     return projects.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
-  
+
   // Create and save new project
   static createNewProject(
     name: string,
@@ -323,20 +325,32 @@ export class ProjectStorageRepository {
     preferredInterface?: InterfaceMode,
     initialDiagramType?: SupportedDiagramType,
   ): BesserProject {
-    const project = createDefaultProject(name, description, owner, perspectives, preferredInterface, initialDiagramType);
+    const project = createDefaultProject(
+      name,
+      description,
+      owner,
+      perspectives,
+      preferredInterface,
+      initialDiagramType,
+    );
     this.saveProject(project);
     return project;
   }
-  
+
   // Update specific diagram within project
-  static updateDiagram(projectId: string, diagramType: SupportedDiagramType, diagram: ProjectDiagram, diagramIndex?: number): boolean {
+  static updateDiagram(
+    projectId: string,
+    diagramType: SupportedDiagramType,
+    diagram: ProjectDiagram,
+    diagramIndex?: number,
+  ): boolean {
     const project = this.loadProject(projectId);
     if (!project) {
       console.error(`Project not found: ${projectId}`);
       return false;
     }
 
-    const index = diagramIndex ?? (project.currentDiagramIndices[diagramType] ?? 0);
+    const index = diagramIndex ?? project.currentDiagramIndices[diagramType] ?? 0;
     const diagrams = project.diagrams[diagramType];
 
     if (index < 0 || index >= diagrams.length) {
@@ -352,7 +366,7 @@ export class ProjectStorageRepository {
     this.saveProject(project);
     return true;
   }
-  
+
   // Switch active diagram type
   static switchDiagramType(projectId: string, newType: SupportedDiagramType): ProjectDiagram | null {
     const project = this.loadProject(projectId);
@@ -366,7 +380,7 @@ export class ProjectStorageRepository {
 
     return getActiveDiagram(project, newType) ?? null;
   }
-  
+
   // Add a new diagram to a type (returns index, or null if at limit)
   static addDiagram(
     projectId: string,
@@ -394,7 +408,12 @@ export class ProjectStorageRepository {
     // use nextDiagramTitle (already unique). Bounded by MAX_DIAGRAMS_PER_TYPE
     // so pathological states can't infinite-loop.
     const existingTitles = new Set(diagrams.map((d) => d.title.trim().toLowerCase()));
-    const baseTitle = title || nextDiagramTitle(diagramType, diagrams.map((d) => d.title));
+    const baseTitle =
+      title ||
+      nextDiagramTitle(
+        diagramType,
+        diagrams.map((d) => d.title),
+      );
     let uniqueTitle = baseTitle;
     if (existingTitles.has(uniqueTitle.trim().toLowerCase())) {
       const maxAttempts = MAX_DIAGRAMS_PER_TYPE + 1;
@@ -510,7 +529,11 @@ export class ProjectStorageRepository {
   }
 
   // Switch active diagram index within a type
-  static switchDiagramIndex(projectId: string, diagramType: SupportedDiagramType, index: number): ProjectDiagram | null {
+  static switchDiagramIndex(
+    projectId: string,
+    diagramType: SupportedDiagramType,
+    index: number,
+  ): ProjectDiagram | null {
     const project = this.loadProject(projectId);
     if (!project) {
       return null;
@@ -536,7 +559,7 @@ export class ProjectStorageRepository {
 
       // Update projects list
       const projectsList = this.getProjectsList();
-      const updatedList = projectsList.filter(id => id !== projectId);
+      const updatedList = projectsList.filter((id) => id !== projectId);
       localStorage.setItem(localStorageProjectsList, JSON.stringify(updatedList));
 
       // Clear latest project if it was deleted
@@ -602,7 +625,7 @@ export class ProjectStorageRepository {
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}_github`);
     localStorage.removeItem(`${localStorageGitHubLinkPrefix}${projectId}`);
   }
-  
+
   // Helper: Update projects list
   private static updateProjectsList(projectId: string): void {
     const existingList = this.getProjectsList();
@@ -611,7 +634,7 @@ export class ProjectStorageRepository {
       localStorage.setItem(localStorageProjectsList, JSON.stringify(existingList));
     }
   }
-  
+
   // Helper: Get projects list
   private static getProjectsList(): string[] {
     const listData = localStorage.getItem(localStorageProjectsList);
@@ -624,5 +647,4 @@ export class ProjectStorageRepository {
     }
     return [];
   }
-  
 }

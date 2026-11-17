@@ -26,12 +26,7 @@ import {
   getKgSoftLimit,
   isKnowledgeGraphData,
 } from '../../shared/types/project';
-import type {
-  BesserProject,
-  KGNodeData,
-  KnowledgeGraphData,
-  ProjectDiagram,
-} from '../../shared/types/project';
+import type { BesserProject, KGNodeData, KnowledgeGraphData, ProjectDiagram } from '../../shared/types/project';
 import { sortIdsByPriority } from '../../shared/kg/node-priority';
 import { incomingFromImport, mergeKnowledgeGraphs } from './kgMerge';
 import type { KgImportTargetModalProps } from './KgImportTargetModal';
@@ -124,55 +119,58 @@ export const useImportOwlToKg = () => {
     [dispatch],
   );
 
-  const runImport = useCallback(async (file: File) => {
-    try {
-      const data = await importOwl(file);
-      if (!data || !data.model || !Array.isArray(data.model.nodes) || !Array.isArray(data.model.edges)) {
-        throw new Error(t('import.kg.owl.invalidJson'));
+  const runImport = useCallback(
+    async (file: File) => {
+      try {
+        const data = await importOwl(file);
+        if (!data || !data.model || !Array.isArray(data.model.nodes) || !Array.isArray(data.model.edges)) {
+          throw new Error(t('import.kg.owl.invalidJson'));
+        }
+        // Constructs the importer had to skip (e.g. a SHACL count that is not a number).
+        reportKgWarnings(data.warnings, 'kg-import');
+
+        const currentProject = ProjectStorageRepository.getCurrentProject();
+        if (!currentProject) {
+          throw new Error(t('import.kg.owl.noProjectOpen'));
+        }
+
+        const active = getActiveDiagram(currentProject, KG_TYPE);
+        if (!active) {
+          throw new Error(t('import.kg.owl.noActiveDiagram'));
+        }
+
+        const incoming = incomingFromImport(data.model);
+
+        // Empty tab → import straight into it, no question asked.
+        if (!diagramHasContent(active)) {
+          writeToActiveTab(currentProject, active, incoming, data.title || active.title || file.name);
+          track('diagram_imported', { format: 'owl', diagram_type: KG_TYPE, source: 'empty_tab' });
+          toast.success(
+            t('import.kg.owl.imported', {
+              nodes: t('import.kg.owl.nodesFragment', { count: incoming.nodes.length }),
+              edges: t('import.kg.owl.edgesFragment', { count: incoming.edges.length }),
+              file: file.name,
+            }),
+          );
+          return;
+        }
+
+        setPending({
+          fileName: file.name,
+          title: baseName(file.name),
+          incoming,
+          currentTabTitle: active.title,
+          canAddTab: (currentProject.diagrams[KG_TYPE]?.length ?? 0) < MAX_DIAGRAMS_PER_TYPE,
+        });
+      } catch (error) {
+        const errorMessage = kgApiErrorMessage(error, t, t('import.kg.owl.unknownError'));
+        dispatch(displayError(t('import.kg.owl.failedTitle'), errorMessage));
+        reportError(errorMessage, { error });
+        track('diagram_import_failed', { format: 'owl', source: 'file', reason: 'request', ...errorProperties(error) });
       }
-      // Constructs the importer had to skip (e.g. a SHACL count that is not a number).
-      reportKgWarnings(data.warnings, 'kg-import');
-
-      const currentProject = ProjectStorageRepository.getCurrentProject();
-      if (!currentProject) {
-        throw new Error(t('import.kg.owl.noProjectOpen'));
-      }
-
-      const active = getActiveDiagram(currentProject, KG_TYPE);
-      if (!active) {
-        throw new Error(t('import.kg.owl.noActiveDiagram'));
-      }
-
-      const incoming = incomingFromImport(data.model);
-
-      // Empty tab → import straight into it, no question asked.
-      if (!diagramHasContent(active)) {
-        writeToActiveTab(currentProject, active, incoming, data.title || active.title || file.name);
-        track('diagram_imported', { format: 'owl', diagram_type: KG_TYPE, source: 'empty_tab' });
-        toast.success(
-          t('import.kg.owl.imported', {
-            nodes: t('import.kg.owl.nodesFragment', { count: incoming.nodes.length }),
-            edges: t('import.kg.owl.edgesFragment', { count: incoming.edges.length }),
-            file: file.name,
-          }),
-        );
-        return;
-      }
-
-      setPending({
-        fileName: file.name,
-        title: baseName(file.name),
-        incoming,
-        currentTabTitle: active.title,
-        canAddTab: (currentProject.diagrams[KG_TYPE]?.length ?? 0) < MAX_DIAGRAMS_PER_TYPE,
-      });
-    } catch (error) {
-      const errorMessage = kgApiErrorMessage(error, t, t('import.kg.owl.unknownError'));
-      dispatch(displayError(t('import.kg.owl.failedTitle'), errorMessage));
-      reportError(errorMessage, { error });
-      track('diagram_import_failed', { format: 'owl', source: 'file', reason: 'request', ...errorProperties(error) });
-    }
-  }, [dispatch, writeToActiveTab, t]);
+    },
+    [dispatch, writeToActiveTab, t],
+  );
 
   /** Apply a pending import once the user has picked a destination. */
   const resolvePending = useCallback(
@@ -263,8 +261,12 @@ export const useImportOwlToKg = () => {
       incomingNodeCount: pending?.incoming.nodes.length ?? 0,
       incomingEdgeCount: pending?.incoming.edges.length ?? 0,
       canAddTab: pending?.canAddTab ?? false,
-      onMerge: () => { resolvePending('merge').catch(console.error); },
-      onNewTab: () => { resolvePending('new_tab').catch(console.error); },
+      onMerge: () => {
+        resolvePending('merge').catch(console.error);
+      },
+      onNewTab: () => {
+        resolvePending('new_tab').catch(console.error);
+      },
       onCancel: () => setPending(null),
     }),
     [pending, resolvePending],

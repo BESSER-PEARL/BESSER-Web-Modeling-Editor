@@ -13,12 +13,20 @@ beforeEach(() => track.mockClear());
 
 describe('trackGitHubAction', () => {
   it('reports a completed action with what the result says', async () => {
-    const result = await trackGitHubAction('save_model', async () => ({ status: 'merged', warnings: [] }), (r) => ({
-      status: r.status,
-      warnings_count: r.warnings.length,
-    }));
+    const result = await trackGitHubAction(
+      'save_model',
+      async () => ({ status: 'merged', warnings: [] }),
+      (r) => ({
+        status: r.status,
+        warnings_count: r.warnings.length,
+      }),
+    );
     expect(result.status).toBe('merged');
-    expect(track).toHaveBeenCalledWith('github_action_completed', { action: 'save_model', status: 'merged', warnings_count: 0 });
+    expect(track).toHaveBeenCalledWith('github_action_completed', {
+      action: 'save_model',
+      status: 'merged',
+      warnings_count: 0,
+    });
   });
 
   it('reports a failed action with its HTTP status and still throws it for the caller', async () => {

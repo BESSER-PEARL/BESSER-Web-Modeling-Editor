@@ -12,7 +12,6 @@ import { getGitHubSession } from '../services/github/githubAuth';
  * simulation endpoints and WebSocket.
  */
 
-
 /** Generating the agent and starting its container can take a while. */
 const START_SESSION_TIMEOUT_MS = 120_000;
 const VALIDATE_TIMEOUT_MS = 60_000;
@@ -78,7 +77,10 @@ export function toWebSocketBaseUrl(httpUrl: string | undefined): string | null {
 }
 
 /** WebSocket URL of a simulation session, derived from BACKEND_URL. */
-export function getAgentSimulationWebSocketUrl(sessionId: string, backendUrl: string | undefined = BACKEND_URL): string | null {
+export function getAgentSimulationWebSocketUrl(
+  sessionId: string,
+  backendUrl: string | undefined = BACKEND_URL,
+): string | null {
   const base = toWebSocketBaseUrl(backendUrl);
   return base ? `${base}/simulation/${encodeURIComponent(sessionId)}/ws` : null;
 }
@@ -130,11 +132,14 @@ export const agentSimulationApi = {
     sessionId: string,
     options: { keepalive?: boolean } = {},
   ): Promise<components['schemas']['SimulationSessionStopResponse']> {
-    return apiClient.request<components['schemas']['SimulationSessionStopResponse']>(`/simulation/sessions/${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE',
-      headers: authHeaders(),
-      keepalive: options.keepalive,
-    });
+    return apiClient.request<components['schemas']['SimulationSessionStopResponse']>(
+      `/simulation/sessions/${encodeURIComponent(sessionId)}`,
+      {
+        method: 'DELETE',
+        headers: authHeaders(),
+        keepalive: options.keepalive,
+      },
+    );
   },
 
   getSessionFiles(sessionId: string): Promise<AgentSimulationSessionFilesResponse> {

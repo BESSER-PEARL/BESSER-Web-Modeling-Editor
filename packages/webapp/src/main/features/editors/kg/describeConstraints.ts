@@ -291,9 +291,8 @@ export function describeNestedShapeList(
     if (slot && typeof slot === 'object' && 'ref' in (slot as any)) {
       return `→ ${(slot as any).ref || '?'}`;
     }
-    const inline = slot && typeof slot === 'object' && 'specs' in (slot as any)
-      ? ((slot as any).specs as KGConstraintSpec[])
-      : [];
+    const inline =
+      slot && typeof slot === 'object' && 'specs' in (slot as any) ? ((slot as any).specs as KGConstraintSpec[]) : [];
     return `{ ${describeSpecList(t, inline, targetName)} }`;
   });
   if (items.length < (value as unknown[]).length) rendered.push('…');

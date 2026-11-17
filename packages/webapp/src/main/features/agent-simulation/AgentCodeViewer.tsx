@@ -75,9 +75,7 @@ export const AgentCodeViewer: React.FC<AgentCodeViewerProps> = ({ code }) => {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <Code2 className="size-10 text-muted-foreground/25" />
         <p className="text-sm font-medium text-muted-foreground">{t('agentSimulation.codeViewer.emptyTitle')}</p>
-        <p className="text-xs text-muted-foreground/60">
-          {t('agentSimulation.codeViewer.emptyDescription')}
-        </p>
+        <p className="text-xs text-muted-foreground/60">{t('agentSimulation.codeViewer.emptyDescription')}</p>
       </div>
     );
   }
@@ -87,7 +85,9 @@ export const AgentCodeViewer: React.FC<AgentCodeViewerProps> = ({ code }) => {
       {/* Header */}
       <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-muted/30 px-3 py-1.5">
         <Code2 className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="flex-1 text-xs font-medium text-muted-foreground">{t('agentSimulation.codeViewer.header')}</span>
+        <span className="flex-1 text-xs font-medium text-muted-foreground">
+          {t('agentSimulation.codeViewer.header')}
+        </span>
         <CopyCodeButton code={code} />
       </div>
 

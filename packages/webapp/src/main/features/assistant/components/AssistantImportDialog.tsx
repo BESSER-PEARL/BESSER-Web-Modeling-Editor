@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SecretInput } from '@/components/ui/secret-input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 export type AssistantImportMode = 'image' | 'kg' | null;
 
@@ -40,12 +47,8 @@ export const AssistantImportDialog: React.FC<AssistantImportDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {isImageMode ? t('assistant.import.titleImage') : t('assistant.import.titleKg')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('assistant.import.description')}
-          </DialogDescription>
+          <DialogTitle>{isImageMode ? t('assistant.import.titleImage') : t('assistant.import.titleKg')}</DialogTitle>
+          <DialogDescription>{t('assistant.import.description')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
@@ -71,15 +74,27 @@ export const AssistantImportDialog: React.FC<AssistantImportDialogProps> = ({
               aria-describedby={error ? 'assistant-import-error' : undefined}
               className="block w-full cursor-pointer rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground/80"
             />
-            {error && <p id="assistant-import-error" role="alert" className="text-xs text-destructive">{error}</p>}
-            {selectedFile && <p className="text-xs text-muted-foreground">{t('assistant.import.selected', { name: selectedFile.name })}</p>}
+            {error && (
+              <p id="assistant-import-error" role="alert" className="text-xs text-destructive">
+                {error}
+              </p>
+            )}
+            {selectedFile && (
+              <p className="text-xs text-muted-foreground">
+                {t('assistant.import.selected', { name: selectedFile.name })}
+              </p>
+            )}
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isImporting}>
             {t('common.cancel')}
           </Button>
-          <Button onClick={onImport} disabled={!canImport} className="bg-brand text-brand-foreground hover:bg-brand-dark">
+          <Button
+            onClick={onImport}
+            disabled={!canImport}
+            className="bg-brand text-brand-foreground hover:bg-brand-dark"
+          >
             {isImporting ? t('assistant.import.importing') : t('assistant.import.import')}
           </Button>
         </DialogFooter>

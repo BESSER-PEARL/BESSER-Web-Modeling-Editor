@@ -40,7 +40,9 @@ export const exportProjectAsBuml = (project: unknown) =>
 
 /** `POST /get-json-model`: a B-UML file to a diagram (or a project) JSON model. */
 export const getJsonModel = (bumlFile: File) =>
-  apiClient.upload<DiagramExportResponse>('/get-json-model', formData([['buml_file', bumlFile]]), { timeout: CONVERSION_TIMEOUT_MS });
+  apiClient.upload<DiagramExportResponse>('/get-json-model', formData([['buml_file', bumlFile]]), {
+    timeout: CONVERSION_TIMEOUT_MS,
+  });
 
 /** `POST /get-project-json-model`: a B-UML project file to a project JSON model. */
 export const getProjectJsonModel = (bumlFile: File) =>
@@ -50,9 +52,13 @@ export const getProjectJsonModel = (bumlFile: File) =>
 
 /** `POST /csv-to-domain-model`: spreadsheets to a class diagram. */
 export const csvToDomainModel = (files: File[]) =>
-  apiClient.upload<DiagramExportResponse>('/csv-to-domain-model', formData(files.map((file): [string, File] => ['files', file])), {
-    timeout: CONVERSION_TIMEOUT_MS,
-  });
+  apiClient.upload<DiagramExportResponse>(
+    '/csv-to-domain-model',
+    formData(files.map((file): [string, File] => ['files', file])),
+    {
+      timeout: CONVERSION_TIMEOUT_MS,
+    },
+  );
 
 /**
  * `POST /get-json-model-from-image`: a picture of a diagram to a class diagram.

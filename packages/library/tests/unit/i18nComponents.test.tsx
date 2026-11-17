@@ -26,8 +26,18 @@ import { Locale } from "@/typings"
  */
 
 const nodes: Node[] = [
-  { id: "actor", type: "useCaseActor", position: { x: 0, y: 0 }, data: { name: "Kunde" } },
-  { id: "uc", type: "useCase", position: { x: 200, y: 0 }, data: { name: "Bestellen" } },
+  {
+    id: "actor",
+    type: "useCaseActor",
+    position: { x: 0, y: 0 },
+    data: { name: "Kunde" },
+  },
+  {
+    id: "uc",
+    type: "useCase",
+    position: { x: 200, y: 0 },
+    data: { name: "Bestellen" },
+  },
 ]
 const edges: Edge[] = [
   {
@@ -92,9 +102,7 @@ describe("palette", () => {
   )!
 
   it("translates BPMN default names at creation (old-editor parity)", () => {
-    expect(resolvePaletteDefaultData(bpmnTask, Locale.de)?.name).toBe(
-      "Aufgabe"
-    )
+    expect(resolvePaletteDefaultData(bpmnTask, Locale.de)?.name).toBe("Aufgabe")
     expect(resolvePaletteDefaultData(bpmnTask, Locale.en)?.name).toBe("Task")
   })
 
@@ -107,9 +115,7 @@ describe("palette", () => {
 
   it("shows the translated BPMN task name in the German sidebar preview", () => {
     const { metadata } = renderWithLocale(<Sidebar />, Locale.de)
-    act(() =>
-      metadata.getState().updateDiagramType(UMLDiagramType.BPMN)
-    )
+    act(() => metadata.getState().updateDiagramType(UMLDiagramType.BPMN))
     expect(screen.getAllByText("Aufgabe").length).toBeGreaterThan(0)
     act(() => metadata.getState().setLocale(Locale.en))
     expect(screen.getAllByText("Task").length).toBeGreaterThan(0)

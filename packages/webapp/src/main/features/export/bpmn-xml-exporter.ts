@@ -165,7 +165,13 @@ export function bpmnModelToXmlDetailed(model: UMLModel, opts: ExportOptions = {}
 
   for (const n of nodes) {
     const t = n.type as string;
-    if (t !== POOL_TYPE && t !== SWIMLANE_TYPE && !FLOW_NODE_TYPES.has(t) && !DATA_TYPES.has(t) && !ARTIFACT_TYPES.has(t)) {
+    if (
+      t !== POOL_TYPE &&
+      t !== SWIMLANE_TYPE &&
+      !FLOW_NODE_TYPES.has(t) &&
+      !DATA_TYPES.has(t) &&
+      !ARTIFACT_TYPES.has(t)
+    ) {
       skipped.push({ id: n.id, type: t, reason: 'not mapped to BPMN 2.0' });
     }
   }
@@ -775,7 +781,11 @@ function edgeXml(edge: BesserEdge, absCenter: (nodeId: string) => { x: number; y
       ? rawPts.map((p) => ({ x: p.x ?? 0, y: p.y ?? 0 }))
       : [absCenter(edge.source), absCenter(edge.target)];
   const waypoints = pts.map((p) => `      <di:waypoint x="${numAttr(p.x)}" y="${numAttr(p.y)}" />`).join('\n');
-  return `    <bpmndi:BPMNEdge id="${xid(edge.id)}_di" bpmnElement="${xid(edge.id)}">\n` + waypoints + `\n    </bpmndi:BPMNEdge>`;
+  return (
+    `    <bpmndi:BPMNEdge id="${xid(edge.id)}_di" bpmnElement="${xid(edge.id)}">\n` +
+    waypoints +
+    `\n    </bpmndi:BPMNEdge>`
+  );
 }
 
 // ─── String helpers ──────────────────────────────────────────────────────────

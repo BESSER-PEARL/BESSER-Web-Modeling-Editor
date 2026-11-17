@@ -7,7 +7,15 @@ import { trackProjectCreated } from '../../shared/services/analytics/interfaceCh
 import { useTranslation, Trans } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Sparkles, AlertTriangle, FolderTree } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, dialogDisplayTitleClass } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  dialogDisplayTitleClass,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -316,7 +324,12 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
       } else {
         trackFailure('template_failed', error, { diagram_type: selectedTemplate.diagramType });
       }
-      reportError(t('project.templates.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.templates.unknownError') }), { error });
+      reportError(
+        t('project.templates.toasts.loadFailed', {
+          error: error instanceof Error ? error.message : t('project.templates.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsLoading(false);
     }
@@ -400,9 +413,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                     tabIndex={selected ? 0 : -1}
                     className={cn(
                       'cursor-pointer border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
-                      selected
-                        ? 'border-brand/30 bg-brand/5 shadow-xs'
-                        : 'hover:border-border/90 hover:bg-brand/4',
+                      selected ? 'border-brand/30 bg-brand/5 shadow-xs' : 'hover:border-border/90 hover:bg-brand/4',
                     )}
                     onClick={() => setSelectedTemplateType(template.type)}
                     onKeyDown={(e) => {
@@ -412,7 +423,9 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                         setSelectedTemplateType(template.type);
                         return;
                       }
-                      const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+                      const step = (
+                        { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>
+                      )[e.key];
                       if (!step) return;
                       e.preventDefault();
                       const next = (index + step + templatesInCategory.length) % templatesInCategory.length;
@@ -431,7 +444,9 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                         {template.diagramType === FULL_PROJECT_DIAGRAM_TYPE ? (
                           <>
                             <FolderTree className="size-3.5" />
-                            <span>{summarizeFullProjectDiagrams(template, t('project.templates.multiDiagramProject'))}</span>
+                            <span>
+                              {summarizeFullProjectDiagrams(template, t('project.templates.multiDiagramProject'))}
+                            </span>
                           </>
                         ) : (
                           <>

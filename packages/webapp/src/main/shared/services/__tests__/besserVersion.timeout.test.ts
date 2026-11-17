@@ -25,7 +25,10 @@ describe('loadBesserVersion — timeout', () => {
   });
 
   it('resolves undefined on a non-OK response', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, statusText: 'x', json: async () => ({}) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 500, statusText: 'x', json: async () => ({}) })),
+    );
     await expect(loadBesserVersion()).resolves.toBeUndefined();
   });
 });

@@ -122,10 +122,7 @@ describe('DiagramTabs', () => {
 
   it('renders tabs for diagrams', () => {
     setMockState({
-      diagrams: [
-        makeDiagram('d1', 'Class Diagram'),
-        makeDiagram('d2', 'Class Diagram 2'),
-      ],
+      diagrams: [makeDiagram('d1', 'Class Diagram'), makeDiagram('d2', 'Class Diagram 2')],
     });
 
     render(<DiagramTabs />);
@@ -136,10 +133,7 @@ describe('DiagramTabs', () => {
 
   it('highlights the active tab with aria-selected', () => {
     setMockState({
-      diagrams: [
-        makeDiagram('d1', 'First'),
-        makeDiagram('d2', 'Second'),
-      ],
+      diagrams: [makeDiagram('d1', 'First'), makeDiagram('d2', 'Second')],
       activeDiagramIndex: 1,
     });
 
@@ -156,10 +150,7 @@ describe('DiagramTabs', () => {
     const { switchDiagramIndexThunk } = await import('../../../../app/store/workspaceSlice');
 
     setMockState({
-      diagrams: [
-        makeDiagram('d1', 'First'),
-        makeDiagram('d2', 'Second'),
-      ],
+      diagrams: [makeDiagram('d1', 'First'), makeDiagram('d2', 'Second')],
       activeDiagramIndex: 0,
     });
 
@@ -194,10 +185,7 @@ describe('DiagramTabs', () => {
     const { switchDiagramIndexThunk } = await import('../../../../app/store/workspaceSlice');
 
     setMockState({
-      diagrams: [
-        makeDiagram('d1', 'First'),
-        makeDiagram('d2', 'Second'),
-      ],
+      diagrams: [makeDiagram('d1', 'First'), makeDiagram('d2', 'Second')],
       activeDiagramIndex: 0,
     });
 
@@ -223,9 +211,7 @@ describe('DiagramTabs', () => {
   });
 
   it('hides add button when at MAX_DIAGRAMS_PER_TYPE', () => {
-    const diagrams = Array.from({ length: MAX_DIAGRAMS_PER_TYPE }, (_, i) =>
-      makeDiagram(`d${i}`, `Diagram ${i + 1}`),
-    );
+    const diagrams = Array.from({ length: MAX_DIAGRAMS_PER_TYPE }, (_, i) => makeDiagram(`d${i}`, `Diagram ${i + 1}`));
     setMockState({ diagrams });
 
     render(<DiagramTabs />);
@@ -238,9 +224,7 @@ describe('DiagramTabs', () => {
     render(<DiagramTabs />);
     fireEvent.click(screen.getByLabelText('Add a new diagram tab'));
 
-    await waitFor(() =>
-      expect(mockCaptureEvent).toHaveBeenCalledWith('diagram_created', { type: 'ClassDiagram' }),
-    );
+    await waitFor(() => expect(mockCaptureEvent).toHaveBeenCalledWith('diagram_created', { type: 'ClassDiagram' }));
     expect(mockCaptureEvent).not.toHaveBeenCalledWith('diagram_create_failed', expect.anything());
   });
 
@@ -273,10 +257,7 @@ describe('DiagramTabs', () => {
 
   it('shows close button for diagrams when more than one exists', () => {
     setMockState({
-      diagrams: [
-        makeDiagram('d1', 'First'),
-        makeDiagram('d2', 'Second'),
-      ],
+      diagrams: [makeDiagram('d1', 'First'), makeDiagram('d2', 'Second')],
       activeDiagramIndex: 0,
     });
 
@@ -340,12 +321,14 @@ describe('DiagramTabs', () => {
   it('shows reference section for GUINoCodeDiagram', () => {
     const project = createDefaultProject('Test', '', 'owner');
     setMockState({
-      diagrams: [{
-        id: 'gui1',
-        title: 'GUI Diagram',
-        lastUpdate: new Date().toISOString(),
-        model: { pages: [], styles: [], assets: [], symbols: [], version: '0.21.13' },
-      }],
+      diagrams: [
+        {
+          id: 'gui1',
+          title: 'GUI Diagram',
+          lastUpdate: new Date().toISOString(),
+          model: { pages: [], styles: [], assets: [], symbols: [], version: '0.21.13' },
+        },
+      ],
       activeDiagramType: 'GUINoCodeDiagram',
       project,
     });
@@ -512,11 +495,15 @@ describe('DiagramTabs', () => {
 
       fireEvent.keyDown(first, { key: 'ArrowRight' });
       expect(second).toHaveFocus();
-      await waitFor(() => expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 1 }));
+      await waitFor(() =>
+        expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 1 }),
+      );
 
       fireEvent.keyDown(first, { key: 'ArrowLeft' });
       expect(third).toHaveFocus();
-      await waitFor(() => expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 2 }));
+      await waitFor(() =>
+        expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 2 }),
+      );
 
       fireEvent.keyDown(first, { key: 'End' });
       expect(third).toHaveFocus();
@@ -528,7 +515,9 @@ describe('DiagramTabs', () => {
       render(<DiagramTabs />);
 
       fireEvent.keyDown(screen.getByLabelText('Diagram tab: Third'), { key: 'Enter' });
-      await waitFor(() => expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 2 }));
+      await waitFor(() =>
+        expect(switchDiagramIndexThunk).toHaveBeenCalledWith({ diagramType: 'ClassDiagram', index: 2 }),
+      );
     });
 
     it('starts renaming the focused tab with F2', () => {
@@ -706,9 +695,7 @@ describe('semantic generation', () => {
     rerender(tabs());
     releaseSearch(instanceFound);
 
-    await waitFor(() =>
-      expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'),
-    );
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'));
     expect(updateDiagramModelThunk).not.toHaveBeenCalled();
     expect(editor.model).toEqual(umlModel(UMLDiagramType.ObjectDiagram));
   });
@@ -724,9 +711,7 @@ describe('semantic generation', () => {
     rerender(tabs());
     releaseSearch(instanceFound);
 
-    await waitFor(() =>
-      expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'),
-    );
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('Semantic generation stopped: you switched diagrams.'));
     expect(updateDiagramModelThunk).not.toHaveBeenCalled();
     expect(editor.model).toEqual(umlModel(UMLDiagramType.ObjectDiagram));
   });

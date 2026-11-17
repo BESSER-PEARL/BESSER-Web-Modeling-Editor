@@ -76,7 +76,9 @@ describe('pruneAxioms (a node was deleted)', () => {
 
   it('drops an axiom that relates exactly the deleted node', () => {
     expect(pruneAxioms([subProp('p', 'q')], new Set(['q']))).toEqual([]);
-    expect(pruneAxioms([{ kind: 'InversePropertiesAxiom', property_a_id: 'p', property_b_id: 'q' }], new Set(['p']))).toEqual([]);
+    expect(
+      pruneAxioms([{ kind: 'InversePropertiesAxiom', property_a_id: 'p', property_b_id: 'q' }], new Set(['p'])),
+    ).toEqual([]);
   });
 
   it('drops a disjoint union whose union class is deleted, and trims one that lost a part', () => {

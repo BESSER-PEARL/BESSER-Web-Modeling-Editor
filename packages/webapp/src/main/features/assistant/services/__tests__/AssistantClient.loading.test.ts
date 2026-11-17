@@ -13,8 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AssistantClient } from '../AssistantClient';
 
-const evt = (obj: unknown): MessageEvent =>
-  ({ data: JSON.stringify(obj) } as MessageEvent);
+const evt = (obj: unknown): MessageEvent => ({ data: JSON.stringify(obj) }) as MessageEvent;
 
 describe('AssistantClient — loading indicator survives progress frames', () => {
   it('keeps typing TRUE across progress frames and clears it on the terminal reply', () => {

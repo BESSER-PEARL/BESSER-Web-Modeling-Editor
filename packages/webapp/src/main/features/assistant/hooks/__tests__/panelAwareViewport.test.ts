@@ -16,7 +16,15 @@ function mount(id: string, rect: Rect, attrs: Record<string, string> = {}): HTML
   const el = document.createElement('div');
   el.id = id;
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  el.getBoundingClientRect = () => ({ ...rect, top: rect.y, left: rect.x, right: rect.x + rect.width, bottom: rect.y + rect.height, toJSON: () => ({}) }) as DOMRect;
+  el.getBoundingClientRect = () =>
+    ({
+      ...rect,
+      top: rect.y,
+      left: rect.x,
+      right: rect.x + rect.width,
+      bottom: rect.y + rect.height,
+      toJSON: () => ({}),
+    }) as DOMRect;
   document.body.appendChild(el);
   return el;
 }
@@ -27,7 +35,12 @@ afterEach(() => {
 
 describe('visibleStrip', () => {
   it('is the whole pane when nothing overlaps it', () => {
-    expect(visibleStrip(PANE, { x: 0, y: 0, width: 100, height: 100 })).toEqual({ x: 0, y: 0, width: 1060, height: 804 });
+    expect(visibleStrip(PANE, { x: 0, y: 0, width: 100, height: 100 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 1060,
+      height: 804,
+    });
   });
 
   it('is the strip left of the floating widget', () => {
@@ -48,9 +61,8 @@ describe('fitEditorAroundAssistantPanel', () => {
   // The editor's own fitViewInto measures its canvas and applies the viewport;
   // this side only decides which part of the canvas is free.
   const editorWithFitInto = () => {
-    const fitViewInto = vi.fn(
-      async (area: Rect | ((canvas: Rect) => Rect | null), _options?: unknown) =>
-        typeof area === 'function' ? area(PANE) : area,
+    const fitViewInto = vi.fn(async (area: Rect | ((canvas: Rect) => Rect | null), _options?: unknown) =>
+      typeof area === 'function' ? area(PANE) : area,
     );
     return { fitViewInto, fitView: vi.fn(async () => true) };
   };

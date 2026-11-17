@@ -102,7 +102,12 @@ describe("pool lanes", () => {
 
   it("deleting an occupied lane merges it into its neighbour without moving content", () => {
     const nodes = removePoolLane(
-      [pool(200), lane("L1", 0, 120), lane("L2", 120, 80), task("t", "L2", 50, 10)],
+      [
+        pool(200),
+        lane("L1", 0, 120),
+        lane("L2", 120, 80),
+        task("t", "L2", 50, 10),
+      ],
       "pool",
       "L2"
     )
@@ -192,7 +197,9 @@ describe("task name wrapping", () => {
   const measure = (word: string, size: number) => word.length * size * 0.6
 
   it("keeps the full size when every word fits", () => {
-    expect(fitLongestWordFontSize("Verify customer", 120, 16, 12, measure)).toBe(16)
+    expect(
+      fitLongestWordFontSize("Verify customer", 120, 16, 12, measure)
+    ).toBe(16)
   })
 
   it("shrinks so the longest word is not broken", () => {
@@ -210,9 +217,9 @@ describe("task name wrapping", () => {
 
 describe("BPMN flow legality around start / end events", () => {
   it("no sequence flow out of an end event or into a start event", () => {
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnTask")).not.toContain(
-      "BPMNSequenceFlow"
-    )
+    expect(
+      getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnTask")
+    ).not.toContain("BPMNSequenceFlow")
     expect(
       getAllowedBpmnFlowEdgeTypes("bpmnTask", "bpmnStartEvent")
     ).not.toContain("BPMNSequenceFlow")
@@ -235,8 +242,12 @@ describe("BPMN flow legality around start / end events", () => {
       resolveBpmnEdgeType("bpmnEndEvent", "bpmnTask", "BPMNSequenceFlow")
     ).toBe("BPMNMessageFlow")
     // Gateways exchange no messages: nothing legal is left, the rule vetoes.
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnGateway")).toEqual([])
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnGateway", "bpmnStartEvent")).toEqual([])
+    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnGateway")).toEqual(
+      []
+    )
+    expect(
+      getAllowedBpmnFlowEdgeTypes("bpmnGateway", "bpmnStartEvent")
+    ).toEqual([])
     expect(
       resolveBpmnEdgeType("bpmnTask", "bpmnTask", "BPMNSequenceFlow")
     ).toBe("BPMNSequenceFlow")

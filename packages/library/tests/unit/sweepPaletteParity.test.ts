@@ -67,10 +67,10 @@ describe("A2c — pre-populated State palette variants", () => {
     const dropB = cloneDefaultDataWithFreshRowIds(template)
 
     const idsOf = (data: Record<string, unknown>) =>
-      ([
+      [
         ...(data.bodies as Array<{ id: string }>),
         ...(data.fallbackBodies as Array<{ id: string }>),
-      ]).map((row) => row.id)
+      ].map((row) => row.id)
 
     const idsA = idsOf(dropA)
     const idsB = idsOf(dropB)
@@ -84,9 +84,9 @@ describe("A2c — pre-populated State palette variants", () => {
     expect(new Set([...idsA, ...idsB]).size).toBe(idsA.length + idsB.length)
     // Names survive the re-id.
     expect((dropA.bodies as Array<{ name?: string }>)[0].name).toBe("on_enter")
-    expect(
-      (dropA.fallbackBodies as Array<{ name?: string }>)[0].name
-    ).toBe("on_error")
+    expect((dropA.fallbackBodies as Array<{ name?: string }>)[0].name).toBe(
+      "on_error"
+    )
   })
 
   it("leaves non-array attribute dicts untouched (NN palette shape)", () => {

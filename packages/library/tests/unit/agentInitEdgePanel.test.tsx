@@ -98,7 +98,9 @@ describe("AgentDiagramInitEdgeEditPanel", () => {
 
   it("flips source/target and their handle ids", () => {
     const { diagramStore } = renderPanel([initEdge()])
-    fireEvent.click(screen.getByRole("button", { name: "Flip source / target" }))
+    fireEvent.click(
+      screen.getByRole("button", { name: "Flip source / target" })
+    )
     expect(getEdge(diagramStore)).toMatchObject({
       source: "state-1",
       sourceHandle: "left",
@@ -120,16 +122,18 @@ describe("AgentDiagramInitEdgeEditPanel", () => {
     const { diagramStore, container } = renderPanel([initEdge()])
     // #fc5c65 — first palette swatch.
     pickColor(container, "Line Color", "rgb(252, 92, 101)")
-    expect((getEdge(diagramStore)!.data as { strokeColor?: string }).strokeColor)
-      .toBe("#fc5c65")
+    expect(
+      (getEdge(diagramStore)!.data as { strokeColor?: string }).strokeColor
+    ).toBe("#fc5c65")
   })
 
   it("writes a text-color pick to the edge data", () => {
     const { diagramStore, container } = renderPanel([initEdge()])
     // #fd9644 — second palette swatch.
     pickColor(container, "Text Color", "rgb(253, 150, 68)")
-    expect((getEdge(diagramStore)!.data as { textColor?: string }).textColor)
-      .toBe("#fd9644")
+    expect(
+      (getEdge(diagramStore)!.data as { textColor?: string }).textColor
+    ).toBe("#fd9644")
   })
 
   it("renders nothing when the edge no longer exists", () => {
@@ -156,7 +160,9 @@ describe("DraggableGhost — AgentState template body re-id on drop", () => {
   // A templated AgentState drop source carrying one body + one fallback
   // row (the palette itself now ships a bare AgentState).
   const agentStateConfig = (
-    dropElementConfigs[UMLDiagramType.AgentDiagram] as ReadonlyArray<DropElementConfig>
+    dropElementConfigs[
+      UMLDiagramType.AgentDiagram
+    ] as ReadonlyArray<DropElementConfig>
   ).find((e) => (e.type as string) === "AgentState")!
   const withFallbackConfig: DropElementConfig = {
     ...agentStateConfig,

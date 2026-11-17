@@ -117,9 +117,7 @@ export function migrateUMLModelV3ToV4(
         migrated = convertV3ToV4(model, { expectedType: type, warnings });
         break;
       }
-      throw new Error(
-        `[migrateUMLModelV3ToV4] Unsupported diagram type: ${String(type)}`,
-      );
+      throw new Error(`[migrateUMLModelV3ToV4] Unsupported diagram type: ${String(type)}`);
   }
   // Canonicalize like the editor does on load (`importDiagram`), so a model
   // that is migrated but never opened (templates, stored projects posted

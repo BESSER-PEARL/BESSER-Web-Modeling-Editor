@@ -26,28 +26,56 @@ function classModel(): Fixture {
     interactive: { elements: {}, relationships: {} },
     elements: {
       c1: {
-        id: "c1", name: "Ship", type: "Class", owner: null,
+        id: "c1",
+        name: "Ship",
+        type: "Class",
+        owner: null,
         bounds: { x: 0, y: 0, width: 100, height: 60 },
-        attributes: ["a1"], methods: [],
+        attributes: ["a1"],
+        methods: [],
       },
       a1: {
-        id: "a1", name: "name", type: "ClassAttribute", owner: "c1",
+        id: "a1",
+        name: "name",
+        type: "ClassAttribute",
+        owner: "c1",
         bounds: { x: 0, y: 30, width: 100, height: 30 },
-        visibility: "public", attributeType: "str",
+        visibility: "public",
+        attributeType: "str",
       },
       c2: {
-        id: "c2", name: "Port", type: "Class", owner: null,
+        id: "c2",
+        name: "Port",
+        type: "Class",
+        owner: null,
         bounds: { x: 300, y: 0, width: 100, height: 60 },
-        attributes: [], methods: [],
+        attributes: [],
+        methods: [],
       },
     },
     relationships: {
       r1: {
-        id: "r1", name: "", type: "ClassBidirectional", owner: null,
+        id: "r1",
+        name: "",
+        type: "ClassBidirectional",
+        owner: null,
         bounds: { x: 100, y: 30, width: 200, height: 1 },
-        path: [{ x: 0, y: 0 }, { x: 200, y: 0 }],
-        source: { element: "c1", direction: "Right", multiplicity: "1", role: "" },
-        target: { element: "c2", direction: "Left", multiplicity: "*", role: "" },
+        path: [
+          { x: 0, y: 0 },
+          { x: 200, y: 0 },
+        ],
+        source: {
+          element: "c1",
+          direction: "Right",
+          multiplicity: "1",
+          role: "",
+        },
+        target: {
+          element: "c2",
+          direction: "Left",
+          multiplicity: "*",
+          role: "",
+        },
       },
     },
     assessments: {},
@@ -57,12 +85,44 @@ function classModel(): Fixture {
 // The review probe (rfreview r1) threw on each of these and so failed the
 // whole diagram; now the bad entry is skipped and reported.
 describe("convertV3ToV4 skips malformed entries", () => {
-  const cases: Array<[string, (m: Fixture) => void, { nodes: number; edges: number }]> = [
-    ["null element", (m) => { m.elements.zz = null }, { nodes: 2, edges: 1 }],
-    ["null relationship", (m) => { m.relationships.zz = null }, { nodes: 2, edges: 1 }],
-    ["relationship without source", (m) => { delete rel(m, "r1").source }, { nodes: 2, edges: 0 }],
-    ["relationship without target", (m) => { delete rel(m, "r1").target }, { nodes: 2, edges: 0 }],
-    ["element without type", (m) => { delete el(m, "c2").type }, { nodes: 1, edges: 1 }],
+  const cases: Array<
+    [string, (m: Fixture) => void, { nodes: number; edges: number }]
+  > = [
+    [
+      "null element",
+      (m) => {
+        m.elements.zz = null
+      },
+      { nodes: 2, edges: 1 },
+    ],
+    [
+      "null relationship",
+      (m) => {
+        m.relationships.zz = null
+      },
+      { nodes: 2, edges: 1 },
+    ],
+    [
+      "relationship without source",
+      (m) => {
+        delete rel(m, "r1").source
+      },
+      { nodes: 2, edges: 0 },
+    ],
+    [
+      "relationship without target",
+      (m) => {
+        delete rel(m, "r1").target
+      },
+      { nodes: 2, edges: 0 },
+    ],
+    [
+      "element without type",
+      (m) => {
+        delete el(m, "c2").type
+      },
+      { nodes: 1, edges: 1 },
+    ],
   ]
 
   for (const [label, mutate, expected] of cases) {
@@ -152,7 +212,10 @@ describe("non-array child-id lists", () => {
         assessments: {},
         elements: {
           s1: {
-            id: "s1", name: "Red", type: "State", owner: null,
+            id: "s1",
+            name: "Red",
+            type: "State",
+            owner: null,
             bounds: { x: 0, y: 0, width: 160, height: 100 },
             [field]: "x",
           },
@@ -160,8 +223,12 @@ describe("non-array child-id lists", () => {
         relationships: {},
       }
       const warnings: string[] = []
-      const v4 = migrateStateMachineDiagramV3ToV4(toV3(model as never), { warnings })
-      expect(v4.nodes.map((n) => (n.data as { name?: string }).name)).toEqual(["Red"])
+      const v4 = migrateStateMachineDiagramV3ToV4(toV3(model as never), {
+        warnings,
+      })
+      expect(v4.nodes.map((n) => (n.data as { name?: string }).name)).toEqual([
+        "Red",
+      ])
       expect(warnings.join(" ")).toContain(field)
     }
   )
@@ -174,7 +241,10 @@ describe("convertV3ToV4 turns non-string names into text", () => {
     const m = classModel()
     el(m, "a1").name = 42
     m.elements.m1 = {
-      id: "m1", name: true, type: "ClassMethod", owner: "c1",
+      id: "m1",
+      name: true,
+      type: "ClassMethod",
+      owner: "c1",
       bounds: { x: 0, y: 60, width: 100, height: 30 },
     }
     el(m, "c1").methods = ["m1"]
@@ -197,7 +267,10 @@ describe("convertV3ToV4 turns non-string names into text", () => {
       interactive: { elements: {}, relationships: {} },
       elements: {
         cfg: {
-          id: "cfg", name: 7, type: "Configuration", owner: null,
+          id: "cfg",
+          name: 7,
+          type: "Configuration",
+          owner: null,
           bounds: { x: 0, y: 0, width: 200, height: 100 },
         },
       },

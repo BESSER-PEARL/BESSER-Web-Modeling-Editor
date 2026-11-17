@@ -62,7 +62,7 @@ afterEach(() => {
 });
 
 describe('ModelAttributionLayer', () => {
-  it('tints a new class in its author\'s colour, names the author and lists it', async () => {
+  it("tints a new class in its author's colour, names the author and lists it", async () => {
     state.project = project({ c1: ANA, c2: BEN, a2: BEN });
     state.link = { ...LINK, newFromRepo: ['c2', 'a2'] };
 
@@ -176,7 +176,7 @@ describe('ModelAttributionLayer', () => {
   });
 
   // Firefox's getScreenCTM() on a nested <svg> ignores its own x and y (review 2026-11-04, measured in Firefox 153).
-  it('places a tint from the element\'s content, not from the nested svg itself', async () => {
+  it("places a tint from the element's content, not from the nested svg itself", async () => {
     state.project = project({ c2: BEN });
     state.link = { ...LINK, newFromRepo: ['c2'] };
     const node = canvas.querySelector('[data-id="c2"]') as Element;

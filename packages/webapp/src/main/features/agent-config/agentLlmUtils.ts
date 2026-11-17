@@ -49,11 +49,11 @@ export const isAgentLLMNode = (value: unknown): value is BesserNode => {
  * message, empty global context). */
 export const toAgentLLMElement = (node: BesserNode, fallbackId = ''): AgentLLMElement => {
   const data = (node.data ?? {}) as Record<string, unknown>;
-  const provider = (['openai', 'huggingface', 'huggingface_api', 'replicate'].includes(
-    data.provider as string,
-  )
-    ? data.provider
-    : 'openai') as AgentLLMElementProvider;
+  const provider = (
+    ['openai', 'huggingface', 'huggingface_api', 'replicate'].includes(data.provider as string)
+      ? data.provider
+      : 'openai'
+  ) as AgentLLMElementProvider;
   const parameters =
     data.parameters && typeof data.parameters === 'object' && !Array.isArray(data.parameters)
       ? (data.parameters as Record<string, unknown>)
@@ -87,12 +87,14 @@ export const isAgentLLMComponent = (value: unknown): value is UMLModelComponent 
  * canvas node not also present as a component.
  */
 export const listAgentLLMElements = (
-  model: Pick<UMLModel, 'nodes'> & Partial<Pick<UMLModel, 'components'>> | null | undefined,
+  model: (Pick<UMLModel, 'nodes'> & Partial<Pick<UMLModel, 'components'>>) | null | undefined,
 ): AgentLLMElement[] => {
   if (!model) return [];
   const fromComponents = Object.values(model.components ?? {})
     .filter(isAgentLLMComponent)
-    .map((component) => toAgentLLMElement({ id: component.id, data: component } as unknown as BesserNode, component.id));
+    .map((component) =>
+      toAgentLLMElement({ id: component.id, data: component } as unknown as BesserNode, component.id),
+    );
   const seen = new Set(fromComponents.map((llm) => llm.id));
   const fromNodes = Array.isArray(model.nodes)
     ? model.nodes
@@ -191,11 +193,7 @@ type LlmBodyRow = { llm_name?: string } & Record<string, unknown>;
  * behind. Mutates the passed nodes array in place (callers operate on a
  * deep clone of the model). An empty `toName` means "(use default)".
  */
-export const remapLlmReferences = (
-  nodes: BesserNode[] | undefined,
-  fromName: string,
-  toName: string,
-): void => {
+export const remapLlmReferences = (nodes: BesserNode[] | undefined, fromName: string, toName: string): void => {
   if (!Array.isArray(nodes)) return;
   for (const node of nodes) {
     if (!node || typeof node !== 'object') continue;
@@ -244,7 +242,7 @@ export const remapComponentLlmReferences = (
  * already reflects the latest CRUD operation.
  */
 export const resolveDefaultLlm = (
-  model: Pick<UMLModel, 'nodes'> & Partial<Pick<UMLModel, 'components'>> | null | undefined,
+  model: (Pick<UMLModel, 'nodes'> & Partial<Pick<UMLModel, 'components'>>) | null | undefined,
   currentDefault: string | undefined,
 ): string | undefined => {
   const llms = listAgentLLMElements(model);

@@ -39,18 +39,14 @@ const isAgentVariantSnapshot = (entry: unknown): entry is AgentModelVariantSnaps
 };
 
 /** Read the personalized agent variants stored on a diagram. */
-export const readAgentVariants = (
-  diagram: ProjectDiagram | null | undefined,
-): AgentModelVariantSnapshot[] => {
+export const readAgentVariants = (diagram: ProjectDiagram | null | undefined): AgentModelVariantSnapshot[] => {
   const raw = (diagram?.config as Record<string, unknown> | undefined)?.[PERSONALIZED_VARIANTS_FIELD];
   if (!Array.isArray(raw)) return [];
   return raw.filter(isAgentVariantSnapshot);
 };
 
 /** Currently selected variant id on the diagram (null when no variant is active). */
-export const getActiveAgentVariantId = (
-  diagram: ProjectDiagram | null | undefined,
-): string | null => {
+export const getActiveAgentVariantId = (diagram: ProjectDiagram | null | undefined): string | null => {
   const raw = (diagram?.config as Record<string, unknown> | undefined)?.[ACTIVE_VARIANT_ID_FIELD];
   return typeof raw === 'string' && raw ? raw : null;
 };
@@ -72,8 +68,7 @@ export const upsertVariantForProfile = (
 export const pruneVariantsForConfiguration = (
   variants: AgentModelVariantSnapshot[],
   configurationId: string,
-): AgentModelVariantSnapshot[] =>
-  variants.filter((variant) => variant.configurationId !== configurationId);
+): AgentModelVariantSnapshot[] => variants.filter((variant) => variant.configurationId !== configurationId);
 
 /**
  * Strip every variant tied to a deleted configuration across all agent
@@ -86,10 +81,7 @@ export const pruneVariantsForConfiguration = (
  * Returns true when at least one diagram was modified — callers typically
  * follow up with a Redux refresh + editor revision bump.
  */
-export const removeConfigurationVariantsFromProject = (
-  projectId: string,
-  configurationId: string,
-): boolean => {
+export const removeConfigurationVariantsFromProject = (projectId: string, configurationId: string): boolean => {
   const project = ProjectStorageRepository.loadProject(projectId);
   if (!project) return false;
 
@@ -114,9 +106,7 @@ export const removeConfigurationVariantsFromProject = (
       nextConfig[ACTIVE_VARIANT_ID_FIELD] = null;
     }
 
-    const baseModel = activeVariantRemoved
-      ? LocalStorageRepository.getAgentBaseModel(agentDiagram.id)
-      : null;
+    const baseModel = activeVariantRemoved ? LocalStorageRepository.getAgentBaseModel(agentDiagram.id) : null;
 
     const success = ProjectStorageRepository.updateDiagram(
       project.id,

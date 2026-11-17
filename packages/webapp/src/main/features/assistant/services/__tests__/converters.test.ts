@@ -69,12 +69,14 @@ describe('ClassDiagramConverter (v4)', () => {
       {
         className: 'Book',
         attributes: [{ name: 'title', type: 'string', visibility: 'public' }],
-        methods: [{
-          name: 'borrow',
-          returnType: 'bool',
-          visibility: 'public',
-          parameters: [{ name: 'reader', type: 'str' }],
-        }],
+        methods: [
+          {
+            name: 'borrow',
+            returnType: 'bool',
+            visibility: 'public',
+            parameters: [{ name: 'reader', type: 'str' }],
+          },
+        ],
       },
       { className: 'Author', attributes: [{ name: 'name', type: 'str' }], methods: [] },
       { className: 'Shape', isAbstract: true, attributes: [], methods: [] },
@@ -220,10 +222,7 @@ describe('StateMachineConverter (v4)', () => {
     expect(nodesByType(model, 'StateBody')).toHaveLength(0);
 
     const red = nodeByName(model, 'Red');
-    expect(red.data.bodies.map((b: any) => b.name)).toEqual([
-      'entry / turnOnRed()',
-      'exit / turnOffRed()',
-    ]);
+    expect(red.data.bodies.map((b: any) => b.name)).toEqual(['entry / turnOnRed()', 'exit / turnOffRed()']);
     expect(red.data.fallbackBodies).toEqual([]);
 
     const green = nodeByName(model, 'Green');
@@ -316,9 +315,7 @@ describe('AgentDiagramConverter (v4)', () => {
     expect(welcome.data.replyType).toBe('text');
     expect(welcome.data.bodies).toHaveLength(1);
     expect(welcome.data.bodies[0]).toMatchObject({ name: 'Hello!', replyType: 'text' });
-    expect(welcome.data.fallbackBodies.map((f: any) => f.name)).toEqual([
-      'Sorry, I did not get that.',
-    ]);
+    expect(welcome.data.fallbackBodies.map((f: any) => f.name)).toEqual(['Sorry, I did not get that.']);
     // Bodies are NOT separate nodes in v4.
     expect(nodesByType(model, 'AgentStateBody')).toHaveLength(0);
     expect(nodesByType(model, 'AgentStateFallbackBody')).toHaveLength(0);
@@ -479,11 +476,15 @@ describe('single-element injection (mergeElementIntoModel acceptance)', () => {
       measured: { width: 220, height: 90 },
       data: { name: 'Existing', attributes: [], methods: [] },
     });
-    const model = await injectSingleElement('ClassDiagram', {
-      className: 'Person',
-      attributes: [],
-      methods: [],
-    }, base);
+    const model = await injectSingleElement(
+      'ClassDiagram',
+      {
+        className: 'Person',
+        attributes: [],
+        methods: [],
+      },
+      base,
+    );
     expect(model.nodes.map((n: any) => n.data.name)).toEqual(['Existing', 'Person']);
   });
 

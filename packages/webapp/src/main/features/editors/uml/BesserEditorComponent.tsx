@@ -270,19 +270,15 @@ export const BesserEditorComponent: React.FC = () => {
     const qcDiagrams = quantumCircuitDiagrams ?? [];
     const neuralNetworkDiagrams = nnDiagrams ?? [];
 
-    const stateMachines = smDiagrams
-      .filter(d => d.id && d.title)
-      .map(d => ({ id: d.id, name: d.title }));
+    const stateMachines = smDiagrams.filter((d) => d.id && d.title).map((d) => ({ id: d.id, name: d.title }));
 
-    const quantumCircuits = qcDiagrams
-      .filter(d => d.id && d.title)
-      .map(d => ({ id: d.id, name: d.title }));
+    const quantumCircuits = qcDiagrams.filter((d) => d.id && d.title).map((d) => ({ id: d.id, name: d.title }));
 
     diagramBridge.setStateMachineDiagrams(stateMachines);
     // Targets for methods implemented by a neural network (`neuralNetworkId`).
     const neuralNetworks = neuralNetworkDiagrams
-      .filter(d => d.id && d.title)
-      .map(d => ({ id: d.id, name: d.title }));
+      .filter((d) => d.id && d.title)
+      .map((d) => ({ id: d.id, name: d.title }));
 
     diagramBridge.setQuantumCircuitDiagrams(quantumCircuits);
     diagramBridge.setNeuralNetworkDiagrams(neuralNetworks);
@@ -458,15 +454,7 @@ export const BesserEditorComponent: React.FC = () => {
     };
 
     setupEditor().catch(notifyError('Editor setup'));
-  }, [
-    editorRevision,
-    cleanupEditor,
-    dispatch,
-    setEditor,
-    store,
-    bindingMatchesCurrentState,
-    t,
-  ]);
+  }, [editorRevision, cleanupEditor, dispatch, setEditor, store, bindingMatchesCurrentState, t]);
 
   // Show or hide the agentic BPMN controls when the perspectives change.
   useEffect(() => {
@@ -495,8 +483,7 @@ export const BesserEditorComponent: React.FC = () => {
 
   // The editor cannot draw a v3 model, so the read-only canvas is blank:
   // explain why and how to recover, after the toast has gone.
-  const legacyV3Title =
-    reduxDiagram?.model && isV3UMLModel(reduxDiagram.model) ? (reduxDiagram.title ?? '') : null;
+  const legacyV3Title = reduxDiagram?.model && isV3UMLModel(reduxDiagram.model) ? (reduxDiagram.title ?? '') : null;
 
   return (
     <div className="relative flex h-full min-h-0 w-full grow flex-col overflow-hidden">

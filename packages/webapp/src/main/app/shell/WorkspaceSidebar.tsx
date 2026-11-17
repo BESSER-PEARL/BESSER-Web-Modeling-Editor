@@ -40,12 +40,18 @@ interface WorkspaceSidebarProps {
 }
 
 /** Wraps children with a Tooltip when sidebar is collapsed, otherwise renders children directly. */
-const SidebarTooltip: React.FC<{ label: string; collapsed: boolean; children: React.ReactNode }> = ({ label, collapsed, children }) => {
+const SidebarTooltip: React.FC<{ label: string; collapsed: boolean; children: React.ReactNode }> = ({
+  label,
+  collapsed,
+  children,
+}) => {
   if (!collapsed) return <>{children}</>;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="right" className="text-xs">{label}</TooltipContent>
+      <TooltipContent side="right" className="text-xs">
+        {label}
+      </TooltipContent>
     </Tooltip>
   );
 };
@@ -241,88 +247,91 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
       >
         {isSidebarExpanded && <p className={sidebarTitleClass}>{t('nav.editors')}</p>}
         <nav aria-label={t('nav.editors')} className="flex flex-col gap-0.5">
-        {visibleUmlItems.map((item) => {
-          const active = locationPath === '/' && !isNonUmlActive && activeUmlType === item.type;
-          return withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (
-            <DiagramNavButton
-              key={item.type}
-              label={t(item.labelKey)}
-              count={countMap[item.type] ?? 0}
-              icon={item.icon}
-              active={active}
-              onClick={() => onSwitchUml(item.type)}
-              expanded={expanded}
-              {...subItemProps}
-            />
-          ));
-        })}
+          {visibleUmlItems.map((item) => {
+            const active = locationPath === '/' && !isNonUmlActive && activeUmlType === item.type;
+            return withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (
+              <DiagramNavButton
+                key={item.type}
+                label={t(item.labelKey)}
+                count={countMap[item.type] ?? 0}
+                icon={item.icon}
+                active={active}
+                onClick={() => onSwitchUml(item.type)}
+                expanded={expanded}
+                {...subItemProps}
+              />
+            ));
+          })}
 
-        {visibleNonUmlItems.map((item) => {
-          const active = locationPath === '/' && activeDiagramType === item.type;
-          return withSubItems(item.type, active, (expanded) => (
-            <DiagramNavButton
-              key={item.type}
-              label={t(item.labelKey)}
-              count={countMap[item.type] ?? 0}
-              icon={item.icon}
-              active={active}
-              onClick={() => onSwitchDiagramType(item.type)}
-              expanded={expanded}
-              {...subItemProps}
-            />
-          ));
-        })}
+          {visibleNonUmlItems.map((item) => {
+            const active = locationPath === '/' && activeDiagramType === item.type;
+            return withSubItems(item.type, active, (expanded) => (
+              <DiagramNavButton
+                key={item.type}
+                label={t(item.labelKey)}
+                count={countMap[item.type] ?? 0}
+                icon={item.icon}
+                active={active}
+                onClick={() => onSwitchDiagramType(item.type)}
+                expanded={expanded}
+                {...subItemProps}
+              />
+            ));
+          })}
 
-        <Separator className="my-1" />
+          <Separator className="my-1" />
 
-        {ROUTE_ITEMS.map((item) => {
-          const active = locationPath === item.path;
-          const routeLabel = t(item.labelKey);
-          return (
-            <SidebarTooltip key={item.path} label={routeLabel} collapsed={isCollapsed}>
-              <button
-                type="button"
-                className={navButtonClass(active, isSidebarExpanded, isDarkTheme)}
-                onClick={() => onNavigate(item.path)}
-                title={isSidebarExpanded ? routeLabel : undefined}
-                aria-label={routeLabel}
-                aria-current={active ? 'page' : undefined}
-              >
-                {item.icon}
-                {isSidebarExpanded && <span>{routeLabel}</span>}
-              </button>
-            </SidebarTooltip>
-          );
-        })}
+          {ROUTE_ITEMS.map((item) => {
+            const active = locationPath === item.path;
+            const routeLabel = t(item.labelKey);
+            return (
+              <SidebarTooltip key={item.path} label={routeLabel} collapsed={isCollapsed}>
+                <button
+                  type="button"
+                  className={navButtonClass(active, isSidebarExpanded, isDarkTheme)}
+                  onClick={() => onNavigate(item.path)}
+                  title={isSidebarExpanded ? routeLabel : undefined}
+                  aria-label={routeLabel}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {item.icon}
+                  {isSidebarExpanded && <span>{routeLabel}</span>}
+                </button>
+              </SidebarTooltip>
+            );
+          })}
 
-        <SidebarTooltip label={t('nav.starOnGitHub')} collapsed={isCollapsed}>
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={navButtonClass(false, isSidebarExpanded, isDarkTheme)}
-            aria-label={t('nav.starOnGitHub')}
-          >
-            <Star className="size-4 shrink-0 transition-colors duration-150 group-hover:fill-amber-400 group-hover:text-amber-500" />
-            {isSidebarExpanded && <span className="min-w-0 truncate">{t('nav.starOnGitHub')}</span>}
-          </a>
-        </SidebarTooltip>
+          <SidebarTooltip label={t('nav.starOnGitHub')} collapsed={isCollapsed}>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={navButtonClass(false, isSidebarExpanded, isDarkTheme)}
+              aria-label={t('nav.starOnGitHub')}
+            >
+              <Star className="size-4 shrink-0 transition-colors duration-150 group-hover:fill-amber-400 group-hover:text-amber-500" />
+              {isSidebarExpanded && <span className="min-w-0 truncate">{t('nav.starOnGitHub')}</span>}
+            </a>
+          </SidebarTooltip>
         </nav>
 
         {onToggleExpanded && (
-        <SidebarTooltip label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')} collapsed={isCollapsed}>
-          <button
-            type="button"
-            onClick={onToggleExpanded}
-            className={`${sidebarToggleClass} ${isSidebarExpanded ? 'justify-start gap-2.5' : 'justify-center'}`}
-            aria-label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
+          <SidebarTooltip
+            label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
+            collapsed={isCollapsed}
           >
-            <span className="inline-flex">
-              <SidebarToggleIcon expanded={isSidebarExpanded} size={18} />
-            </span>
-            {isSidebarExpanded && <span className={sidebarToggleTextClass}>{t('nav.collapseSidebar')}</span>}
-          </button>
-        </SidebarTooltip>
+            <button
+              type="button"
+              onClick={onToggleExpanded}
+              className={`${sidebarToggleClass} ${isSidebarExpanded ? 'justify-start gap-2.5' : 'justify-center'}`}
+              aria-label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
+            >
+              <span className="inline-flex">
+                <SidebarToggleIcon expanded={isSidebarExpanded} size={18} />
+              </span>
+              {isSidebarExpanded && <span className={sidebarToggleTextClass}>{t('nav.collapseSidebar')}</span>}
+            </button>
+          </SidebarTooltip>
         )}
       </aside>
     </TooltipProvider>

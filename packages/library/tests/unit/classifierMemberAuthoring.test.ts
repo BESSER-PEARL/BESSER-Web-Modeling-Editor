@@ -72,7 +72,9 @@ describe("parseAttributeInput", () => {
 
 describe("parseMethodInput", () => {
   it("parses a full signature into structured fields", () => {
-    expect(parseMethodInput("+ notify(channel: str, urgent: bool): bool")).toEqual({
+    expect(
+      parseMethodInput("+ notify(channel: str, urgent: bool): bool")
+    ).toEqual({
       name: "notify",
       visibility: "public",
       parameters: [

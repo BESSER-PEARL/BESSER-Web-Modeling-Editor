@@ -10,7 +10,12 @@ const centreOf = (row: number, col: number) => ({
   y: TOP_MARGIN + row * WIRE_SPACING + GATE_SIZE / 2,
 });
 
-const CELLS: Array<[number, number]> = [[0, 0], [1, 2], [3, 5], [2, 9]];
+const CELLS: Array<[number, number]> = [
+  [0, 0],
+  [1, 2],
+  [3, 5],
+  [2, 9],
+];
 
 // trimCircuit drops leading empty columns, so anchor column 0 with a gate on a row the test doesn't use.
 const setup = (targetRow: number) => {

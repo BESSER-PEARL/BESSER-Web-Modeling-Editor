@@ -17,7 +17,7 @@ import type { InjectionCommand } from '../assistant-types';
 
 // The agent's wire envelope: the action payload JSON-encoded in `message`.
 const wire = (inner: Record<string, unknown>): MessageEvent =>
-  ({ data: JSON.stringify({ action: 'agent_reply_str', message: JSON.stringify(inner) }) } as MessageEvent);
+  ({ data: JSON.stringify({ action: 'agent_reply_str', message: JSON.stringify(inner) }) }) as MessageEvent;
 
 type Priv = {
   awaitingResponse: boolean;
@@ -125,7 +125,7 @@ describe('AssistantClient — turn-scoped reply dedupe', () => {
     expect(actions).toEqual(['auto_generate_gui', 'trigger_generator']);
   });
 
-  it('keeps accepting a turn\'s later replies after a newer message was sent but before it replied', () => {
+  it("keeps accepting a turn's later replies after a newer message was sent but before it replied", () => {
     const { client, priv, actions, inner } = setup();
     client.sendMessage('first');
     const t1 = inner(0).turnId;
@@ -172,7 +172,7 @@ describe('AssistantClient — turn-scoped reply dedupe', () => {
     expect(priv.awaitingResponse).toBe(true);
   });
 
-  it('a dropped duplicate does not disarm the pending turn\'s response timer', () => {
+  it("a dropped duplicate does not disarm the pending turn's response timer", () => {
     const { client, priv, inner } = setup();
     client.sendMessage('first');
     const t1 = inner(0).turnId;

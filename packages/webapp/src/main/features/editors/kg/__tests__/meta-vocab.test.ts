@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  collectHiddenMetaIds,
-  isMetaVocabNode,
-  rejectHidden,
-  withoutHiddenNodes,
-} from '../meta-vocab';
+import { collectHiddenMetaIds, isMetaVocabNode, rejectHidden, withoutHiddenNodes } from '../meta-vocab';
 import type { KGEdgeData, KGNodeData } from '../types';
 
 const node = (id: string, extra: Partial<KGNodeData> = {}): KGNodeData => ({
@@ -31,12 +26,12 @@ describe('isMetaVocabNode', () => {
     expect(isMetaVocabNode(node('n1', { iri }))).toBe(true);
   });
 
-  it.each([
-    'http://www.w3.org/2001/XMLSchema#string',
-    'http://www.w3.org/2001/XMLSchema#integer',
-  ])('keeps %s visible — a datatype range is modelled content, not a declaration', (iri) => {
-    expect(isMetaVocabNode(node('n1', { iri }))).toBe(false);
-  });
+  it.each(['http://www.w3.org/2001/XMLSchema#string', 'http://www.w3.org/2001/XMLSchema#integer'])(
+    'keeps %s visible — a datatype range is modelled content, not a declaration',
+    (iri) => {
+      expect(isMetaVocabNode(node('n1', { iri }))).toBe(false);
+    },
+  );
 
   it.each([
     'http://www.w3.org/ns/shacl#IRI',

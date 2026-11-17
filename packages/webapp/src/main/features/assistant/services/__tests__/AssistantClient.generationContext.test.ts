@@ -21,7 +21,12 @@ const sendWith = (provider: () => unknown) => {
 describe('AssistantClient: generation context', () => {
   it('sends what the next run uses and the last run', () => {
     const generationKey = { tier: 'own', provider: 'openai', model: null };
-    const lastGeneration = { runId: 'c'.repeat(32), at: '1970-01-01T00:00:01.000Z', expired: true, request: 'Build a task board.' };
+    const lastGeneration = {
+      runId: 'c'.repeat(32),
+      at: '1970-01-01T00:00:01.000Z',
+      expired: true,
+      request: 'Build a task board.',
+    };
     const payload = sendWith(() => ({ generationKey, lastGeneration }));
     expect(payload.context.generationKey).toEqual(generationKey);
     expect(payload.context.lastGeneration).toEqual(lastGeneration);

@@ -27,9 +27,13 @@
           "interactive": { "elements": {}, "relationships": {} },
           "elements": {
             "c-book": {
-              "id": "c-book", "name": "Book", "type": "Class", "owner": null,
+              "id": "c-book",
+              "name": "Book",
+              "type": "Class",
+              "owner": null,
               "bounds": { "x": 0, "y": 0, "width": 200, "height": 100 },
-              "attributes": [], "methods": []
+              "attributes": [],
+              "methods": []
             }
           },
           "relationships": {},
@@ -37,8 +41,12 @@
         }
       }
     ],
-    "ObjectDiagram": [{ "id": "object-diagram-1", "title": "Object Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }],
-    "StateMachineDiagram": [{ "id": "sm-diagram-1", "title": "State Machine Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }],
+    "ObjectDiagram": [
+      { "id": "object-diagram-1", "title": "Object Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }
+    ],
+    "StateMachineDiagram": [
+      { "id": "sm-diagram-1", "title": "State Machine Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }
+    ],
     "AgentDiagram": [{ "id": "agent-diagram-1", "title": "Agent Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }],
     "GUINoCodeDiagram": [{ "id": "gui-diagram-1", "title": "GUI Diagram", "lastUpdate": "2025-03-01T10:00:00.000Z" }]
   },

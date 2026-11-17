@@ -34,10 +34,7 @@ export class ObjectDiagramConverter implements DiagramConverter {
     return 'ObjectDiagram' as const;
   }
 
-  convertSingleElement(
-    spec: any,
-    position?: { x: number; y: number },
-  ): { nodes: BesserNode[]; edges: BesserEdge[] } {
+  convertSingleElement(spec: any, position?: { x: number; y: number }): { nodes: BesserNode[]; edges: BesserEdge[] } {
     const pos = position || this.positionGenerator.getNextPosition();
     const objectId = generateUniqueId('object');
 
@@ -65,15 +62,17 @@ export class ObjectDiagramConverter implements DiagramConverter {
     if (spec.className) data.className = spec.className;
 
     return {
-      nodes: [{
-        id: objectId,
-        type: 'objectName' as any,
-        position: { x: pos.x, y: pos.y },
-        width: 240,
-        height: totalHeight,
-        measured: { width: 240, height: totalHeight },
-        data,
-      }],
+      nodes: [
+        {
+          id: objectId,
+          type: 'objectName' as any,
+          position: { x: pos.x, y: pos.y },
+          width: 240,
+          height: totalHeight,
+          measured: { width: 240, height: totalHeight },
+          data,
+        },
+      ],
       edges: [],
     };
   }

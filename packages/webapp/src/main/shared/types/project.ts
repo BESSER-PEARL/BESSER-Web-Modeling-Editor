@@ -45,9 +45,7 @@ export const createDefaultPerspectives = (): PerspectiveSettings => {
   return map;
 };
 
-export const defaultPerspectivesAllEnabled = (
-  partial?: Partial<PerspectiveSettings>,
-): PerspectiveSettings => {
+export const defaultPerspectivesAllEnabled = (partial?: Partial<PerspectiveSettings>): PerspectiveSettings => {
   const map = createDefaultPerspectives();
   if (partial) {
     for (const type of ALL_DIAGRAM_TYPES) {
@@ -143,17 +141,15 @@ export interface KGConstraintSpec {
 /** One slot of a SHACL logical operator. Either a reference to another
  *  constraint node (by id) or an inline anonymous shape carrying its own
  *  list of constraint specs. The two forms are mutually exclusive. */
-export type KGNestedShape =
-  | { ref: string }
-  | { specs: KGConstraintSpec[] };
+export type KGNestedShape = { ref: string } | { specs: KGConstraintSpec[] };
 
 export interface KGNodeData {
   id: string;
   nodeType: KGNodeType;
   label: string;
   iri?: string;
-  value?: string;      // for literals
-  datatype?: string;   // for literals
+  value?: string; // for literals
+  datatype?: string; // for literals
   position?: { x: number; y: number };
   /** Free-form annotations. For NodeConstraint / PropertyConstraint nodes,
    *  `metadata.constraintSpecs` carries the list of constraint specifications
@@ -285,10 +281,10 @@ export interface ProjectDiagram {
   model?: UMLModel | GrapesJSProjectData | QuantumCircuitData | KnowledgeGraphData;
   lastUpdate: string;
   description?: string;
-  config?: Record<string, unknown>;  // agent LLM/platform/IC config
-  configYaml?: string;  // generated agent config.yaml (derived from agentConfigForm + agentConfigCustomYaml)
-  agentConfigForm?: Record<string, unknown>;  // structured form state for the yaml editor
-  agentConfigCustomYaml?: string;  // extra YAML appended at the end of config.yaml
+  config?: Record<string, unknown>; // agent LLM/platform/IC config
+  configYaml?: string; // generated agent config.yaml (derived from agentConfigForm + agentConfigCustomYaml)
+  agentConfigForm?: Record<string, unknown>; // structured form state for the yaml editor
+  agentConfigCustomYaml?: string; // extra YAML appended at the end of config.yaml
   /** Per-diagram cross-references: maps a diagram type to the ID of the diagram this depends on.
    *  E.g. a GUINoCodeDiagram may reference a specific ClassDiagram and AgentDiagram by their UUID. */
   references?: Partial<Record<SupportedDiagramType, string>>;
@@ -466,7 +462,9 @@ export const migrateProjectToV2 = (project: any): BesserProject => {
     } else if (!value) {
       // Create empty diagram for missing types
       const umlType = toUMLDiagramType(type);
-      migrated.diagrams[type] = [createEmptyDiagram(type.replace('Diagram', ' Diagram'), umlType, DIAGRAM_KIND_BY_TYPE[type])];
+      migrated.diagrams[type] = [
+        createEmptyDiagram(type.replace('Diagram', ' Diagram'), umlType, DIAGRAM_KIND_BY_TYPE[type]),
+      ];
     }
   }
 
@@ -547,12 +545,7 @@ const generateUUID = (): string => {
 
 // The 4 meta-model classes of the retired UserDiagram seed template. Stored
 // projects can still carry that untouched template (see isUserDiagramSeedOnly).
-const DEFAULT_USER_META_CLASSES = [
-  'Personal_Information',
-  'Skill',
-  'Education',
-  'Disability',
-] as const;
+const DEFAULT_USER_META_CLASSES = ['Personal_Information', 'Skill', 'Education', 'Disability'] as const;
 
 // Default diagram factory
 export const createEmptyDiagram = (
@@ -839,8 +832,7 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
     obj.settings?.perspectives?.ComponentDiagram !== undefined ||
     obj.settings?.perspectives?.DeploymentDiagram !== undefined;
   const hadPerspectives = !!obj.settings?.perspectives;
-  const hideComponentDeployment =
-    hadPerspectives && ((obj.schemaVersion ?? 0) < 5 || !hadComponentDeploymentKeys);
+  const hideComponentDeployment = hadPerspectives && ((obj.schemaVersion ?? 0) < 5 || !hadComponentDeploymentKeys);
 
   // Auto-migrate v1 (single diagram per type) to v2 (array per type)
   if (!obj.schemaVersion || obj.schemaVersion < 2) {
@@ -1057,7 +1049,11 @@ const migrateKnowledgeGraphSoftLimit = (project: BesserProject): BesserProject =
  */
 const migrateKnowledgeGraphPerspective = (project: BesserProject, hadPerspectives: boolean): BesserProject => {
   // An explicit choice (a project saved while the KG editor was still a branch) is kept.
-  if (hadPerspectives && project.settings.perspectives && project.settings.perspectives.KnowledgeGraphDiagram === undefined) {
+  if (
+    hadPerspectives &&
+    project.settings.perspectives &&
+    project.settings.perspectives.KnowledgeGraphDiagram === undefined
+  ) {
     project.settings.perspectives = {
       ...project.settings.perspectives,
       KnowledgeGraphDiagram: false,
@@ -1308,11 +1304,11 @@ export function diagramHasContent(diagram: ProjectDiagram): boolean {
     const hasEdges = Array.isArray(model.edges) && model.edges.length > 0;
     // Agent resources (Skills, Tools, LLMs, RAGs, SQL databases) live outside the canvas.
     const components = (model as { components?: Record<string, unknown> }).components;
-    const hasAgentComponents = model.type === UMLDiagramType.AgentDiagram &&
-      !!components && Object.keys(components).length > 0;
+    const hasAgentComponents =
+      model.type === UMLDiagramType.AgentDiagram && !!components && Object.keys(components).length > 0;
     const sqlDatabases = (diagram.agentConfigForm as { db?: { sqlDatabases?: unknown } } | undefined)?.db?.sqlDatabases;
-    const hasSqlDatabases = model.type === UMLDiagramType.AgentDiagram &&
-      Array.isArray(sqlDatabases) && sqlDatabases.length > 0;
+    const hasSqlDatabases =
+      model.type === UMLDiagramType.AgentDiagram && Array.isArray(sqlDatabases) && sqlDatabases.length > 0;
     if (hasAgentComponents || hasSqlDatabases) return true;
     if (!hasNodes && !hasEdges) return false;
     // A UserDiagram still carrying nothing but the untouched meta-model seed

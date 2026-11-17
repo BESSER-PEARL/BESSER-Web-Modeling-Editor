@@ -9,4 +9,3 @@ interface Props {
 export const ApplicationStore: React.FC<Props> = ({ children }) => {
   return <Provider store={store}>{children}</Provider>;
 };
-

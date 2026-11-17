@@ -17,8 +17,7 @@ const graphOf = (pages: { id: string; name: string; component: any; route_path?:
 };
 
 describe('buildNavigationGraph', () => {
-  const shell =
-    '<nav class="ds-nav"><a href="/home">Home</a><a href="/my-tasks">My tasks</a></nav>';
+  const shell = '<nav class="ds-nav"><a href="/home">Home</a><a href="/my-tasks">My tasks</a></nav>';
 
   const graph = graphOf([
     { id: 'home', name: 'Home', component: shell + '<section><a href="/my-tasks">See tasks</a></section>' },
@@ -44,7 +43,11 @@ describe('buildNavigationGraph', () => {
   });
 
   it('marks nav-band links as app shell', () => {
-    expect(linksFrom('home').filter((l) => l.inShell).map((l) => l.toPageId)).toEqual(['home', 'tasks-1']);
+    expect(
+      linksFrom('home')
+        .filter((l) => l.inShell)
+        .map((l) => l.toPageId),
+    ).toEqual(['home', 'tasks-1']);
     expect(linksFrom('tasks-1').find((l) => l.label === 'Start')).toMatchObject({ toPageId: 'home', inShell: true });
   });
 
@@ -55,7 +58,11 @@ describe('buildNavigationGraph', () => {
   });
 
   it('reports links to pages that do not exist and skips non-page hrefs', () => {
-    expect(linksFrom('tasks-1').filter((l) => l.kind === 'link').map((l) => l.target)).toEqual(['/', '/reports']);
+    expect(
+      linksFrom('tasks-1')
+        .filter((l) => l.kind === 'link')
+        .map((l) => l.target),
+    ).toEqual(['/', '/reports']);
     expect(graph.links.filter((l) => l.toPageId === null).map((l) => l.target)).toEqual(['/reports', 'gone-page']);
   });
 
@@ -86,7 +93,8 @@ describe('toElements', () => {
     {
       id: 'home',
       name: 'Home',
-      component: '<nav><a href="/home">Home</a><a href="/list">List</a></nav><a href="/list">All</a><a href="/list">See list</a><a href="/home">Self</a>',
+      component:
+        '<nav><a href="/home">Home</a><a href="/list">List</a></nav><a href="/list">All</a><a href="/list">See list</a><a href="/home">Self</a>',
     },
     { id: 'list', name: 'List', component: '<a href="/home">Back</a>' },
     { id: 'lost', name: 'Lost', component: '' },
@@ -119,7 +127,11 @@ describe('buildNavigationGraph link encodings', () => {
       name: 'Start',
       component: [
         '<div class="assistant-nav-header"><a href="/shop">Shop link</a></div>',
-        { tagName: 'button', attributes: { 'data-action-type': 'navigate', 'data-target-screen': 'page:shop' }, components: 'Shop' },
+        {
+          tagName: 'button',
+          attributes: { 'data-action-type': 'navigate', 'data-target-screen': 'page:shop' },
+          components: 'Shop',
+        },
         { type: 'action-button', 'target-screen': 'My Shop', components: 'By name' },
         { type: 'link', attributes: { href: '/my-shop' }, components: 'Go shopping' },
         { tagName: 'a', 'target-screen': 'page:shop', attributes: { href: '/about' }, components: 'Anchor' },

@@ -25,13 +25,29 @@ import { UserModelNameEditPanel } from "@/components/inspectors/userDiagram/User
 import { UserModelNameNodeProps } from "@/types"
 import { LAYOUT } from "@/constants"
 
-const ICON_SVG = "<svg xmlns='http://www.w3.org/2000/svg'><rect width='4' height='4'/></svg>"
+const ICON_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg'><rect width='4' height='4'/></svg>"
 
 // Live data: personalized_gym_agent.json carries unmigrated legacy rows.
 const rows = [
-  { id: "r1", name: "age < 18", attributeType: "int", attributeOperator: "<" as const },
-  { id: "r2", name: "lastName", attributeType: "str", attributeOperator: "==" as const },
-  { id: "r3", name: "firstName", attributeType: "str", attributeOperator: "==" as const },
+  {
+    id: "r1",
+    name: "age < 18",
+    attributeType: "int",
+    attributeOperator: "<" as const,
+  },
+  {
+    id: "r2",
+    name: "lastName",
+    attributeType: "str",
+    attributeOperator: "==" as const,
+  },
+  {
+    id: "r3",
+    name: "firstName",
+    attributeType: "str",
+    attributeOperator: "==" as const,
+  },
 ]
 
 const userNode = (data: Partial<UserModelNameNodeProps> = {}): Node => ({
@@ -120,7 +136,8 @@ describe("UserModelName canvas node", () => {
 })
 
 describe("UserModelNameEditPanel view switch", () => {
-  const segmented = () => screen.getByRole("group", { name: "Show on canvas as" })
+  const segmented = () =>
+    screen.getByRole("group", { name: "Show on canvas as" })
   const toggle = (name: "Icon" | "Attributes") =>
     within(segmented()).getByRole("button", { name })
 
@@ -133,7 +150,9 @@ describe("UserModelNameEditPanel view switch", () => {
   it("persists the choice in data.view and back", () => {
     const { store } = renderPanel(userNode())
     fireEvent.click(toggle("Attributes"))
-    expect((nodeOf(store).data as UserModelNameNodeProps).view).toBe("attributes")
+    expect((nodeOf(store).data as UserModelNameNodeProps).view).toBe(
+      "attributes"
+    )
     expect(toggle("Attributes").getAttribute("aria-pressed")).toBe("true")
     fireEvent.click(toggle("Icon"))
     expect((nodeOf(store).data as UserModelNameNodeProps).view).toBe("icon")
@@ -143,9 +162,9 @@ describe("UserModelNameEditPanel view switch", () => {
     const { store, container } = renderPanel(userNode({ view: "icon" }))
     const nameInput = screen.getByDisplayValue("lastName")
     fireEvent.change(nameInput, { target: { value: "surname" } })
-    expect((nodeOf(store).data as UserModelNameNodeProps).attributes[1].name).toBe(
-      "surname"
-    )
+    expect(
+      (nodeOf(store).data as UserModelNameNodeProps).attributes[1].name
+    ).toBe("surname")
     // Value field per row, plus the comparator for the int row.
     const valueInputs = container.querySelectorAll(
       ".bp-member input:not([type='hidden']):not([aria-hidden='true'])"

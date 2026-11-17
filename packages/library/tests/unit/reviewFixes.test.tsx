@@ -19,8 +19,14 @@ describe("TensorOp palette entry", () => {
     const entry = dropElementConfigs[UMLDiagramType.NNDiagram].find(
       (e) => (e.type as string) === "TensorOp"
     )!
-    const data = withMandatoryNNDefaults("TensorOp", entry.defaultData as Record<string, unknown>)
-    expect(data.attributes).toMatchObject({ tns_type: "reshape", reshape_dim: "[-1]" })
+    const data = withMandatoryNNDefaults(
+      "TensorOp",
+      entry.defaultData as Record<string, unknown>
+    )
+    expect(data.attributes).toMatchObject({
+      tns_type: "reshape",
+      reshape_dim: "[-1]",
+    })
   })
 })
 

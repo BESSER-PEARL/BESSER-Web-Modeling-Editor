@@ -4,13 +4,7 @@
  */
 
 export { ModifierFactory } from './factory';
-export type { 
-  DiagramModifier, 
-  DiagramType,
-  ModelModification,
-  ModificationTarget,
-  ModificationChanges
-} from './base';
+export type { DiagramModifier, DiagramType, ModelModification, ModificationTarget, ModificationChanges } from './base';
 export { ModifierHelpers } from './base';
 
 export { ClassDiagramModifier } from './ClassDiagramModifier';

@@ -43,8 +43,7 @@ function getTargetInfo(
   node: KGNodeData,
   model: KnowledgeGraphData,
 ): { targetName?: string; targetPropertyKind?: 'Object' | 'Datatype' } {
-  const targetIri =
-    node.nodeType === 'nodeConstraint' ? KG_CONSTRAINT_TARGET_CLASS : KG_CONSTRAINT_TARGET_PROPERTY;
+  const targetIri = node.nodeType === 'nodeConstraint' ? KG_CONSTRAINT_TARGET_CLASS : KG_CONSTRAINT_TARGET_PROPERTY;
   for (const edge of model.edges) {
     if (edge.source === node.id && edge.iri === targetIri) {
       const tgt = model.nodes.find((n) => n.id === edge.target);
@@ -61,19 +60,12 @@ function getTargetInfo(
   return {};
 }
 
-export const ConstraintSpecsEditor: React.FC<ConstraintSpecsEditorProps> = ({
-  node,
-  model,
-  onSpecsChange,
-}) => {
+export const ConstraintSpecsEditor: React.FC<ConstraintSpecsEditorProps> = ({ node, model, onSpecsChange }) => {
   const { t } = useTranslation();
   const meta = (node.metadata ?? {}) as { constraintSpecs?: KGConstraintSpec[] };
   const specs = meta.constraintSpecs ?? [];
 
-  const { targetName, targetPropertyKind } = useMemo(
-    () => getTargetInfo(node, model),
-    [node, model],
-  );
+  const { targetName, targetPropertyKind } = useMemo(() => getTargetInfo(node, model), [node, model]);
 
   return (
     <div className="space-y-3 border-t border-border/60 pt-3">

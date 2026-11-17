@@ -26,7 +26,12 @@ describe('countSpecs / skippedAt', () => {
   });
 
   it('ignores nodes that carry no constraints', () => {
-    expect(countSpecs([{ id: 'c', nodeType: 'class', label: 'C' }])).toEqual({ total: 0, owlOnly: 0, shaclOnly: 0, both: 0 });
+    expect(countSpecs([{ id: 'c', nodeType: 'class', label: 'C' }])).toEqual({
+      total: 0,
+      owlOnly: 0,
+      shaclOnly: 0,
+      both: 0,
+    });
   });
 
   it('counts a spec of an unknown kind as present but in neither vocabulary', () => {

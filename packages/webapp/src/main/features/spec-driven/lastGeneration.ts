@@ -23,7 +23,10 @@ export interface LastGeneration {
   request?: string;
 }
 
-export function readLastGeneration(projectId: string | undefined, nowMs: number = Date.now()): LastGeneration | undefined {
+export function readLastGeneration(
+  projectId: string | undefined,
+  nowMs: number = Date.now(),
+): LastGeneration | undefined {
   if (!projectId) return undefined;
   const last = readProjectLastRun(projectId);
   const request = readProjectRunRequest(projectId);

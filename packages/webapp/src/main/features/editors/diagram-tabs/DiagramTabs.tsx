@@ -1,6 +1,18 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { diagramBridge } from '@besser/wme';
-import { Plus, X, FileText, Info, Link2, AlertTriangle, ChevronDown, ChevronRight, Wand2, ClipboardList, Sparkles } from 'lucide-react';
+import {
+  Plus,
+  X,
+  FileText,
+  Info,
+  Link2,
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+  Wand2,
+  ClipboardList,
+  Sparkles,
+} from 'lucide-react';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +27,15 @@ import {
   semanticSearchErrorMessage,
   showSemanticSearchResult,
 } from '../../../shared/services/validation/semanticCheck';
-import { ProjectDiagram, MAX_DIAGRAMS_PER_TYPE, SupportedDiagramType, isUMLModel, isV3UMLModel, isGrapesJSProjectData, isQuantumCircuitData } from '../../../shared/types/project';
+import {
+  ProjectDiagram,
+  MAX_DIAGRAMS_PER_TYPE,
+  SupportedDiagramType,
+  isUMLModel,
+  isV3UMLModel,
+  isGrapesJSProjectData,
+  isQuantumCircuitData,
+} from '../../../shared/types/project';
 import { migrateUMLModelV3ToV4 } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { QualityCheckState } from '../../../shared/types/quality-check';
@@ -90,10 +110,7 @@ const isDiagramEmpty = (diagram: ProjectDiagram | undefined): boolean => {
   return false;
 };
 
-export const DiagramTabs: React.FC<DiagramTabsProps> = ({
-  onRequestTabSwitch,
-  userModelValidationStatusById,
-}) => {
+export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, userModelValidationStatusById }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const diagrams = useAppSelector(selectDiagramsForActiveType);
@@ -133,7 +150,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
   const prevClassRefIdRef = React.useRef<string | null>(null);
   useEffect(() => {
     if (!needsClassRef || classDiagrams.length === 0 || !classRefId) return;
-    const refDiagram = classDiagrams.find(d => d.id === classRefId);
+    const refDiagram = classDiagrams.find((d) => d.id === classRefId);
     const refModel = refDiagram?.model;
 
     if (currentDiagramType === 'ObjectDiagram') {
@@ -148,14 +165,19 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     // For GUI: no bridge side-effect needed — diagram-helpers reads per-diagram references
   }, [needsClassRef, currentDiagramType, classRefId, classDiagrams, dispatch]);
 
-  const handleClassRefChange = useCallback((newId: string) => {
-    setClassRefId(newId);
-    dispatch(updateDiagramReferencesThunk({
-      diagramType: currentDiagramType,
-      diagramIndex: safeIndex,
-      references: { ClassDiagram: newId },
-    }));
-  }, [dispatch, currentDiagramType, safeIndex]);
+  const handleClassRefChange = useCallback(
+    (newId: string) => {
+      setClassRefId(newId);
+      dispatch(
+        updateDiagramReferencesThunk({
+          diagramType: currentDiagramType,
+          diagramIndex: safeIndex,
+          references: { ClassDiagram: newId },
+        }),
+      );
+    },
+    [dispatch, currentDiagramType, safeIndex],
+  );
 
   const { editor: besserEditor } = useContext(BesserEditorContext);
 
@@ -171,15 +193,18 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       reportError(t('editors.diagramTabs.pickClassRefFirst'));
       return;
     }
-    const classCount = (refModel.nodes ?? []).filter(
-      (n: any) => n?.type === 'class' || n?.type === 'Class',
-    ).length;
+    const classCount = (refModel.nodes ?? []).filter((n: any) => n?.type === 'class' || n?.type === 'Class').length;
     if (classCount === 0) {
       toast.warning(t('editors.diagramTabs.noClassesToInstantiate'));
       return;
     }
 
-    const { model: nextModel, created, skipped, links } = scaffoldObjectsFromClasses({
+    const {
+      model: nextModel,
+      created,
+      skipped,
+      links,
+    } = scaffoldObjectsFromClasses({
       classModel: refModel,
       objectModel: besserEditor.model,
     });
@@ -196,7 +221,11 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       await besserEditor.nextRender;
     } catch (error) {
       console.error('[DiagramTabs] generating objects from classes failed', error);
-      trackFailure('editor_action_failed', error, { editor: 'uml', action: 'objects_from_classes', reason: 'exception' });
+      trackFailure('editor_action_failed', error, {
+        editor: 'uml',
+        action: 'objects_from_classes',
+        reason: 'exception',
+      });
       return;
     }
 
@@ -251,9 +280,14 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     generationRef.current = generation;
     const toastId = toast.loading(t('editors.diagramTabs.searchingInstance'));
     try {
-      const result = await generateObjectDiagram(refDiagram.title, refModel, (event) => {
-        toast.update(toastId, { render: event.message });
-      }, generation.signal);
+      const result = await generateObjectDiagram(
+        refDiagram.title,
+        refModel,
+        (event) => {
+          toast.update(toastId, { render: event.message });
+        },
+        generation.signal,
+      );
       toast.dismiss(toastId);
       if (generation.signal.aborted) {
         toast.info(t('editors.diagramTabs.generationDiscarded'));
@@ -292,7 +326,12 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
         toast.info(t('editors.diagramTabs.generationDiscarded'));
         return;
       }
-      reportError(semanticSearchErrorMessage(error), { error, updateToast: toastId, isLoading: false, autoClose: 5000 });
+      reportError(semanticSearchErrorMessage(error), {
+        error,
+        updateToast: toastId,
+        isLoading: false,
+        autoClose: 5000,
+      });
     } finally {
       if (generationRef.current === generation) generationRef.current = null;
     }
@@ -302,10 +341,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
   const [refsCollapsed, setRefsCollapsed] = useState(false);
 
   // --- Reference status helpers ---
-  const classRefDiagram = useMemo(
-    () => classDiagrams.find((d) => d.id === classRefId),
-    [classDiagrams, classRefId],
-  );
+  const classRefDiagram = useMemo(() => classDiagrams.find((d) => d.id === classRefId), [classDiagrams, classRefId]);
 
   const classRefBroken = needsClassRef && classRefId !== '' && !classRefDiagram;
   const classRefEmpty = needsClassRef && !!classRefDiagram && isDiagramEmpty(classRefDiagram);
@@ -461,7 +497,8 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
 
   const hasReferences = needsClassRef;
 
-  const selectClasses = "h-7 w-auto min-w-[140px] gap-2 rounded-md border-border bg-card px-2 text-xs font-medium text-foreground shadow-xs transition-colors duration-150 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+  const selectClasses =
+    'h-7 w-auto min-w-[140px] gap-2 rounded-md border-border bg-card px-2 text-xs font-medium text-foreground shadow-xs transition-colors duration-150 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
   return (
     <div className="relative overflow-visible border-b border-brand/12 bg-card/80 backdrop-blur-xs">
@@ -476,17 +513,19 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
             {diagrams.map((diagram: ProjectDiagram, index: number) => {
               const isActive = index === safeIndex;
               const isRenaming = renamingIndex === index;
-              const userValidationStatus = currentDiagramType === 'UserDiagram'
-                ? userModelValidationStatusById?.[diagram.id] ?? 'not_validated'
-                : undefined;
+              const userValidationStatus =
+                currentDiagramType === 'UserDiagram'
+                  ? (userModelValidationStatusById?.[diagram.id] ?? 'not_validated')
+                  : undefined;
 
-              const validationBadge = userValidationStatus === 'valid'
-                ? { label: t('editors.diagramTabs.validationValidated'), className: 'bg-emerald-500' }
-                : userValidationStatus === 'errors'
-                  ? { label: t('editors.diagramTabs.validationIssues'), className: 'bg-red-500' }
-                  : userValidationStatus === 'stale'
-                    ? { label: t('editors.diagramTabs.validationNeedsValidation'), className: 'bg-amber-500' }
-                    : { label: t('editors.diagramTabs.validationNotValidated'), className: 'bg-slate-400' };
+              const validationBadge =
+                userValidationStatus === 'valid'
+                  ? { label: t('editors.diagramTabs.validationValidated'), className: 'bg-emerald-500' }
+                  : userValidationStatus === 'errors'
+                    ? { label: t('editors.diagramTabs.validationIssues'), className: 'bg-red-500' }
+                    : userValidationStatus === 'stale'
+                      ? { label: t('editors.diagramTabs.validationNeedsValidation'), className: 'bg-amber-500' }
+                      : { label: t('editors.diagramTabs.validationNotValidated'), className: 'bg-slate-400' };
 
               return (
                 <div
@@ -592,17 +631,19 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
           <button
             className="ml-auto mr-1 flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             onClick={() => setRefsCollapsed((prev) => !prev)}
-            aria-label={refsCollapsed ? t('editors.diagramTabs.expandLinkedDiagrams') : t('editors.diagramTabs.collapseLinkedDiagrams')}
+            aria-label={
+              refsCollapsed
+                ? t('editors.diagramTabs.expandLinkedDiagrams')
+                : t('editors.diagramTabs.collapseLinkedDiagrams')
+            }
             aria-expanded={!refsCollapsed}
-            title={refsCollapsed ? t('editors.diagramTabs.showLinkedDiagrams') : t('editors.diagramTabs.hideLinkedDiagrams')}
+            title={
+              refsCollapsed ? t('editors.diagramTabs.showLinkedDiagrams') : t('editors.diagramTabs.hideLinkedDiagrams')
+            }
           >
             <Link2 className="size-3" />
             <span className="hidden sm:inline">{t('editors.diagramTabs.linkedDiagrams')}</span>
-            {refsCollapsed ? (
-              <ChevronRight className="size-3" />
-            ) : (
-              <ChevronDown className="size-3" />
-            )}
+            {refsCollapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}
           </button>
         )}
       </div>
@@ -692,17 +733,12 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
                 )}
               </div>
             )}
-
           </div>
         </div>
       )}
 
       {isUserDiagram && (
-        <UserProfileFormPanel
-          open={profileFormOpen}
-          onClose={() => setProfileFormOpen(false)}
-          editor={besserEditor}
-        />
+        <UserProfileFormPanel open={profileFormOpen} onClose={() => setProfileFormOpen(false)} editor={besserEditor} />
       )}
     </div>
   );

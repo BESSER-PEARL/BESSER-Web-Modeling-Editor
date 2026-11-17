@@ -61,7 +61,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
   // correctly on first drop even before the user opens the sidebar.
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   if (Array.isArray(config.traits)) {
-    config.traits.forEach(trait => {
+    config.traits.forEach((trait) => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
@@ -87,7 +87,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
           let changed = false;
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             if (attrs[trait.name] === undefined || attrs[trait.name] === null) {
               attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
               changed = true;
@@ -99,14 +99,14 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         // --- mirror attribute bag → top-level model props (sidebar picks these up) ---
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             if (attrs[trait.name] !== undefined) this.set(trait.name, attrs[trait.name]);
           });
         }
 
         // --- sync every trait change → attributes → re-render ---
         if (Array.isArray(config.traits)) {
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             this.on(`change:${trait.name}`, () => {
               const attrs = { ...(this.get('attributes') || {}) };
               attrs[trait.name] = this.get(trait.name);
@@ -119,7 +119,9 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         // Also re-render when the layer-manager trait fires its change event directly
         // (the custom trait type writes to component.addAttributes, which updates
         // the attribute bag but may not always trigger change:<traitName>).
-        this.on('change:attributes', () => { this.renderMap(); });
+        this.on('change:attributes', () => {
+          this.renderMap();
+        });
       },
 
       renderMap(this: any) {
@@ -132,9 +134,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          view.__reactRoot.render(
-            React.createElement(config.component, buildMapProps(attrs, config))
-          );
+          view.__reactRoot.render(React.createElement(config.component, buildMapProps(attrs, config)));
         }
       },
     },
@@ -146,9 +146,7 @@ export const registerMapComponent = (editor: any, config: MapConfig) => {
         if (!(this as any).__reactRoot) {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
-        (this as any).__reactRoot.render(
-          React.createElement(config.component, buildMapProps(attrs, config))
-        );
+        (this as any).__reactRoot.render(React.createElement(config.component, buildMapProps(attrs, config)));
       },
       removed() {
         unmountReactRootLater(this as any);

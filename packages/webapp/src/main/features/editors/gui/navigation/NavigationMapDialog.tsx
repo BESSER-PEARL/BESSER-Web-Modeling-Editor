@@ -46,11 +46,27 @@ function stylesheet(): StylesheetJson {
     },
     { selector: 'node.start', style: { 'border-color': brand, 'border-width': 2.5 } },
     // The card stays opaque so edges do not show through; the tint is an underlay.
-    { selector: 'node.current', style: { 'underlay-color': brand, 'underlay-opacity': 0.18, 'underlay-padding': 5, 'underlay-shape': 'round-rectangle' } },
+    {
+      selector: 'node.current',
+      style: {
+        'underlay-color': brand,
+        'underlay-opacity': 0.18,
+        'underlay-padding': 5,
+        'underlay-shape': 'round-rectangle',
+      },
+    },
     { selector: 'node.unreached', style: { 'border-style': 'dashed', 'border-color': hsl('--warning'), color: muted } },
     {
       selector: 'node.shell',
-      style: { width: 150, height: 34, 'font-size': 11, color: muted, 'background-color': hsl('--background'), 'border-style': 'dotted', 'border-color': muted },
+      style: {
+        width: 150,
+        height: 34,
+        'font-size': 11,
+        color: muted,
+        'background-color': hsl('--background'),
+        'border-style': 'dotted',
+        'border-color': muted,
+      },
     },
     {
       selector: 'edge',
@@ -89,10 +105,7 @@ export const NavigationMapDialog: React.FC<NavigationMapDialogProps> = ({ editor
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
 
-  const graph = useMemo(
-    () => (open && editor ? buildNavigationGraph(editor.Pages.getAll()) : null),
-    [open, editor],
-  );
+  const graph = useMemo(() => (open && editor ? buildNavigationGraph(editor.Pages.getAll()) : null), [open, editor]);
   const pageName = (id: string) => graph?.pages.find((p) => p.id === id)?.name ?? id;
   const shell = graph ? shellTargets(graph) : [];
   const unreached = graph?.pages.filter((p) => p.depth === null) ?? [];
@@ -168,7 +181,10 @@ export const NavigationMapDialog: React.FC<NavigationMapDialogProps> = ({ editor
             <div
               ref={setContainer}
               role="img"
-              aria-label={t('editors.gui.navigationMap.canvasLabel', { pages: graph.pages.length, links: pageLinks.length })}
+              aria-label={t('editors.gui.navigationMap.canvasLabel', {
+                pages: graph.pages.length,
+                links: pageLinks.length,
+              })}
               className="h-[60vh] min-h-[320px] rounded-lg border border-border bg-background"
             />
             <aside className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm">

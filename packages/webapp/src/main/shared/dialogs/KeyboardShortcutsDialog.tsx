@@ -115,18 +115,14 @@ export const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = (
             <Keyboard className="size-5 text-brand" />
             {t('dialogs.shortcuts.title')}
           </DialogTitle>
-          <DialogDescription>
-            {t('dialogs.shortcuts.description')}
-          </DialogDescription>
+          <DialogDescription>{t('dialogs.shortcuts.description')}</DialogDescription>
         </DialogHeader>
 
         <div ref={listRef} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4 focus:outline-hidden">
           <div className="flex flex-col gap-5">
             {SHORTCUT_CATEGORIES.map((category) => (
               <div key={category.label}>
-                <h3 className="mb-2 text-xs font-medium text-muted-foreground">
-                  {t(category.label)}
-                </h3>
+                <h3 className="mb-2 text-xs font-medium text-muted-foreground">{t(category.label)}</h3>
                 <div className="flex flex-col rounded-lg border border-border/70">
                   {category.shortcuts.map((shortcut, idx) => (
                     <div
@@ -158,11 +154,7 @@ export function useKeyboardShortcutsToggle(onOpen: () => void) {
     (e: KeyboardEvent) => {
       // Don't trigger when typing in inputs / textareas / contenteditable
       const target = e.target as HTMLElement;
-      if (
-        target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.isContentEditable
-      ) {
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
         return;
       }
 

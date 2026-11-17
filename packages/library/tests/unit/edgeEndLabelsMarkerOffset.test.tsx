@@ -6,7 +6,10 @@ import { getAssociationMarkers } from "@/utils/uml-association-navigability"
 
 // End labels start just past the end marker (develop 8d19140a: the
 // aggregation diamond plus its arrowhead reaches further back along the line).
-const renderLabels = (sourceMarkerLength?: number, targetMarkerLength?: number) =>
+const renderLabels = (
+  sourceMarkerLength?: number,
+  targetMarkerLength?: number
+) =>
   render(
     <svg>
       <EdgeEndLabels
@@ -73,6 +76,8 @@ describe("endMarkerLength", () => {
     const diamondOnly = aggregation(true, true)
     expect(diamondOnly).toBeGreaterThan(0)
     expect(diamondAndArrow).toBeGreaterThan(diamondOnly)
-    expect(diamondAndArrow - diamondOnly).toBe(endMarkerLength("url(#black-arrow)"))
+    expect(diamondAndArrow - diamondOnly).toBe(
+      endMarkerLength("url(#black-arrow)")
+    )
   })
 })

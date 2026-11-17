@@ -57,7 +57,9 @@ const notConnected = (): string =>
 function unreadableReason(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return notConnected();
   if (error instanceof ApiError && error.status === 404) {
-    return i18n.t('github.linkedRun.notFound', { defaultValue: 'the repository was not found, or your account has no access to it' });
+    return i18n.t('github.linkedRun.notFound', {
+      defaultValue: 'the repository was not found, or your account has no access to it',
+    });
   }
   // The server's own words for a request it refused: too large, no permission.
   if (error instanceof ApiError && error.status < 500 && error.message) return error.message;
@@ -66,16 +68,18 @@ function unreadableReason(error: unknown): string {
 
 /** The server's run slots are full: rebuilding would not help, and nothing is wrong with the repo. */
 const busyMessage = (): string =>
-  i18n.t('github.linkedRun.busy', { defaultValue: 'BESSER is busy with other runs right now. Please ask again in a moment.' });
+  i18n.t('github.linkedRun.busy', {
+    defaultValue: 'BESSER is busy with other runs right now. Please ask again in a moment.',
+  });
 
 async function askToRebuild(link: ProjectGitHubLink, reason: string, signal: AbortSignal): Promise<LinkedRepoBase> {
   const rebuild = await globalConfirm({
     title: i18n.t('github.linkedRun.title', { defaultValue: 'Rebuild the app from your model?' }),
     description: i18n.t('github.linkedRun.description', {
       defaultValue:
-        'This project is linked to {{repo}}, but BESSER cannot read its code: {{reason}}. '
-        + 'Fix that and ask again to continue from that code. '
-        + 'Rebuilding starts from your model and ignores what is on GitHub.',
+        'This project is linked to {{repo}}, but BESSER cannot read its code: {{reason}}. ' +
+        'Fix that and ask again to continue from that code. ' +
+        'Rebuilding starts from your model and ignores what is on GitHub.',
       repo: fullName(link),
       reason,
     }),
@@ -123,7 +127,10 @@ export async function resolveLinkedRepoBase({
   const start = pullStart(project.id);
   let imported: ImportedRun;
   try {
-    imported = await importRepoAsRun(session, link.owner, link.repo, link.branch, { modelPath: link.legacyFilePath, signal });
+    imported = await importRepoAsRun(session, link.owner, link.repo, link.branch, {
+      modelPath: link.legacyFilePath,
+      signal,
+    });
   } catch (error) {
     if (signal.aborted) return { outcome: 'stopped' };
     if (!isStillOpen()) return { outcome: 'stopped', reason: 'project_switched' };
@@ -151,7 +158,10 @@ export async function resolveLinkedRepoBase({
   try {
     adopted = adoptHead(imported, current, project);
   } catch (error) {
-    reportError(i18n.t('github.linkedRun.badModel', { defaultValue: 'The model in this repository could not be loaded.' }), { error });
+    reportError(
+      i18n.t('github.linkedRun.badModel', { defaultValue: 'The model in this repository could not be loaded.' }),
+      { error },
+    );
     return { outcome: 'stopped', reason: 'bad_model' };
   }
   const repo = `**${escapeMarkdownText(fullName(current))}**`;
@@ -161,8 +171,8 @@ export async function resolveLinkedRepoBase({
       reason: 'unsaved_changes',
       message: i18n.t('github.linkedRun.unsaved', {
         defaultValue:
-          '{{repo}} has commits on {{branch}} this project has not brought in, and your model has changes not saved '
-          + 'there. Use **Save to GitHub** in the GitHub menu to merge them, then ask again.',
+          '{{repo}} has commits on {{branch}} this project has not brought in, and your model has changes not saved ' +
+          'there. Use **Save to GitHub** in the GitHub menu to merge them, then ask again.',
         repo,
         branch: markdownCode(imported.branch),
       }),

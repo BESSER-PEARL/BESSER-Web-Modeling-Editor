@@ -30,6 +30,8 @@ jobs:
         run: npm run lint
       - name: Lint the library
         run: npm run lint --workspace=@besser/wme
+      - name: Prettier (formatting of packages/*/{main,tests})
+        run: npm run prettier:check
       - name: OpenAPI types match the committed schema
         run: |
           npm run api:types --workspace=webapp
@@ -106,6 +108,20 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
       - name: Build the library (tsc -b + vite)
         run: npm run build --workspace=@besser/wme
+
+  # Playwright, Chromium only. playwright.config.ts starts the Vite dev server
+  # (webServer) and the specs stub the backend; no BESSER backend is needed.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Install Chromium for Playwright
+        working-directory: packages/webapp
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (Playwright, Chromium)
+        run: npm run test:e2e --workspace=webapp -- --project=chromium
 
   # Policy: English is required and complete; the other languages are optional and
   # fall back to English at runtime. FAILS only on an incomplete English reference

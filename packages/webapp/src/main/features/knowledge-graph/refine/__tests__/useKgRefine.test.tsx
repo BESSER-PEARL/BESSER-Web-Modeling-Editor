@@ -94,12 +94,15 @@ describe('runLlmFullCleanup', () => {
     expect(result.current.llmReport).toEqual(REPORT);
   });
 
-  it('passes the key\'s provider and the user\'s model choice on to the request', async () => {
+  it("passes the key's provider and the user's model choice on to the request", async () => {
     api.llmCleanKg.mockResolvedValue(REPORT);
     const { result } = renderHook(() => useKgRefine());
 
     await act(async () => {
-      await result.current.runLlmFullCleanup('a library', { ...creds('sk-ant', 'anthropic'), model: 'claude-haiku-4-5' });
+      await result.current.runLlmFullCleanup('a library', {
+        ...creds('sk-ant', 'anthropic'),
+        model: 'claude-haiku-4-5',
+      });
     });
 
     expect(api.llmCleanKg).toHaveBeenCalledWith(
@@ -316,7 +319,11 @@ describe('static analysis and applying', () => {
     });
 
     expect(api.applyKgRefinement).toHaveBeenCalledWith(
-      expect.objectContaining({ source: 'static', kgSignature: 'sig', resolutions: [{ issueId: 'i1', decision: 'accept' }] }),
+      expect.objectContaining({
+        source: 'static',
+        kgSignature: 'sig',
+        resolutions: [{ issueId: 'i1', decision: 'accept' }],
+      }),
     );
     expect(dispatch).toHaveBeenCalledWith({ type: 'update', arg: { model: cleaned } });
     // A model update: the editor follows the store, a remount would clear its undo history.
@@ -329,7 +336,15 @@ describe('static analysis and applying', () => {
 
   it('applyLlm sends the LLM issues back', async () => {
     api.applyKgRefinement.mockResolvedValue({ model: { nodes: [], edges: [] }, kgSignature: 's2' });
-    const issue = { id: 'i1', code: 'X', description: '', affectedNodeIds: [], affectedEdgeIds: [], recommendedAction: null, skipAction: null };
+    const issue = {
+      id: 'i1',
+      code: 'X',
+      description: '',
+      affectedNodeIds: [],
+      affectedEdgeIds: [],
+      recommendedAction: null,
+      skipAction: null,
+    };
     const { result } = renderHook(() => useKgRefine());
 
     await act(async () => {
@@ -337,7 +352,11 @@ describe('static analysis and applying', () => {
     });
 
     expect(api.applyKgRefinement).toHaveBeenCalledWith(
-      expect.objectContaining({ source: 'llm', llmIssues: [issue], resolutions: [{ issueId: 'i1', decision: 'skip' }] }),
+      expect.objectContaining({
+        source: 'llm',
+        llmIssues: [issue],
+        resolutions: [{ issueId: 'i1', decision: 'skip' }],
+      }),
     );
     expect(dispatch).not.toHaveBeenCalledWith({ type: 'bump' });
   });

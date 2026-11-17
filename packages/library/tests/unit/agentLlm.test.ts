@@ -37,7 +37,9 @@ describe("AGENT_LLM_PROVIDERS", () => {
   })
 
   it("does not list the legacy spelling as a canonical key", () => {
-    expect(AGENT_LLM_PROVIDERS as readonly string[]).not.toContain("huggingfaceapi")
+    expect(AGENT_LLM_PROVIDERS as readonly string[]).not.toContain(
+      "huggingfaceapi"
+    )
   })
 })
 
@@ -69,12 +71,17 @@ describe("isAcceptedAgentLLMProvider", () => {
 })
 
 describe("canonicalizeAgentLLMProvider", () => {
-  it.each(AGENT_LLM_PROVIDERS)("preserves canonical provider %s", (provider) => {
-    expect(canonicalizeAgentLLMProvider(provider)).toBe(provider)
-  })
+  it.each(AGENT_LLM_PROVIDERS)(
+    "preserves canonical provider %s",
+    (provider) => {
+      expect(canonicalizeAgentLLMProvider(provider)).toBe(provider)
+    }
+  )
 
   it("maps the legacy huggingfaceapi spelling onto huggingface_api", () => {
-    expect(canonicalizeAgentLLMProvider("huggingfaceapi")).toBe("huggingface_api")
+    expect(canonicalizeAgentLLMProvider("huggingfaceapi")).toBe(
+      "huggingface_api"
+    )
   })
 
   it("falls back to openai for unknown, empty and non-string input", () => {
@@ -93,7 +100,10 @@ describe("canonicalizeAgentLLMProvider", () => {
 
 describe("NON_CHAT_AGENT_LLM_PROVIDERS", () => {
   it("only lists providers without a chat-completion wrapper", () => {
-    expect(NON_CHAT_AGENT_LLM_PROVIDERS).toEqual(["huggingface_api", "replicate"])
+    expect(NON_CHAT_AGENT_LLM_PROVIDERS).toEqual([
+      "huggingface_api",
+      "replicate",
+    ])
     for (const provider of NON_CHAT_AGENT_LLM_PROVIDERS) {
       expect(AGENT_LLM_PROVIDERS as readonly string[]).toContain(provider)
     }

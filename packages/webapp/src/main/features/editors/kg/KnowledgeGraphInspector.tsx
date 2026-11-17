@@ -13,20 +13,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import type {
-  KnowledgeGraphData,
-  KGNodeData,
-  KGEdgeData,
-  KGNodeType,
-  KGConstraintSpec,
-} from './types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { KnowledgeGraphData, KGNodeData, KGEdgeData, KGNodeType, KGConstraintSpec } from './types';
 import { KG_CONSTRAINT_TARGET_CLASS, KG_CONSTRAINT_TARGET_PROPERTY, KG_NODE_TYPES, KG_SH_PROPERTY } from './types';
 import type { KgSelection } from './types';
 import { uuid } from '../../../shared/utils/uuid';
@@ -156,18 +144,11 @@ function isDirtyDraft(draft: Draft, model: KnowledgeGraphData): boolean {
 function applyDraft(model: KnowledgeGraphData, draft: Draft): KnowledgeGraphData {
   if (!draft) return model;
   if (draft.kind === 'node') {
-    const nodes = model.nodes.map((n) =>
-      n.id === draft.originalId ? { ...draft.fields, id: n.id } : n,
-    );
-    const edges = [
-      ...model.edges.filter((e) => !draft.deletedEdgeIds.has(e.id)),
-      ...draft.addedEdges,
-    ];
+    const nodes = model.nodes.map((n) => (n.id === draft.originalId ? { ...draft.fields, id: n.id } : n));
+    const edges = [...model.edges.filter((e) => !draft.deletedEdgeIds.has(e.id)), ...draft.addedEdges];
     return { ...model, nodes, edges };
   }
-  const edges = model.edges.map((e) =>
-    e.id === draft.originalId ? { ...draft.fields, id: e.id } : e,
-  );
+  const edges = model.edges.map((e) => (e.id === draft.originalId ? { ...draft.fields, id: e.id } : e));
   return { ...model, edges };
 }
 
@@ -409,13 +390,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
       </div>
 
       <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3 text-[0.8125rem]">
-        {isMulti && (
-          <MultiSelectionSummary
-            model={model}
-            nodeIds={multiNodes}
-            edgeIds={multiEdges}
-          />
-        )}
+        {isMulti && <MultiSelectionSummary model={model} nodeIds={multiNodes} edgeIds={multiEdges} />}
         {draft?.kind === 'node' && (
           <NodeFields
             draft={draft}
@@ -430,9 +405,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
               const newNodeId = `${nodeType}:${makeRandomId()}`;
               const newEdgeIdValue = newEdgeId();
               const edgeIri =
-                nodeType === 'nodeConstraint'
-                  ? KG_CONSTRAINT_TARGET_CLASS
-                  : KG_CONSTRAINT_TARGET_PROPERTY;
+                nodeType === 'nodeConstraint' ? KG_CONSTRAINT_TARGET_CLASS : KG_CONSTRAINT_TARGET_PROPERTY;
               const next: KnowledgeGraphData = {
                 ...afterDraft,
                 nodes: [
@@ -463,13 +436,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
             }}
           />
         )}
-        {draft?.kind === 'edge' && (
-          <EdgeFields
-            draft={draft}
-            model={model}
-            onDraftChange={(d) => setDraft(d)}
-          />
-        )}
+        {draft?.kind === 'edge' && <EdgeFields draft={draft} model={model} onDraftChange={(d) => setDraft(d)} />}
       </div>
 
       {isMulti && (
@@ -489,12 +456,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
               {t('editors.kg.inspector.footer.bulkHide', { count: multiNodes.length })}
             </Button>
           )}
-          <Button
-            variant="destructive"
-            size="sm"
-            className="w-full gap-2"
-            onClick={() => setDeleteOpen(true)}
-          >
+          <Button variant="destructive" size="sm" className="w-full gap-2" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="size-4" />
             {t('editors.kg.inspector.footer.deleteSelection')}
           </Button>
@@ -522,23 +484,12 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
               {t('editors.kg.inspector.footer.hide')}
             </Button>
           )}
-          <Button
-            variant="destructive"
-            size="sm"
-            className="w-full gap-2"
-            onClick={() => setDeleteOpen(true)}
-          >
+          <Button variant="destructive" size="sm" className="w-full gap-2" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="size-4" />
             {t('editors.kg.inspector.footer.delete')}
           </Button>
           <div className="flex gap-2 pt-1">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1"
-              disabled={!dirty}
-              onClick={discard}
-            >
+            <Button variant="outline" size="sm" className="flex-1" disabled={!dirty} onClick={discard}>
               {t('editors.kg.inspector.footer.discard')}
             </Button>
             <Button
@@ -643,15 +594,11 @@ const NodeFields: React.FC<{
   /** Called when the user clicks "+ Add constraint" on a Class or Property
    *  inspector. Parent applies the current draft, materialises the new
    *  constraint node + linking edge, and selects the new node. */
-  onCreateConstraintFor: (
-    nodeType: 'nodeConstraint' | 'propertyConstraint',
-    propertyTargetId?: string,
-  ) => void;
+  onCreateConstraintFor: (nodeType: 'nodeConstraint' | 'propertyConstraint', propertyTargetId?: string) => void;
 }> = ({ draft, model, onDraftChange, onCreateConstraintFor }) => {
   const { t } = useTranslation();
   const swatch = KG_NODE_COLORS[draft.fields.nodeType];
-  const setFields = (patch: Partial<KGNodeData>) =>
-    onDraftChange({ ...draft, fields: { ...draft.fields, ...patch } });
+  const setFields = (patch: Partial<KGNodeData>) => onDraftChange({ ...draft, fields: { ...draft.fields, ...patch } });
 
   return (
     <div className="space-y-3">
@@ -667,10 +614,7 @@ const NodeFields: React.FC<{
         />
         <div className="flex-1">
           <Label className="text-xs">{t('editors.kg.inspector.fields.type')}</Label>
-          <Select
-            value={draft.fields.nodeType}
-            onValueChange={(v) => setFields({ nodeType: v as KGNodeType })}
-          >
+          <Select value={draft.fields.nodeType} onValueChange={(v) => setFields({ nodeType: v as KGNodeType })}>
             <SelectTrigger className="h-8 text-sm">
               <SelectValue />
             </SelectTrigger>
@@ -749,9 +693,7 @@ const NodeFields: React.FC<{
         <AttachedConstraints
           ownerNode={draft.fields}
           model={model}
-          onAddConstraint={(nodeType, propertyTargetId) =>
-            onCreateConstraintFor(nodeType, propertyTargetId)
-          }
+          onAddConstraint={(nodeType, propertyTargetId) => onCreateConstraintFor(nodeType, propertyTargetId)}
         />
       )}
 
@@ -767,10 +709,7 @@ const NodeFields: React.FC<{
 const AttachedConstraints: React.FC<{
   ownerNode: KGNodeData;
   model: KnowledgeGraphData;
-  onAddConstraint: (
-    nodeType: 'nodeConstraint' | 'propertyConstraint',
-    propertyTargetId?: string,
-  ) => void;
+  onAddConstraint: (nodeType: 'nodeConstraint' | 'propertyConstraint', propertyTargetId?: string) => void;
 }> = ({ ownerNode, model, onAddConstraint }) => {
   const { t } = useTranslation();
   // For a class: collect NodeConstraints pointing at this class; for a
@@ -825,10 +764,11 @@ const AttachedConstraints: React.FC<{
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuItem className="flex-col items-start gap-0 text-xs" onSelect={() => onAddConstraint('nodeConstraint')}>
-                <span className="font-medium">
-                  {t('editors.kg.inspector.attachedConstraints.constrainThisClass')}
-                </span>
+              <DropdownMenuItem
+                className="flex-col items-start gap-0 text-xs"
+                onSelect={() => onAddConstraint('nodeConstraint')}
+              >
+                <span className="font-medium">{t('editors.kg.inspector.attachedConstraints.constrainThisClass')}</span>
                 <span className="text-muted-foreground">
                   {t('editors.kg.inspector.attachedConstraints.constrainThisClassHint')}
                 </span>
@@ -873,9 +813,7 @@ const AttachedConstraints: React.FC<{
           ))}
         </ul>
       ) : (
-        <p className="text-xs italic text-muted-foreground">
-          {t('editors.kg.inspector.attachedConstraints.none')}
-        </p>
+        <p className="text-xs italic text-muted-foreground">{t('editors.kg.inspector.attachedConstraints.none')}</p>
       )}
     </div>
   );
@@ -891,9 +829,7 @@ const ConnectionsEditor: React.FC<{
 
   // Union of model edges touching this node + staged additions.
   const rows = useMemo(() => {
-    const existing = model.edges.filter(
-      (e) => e.source === draft.originalId || e.target === draft.originalId,
-    );
+    const existing = model.edges.filter((e) => e.source === draft.originalId || e.target === draft.originalId);
     return [
       ...existing.map((e) => ({ edge: e, isNew: false })),
       ...draft.addedEdges.map((e) => ({ edge: e, isNew: true })),
@@ -921,12 +857,7 @@ const ConnectionsEditor: React.FC<{
           {t('editors.kg.inspector.connections.heading', { count: rows.length })}
         </Label>
         {!adderOpen && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-1 px-2 text-xs"
-            onClick={() => setAdderOpen(true)}
-          >
+          <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setAdderOpen(true)}>
             <Plus className="size-3.5" />
             {t('editors.kg.inspector.connections.add')}
           </Button>
@@ -1192,9 +1123,7 @@ const AddConnectionForm: React.FC<{
     if (candidateNodes.length > 0) return null;
     if (allowedTargetTypes.length > 0) return null;
     const draftType = draft.fields.nodeType;
-    return (
-      edgeRuleReason(t, draftType) || t('editors.kg.edgeRules.noValidTargets')
-    );
+    return edgeRuleReason(t, draftType) || t('editors.kg.edgeRules.noValidTargets');
   }, [allowedTargetTypes, candidateNodes, draft.fields.nodeType, t]);
 
   const stage = () => {
@@ -1316,7 +1245,7 @@ const AddConnectionForm: React.FC<{
 
       <div className="space-y-1">
         {/* Two complete keys, not a switched word glued to a fixed noun --
-          * the two halves don't stay adjacent in every language. */}
+         * the two halves don't stay adjacent in every language. */}
         <Label className="text-xs">
           {direction === 'outgoing'
             ? t('editors.kg.inspector.addConnection.targetNode')
@@ -1360,9 +1289,7 @@ const AddConnectionForm: React.FC<{
                 </div>
               )}
               {candidateNodes.length > 0 && filteredNodes.length === 0 && (
-                <div className="p-2 text-[11px] text-muted-foreground">
-                  {t('editors.kg.nodeList.noNodesMatch')}
-                </div>
+                <div className="p-2 text-[11px] text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
               )}
               {filteredNodes.map((n) => {
                 const selected = n.id === targetId;
@@ -1398,12 +1325,7 @@ const AddConnectionForm: React.FC<{
         <Button variant="outline" size="sm" className="flex-1" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
-        <Button
-          size="sm"
-          className="flex-1"
-          disabled={!targetId || noTargetsReason !== null}
-          onClick={stage}
-        >
+        <Button size="sm" className="flex-1" disabled={!targetId || noTargetsReason !== null} onClick={stage}>
           {t('editors.kg.inspector.addConnection.stage')}
         </Button>
       </div>
@@ -1446,8 +1368,7 @@ const EdgeFields: React.FC<{
   const { t } = useTranslation();
   const source = model.nodes.find((n) => n.id === draft.fields.source);
   const target = model.nodes.find((n) => n.id === draft.fields.target);
-  const setFields = (patch: Partial<KGEdgeData>) =>
-    onDraftChange({ ...draft, fields: { ...draft.fields, ...patch } });
+  const setFields = (patch: Partial<KGEdgeData>) => onDraftChange({ ...draft, fields: { ...draft.fields, ...patch } });
 
   return (
     <div className="space-y-3">

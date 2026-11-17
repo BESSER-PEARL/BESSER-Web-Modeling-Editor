@@ -8,7 +8,11 @@ import {
   writeProjectLastRun,
 } from '../specDrivenRunRecords';
 import { createDefaultProject, ALL_DIAGRAM_TYPES, BesserProject } from '../../../types/project';
-import { localStorageProjectPrefix, localStorageLatestProject, localStorageProjectsList } from '../../../constants/constant';
+import {
+  localStorageProjectPrefix,
+  localStorageLatestProject,
+  localStorageProjectsList,
+} from '../../../constants/constant';
 import projectBeforeQuantumAndBpmn from './fixtures/project-before-quantum-bpmn.json';
 
 // Mock react-toastify (imported transitively by localStorageQuota)
@@ -65,10 +69,7 @@ describe('ProjectStorageRepository', () => {
     });
 
     it('opens a project saved before the quantum and BPMN diagram types existed', () => {
-      localStorage.setItem(
-        `${localStorageProjectPrefix}old-project-1`,
-        JSON.stringify(projectBeforeQuantumAndBpmn),
-      );
+      localStorage.setItem(`${localStorageProjectPrefix}old-project-1`, JSON.stringify(projectBeforeQuantumAndBpmn));
 
       const loaded = ProjectStorageRepository.loadProject('old-project-1');
 
@@ -89,7 +90,10 @@ describe('ProjectStorageRepository', () => {
       ['no current diagram type', { ...projectBeforeQuantumAndBpmn, currentDiagramType: undefined }],
       [
         'no class diagram',
-        { ...projectBeforeQuantumAndBpmn, diagrams: { ...projectBeforeQuantumAndBpmn.diagrams, ClassDiagram: undefined } },
+        {
+          ...projectBeforeQuantumAndBpmn,
+          diagrams: { ...projectBeforeQuantumAndBpmn.diagrams, ClassDiagram: undefined },
+        },
       ],
       ['an array', [projectBeforeQuantumAndBpmn]],
     ])('still refuses stored data with %s', (_label, data) => {
@@ -286,7 +290,9 @@ describe('ProjectStorageRepository', () => {
       ProjectStorageRepository.saveProject(project);
 
       expect(ProjectStorageRepository.addDiagram(project.id, 'ClassDiagram')!.diagram.title).toBe('Class Diagram 3');
-      expect(ProjectStorageRepository.addDiagram(project.id, 'QuantumCircuitDiagram')!.diagram.title).toBe('Quantum Circuit 2');
+      expect(ProjectStorageRepository.addDiagram(project.id, 'QuantumCircuitDiagram')!.diagram.title).toBe(
+        'Quantum Circuit 2',
+      );
     });
   });
 

@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  SMART_GEN_ENDPOINT,
-  specDrivenRunEventsUrl,
-} from '../../../../shared/constants/constant';
-import {
-  SseHttpError,
-  streamSse,
-} from '../../../../shared/api/sseClient';
+import { SMART_GEN_ENDPOINT, specDrivenRunEventsUrl } from '../../../../shared/constants/constant';
+import { SseHttpError, streamSse } from '../../../../shared/api/sseClient';
 import {
   getOrCreateAssistantSessionId,
   getPilotParticipant,
@@ -20,9 +14,7 @@ import {
 } from '../specDrivenSseClient';
 
 vi.mock('../../../../shared/api/sseClient', async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import('../../../../shared/api/sseClient')
-  >();
+  const actual = await importOriginal<typeof import('../../../../shared/api/sseClient')>();
   return {
     ...actual,
     streamSse: vi.fn(() => (async function* () {})()),
@@ -121,23 +113,37 @@ describe('startSpecDrivenRun request serialization', () => {
   it('reconnects from the last sequence and suppresses replay duplicates', async () => {
     const runId = 'a'.repeat(32);
     vi.mocked(streamSse)
-      .mockImplementationOnce(() => (async function* () {
-        yield {
-          event: 'start', runId, provider: 'openai', llmModel: 'test',
-          maxCost: 1, maxRuntime: 60, sequence: 1,
-        } as const;
-        yield { event: 'phase', phase: 'generate', message: 'building', sequence: 2 } as const;
-        throw new Error('transport dropped');
-      })())
-      .mockImplementationOnce(() => (async function* () {
-        // The store may replay the cursor event if an intermediary changed the
-        // query. Client-side sequence dedupe makes that harmless.
-        yield { event: 'phase', phase: 'generate', message: 'duplicate', sequence: 2 } as const;
-        yield {
-          event: 'done', runId, downloadUrl: '/download', fileName: 'app.zip',
-          isZip: true, recipe: {}, sequence: 3,
-        } as const;
-      })());
+      .mockImplementationOnce(() =>
+        (async function* () {
+          yield {
+            event: 'start',
+            runId,
+            provider: 'openai',
+            llmModel: 'test',
+            maxCost: 1,
+            maxRuntime: 60,
+            sequence: 1,
+          } as const;
+          yield { event: 'phase', phase: 'generate', message: 'building', sequence: 2 } as const;
+          throw new Error('transport dropped');
+        })(),
+      )
+      .mockImplementationOnce(() =>
+        (async function* () {
+          // The store may replay the cursor event if an intermediary changed the
+          // query. Client-side sequence dedupe makes that harmless.
+          yield { event: 'phase', phase: 'generate', message: 'duplicate', sequence: 2 } as const;
+          yield {
+            event: 'done',
+            runId,
+            downloadUrl: '/download',
+            fileName: 'app.zip',
+            isZip: true,
+            recipe: {},
+            sequence: 3,
+          } as const;
+        })(),
+      );
 
     const handle = startSpecDrivenRun({
       project: {},
@@ -149,17 +155,12 @@ describe('startSpecDrivenRun request serialization', () => {
     for await (const event of handle.events) events.push(event);
 
     expect(events.map((event) => event.sequence)).toEqual([1, 2, 3]);
-    expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(
-      2,
-      specDrivenRunEventsUrl(runId, 2),
-      undefined,
-      {
-        method: 'GET',
-        signal: handle.controller.signal,
-        stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-        responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-      },
-    );
+    expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(2, specDrivenRunEventsUrl(runId, 2), undefined, {
+      method: 'GET',
+      signal: handle.controller.signal,
+      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+    });
   });
 
   it('reconnects from zero when the POST body drops before event #1', async () => {
@@ -177,16 +178,28 @@ describe('startSpecDrivenRun request serialization', () => {
           throw new Error('body dropped before first event');
         })();
       })
-      .mockImplementationOnce(() => (async function* () {
-        yield {
-          event: 'start', runId, provider: 'openai', llmModel: 'test',
-          maxCost: 1, maxRuntime: 60, sequence: 1,
-        } as const;
-        yield {
-          event: 'done', runId, downloadUrl: '/download', fileName: 'app.zip',
-          isZip: true, recipe: {}, sequence: 2,
-        } as const;
-      })());
+      .mockImplementationOnce(() =>
+        (async function* () {
+          yield {
+            event: 'start',
+            runId,
+            provider: 'openai',
+            llmModel: 'test',
+            maxCost: 1,
+            maxRuntime: 60,
+            sequence: 1,
+          } as const;
+          yield {
+            event: 'done',
+            runId,
+            downloadUrl: '/download',
+            fileName: 'app.zip',
+            isZip: true,
+            recipe: {},
+            sequence: 2,
+          } as const;
+        })(),
+      );
 
     const handle = startSpecDrivenRun({
       project: {},
@@ -200,40 +213,33 @@ describe('startSpecDrivenRun request serialization', () => {
 
     expect(accepted).toHaveBeenCalledWith(runId);
     expect(events.map((event) => event.sequence)).toEqual([1, 2]);
-    expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(
-      2,
-      specDrivenRunEventsUrl(runId, 0),
-      undefined,
-      {
-        method: 'GET',
-        signal: handle.controller.signal,
-        stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-        responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-      },
-    );
+    expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(2, specDrivenRunEventsUrl(runId, 0), undefined, {
+      method: 'GET',
+      signal: handle.controller.signal,
+      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+    });
   });
 
   it('follows a saved run with a bodyless replay request', () => {
     const runId = 'f'.repeat(32);
     const handle = followSpecDrivenRun(runId, 17);
 
-    expect(vi.mocked(streamSse)).toHaveBeenCalledWith(
-      specDrivenRunEventsUrl(runId, 17),
-      undefined,
-      {
-        method: 'GET',
-        signal: handle.controller.signal,
-        stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-        responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-      },
-    );
+    expect(vi.mocked(streamSse)).toHaveBeenCalledWith(specDrivenRunEventsUrl(runId, 17), undefined, {
+      method: 'GET',
+      signal: handle.controller.signal,
+      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+    });
   });
 
   it('does not retry a replay record that has expired', async () => {
     const runId = 'e'.repeat(32);
-    vi.mocked(streamSse).mockImplementationOnce(() => (async function* () {
-      throw new SseHttpError(404, 'not found');
-    })());
+    vi.mocked(streamSse).mockImplementationOnce(() =>
+      (async function* () {
+        throw new SseHttpError(404, 'not found');
+      })(),
+    );
 
     const handle = followSpecDrivenRun(runId);
 

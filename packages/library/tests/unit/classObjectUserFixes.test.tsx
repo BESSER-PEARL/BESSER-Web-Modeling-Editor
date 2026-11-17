@@ -27,7 +27,12 @@ import { ClassEdgeEditPanel } from "@/components/inspectors/classDiagram/ClassEd
 import { ObjectEditPanel } from "@/components/inspectors/objectDiagram/ObjectEditPanel"
 import { StereotypeButtonGroup } from "@/components/ui/StereotypeButtonGroup"
 import { Typography } from "@/components/ui"
-import { ClassNodeElement, ClassNodeProps, ClassType, ObjectNodeProps } from "@/types"
+import {
+  ClassNodeElement,
+  ClassNodeProps,
+  ClassType,
+  ObjectNodeProps,
+} from "@/types"
 import { importDiagram } from "@/utils/versionConverter"
 import {
   formatDisplayName,
@@ -70,7 +75,9 @@ const v3ClassModel = (children: Record<string, unknown>[]) => ({
       attributes: children
         .filter((c) => c.type === "ClassAttribute")
         .map((c) => c.id),
-      methods: children.filter((c) => c.type === "ClassMethod").map((c) => c.id),
+      methods: children
+        .filter((c) => c.type === "ClassMethod")
+        .map((c) => c.id),
     },
     ...Object.fromEntries(
       children.map((c) => [c.id, { owner: "c1", bounds, ...c }])
@@ -153,7 +160,9 @@ describe("v3 method names carrying the whole signature", () => {
   it("keeps the canvas text develop rendered", () => {
     expect(methodText(run)).toBe("+ run(): any")
     expect(methodText(total)).toBe("- total(): float")
-    expect(methodText(notify)).toBe("# notify(self, sms: str = a, b, n: int = 3): bool")
+    expect(methodText(notify)).toBe(
+      "# notify(self, sms: str = a, b, n: int = 3): bool"
+    )
     expect(methodText(stock)).toBe("+ decrease_stock(qty: int)")
   })
 
@@ -179,7 +188,9 @@ describe("v3 method names carrying the whole signature", () => {
                 name: "+ greet(name: str): str",
                 visibility: "public",
                 attributeType: "str",
-                parameters: [{ id: "p-keep", name: "name", parameterType: "str" }],
+                parameters: [
+                  { id: "p-keep", name: "name", parameterType: "str" },
+                ],
               },
             ],
           },
@@ -249,13 +260,22 @@ describe("legacy v3 member rows (no `visibility`)", () => {
       },
     })
     const attr = (model.nodes[0].data as ObjectNodeProps).attributes[0]
-    expect(attr).toMatchObject({ name: "total", value: "9.5", attributeType: "float" })
+    expect(attr).toMatchObject({
+      name: "total",
+      value: "9.5",
+      attributeType: "float",
+    })
   })
 
   it("keeps defaultValue and promotes code with no implementation type", () => {
     const model = importDiagram(
       v3ClassModel([
-        { id: "a1", type: "ClassAttribute", name: "+ total: float", defaultValue: "0.0" },
+        {
+          id: "a1",
+          type: "ClassAttribute",
+          name: "+ total: float",
+          defaultValue: "0.0",
+        },
         {
           id: "m1",
           type: "ClassMethod",
@@ -289,10 +309,20 @@ describe("diagramBridge.getAvailableClasses", () => {
       id,
       type: "class",
       position: { x: 0, y: 0 },
-      data: { name: id, attributes: [], methods: [], ...(stereotype && { stereotype }) },
+      data: {
+        name: id,
+        attributes: [],
+        methods: [],
+        ...(stereotype && { stereotype }),
+      },
     })
     diagramBridge.setClassDiagramData({
-      nodes: [cls("Car"), cls("Shape", "Abstract"), cls("Drawable", "Interface"), cls("Color", "Enumeration")],
+      nodes: [
+        cls("Car"),
+        cls("Shape", "Abstract"),
+        cls("Drawable", "Interface"),
+        cls("Color", "Enumeration"),
+      ],
       edges: [],
     } as never)
     expect(diagramBridge.getAvailableClasses().map((c) => c.name)).toEqual([
@@ -323,8 +353,18 @@ describe("user-model rows that embed the criterion in their name", () => {
         data: {
           name: "alice",
           attributes: [
-            { id: "r1", name: "age < 18", attributeType: "str", attributeOperator: "<" },
-            { id: "r2", name: "lastName = ", attributeType: "str", attributeOperator: "==" },
+            {
+              id: "r1",
+              name: "age < 18",
+              attributeType: "str",
+              attributeOperator: "<",
+            },
+            {
+              id: "r2",
+              name: "lastName = ",
+              attributeType: "str",
+              attributeOperator: "==",
+            },
             { id: "r3", name: "name == Paraplegia", attributeType: "str" },
           ],
         },
@@ -333,14 +373,23 @@ describe("user-model rows that embed the criterion in their name", () => {
     edges: [],
     assessments: {},
   })
-  const rows = (userModel.nodes[0].data as { attributes: Record<string, unknown>[] })
-    .attributes
+  const rows = (
+    userModel.nodes[0].data as { attributes: Record<string, unknown>[] }
+  ).attributes
 
   it("splits name / operator / value on load", () => {
-    expect(rows[0]).toMatchObject({ name: "age", attributeOperator: "<", value: "18" })
+    expect(rows[0]).toMatchObject({
+      name: "age",
+      attributeOperator: "<",
+      value: "18",
+    })
     expect(rows[1]).toMatchObject({ name: "lastName", attributeOperator: "==" })
     expect(rows[1].value).toBeUndefined()
-    expect(rows[2]).toMatchObject({ name: "name", attributeOperator: "==", value: "Paraplegia" })
+    expect(rows[2]).toMatchObject({
+      name: "name",
+      attributeOperator: "==",
+      value: "Paraplegia",
+    })
   })
 
   it("the canvas shows inspector edits even on an unmigrated legacy row", () => {
@@ -354,7 +403,12 @@ describe("user-model rows that embed the criterion in their name", () => {
       ],
     }
     store.getState().setNodes([
-      { id: "u1", type: "UserModelName", position: { x: 0, y: 0 }, data } as Node,
+      {
+        id: "u1",
+        type: "UserModelName",
+        position: { x: 0, y: 0 },
+        data,
+      } as Node,
     ])
     const { container } = render(
       <DiagramStoreContext.Provider value={store as StoreApi<DiagramStore>}>
@@ -365,7 +419,12 @@ describe("user-model rows that embed the criterion in their name", () => {
             >
               <ReactFlowProvider>
                 <UserModelName
-                  {...({ id: "u1", width: 200, height: 120, data } as unknown as ComponentProps<typeof UserModelName>)}
+                  {...({
+                    id: "u1",
+                    width: 200,
+                    height: 120,
+                    data,
+                  } as unknown as ComponentProps<typeof UserModelName>)}
                 />
               </ReactFlowProvider>
             </AssessmentSelectionStoreContext.Provider>
@@ -494,9 +553,9 @@ describe("switching a connected class to Enumeration", () => {
 
   it("warns instead of converting silently", () => {
     const store = setup()
-    expect(screen.getByTestId("enumeration-relationships-warning").textContent).toMatch(
-      /removes 1 relationship/
-    )
+    expect(
+      screen.getByTestId("enumeration-relationships-warning").textContent
+    ).toMatch(/removes 1 relationship/)
     expect(stereotypeOf(store)).toBeUndefined()
     expect(store.getState().edges).toHaveLength(1)
   })
@@ -544,7 +603,17 @@ describe("class pane details", () => {
       height: 100,
       data: {
         name: id === "c1" ? "Person" : "Dup",
-        attributes: id === "c1" ? [{ id: "a", name: "x", attributeType: "str", visibility: "public" }] : [],
+        attributes:
+          id === "c1"
+            ? [
+                {
+                  id: "a",
+                  name: "x",
+                  attributeType: "str",
+                  visibility: "public",
+                },
+              ]
+            : [],
         methods: [],
       },
     }))
@@ -620,7 +689,9 @@ describe("object attribute values", () => {
 
   it("accepts a comma decimal on float values", () => {
     const { container, value } = renderObject({ attributeType: "float" })
-    const input = container.querySelector(".bp-field__value input") as HTMLInputElement
+    const input = container.querySelector(
+      ".bp-field__value input"
+    ) as HTMLInputElement
     expect(input.type).toBe("text")
     fireEvent.change(input, { target: { value: "9,99" } })
     expect(value()).toBe("9.99")
@@ -633,7 +704,9 @@ describe("object attribute values", () => {
     ["localtime", "time"],
   ])("%s gets a native %s input", (type, inputType) => {
     const { container } = renderObject({ attributeType: type })
-    const input = container.querySelector(".bp-field__value input") as HTMLInputElement
+    const input = container.querySelector(
+      ".bp-field__value input"
+    ) as HTMLInputElement
     expect(input.type).toBe(inputType)
   })
 
@@ -642,7 +715,9 @@ describe("object attribute values", () => {
       attributeType: "datetime",
       value: "2000-01-01 10:30:00",
     })
-    const input = container.querySelector(".bp-field__value input") as HTMLInputElement
+    const input = container.querySelector(
+      ".bp-field__value input"
+    ) as HTMLInputElement
     expect(input.value).toBe("2000-01-01T10:30")
   })
 

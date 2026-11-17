@@ -14,7 +14,10 @@ const _env = (viteValue: string | undefined, metaValue: string | undefined): str
   return undefined;
 };
 
-export const APPLICATION_SERVER_VERSION = _env(process.env.APPLICATION_SERVER_VERSION, import.meta.env.VITE_APPLICATION_SERVER_VERSION);
+export const APPLICATION_SERVER_VERSION = _env(
+  process.env.APPLICATION_SERVER_VERSION,
+  import.meta.env.VITE_APPLICATION_SERVER_VERSION,
+);
 export const DEPLOYMENT_URL = _env(process.env.DEPLOYMENT_URL, import.meta.env.VITE_DEPLOYMENT_URL);
 export const BACKEND_URL = import.meta.env.DEV
   ? 'http://localhost:9000/besser_api'
@@ -121,8 +124,7 @@ export const sessionStorageLlmBaseUrl = localStoragePrefix + 'llm_base_url';
 // next to the key/model it applies to). Values are plain numbers
 // serialised as strings: USD for cost, whole seconds for runtime.
 export const sessionStorageSpecDrivenMaxCostUsd = localStoragePrefix + 'smart_gen_max_cost_usd';
-export const sessionStorageSpecDrivenMaxRuntimeSeconds =
-  localStoragePrefix + 'smart_gen_max_runtime_seconds';
+export const sessionStorageSpecDrivenMaxRuntimeSeconds = localStoragePrefix + 'smart_gen_max_runtime_seconds';
 // Keyless "Free" tier opt-in for the Spec-Driven Agent. The free tier uses a server-hosted
 // open-weight model and needs NO API key, so it must NOT be represented by
 // writing a placeholder into the unified LLM key above — that store is SHARED
@@ -184,8 +186,7 @@ export const localStorageSpecDrivenRunRequestPrefix = localStoragePrefix + 'smar
 export const localStorageSpecDrivenActiveRunV1 = localStoragePrefix + 'smartgen_active:v1';
 // V2 stores one pointer per run (`...:v2:<runId>`), preventing concurrent
 // runs in different tabs/projects from overwriting a single global record.
-export const localStorageSpecDrivenActiveRunV2Prefix =
-  localStoragePrefix + 'smartgen_active:v2:';
+export const localStorageSpecDrivenActiveRunV2Prefix = localStoragePrefix + 'smartgen_active:v2:';
 // '1' when the user asked for a browser notification when a run finishes.
 export const localStorageSpecDrivenNotifyOnFinish = localStoragePrefix + 'smartgen_notify_on_finish';
 
@@ -256,8 +257,7 @@ export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-
 
 // Spec-Driven Agent backend endpoints (derived from BACKEND_URL).
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
-export const cancelSpecDrivenUrl = (runId: string): string =>
-  `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const cancelSpecDrivenUrl = (runId: string): string => `${BACKEND_URL}/spec-driven/cancel/${runId}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/runs/${encodeURIComponent(runId)}`;
 export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string =>
@@ -270,11 +270,7 @@ export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string
  * before releasing it and an SSE body never ends, so the stream is the one thing
  * in the app such a proxy breaks; short JSON requests traverse it normally.
  */
-export const specDrivenRunEventsJsonUrl = (
-  runId: string,
-  afterSequence = 0,
-  limit = 250,
-): string =>
+export const specDrivenRunEventsJsonUrl = (runId: string, afterSequence = 0, limit = 250): string =>
   `${specDrivenRunStatusUrl(runId)}/events.json` +
   `?after=${Math.max(0, Math.trunc(afterSequence))}&limit=${Math.trunc(limit)}`;
 

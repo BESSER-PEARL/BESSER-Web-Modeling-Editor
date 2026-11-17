@@ -1,7 +1,16 @@
 export * from './OrderGates';
 export * from './FrequencyGates';
 export { SwapGate } from './SwapGate';
-export { IncrementGate, DecrementGate, AdditionGate, SubtractionGate, MultiplicationGate, AddABGate, SubABGate, MulInvGate } from './ArithmeticGates';
+export {
+  IncrementGate,
+  DecrementGate,
+  AdditionGate,
+  SubtractionGate,
+  MultiplicationGate,
+  AddABGate,
+  SubABGate,
+  MulInvGate,
+} from './ArithmeticGates';
 export { BlochSphereGate, DensityMatrixGate, AmplitudeGate, ChanceGate } from './DisplayGates';
 export * from './Probes';
 export * from './HalfTurns';

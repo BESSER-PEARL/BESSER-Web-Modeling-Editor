@@ -2,7 +2,14 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import type { RepoCommit } from '../../../shared/api/github';
 import { CommitAuthor } from '../../../shared/components/github/CommitAuthor';
 
@@ -27,9 +34,7 @@ export const RestoreVersionDialog: React.FC<RestoreVersionDialogProps> = ({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('github.restore.title')}</DialogTitle>
-          <DialogDescription>
-            {t('github.restore.description')}
-          </DialogDescription>
+          <DialogDescription>{t('github.restore.description')}</DialogDescription>
         </DialogHeader>
 
         {selectedCommit && (

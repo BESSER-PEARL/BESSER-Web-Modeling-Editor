@@ -51,7 +51,9 @@ describe('runRequestFromInstructions', () => {
 
   it('drops a section the assistant wrote itself', () => {
     const fixNote = '## Subsequent user request\n\nThe user asked to fix the issues of the previous result.';
-    expect(runRequestFromInstructions(framed(`${ORIGINAL}\n\n${fixNote}\n\n${FOLLOW_UP_SECTION}`))).toBe(WITH_FOLLOW_UP);
+    expect(runRequestFromInstructions(framed(`${ORIGINAL}\n\n${fixNote}\n\n${FOLLOW_UP_SECTION}`))).toBe(
+      WITH_FOLLOW_UP,
+    );
   });
 
   it("keeps the user's own headings", () => {

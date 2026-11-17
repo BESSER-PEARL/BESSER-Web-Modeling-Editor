@@ -76,9 +76,7 @@ describe('streamSse', () => {
   });
 
   it('parses multiple frames in a single chunk', async () => {
-    const body = streamOf([
-      'event: a\ndata: {"event":"a"}\n\nevent: b\ndata: {"event":"b"}\n\n',
-    ]);
+    const body = streamOf(['event: a\ndata: {"event":"a"}\n\nevent: b\ndata: {"event":"b"}\n\n']);
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
     const events = await collect(streamSse<{ event: string }>('/x', {}));
@@ -86,9 +84,7 @@ describe('streamSse', () => {
   });
 
   it('skips malformed frames without breaking subsequent ones', async () => {
-    const body = streamOf([
-      'event: bad\ndata: {not json}\n\nevent: good\ndata: {"event":"good"}\n\n',
-    ]);
+    const body = streamOf(['event: bad\ndata: {not json}\n\nevent: good\ndata: {"event":"good"}\n\n']);
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
     const events = await collect(streamSse<{ event: string }>('/x', {}));
@@ -96,9 +92,7 @@ describe('streamSse', () => {
   });
 
   it('throws SseHttpError on non-2xx response', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response('boom', { status: 500 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response('boom', { status: 500 }));
 
     await expect(async () => {
       for await (const _ of streamSse<unknown>('/x', {})) {
@@ -110,7 +104,9 @@ describe('streamSse', () => {
   it('aborts cleanly via AbortController', async () => {
     let controllerRef: ReadableStreamDefaultController<Uint8Array> | null = null;
     const body = new ReadableStream<Uint8Array>({
-      start(c) { controllerRef = c; },
+      start(c) {
+        controllerRef = c;
+      },
     });
     globalThis.fetch = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
       // Reject the fetch when the signal aborts (mimicking real fetch).
@@ -150,7 +146,9 @@ describe('streamSse', () => {
     // for another byte (or the stall watchdog) to release the reader.
     let controllerRef: ReadableStreamDefaultController<Uint8Array> | null = null;
     const body = new ReadableStream<Uint8Array>({
-      start(c) { controllerRef = c; },
+      start(c) {
+        controllerRef = c;
+      },
     });
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
@@ -190,9 +188,7 @@ describe('streamSse', () => {
   });
 
   it('ignores SSE comment frames (heartbeats)', async () => {
-    const body = streamOf([
-      ':heartbeat\n\nevent: real\ndata: {"event":"real"}\n\n:another heartbeat\n\n',
-    ]);
+    const body = streamOf([':heartbeat\n\nevent: real\ndata: {"event":"real"}\n\n:another heartbeat\n\n']);
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
     const events = await collect(streamSse<{ event: string }>('/x', {}));
@@ -200,9 +196,7 @@ describe('streamSse', () => {
   });
 
   it('skips empty data frames', async () => {
-    const body = streamOf([
-      'data:\n\nevent: ok\ndata: {"event":"ok"}\n\n',
-    ]);
+    const body = streamOf(['data:\n\nevent: ok\ndata: {"event":"ok"}\n\n']);
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
     const events = await collect(streamSse<{ event: string }>('/x', {}));
@@ -210,9 +204,7 @@ describe('streamSse', () => {
   });
 
   it('handles multi-line data fields joined with newlines', async () => {
-    const body = streamOf([
-      'event: multi\ndata: {"event":"multi",\ndata: "a":1}\n\n',
-    ]);
+    const body = streamOf(['event: multi\ndata: {"event":"multi",\ndata: "a":1}\n\n']);
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
     const events = await collect(streamSse<{ event: string; a: number }>('/x', {}));
@@ -222,9 +214,7 @@ describe('streamSse', () => {
   });
 
   it('throws SseHttpError with status when body is null', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(null, { status: 204 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
 
     await expect(async () => {
       for await (const _ of streamSse<unknown>('/x', {})) {
@@ -235,7 +225,9 @@ describe('streamSse', () => {
 
   it('handles response body that closes immediately', async () => {
     const body = new ReadableStream<Uint8Array>({
-      start(c) { c.close(); },
+      start(c) {
+        c.close();
+      },
     });
     globalThis.fetch = vi.fn().mockResolvedValue(okResponse(body));
 
@@ -244,9 +236,7 @@ describe('streamSse', () => {
   });
 
   it('passes body as JSON with Accept: text/event-stream', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      okResponse(streamOf(['event: ok\ndata: {"event":"ok"}\n\n'])),
-    );
+    const fetchMock = vi.fn().mockResolvedValue(okResponse(streamOf(['event: ok\ndata: {"event":"ok"}\n\n'])));
     globalThis.fetch = fetchMock;
 
     await collect(streamSse<unknown>('/besser_api/spec-driven/generate', { hello: 'world' }));
@@ -261,9 +251,9 @@ describe('streamSse', () => {
   });
 
   it('supports bodyless GET streams for durable replay', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      okResponse(streamOf(['id: 4\nevent: ok\ndata: {"event":"ok","sequence":4}\n\n'])),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(okResponse(streamOf(['id: 4\nevent: ok\ndata: {"event":"ok","sequence":4}\n\n'])));
     globalThis.fetch = fetchMock;
 
     const events = await collect(
@@ -281,10 +271,10 @@ describe('streamSse', () => {
   });
 
   it('exposes response headers before reading the event body', async () => {
-    const response = new Response(
-      streamOf(['event: ok\ndata: {"event":"ok"}\n\n']),
-      { status: 200, headers: { 'X-BESSER-Run-Id': 'a'.repeat(32) } },
-    );
+    const response = new Response(streamOf(['event: ok\ndata: {"event":"ok"}\n\n']), {
+      status: 200,
+      headers: { 'X-BESSER-Run-Id': 'a'.repeat(32) },
+    });
     globalThis.fetch = vi.fn().mockResolvedValue(response);
     const onResponse = vi.fn();
 

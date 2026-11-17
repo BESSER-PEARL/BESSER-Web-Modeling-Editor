@@ -20,8 +20,7 @@ describe('FALLBACK_SMART_GEN_CONFIG', () => {
   });
 
   it('never lets a default exceed its own hard cap', () => {
-    expect(caps.default_max_runtime_seconds).toBeLessThanOrEqual(
-      caps.max_runtime_seconds_hard_cap);
+    expect(caps.default_max_runtime_seconds).toBeLessThanOrEqual(caps.max_runtime_seconds_hard_cap);
     expect(caps.default_max_cost_usd).toBeLessThanOrEqual(caps.max_cost_usd_hard_cap);
   });
 

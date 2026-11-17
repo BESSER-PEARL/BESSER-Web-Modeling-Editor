@@ -65,9 +65,7 @@ const CLASS_GENERATORS: GeneratorMenuEntry[] = [
   {
     kind: 'group',
     label: 'Testing',
-    actions: [
-      { kind: 'action', label: 'Python Test Cases', generator: 'test_case' },
-    ],
+    actions: [{ kind: 'action', label: 'Python Test Cases', generator: 'test_case' }],
   },
   {
     kind: 'group',
@@ -151,9 +149,7 @@ const QUANTUM_GENERATORS: GeneratorMenuEntry[] = [
   { kind: 'action', label: 'Qiskit Code', labelKey: 'menu.generate.actions.qiskitCode', generator: 'qiskit' },
 ];
 
-const BPMN_GENERATORS: GeneratorMenuEntry[] = [
-  { kind: 'action', label: 'BPMN 2.0 XML', generator: 'bpmn' },
-];
+const BPMN_GENERATORS: GeneratorMenuEntry[] = [{ kind: 'action', label: 'BPMN 2.0 XML', generator: 'bpmn' }];
 
 const NN_GENERATORS: GeneratorMenuEntry[] = [
   {

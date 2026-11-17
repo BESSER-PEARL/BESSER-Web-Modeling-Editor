@@ -85,7 +85,14 @@ describe("NN layer card label", () => {
     const Conv1D = makeNNLayerComponent("Conv1DLayer", "Conv1D", "#E3F2FD")
     const data = { name: "conv1d_layer" }
     const { container } = withStores(
-      <Conv1D {...({ id: "node-1", width: 90, height: 100, data } as unknown as ComponentProps<typeof Conv1D>)} />,
+      <Conv1D
+        {...({
+          id: "node-1",
+          width: 90,
+          height: 100,
+          data,
+        } as unknown as ComponentProps<typeof Conv1D>)}
+      />,
       [layer("Conv1DLayer", data)]
     )
     const text = container.querySelector("svg text")!
@@ -97,7 +104,14 @@ describe("NN layer card label", () => {
     const Plain = makeNNLayerComponent("PlainKind", "Plain", "#FFF3E0")
     const data = { name: "x" }
     const { container } = withStores(
-      <Plain {...({ id: "node-1", width: 90, height: 100, data } as unknown as ComponentProps<typeof Plain>)} />,
+      <Plain
+        {...({
+          id: "node-1",
+          width: 90,
+          height: 100,
+          data,
+        } as unknown as ComponentProps<typeof Plain>)}
+      />,
       [layer("PlainKind", data)]
     )
     expect(container.querySelector("svg text")!.getAttribute("fill")).toBe(
@@ -109,7 +123,14 @@ describe("NN layer card label", () => {
     const Norm = makeNNLayerComponent("LayerNormalizationLayer", "LayerNorm")
     const data = { name: "layernorm_layer" }
     const { container } = withStores(
-      <Norm {...({ id: "node-1", width: 90, height: 100, data } as unknown as ComponentProps<typeof Norm>)} />,
+      <Norm
+        {...({
+          id: "node-1",
+          width: 90,
+          height: 100,
+          data,
+        } as unknown as ComponentProps<typeof Norm>)}
+      />,
       [layer("LayerNormalizationLayer", data)]
     )
     const text = container.querySelector("svg text")!
@@ -147,9 +168,9 @@ describe("NN inspector", () => {
     expect(checkbox.type).toBe("checkbox")
     expect(checkbox.checked).toBe(false)
     fireEvent.click(screen.getByText("stride_dim"))
-    expect((screen.getByLabelText("stride_dim") as HTMLInputElement).checked).toBe(
-      true
-    )
+    expect(
+      (screen.getByLabelText("stride_dim") as HTMLInputElement).checked
+    ).toBe(true)
   })
 
   it("an invalid value that reverts says so instead of leaving a stale error", () => {

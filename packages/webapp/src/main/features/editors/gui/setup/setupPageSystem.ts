@@ -144,9 +144,7 @@ const getLivePageRules = (editor: Editor, page: any): any[] => {
 const captureSnapshot = (editor: Editor, page: any): PageSnapshot => {
   const main = page?.getMainComponent?.();
   const components = main ? JSON.parse(JSON.stringify(main.components().toJSON())) : [];
-  const css = getLivePageRules(editor, page).map((rule: any) =>
-    JSON.parse(JSON.stringify(rule.toJSON())),
-  );
+  const css = getLivePageRules(editor, page).map((rule: any) => JSON.parse(JSON.stringify(rule.toJSON())));
   return { components, css };
 };
 
@@ -202,9 +200,7 @@ const switchVariant = (editor: Editor, page: any, targetId: string | null) => {
   if (targetId === activeId) return;
   saveActiveLive(editor, page);
   const nextSnapshot =
-    targetId == null
-      ? getBaseSnapshot(page)
-      : (getPageVariants(page).find((v) => v.id === targetId)?.snapshot ?? null);
+    targetId == null ? getBaseSnapshot(page) : (getPageVariants(page).find((v) => v.id === targetId)?.snapshot ?? null);
   if (nextSnapshot) {
     applySnapshot(editor, page, nextSnapshot);
   }
@@ -292,11 +288,7 @@ const openLoadingModal = (editor: Editor, title: string, message: string): (() =
 
 // Call the backend to LLM-personalize the current page content for a profile.
 // Returns a new PageSnapshot ({components, css}) or throws on failure.
-const personalizeSnapshotWithAI = async (
-  editor: Editor,
-  page: any,
-  profile: ProfileOption,
-): Promise<PageSnapshot> => {
+const personalizeSnapshotWithAI = async (editor: Editor, page: any, profile: ProfileOption): Promise<PageSnapshot> => {
   const baseline = captureSnapshot(editor, page);
   const response = await personalizeGuiPage<PageSnapshot>({
     guiPage: baseline,
@@ -312,9 +304,7 @@ const personalizeSnapshotWithAI = async (
   return {
     components: result.components,
     // Keep variant CSS scoped to this page regardless of what the LLM echoes back.
-    css: Array.isArray(result.css)
-      ? result.css.map((rule: any) => (pageId ? { ...rule, pageId } : rule))
-      : [],
+    css: Array.isArray(result.css) ? result.css.map((rule: any) => (pageId ? { ...rule, pageId } : rule)) : [],
   };
 };
 
@@ -326,10 +316,7 @@ const openProfilePickerModal = async (
     confirmLabel: string;
     // When true, shows an "Auto-personalize with AI" checkbox.
     personalizeToggle?: boolean;
-    onConfirm: (
-      profile: ProfileOption,
-      choices: { personalize: boolean },
-    ) => void | Promise<void>;
+    onConfirm: (profile: ProfileOption, choices: { personalize: boolean }) => void | Promise<void>;
   },
 ) => {
   const profiles = getAvailableProfiles();
@@ -453,33 +440,37 @@ export function setupPageSystem(editor: Editor) {
   // Check if this specific editor already has the page system initialized
   if ((editor as any).__pageSystemInitialized) return;
   (editor as any).__pageSystemInitialized = true;
-  
+
   addPagesPanelCSS();
   setupPagesTabInSidebar(editor);
   setupPageCommands(editor);
   setupPageListeners(editor);
-  
+
   // Suppress harmless ResizeObserver warning in development
   if (import.meta.env.DEV) {
-    window.addEventListener('error', e => {
-      if (e.message === 'ResizeObserver loop completed with undelivered notifications.') {
-        e.stopImmediatePropagation();
-      }
-    }, true);
+    window.addEventListener(
+      'error',
+      (e) => {
+        if (e.message === 'ResizeObserver loop completed with undelivered notifications.') {
+          e.stopImmediatePropagation();
+        }
+      },
+      true,
+    );
   }
 }
 
 export function loadDefaultPages(editor: Editor) {
   const pages = editor.Pages;
   if (!pages || pages.getAll().length > 0) return;
-  
+
   const defaults = [
     { id: 'home', name: i18n.t('editors.gui.pages.defaultHome') },
     { id: 'about', name: i18n.t('editors.gui.pages.defaultAbout') },
-    { id: 'contact', name: i18n.t('editors.gui.pages.defaultContact') }
+    { id: 'contact', name: i18n.t('editors.gui.pages.defaultContact') },
   ];
-  
-  defaults.forEach(p => pages.add(p));
+
+  defaults.forEach((p) => pages.add(p));
   const homePage = pages.get('home');
   if (homePage) pages.select(homePage);
 }
@@ -489,12 +480,12 @@ export function loadDefaultPages(editor: Editor) {
  */
 function setupPagesTabInSidebar(editor: Editor) {
   const panelManager = editor.Panels;
-  
+
   // Add the Pages button to the views panel (alongside Blocks, Styles, Layers, etc.)
   editor.on('load', () => {
     // Create and append the pages panel to views-container
     createAndAppendPagesPanel(editor);
-    
+
     panelManager.addButton('views', {
       id: 'open-pages-tab',
       className: 'fa fa-file-alt gjs-pn-btn',
@@ -505,17 +496,17 @@ function setupPagesTabInSidebar(editor: Editor) {
         <path d="M19,5V19H5V5H19M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M7,7H9V9H7V7M7,11H9V13H7V11M7,15H9V17H7V15M11,7H17V9H11V7M11,11H17V13H11V11M11,15H17V17H11V15Z" />
       </svg>`,
     });
-    
+
     // Also remove the old floating panel button if exists
     try {
       panelManager.removeButton('options', 'open-pages');
     } catch {
       // Ignore if button doesn't exist
     }
-    
+
     // Initialize the pages list after editor is loaded
     setTimeout(() => updatePagesList(editor), 100);
-    
+
     // Listen for other panel buttons to restore their panels when clicked
     setupPanelSwitchListeners(editor);
   });
@@ -540,7 +531,7 @@ function setupPagesTabInSidebar(editor: Editor) {
       // Restore other panels visibility
       restoreOtherPanels();
       sender?.set?.('active', false);
-    }
+    },
   });
 }
 
@@ -549,20 +540,20 @@ function setupPagesTabInSidebar(editor: Editor) {
  */
 function setupPanelSwitchListeners(editor: Editor) {
   const panelManager = editor.Panels;
-  
+
   // Get the views panel buttons (Blocks, Styles, Layers, etc.)
   const viewsPanel = panelManager.getPanel('views');
   if (!viewsPanel) return;
-  
+
   const buttons = viewsPanel.get('buttons');
   if (!buttons) return;
-  
+
   // Listen to each button's active state change
   buttons.forEach((btn: any) => {
     const btnId = btn.get('id');
     // Skip our pages tab button
     if (btnId === 'open-pages-tab') return;
-    
+
     // When another button becomes active, hide pages panel and restore other panels
     btn.on('change:active', (model: any, active: boolean) => {
       if (active) {
@@ -571,7 +562,7 @@ function setupPanelSwitchListeners(editor: Editor) {
           pagesPanel.style.display = 'none';
         }
         restoreOtherPanels();
-        
+
         // Deactivate pages button
         const pagesBtn = panelManager.getButton('views', 'open-pages-tab');
         if (pagesBtn) {
@@ -588,18 +579,18 @@ function setupPanelSwitchListeners(editor: Editor) {
 function createAndAppendPagesPanel(editor: Editor) {
   // Check if panel already exists
   if (document.getElementById('gjs-pages-panel')) return;
-  
+
   const viewsContainer = document.querySelector('.gjs-pn-views-container');
   if (!viewsContainer) {
     console.warn('[Pages] views-container not found');
     return;
   }
-  
+
   const container = document.createElement('div');
   container.id = 'gjs-pages-panel';
   container.className = 'gjs-pages-panel';
   container.style.display = 'none';
-  
+
   container.innerHTML = `
     <div class="gjs-pages-header">
       <span class="gjs-pages-title">${i18n.t('editors.gui.pages.title')}</span>
@@ -623,9 +614,9 @@ function createAndAppendPagesPanel(editor: Editor) {
     </div>
     <div id="gjs-pages-list" class="gjs-pages-list"></div>
   `;
-  
+
   viewsContainer.appendChild(container);
-  
+
   // Setup event listeners
   document.getElementById('gjs-add-page-btn')?.addEventListener('click', () => {
     editor.runCommand('add-page');
@@ -634,7 +625,7 @@ function createAndAppendPagesPanel(editor: Editor) {
   document.getElementById('gjs-pages-map-btn')?.addEventListener('click', () => {
     editor.runCommand('open-navigation-map');
   });
-  
+
   document.getElementById('gjs-page-search')?.addEventListener('input', (e) => {
     const term = (e.target as HTMLInputElement).value.toLowerCase();
     document.querySelectorAll('.gjs-page-item').forEach((item: any) => {
@@ -652,14 +643,14 @@ function hideOtherPanels() {
   // GrapesJS default panels
   const panelSelectors = [
     '.gjs-block-categories',
-    '.gjs-blocks-c', 
+    '.gjs-blocks-c',
     '.gjs-sm-sectors',
     '.gjs-layer-items',
     '.gjs-clm-tags',
     '.gjs-trt-traits',
   ];
-  
-  panelSelectors.forEach(selector => {
+
+  panelSelectors.forEach((selector) => {
     const panel = document.querySelector(selector) as HTMLElement;
     if (panel) {
       panel.style.display = 'none';
@@ -674,14 +665,14 @@ function restoreOtherPanels() {
   // Restore GrapesJS default panels
   const panelSelectors = [
     '.gjs-block-categories',
-    '.gjs-blocks-c', 
+    '.gjs-blocks-c',
     '.gjs-sm-sectors',
     '.gjs-layer-items',
     '.gjs-clm-tags',
     '.gjs-trt-traits',
   ];
-  
-  panelSelectors.forEach(selector => {
+
+  panelSelectors.forEach((selector) => {
     const panel = document.querySelector(selector) as HTMLElement;
     if (panel) {
       panel.style.display = '';
@@ -692,30 +683,30 @@ function restoreOtherPanels() {
 function updatePagesList(editor: Editor) {
   const list = document.getElementById('gjs-pages-list');
   if (!list || !editor.Pages) return;
-  
+
   // Cancel any pending animation frame to prevent multiple updates
   if (pagesListRaf !== null) {
     cancelAnimationFrame(pagesListRaf);
   }
-  
+
   // Defer DOM-heavy operations using requestAnimationFrame
   pagesListRaf = requestAnimationFrame(() => {
     pagesListRaf = null;
-    
+
     const selected = editor.Pages.getSelected();
     list.innerHTML = '';
-    
+
     editor.Pages.getAll().forEach((page: any) => {
-     try {
-      const pageRoute = getPageRoute(page);
-      const variants = getPageVariants(page);
-      const activeVariantId = getActiveVariantId(page);
-      const item = document.createElement('div');
-      item.className = 'gjs-page-item' + (selected?.getId() === page.getId() ? ' selected' : '');
-      
-      // Only the page name + route are shown here. Personalized variants stay
-      // accessible via the variant dropdown in the actions row.
-      item.innerHTML = `
+      try {
+        const pageRoute = getPageRoute(page);
+        const variants = getPageVariants(page);
+        const activeVariantId = getActiveVariantId(page);
+        const item = document.createElement('div');
+        item.className = 'gjs-page-item' + (selected?.getId() === page.getId() ? ' selected' : '');
+
+        // Only the page name + route are shown here. Personalized variants stay
+        // accessible via the variant dropdown in the actions row.
+        item.innerHTML = `
         <div class="gjs-page-info">
           <span class="gjs-page-name">${escapeHtml(page.getName())}</span>
           <span class="gjs-page-route">${pageRoute}</span>
@@ -741,12 +732,16 @@ function updatePagesList(editor: Editor) {
               <path d="M12,12A4,4 0 1,0 8,8A4,4 0 0,0 12,12M12,14C9.33,14 4,15.33 4,18V20H20V18C20,15.33 14.67,14 12,14M19,8V5H17V8H14V10H17V13H19V10H22V8Z" />
             </svg>
           </button>
-          ${variants.length > 0 ? `
+          ${
+            variants.length > 0
+              ? `
           <select class="gjs-page-variants-select" title="${i18n.t('editors.gui.pages.switchVariant')}" aria-label="${i18n.t('editors.gui.pages.switchVariant')}" style="padding: 4px; border-radius: 4px; border: 1px solid var(--input); background: var(--background); color: var(--foreground); font-size: 12px;">
             <option value="">${i18n.t('editors.gui.pages.base')}</option>
-            ${variants.map(v => `<option value="${v.id}" ${activeVariantId === v.id ? 'selected' : ''}>${escapeHtml(v.profileName)}</option>`).join('')}
+            ${variants.map((v) => `<option value="${v.id}" ${activeVariantId === v.id ? 'selected' : ''}>${escapeHtml(v.profileName)}</option>`).join('')}
           </select>
-          ` : ''}
+          `
+              : ''
+          }
           <button class="gjs-page-btn delete-page-btn" title="${i18n.t('editors.gui.pages.deletePage')}" aria-label="${i18n.t('editors.gui.pages.deletePage')}">
             <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
               <path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" />
@@ -754,281 +749,308 @@ function updatePagesList(editor: Editor) {
           </button>
         </div>
       `;
-      
-      item.addEventListener('click', (e) => {
-        const target = e.target as HTMLElement;
-        if (target.tagName !== 'BUTTON' && !target.closest('button') && target.tagName !== 'SELECT' && target.tagName.toLowerCase() !== 'option') {
-          editor.Pages.select(page);
-        }
-      });
-      
-      // Route edit button
-      item.querySelector('.route-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const currentRoute = page.get('route_path') || '/' + page.getName().toLowerCase().replace(/\s+/g, '-');
-        const newRoute = prompt(i18n.t('editors.gui.pages.promptRoute'), currentRoute);
-        if (newRoute !== null) {
-          // Ensure route starts with /
-          let cleanRoute = newRoute.trim();
-          if (cleanRoute && !cleanRoute.startsWith('/')) {
-            cleanRoute = '/' + cleanRoute;
+
+        item.addEventListener('click', (e) => {
+          const target = e.target as HTMLElement;
+          if (
+            target.tagName !== 'BUTTON' &&
+            !target.closest('button') &&
+            target.tagName !== 'SELECT' &&
+            target.tagName.toLowerCase() !== 'option'
+          ) {
+            editor.Pages.select(page);
           }
-          // Clean the route - only allow alphanumeric, hyphens, underscores, and slashes
-          cleanRoute = cleanRoute.replace(/[^a-zA-Z0-9\-_\/]/g, '');
-          page.set('route_path', cleanRoute || '/');
-          updatePagesList(editor);
-        }
-      });
-      
-      item.querySelector('.rename-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const newName = prompt(i18n.t('editors.gui.pages.promptRename'), page.getName());
-        if (newName?.trim()) {
-          page.set('name', newName.trim());
-          updatePagesList(editor);
-        }
-      });
-      
-      item.querySelector('.duplicate-page-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        
-        const originalName = page.getName();
-        const newName = prompt(i18n.t('editors.gui.pages.promptDuplicate'), `${originalName} ${i18n.t('editors.gui.pages.copySuffix')}`);
-        if (!newName?.trim()) return;
-        const newPage = editor.Pages?.add({ id: createUniquePageId(newName), name: newName.trim() });
-        if (newPage) {
-          editor.Pages.select(newPage);
-        }
-        updatePagesList(editor);
-      });
-
-      // Variant dropdown: switch between personalization variants ('' = Base).
-      // switchVariant() saves the live canvas into the outgoing record before
-      // loading the incoming one, so edits never leak across profiles.
-      (item.querySelector('.gjs-page-variants-select') as HTMLSelectElement)?.addEventListener('change', (e) => {
-        e.stopPropagation();
-        const select = e.target as HTMLSelectElement;
-        switchVariant(editor, page, select.value || null);
-        updatePagesList(editor);
-      });
-
-      // Add variant button
-      item.querySelector('.add-variant-btn')?.addEventListener('click', async (e) => {
-        e.stopPropagation();
-
-        await openProfilePickerModal(editor, {
-          title: i18n.t('editors.gui.pages.createVariantTitle'),
-          description: i18n.t('editors.gui.pages.createVariantDescription', { name: page.getName() }),
-          confirmLabel: i18n.t('editors.gui.pages.createVariant'),
-          personalizeToggle: true,
-          onConfirm: async (profile, { personalize }) => {
-            // Persist any edits in the currently-active variant/base first.
-            saveActiveLive(editor, page);
-
-            // Ensure a Base snapshot exists so "Base" can always be restored.
-            if (!getBaseSnapshot(page)) {
-              setBaseSnapshot(page, captureSnapshot(editor, page));
-            }
-            const baseSnapshot = getBaseSnapshot(page) ?? captureSnapshot(editor, page);
-
-            // Build the variant content: a plain copy of the current canvas, or —
-            // when AI is requested — an LLM-personalized version. Shows a loading
-            // bar during the call. On failure, asks whether to still create a
-            // plain copy. Returns null when the user declines (abort, no variant).
-            const buildSnapshot = async (): Promise<PageSnapshot | null> => {
-              if (!personalize) return captureSnapshot(editor, page);
-
-              const closeLoading = openLoadingModal(
-                editor,
-                i18n.t('editors.gui.pages.personalizingTitle'),
-                i18n.t('editors.gui.pages.personalizingDescription', { pageName: page.getName(), profileName: profile.name }),
-              );
-              let snap: PageSnapshot | null = null;
-              let failure: string | null = null;
-              try {
-                snap = await personalizeSnapshotWithAI(editor, page, profile);
-              } catch (err) {
-                trackFailure('editor_action_failed', err, { editor: 'gui', action: 'personalize_variant', reason: 'request' });
-                failure =
-                  err instanceof ApiError
-                    ? err.message
-                    : err instanceof DOMException && err.name === 'TimeoutError'
-                      ? i18n.t('editors.gui.pages.requestTimedOut')
-                      : err instanceof Error
-                        ? err.message
-                        : i18n.t('editors.gui.unknownError');
-              } finally {
-                closeLoading();
-              }
-
-              if (snap) {
-                track('editor_action', { editor: 'gui', action: 'personalize_variant' });
-                notify(editor, 'success', i18n.t('editors.gui.pages.personalized', { pageName: page.getName(), profileName: profile.name }));
-                return snap;
-              }
-
-              // Personalization failed — show the error and ask whether to fall
-              // back to a manual copy.
-              const makeCopy = await globalConfirm({
-                title: i18n.t('editors.gui.pages.personalizationFailed'),
-                description: i18n.t('editors.gui.pages.personalizationFailedDescription', { error: failure ?? i18n.t('editors.gui.pages.somethingWentWrong') }),
-                confirmLabel: i18n.t('editors.gui.pages.createCopy'),
-                cancelLabel: i18n.t('common.cancel'),
-              });
-              return makeCopy ? captureSnapshot(editor, page) : null;
-            };
-
-            const variants = getPageVariants(page);
-            const existing = variants.find((v) => v.profileId === profile.id);
-
-            if (existing) {
-              // Re-adding an existing profile replaces its content.
-              const confirmed = await globalConfirm({
-                title: i18n.t('editors.gui.pages.variantExists'),
-                description: personalize
-                  ? i18n.t('editors.gui.pages.variantExistsAiDescription', { name: profile.name })
-                  : i18n.t('editors.gui.pages.variantExistsBaseDescription', { name: profile.name }),
-                confirmLabel: personalize ? i18n.t('editors.gui.pages.regenerateWithAi') : i18n.t('editors.gui.pages.replaceWithBase'),
-                variant: 'danger',
-              });
-              if (!confirmed) {
-                // Leave it untouched — just surface the existing variant.
-                switchVariant(editor, page, existing.id);
-                updatePagesList(editor);
-                return;
-              }
-              const snapshot = personalize ? await buildSnapshot() : baseSnapshot;
-              if (!snapshot) {
-                // User declined the fallback copy — leave the variant untouched.
-                switchVariant(editor, page, existing.id);
-                updatePagesList(editor);
-                return;
-              }
-              applySnapshot(editor, page, snapshot);
-              const idx = variants.findIndex((v) => v.id === existing.id);
-              variants[idx] = { ...existing, snapshot };
-              setPageVariants(page, variants);
-              setActiveVariantId(page, existing.id);
-              updatePagesList(editor);
-              return;
-            }
-
-            const snapshot = await buildSnapshot();
-            if (!snapshot) {
-              // User declined the fallback copy — don't create a variant.
-              updatePagesList(editor);
-              return;
-            }
-            // Plain copy already matches the canvas; AI content must be mounted.
-            if (personalize) applySnapshot(editor, page, snapshot);
-
-            const newVariant: PageVariant = {
-              id: `variant-${profile.id}-${Date.now()}`,
-              profileId: profile.id,
-              profileName: profile.name,
-              snapshot,
-            };
-
-            setPageVariants(page, [...variants, newVariant]);
-            setActiveVariantId(page, newVariant.id);
-            updatePagesList(editor);
-          },
         });
-      });
-      
-      item.querySelector('.delete-page-btn')?.addEventListener('click', async (e) => {
-        e.stopPropagation();
 
-        // Removes the whole page (and therefore every variant on it).
-        const removePageEntirely = async () => {
-          // Prevent deleting the last page
-          if (editor.Pages.getAll().length <= 1) {
-            await globalAlert({
-              title: i18n.t('editors.gui.pages.cannotDeleteTitle'),
-              description: i18n.t('editors.gui.pages.cannotDeleteDescription'),
-              confirmLabel: i18n.t('editors.gui.pages.ok'),
+        // Route edit button
+        item.querySelector('.route-page-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const currentRoute = page.get('route_path') || '/' + page.getName().toLowerCase().replace(/\s+/g, '-');
+          const newRoute = prompt(i18n.t('editors.gui.pages.promptRoute'), currentRoute);
+          if (newRoute !== null) {
+            // Ensure route starts with /
+            let cleanRoute = newRoute.trim();
+            if (cleanRoute && !cleanRoute.startsWith('/')) {
+              cleanRoute = '/' + cleanRoute;
+            }
+            // Clean the route - only allow alphanumeric, hyphens, underscores, and slashes
+            cleanRoute = cleanRoute.replace(/[^a-zA-Z0-9\-_\/]/g, '');
+            page.set('route_path', cleanRoute || '/');
+            updatePagesList(editor);
+          }
+        });
+
+        item.querySelector('.rename-page-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const newName = prompt(i18n.t('editors.gui.pages.promptRename'), page.getName());
+          if (newName?.trim()) {
+            page.set('name', newName.trim());
+            updatePagesList(editor);
+          }
+        });
+
+        item.querySelector('.duplicate-page-btn')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+
+          const originalName = page.getName();
+          const newName = prompt(
+            i18n.t('editors.gui.pages.promptDuplicate'),
+            `${originalName} ${i18n.t('editors.gui.pages.copySuffix')}`,
+          );
+          if (!newName?.trim()) return;
+          const newPage = editor.Pages?.add({ id: createUniquePageId(newName), name: newName.trim() });
+          if (newPage) {
+            editor.Pages.select(newPage);
+          }
+          updatePagesList(editor);
+        });
+
+        // Variant dropdown: switch between personalization variants ('' = Base).
+        // switchVariant() saves the live canvas into the outgoing record before
+        // loading the incoming one, so edits never leak across profiles.
+        (item.querySelector('.gjs-page-variants-select') as HTMLSelectElement)?.addEventListener('change', (e) => {
+          e.stopPropagation();
+          const select = e.target as HTMLSelectElement;
+          switchVariant(editor, page, select.value || null);
+          updatePagesList(editor);
+        });
+
+        // Add variant button
+        item.querySelector('.add-variant-btn')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+
+          await openProfilePickerModal(editor, {
+            title: i18n.t('editors.gui.pages.createVariantTitle'),
+            description: i18n.t('editors.gui.pages.createVariantDescription', { name: page.getName() }),
+            confirmLabel: i18n.t('editors.gui.pages.createVariant'),
+            personalizeToggle: true,
+            onConfirm: async (profile, { personalize }) => {
+              // Persist any edits in the currently-active variant/base first.
+              saveActiveLive(editor, page);
+
+              // Ensure a Base snapshot exists so "Base" can always be restored.
+              if (!getBaseSnapshot(page)) {
+                setBaseSnapshot(page, captureSnapshot(editor, page));
+              }
+              const baseSnapshot = getBaseSnapshot(page) ?? captureSnapshot(editor, page);
+
+              // Build the variant content: a plain copy of the current canvas, or —
+              // when AI is requested — an LLM-personalized version. Shows a loading
+              // bar during the call. On failure, asks whether to still create a
+              // plain copy. Returns null when the user declines (abort, no variant).
+              const buildSnapshot = async (): Promise<PageSnapshot | null> => {
+                if (!personalize) return captureSnapshot(editor, page);
+
+                const closeLoading = openLoadingModal(
+                  editor,
+                  i18n.t('editors.gui.pages.personalizingTitle'),
+                  i18n.t('editors.gui.pages.personalizingDescription', {
+                    pageName: page.getName(),
+                    profileName: profile.name,
+                  }),
+                );
+                let snap: PageSnapshot | null = null;
+                let failure: string | null = null;
+                try {
+                  snap = await personalizeSnapshotWithAI(editor, page, profile);
+                } catch (err) {
+                  trackFailure('editor_action_failed', err, {
+                    editor: 'gui',
+                    action: 'personalize_variant',
+                    reason: 'request',
+                  });
+                  failure =
+                    err instanceof ApiError
+                      ? err.message
+                      : err instanceof DOMException && err.name === 'TimeoutError'
+                        ? i18n.t('editors.gui.pages.requestTimedOut')
+                        : err instanceof Error
+                          ? err.message
+                          : i18n.t('editors.gui.unknownError');
+                } finally {
+                  closeLoading();
+                }
+
+                if (snap) {
+                  track('editor_action', { editor: 'gui', action: 'personalize_variant' });
+                  notify(
+                    editor,
+                    'success',
+                    i18n.t('editors.gui.pages.personalized', { pageName: page.getName(), profileName: profile.name }),
+                  );
+                  return snap;
+                }
+
+                // Personalization failed — show the error and ask whether to fall
+                // back to a manual copy.
+                const makeCopy = await globalConfirm({
+                  title: i18n.t('editors.gui.pages.personalizationFailed'),
+                  description: i18n.t('editors.gui.pages.personalizationFailedDescription', {
+                    error: failure ?? i18n.t('editors.gui.pages.somethingWentWrong'),
+                  }),
+                  confirmLabel: i18n.t('editors.gui.pages.createCopy'),
+                  cancelLabel: i18n.t('common.cancel'),
+                });
+                return makeCopy ? captureSnapshot(editor, page) : null;
+              };
+
+              const variants = getPageVariants(page);
+              const existing = variants.find((v) => v.profileId === profile.id);
+
+              if (existing) {
+                // Re-adding an existing profile replaces its content.
+                const confirmed = await globalConfirm({
+                  title: i18n.t('editors.gui.pages.variantExists'),
+                  description: personalize
+                    ? i18n.t('editors.gui.pages.variantExistsAiDescription', { name: profile.name })
+                    : i18n.t('editors.gui.pages.variantExistsBaseDescription', { name: profile.name }),
+                  confirmLabel: personalize
+                    ? i18n.t('editors.gui.pages.regenerateWithAi')
+                    : i18n.t('editors.gui.pages.replaceWithBase'),
+                  variant: 'danger',
+                });
+                if (!confirmed) {
+                  // Leave it untouched — just surface the existing variant.
+                  switchVariant(editor, page, existing.id);
+                  updatePagesList(editor);
+                  return;
+                }
+                const snapshot = personalize ? await buildSnapshot() : baseSnapshot;
+                if (!snapshot) {
+                  // User declined the fallback copy — leave the variant untouched.
+                  switchVariant(editor, page, existing.id);
+                  updatePagesList(editor);
+                  return;
+                }
+                applySnapshot(editor, page, snapshot);
+                const idx = variants.findIndex((v) => v.id === existing.id);
+                variants[idx] = { ...existing, snapshot };
+                setPageVariants(page, variants);
+                setActiveVariantId(page, existing.id);
+                updatePagesList(editor);
+                return;
+              }
+
+              const snapshot = await buildSnapshot();
+              if (!snapshot) {
+                // User declined the fallback copy — don't create a variant.
+                updatePagesList(editor);
+                return;
+              }
+              // Plain copy already matches the canvas; AI content must be mounted.
+              if (personalize) applySnapshot(editor, page, snapshot);
+
+              const newVariant: PageVariant = {
+                id: `variant-${profile.id}-${Date.now()}`,
+                profileId: profile.id,
+                profileName: profile.name,
+                snapshot,
+              };
+
+              setPageVariants(page, [...variants, newVariant]);
+              setActiveVariantId(page, newVariant.id);
+              updatePagesList(editor);
+            },
+          });
+        });
+
+        item.querySelector('.delete-page-btn')?.addEventListener('click', async (e) => {
+          e.stopPropagation();
+
+          // Removes the whole page (and therefore every variant on it).
+          const removePageEntirely = async () => {
+            // Prevent deleting the last page
+            if (editor.Pages.getAll().length <= 1) {
+              await globalAlert({
+                title: i18n.t('editors.gui.pages.cannotDeleteTitle'),
+                description: i18n.t('editors.gui.pages.cannotDeleteDescription'),
+                confirmLabel: i18n.t('editors.gui.pages.ok'),
+              });
+              return;
+            }
+
+            // If deleting the selected page, select another one first
+            if (editor.Pages.getSelected()?.getId() === page.getId()) {
+              const allPages = editor.Pages.getAll();
+              const currentIndex = allPages.findIndex((p: any) => p.getId() === page.getId());
+              const nextPage = allPages[currentIndex + 1] || allPages[currentIndex - 1];
+              if (nextPage) {
+                editor.Pages.select(nextPage);
+              }
+            }
+
+            editor.Pages.remove(page);
+            updatePagesList(editor);
+            track('editor_action', {
+              editor: 'gui',
+              action: 'page_deleted',
+              pages_count: editor.Pages.getAll().length,
             });
+          };
+
+          const variants = getPageVariants(page);
+
+          // No variants — keep the simple confirm.
+          if (variants.length === 0) {
+            const confirmed = await globalConfirm({
+              title: i18n.t('editors.gui.pages.deletePageTitle'),
+              description: i18n.t('editors.gui.pages.deleteConfirm', { name: page.getName() }),
+              confirmLabel: i18n.t('editors.gui.pages.delete'),
+              variant: 'danger',
+            });
+            if (confirmed) await removePageEntirely();
             return;
           }
 
-          // If deleting the selected page, select another one first
-          if (editor.Pages.getSelected()?.getId() === page.getId()) {
-            const allPages = editor.Pages.getAll();
-            const currentIndex = allPages.findIndex((p: any) => p.getId() === page.getId());
-            const nextPage = allPages[currentIndex + 1] || allPages[currentIndex - 1];
-            if (nextPage) {
-              editor.Pages.select(nextPage);
-            }
-          }
-
-          editor.Pages.remove(page);
-          updatePagesList(editor);
-          track('editor_action', { editor: 'gui', action: 'page_deleted', pages_count: editor.Pages.getAll().length });
-        };
-
-        const variants = getPageVariants(page);
-
-        // No variants — keep the simple confirm.
-        if (variants.length === 0) {
-          const confirmed = await globalConfirm({
-            title: i18n.t('editors.gui.pages.deletePageTitle'),
-            description: i18n.t('editors.gui.pages.deleteConfirm', { name: page.getName() }),
-            confirmLabel: i18n.t('editors.gui.pages.delete'),
-            variant: 'danger',
+          // Has variants — let the user delete a single variant or the whole page.
+          openPageDeleteModal(editor, page, {
+            deleteEntirePage: () => {
+              void removePageEntirely();
+            },
+            deleteVariant: (variantId) => {
+              setPageVariants(
+                page,
+                getPageVariants(page).filter((v) => v.id !== variantId),
+              );
+              // If the deleted variant was active, fall back to Base content.
+              if (getActiveVariantId(page) === variantId) {
+                const base = getBaseSnapshot(page);
+                if (base) applySnapshot(editor, page, base);
+                setActiveVariantId(page, null);
+              }
+              updatePagesList(editor);
+            },
           });
-          if (confirmed) await removePageEntirely();
-          return;
-        }
-
-        // Has variants — let the user delete a single variant or the whole page.
-        openPageDeleteModal(editor, page, {
-          deleteEntirePage: () => {
-            void removePageEntirely();
-          },
-          deleteVariant: (variantId) => {
-            setPageVariants(
-              page,
-              getPageVariants(page).filter((v) => v.id !== variantId),
-            );
-            // If the deleted variant was active, fall back to Base content.
-            if (getActiveVariantId(page) === variantId) {
-              const base = getBaseSnapshot(page);
-              if (base) applySnapshot(editor, page, base);
-              setActiveVariantId(page, null);
-            }
-            updatePagesList(editor);
-          },
         });
-      });
-      
-      list.appendChild(item);
-     } catch (err) {
-       // A single broken page must not blank the entire panel — render a
-       // minimal, still-selectable fallback row and keep going.
-       console.error('[Pages] Failed to render a page item; using fallback:', err);
-       try {
-         const fallback = document.createElement('div');
-         fallback.className = 'gjs-page-item';
-         const label = (() => {
-           try {
-             return page?.getName?.() || i18n.t('editors.gui.pages.untitledPage');
-           } catch {
-             return i18n.t('editors.gui.pages.untitledPage');
-           }
-         })();
-         fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${label}</span></div>`;
-         fallback.addEventListener('click', () => {
-           try {
-             editor.Pages.select(page);
-           } catch {
-             /* ignore */
-           }
-         });
-         list.appendChild(fallback);
-       } catch {
-         /* give up on this row */
-       }
-     }
+
+        list.appendChild(item);
+      } catch (err) {
+        // A single broken page must not blank the entire panel — render a
+        // minimal, still-selectable fallback row and keep going.
+        console.error('[Pages] Failed to render a page item; using fallback:', err);
+        try {
+          const fallback = document.createElement('div');
+          fallback.className = 'gjs-page-item';
+          const label = (() => {
+            try {
+              return page?.getName?.() || i18n.t('editors.gui.pages.untitledPage');
+            } catch {
+              return i18n.t('editors.gui.pages.untitledPage');
+            }
+          })();
+          fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${label}</span></div>`;
+          fallback.addEventListener('click', () => {
+            try {
+              editor.Pages.select(page);
+            } catch {
+              /* ignore */
+            }
+          });
+          list.appendChild(fallback);
+        } catch {
+          /* give up on this row */
+        }
+      }
     });
   });
 }
@@ -1041,9 +1063,9 @@ function setupPageCommands(editor: Editor) {
     },
     stop() {
       editor.stopCommand('open-pages-tab');
-    }
+    },
   });
-  
+
   editor.Commands.add('add-page', {
     run() {
       const name = prompt(i18n.t('editors.gui.pages.promptNewPage'));
@@ -1069,7 +1091,8 @@ function setupPageCommands(editor: Editor) {
             const classes: string[] = comp.getClasses?.() || [];
             const tag = String(comp.get?.('tagName') || '').toLowerCase();
             if (classes.includes('ds-nav') || classes.includes('assistant-nav-header') || tag === 'nav') return 'nav';
-            if (classes.includes('ds-footer') || classes.includes('assistant-footer') || tag === 'footer') return 'footer';
+            if (classes.includes('ds-footer') || classes.includes('assistant-footer') || tag === 'footer')
+              return 'footer';
             return null;
           };
           let navHtml = '';
@@ -1096,7 +1119,7 @@ function setupPageCommands(editor: Editor) {
       editor.Pages.select(page);
       updatePagesList(editor);
       track('editor_action', { editor: 'gui', action: 'page_added', pages_count: editor.Pages.getAll().length });
-    }
+    },
   });
 
   // Flush the live canvas of the currently-selected page into its active
@@ -1120,10 +1143,10 @@ function setupPageListeners(editor: Editor) {
   // Ensure listeners aren't added multiple times
   if ((editor as any).__pagesListenersAttached) return;
   (editor as any).__pagesListenersAttached = true;
-  
+
   const events = ['page:add', 'page:remove', 'page:select', 'page:update'];
-  events.forEach(event => editor.on(event, () => updatePagesList(editor)));
-  
+  events.forEach((event) => editor.on(event, () => updatePagesList(editor)));
+
   editor.on('load', () => {
     setTimeout(() => {
       loadDefaultPages(editor);
@@ -1135,7 +1158,7 @@ function setupPageListeners(editor: Editor) {
 function addPagesPanelCSS() {
   // Check if CSS is already added
   if (document.getElementById('gjs-pages-panel-css')) return;
-  
+
   const style = document.createElement('style');
   style.id = 'gjs-pages-panel-css';
   style.textContent = `
@@ -1399,4 +1422,3 @@ function addPagesPanelCSS() {
   `;
   document.head.appendChild(style);
 }
-

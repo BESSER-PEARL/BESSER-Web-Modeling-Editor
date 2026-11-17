@@ -33,9 +33,7 @@ export function settleProgressMessage<T extends SettleableMessage>(
 ): T[] {
   if (id && messages.some((m) => m.id === id)) {
     return messages.map((m) =>
-      m.id === id
-        ? { ...m, content: text, isProgress: false, isError: isError || undefined }
-        : m,
+      m.id === id ? { ...m, content: text, isProgress: false, isError: isError || undefined } : m,
     );
   }
   return [...messages, makeMessage(text, isError)];

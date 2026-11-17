@@ -33,7 +33,9 @@ describe("deepEqual on node lists", () => {
   it("gives the same answer as comparing the full JSON", () => {
     const a = [classNode(1), classNode(2)]
     expect(deepEqual(a, [classNode(1), classNode(2)])).toBe(true)
-    expect(deepEqual(a, [classNode(1), classNode(2, { position: { x: 1, y: 0 } })])).toBe(false)
+    expect(
+      deepEqual(a, [classNode(1), classNode(2, { position: { x: 1, y: 0 } })])
+    ).toBe(false)
     expect(deepEqual(a, [classNode(1)])).toBe(false)
     expect(deepEqual({ k: 1 }, { k: 1 })).toBe(true)
   })
@@ -47,7 +49,10 @@ describe("deepEqual on node lists", () => {
     try {
       expect(deepEqual(before, after)).toBe(false)
       // Two strings for the one changed node -- not two for the whole list.
-      expect(spy.mock.calls.map(([value]) => value)).toEqual([before[7], after[7]])
+      expect(spy.mock.calls.map(([value]) => value)).toEqual([
+        before[7],
+        after[7],
+      ])
     } finally {
       spy.mockRestore()
     }
@@ -57,7 +62,11 @@ describe("deepEqual on node lists", () => {
 describe("a drag step", () => {
   it("does not stringify the whole node list in onNodesChange", () => {
     const store = createDiagramStore(new Y.Doc())
-    act(() => store.getState().setNodes(Array.from({ length: 200 }, (_, i) => classNode(i))))
+    act(() =>
+      store
+        .getState()
+        .setNodes(Array.from({ length: 200 }, (_, i) => classNode(i)))
+    )
     const spy = vi.spyOn(JSON, "stringify")
     try {
       const change: NodeChange = {
@@ -101,12 +110,24 @@ describe("subscribeToModelChange during a gesture", () => {
     const settled = calls.length
     expect(settled).toBeGreaterThan(0)
 
-    act(() => store.setNodes([classNode(1, { position: { x: 5, y: 0 }, dragging: true })]))
-    act(() => store.setNodes([classNode(1, { position: { x: 9, y: 0 }, dragging: true })]))
+    act(() =>
+      store.setNodes([
+        classNode(1, { position: { x: 5, y: 0 }, dragging: true }),
+      ])
+    )
+    act(() =>
+      store.setNodes([
+        classNode(1, { position: { x: 9, y: 0 }, dragging: true }),
+      ])
+    )
     act(() => store.setNodes([classNode(1, { width: 300, resizing: true })]))
     expect(calls).toHaveLength(settled)
 
-    act(() => store.setNodes([classNode(1, { position: { x: 9, y: 0 }, dragging: false })]))
+    act(() =>
+      store.setNodes([
+        classNode(1, { position: { x: 9, y: 0 }, dragging: false }),
+      ])
+    )
     expect(calls.length).toBeGreaterThan(settled)
     expect(calls[calls.length - 1].nodes[0].position.x).toBe(9)
   })

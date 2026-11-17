@@ -21,9 +21,7 @@ import {
   importDiagram,
 } from "@/utils/versionConverter"
 import { getEdgeMarkerStyles } from "@/utils/edgeUtils"
-import {
-  getUserMetaModelV4,
-} from "@/services/userMetaModel"
+import { getUserMetaModelV4 } from "@/services/userMetaModel"
 import userMetaModelJson from "@/services/userMetaModel/usermetamodel.json"
 
 /**
@@ -114,7 +112,9 @@ const flags = (e: { data?: unknown }) => {
 
 describe("association navigability migration (v3 → v4)", () => {
   it("loads a legacy ClassUnidirectional as ClassBidirectional with the source end not navigable", () => {
-    const v4 = convertV3ToV4(v3Model(v3Relationship("r", "ClassUnidirectional")))
+    const v4 = convertV3ToV4(
+      v3Model(v3Relationship("r", "ClassUnidirectional"))
+    )
     const r = v4.edges.find((e) => e.id === "r")!
     expect(r.type).toBe("ClassBidirectional")
     expect(flags(r)).toEqual([false, true])
@@ -152,7 +152,9 @@ describe("association navigability migration (v3 → v4)", () => {
   })
 
   it("writes the flags back to v3 end `navigable`", () => {
-    const v4 = convertV3ToV4(v3Model(v3Relationship("r", "ClassUnidirectional")))
+    const v4 = convertV3ToV4(
+      v3Model(v3Relationship("r", "ClassUnidirectional"))
+    )
     const v3 = convertV4ToV3Class(v4)
     const r = v3.relationships.r as unknown as {
       type: string
@@ -189,10 +191,12 @@ describe("association navigability on v4 load", () => {
 
 describe("navigability rules", () => {
   it("resolves legacy defaults", () => {
-    expect(resolveAssociationNavigability(edge("ClassUnidirectional"))).toEqual({
-      source: false,
-      target: true,
-    })
+    expect(resolveAssociationNavigability(edge("ClassUnidirectional"))).toEqual(
+      {
+        source: false,
+        target: true,
+      }
+    )
     expect(resolveAssociationNavigability(edge("ClassAggregation"))).toEqual({
       source: true,
       target: true,
@@ -220,7 +224,10 @@ describe("navigability rules", () => {
     )
     expect(composition.type).toBe("ClassComposition")
     expect(flags(composition)).toEqual([true, true])
-    const inheritance = applyAssociationTypeChange(composition, "ClassInheritance")
+    const inheritance = applyAssociationTypeChange(
+      composition,
+      "ClassInheritance"
+    )
     expect(inheritance.data).not.toHaveProperty("sourceNavigable")
     const legacy = applyAssociationTypeChange(
       edge("ClassUnidirectional"),
@@ -253,7 +260,9 @@ describe("association end markers follow navigability", () => {
     const both = getAssociationMarkers(edge("ClassComposition", true, true))!
     expect(both.markerStart).toBeUndefined()
     expect(both.markerEnd).toBe("url(#black-rhombus)")
-    const partOnly = getAssociationMarkers(edge("ClassComposition", true, false))!
+    const partOnly = getAssociationMarkers(
+      edge("ClassComposition", true, false)
+    )!
     expect(partOnly.markerStart).toBe("url(#black-arrow)")
     expect(partOnly.markerEnd).toBe("url(#black-rhombus)")
   })
@@ -263,10 +272,14 @@ describe("association end markers follow navigability", () => {
     expect(both.markerStart).toBeUndefined()
     expect(both.markerEnd).toBe("url(#white-rhombus)")
     expect(both.arrowBeforeEndMarker).toBe(false)
-    const partOnly = getAssociationMarkers(edge("ClassAggregation", true, false))!
+    const partOnly = getAssociationMarkers(
+      edge("ClassAggregation", true, false)
+    )!
     expect(partOnly.markerStart).toBe("url(#black-arrow)")
     expect(partOnly.markerEnd).toBe("url(#white-rhombus)")
-    const wholeOnly = getAssociationMarkers(edge("ClassAggregation", false, true))!
+    const wholeOnly = getAssociationMarkers(
+      edge("ClassAggregation", false, true)
+    )!
     expect(wholeOnly.markerStart).toBeUndefined()
     expect(wholeOnly.markerEnd).toBe("url(#white-rhombus)")
     expect(wholeOnly.arrowBeforeEndMarker).toBe(true)
@@ -310,8 +323,9 @@ describe("ClassEdgeEditPanel navigability checkboxes", () => {
     renderPanel([edge("ClassUnidirectional")])
     expect(checkbox("source").checked).toBe(false)
     expect(checkbox("target").checked).toBe(true)
-    expect(screen.getByText("Association", { selector: "div[role=combobox]" }))
-      .toBeDefined()
+    expect(
+      screen.getByText("Association", { selector: "div[role=combobox]" })
+    ).toBeDefined()
   })
 
   it("keeps the composition part end locked", () => {
@@ -368,16 +382,18 @@ describe("ClassEdgeEditPanel navigability checkboxes", () => {
 
 describe("user metamodel associations", () => {
   const relationships = Object.values(
-    (userMetaModelJson as unknown as {
-      relationships: Record<
-        string,
-        {
-          type: string
-          source: { navigable?: boolean }
-          target: { navigable?: boolean }
-        }
-      >
-    }).relationships
+    (
+      userMetaModelJson as unknown as {
+        relationships: Record<
+          string,
+          {
+            type: string
+            source: { navigable?: boolean }
+            target: { navigable?: boolean }
+          }
+        >
+      }
+    ).relationships
   )
 
   it("uses explicit per-end navigability", () => {
@@ -390,7 +406,8 @@ describe("user metamodel associations", () => {
       expect(typeof rel.source.navigable).toBe("boolean")
       expect(typeof rel.target.navigable).toBe("boolean")
       expect(rel.source.navigable || rel.target.navigable).toBe(true)
-      if (rel.type === "ClassComposition") expect(rel.source.navigable).toBe(true)
+      if (rel.type === "ClassComposition")
+        expect(rel.source.navigable).toBe(true)
     }
   })
 
@@ -402,6 +419,8 @@ describe("user metamodel associations", () => {
       expect(typeof e.data.sourceNavigable).toBe("boolean")
       expect(typeof e.data.targetNavigable).toBe("boolean")
     }
-    expect(associations.some((e) => e.data.sourceNavigable === false)).toBe(true)
+    expect(associations.some((e) => e.data.sourceNavigable === false)).toBe(
+      true
+    )
   })
 })

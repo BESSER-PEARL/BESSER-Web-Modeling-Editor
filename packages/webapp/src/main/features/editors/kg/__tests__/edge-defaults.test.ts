@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPredicateFor } from '../edge-defaults';
-import {
-  KG_CONSTRAINT_TARGET_CLASS,
-  KG_CONSTRAINT_TARGET_PROPERTY,
-  KG_SH_PROPERTY,
-} from '../types';
+import { KG_CONSTRAINT_TARGET_CLASS, KG_CONSTRAINT_TARGET_PROPERTY, KG_SH_PROPERTY } from '../types';
 
 describe('defaultPredicateFor', () => {
   it('tags constraint links with their internal IRIs', () => {

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAgentOptions, getClassOptions, getEndsByClassId, getInheritedEndsByClassId, getMethodsByClassId } from '../diagram-helpers';
+import {
+  getAgentOptions,
+  getClassOptions,
+  getEndsByClassId,
+  getInheritedEndsByClassId,
+  getMethodsByClassId,
+} from '../diagram-helpers';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { BesserProject, createDefaultProject, ProjectDiagram } from '../../../../shared/types/project';
 
@@ -67,10 +73,7 @@ describe('getAgentOptions', () => {
 
   it('filters out agent diagrams missing a title', () => {
     const project = createDefaultProject('Test', '', 'user');
-    project.diagrams.AgentDiagram = [
-      makeAgentDiagram('a1', 'Alpha'),
-      { ...makeAgentDiagram('a2', ''), title: '' },
-    ];
+    project.diagrams.AgentDiagram = [makeAgentDiagram('a1', 'Alpha'), { ...makeAgentDiagram('a2', ''), title: '' }];
     setCurrentProject(project);
 
     const options = getAgentOptions();
@@ -102,9 +105,10 @@ describe('getEndsByClassId / getInheritedEndsByClassId', () => {
         position: { x: 0, y: 0 },
         width: 160,
         height: 100,
-        data: e.type === 'Class'
-          ? { name: e.name, attributes: [], methods: [] }
-          : { name: e.name, constraint: e.constraint },
+        data:
+          e.type === 'Class'
+            ? { name: e.name, attributes: [], methods: [] }
+            : { name: e.name, constraint: e.constraint },
       })),
       edges: Object.values(relationships).map((r: any) => {
         const data: Record<string, unknown> = { points: [] };
@@ -335,7 +339,9 @@ describe('getMethodsByClassId', () => {
   });
 
   it('treats a structured method without self as a class-level method', () => {
-    const [method] = withMethods([{ id: 'm2', name: 'count', parameters: [{ id: 'p', name: 'x', parameterType: 'int' }] }]);
+    const [method] = withMethods([
+      { id: 'm2', name: 'count', parameters: [{ id: 'p', name: 'x', parameterType: 'int' }] },
+    ]);
     expect(method.isInstanceMethod).toBe(false);
     expect(method.parameters.map((p) => p.name)).toEqual(['x']);
   });

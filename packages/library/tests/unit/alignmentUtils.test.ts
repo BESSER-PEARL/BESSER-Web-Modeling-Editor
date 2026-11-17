@@ -218,8 +218,14 @@ const nested = (
 describe("calculateAlignmentGuides with nested elements (#680)", () => {
   it("targets siblings but skips its parent when dragging a child", () => {
     const parent = nested("p", 0, 0, 400, 300, { type: "package" })
-    const dragged = nested("c1", 0, 50, 100, 80, { parentId: "p", type: "class" })
-    const sibling = nested("c2", 200, 50, 100, 80, { parentId: "p", type: "class" })
+    const dragged = nested("c1", 0, 50, 100, 80, {
+      parentId: "p",
+      type: "class",
+    })
+    const sibling = nested("c2", 200, 50, 100, 80, {
+      parentId: "p",
+      type: "class",
+    })
 
     const guides = calculateAlignmentGuides(dragged, [parent, dragged, sibling])
     expect(guides.some((g) => g.type === "vertical" && g.position === 0)).toBe(
@@ -247,7 +253,10 @@ describe("calculateAlignmentGuides with nested elements (#680)", () => {
   it("compares a nested child in canvas space and returns canvas-space guides", () => {
     // Child at relative (20, 40) inside a pool at (300, 100) -> canvas (320, 140).
     const pool = nested("pool", 300, 100, 600, 400, { type: "bpmnPool" })
-    const dragged = nested("t", 20, 40, 100, 60, { parentId: "pool", type: "bpmnTask" })
+    const dragged = nested("t", 20, 40, 100, 60, {
+      parentId: "pool",
+      type: "bpmnTask",
+    })
     const outside = nested("o", 320, 600, 100, 60, { type: "bpmnTask" })
 
     const guides = calculateAlignmentGuides(dragged, [pool, dragged, outside])
@@ -261,9 +270,15 @@ describe("calculateAlignmentGuides with nested elements (#680)", () => {
   it("ignores nodes nested in an unrelated container when dragging a child", () => {
     const a = nested("a", 0, 0, 300, 300, { type: "package" })
     const b = nested("b", 400, 0, 300, 300, { type: "package" })
-    const dragged = nested("x", 10, 50, 100, 60, { parentId: "a", type: "class" })
+    const dragged = nested("x", 10, 50, 100, 60, {
+      parentId: "a",
+      type: "class",
+    })
     // Same canvas y as the dragged node, but inside the other package.
-    const foreign = nested("y", 10, 50, 100, 60, { parentId: "b", type: "class" })
+    const foreign = nested("y", 10, 50, 100, 60, {
+      parentId: "b",
+      type: "class",
+    })
 
     const guides = calculateAlignmentGuides(dragged, [a, b, dragged, foreign])
     expect(guides.some((g) => g.type === "horizontal")).toBe(false)

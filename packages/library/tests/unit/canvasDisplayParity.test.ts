@@ -54,9 +54,9 @@ describe("formatObjectMember — string values are quoted like develop", () => {
   })
 
   it("quotes the value part of a legacy fused 'name = value' row", () => {
-    expect(formatObjectMember({ name: "title = Dune", attributeType: "str" })).toBe(
-      'title = "Dune"'
-    )
+    expect(
+      formatObjectMember({ name: "title = Dune", attributeType: "str" })
+    ).toBe('title = "Dune"')
   })
 
   it("leaves non-string values unquoted", () => {
@@ -85,13 +85,21 @@ describe("formatDisplayName — legacy method signatures match develop", () => {
 
   it("does not append the stored type when the name already declares one", () => {
     expect(
-      method({ name: "notify(sms: str): any", attributeType: "str", visibility: "public" })
+      method({
+        name: "notify(sms: str): any",
+        attributeType: "str",
+        visibility: "public",
+      })
     ).toBe("+ notify(sms: str): any")
   })
 
   it("appends the return type to a fused signature without one", () => {
     expect(
-      method({ name: "notify(sms: str)", attributeType: "bool", visibility: "private" })
+      method({
+        name: "notify(sms: str)",
+        attributeType: "bool",
+        visibility: "private",
+      })
     ).toBe("- notify(sms: str): bool")
   })
 })
@@ -155,7 +163,9 @@ describe("BPMN subprocess default is collapsed (develop isExpanded = false)", ()
       { id: "sp", type: "bpmnSubprocess", data: {} },
       { id: "t", type: "bpmnTask", parentId: "sp", data: {} },
     ])
-    expect((out.find((n) => n.id === "t") as { hidden?: boolean }).hidden).toBe(true)
+    expect((out.find((n) => n.id === "t") as { hidden?: boolean }).hidden).toBe(
+      true
+    )
   })
 
   it("still shows the children of an explicitly expanded subprocess", () => {
@@ -163,6 +173,8 @@ describe("BPMN subprocess default is collapsed (develop isExpanded = false)", ()
       { id: "sp", type: "bpmnSubprocess", data: { isExpanded: true } },
       { id: "t", type: "bpmnTask", parentId: "sp", data: {} },
     ])
-    expect((out.find((n) => n.id === "t") as { hidden?: boolean }).hidden).toBeFalsy()
+    expect(
+      (out.find((n) => n.id === "t") as { hidden?: boolean }).hidden
+    ).toBeFalsy()
   })
 })

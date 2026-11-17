@@ -34,17 +34,17 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
               id={`rag-name-${el.id}`}
               label={t('agentComponents.rags.name')}
               value={el.name || ''}
-              onChange={v => updateComponent(el.id, { name: v })}
+              onChange={(v) => updateComponent(el.id, { name: v })}
               placeholder={t('agentComponents.rags.namePlaceholder')}
             />
             <SelectField
               id={`rag-llm-${el.id}`}
               label={t('agentComponents.rags.llm')}
               value={el.llm_name || ''}
-              onChange={v => updateComponent(el.id, { llm_name: v })}
+              onChange={(v) => updateComponent(el.id, { llm_name: v })}
               options={[
                 { value: '', label: t('agentComponents.rags.llmUseDefault') },
-                ...llmNames.map(n => ({ value: n, label: n })),
+                ...llmNames.map((n) => ({ value: n, label: n })),
               ]}
               description={t('agentComponents.rags.llmDescription')}
             />
@@ -53,7 +53,7 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
             id={`rag-prompt-${el.id}`}
             label={t('agentComponents.rags.promptPrefix')}
             value={el.llm_prompt || ''}
-            onChange={v => updateComponent(el.id, { llm_prompt: v })}
+            onChange={(v) => updateComponent(el.id, { llm_prompt: v })}
             placeholder={t('agentComponents.rags.promptPrefixPlaceholder')}
             multiline
           />
@@ -62,7 +62,7 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
               id={`rag-k-${el.id}`}
               label={t('agentComponents.rags.kChunks')}
               value={el.k ?? 4}
-              onChange={v => updateComponent(el.id, { k: Math.max(1, v) })}
+              onChange={(v) => updateComponent(el.id, { k: Math.max(1, v) })}
               min={1}
               description={t('agentComponents.rags.kChunksDescription')}
             />
@@ -70,7 +70,7 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
               id={`rag-npm-${el.id}`}
               label={t('agentComponents.rags.numPrevMessages')}
               value={el.num_previous_messages ?? 0}
-              onChange={v => updateComponent(el.id, { num_previous_messages: Math.max(0, v) })}
+              onChange={(v) => updateComponent(el.id, { num_previous_messages: Math.max(0, v) })}
               min={0}
             />
           </div>
@@ -78,7 +78,7 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
             id={`rag-emb-${el.id}`}
             label={t('agentComponents.rags.embeddingProvider')}
             value={el.embedding_provider || 'openai'}
-            onChange={v => {
+            onChange={(v) => {
               const updates: Record<string, unknown> = { embedding_provider: v };
               if (v === 'ollama' && !el.embedding_base_url) updates.embedding_base_url = OLLAMA_DEFAULT_URL;
               updateComponent(el.id, updates);
@@ -94,14 +94,14 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
                 id={`rag-emb-url-${el.id}`}
                 label={t('agentComponents.rags.embeddingBaseUrl')}
                 value={el.embedding_base_url || OLLAMA_DEFAULT_URL}
-                onChange={v => updateComponent(el.id, { embedding_base_url: v })}
+                onChange={(v) => updateComponent(el.id, { embedding_base_url: v })}
                 placeholder={t('agentComponents.rags.embeddingBaseUrlPlaceholder')}
               />
               <TextField
                 id={`rag-emb-model-${el.id}`}
                 label={t('agentComponents.rags.embeddingModel')}
                 value={el.embedding_model || ''}
-                onChange={v => updateComponent(el.id, { embedding_model: v })}
+                onChange={(v) => updateComponent(el.id, { embedding_model: v })}
                 placeholder={t('agentComponents.rags.embeddingModelPlaceholder')}
               />
             </div>
@@ -110,14 +110,14 @@ export function RagsSection({ store, expandedId, toggle, expand }: SectionProps)
             id={`rag-hybrid-${el.id}`}
             label={t('agentComponents.rags.hybridRag')}
             value={el.use_hybrid_rag === true}
-            onChange={v => updateComponent(el.id, { use_hybrid_rag: v })}
+            onChange={(v) => updateComponent(el.id, { use_hybrid_rag: v })}
           />
           {el.use_hybrid_rag === true && (
             <NumberField
               id={`rag-bm25-${el.id}`}
               label={t('agentComponents.rags.bm25Weight')}
               value={typeof el.bm25_weight === 'number' ? el.bm25_weight : 0.6}
-              onChange={v => {
+              onChange={(v) => {
                 if (Number.isNaN(v)) return;
                 // Same bounds as the metamodel: strictly between 0 and 1.
                 updateComponent(el.id, { bm25_weight: Math.min(0.99, Math.max(0.01, v)) });

@@ -22,7 +22,10 @@ const project = (key: string, language: string) => ({
   currentDiagramType: 'AgentDiagram',
   currentDiagramIndices: { AgentDiagram: 0 },
   // A stored project lists every diagram type (isProject).
-  diagrams: { ...Object.fromEntries(ALL_DIAGRAM_TYPES.map((type) => [type, []])), AgentDiagram: [agentDiagram(key, language)] },
+  diagrams: {
+    ...Object.fromEntries(ALL_DIAGRAM_TYPES.map((type) => [type, []])),
+    AgentDiagram: [agentDiagram(key, language)],
+  },
   settings: {},
 });
 
@@ -45,7 +48,8 @@ describe('storeRepoModelAsProject', () => {
 
     const stored = storeRepoModelAsProject(project('[REDACTED]', 'fr'), 'p1');
 
-    const form = (stored.diagrams.AgentDiagram[0] as { agentConfigForm?: { nlp: Record<string, string> } }).agentConfigForm;
+    const form = (stored.diagrams.AgentDiagram[0] as { agentConfigForm?: { nlp: Record<string, string> } })
+      .agentConfigForm;
     expect(form?.nlp).toEqual({ openai_api_key: 'sk-local-key', language: 'fr' });
   });
 

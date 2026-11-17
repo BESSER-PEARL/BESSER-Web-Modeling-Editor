@@ -112,7 +112,9 @@ export const useImportDiagram = () => {
           errorMessage = error.message;
         }
 
-        dispatch(displayError(t('import.errors.title'), t('import.errors.couldNotImportFile', { message: errorMessage })));
+        dispatch(
+          displayError(t('import.errors.title'), t('import.errors.couldNotImportFile', { message: errorMessage })),
+        );
       }
     },
     [dispatch, navigate, convertBumlToDiagram, convertBpmnXmlToDiagram, t],

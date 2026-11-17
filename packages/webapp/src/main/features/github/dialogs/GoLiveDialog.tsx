@@ -13,7 +13,14 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, ExternalLink, Globe, Loader2, Rocket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ApiError } from '../../../shared/api/api-client';
 import {
   getProjectGitHubLink,
@@ -91,7 +98,11 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
       });
     } catch (error) {
       const refused = error instanceof ApiError && (error.status === 422 || error.status === 409);
-      track('github_action_failed', { action: 'go_live', reason: refused ? 'refused' : 'error', ...errorProperties(error) });
+      track('github_action_failed', {
+        action: 'go_live',
+        reason: refused ? 'refused' : 'error',
+        ...errorProperties(error),
+      });
       if (error instanceof ApiError && (error.status === 422 || error.status === 409)) {
         setStage({ kind: 'refused', reason: error.message });
       } else {
@@ -133,7 +144,8 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
               <li>{t('github.goLive.step2', { defaultValue: 'You open Render, sign in and click Apply, once.' })}</li>
               <li>
                 {t('github.goLive.step3', {
-                  defaultValue: 'From then on, every code save to GitHub updates the live app. Saving only the model does not.',
+                  defaultValue:
+                    'From then on, every code save to GitHub updates the live app. Saving only the model does not.',
                 })}
               </li>
             </ol>
@@ -164,7 +176,10 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
               <code className="break-all text-muted-foreground">{stage.result.backend_url}</code>
             </div>
             {stage.result.warnings.map((warning) => (
-              <p key={warning} className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+              <p
+                key={warning}
+                className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning"
+              >
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 {warning}
               </p>
@@ -172,7 +187,10 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
           </div>
         ) : stage.kind === 'refused' ? (
           <div className="flex flex-col gap-3 text-sm">
-            <p role="alert" className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-warning">
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-warning"
+            >
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
               {stage.reason}
             </p>
@@ -184,7 +202,10 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
             </p>
           </div>
         ) : (
-          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          >
             {stage.message}
           </p>
         )}

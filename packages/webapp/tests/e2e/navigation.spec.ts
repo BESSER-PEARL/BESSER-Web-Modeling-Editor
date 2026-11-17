@@ -107,12 +107,7 @@ test.describe('Navigation and sidebar', () => {
     const header = page.locator('header').first();
     await expect(header).toBeVisible({ timeout: 10_000 });
 
-    const menuButtons = [
-      { name: /file/i },
-      { name: /generate/i },
-      { name: /deploy/i },
-      { name: /help/i },
-    ];
+    const menuButtons = [{ name: /file/i }, { name: /generate/i }, { name: /deploy/i }, { name: /help/i }];
 
     for (const { name } of menuButtons) {
       const button = header.getByRole('button', { name });

@@ -79,18 +79,24 @@ describe("renameIntentInTransitions", () => {
 describe("transition inspector: missing intent", () => {
   it("flags an intent that is not defined", () => {
     diagramBridge.setAgentIntents([{ name: "hello", id: "i-hello" }])
-    renderWith(<AgentDiagramEdgeEditPanel elementId="t1" />, [], [
-      transition("greet"),
-    ])
+    renderWith(
+      <AgentDiagramEdgeEditPanel elementId="t1" />,
+      [],
+      [transition("greet")]
+    )
     expect(screen.getByRole("alert").textContent).toContain('"greet"')
-    expect(screen.getByRole("combobox").textContent).toContain("greet (missing)")
+    expect(screen.getByRole("combobox").textContent).toContain(
+      "greet (missing)"
+    )
   })
 
   it("stays quiet for an existing intent", () => {
     diagramBridge.setAgentIntents([{ name: "greet", id: "i-greet" }])
-    renderWith(<AgentDiagramEdgeEditPanel elementId="t1" />, [], [
-      transition("greet"),
-    ])
+    renderWith(
+      <AgentDiagramEdgeEditPanel elementId="t1" />,
+      [],
+      [transition("greet")]
+    )
     expect(screen.queryByRole("alert")).toBeNull()
     expect(screen.getByRole("combobox").textContent).toBe("greet")
   })
@@ -98,9 +104,11 @@ describe("transition inspector: missing intent", () => {
 
 describe("transition inspector: switching to custom", () => {
   it("a predefined transition becomes a WildcardEvent custom one (develop parity)", () => {
-    const store = renderWith(<AgentDiagramEdgeEditPanel elementId="t1" />, [], [
-      transition("greet"),
-    ])
+    const store = renderWith(
+      <AgentDiagramEdgeEditPanel elementId="t1" />,
+      [],
+      [transition("greet")]
+    )
     fireEvent.click(screen.getByRole("button", { name: "Custom transition" }))
     const edge = store.getState().edges.find((e) => e.id === "t1")!
     expect((edge.data as { custom: { event: string } }).custom.event).toBe(
@@ -118,15 +126,18 @@ describe("intent inspector", () => {
   })
 
   it("renaming the intent updates the transitions that use it", () => {
-    const store = renderWith(<AgentIntentEditPanel elementId="i1" />, [intent()], [
-      transition("greet"),
-    ])
+    const store = renderWith(
+      <AgentIntentEditPanel elementId="i1" />,
+      [intent()],
+      [transition("greet")]
+    )
     fireEvent.change(screen.getByLabelText("Intent Name"), {
       target: { value: "hello" },
     })
     const edge = store.getState().edges.find((e) => e.id === "t1")!
     expect(
-      (edge.data as { predefined: { intentName: string } }).predefined.intentName
+      (edge.data as { predefined: { intentName: string } }).predefined
+        .intentName
     ).toBe("hello")
   })
 

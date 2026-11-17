@@ -32,13 +32,18 @@ export const pullStart = (projectId: string): PullStart => ({
 });
 
 /** Why the pull begun at `start` must not write anything, or null when it still may. */
-export function pullInterruption(start: PullStart): Extract<SpecRunStopReason, 'project_switched' | 'repo_changed'> | null {
+export function pullInterruption(
+  start: PullStart,
+): Extract<SpecRunStopReason, 'project_switched' | 'repo_changed'> | null {
   if (ProjectStorageRepository.getLatestProjectId() !== start.openProjectId) return 'project_switched';
   const now = getProjectGitHubLink(start.projectId);
   const before = start.link;
   const same = before
-    ? !!now && now.owner === before.owner && now.repo === before.repo && now.branch === before.branch
-      && now.baseCommitSha === before.baseCommitSha
+    ? !!now &&
+      now.owner === before.owner &&
+      now.repo === before.repo &&
+      now.branch === before.branch &&
+      now.baseCommitSha === before.baseCommitSha
     : !now;
   return same ? null : 'repo_changed';
 }
@@ -63,9 +68,12 @@ export async function pullRepoIntoProject(
     modelPath: target.legacyFilePath,
   });
   if (pullInterruption(start)) {
-    throw new Error(i18n.t('github.linkedRun.pullInterrupted', {
-      defaultValue: 'The GitHub version was not loaded: the project or its GitHub link changed meanwhile. Please try again.',
-    }));
+    throw new Error(
+      i18n.t('github.linkedRun.pullInterrupted', {
+        defaultValue:
+          'The GitHub version was not loaded: the project or its GitHub link changed meanwhile. Please try again.',
+      }),
+    );
   }
   const current = getProjectGitHubLink(projectId);
   applyImportedRepo(imported, current ? { ...target, pendingChange: current.pendingChange } : target, projectId);
@@ -99,12 +107,9 @@ export function applyImportedRepo(imported: ImportedRun, target: ProjectGitHubLi
     const before = ProjectStorageRepository.loadProject(projectId);
     const project = storeRepoModelAsProject(imported.project, projectId);
     const newFromRepo = marksAfterPull(target, before, project);
-    markProjectGitHubSynced(
-      { ...link, ...(newFromRepo.length ? { newFromRepo } : {}) },
-      project,
-      imported.commit_sha,
-      { loadedFromRepo: true },
-    );
+    markProjectGitHubSynced({ ...link, ...(newFromRepo.length ? { newFromRepo } : {}) }, project, imported.commit_sha, {
+      loadedFromRepo: true,
+    });
   } else {
     setProjectGitHubLink(projectId, {
       ...link,

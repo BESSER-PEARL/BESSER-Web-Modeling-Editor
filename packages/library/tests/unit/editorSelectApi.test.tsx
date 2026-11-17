@@ -26,13 +26,25 @@ const model = {
   title: "M",
   type: UMLDiagramType.ClassDiagram,
   nodes: [classNode("A", 0), classNode("B", 300), classNode("C", 600)],
-  edges: [{ id: "AB", source: "A", target: "B", type: "ClassBidirectional", data: { points: [] } }],
+  edges: [
+    {
+      id: "AB",
+      source: "A",
+      target: "B",
+      type: "ClassBidirectional",
+      data: { points: [] },
+    },
+  ],
   assessments: {},
 } as unknown as UMLModel
 
 type Internals = {
   diagramStore: {
-    getState: () => { nodes: Node[]; edges: Edge[]; selectedElementIds: string[] }
+    getState: () => {
+      nodes: Node[]
+      edges: Edge[]
+      selectedElementIds: string[]
+    }
   }
 }
 
@@ -67,7 +79,11 @@ describe("editor.select(ids)", () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 20))
     })
-    expect(el.querySelector('.react-flow__node[data-id="B"]')?.classList.contains("selected")).toBe(true)
+    expect(
+      el
+        .querySelector('.react-flow__node[data-id="B"]')
+        ?.classList.contains("selected")
+    ).toBe(true)
   })
 
   it("replaces the previous selection, edges included, and ignores unknown ids", async () => {

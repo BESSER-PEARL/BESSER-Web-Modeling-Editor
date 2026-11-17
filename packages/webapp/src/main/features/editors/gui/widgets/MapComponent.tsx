@@ -17,15 +17,14 @@ L.Icon.Default.mergeOptions({
 });
 
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 /** Visual indicator emoji used per layer type in the badge strip. */
 const LAYER_ICON: Record<string, string> = {
-  points:     '📍',
-  geojson:    '🗺️',
+  points: '📍',
+  geojson: '🗺️',
   choropleth: '🎨',
-  heatmap:    '🔥',
+  heatmap: '🔥',
 };
 
 interface MapComponentProps {
@@ -69,10 +68,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
-    const map = L.map(container, { scrollWheelZoom: false, zoomControl: true }).setView(
-      [latitude, longitude],
-      zoom,
-    );
+    const map = L.map(container, { scrollWheelZoom: false, zoomControl: true }).setView([latitude, longitude], zoom);
     L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION }).addTo(map);
     // Static preview marker at the configured centre.
     markerRef.current = L.marker([latitude, longitude]).addTo(map).bindPopup(popupText);
@@ -161,9 +157,7 @@ export const MapComponent: React.FC<MapComponentProps> = ({
             >
               <span>{LAYER_ICON[layer.type] ?? '📍'}</span>
               <strong>{layer.name || `Layer ${idx + 1}`}</strong>
-              {layer.dataSource && (
-                <span style={{ opacity: 0.7 }}>← {layer.dataSource}</span>
-              )}
+              {layer.dataSource && <span style={{ opacity: 0.7 }}>← {layer.dataSource}</span>}
             </span>
           ))}
         </div>

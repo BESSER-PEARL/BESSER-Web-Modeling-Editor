@@ -1,10 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  collectVariantProfiles,
-  buildVersionGuiModel,
-  buildAllWebAppVersions,
-  slugify,
-} from '../buildWebAppVersions';
+import { collectVariantProfiles, buildVersionGuiModel, buildAllWebAppVersions, slugify } from '../buildWebAppVersions';
 import type { GrapesJSProjectData } from '../../types/project';
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -89,8 +84,7 @@ const childIds = (model: GrapesJSProjectData, pageId: string): string[] => {
   const page = model.pages.find((p: any) => p.id === pageId);
   return (page?.frames?.[0]?.component?.components ?? []).map((c: any) => c.attributes?.id);
 };
-const selectors = (model: GrapesJSProjectData): string[] =>
-  model.styles.map((s: any) => s.selectors?.[0]);
+const selectors = (model: GrapesJSProjectData): string[] => model.styles.map((s: any) => s.selectors?.[0]);
 
 // ── slugify ───────────────────────────────────────────────────────────────
 

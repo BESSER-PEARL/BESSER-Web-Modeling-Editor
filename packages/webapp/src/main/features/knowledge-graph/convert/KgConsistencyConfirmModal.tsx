@@ -79,16 +79,16 @@ export const KgConsistencyConfirmModal: React.FC<KgConsistencyConfirmModalProps>
                   <div className="font-medium">{issue.message}</div>
                 )}
                 <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                  <span className="rounded bg-muted px-1.5 py-0.5 uppercase tracking-wide">
-                    {issue.severity}
-                  </span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 uppercase tracking-wide">{issue.severity}</span>
                   {issue.specKind && (
                     <span className="rounded bg-purple-100 px-1.5 py-0.5 text-purple-900 dark:bg-purple-900 dark:text-purple-100">
                       {issue.specKind}
                     </span>
                   )}
                   {issue.affectedNodeIds.length > 0 && (
-                    <span className="truncate">{t('knowledgeGraph.consistency.onNode', { nodeId: issue.affectedNodeIds[0] })}</span>
+                    <span className="truncate">
+                      {t('knowledgeGraph.consistency.onNode', { nodeId: issue.affectedNodeIds[0] })}
+                    </span>
                   )}
                 </div>
               </li>
@@ -101,11 +101,7 @@ export const KgConsistencyConfirmModal: React.FC<KgConsistencyConfirmModalProps>
             {t('common.cancel')}
           </Button>
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={onOpenRefine}
-              data-testid="kg-consistency-confirm-open-refine"
-            >
+            <Button variant="outline" onClick={onOpenRefine} data-testid="kg-consistency-confirm-open-refine">
               {t('knowledgeGraph.consistency.openRefine')}
             </Button>
             <Button onClick={onProceed} data-testid="kg-consistency-confirm-proceed">

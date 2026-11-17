@@ -48,7 +48,7 @@ export class UmlAgentRateLimiterService {
 
   check(clientKey: string, messageLength: number, now: number = Date.now()): UmlAgentRateLimitResult {
     this.log('🔍 Checking rate limit for client:', clientKey, 'messageLength:', messageLength);
-    
+
     const state = this.getState(clientKey);
     state.lastSeen = now;
 
@@ -112,7 +112,7 @@ export class UmlAgentRateLimiterService {
       requestsLastHour: statusAfter.requestsLastHour,
       cooldownRemaining: statusAfter.cooldownRemaining,
     });
-    
+
     return {
       allowed: true,
       status: statusAfter,
@@ -138,12 +138,12 @@ export class UmlAgentRateLimiterService {
   }
 
   private cleanupOldRequests(state: ClientRateLimitState, now: number): void {
-    const oneHourAgo = now - (60 * 60 * 1000);
+    const oneHourAgo = now - 60 * 60 * 1000;
     if (state.requestHistory.length === 0) {
       return;
     }
 
-    state.requestHistory = state.requestHistory.filter(record => record.timestamp > oneHourAgo);
+    state.requestHistory = state.requestHistory.filter((record) => record.timestamp > oneHourAgo);
     if (state.requestHistory.length === 0) {
       state.lastRequestTime = 0;
     }
@@ -174,7 +174,7 @@ export class UmlAgentRateLimiterService {
 
   private countRequests(requests: RequestRecord[], now: number, windowMs: number): number {
     const cutoff = now - windowMs;
-    return requests.filter(record => record.timestamp > cutoff).length;
+    return requests.filter((record) => record.timestamp > cutoff).length;
   }
 
   private computeRetryAfter(requests: RequestRecord[], now: number, windowMs: number): number {

@@ -44,7 +44,12 @@ import {
   autoFixRemainingMessage,
   autoFixResolvedMessage,
 } from './autoFixMessages';
-import { AssistantClient, getSharedAssistantClient, type AssistantActionPayload, type AssistantClientMode } from '../services';
+import {
+  AssistantClient,
+  getSharedAssistantClient,
+  type AssistantActionPayload,
+  type AssistantClientMode,
+} from '../services';
 import {
   autoFixRef,
   conversationStore,
@@ -112,7 +117,6 @@ import {
 /* ------------------------------------------------------------------ */
 /*  Types  (re-exported so consumers keep importing from here)         */
 /* ------------------------------------------------------------------ */
-
 
 /** The generation context as the agent's protocol types it: `lastGeneration.at` is an ISO time. */
 function toWireGenerationContext({
@@ -266,7 +270,13 @@ export interface UseAssistantLogicReturn {
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-const UML_DIAGRAM_TYPES = new Set(['ClassDiagram', 'ObjectDiagram', 'StateMachineDiagram', 'AgentDiagram', 'UserDiagram']);
+const UML_DIAGRAM_TYPES = new Set([
+  'ClassDiagram',
+  'ObjectDiagram',
+  'StateMachineDiagram',
+  'AgentDiagram',
+  'UserDiagram',
+]);
 const isUmlDiagramType = (t?: string): boolean => (t ? UML_DIAGRAM_TYPES.has(t) : false);
 
 const createMessageId = (): string => {
@@ -282,7 +292,9 @@ export const PROJECT_CONVERSATION_WRITE_DEBOUNCE_MS = 1500;
 const toKitMessage = (
   role: 'user' | 'assistant',
   content: string,
-  extras?: Partial<Pick<ChatKitMessage, 'isProgress' | 'progressStep' | 'progressTotal' | 'isError' | 'isStreaming' | 'injectionType'>>,
+  extras?: Partial<
+    Pick<ChatKitMessage, 'isProgress' | 'progressStep' | 'progressTotal' | 'isError' | 'isStreaming' | 'injectionType'>
+  >,
 ): ChatKitMessage => ({
   id: createMessageId(),
   role,
@@ -291,8 +303,7 @@ const toKitMessage = (
   ...extras,
 });
 
-const sanitizeForDisplay = (text: string): string =>
-  text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const sanitizeForDisplay = (text: string): string => text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const safeName = (name: string): string => name.replace(/[<>"'&]/g, '_');
 
@@ -330,7 +341,7 @@ const readBlobAsBase64 = (blob: Blob): Promise<string> =>
   });
 
 /** A ref-shaped, read-only live view: `.current` reads the value on access. */
-const liveRef = <T,>(read: () => T): React.MutableRefObject<T> => ({
+const liveRef = <T>(read: () => T): React.MutableRefObject<T> => ({
   get current() {
     return read();
   },
@@ -348,10 +359,7 @@ const SPEC_DRIVEN_KEY_CANCELLED_TEXT =
 // shared, so the explanation must be appended once per event: one module-level
 // listener, ref-counted so it lives exactly as long as some surface does.
 const onSpecDrivenKeyCancelled = () => {
-  conversationStore.setMessages((prev) => [
-    ...prev,
-    toKitMessage('assistant', SPEC_DRIVEN_KEY_CANCELLED_TEXT),
-  ]);
+  conversationStore.setMessages((prev) => [...prev, toKitMessage('assistant', SPEC_DRIVEN_KEY_CANCELLED_TEXT)]);
 };
 let keyCancelledSubscribers = 0;
 
@@ -419,9 +427,7 @@ export function useAssistantLogic({
   // True while a Spec-Driven generation run is in flight (global run slot or a
   // live run card). Drives the "…the running generation will be stopped" half
   // of the New Chat confirmation copy.
-  const hasActiveSpecRun = useAppSelector(
-    (s) => s.specDriven.runStatus === 'running' || selectHasLiveSpecDrivenRun(s),
-  );
+  const hasActiveSpecRun = useAppSelector((s) => s.specDriven.runStatus === 'running' || selectHasLiveSpecDrivenRun(s));
 
   /* ---- stable refs for callbacks ---- */
   const modelingServiceRef = useRef<UMLModelingService | null>(null);
@@ -595,8 +601,7 @@ export function useAssistantLogic({
       dispatch(openByokDialog(null));
     };
     window.addEventListener('wme:specdriven-open-byok', onOpenByok);
-    return () =>
-      window.removeEventListener('wme:specdriven-open-byok', onOpenByok);
+    return () => window.removeEventListener('wme:specdriven-open-byok', onOpenByok);
   }, [dispatch]);
 
   /* ================================================================ */
@@ -827,7 +832,9 @@ export function useAssistantLogic({
 
   const enqueueAssistantTask = (task: () => Promise<void> | void) => {
     operationQueueRef.current = operationQueueRef.current
-      .then(async () => { await task(); })
+      .then(async () => {
+        await task();
+      })
       .catch((error) => {
         console.error('[useAssistantLogic] task queue error:', error);
         streaming.setIsGenerating(false);
@@ -838,7 +845,12 @@ export function useAssistantLogic({
 
   /* ---- meta helpers ---- */
 
-  const attachMetaFromPayload = (messageId: string, payload: Record<string, unknown>, badge?: MessageMeta['badge'], badgeLabel?: string) => {
+  const attachMetaFromPayload = (
+    messageId: string,
+    payload: Record<string, unknown>,
+    badge?: MessageMeta['badge'],
+    badgeLabel?: string,
+  ) => {
     const suggested = payload.suggestedActions;
     const hasSuggested = Array.isArray(suggested) && suggested.length > 0;
     if (hasSuggested || badge) {
@@ -903,10 +915,12 @@ export function useAssistantLogic({
         // user-visible create-tab action (previously add + switch
         // produced two reinits in a tight render window).
         const title = typeof payload.title === 'string' ? payload.title : undefined;
-        await dispatch(addAndSwitchDiagramThunk({
-          diagramType: diagramType as SupportedDiagramType,
-          title,
-        })).unwrap();
+        await dispatch(
+          addAndSwitchDiagramThunk({
+            diagramType: diagramType as SupportedDiagramType,
+            title,
+          }),
+        ).unwrap();
         await waitForSwitchRender();
       } catch (error) {
         console.error('[useAssistantLogic] Failed to create diagram tab:', error);
@@ -921,7 +935,10 @@ export function useAssistantLogic({
       if (!diagramType) return;
       const switched = await injection.ensureTargetDiagramReady(diagramType);
       if (!switched) {
-        setMessages((prev) => [...prev, toKitMessage('assistant', t('assistant.errors.switchFailed', { type: diagramType }))]);
+        setMessages((prev) => [
+          ...prev,
+          toKitMessage('assistant', t('assistant.errors.switchFailed', { type: diagramType })),
+        ]);
       } else {
         const reason = payload.reason;
         if (typeof reason === 'string' && reason.trim()) {
@@ -955,9 +972,7 @@ export function useAssistantLogic({
             ...toKitMessage('assistant', ''),
             specDriven: {
               status: 'done',
-              phases: [
-                { phase: 'generate', label: 'Generated deterministically', message: '', toolCalls: [] },
-              ],
+              phases: [{ phase: 'generate', label: 'Generated deterministically', message: '', toolCalls: [] }],
               warnings: [],
               text: '',
               generatorUsed: generatorType,
@@ -977,8 +992,12 @@ export function useAssistantLogic({
         // On failure, why (e.g. `warnings_declined`: the user chose to fix the
         // validation warnings first), so the agent need not read the English text.
         metadata: result.ok
-          ? result.filename ? { filename: result.filename, generatorType } : undefined
-          : result.reason ? { generatorType, reason: result.reason } : undefined,
+          ? result.filename
+            ? { filename: result.filename, generatorType }
+            : undefined
+          : result.reason
+            ? { generatorType, reason: result.reason }
+            : undefined,
       });
       return;
     }
@@ -990,10 +1009,7 @@ export function useAssistantLogic({
       // on it behaves exactly like a run generated in this conversation.
       const ghOwner = typeof payload.owner === 'string' ? payload.owner.trim() : '';
       const ghRepo = typeof payload.repo === 'string' ? payload.repo.trim() : '';
-      const ghBranch =
-        typeof payload.branch === 'string' && payload.branch.trim()
-          ? payload.branch.trim()
-          : undefined;
+      const ghBranch = typeof payload.branch === 'string' && payload.branch.trim() ? payload.branch.trim() : undefined;
       if (typeof payload.message === 'string' && payload.message) {
         setMessages((prev) => [...prev, toKitMessage('assistant', payload.message as string)]);
       }
@@ -1063,20 +1079,14 @@ export function useAssistantLogic({
       // and streams its progress back into this chat.
       const smartPayload: TriggerSpecDrivenPayload = {
         action: 'trigger_smart_generator',
-        instructions:
-          typeof payload.instructions === 'string' ? payload.instructions : '',
+        instructions: typeof payload.instructions === 'string' ? payload.instructions : '',
         provider:
-          payload.provider === 'anthropic' ||
-          payload.provider === 'openai' ||
-          payload.provider === 'mistral'
+          payload.provider === 'anthropic' || payload.provider === 'openai' || payload.provider === 'mistral'
             ? payload.provider
             : undefined,
         llmModel: typeof payload.llmModel === 'string' ? payload.llmModel : undefined,
         message: typeof payload.message === 'string' ? payload.message : undefined,
-        mode:
-          payload.mode === 'generate' || payload.mode === 'modify'
-            ? payload.mode
-            : undefined,
+        mode: payload.mode === 'generate' || payload.mode === 'modify' ? payload.mode : undefined,
         baseRunId: typeof payload.baseRunId === 'string' ? payload.baseRunId : undefined,
         primaryKindOverride:
           payload.primaryKindOverride === 'class' ||
@@ -1090,19 +1100,16 @@ export function useAssistantLogic({
             ? payload.primaryKindOverride
             : undefined,
         targetGeneratorOverride:
-          typeof payload.targetGeneratorOverride === 'string' &&
-          payload.targetGeneratorOverride.trim()
+          typeof payload.targetGeneratorOverride === 'string' && payload.targetGeneratorOverride.trim()
             ? payload.targetGeneratorOverride.trim()
             : undefined,
       };
       if (!smartPayload.instructions) {
         setMessages((prev) => [
           ...prev,
-          toKitMessage(
-            'assistant',
-            'Spec-Driven Agent: missing instructions from the modeling agent.',
-            { isError: true },
-          ),
+          toKitMessage('assistant', 'Spec-Driven Agent: missing instructions from the modeling agent.', {
+            isError: true,
+          }),
         ]);
         return;
       }
@@ -1123,21 +1130,29 @@ export function useAssistantLogic({
 
     if (payload.action === 'trigger_export') {
       const format = typeof payload.format === 'string' ? payload.format : 'json';
-      const msg = typeof payload.message === 'string' && payload.message.trim() ? payload.message : t('assistant.exportingProject', { format: format.toUpperCase() });
+      const msg =
+        typeof payload.message === 'string' && payload.message.trim()
+          ? payload.message
+          : t('assistant.exportingProject', { format: format.toUpperCase() });
       setMessages((prev) => [...prev, toKitMessage('assistant', msg)]);
       window.dispatchEvent(new CustomEvent('wme:assistant-export-project', { detail: { format } }));
       return;
     }
 
     if (payload.action === 'trigger_deploy') {
-      const msg = typeof payload.message === 'string' && payload.message.trim() ? payload.message : t('assistant.startingDeployment');
+      const msg =
+        typeof payload.message === 'string' && payload.message.trim()
+          ? payload.message
+          : t('assistant.startingDeployment');
       setMessages((prev) => [...prev, toKitMessage('assistant', msg)]);
-      window.dispatchEvent(new CustomEvent('wme:assistant-deploy-app', {
-        detail: {
-          platform: payload.platform ?? 'render',
-          config: payload.config ?? {},
-        },
-      }));
+      window.dispatchEvent(
+        new CustomEvent('wme:assistant-deploy-app', {
+          detail: {
+            platform: payload.platform ?? 'render',
+            config: payload.config ?? {},
+          },
+        }),
+      );
       return;
     }
 
@@ -1145,8 +1160,12 @@ export function useAssistantLogic({
 
     if (payload.action === 'agent_error') {
       const errorMsg = typeof payload.message === 'string' ? payload.message : t('assistant.errors.genericAgentError');
-      const errorCode = typeof (payload as any).errorCode === 'string' ? (payload as any).errorCode as string : undefined;
-      const suggestedRecovery = typeof (payload as any).suggestedRecovery === 'string' ? (payload as any).suggestedRecovery as string : undefined;
+      const errorCode =
+        typeof (payload as any).errorCode === 'string' ? ((payload as any).errorCode as string) : undefined;
+      const suggestedRecovery =
+        typeof (payload as any).suggestedRecovery === 'string'
+          ? ((payload as any).suggestedRecovery as string)
+          : undefined;
       const retryable = (payload as any).retryable === true;
 
       // If a voice transcription was still pending, the run failed before the
@@ -1156,13 +1175,14 @@ export function useAssistantLogic({
 
       const errMsg = toKitMessage('assistant', errorMsg, { isError: true });
       setMessages((prev) => {
-        const cleaned = stuckVoicePlaceholderId
-          ? prev.filter((m) => m.id !== stuckVoicePlaceholderId)
-          : prev;
+        const cleaned = stuckVoicePlaceholderId ? prev.filter((m) => m.id !== stuckVoicePlaceholderId) : prev;
         return [...cleaned, errMsg];
       });
 
-      const meta: MessageMeta = { badge: 'error', badgeLabel: errorCode ? t('assistant.errors.errorWithCode', { code: errorCode }) : t('assistant.errors.error') };
+      const meta: MessageMeta = {
+        badge: 'error',
+        badgeLabel: errorCode ? t('assistant.errors.errorWithCode', { code: errorCode }) : t('assistant.errors.error'),
+      };
       // A rate-limit or auth error is recoverable by the user supplying their
       // own API key — flag it so the surface shows an inline "Add your API
       // key" button that opens the AssistantByokDialog.
@@ -1191,7 +1211,10 @@ export function useAssistantLogic({
         return;
       }
       const editorReady = await new Promise<boolean>((resolve) => {
-        if ((window as any).__WME_GUI_EDITOR_READY__) { resolve(true); return; }
+        if ((window as any).__WME_GUI_EDITOR_READY__) {
+          resolve(true);
+          return;
+        }
         const timeout = setTimeout(() => {
           window.removeEventListener('wme:gui-editor-ready', onReady);
           resolve((window as any).__WME_GUI_EDITOR_READY__ === true);
@@ -1222,10 +1245,10 @@ export function useAssistantLogic({
         window.dispatchEvent(new CustomEvent('wme:assistant-auto-generate-gui'));
       });
       if (result.ok) {
-        const guiMsg = toKitMessage('assistant',
-          typeof payload.message === 'string' && payload.message.trim()
-            ? payload.message
-            : t('assistant.guiGenerated'));
+        const guiMsg = toKitMessage(
+          'assistant',
+          typeof payload.message === 'string' && payload.message.trim() ? payload.message : t('assistant.guiGenerated'),
+        );
         setMessages((prev) => [...prev, guiMsg]);
         // Mirror inject_complete_system: render any suggestedActions from the
         // payload as quick-action buttons below the message.
@@ -1233,7 +1256,12 @@ export function useAssistantLogic({
       } else {
         setMessages((prev) => [
           ...prev,
-          toKitMessage('assistant', t('assistant.errors.guiGenerateFailed', { error: sanitizeForDisplay(result.error || t('assistant.errors.unknownError')) })),
+          toKitMessage(
+            'assistant',
+            t('assistant.errors.guiGenerateFailed', {
+              error: sanitizeForDisplay(result.error || t('assistant.errors.unknownError')),
+            }),
+          ),
         ]);
       }
       return;
@@ -1254,11 +1282,7 @@ export function useAssistantLogic({
      * surfaces); wireConversationDispatchers attaches them to the shared client
      * exactly once. The generating/progress clear lives in the PER-SURFACE
      * handler below since that is local UI state owned per surface. */
-    const appendIncomingMessage = (
-      message: ChatMessage,
-      responseTiming: string | null,
-      totalTiming: string | null,
-    ) => {
+    const appendIncomingMessage = (message: ChatMessage, responseTiming: string | null, totalTiming: string | null) => {
       const role = message.isUser ? 'user' : 'assistant';
 
       // Voice transcription echo: the backend transcribes the audio (whisper)
@@ -1316,7 +1340,11 @@ export function useAssistantLogic({
       }
 
       const raw = message as unknown as Record<string, unknown>;
-      const suggested = raw.suggestedActions ?? (typeof raw.message === 'object' && raw.message !== null ? (raw.message as Record<string, unknown>).suggestedActions : undefined);
+      const suggested =
+        raw.suggestedActions ??
+        (typeof raw.message === 'object' && raw.message !== null
+          ? (raw.message as Record<string, unknown>).suggestedActions
+          : undefined);
       if (Array.isArray(suggested) && suggested.length > 0) {
         setMessageMeta((prev) => ({
           ...prev,
@@ -1433,7 +1461,9 @@ export function useAssistantLogic({
       }
 
       const displayText = hasFiles
-        ? `${normalizedInput || t('assistant.convertThisFile')} \ud83d\udcce ${Array.from(attachedFiles!).map((f) => safeName(f.name)).join(', ')}`
+        ? `${normalizedInput || t('assistant.convertThisFile')} \ud83d\udcce ${Array.from(attachedFiles!)
+            .map((f) => safeName(f.name))
+            .join(', ')}`
         : normalizedInput;
 
       // Build attachment previews for the message bubble
@@ -1499,7 +1529,13 @@ export function useAssistantLogic({
       const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
       startTimer('response', 'Agent response time');
       startTimer('total', 'Total round-trip (response + render)');
-      const sendResult = assistantClient.sendMessage(messageText, context.activeDiagramType, context, attachments, surface);
+      const sendResult = assistantClient.sendMessage(
+        messageText,
+        context.activeDiagramType,
+        context,
+        attachments,
+        surface,
+      );
       if (sendResult !== 'error') markMessageSent();
 
       const activeModel = modelSnapshot as any;
@@ -1509,13 +1545,13 @@ export function useAssistantLogic({
       const elementsCount = Array.isArray(activeModel?.nodes)
         ? activeModel.nodes.length
         : activeModel?.elements
-        ? Object.keys(activeModel.elements).length
-        : 0;
+          ? Object.keys(activeModel.elements).length
+          : 0;
       const relationshipsCount = Array.isArray(activeModel?.edges)
         ? activeModel.edges.length
         : activeModel?.relationships
-        ? Object.keys(activeModel.relationships).length
-        : 0;
+          ? Object.keys(activeModel.relationships).length
+          : 0;
       track('assistant_message', {
         input: 'text',
         send_result: sendResult,
@@ -1672,19 +1708,14 @@ export function useAssistantLogic({
   // control — clearConversation stays guard-free for the project-switch path.
   const requestNewChat = () => {
     const confirmFn =
-      typeof window !== 'undefined' && typeof window.confirm === 'function'
-        ? window.confirm.bind(window)
-        : null;
+      typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm.bind(window) : null;
     if (confirmFn) {
       const message = hasActiveSpecRun
         ? t(
             'assistant.chat.newChatConfirmWithRun',
             'Start a new chat? Your current conversation will be cleared and the running generation will be stopped.',
           )
-        : t(
-            'assistant.chat.newChatConfirm',
-            'Start a new chat? Your current conversation will be cleared.',
-          );
+        : t('assistant.chat.newChatConfirm', 'Start a new chat? Your current conversation will be cleared.');
       if (!confirmFn(message)) return;
     }
     track('assistant_new_chat', { had_spec_run: hasActiveSpecRun, message_count: messages.length });

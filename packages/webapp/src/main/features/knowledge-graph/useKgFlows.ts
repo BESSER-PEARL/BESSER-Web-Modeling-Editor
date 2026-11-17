@@ -81,7 +81,12 @@ export function useKgFlows() {
         await runConversion({ kgSignature: report.kgSignature, onConsistencyIssues });
         return;
       }
-      track('editor_action', { editor: 'kg', action: 'refine_opened', kind: 'convert', issue_count: report.issueCount });
+      track('editor_action', {
+        editor: 'kg',
+        action: 'refine_opened',
+        kind: 'convert',
+        issue_count: report.issueCount,
+      });
       setIsKgConvertMode(true);
     } finally {
       setIsConverting(false);

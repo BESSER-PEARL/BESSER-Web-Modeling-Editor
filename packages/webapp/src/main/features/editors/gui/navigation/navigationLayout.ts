@@ -31,7 +31,11 @@ export function toElements(graph: NavigationGraph, shellLabel: string, currentPa
       .join(' '),
   }));
   if (shell.length) {
-    elements.push({ data: { id: SHELL_NODE, label: shellLabel }, position: position.get(SHELL_NODE), classes: 'shell' });
+    elements.push({
+      data: { id: SHELL_NODE, label: shellLabel },
+      position: position.get(SHELL_NODE),
+      classes: 'shell',
+    });
     shell.forEach((to) =>
       elements.push({ data: { id: `${SHELL_NODE}->${to}`, source: SHELL_NODE, target: to }, classes: 'shell' }),
     );

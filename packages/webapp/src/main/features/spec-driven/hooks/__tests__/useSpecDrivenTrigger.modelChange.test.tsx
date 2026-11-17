@@ -21,10 +21,7 @@ import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseCl
 import * as modelChange from '@/main/features/spec-driven/services/modelChange';
 import type { ModelChange } from '@/main/features/spec-driven/services/modelChange';
 import * as confirm from '@/main/shared/services/confirm/globalConfirm';
-import {
-  sessionStorageLlmApiKey,
-  sessionStorageLlmProvider,
-} from '@/main/shared/constants/constant';
+import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -60,8 +57,18 @@ vi.mock('@/main/shared/services/confirm/globalConfirm', () => ({
   globalConfirm: vi.fn(),
 }));
 
-const change = (verdict: ModelChange['verdict'], gone: number, removed: string[] = [], added: string[] = []): ModelChange => ({
-  verdict, basis: 'attributes', gone, removed, added, renamed: [],
+const change = (
+  verdict: ModelChange['verdict'],
+  gone: number,
+  removed: string[] = [],
+  added: string[] = [],
+): ModelChange => ({
+  verdict,
+  basis: 'attributes',
+  gone,
+  removed,
+  added,
+  renamed: [],
 });
 
 const PROJECT_ID = 'proj-model-change';
@@ -150,7 +157,10 @@ describe('second run: the model changed since the base app', () => {
     const params = await trigger();
 
     expect(vi.mocked(modelChange.fetchModelChange)).toHaveBeenCalledWith(
-      expect.anything(), PAYLOAD.instructions, BASE, expect.any(AbortSignal),
+      expect.anything(),
+      PAYLOAD.instructions,
+      BASE,
+      expect.any(AbortSignal),
     );
     expect(vi.mocked(confirm.globalConfirm)).toHaveBeenCalledWith(
       expect.objectContaining({ confirmLabel: 'Start fresh', cancelLabel: 'Update the existing app' }),
@@ -196,11 +206,16 @@ describe('second run: the question comes before the run', () => {
       return change('unrelated', 0.9, ['Room'], ['Book']);
     });
     vi.mocked(confirm.globalConfirm).mockImplementation(
-      () => new Promise((resolve) => { answer = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     );
     const api = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = api.current!(PAYLOAD); });
+    act(() => {
+      running = api.current!(PAYLOAD);
+    });
     await waitFor(() => expect(answer).toBeDefined());
 
     noRunYet();
@@ -218,11 +233,16 @@ describe('second run: the question comes before the run', () => {
   it('keeps Stop available during the check', async () => {
     let finish: ((change: null) => void) | undefined;
     vi.mocked(modelChange.fetchModelChange).mockImplementation(
-      () => new Promise((resolve) => { finish = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
     );
     const api = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = api.current!(PAYLOAD); });
+    act(() => {
+      running = api.current!(PAYLOAD);
+    });
     await waitFor(() => expect(finish).toBeDefined());
 
     // The composer shows Stop while generating; the run card is not there yet.
@@ -240,18 +260,23 @@ describe('second run: the question comes before the run', () => {
     vi.mocked(modelChange.fetchModelChange).mockResolvedValue(change('large', 0.6, [], []));
     let answer: ((startFresh: boolean) => void) | undefined;
     vi.mocked(confirm.globalConfirm).mockImplementation(
-      () => new Promise((resolve) => { answer = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     );
     const api = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = api.current!(PAYLOAD); });
+    act(() => {
+      running = api.current!(PAYLOAD);
+    });
     await waitFor(() => expect(answer).toBeDefined());
 
-    await act(async () => { await api.current!(PAYLOAD); });
+    await act(async () => {
+      await api.current!(PAYLOAD);
+    });
     expect(vi.mocked(confirm.globalConfirm)).toHaveBeenCalledTimes(1);
-    expect(conversationStore.getMessages().map((m) => m.content)).toEqual([
-      expect.stringContaining('already running'),
-    ]);
+    expect(conversationStore.getMessages().map((m) => m.content)).toEqual([expect.stringContaining('already running')]);
 
     await act(async () => {
       answer!(false);
@@ -264,20 +289,25 @@ describe('second run: the question comes before the run', () => {
     vi.mocked(modelChange.fetchModelChange).mockResolvedValue(change('unrelated', 0.9));
     let answer: ((startFresh: boolean) => void) | undefined;
     vi.mocked(confirm.globalConfirm).mockImplementation(
-      () => new Promise((resolve) => { answer = resolve; }),
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
     );
     const widget = mount();
     const drawer = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = widget.current!(PAYLOAD); });
+    act(() => {
+      running = widget.current!(PAYLOAD);
+    });
     await waitFor(() => expect(answer).toBeDefined());
 
-    await act(async () => { await drawer.current!(PAYLOAD); });
+    await act(async () => {
+      await drawer.current!(PAYLOAD);
+    });
     expect(vi.mocked(modelChange.fetchModelChange)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(confirm.globalConfirm)).toHaveBeenCalledTimes(1);
-    expect(conversationStore.getMessages().map((m) => m.content)).toEqual([
-      expect.stringContaining('already running'),
-    ]);
+    expect(conversationStore.getMessages().map((m) => m.content)).toEqual([expect.stringContaining('already running')]);
     expect(vi.mocked(sseClient.startSpecDrivenRun)).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -291,17 +321,22 @@ describe('second run: the question comes before the run', () => {
   it('stop while the model check is pending: no card, no run, the agent hears it was cancelled', async () => {
     let checkSignal: AbortSignal | undefined;
     vi.mocked(modelChange.fetchModelChange).mockImplementation(
-      (_p, _i, _b, signal) => new Promise((resolve) => {
-        checkSignal = signal;
-        signal?.addEventListener('abort', () => resolve(null));
-      }),
+      (_p, _i, _b, signal) =>
+        new Promise((resolve) => {
+          checkSignal = signal;
+          signal?.addEventListener('abort', () => resolve(null));
+        }),
     );
     const api = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = api.current!(PAYLOAD); });
+    act(() => {
+      running = api.current!(PAYLOAD);
+    });
     await waitFor(() => expect(checkSignal).toBeDefined());
     act(() => stopRef.current!());
-    await act(async () => { await running; });
+    await act(async () => {
+      await running;
+    });
 
     expect(checkSignal!.aborted).toBe(true);
     noRunYet('idle');
@@ -314,17 +349,22 @@ describe('second run: the question comes before the run', () => {
     vi.mocked(modelChange.fetchModelChange).mockResolvedValue(change('large', 0.64, [], []));
     let dialogSignal: AbortSignal | undefined;
     vi.mocked(confirm.globalConfirm).mockImplementation(
-      (options) => new Promise((resolve) => {
-        dialogSignal = options.signal;
-        options.signal?.addEventListener('abort', () => resolve(false));
-      }),
+      (options) =>
+        new Promise((resolve) => {
+          dialogSignal = options.signal;
+          options.signal?.addEventListener('abort', () => resolve(false));
+        }),
     );
     const api = mount();
     let running: Promise<void> | undefined;
-    act(() => { running = api.current!(PAYLOAD); });
+    act(() => {
+      running = api.current!(PAYLOAD);
+    });
     await waitFor(() => expect(dialogSignal).toBeDefined());
     act(() => stopRef.current!());
-    await act(async () => { await running; });
+    await act(async () => {
+      await running;
+    });
 
     expect(dialogSignal!.aborted).toBe(true);
     noRunYet('idle');

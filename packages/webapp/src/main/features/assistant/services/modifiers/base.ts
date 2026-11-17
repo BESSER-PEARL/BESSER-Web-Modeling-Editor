@@ -346,15 +346,9 @@ export class ModifierHelpers {
    * In v4, attributes/methods/bodies are inline rows on the parent node and are NOT
    * separate nodes — so this only matches top-level UML element node types.
    */
-  static findNodeByName(
-    model: BESSERModel,
-    name: string,
-    type?: string,
-  ): BesserNode | undefined {
+  static findNodeByName(model: BESSERModel, name: string, type?: string): BesserNode | undefined {
     const normalizedName = (name || '').trim().toLowerCase();
-    const candidates = ModifierHelpers.nodes(model).filter((n) =>
-      type ? n.type === type : true,
-    );
+    const candidates = ModifierHelpers.nodes(model).filter((n) => (type ? n.type === type : true));
     // Exact match first
     for (const n of candidates) {
       const data: any = n.data || {};

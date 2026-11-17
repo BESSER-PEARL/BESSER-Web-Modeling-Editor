@@ -16,8 +16,12 @@ describe('GlobalConfirmProvider', () => {
   it('a newer request cancels the open one instead of leaving it pending', async () => {
     render(<GlobalConfirmProvider />);
     let first: Promise<boolean> | undefined;
-    act(() => { first = globalConfirm({ title: 'First?', description: 'a' }); });
-    act(() => { void globalConfirm({ title: 'Second?', description: 'b' }); });
+    act(() => {
+      first = globalConfirm({ title: 'First?', description: 'a' });
+    });
+    act(() => {
+      void globalConfirm({ title: 'Second?', description: 'b' });
+    });
     await expect(first).resolves.toBe(false);
     expect(screen.getByText('Second?')).toBeTruthy();
   });
@@ -26,7 +30,9 @@ describe('GlobalConfirmProvider', () => {
     render(<GlobalConfirmProvider />);
     const stop = new AbortController();
     let pending: Promise<boolean> | undefined;
-    act(() => { pending = globalConfirm({ title: 'Run?', description: 'x', signal: stop.signal }); });
+    act(() => {
+      pending = globalConfirm({ title: 'Run?', description: 'x', signal: stop.signal });
+    });
     expect(screen.getByText('Run?')).toBeTruthy();
     act(() => stop.abort());
     await expect(pending).resolves.toBe(false);
@@ -37,7 +43,9 @@ describe('GlobalConfirmProvider', () => {
   it('globalAlert shows the message with a single OK button', async () => {
     render(<GlobalConfirmProvider />);
     let closed: Promise<void> | undefined;
-    act(() => { closed = globalAlert({ title: 'Route updated to: /home' }); });
+    act(() => {
+      closed = globalAlert({ title: 'Route updated to: /home' });
+    });
     expect(screen.getByText('Route updated to: /home')).toBeTruthy();
     const buttons = screen.getAllByRole('button').filter((b) => b.textContent?.trim());
     expect(buttons.map((b) => b.textContent)).toEqual(['OK']);
@@ -48,7 +56,9 @@ describe('GlobalConfirmProvider', () => {
 
   it('globalConfirm keeps its Cancel button', () => {
     render(<GlobalConfirmProvider />);
-    act(() => { void globalConfirm({ title: 'Delete?', description: 'x' }); });
+    act(() => {
+      void globalConfirm({ title: 'Delete?', description: 'x' });
+    });
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
 });

@@ -30,7 +30,15 @@ const REMOVED_COLOR = '#be123c';
 const NO_AUTHOR_COLOR = 'var(--brand)';
 
 // States in which nothing is left to preview. A check still running, or one that failed, is not one of them.
-const NOTHING_TO_PREVIEW = new Set<RepoSyncState>(['in-sync', 'local-changes', 'unlinked', 'signed-out', 'reconnect', 'missing', 'not-in-tab']);
+const NOTHING_TO_PREVIEW = new Set<RepoSyncState>([
+  'in-sync',
+  'local-changes',
+  'unlinked',
+  'signed-out',
+  'reconnect',
+  'missing',
+  'not-in-tab',
+]);
 
 type ToScreen = (x: number, y: number) => { left: number; top: number };
 
@@ -67,35 +75,37 @@ const IncomingDrawing: React.FC<{
       // Sanitised in loadRepoChangePreview: the model comes from a file anyone with write access can edit.
       dangerouslySetInnerHTML={{ __html: drawing.svg }}
     />
-    {[...classes.filter(({ whole }) => whole), ...rows.map((row) => ({ ...row, whole: false }))].map(({ id, bounds, author, whole }) => {
-      const { left, top } = toScreen(bounds.x, bounds.y);
-      const width = bounds.width * scale;
-      const color = author ? authorColor(author) : NO_AUTHOR_COLOR;
-      return (
-        <React.Fragment key={id}>
-          <div
-            data-testid={whole ? 'incoming-ring' : 'incoming-row'}
-            className="absolute rounded-[2px] border-2 border-dashed"
-            style={{
-              left,
-              top,
-              width,
-              height: bounds.height * scale,
-              borderColor: color,
-              backgroundColor: author ? `${color}14` : undefined,
-            }}
-          />
-          {author && (
-            <Chip
-              label={`@${author}`}
-              color={color}
-              // As in the marks a pull leaves: above a class, beside a row.
-              style={whole ? { left, top: top - 26 } : { left: left + width + 6, top }}
+    {[...classes.filter(({ whole }) => whole), ...rows.map((row) => ({ ...row, whole: false }))].map(
+      ({ id, bounds, author, whole }) => {
+        const { left, top } = toScreen(bounds.x, bounds.y);
+        const width = bounds.width * scale;
+        const color = author ? authorColor(author) : NO_AUTHOR_COLOR;
+        return (
+          <React.Fragment key={id}>
+            <div
+              data-testid={whole ? 'incoming-ring' : 'incoming-row'}
+              className="absolute rounded-[2px] border-2 border-dashed"
+              style={{
+                left,
+                top,
+                width,
+                height: bounds.height * scale,
+                borderColor: color,
+                backgroundColor: author ? `${color}14` : undefined,
+              }}
             />
-          )}
-        </React.Fragment>
-      );
-    })}
+            {author && (
+              <Chip
+                label={`@${author}`}
+                color={color}
+                // As in the marks a pull leaves: above a class, beside a row.
+                style={whole ? { left, top: top - 26 } : { left: left + width + 6, top }}
+              />
+            )}
+          </React.Fragment>
+        );
+      },
+    )}
     {relationships.map(({ id, points, author }) => (
       <React.Fragment key={id}>
         <RelationshipMark
@@ -153,7 +163,13 @@ export const RepoChangePreview: React.FC = () => {
       return undefined;
     }
     let stale = false;
-    const target = { owner: link.owner, repo: link.repo, headSha, baseSha: link.baseCommitSha, modelPath: link.legacyFilePath };
+    const target = {
+      owner: link.owner,
+      repo: link.repo,
+      headSha,
+      baseSha: link.baseCommitSha,
+      modelPath: link.legacyFilePath,
+    };
     loadRepoChangePreview(githubSession, target, activeDiagramId)
       .then((loaded) => {
         if (stale) return;
@@ -171,12 +187,24 @@ export const RepoChangePreview: React.FC = () => {
       stale = true;
     };
     // The project object changes on every edit; the preview depends only on these.
-  }, [open, headSha, link?.owner, link?.repo, link?.baseCommitSha, link?.legacyFilePath, githubSession, activeDiagramId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    open,
+    headSha,
+    link?.owner,
+    link?.repo,
+    link?.baseCommitSha,
+    link?.legacyFilePath,
+    githubSession,
+    activeDiagramId,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Any class on the canvas fixes where model coordinates fall on screen, through every pan and zoom.
   const localModel = activeClassDiagram(currentProject)?.model;
   const referenceId = useMemo(() => classIds(localModel)[0], [localModel]);
-  const removedIds = useMemo(() => (preview?.changes.removed ?? []).filter((element) => !element.ownerId).map((element) => element.id), [preview]);
+  const removedIds = useMemo(
+    () => (preview?.changes.removed ?? []).filter((element) => !element.ownerId).map((element) => element.id),
+    [preview],
+  );
   const tracked = useMemo(
     () => (open ? [...(referenceId ? [referenceId] : []), ...removedIds] : []),
     [open, referenceId, removedIds],
@@ -240,9 +268,19 @@ export const RepoChangePreview: React.FC = () => {
         <AuthorLine
           author={onlyAuthor}
           title={names.join(', ')}
-          text={kind === 'changed'
-            ? t('github.preview.changed', { defaultValue: '{{author}} changed {{items}}', author: `@${onlyAuthor}`, items })
-            : t('github.preview.removedLine', { defaultValue: '{{author}} removed {{items}}', author: `@${onlyAuthor}`, items })}
+          text={
+            kind === 'changed'
+              ? t('github.preview.changed', {
+                  defaultValue: '{{author}} changed {{items}}',
+                  author: `@${onlyAuthor}`,
+                  items,
+                })
+              : t('github.preview.removedLine', {
+                  defaultValue: '{{author}} removed {{items}}',
+                  author: `@${onlyAuthor}`,
+                  items,
+                })
+          }
         />
       );
     }
@@ -313,9 +351,13 @@ export const RepoChangePreview: React.FC = () => {
             <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden />
           )}
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{t('github.preview.title', { defaultValue: "Preview of what's new on GitHub" })}</p>
+            <p className="font-medium">
+              {t('github.preview.title', { defaultValue: "Preview of what's new on GitHub" })}
+            </p>
             {!preview && (
-              <p className="text-xs text-muted-foreground">{t('github.preview.loading', { defaultValue: 'Reading the new version…' })}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('github.preview.loading', { defaultValue: 'Reading the new version…' })}
+              </p>
             )}
             {[...addedByAuthor].map(([author, names]) => (
               <AuthorLine
@@ -327,23 +369,35 @@ export const RepoChangePreview: React.FC = () => {
             ))}
             {addedByNobody.length > 0 && (
               <p className="truncate text-xs text-muted-foreground" title={addedByNobody.join(', ')}>
-                {t('github.preview.addedSeveral', { defaultValue: 'Added: {{items}}', items: joinNames(t, addedByNobody) })}
+                {t('github.preview.addedSeveral', {
+                  defaultValue: 'Added: {{items}}',
+                  items: joinNames(t, addedByNobody),
+                })}
               </p>
             )}
             {changeLine('changed', changedNames)}
             {changeLine('removed', removedNames)}
             {preview && preview.changes.relationshipsRemoved > 0 && (
               <p className="text-xs text-muted-foreground">
-                {t('github.preview.relationshipsRemoved', { defaultValue: '{{count}} relationships removed', count: preview.changes.relationshipsRemoved })}
+                {t('github.preview.relationshipsRemoved', {
+                  defaultValue: '{{count}} relationships removed',
+                  count: preview.changes.relationshipsRemoved,
+                })}
               </p>
             )}
             {preview && (
               <p className="mt-1 text-xs text-muted-foreground">
                 {!hasModelChanges(preview.changes)
-                  ? t('github.preview.nothing', { defaultValue: 'The class diagrams are the same. Other diagrams or the code may have changed.' })
+                  ? t('github.preview.nothing', {
+                      defaultValue: 'The class diagrams are the same. Other diagrams or the code may have changed.',
+                    })
                   : preview.drawing && !referenceId
-                    ? t('github.preview.notDrawn', { defaultValue: 'This diagram is empty here, so the changes are listed but not drawn.' })
-                    : t('github.preview.hint', { defaultValue: 'Your model has not changed yet. Other diagrams and the code come along with it.' })}
+                    ? t('github.preview.notDrawn', {
+                        defaultValue: 'This diagram is empty here, so the changes are listed but not drawn.',
+                      })
+                    : t('github.preview.hint', {
+                        defaultValue: 'Your model has not changed yet. Other diagrams and the code come along with it.',
+                      })}
               </p>
             )}
           </div>

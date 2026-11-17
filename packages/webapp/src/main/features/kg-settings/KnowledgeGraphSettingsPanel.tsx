@@ -33,7 +33,12 @@ const MAX = 10000;
 /** The settings this page writes; the others (e.g. the editor's `visibleIds`)
  *  are kept as they are. */
 type OwnedSetting = 'softLimit' | 'hardLimit' | 'layout' | 'showMetaVocabNodes';
-const OWNED_SETTINGS: ReadonlySet<string> = new Set<OwnedSetting>(['softLimit', 'hardLimit', 'layout', 'showMetaVocabNodes']);
+const OWNED_SETTINGS: ReadonlySet<string> = new Set<OwnedSetting>([
+  'softLimit',
+  'hardLimit',
+  'layout',
+  'showMetaVocabNodes',
+]);
 
 /** KG-specific settings page. Two limits:
  *  - Soft: how many nodes are auto-shown on import / reseed.
@@ -66,9 +71,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
   const [softInput, setSoftInput] = useState<string>(storedSoft != null ? String(storedSoft) : '');
   const [hardInput, setHardInput] = useState<string>(storedHard != null ? String(storedHard) : '');
   const [layoutInput, setLayoutInput] = useState<KnowledgeGraphLayout>(storedLayout ?? DEFAULT_KG_LAYOUT);
-  const [showMetaInput, setShowMetaInput] = useState<boolean>(
-    storedShowMeta ?? DEFAULT_KG_SHOW_META_VOCAB,
-  );
+  const [showMetaInput, setShowMetaInput] = useState<boolean>(storedShowMeta ?? DEFAULT_KG_SHOW_META_VOCAB);
 
   useEffect(() => {
     setSoftInput(storedSoft != null ? String(storedSoft) : '');
@@ -207,9 +210,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
               <span className="text-xs text-muted-foreground">{t('editors.kg.settings.softLimitHelp')}</span>
             </div>
             {softInput.trim() !== '' && !softValid && (
-              <p className="text-xs text-destructive">
-                {t('editors.kg.settings.rangeError', { min: MIN, max: MAX })}
-              </p>
+              <p className="text-xs text-destructive">{t('editors.kg.settings.rangeError', { min: MIN, max: MAX })}</p>
             )}
           </section>
 
@@ -230,9 +231,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
               <span className="text-xs text-muted-foreground">{t('editors.kg.settings.hardLimitHelp')}</span>
             </div>
             {hardInput.trim() !== '' && !hardValid && (
-              <p className="text-xs text-destructive">
-                {t('editors.kg.settings.rangeError', { min: MIN, max: MAX })}
-              </p>
+              <p className="text-xs text-destructive">{t('editors.kg.settings.rangeError', { min: MIN, max: MAX })}</p>
             )}
             {softValid && hardValid && !orderValid && (
               <p className="text-xs text-destructive">
@@ -251,7 +250,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
                 className="h-8 rounded-md border border-input bg-background px-2 text-sm"
               >
                 {/* `value` is the persisted setting -- never translated. The
-                  * algorithm names stay too; only the descriptions change. */}
+                 * algorithm names stay too; only the descriptions change. */}
                 <option value="concentric">{t('editors.kg.settings.layoutConcentric')}</option>
                 <option value="fcose">{t('editors.kg.settings.layoutFcose')}</option>
                 <option value="grid">{t('editors.kg.settings.layoutGrid')}</option>
@@ -271,8 +270,8 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
                 className="mt-0.5 size-4"
               />
               {/* Self-closing component slots keep the vocabulary tokens out of
-                * webapp.json entirely, so no translator can localise
-                * `sh:NodeShape` and the parity checker never diffs them. */}
+               * webapp.json entirely, so no translator can localise
+               * `sh:NodeShape` and the parity checker never diffs them. */}
               <span className="text-xs text-muted-foreground">
                 <Trans
                   i18nKey="editors.kg.settings.metaVocabHelp"
@@ -292,12 +291,11 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
           </section>
 
           {/* Split on the separators: each clause carries its own count, and
-            * the layout name is a persisted value rendered raw. */}
+           * the layout name is a persisted value rendered raw. */}
           <p className="text-xs text-muted-foreground">
             {t('editors.kg.settings.summaryNodes', { count: totalNodes })} ·{' '}
             {t('editors.kg.settings.summarySoft', { value: appliedSoft })} ·{' '}
-            {t('editors.kg.settings.summaryHard', { value: appliedHard })} ·{' '}
-            {t('editors.kg.settings.summaryLayout')}{' '}
+            {t('editors.kg.settings.summaryHard', { value: appliedHard })} · {t('editors.kg.settings.summaryLayout')}{' '}
             <code className="rounded bg-muted px-1 py-0.5">{appliedStoredLayout}</code>.
           </p>
 

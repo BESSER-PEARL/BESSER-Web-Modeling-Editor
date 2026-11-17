@@ -89,14 +89,18 @@ async function runWith(steps: Step[], instructions: string, runId: string = RUN)
 
 const start = (runId: string = RUN) => ({ event: 'start', runId, provider: 'anthropic' }) as SpecDrivenEvent;
 
-const done = (overrides: Partial<Extract<SpecDrivenEvent, { event: 'done' }>> = {}, runId: string = RUN): SpecDrivenEvent => ({
-  event: 'done',
-  runId,
-  downloadUrl: `/spec-driven/download/${runId}`,
-  fileName: 'app.zip',
-  isZip: true,
-  ...overrides,
-} as SpecDrivenEvent);
+const done = (
+  overrides: Partial<Extract<SpecDrivenEvent, { event: 'done' }>> = {},
+  runId: string = RUN,
+): SpecDrivenEvent =>
+  ({
+    event: 'done',
+    runId,
+    downloadUrl: `/spec-driven/download/${runId}`,
+    fileName: 'app.zip',
+    isZip: true,
+    ...overrides,
+  }) as SpecDrivenEvent;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -208,7 +212,10 @@ describe('a run the user stopped', () => {
 
   /** The server's answer to a stop request. */
   const answerStop = (status: 'cancelled' | 'not_found') =>
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status }), { status: 200 }))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ status }), { status: 200 }))),
+    );
 
   beforeEach(() => {
     answerStop('cancelled');
@@ -233,7 +240,10 @@ describe('a run the user stopped', () => {
     expect(readProjectLastRun(PROJECT_ID)).toEqual({ runId: PREVIOUS, at: 1_000 });
     expect(store.getState().specDriven.lastRunByProject[PROJECT_ID]?.runId).not.toBe(STOPPED);
     // Its request is still the best description of the application the editor has.
-    expect(readLastGeneration(PROJECT_ID)).toMatchObject({ runId: PREVIOUS, request: 'Build a task board with labels.' });
+    expect(readLastGeneration(PROJECT_ID)).toMatchObject({
+      runId: PREVIOUS,
+      request: 'Build a task board with labels.',
+    });
   });
 
   it('is recorded and announced when it had already finished as Stop was clicked', async () => {
@@ -259,7 +269,7 @@ describe('a run the user stopped', () => {
     expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(PREVIOUS);
   });
 
-  it("follows the server when it says the stop was not honoured", async () => {
+  it('follows the server when it says the stop was not honoured', async () => {
     await runWith(
       [
         start(NOT_HONOURED),
@@ -330,8 +340,7 @@ describe('the end of a run, seen from a hidden tab', () => {
 });
 
 describe('a run whose previous result expired', () => {
-  const notices = () =>
-    conversationStore.getMessages().find((m) => m.specDriven)?.specDriven?.warnings ?? [];
+  const notices = () => conversationStore.getMessages().find((m) => m.specDriven)?.specDriven?.warnings ?? [];
 
   it('says on its card that the app is rebuilt, not edited in place', async () => {
     writeProjectLastRun(PROJECT_ID, '4'.repeat(32), Date.now() - 48 * 3_600_000);

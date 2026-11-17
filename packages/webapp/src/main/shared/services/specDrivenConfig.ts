@@ -107,8 +107,7 @@ export const FALLBACK_SMART_GEN_CONFIG: SpecDrivenConfig = {
   providers: [],
 };
 
-const _isFiniteNumber = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
+const _isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /**
  * Defensive normalisation — accepts the backend payload only when the
@@ -137,10 +136,7 @@ function _normalize(raw: unknown): SpecDrivenConfig {
       ? data.download_ttl_seconds
       : FALLBACK_SMART_GEN_CONFIG.download_ttl_seconds,
     ...(_isFiniteNumber(data.archive_ttl_seconds) ? { archive_ttl_seconds: data.archive_ttl_seconds } : {}),
-    features:
-      data.features && typeof data.features === 'object'
-        ? data.features
-        : FALLBACK_SMART_GEN_CONFIG.features,
+    features: data.features && typeof data.features === 'object' ? data.features : FALLBACK_SMART_GEN_CONFIG.features,
     default_models:
       data.default_models && typeof data.default_models === 'object'
         ? data.default_models
@@ -152,10 +148,7 @@ function _normalize(raw: unknown): SpecDrivenConfig {
       data.free_tier && typeof data.free_tier === 'object'
         ? {
             available: data.free_tier.available === true,
-            model:
-              typeof data.free_tier.model === 'string' && data.free_tier.model
-                ? data.free_tier.model
-                : null,
+            model: typeof data.free_tier.model === 'string' && data.free_tier.model ? data.free_tier.model : null,
             models: _normalizeFreeModels(data.free_tier.models),
             pilot_model:
               typeof data.free_tier.pilot_model === 'string' && data.free_tier.pilot_model
@@ -167,8 +160,7 @@ function _normalize(raw: unknown): SpecDrivenConfig {
   };
 }
 
-const _optionalString = (value: unknown): string | null =>
-  typeof value === 'string' && value.trim() ? value : null;
+const _optionalString = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value : null);
 
 /** Keep only well-formed providers and models; malformed entries are dropped. */
 function _normalizeProviders(raw: unknown): SpecDrivenCatalogProvider[] {
@@ -212,7 +204,7 @@ function _normalizeFreeModels(raw: unknown): SpecDrivenFreeModel[] {
         !!entry &&
         typeof entry === 'object' &&
         typeof (entry as { id?: unknown }).id === 'string' &&
-        ((entry as { id: string }).id.trim().length > 0),
+        (entry as { id: string }).id.trim().length > 0,
     )
     .map((entry) => ({ id: entry.id.trim(), default: entry.default === true }));
 }
@@ -265,10 +257,7 @@ export function freeModelLabel(model: SpecDrivenFreeModel): string {
  *
  * `isPilot` is injected rather than read here so this stays a pure function.
  */
-export function preferredFreeModelId(
-  freeTier: SpecDrivenFreeTier,
-  isPilot: boolean,
-): string {
+export function preferredFreeModelId(freeTier: SpecDrivenFreeTier, isPilot: boolean): string {
   const models = freeTier.models ?? [];
   if (isPilot && freeTier.pilot_model) {
     const offered = models.some((m) => m.id === freeTier.pilot_model);

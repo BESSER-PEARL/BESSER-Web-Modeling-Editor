@@ -33,7 +33,10 @@ describe('useExportJSON', () => {
   beforeEach(() => {
     downloadFile.mockClear();
     _resetBesserVersionCacheForTests();
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ besser_version: '8.0.0' }) })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ besser_version: '8.0.0' }) })),
+    );
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -61,8 +64,13 @@ describe('useExportJSON', () => {
       elements: { c1: { id: 'c1', name: 'Ship', type: 'Class', owner: null } },
       relationships: {},
     };
-    const diagram = { ...createEmptyDiagram('Library', UMLDiagramType.ClassDiagram), model: stored as unknown as UMLModel };
-    const editor = { model: createEmptyDiagram('Library', UMLDiagramType.ClassDiagram).model } as unknown as BesserEditor;
+    const diagram = {
+      ...createEmptyDiagram('Library', UMLDiagramType.ClassDiagram),
+      model: stored as unknown as UMLModel,
+    };
+    const editor = {
+      model: createEmptyDiagram('Library', UMLDiagramType.ClassDiagram).model,
+    } as unknown as BesserEditor;
 
     const { result } = renderHook(() => useExportJSON());
     await result.current(editor, diagram);

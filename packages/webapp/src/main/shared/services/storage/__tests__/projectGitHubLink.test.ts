@@ -16,7 +16,9 @@ const project = (classes: string[]): BesserProject =>
     id: 'p1',
     name: 'Library',
     diagrams: {
-      ClassDiagram: [{ id: 'd1', title: 'Library', model: { elements: Object.fromEntries(classes.map((c) => [c, { name: c }])) } }],
+      ClassDiagram: [
+        { id: 'd1', title: 'Library', model: { elements: Object.fromEntries(classes.map((c) => [c, { name: c }])) } },
+      ],
     },
   }) as unknown as BesserProject;
 
@@ -31,7 +33,7 @@ describe('one GitHub link per project', () => {
     expect(JSON.parse(localStorage.getItem('besser_github_link_p1')!)).toMatchObject({ repo: 'app' });
   });
 
-  it("adopts the old sidebar link with its last commit as the sync base", () => {
+  it('adopts the old sidebar link with its last commit as the sync base', () => {
     localStorage.setItem(
       'besser_github_linked_repos',
       JSON.stringify({
@@ -80,7 +82,10 @@ describe('one GitHub link per project', () => {
 
   it('prefers the agent-push link when both old links exist', () => {
     localStorage.setItem('besser_deploy_linked_p1_github', JSON.stringify({ owner: 'me', repo: 'app' }));
-    localStorage.setItem('besser_github_linked_repos', JSON.stringify({ p1: { owner: 'me', repo: 'models', branch: 'main' } }));
+    localStorage.setItem(
+      'besser_github_linked_repos',
+      JSON.stringify({ p1: { owner: 'me', repo: 'models', branch: 'main' } }),
+    );
 
     expect(getProjectGitHubLink('p1')?.repo).toBe('app');
   });
@@ -127,7 +132,10 @@ describe('sync base', () => {
 
   it('ignores a model id, which an empty diagram back-filled on load gets anew each time', () => {
     const withId = (id: string) =>
-      ({ ...project(['Book']), diagrams: { ClassDiagram: [{ id: 'd1', title: 'L', model: { id, nodes: [] } }] } }) as unknown as BesserProject;
+      ({
+        ...project(['Book']),
+        diagrams: { ClassDiagram: [{ id: 'd1', title: 'L', model: { id, nodes: [] } }] },
+      }) as unknown as BesserProject;
     expect(modelFingerprint(withId('a'))).toBe(modelFingerprint(withId('b')));
   });
 });
@@ -147,7 +155,10 @@ describe('Autosave to GitHub on the link', () => {
   });
 
   it('reads only a true flag, and does nothing for an unlinked project', () => {
-    localStorage.setItem('besser_github_link_p1', JSON.stringify({ owner: 'me', repo: 'app', branch: 'main', autoSave: 'yes' }));
+    localStorage.setItem(
+      'besser_github_link_p1',
+      JSON.stringify({ owner: 'me', repo: 'app', branch: 'main', autoSave: 'yes' }),
+    );
     expect(getProjectGitHubLink('p1')?.autoSave).toBeUndefined();
     setProjectGitHubAutoSave('p2', true);
     expect(getProjectGitHubLink('p2')).toBeNull();

@@ -76,10 +76,7 @@ export function isMetaVocabNode(n: Pick<KGNodeData, 'iri' | 'id'>): boolean {
 
 /** Ids of the nodes to keep off the canvas and out of the node list.
  *  Empty when the user has opted into showing vocabulary nodes. */
-export function collectHiddenMetaIds(
-  nodes: readonly KGNodeData[],
-  showMetaVocab: boolean,
-): Set<string> {
+export function collectHiddenMetaIds(nodes: readonly KGNodeData[], showMetaVocab: boolean): Set<string> {
   if (showMetaVocab) return new Set();
   const hidden = new Set<string>();
   for (const n of nodes) {

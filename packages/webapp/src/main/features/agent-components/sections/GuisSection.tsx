@@ -13,7 +13,14 @@ export interface GuisSectionProps extends SectionProps {
   setOpenEditorGuiId: (id: string | null) => void;
 }
 
-export function GuisSection({ store, expandedId, toggle, expand, openEditorGuiId, setOpenEditorGuiId }: GuisSectionProps) {
+export function GuisSection({
+  store,
+  expandedId,
+  toggle,
+  expand,
+  openEditorGuiId,
+  setOpenEditorGuiId,
+}: GuisSectionProps) {
   const { t } = useTranslation();
   const { guis, updateComponent, removeComponent } = store;
 
@@ -38,7 +45,7 @@ export function GuisSection({ store, expandedId, toggle, expand, openEditorGuiId
             id={`gui-id-${el.id}`}
             label={t('agentComponents.guis.guiId')}
             value={el.gui_id || ''}
-            onChange={v => updateComponent(el.id, { gui_id: v })}
+            onChange={(v) => updateComponent(el.id, { gui_id: v })}
             placeholder={t('agentComponents.guis.guiIdPlaceholder')}
             description={t('agentComponents.guis.guiIdDescription')}
           />
@@ -47,14 +54,14 @@ export function GuisSection({ store, expandedId, toggle, expand, openEditorGuiId
               id={`gui-persist-${el.id}`}
               label={t('agentComponents.guis.persist')}
               value={el.persist !== false}
-              onChange={v => updateComponent(el.id, { persist: v })}
+              onChange={(v) => updateComponent(el.id, { persist: v })}
               description={t('agentComponents.guis.persistDescription')}
             />
             <CheckboxField
               id={`gui-isform-${el.id}`}
               label={t('agentComponents.guis.isForm')}
               value={!!el.is_form}
-              onChange={v => updateComponent(el.id, { is_form: v })}
+              onChange={(v) => updateComponent(el.id, { is_form: v })}
               description={t('agentComponents.guis.isFormDescription')}
             />
           </div>
@@ -62,7 +69,7 @@ export function GuisSection({ store, expandedId, toggle, expand, openEditorGuiId
             id={`gui-width-${el.id}`}
             label={t('agentComponents.guis.width')}
             value={el.width || ''}
-            onChange={v => updateComponent(el.id, { width: v })}
+            onChange={(v) => updateComponent(el.id, { width: v })}
             placeholder={t('agentComponents.guis.widthPlaceholder')}
             description={t('agentComponents.guis.widthDescription')}
           />

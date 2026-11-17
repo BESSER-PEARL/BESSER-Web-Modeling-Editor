@@ -44,7 +44,7 @@ npm run build:webapp        # webapp only
 npm run build:local         # build with localhost backend URLs
 npm run start:server        # Express on :8080, after building
 
-# There is no `test` script at the root
+npm test                                   # webapp + server + library unit tests
 npm run test --workspace=webapp            # Vitest unit tests (also test:watch, test:coverage)
 npm run test --workspace=@besser/wme       # Vitest unit tests for the library
 npm run test --workspace=server            # Vitest: the security headers
@@ -60,9 +60,11 @@ npm run i18n:validate                      # strict translation check
 ```
 
 **CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`) runs `npm run lint`, the library's lint,
-the OpenAPI types check, the webapp, server and library tests, `npm run typecheck` (error-count ratchet, baseline in
-`scripts/typecheck.mjs`), `npm run build`, the library build and `npm run i18n:check`; `docs.yml` builds the Sphinx
-docs. Not in CI: Prettier and the Playwright e2e tests. The parent BESSER repo's `ci.yml` does not build the frontend.
+`npm run prettier:check`, the OpenAPI and agent-protocol types checks, the webapp, server and library tests,
+`npm run typecheck` (error-count ratchet, baseline in `scripts/typecheck.mjs`), `npm run build`, the library build,
+`npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev server `playwright.config.ts` starts;
+specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs. The parent BESSER repo's `ci.yml`
+does not build the frontend.
 
 ## Where Things Live
 

@@ -69,7 +69,10 @@ describe("layoutModel (headless)", () => {
   })
 
   it("is pure — the input model and its arrays are untouched", async () => {
-    const nodes = [node("a", { position: { x: 500, y: 500 } }), node("b", { position: { x: 500, y: 500 } })]
+    const nodes = [
+      node("a", { position: { x: 500, y: 500 } }),
+      node("b", { position: { x: 500, y: 500 } }),
+    ]
     const edges = [edge("e1", "a", "b", { points: [{ x: 1, y: 1 }] })]
     const m = model(nodes, edges)
     await layoutModel(m)
@@ -82,7 +85,10 @@ describe("layoutModel (headless)", () => {
 
   it("recenters the result onto the model's current bounding-box centre", async () => {
     const m = model(
-      [node("a", { position: { x: 1000, y: 1000 } }), node("b", { position: { x: 1000, y: 1400 } })],
+      [
+        node("a", { position: { x: 1000, y: 1000 } }),
+        node("b", { position: { x: 1000, y: 1400 } }),
+      ],
       [edge("e1", "a", "b")]
     )
     const out = await layoutModel(m)
@@ -99,7 +105,10 @@ describe("layoutModel (headless)", () => {
   })
 
   it("reassigns handles to facing sides and drops stale waypoints of floating-port edges", async () => {
-    const stale = [{ x: 10, y: 10 }, { x: 20, y: 20 }]
+    const stale = [
+      { x: 10, y: 10 },
+      { x: 20, y: 20 },
+    ]
     const m = model(
       [node("a"), node("b")],
       [edge("e1", "a", "b", { points: stale, label: "keep" })]
@@ -123,7 +132,11 @@ describe("layoutModel (headless)", () => {
   it("keeps child positions relative to their parent container", async () => {
     const m = model(
       [
-        node("container", { type: "NNContainer" as BesserNode["type"], width: 400, height: 300 }),
+        node("container", {
+          type: "NNContainer" as BesserNode["type"],
+          width: 400,
+          height: 300,
+        }),
         node("child1", { parentId: "container", width: 100, height: 60 }),
         node("child2", { parentId: "container", width: 100, height: 60 }),
       ],
@@ -137,8 +150,12 @@ describe("layoutModel (headless)", () => {
     expect(child2.parentId).toBe("container")
     expect(child1.position.x).toBeGreaterThanOrEqual(0)
     expect(child1.position.y).toBeGreaterThanOrEqual(0)
-    expect(child1.position.x + child1.width).toBeLessThanOrEqual(container.width)
-    expect(child2.position.x + child2.width).toBeLessThanOrEqual(container.width)
+    expect(child1.position.x + child1.width).toBeLessThanOrEqual(
+      container.width
+    )
+    expect(child2.position.x + child2.width).toBeLessThanOrEqual(
+      container.width
+    )
     expect(overlaps(child1, child2)).toBe(false)
   })
 })

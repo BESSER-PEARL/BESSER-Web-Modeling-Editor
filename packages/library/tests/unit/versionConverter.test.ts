@@ -33,7 +33,9 @@ function makeV3Model(overrides: Record<string, unknown> = {}): V3UMLModel {
   } as unknown as V3UMLModel
 }
 
-function makeV3Wrapped(overrides: Record<string, unknown> = {}): V3DiagramFormat {
+function makeV3Wrapped(
+  overrides: Record<string, unknown> = {}
+): V3DiagramFormat {
   return {
     id: "diagram-1",
     title: "Test Diagram",
@@ -1077,7 +1079,10 @@ describe("convertV3ToV4", () => {
       ],
     })
     const result = migrateClassDiagramV3ToV4(
-      makeV3Wrapped({ elements: { c1: parent, c2: child }, relationships: { g1: gen } })
+      makeV3Wrapped({
+        elements: { c1: parent, c2: child },
+        relationships: { g1: gen },
+      })
     )
     expect(result.nodes.map((n) => n.id)).toEqual(["c1", "c2"])
     expect(result.edges).toHaveLength(1)

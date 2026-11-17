@@ -35,7 +35,12 @@ const node = (id: string, type: string, x: number): Node => ({
   data: { name: id },
 })
 
-const connectIn = (diagramType: UMLDiagramType, nodes: Node[], source: string, target: string) => {
+const connectIn = (
+  diagramType: UMLDiagramType,
+  nodes: Node[],
+  source: string,
+  target: string
+) => {
   const ydoc = new Y.Doc()
   const metadata = createMetadataStore(ydoc)
   const diagram = createDiagramStore(ydoc)
@@ -50,7 +55,9 @@ const connectIn = (diagramType: UMLDiagramType, nodes: Node[], source: string, t
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider>
               <Host />
             </ReactFlowProvider>
@@ -59,12 +66,18 @@ const connectIn = (diagramType: UMLDiagramType, nodes: Node[], source: string, t
       </MetadataStoreContext.Provider>
     </DiagramStoreContext.Provider>
   )
-  act(() => onConnect!({ source, target, sourceHandle: "right", targetHandle: "left" }))
+  act(() =>
+    onConnect!({ source, target, sourceHandle: "right", targetHandle: "left" })
+  )
   return diagram.getState().edges.map((e) => e.type)
 }
 
 describe("default edge type of a new connection", () => {
-  const component = [node("c", "component", 0), node("i", "componentInterface", 300), node("d", "component", 600)]
+  const component = [
+    node("c", "component", 0),
+    node("i", "componentInterface", 300),
+    node("d", "component", 600),
+  ]
   const deployment = [
     node("c", "deploymentComponent", 0),
     node("i", "deploymentInterface", 300),
@@ -73,14 +86,65 @@ describe("default edge type of a new connection", () => {
   ]
 
   it.each([
-    ["component -> interface", UMLDiagramType.ComponentDiagram, component, "c", "i", "ComponentProvidedInterface"],
-    ["interface -> component", UMLDiagramType.ComponentDiagram, component, "i", "c", "ComponentProvidedInterface"],
-    ["component -> component", UMLDiagramType.ComponentDiagram, component, "c", "d", "ComponentDependency"],
-    ["deployment component -> interface", UMLDiagramType.DeploymentDiagram, deployment, "c", "i", "DeploymentProvidedInterface"],
-    ["deployment node -> interface", UMLDiagramType.DeploymentDiagram, deployment, "n", "i", "DeploymentProvidedInterface"],
-    ["artifact -> interface", UMLDiagramType.DeploymentDiagram, deployment, "a", "i", "DeploymentProvidedInterface"],
-    ["deployment component -> node", UMLDiagramType.DeploymentDiagram, deployment, "c", "n", "DeploymentAssociation"],
+    [
+      "component -> interface",
+      UMLDiagramType.ComponentDiagram,
+      component,
+      "c",
+      "i",
+      "ComponentProvidedInterface",
+    ],
+    [
+      "interface -> component",
+      UMLDiagramType.ComponentDiagram,
+      component,
+      "i",
+      "c",
+      "ComponentProvidedInterface",
+    ],
+    [
+      "component -> component",
+      UMLDiagramType.ComponentDiagram,
+      component,
+      "c",
+      "d",
+      "ComponentDependency",
+    ],
+    [
+      "deployment component -> interface",
+      UMLDiagramType.DeploymentDiagram,
+      deployment,
+      "c",
+      "i",
+      "DeploymentProvidedInterface",
+    ],
+    [
+      "deployment node -> interface",
+      UMLDiagramType.DeploymentDiagram,
+      deployment,
+      "n",
+      "i",
+      "DeploymentProvidedInterface",
+    ],
+    [
+      "artifact -> interface",
+      UMLDiagramType.DeploymentDiagram,
+      deployment,
+      "a",
+      "i",
+      "DeploymentProvidedInterface",
+    ],
+    [
+      "deployment component -> node",
+      UMLDiagramType.DeploymentDiagram,
+      deployment,
+      "c",
+      "n",
+      "DeploymentAssociation",
+    ],
   ] as const)("%s", (_label, diagramType, nodes, source, target, expected) => {
-    expect(connectIn(diagramType, [...nodes], source, target)).toEqual([expected])
+    expect(connectIn(diagramType, [...nodes], source, target)).toEqual([
+      expected,
+    ])
   })
 })

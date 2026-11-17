@@ -54,6 +54,9 @@ describe('Generate toasts', () => {
   it('still reports validation warnings', async () => {
     stubBackend({ isValid: true, errors: [], warnings: ['Class A has no attributes'] });
     await generate();
-    expect(toastMock.warning).toHaveBeenCalledWith(expect.stringContaining('Class A has no attributes'), expect.anything());
+    expect(toastMock.warning).toHaveBeenCalledWith(
+      expect.stringContaining('Class A has no attributes'),
+      expect.anything(),
+    );
   });
 });

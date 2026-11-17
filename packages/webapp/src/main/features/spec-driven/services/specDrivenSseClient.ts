@@ -6,15 +6,9 @@
  * handles state updates and chat-message injection.
  */
 
-import {
-  SMART_GEN_ENDPOINT,
-  specDrivenRunEventsUrl,
-} from '../../../shared/constants/constant';
+import { SMART_GEN_ENDPOINT, specDrivenRunEventsUrl } from '../../../shared/constants/constant';
 import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
-import {
-  SseHttpError,
-  streamSse,
-} from '../../../shared/api/sseClient';
+import { SseHttpError, streamSse } from '../../../shared/api/sseClient';
 
 /**
  * Liveness bound for the run stream. The backend's cost emitter puts a
@@ -76,17 +70,9 @@ const POLL_INTERVAL_MS = 2_000;
  * the server; timing it out hands control back to the reconnect loop.
  */
 export const SPEC_DRIVEN_POLL_REQUEST_TIMEOUT_MS = 30_000;
-import {
-  getOrCreateAssistantSessionId,
-  getPilotParticipant,
-} from '../../../shared/services/telemetry/pilotTelemetry';
+import { getOrCreateAssistantSessionId, getPilotParticipant } from '../../../shared/services/telemetry/pilotTelemetry';
 import { track } from '../../../shared/services/analytics/events';
-import type {
-  SpecDrivenEvent,
-  SpecDrivenMode,
-  SpecDrivenPrimaryKind,
-  SpecDrivenProvider,
-} from '../types';
+import type { SpecDrivenEvent, SpecDrivenMode, SpecDrivenPrimaryKind, SpecDrivenProvider } from '../types';
 
 export interface StartSpecDrivenRunParams {
   /** The full BesserProject payload (same shape as /generate-output-from-project). */
@@ -266,9 +252,7 @@ async function* startWithRetry(
       if (delivered || runIdKnown()) throw error;
     }
   }
-  throw lastError instanceof Error
-    ? lastError
-    : new Error('Could not start the generation run.');
+  throw lastError instanceof Error ? lastError : new Error('Could not start the generation run.');
 }
 
 /**
@@ -316,9 +300,7 @@ async function* pollSpecDrivenRun(
       // Our deadline, not the caller's abort: a transport failure the
       // reconnect loop retries.
       if (timedOut && !signal.aborted) {
-        throw new Error(
-          `Polling request timed out after ${SPEC_DRIVEN_POLL_REQUEST_TIMEOUT_MS / 1000}s`,
-        );
+        throw new Error(`Polling request timed out after ${SPEC_DRIVEN_POLL_REQUEST_TIMEOUT_MS / 1000}s`);
       }
       throw error;
     } finally {
@@ -384,9 +366,7 @@ async function* withDurableReconnect(
         if (event.event === 'start') runId = event.runId;
 
         const sequence =
-          typeof event.sequence === 'number' && Number.isFinite(event.sequence)
-            ? Math.trunc(event.sequence)
-            : 0;
+          typeof event.sequence === 'number' && Number.isFinite(event.sequence) ? Math.trunc(event.sequence) : 0;
         if (sequence > 0 && sequence <= lastSequence) continue;
         if (sequence > 0) {
           lastSequence = sequence;
@@ -399,17 +379,12 @@ async function* withDurableReconnect(
         if (terminalSeen) return;
       }
       if (signal.aborted || terminalSeen) return;
-      lastTransportError = new Error(
-        'The generation stream closed before reporting a final result.',
-      );
+      lastTransportError = new Error('The generation stream closed before reporting a final result.');
     } catch (error) {
       if (signal.aborted) throw error;
       // A missing/invalid replay resource is definitive. Retrying it only
       // delays the error and leaves stale recovery records around longer.
-      if (
-        error instanceof SseHttpError &&
-        [404, 410, 422].includes(error.status)
-      ) {
+      if (error instanceof SseHttpError && [404, 410, 422].includes(error.status)) {
         throw error;
       }
       lastTransportError = error;
@@ -445,10 +420,7 @@ async function* withDurableReconnect(
       // Give the user one last chance to rescue it by coming back to the
       // tab: wait for a wake signal and, if one arrives, start over with a
       // fresh budget instead of declaring the run dead.
-      const wokeAfterBudget = await waitForReconnect(
-        POST_BUDGET_WAKE_WINDOW_MS,
-        signal,
-      );
+      const wokeAfterBudget = await waitForReconnect(POST_BUDGET_WAKE_WINDOW_MS, signal);
       if (!wokeAfterBudget) {
         throw lastTransportError instanceof Error
           ? lastTransportError
@@ -470,36 +442,25 @@ async function* withDurableReconnect(
     if (wokeEarly) reconnectAttempts = 0;
     source = usePolling
       ? pollSpecDrivenRun(runId, lastSequence, signal)
-      : streamSse<SpecDrivenEvent>(
-          specDrivenRunEventsUrl(runId, lastSequence),
-          undefined,
-          {
-            method: 'GET',
-            signal,
-            stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-            responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-          },
-        );
+      : streamSse<SpecDrivenEvent>(specDrivenRunEventsUrl(runId, lastSequence), undefined, {
+          method: 'GET',
+          signal,
+          stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+          responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+        });
   }
 }
 
 /** Attach to a run that survived a page reload or component restart. */
-export function followSpecDrivenRun(
-  runId: string,
-  afterSequence = 0,
-): SpecDrivenRunHandle {
+export function followSpecDrivenRun(runId: string, afterSequence = 0): SpecDrivenRunHandle {
   const controller = new AbortController();
   const cursor = Math.max(0, Math.trunc(afterSequence));
-  const initialEvents = streamSse<SpecDrivenEvent>(
-    specDrivenRunEventsUrl(runId, cursor),
-    undefined,
-    {
-      method: 'GET',
-      signal: controller.signal,
-      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-    },
-  );
+  const initialEvents = streamSse<SpecDrivenEvent>(specDrivenRunEventsUrl(runId, cursor), undefined, {
+    method: 'GET',
+    signal: controller.signal,
+    stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+    responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+  });
   return {
     events: withDurableReconnect(initialEvents, controller.signal, {
       runId,
@@ -518,9 +479,7 @@ export function followSpecDrivenRun(
  * The API key travels only in the POST body. It is never added to the
  * URL, headers, or any Redux state.
  */
-export function startSpecDrivenRun(
-  params: StartSpecDrivenRunParams,
-): SpecDrivenRunHandle {
+export function startSpecDrivenRun(params: StartSpecDrivenRunParams): SpecDrivenRunHandle {
   const controller = new AbortController();
   const acceptedCursor: { runId?: string } = {};
 
@@ -601,17 +560,8 @@ export function startSpecDrivenRun(
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     });
 
-  const initialEvents = startWithRetry(
-    attempt(),
-    attempt,
-    controller.signal,
-    () => Boolean(acceptedCursor.runId),
-  );
-  const events = withDurableReconnect(
-    initialEvents,
-    controller.signal,
-    acceptedCursor,
-  );
+  const initialEvents = startWithRetry(attempt(), attempt, controller.signal, () => Boolean(acceptedCursor.runId));
+  const events = withDurableReconnect(initialEvents, controller.signal, acceptedCursor);
 
   return {
     events,

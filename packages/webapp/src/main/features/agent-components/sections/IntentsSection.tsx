@@ -43,14 +43,14 @@ export function IntentsSection({ store, expandedId, toggle, expand }: SectionPro
               id={`intent-name-${el.id}`}
               label={t('agentComponents.intents.name')}
               value={el.name || ''}
-              onChange={v => updateComponent(el.id, { name: v })}
+              onChange={(v) => updateComponent(el.id, { name: v })}
               placeholder={t('agentComponents.intents.namePlaceholder')}
             />
             <TextField
               id={`intent-desc-${el.id}`}
               label={t('agentComponents.intents.intentDescription')}
               value={el.intent_description || ''}
-              onChange={v => updateComponent(el.id, { intent_description: v })}
+              onChange={(v) => updateComponent(el.id, { intent_description: v })}
               placeholder={t('agentComponents.intents.intentDescriptionPlaceholder')}
               multiline
             />
@@ -68,15 +68,13 @@ export function IntentsSection({ store, expandedId, toggle, expand }: SectionPro
                 </Button>
               </div>
               {bodies.length === 0 && (
-                <p className="text-[11px] text-muted-foreground italic">
-                  {t('agentComponents.intents.noSentences')}
-                </p>
+                <p className="text-[11px] text-muted-foreground italic">{t('agentComponents.intents.noSentences')}</p>
               )}
               {bodies.map((body) => (
                 <div key={body.id} className="flex items-center gap-2">
                   <Input
                     value={body.name || ''}
-                    onChange={e => store.updateTrainingSentence(body.id, e.target.value)}
+                    onChange={(e) => store.updateTrainingSentence(body.id, e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                         e.preventDefault();

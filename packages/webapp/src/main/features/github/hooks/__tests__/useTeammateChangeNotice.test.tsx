@@ -10,11 +10,27 @@ vi.mock('react-toastify', () => ({ toast: toastSpy, Slide: {} }));
 import { teammateChange, useTeammateChangeNotice } from '../useTeammateChangeNotice';
 
 const link = { owner: 'ana', repo: 'grand-hotel', branch: 'main' };
-const commit = (author: string, message: string, origin: string | null = 'editor', extra: { author_login?: string | null; is_merge?: boolean } = {}) => ({
-  sha: 'c'.repeat(40), message, author, author_login: author, is_merge: false, date: '', html_url: '', origin, ...extra,
+const commit = (
+  author: string,
+  message: string,
+  origin: string | null = 'editor',
+  extra: { author_login?: string | null; is_merge?: boolean } = {},
+) => ({
+  sha: 'c'.repeat(40),
+  message,
+  author,
+  author_login: author,
+  is_merge: false,
+  date: '',
+  html_url: '',
+  origin,
+  ...extra,
 });
 const status = (head: string, ...commits: ReturnType<typeof commit>[]) => ({
-  head_sha: head.repeat(40), commits_since: commits, in_sync: false, pending: null,
+  head_sha: head.repeat(40),
+  commits_since: commits,
+  in_sync: false,
+  pending: null,
 });
 const ADD_REVIEW = 'Add Review\n\nBESSER-Origin: editor';
 
@@ -40,7 +56,10 @@ beforeEach(() => {
 describe('teammateChange', () => {
   it('names the newest commit someone else made and counts the rest', () => {
     expect(teammateChange([commit('Ana', 'Mine'), commit('ben', ADD_REVIEW), commit('ben', 'Older')], 'ana')).toEqual({
-      author: 'ben', subject: 'Add Review', changedModel: true, moreCommits: 2,
+      author: 'ben',
+      subject: 'Add Review',
+      changedModel: true,
+      moreCommits: 2,
     });
   });
 
@@ -63,7 +82,8 @@ describe('teammateChange', () => {
     // Filmed 2026-11-05: the card read "Merge BESSER changes into main".
     const merge = commit('ben', 'Merge BESSER changes into main', 'editor', { is_merge: true });
     expect(teammateChange([merge, commit('ben', 'Add guest reviews'), commit('ana', 'Mine')], 'ana')).toMatchObject({
-      subject: 'Add guest reviews', moreCommits: 1,
+      subject: 'Add guest reviews',
+      moreCommits: 1,
     });
   });
 });

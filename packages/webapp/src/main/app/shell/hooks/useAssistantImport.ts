@@ -41,46 +41,52 @@ export function useAssistantImport({ currentProject }: UseAssistantImportOptions
     setIsAssistantImporting(false);
   }, []);
 
-  const openAssistantImportDialog = useCallback((mode: Exclude<AssistantImportMode, null>) => {
-    if (!currentProject) {
-      reportError(t('assistant.import.errors.noProject'));
-      return;
-    }
-    setAssistantImportMode(mode);
-    setAssistantApiKey(sharedOpenAiKey());
-    setAssistantSelectedFile(null);
-    setAssistantImportError('');
-  }, [currentProject, t]);
-
-  const handleAssistantFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
-    if (!file || !assistantImportMode) {
+  const openAssistantImportDialog = useCallback(
+    (mode: Exclude<AssistantImportMode, null>) => {
+      if (!currentProject) {
+        reportError(t('assistant.import.errors.noProject'));
+        return;
+      }
+      setAssistantImportMode(mode);
+      setAssistantApiKey(sharedOpenAiKey());
       setAssistantSelectedFile(null);
       setAssistantImportError('');
-      return;
-    }
+    },
+    [currentProject, t],
+  );
 
-    if (assistantImportMode === 'image') {
-      const allowedTypes = ['image/png', 'image/jpeg'];
-      if (!allowedTypes.includes(file.type)) {
+  const handleAssistantFileChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0] ?? null;
+      if (!file || !assistantImportMode) {
         setAssistantSelectedFile(null);
-        setAssistantImportError(t('assistant.import.errors.imageType'));
+        setAssistantImportError('');
         return;
       }
-    } else {
-      const allowedTypes = ['application/json', 'text/turtle', 'application/x-turtle'];
-      const allowedExtensions = ['.json', '.ttl', '.rdf'];
-      const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-      if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
-        setAssistantSelectedFile(null);
-        setAssistantImportError(t('assistant.import.errors.kgType'));
-        return;
-      }
-    }
 
-    setAssistantSelectedFile(file);
-    setAssistantImportError('');
-  }, [assistantImportMode, t]);
+      if (assistantImportMode === 'image') {
+        const allowedTypes = ['image/png', 'image/jpeg'];
+        if (!allowedTypes.includes(file.type)) {
+          setAssistantSelectedFile(null);
+          setAssistantImportError(t('assistant.import.errors.imageType'));
+          return;
+        }
+      } else {
+        const allowedTypes = ['application/json', 'text/turtle', 'application/x-turtle'];
+        const allowedExtensions = ['.json', '.ttl', '.rdf'];
+        const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+        if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
+          setAssistantSelectedFile(null);
+          setAssistantImportError(t('assistant.import.errors.kgType'));
+          return;
+        }
+      }
+
+      setAssistantSelectedFile(file);
+      setAssistantImportError('');
+    },
+    [assistantImportMode, t],
+  );
 
   const handleAssistantImport = useCallback(async () => {
     if (!assistantImportMode || !assistantSelectedFile || !assistantApiKey || assistantImportError) {
@@ -101,14 +107,26 @@ export function useAssistantImport({ currentProject }: UseAssistantImportOptions
       if (!readLlmKey()) writeLlmKey('openai', assistantApiKey);
       resetAssistantImportDialog();
     } catch (error) {
-      reportError(t('assistant.import.errors.importFailed', {
-        error: error instanceof Error ? error.message : t('assistant.errors.unknownError'),
-      }), { error });
+      reportError(
+        t('assistant.import.errors.importFailed', {
+          error: error instanceof Error ? error.message : t('assistant.errors.unknownError'),
+        }),
+        { error },
+      );
       track('diagram_import_failed', { format, source: 'ai', reason: 'request', ...errorProperties(error) });
     } finally {
       setIsAssistantImporting(false);
     }
-  }, [assistantImportMode, assistantSelectedFile, assistantApiKey, assistantImportError, importDiagramPictureFromImage, importDiagramFromKG, resetAssistantImportDialog, t]);
+  }, [
+    assistantImportMode,
+    assistantSelectedFile,
+    assistantApiKey,
+    assistantImportError,
+    importDiagramPictureFromImage,
+    importDiagramFromKG,
+    resetAssistantImportDialog,
+    t,
+  ]);
 
   return {
     // State

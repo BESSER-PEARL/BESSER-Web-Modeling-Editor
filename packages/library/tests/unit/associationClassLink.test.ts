@@ -68,9 +68,9 @@ describe("getLinkRelForAssociation / resolveLinkRelClassNodeId", () => {
       "link-1"
     )
     const swapped = { ...linkEdge, source: "class-ac", target: "assoc-1" }
-    expect(
-      getLinkRelForAssociation([assocEdge, swapped], "assoc-1")?.id
-    ).toBe("link-1")
+    expect(getLinkRelForAssociation([assocEdge, swapped], "assoc-1")?.id).toBe(
+      "link-1"
+    )
   })
 
   it("returns undefined when no link references the association", () => {
@@ -128,15 +128,17 @@ describe("computeAnchorOnNodeBoundary", () => {
   const dims = { width: 200, height: 100 } // center (200, 150)
 
   it("anchors on the left border toward a point due west", () => {
-    expect(
-      computeAnchorOnNodeBoundary(pos, dims, { x: 0, y: 150 })
-    ).toEqual({ x: 100, y: 150 })
+    expect(computeAnchorOnNodeBoundary(pos, dims, { x: 0, y: 150 })).toEqual({
+      x: 100,
+      y: 150,
+    })
   })
 
   it("anchors on the top border toward a point due north", () => {
-    expect(
-      computeAnchorOnNodeBoundary(pos, dims, { x: 200, y: 0 })
-    ).toEqual({ x: 200, y: 100 })
+    expect(computeAnchorOnNodeBoundary(pos, dims, { x: 200, y: 0 })).toEqual({
+      x: 200,
+      y: 100,
+    })
   })
 
   it("anchors on the boundary (not the corner) for diagonal rays", () => {
@@ -147,9 +149,10 @@ describe("computeAnchorOnNodeBoundary", () => {
   })
 
   it("falls back to the center for a degenerate ray", () => {
-    expect(
-      computeAnchorOnNodeBoundary(pos, dims, { x: 200, y: 150 })
-    ).toEqual({ x: 200, y: 150 })
+    expect(computeAnchorOnNodeBoundary(pos, dims, { x: 200, y: 150 })).toEqual({
+      x: 200,
+      y: 150,
+    })
   })
 })
 
@@ -269,11 +272,19 @@ describe("buildAssociationClass", () => {
     position: { x: 0, y: 0 },
     data: { name, attributes: [], methods: [] },
   })
-  const nodes = [classNode("class-a", "Student"), classNode("class-b", "Course")]
+  const nodes = [
+    classNode("class-a", "Student"),
+    classNode("class-b", "Course"),
+  ]
   const ids = { node: "new-class", link: "new-link" }
 
   it("creates a class above the association midpoint, linked to the association", () => {
-    const { node, link } = buildAssociationClass(assocEdge, nodes, { x: 300, y: 200 }, ids)
+    const { node, link } = buildAssociationClass(
+      assocEdge,
+      nodes,
+      { x: 300, y: 200 },
+      ids
+    )
     expect(node.type).toBe("class")
     expect(node.position.x + node.width / 2).toBe(300)
     expect(node.position.y + node.height).toBeLessThan(200)
@@ -283,17 +294,27 @@ describe("buildAssociationClass", () => {
       sourceHandle: "Center",
       target: "new-class",
     })
-    expect(isEdgeAnchoredLinkRel(link, new Set([...nodeIds, node.id]))).toBe(true)
+    expect(isEdgeAnchoredLinkRel(link, new Set([...nodeIds, node.id]))).toBe(
+      true
+    )
   })
 
   it("is named after the association, else after its two classes", () => {
-    expect(buildAssociationClass(assocEdge, nodes, { x: 0, y: 0 }, ids).node.data.name).toBe("Owns")
+    expect(
+      buildAssociationClass(assocEdge, nodes, { x: 0, y: 0 }, ids).node.data
+        .name
+    ).toBe("Owns")
     const unnamed = { ...assocEdge, data: { name: "" } }
-    expect(buildAssociationClass(unnamed, nodes, { x: 0, y: 0 }, ids).node.data.name).toBe("StudentCourse")
+    expect(
+      buildAssociationClass(unnamed, nodes, { x: 0, y: 0 }, ids).node.data.name
+    ).toBe("StudentCourse")
   })
 
   it("never reuses an existing class name", () => {
     const withOwns = [...nodes, classNode("c3", "Owns")]
-    expect(buildAssociationClass(assocEdge, withOwns, { x: 0, y: 0 }, ids).node.data.name).toBe("Owns2")
+    expect(
+      buildAssociationClass(assocEdge, withOwns, { x: 0, y: 0 }, ids).node.data
+        .name
+    ).toBe("Owns2")
   })
 })

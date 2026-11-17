@@ -9,7 +9,12 @@ import { createDefaultProject } from '../../../shared/types/project';
 const openProject = createDefaultProject('Open', '', 'me');
 
 vi.mock('../../../app/hooks/useProject', () => ({
-  useProject: () => ({ currentProject: openProject, createProject: vi.fn(), loadProject: vi.fn(), deleteProject: vi.fn() }),
+  useProject: () => ({
+    currentProject: openProject,
+    createProject: vi.fn(),
+    loadProject: vi.fn(),
+    deleteProject: vi.fn(),
+  }),
 }));
 vi.mock('../../github/hooks/useGitHubAuth', () => ({
   useGitHubAuth: () => ({ isAuthenticated: false, githubSession: null, login: vi.fn() }),

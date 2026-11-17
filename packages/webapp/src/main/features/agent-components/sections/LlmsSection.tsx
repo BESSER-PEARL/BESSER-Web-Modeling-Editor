@@ -41,7 +41,7 @@ export function LlmsSection({ store, expandedId, toggle, expand }: SectionProps)
               id={`llm-name-${el.id}`}
               label={t('agentComponents.llms.modelName')}
               value={el.name || ''}
-              onChange={v => updateComponent(el.id, { name: v })}
+              onChange={(v) => updateComponent(el.id, { name: v })}
               placeholder={t('agentComponents.llms.modelNamePlaceholder')}
               description={t('agentComponents.llms.modelNameDescription')}
             />
@@ -49,7 +49,7 @@ export function LlmsSection({ store, expandedId, toggle, expand }: SectionProps)
               id={`llm-provider-${el.id}`}
               label={t('agentComponents.llms.provider')}
               value={el.provider || 'openai'}
-              onChange={v => updateComponent(el.id, { provider: v })}
+              onChange={(v) => updateComponent(el.id, { provider: v })}
               options={LLM_PROVIDERS}
             />
           </div>
@@ -67,7 +67,7 @@ export function LlmsSection({ store, expandedId, toggle, expand }: SectionProps)
             id={`llm-npm-${el.id}`}
             label={t('agentComponents.llms.numPrevMessages')}
             value={el.num_previous_messages ?? 1}
-            onChange={v => updateComponent(el.id, { num_previous_messages: Math.max(0, v) })}
+            onChange={(v) => updateComponent(el.id, { num_previous_messages: Math.max(0, v) })}
             min={0}
           />
           <JsonField
@@ -75,13 +75,13 @@ export function LlmsSection({ store, expandedId, toggle, expand }: SectionProps)
             label={t('agentComponents.llms.parameters')}
             description={t('agentComponents.llms.parametersDescription')}
             value={(el.parameters || {}) as Record<string, unknown>}
-            onChange={v => updateComponent(el.id, { parameters: v })}
+            onChange={(v) => updateComponent(el.id, { parameters: v })}
           />
           <TextField
             id={`llm-ctx-${el.id}`}
             label={t('agentComponents.llms.globalContext')}
             value={el.global_context || ''}
-            onChange={v => updateComponent(el.id, { global_context: v })}
+            onChange={(v) => updateComponent(el.id, { global_context: v })}
             placeholder={t('agentComponents.llms.globalContextPlaceholder')}
             multiline
           />

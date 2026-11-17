@@ -6,4 +6,10 @@ import {
   besserMainRepositoryLink,
 } from '../../../../../../root_config';
 
-export { besserLibraryRepositoryLink, appVersion, besserWMERepositoryLink, besserLibraryVersion, besserMainRepositoryLink };
+export {
+  besserLibraryRepositoryLink,
+  appVersion,
+  besserWMERepositoryLink,
+  besserLibraryVersion,
+  besserMainRepositoryLink,
+};

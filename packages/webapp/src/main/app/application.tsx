@@ -75,7 +75,9 @@ const AssistantWidget = React.lazy(() =>
   import('../features/assistant/components/AssistantWidget').then((m) => ({ default: m.AssistantWidget })),
 );
 const SpecDrivenKeyDialogHost = React.lazy(() =>
-  import('../features/spec-driven/components/SpecDrivenKeyDialogHost').then((m) => ({ default: m.SpecDrivenKeyDialogHost })),
+  import('../features/spec-driven/components/SpecDrivenKeyDialogHost').then((m) => ({
+    default: m.SpecDrivenKeyDialogHost,
+  })),
 );
 const SpecDrivenPushDialogHost = React.lazy(() =>
   import('../features/github/dialogs/SpecDrivenPushDialogHost').then((m) => ({ default: m.SpecDrivenPushDialogHost })),
@@ -125,16 +127,22 @@ function AppContentInner() {
   // open (which shows the 'welcome' chooser); a File-menu action requests a
   // specific step (New → create, Open → open, Import → import).
   const [hubInitialStep, setHubInitialStep] = useState<ProjectHubOpenStep | undefined>(undefined);
-  const openProjectHub = useCallback((step?: ProjectHubOpenStep) => {
-    setHubInitialStep(step);
-    setShowProjectHub(true);
-  }, [setShowProjectHub]);
-  const handleProjectHubOpenChange = useCallback((next: boolean) => {
-    setShowProjectHub(next);
-    if (!next) {
-      setHubInitialStep(undefined);
-    }
-  }, [setShowProjectHub]);
+  const openProjectHub = useCallback(
+    (step?: ProjectHubOpenStep) => {
+      setHubInitialStep(step);
+      setShowProjectHub(true);
+    },
+    [setShowProjectHub],
+  );
+  const handleProjectHubOpenChange = useCallback(
+    (next: boolean) => {
+      setShowProjectHub(next);
+      if (!next) {
+        setHubInitialStep(undefined);
+      }
+    },
+    [setShowProjectHub],
+  );
   const { generatorMenuMode, isKgContext } = getWorkspaceContext(currentDiagramType);
 
   // All generator config state, execution handlers, and quality-check logic
@@ -234,87 +242,87 @@ function AppContentInner() {
        * and execution callback into the presentational dialog component.
        */}
       {generatorDialogsMounted && (
-      <Suspense fallback={null}>
-      <GeneratorConfigDialogs
-        // ── Dialog control ───────────────────────────────────────────
-        configDialog={configState.configDialog}
-        setConfigDialog={configState.setConfigDialog}
-        isLocalEnvironment={isLocalEnvironment}
-        // ── Django config ────────────────────────────────────────────
-        djangoProjectName={configState.djangoProjectName}
-        djangoAppName={configState.djangoAppName}
-        useDocker={configState.useDocker}
-        // ── Spring config ────────────────────────────────────────────
-        springProjectName={configState.springProjectName}
-        springAppName={configState.springAppName}
-        springPackageName={configState.springPackageName}
-        springBootVersion={configState.springBootVersion}
-        springJavaVersion={configState.springJavaVersion}
-        // ── SQL / SQLAlchemy / JSON Schema config ────────────────────
-        sqlDialect={configState.sqlDialect}
-        sqlAlchemyDbms={configState.sqlAlchemyDbms}
-        jsonSchemaMode={configState.jsonSchemaMode}
-        supabaseUserRoot={configState.supabaseUserRoot}
-        // ── Agent config (languages + advanced/personalization) ──────
-        sourceLanguage={configState.sourceLanguage}
-        pendingAgentLanguage={configState.pendingAgentLanguage}
-        selectedAgentLanguages={configState.selectedAgentLanguages}
-        hasSavedAgentConfiguration={configState.hasSavedAgentConfiguration}
-        agentMode={configState.agentMode}
-        storedAgentConfigurations={configState.storedAgentConfigurations}
-        storedAgentMappings={configState.storedAgentMappings}
-        selectedStoredAgentConfigIds={configState.selectedStoredAgentConfigIds}
-        agentVariantOptions={configState.agentVariantOptions}
-        selectedAgentVariantId={configState.selectedAgentVariantId}
-        agentGenerationMode={configState.agentGenerationMode}
-        // ── Qiskit config ────────────────────────────────────────────
-        qiskitBackend={configState.qiskitBackend}
-        qiskitShots={configState.qiskitShots}
-        // ── Forecaster config ────────────────────────────────────────
-        forecasterConfig={configState.forecasterConfig}
-        // ── Web App checklist ────────────────────────────────────────
-        webAppChecklist={configState.webAppChecklist}
-        webAppVersionMode={configState.webAppVersionMode}
-        webAppSelectedProfileId={configState.webAppSelectedProfileId}
-        onWebAppVersionModeChange={configState.onWebAppVersionModeChange}
-        onWebAppSelectedProfileIdChange={configState.onWebAppSelectedProfileIdChange}
-        // ── Field change handlers ────────────────────────────────────
-        onDjangoProjectNameChange={configState.onDjangoProjectNameChange}
-        onDjangoAppNameChange={configState.onDjangoAppNameChange}
-        onUseDockerChange={configState.onUseDockerChange}
-        onSpringProjectNameChange={configState.onSpringProjectNameChange}
-        onSpringAppNameChange={configState.onSpringAppNameChange}
-        onSpringPackageNameChange={configState.onSpringPackageNameChange}
-        onSpringBootVersionChange={configState.onSpringBootVersionChange}
-        onSpringJavaVersionChange={configState.onSpringJavaVersionChange}
-        onSqlDialectChange={configState.onSqlDialectChange}
-        onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
-        onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
-        onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
-        onSourceLanguageChange={configState.onSourceLanguageChange}
-        onPendingAgentLanguageChange={configState.onPendingAgentLanguageChange}
-        onSelectedAgentLanguagesChange={configState.onSelectedAgentLanguagesChange}
-        onQiskitBackendChange={configState.onQiskitBackendChange}
-        onQiskitShotsChange={configState.onQiskitShotsChange}
-        onForecasterConfigChange={configState.onForecasterConfigChange}
-        onAgentModeChange={configState.onAgentModeChange}
-        onStoredAgentConfigToggle={configState.onStoredAgentConfigToggle}
-        onSelectedAgentVariantIdChange={configState.onSelectedAgentVariantIdChange}
-        onAgentGenerationModeChange={configState.onAgentGenerationModeChange}
-        // ── Execution callbacks (validate → generate → close dialog) ─
-        onDjangoGenerate={configState.onDjangoGenerate}
-        onDjangoDeploy={configState.onDjangoDeploy}
-        onSpringGenerate={configState.onSpringGenerate}
-        onSqlGenerate={configState.onSqlGenerate}
-        onSqlAlchemyGenerate={configState.onSqlAlchemyGenerate}
-        onJsonSchemaGenerate={configState.onJsonSchemaGenerate}
-        onSupabaseGenerate={configState.onSupabaseGenerate}
-        onAgentGenerate={configState.onAgentGenerate}
-        onQiskitGenerate={configState.onQiskitGenerate}
-        onForecasterGenerate={configState.onForecasterGenerate}
-        onWebAppGenerate={configState.onWebAppGenerate}
-      />
-      </Suspense>
+        <Suspense fallback={null}>
+          <GeneratorConfigDialogs
+            // ── Dialog control ───────────────────────────────────────────
+            configDialog={configState.configDialog}
+            setConfigDialog={configState.setConfigDialog}
+            isLocalEnvironment={isLocalEnvironment}
+            // ── Django config ────────────────────────────────────────────
+            djangoProjectName={configState.djangoProjectName}
+            djangoAppName={configState.djangoAppName}
+            useDocker={configState.useDocker}
+            // ── Spring config ────────────────────────────────────────────
+            springProjectName={configState.springProjectName}
+            springAppName={configState.springAppName}
+            springPackageName={configState.springPackageName}
+            springBootVersion={configState.springBootVersion}
+            springJavaVersion={configState.springJavaVersion}
+            // ── SQL / SQLAlchemy / JSON Schema config ────────────────────
+            sqlDialect={configState.sqlDialect}
+            sqlAlchemyDbms={configState.sqlAlchemyDbms}
+            jsonSchemaMode={configState.jsonSchemaMode}
+            supabaseUserRoot={configState.supabaseUserRoot}
+            // ── Agent config (languages + advanced/personalization) ──────
+            sourceLanguage={configState.sourceLanguage}
+            pendingAgentLanguage={configState.pendingAgentLanguage}
+            selectedAgentLanguages={configState.selectedAgentLanguages}
+            hasSavedAgentConfiguration={configState.hasSavedAgentConfiguration}
+            agentMode={configState.agentMode}
+            storedAgentConfigurations={configState.storedAgentConfigurations}
+            storedAgentMappings={configState.storedAgentMappings}
+            selectedStoredAgentConfigIds={configState.selectedStoredAgentConfigIds}
+            agentVariantOptions={configState.agentVariantOptions}
+            selectedAgentVariantId={configState.selectedAgentVariantId}
+            agentGenerationMode={configState.agentGenerationMode}
+            // ── Qiskit config ────────────────────────────────────────────
+            qiskitBackend={configState.qiskitBackend}
+            qiskitShots={configState.qiskitShots}
+            // ── Forecaster config ────────────────────────────────────────
+            forecasterConfig={configState.forecasterConfig}
+            // ── Web App checklist ────────────────────────────────────────
+            webAppChecklist={configState.webAppChecklist}
+            webAppVersionMode={configState.webAppVersionMode}
+            webAppSelectedProfileId={configState.webAppSelectedProfileId}
+            onWebAppVersionModeChange={configState.onWebAppVersionModeChange}
+            onWebAppSelectedProfileIdChange={configState.onWebAppSelectedProfileIdChange}
+            // ── Field change handlers ────────────────────────────────────
+            onDjangoProjectNameChange={configState.onDjangoProjectNameChange}
+            onDjangoAppNameChange={configState.onDjangoAppNameChange}
+            onUseDockerChange={configState.onUseDockerChange}
+            onSpringProjectNameChange={configState.onSpringProjectNameChange}
+            onSpringAppNameChange={configState.onSpringAppNameChange}
+            onSpringPackageNameChange={configState.onSpringPackageNameChange}
+            onSpringBootVersionChange={configState.onSpringBootVersionChange}
+            onSpringJavaVersionChange={configState.onSpringJavaVersionChange}
+            onSqlDialectChange={configState.onSqlDialectChange}
+            onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
+            onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
+            onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
+            onSourceLanguageChange={configState.onSourceLanguageChange}
+            onPendingAgentLanguageChange={configState.onPendingAgentLanguageChange}
+            onSelectedAgentLanguagesChange={configState.onSelectedAgentLanguagesChange}
+            onQiskitBackendChange={configState.onQiskitBackendChange}
+            onQiskitShotsChange={configState.onQiskitShotsChange}
+            onForecasterConfigChange={configState.onForecasterConfigChange}
+            onAgentModeChange={configState.onAgentModeChange}
+            onStoredAgentConfigToggle={configState.onStoredAgentConfigToggle}
+            onSelectedAgentVariantIdChange={configState.onSelectedAgentVariantIdChange}
+            onAgentGenerationModeChange={configState.onAgentGenerationModeChange}
+            // ── Execution callbacks (validate → generate → close dialog) ─
+            onDjangoGenerate={configState.onDjangoGenerate}
+            onDjangoDeploy={configState.onDjangoDeploy}
+            onSpringGenerate={configState.onSpringGenerate}
+            onSqlGenerate={configState.onSqlGenerate}
+            onSqlAlchemyGenerate={configState.onSqlAlchemyGenerate}
+            onJsonSchemaGenerate={configState.onJsonSchemaGenerate}
+            onSupabaseGenerate={configState.onSupabaseGenerate}
+            onAgentGenerate={configState.onAgentGenerate}
+            onQiskitGenerate={configState.onQiskitGenerate}
+            onForecasterGenerate={configState.onForecasterGenerate}
+            onWebAppGenerate={configState.onWebAppGenerate}
+          />
+        </Suspense>
       )}
 
       {/* Refine KG modal: opened from the Quality Check button (refine-only)
@@ -381,4 +389,3 @@ export function RoutedApplication() {
     </ErrorBoundary>
   );
 }
-

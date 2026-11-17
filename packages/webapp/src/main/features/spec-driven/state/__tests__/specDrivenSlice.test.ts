@@ -175,10 +175,7 @@ describe('specDrivenSlice', () => {
   it('liveRunEvent keys runs independently (concurrent runs)', () => {
     let state = specDrivenReducer(INITIAL, liveRunStarted({ key: 'k1' }));
     state = specDrivenReducer(state, liveRunStarted({ key: 'k2' }));
-    state = specDrivenReducer(
-      state,
-      liveRunEvent({ key: 'k1', event: { event: 'text', delta: 'run one' } }),
-    );
+    state = specDrivenReducer(state, liveRunEvent({ key: 'k1', event: { event: 'text', delta: 'run one' } }));
     expect(state.runs.k1.text).toBe('run one');
     expect(state.runs.k2.text).toBe('');
   });
@@ -283,9 +280,12 @@ describe('specDrivenSlice', () => {
       }),
     ).toBeUndefined();
     // Derives total when only the parts are present.
-    expect(
-      extractTokenUsage({ usage: { input_tokens: 100, output_tokens: 50, cache_read_tokens: 10 } }),
-    ).toEqual({ input: 100, output: 50, cacheRead: 10, total: 160 });
+    expect(extractTokenUsage({ usage: { input_tokens: 100, output_tokens: 50, cache_read_tokens: 10 } })).toEqual({
+      input: 100,
+      output: 50,
+      cacheRead: 10,
+      total: 160,
+    });
   });
 
   it('a done event with no file split leaves the deterministic percentage undefined', () => {
@@ -320,9 +320,7 @@ describe('specDrivenSlice', () => {
     );
     const card = state.runs.k1;
     expect(card.status).toBe('error');
-    expect(card.warnings).toEqual([
-      { code: 'INVALID_KEY', message: 'no key', severity: 'error' },
-    ]);
+    expect(card.warnings).toEqual([{ code: 'INVALID_KEY', message: 'no key', severity: 'error' }]);
   });
 
   it('liveRunEnded drops the entry; events for an ended run are dropped', () => {
@@ -330,10 +328,7 @@ describe('specDrivenSlice', () => {
     state = specDrivenReducer(state, liveRunEnded({ key: 'k1' }));
     expect(state.runs.k1).toBeUndefined();
     // A straggler event never resurrects a finalized run.
-    state = specDrivenReducer(
-      state,
-      liveRunEvent({ key: 'k1', event: { event: 'text', delta: 'late' } }),
-    );
+    state = specDrivenReducer(state, liveRunEvent({ key: 'k1', event: { event: 'text', delta: 'late' } }));
     expect(state.runs.k1).toBeUndefined();
   });
 
@@ -391,9 +386,7 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     });
     expect(next.phases).toHaveLength(1);
     expect(next.phases[0].label).toBe('Working');
-    expect(next.phases[0].toolCalls).toEqual([
-      { turn: 1, tool: 'write_file', summary: undefined },
-    ]);
+    expect(next.phases[0].toolCalls).toEqual([{ turn: 1, tool: 'write_file', summary: undefined }]);
   });
 
   it('keeps the tool_call detail (the target the card names)', () => {
@@ -619,9 +612,7 @@ describe('extractVerification', () => {
       ],
       counts: { notVerified: 2 },
     });
-    expect(report?.notVerified).toEqual([
-      { kind: 'check', id: 'R2', what: 'a thing', how: undefined, why: undefined },
-    ]);
+    expect(report?.notVerified).toEqual([{ kind: 'check', id: 'R2', what: 'a thing', how: undefined, why: undefined }]);
   });
 
   it('lands on the card when the done event carries it', () => {
@@ -669,7 +660,7 @@ describe('specDrivenSlice — what a run changed', () => {
     recipe: {},
   } as const;
 
-  it('carries an update run\'s model and code changes onto the card', () => {
+  it("carries an update run's model and code changes onto the card", () => {
     const card = applySpecDrivenEvent(CARD, {
       ...DONE,
       mode: 'modify',

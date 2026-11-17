@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { Edge, Node } from "@xyflow/react"
-import { chooseFacingHandles, chooseFacingSides, computeAutoLayout, getLayoutDirection } from "../../lib/utils/autoLayout"
+import {
+  chooseFacingHandles,
+  chooseFacingSides,
+  computeAutoLayout,
+  getLayoutDirection,
+} from "../../lib/utils/autoLayout"
 import { UMLDiagramType } from "../../lib/types"
 
 const node = (id: string, overrides: Partial<Node> = {}): Node => ({
@@ -12,7 +17,11 @@ const node = (id: string, overrides: Partial<Node> = {}): Node => ({
   ...overrides,
 })
 
-const edge = (id: string, source: string, target: string): Edge => ({ id, source, target })
+const edge = (id: string, source: string, target: string): Edge => ({
+  id,
+  source,
+  target,
+})
 
 describe("getLayoutDirection", () => {
   it("lays flow diagrams out left-to-right", () => {
@@ -30,7 +39,11 @@ describe("getLayoutDirection", () => {
 describe("computeAutoLayout", () => {
   it("returns the same arrays for an empty diagram", async () => {
     const nodes: Node[] = []
-    const result = await computeAutoLayout(nodes, [], UMLDiagramType.ClassDiagram)
+    const result = await computeAutoLayout(
+      nodes,
+      [],
+      UMLDiagramType.ClassDiagram
+    )
     expect(result.nodes).toBe(nodes)
   })
 
@@ -38,7 +51,11 @@ describe("computeAutoLayout", () => {
     const nodes = [node("a"), node("b"), node("c")]
     const edges = [edge("e1", "a", "b"), edge("e2", "a", "c")]
 
-    const { nodes: layouted } = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram)
+    const { nodes: layouted } = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram
+    )
 
     expect(layouted).toHaveLength(3)
     const positions = layouted.map((n) => `${n.position.x},${n.position.y}`)
@@ -53,7 +70,11 @@ describe("computeAutoLayout", () => {
     const nodes = [node("start"), node("middle"), node("end")]
     const edges = [edge("t1", "start", "middle"), edge("t2", "middle", "end")]
 
-    const { nodes: layouted } = await computeAutoLayout(nodes, edges, UMLDiagramType.StateMachineDiagram)
+    const { nodes: layouted } = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.StateMachineDiagram
+    )
 
     const x = (id: string) => layouted.find((n) => n.id === id)!.position.x
     expect(x("middle")).toBeGreaterThan(x("start"))
@@ -66,23 +87,55 @@ describe("computeAutoLayout", () => {
       node("b", { type: "component" }),
     ]
     const edges: Edge[] = [
-      { id: "d1", source: "a", target: "b", type: "ComponentDependency", data: { isManuallyLayouted: false, points: [{ x: 0, y: 0 }, { x: 100, y: 0 }] } },
+      {
+        id: "d1",
+        source: "a",
+        target: "b",
+        type: "ComponentDependency",
+        data: {
+          isManuallyLayouted: false,
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+          ],
+        },
+      },
     ]
-    const { edges: out } = await computeAutoLayout(nodes, edges, UMLDiagramType.ComponentDiagram)
-    const data = out[0].data as { points?: unknown[]; isManuallyLayouted?: boolean }
+    const { edges: out } = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ComponentDiagram
+    )
+    const data = out[0].data as {
+      points?: unknown[]
+      isManuallyLayouted?: boolean
+    }
     expect(data.points?.length ?? 0).toBeGreaterThanOrEqual(2)
     expect(data.isManuallyLayouted).not.toBe(false)
   })
 
   it("keeps parentId children relative to their container and grows the container", async () => {
     const nodes = [
-      node("container", { type: "NNContainer", measured: { width: 300, height: 200 } }),
-      node("layer1", { parentId: "container", measured: { width: 120, height: 60 } }),
-      node("layer2", { parentId: "container", measured: { width: 120, height: 60 } }),
+      node("container", {
+        type: "NNContainer",
+        measured: { width: 300, height: 200 },
+      }),
+      node("layer1", {
+        parentId: "container",
+        measured: { width: 120, height: 60 },
+      }),
+      node("layer2", {
+        parentId: "container",
+        measured: { width: 120, height: 60 },
+      }),
     ]
     const edges = [edge("n1", "layer1", "layer2")]
 
-    const { nodes: layouted } = await computeAutoLayout(nodes, edges, UMLDiagramType.NNDiagram)
+    const { nodes: layouted } = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.NNDiagram
+    )
 
     const layer1 = layouted.find((n) => n.id === "layer1")!
     const layer2 = layouted.find((n) => n.id === "layer2")!
@@ -100,7 +153,7 @@ describe("computeAutoLayout", () => {
     const { nodes: layouted, edges: layoutedEdges } = await computeAutoLayout(
       nodes,
       edges,
-      UMLDiagramType.ClassDiagram,
+      UMLDiagramType.ClassDiagram
     )
     expect(layouted).toHaveLength(2)
     // the edge-anchored link keeps its original (no) handles
@@ -109,8 +162,16 @@ describe("computeAutoLayout", () => {
   })
 
   it("preserves node data and ids", async () => {
-    const nodes = [node("a", { data: { name: "A", attributes: [{ id: "x", name: "attr" }] } })]
-    const { nodes: layouted } = await computeAutoLayout(nodes, [], UMLDiagramType.ClassDiagram)
+    const nodes = [
+      node("a", {
+        data: { name: "A", attributes: [{ id: "x", name: "attr" }] },
+      }),
+    ]
+    const { nodes: layouted } = await computeAutoLayout(
+      nodes,
+      [],
+      UMLDiagramType.ClassDiagram
+    )
     expect(layouted[0].id).toBe("a")
     expect(layouted[0].data).toEqual(nodes[0].data)
   })
@@ -128,17 +189,25 @@ describe("computeAutoLayout", () => {
     const { edges: layoutedEdges } = await computeAutoLayout(
       nodes,
       edges,
-      UMLDiagramType.ClassDiagram,
+      UMLDiagramType.ClassDiagram
     )
     // The parent end of each edge (whichever end points at "parent").
     const parentHandles = layoutedEdges.map((e) =>
-      e.source === "parent" ? e.sourceHandle : e.targetHandle,
+      e.source === "parent" ? e.sourceHandle : e.targetHandle
     )
     const ALL_HANDLES = [
-      "top-left", "top", "top-right",
-      "bottom-left", "bottom", "bottom-right",
-      "left-top", "left", "left-bottom",
-      "right-top", "right", "right-bottom",
+      "top-left",
+      "top",
+      "top-right",
+      "bottom-left",
+      "bottom",
+      "bottom-right",
+      "left-top",
+      "left",
+      "left-bottom",
+      "right-top",
+      "right",
+      "right-bottom",
     ]
     // No collision: the three edges resolve to three distinct handles
     // (the anti-overlap goal), each a real connectable handle id.
@@ -155,7 +224,7 @@ describe("computeAutoLayout", () => {
       nodes,
       edges,
       UMLDiagramType.ClassDiagram,
-      { strategy: "hierarchical" },
+      { strategy: "hierarchical" }
     )
     const child = layouted.find((n) => n.id === "child")!
     const parent = layouted.find((n) => n.id === "parent")!

@@ -13,7 +13,11 @@ import {
 } from '../runFinishNotice';
 import { readNotifyOnFinish, writeNotifyOnFinish } from '../storage';
 
-type Shown = { title: string; options?: NotificationOptions; instance: { onclick: (() => void) | null; close: () => void } };
+type Shown = {
+  title: string;
+  options?: NotificationOptions;
+  instance: { onclick: (() => void) | null; close: () => void };
+};
 const shown: Shown[] = [];
 
 function installNotification(permission: NotificationPermission, answer: NotificationPermission = permission) {

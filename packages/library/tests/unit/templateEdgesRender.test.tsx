@@ -13,7 +13,10 @@ import type { UMLModel } from "@/typings"
  * a component-diagram migration were missing from the canvas and exports.
  */
 
-const TEMPLATES = resolve(__dirname, "../../../webapp/src/main/templates/pattern")
+const TEMPLATES = resolve(
+  __dirname,
+  "../../../webapp/src/main/templates/pattern"
+)
 
 const jsonFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -29,7 +32,9 @@ const templateModels = (): Array<[string, UMLModel]> => {
     if (label.startsWith("gui/")) continue // GrapesJS, not a UML model
     const json = JSON.parse(readFileSync(file, "utf8"))
     if (json?.project) {
-      for (const [bucket, list] of Object.entries(json.project.diagrams ?? {})) {
+      for (const [bucket, list] of Object.entries(
+        json.project.diagrams ?? {}
+      )) {
         ;(list as Array<{ model?: UMLModel }>).forEach((d, i) => {
           if (Array.isArray(d.model?.edges) && d.model.edges.length) {
             out.push([`${label} ${bucket}[${i}]`, d.model])
@@ -68,7 +73,8 @@ const unresolvedEnds = (el: HTMLElement, model: UMLModel): string[] => {
   const handles = (nodeId: string, kind: "source" | "target") => {
     const node = el.querySelector(`.react-flow__node[data-id="${nodeId}"]`)
     // Loose connection mode: a target end resolves against both handle types.
-    const selector = kind === "source" ? ".react-flow__handle.source" : ".react-flow__handle"
+    const selector =
+      kind === "source" ? ".react-flow__handle.source" : ".react-flow__handle"
     return node ? [...node.querySelectorAll(selector)] : []
   }
   for (const edge of model.edges) {
@@ -80,7 +86,8 @@ const unresolvedEnds = (el: HTMLElement, model: UMLModel): string[] => {
       const ok = handleId
         ? found.some((h) => h.getAttribute("data-handleid") === handleId)
         : found.length > 0
-      if (!ok) missing.push(`${edge.id} ${kind} ${nodeId}:${handleId ?? "(none)"}`)
+      if (!ok)
+        missing.push(`${edge.id} ${kind} ${nodeId}:${handleId ?? "(none)"}`)
     }
   }
   return missing
@@ -100,35 +107,77 @@ describe("every edge of every bundled template resolves its handles", () => {
 })
 
 describe("corner handle ids on nodes that render only four sides", () => {
-  const corners = ["top-left", "right-bottom", "bottom-left", "left-bottom", "left-top"]
+  const corners = [
+    "top-left",
+    "right-bottom",
+    "bottom-left",
+    "left-bottom",
+    "left-top",
+  ]
 
   const cases: Array<[string, UMLDiagramType, UMLModel["nodes"][number]]> = [
     [
       "componentInterface",
       UMLDiagramType.ComponentDiagram,
-      { id: "n", type: "componentInterface", position: { x: 0, y: 0 }, width: 20, height: 20, data: { name: "I" } },
+      {
+        id: "n",
+        type: "componentInterface",
+        position: { x: 0, y: 0 },
+        width: 20,
+        height: 20,
+        data: { name: "I" },
+      },
     ],
     [
       "deploymentInterface",
       UMLDiagramType.DeploymentDiagram,
-      { id: "n", type: "deploymentInterface", position: { x: 0, y: 0 }, width: 20, height: 20, data: { name: "I" } },
+      {
+        id: "n",
+        type: "deploymentInterface",
+        position: { x: 0, y: 0 },
+        width: 20,
+        height: 20,
+        data: { name: "I" },
+      },
     ],
     [
       "bpmnGateway",
       UMLDiagramType.BPMN,
-      { id: "n", type: "bpmnGateway", position: { x: 0, y: 0 }, width: 40, height: 40, data: { name: "G", gatewayType: "exclusive" } },
+      {
+        id: "n",
+        type: "bpmnGateway",
+        position: { x: 0, y: 0 },
+        width: 40,
+        height: 40,
+        data: { name: "G", gatewayType: "exclusive" },
+      },
     ],
   ] as never
 
   it.each(cases)("%s", async (_label, type, node) => {
-    const other = { id: "o", type: node.type, position: { x: 300, y: 0 }, width: node.width, height: node.height, data: node.data }
+    const other = {
+      id: "o",
+      type: node.type,
+      position: { x: 300, y: 0 },
+      width: node.width,
+      height: node.height,
+      data: node.data,
+    }
     const model = {
       version: "4.0.0",
       id: "m",
       title: "M",
       type,
       nodes: [node, other],
-      edges: corners.map((h, i) => ({ id: `e${i}`, source: "n", target: "o", sourceHandle: h, targetHandle: h, type: "default", data: { points: [] } })),
+      edges: corners.map((h, i) => ({
+        id: `e${i}`,
+        source: "n",
+        target: "o",
+        sourceHandle: h,
+        targetHandle: h,
+        type: "default",
+        data: { points: [] },
+      })),
       assessments: {},
     } as unknown as UMLModel
     const el = await mount(model)

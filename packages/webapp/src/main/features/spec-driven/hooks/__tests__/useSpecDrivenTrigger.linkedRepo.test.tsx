@@ -15,7 +15,11 @@ import type { TriggerSpecDrivenPayload } from '@/main/features/spec-driven/types
 import { PROJECT_SCHEMA_VERSION } from '@/main/shared/types/project';
 import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseClient';
 import * as confirm from '@/main/shared/services/confirm/globalConfirm';
-import { getProjectGitHubLink, markProjectGitHubSynced, modelFingerprint } from '@/main/shared/services/storage/projectGitHubLink';
+import {
+  getProjectGitHubLink,
+  markProjectGitHubSynced,
+  modelFingerprint,
+} from '@/main/shared/services/storage/projectGitHubLink';
 import { ProjectStorageRepository } from '@/main/shared/services/storage/ProjectStorageRepository';
 import { readRunSeed, readRunSeedModel } from '@/main/shared/services/storage/specDrivenRunRecords';
 import { track } from '@/main/shared/services/analytics/events';
@@ -136,7 +140,11 @@ const trigger = async (payload = PAYLOAD) => {
   });
 };
 
-const chatText = () => conversationStore.getMessages().map((message: any) => String(message.content ?? '')).join('\n');
+const chatText = () =>
+  conversationStore
+    .getMessages()
+    .map((message: any) => String(message.content ?? ''))
+    .join('\n');
 
 beforeEach(() => {
   localStorage.clear();
@@ -153,8 +161,15 @@ beforeEach(() => {
   markProjectGitHubSynced({ owner: 'ana', repo: 'library', branch: 'main' }, PROJECT, SYNCED);
   importRepoAsRun.mockReset();
   importRepoAsRun.mockResolvedValue({
-    run_id: IMPORTED, owner: 'ana', repo: 'library', branch: 'main', commit_sha: SYNCED,
-    has_model: true, has_code: true, project: {}, recap: null,
+    run_id: IMPORTED,
+    owner: 'ana',
+    repo: 'library',
+    branch: 'main',
+    commit_sha: SYNCED,
+    has_model: true,
+    has_code: true,
+    project: {},
+    recap: null,
   });
   vi.mocked(sseClient.startSpecDrivenRun).mockClear();
   vi.mocked(confirm.globalConfirm).mockReset();
@@ -170,16 +185,30 @@ describe('useSpecDrivenTrigger on a project linked to GitHub', () => {
   it('edits the code on GitHub instead of rebuilding when the last run has expired', async () => {
     await trigger();
     await waitFor(() => expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(sseClient.startSpecDrivenRun).mock.calls[0][0]).toMatchObject({ mode: 'modify', baseRunId: IMPORTED });
+    expect(vi.mocked(sseClient.startSpecDrivenRun).mock.calls[0][0]).toMatchObject({
+      mode: 'modify',
+      baseRunId: IMPORTED,
+    });
     expect(chatText()).toContain('Continuing from');
   });
 
   it('starts no run and explains when local model changes would overwrite newer commits', async () => {
     importRepoAsRun.mockResolvedValue({
-      run_id: IMPORTED, owner: 'ana', repo: 'library', branch: 'main', commit_sha: 'd'.repeat(40),
-      has_model: true, has_code: true, project: {}, recap: null,
+      run_id: IMPORTED,
+      owner: 'ana',
+      repo: 'library',
+      branch: 'main',
+      commit_sha: 'd'.repeat(40),
+      has_model: true,
+      has_code: true,
+      project: {},
+      recap: null,
     });
-    markProjectGitHubSynced({ owner: 'ana', repo: 'library', branch: 'main' }, { ...PROJECT, name: 'x', diagrams: {} }, SYNCED);
+    markProjectGitHubSynced(
+      { owner: 'ana', repo: 'library', branch: 'main' },
+      { ...PROJECT, name: 'x', diagrams: {} },
+      SYNCED,
+    );
     await trigger();
     expect(sseClient.startSpecDrivenRun).not.toHaveBeenCalled();
     expect(chatText()).toContain('Save to GitHub');
@@ -203,8 +232,15 @@ describe('useSpecDrivenTrigger on a project linked to GitHub', () => {
   describe('with newer commits on GitHub', () => {
     const HEAD = 'd'.repeat(40);
     const movedHead = {
-      run_id: IMPORTED, owner: 'ana', repo: 'library', branch: 'main', commit_sha: HEAD,
-      has_model: true, has_code: true, project: {}, recap: null,
+      run_id: IMPORTED,
+      owner: 'ana',
+      repo: 'library',
+      branch: 'main',
+      commit_sha: HEAD,
+      has_model: true,
+      has_code: true,
+      project: {},
+      recap: null,
     };
 
     it('sends the pulled model, and remembers it as what the run started from', async () => {
@@ -216,7 +252,9 @@ describe('useSpecDrivenTrigger on a project linked to GitHub', () => {
       expect(request).toMatchObject({ mode: 'modify', baseRunId: IMPORTED });
       expect(request.project.name).toBe('Pulled');
       request.onRunAccepted('c'.repeat(32));
-      expect(readRunSeedModel('c'.repeat(32))).toBe(modelFingerprint(ProjectStorageRepository.loadProject(PROJECT_ID)!));
+      expect(readRunSeedModel('c'.repeat(32))).toBe(
+        modelFingerprint(ProjectStorageRepository.loadProject(PROJECT_ID)!),
+      );
       expect(readRunSeedModel('c'.repeat(32))).not.toBe(modelFingerprint(PROJECT));
       // The base the pull moved to, so a save during the run shows at push time.
       expect(readRunSeed('c'.repeat(32))).toMatchObject({ baseCommitSha: HEAD });

@@ -56,7 +56,7 @@ export const useRenderDeploy = () => {
   const deployToRender = useCallback(
     async (
       projectData: BesserProject,
-      options: CreateRepoOptions
+      options: CreateRepoOptions,
     ): Promise<DeployToRenderResult | DeployToRenderFailure> => {
       console.log('Starting Render deployment via GitHub...');
       setIsDeploying(true);
@@ -95,7 +95,7 @@ export const useRenderDeploy = () => {
         setIsDeploying(false);
       }
     },
-    [createRepo]
+    [createRepo],
   );
 
   return {

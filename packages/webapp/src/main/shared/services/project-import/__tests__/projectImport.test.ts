@@ -105,9 +105,7 @@ describe('importProjectFromJson personalization merge', () => {
           personalizedAgentModel: v3AgentModel(),
         },
       ],
-      userProfiles: [
-        { id: 'profile-1', name: 'Teenager', savedAt: new Date().toISOString(), model: v3UserModel() },
-      ],
+      userProfiles: [{ id: 'profile-1', name: 'Teenager', savedAt: new Date().toISOString(), model: v3UserModel() }],
       agentProfileMappings: [
         {
           id: 'mapping-1',
@@ -377,13 +375,53 @@ describe('importProjectFromBUML', () => {
     project.diagrams.ClassDiagram[0].model = {
       ...project.diagrams.ClassDiagram[0].model,
       nodes: [
-        { id: 'a', type: 'class', position: { x: 0, y: 0 }, width: 100, height: 60, measured: { width: 100, height: 60 }, data: { name: 'A' } },
-        { id: 'b', type: 'class', position: { x: 300, y: 0 }, width: 100, height: 60, measured: { width: 100, height: 60 }, data: { name: 'B' } },
+        {
+          id: 'a',
+          type: 'class',
+          position: { x: 0, y: 0 },
+          width: 100,
+          height: 60,
+          measured: { width: 100, height: 60 },
+          data: { name: 'A' },
+        },
+        {
+          id: 'b',
+          type: 'class',
+          position: { x: 300, y: 0 },
+          width: 100,
+          height: 60,
+          measured: { width: 100, height: 60 },
+          data: { name: 'B' },
+        },
       ],
       edges: [
-        { id: 'e1', source: 'a', target: 'b', type: 'ClassBidirectional', sourceHandle: 'Right', targetHandle: 'Left', data: { points: [] } },
-        { id: 'e2', source: 'a', target: 'b', type: 'ClassBidirectional', sourceHandle: 'Up', targetHandle: 'Bottomleft', data: { points: [] } },
-        { id: 'e3', source: 'a', target: 'e1', type: 'ClassLinkRel', sourceHandle: 'Center', targetHandle: 'top-left', data: { points: [] } },
+        {
+          id: 'e1',
+          source: 'a',
+          target: 'b',
+          type: 'ClassBidirectional',
+          sourceHandle: 'Right',
+          targetHandle: 'Left',
+          data: { points: [] },
+        },
+        {
+          id: 'e2',
+          source: 'a',
+          target: 'b',
+          type: 'ClassBidirectional',
+          sourceHandle: 'Up',
+          targetHandle: 'Bottomleft',
+          data: { points: [] },
+        },
+        {
+          id: 'e3',
+          source: 'a',
+          target: 'e1',
+          type: 'ClassLinkRel',
+          sourceHandle: 'Center',
+          targetHandle: 'top-left',
+          data: { points: [] },
+        },
       ],
     };
     return { project, exportedAt: new Date().toISOString(), version: '2.0.0' };
@@ -391,7 +429,10 @@ describe('importProjectFromBUML', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => backendProject() })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => backendProject() })),
+    );
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -522,14 +563,18 @@ describe('importProjectFromJson: empty diagrams are re-created with the right mo
     expect(imported.name).toBe('OCL_Gen');
     expect(imported.id).not.toBe(project.id);
     // Its v3 class model is lifted to v4 on import.
-    expect((imported.diagrams.ClassDiagram[0].model as { nodes: Array<{ id: string }> }).nodes.map((node) => node.id)).toEqual(['g1']);
+    expect(
+      (imported.diagrams.ClassDiagram[0].model as { nodes: Array<{ id: string }> }).nodes.map((node) => node.id),
+    ).toEqual(['g1']);
     expect(isKnowledgeGraphData(imported.diagrams.KnowledgeGraphDiagram[0].model)).toBe(true);
     expect(ProjectStorageRepository.loadProject(imported.id)?.name).toBe('OCL_Gen');
   });
 
   it('refuses a project the editor could not open, and stores nothing', async () => {
     await expect(importProjectFromJson(asFile(invalidProject))).rejects.toThrow('not a valid BESSER project');
-    await expect(importProjectFromJson(asFile({ project: invalidProject }))).rejects.toThrow('not a valid BESSER project');
+    await expect(importProjectFromJson(asFile({ project: invalidProject }))).rejects.toThrow(
+      'not a valid BESSER project',
+    );
     expect(ProjectStorageRepository.getAllProjects()).toEqual([]);
   });
 

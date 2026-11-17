@@ -22,11 +22,19 @@ const v3ClassModel = (className: string) => ({
   interactive: { elements: {}, relationships: {} },
   elements: {
     c1: {
-      id: 'c1', name: className, type: 'Class', owner: null,
-      bounds: { x: 0, y: 0, width: 160, height: 80 }, attributes: ['a1'], methods: [],
+      id: 'c1',
+      name: className,
+      type: 'Class',
+      owner: null,
+      bounds: { x: 0, y: 0, width: 160, height: 80 },
+      attributes: ['a1'],
+      methods: [],
     },
     a1: {
-      id: 'a1', name: '+ title: str', type: 'ClassAttribute', owner: 'c1',
+      id: 'a1',
+      name: '+ title: str',
+      type: 'ClassAttribute',
+      owner: 'c1',
       bounds: { x: 0, y: 40, width: 160, height: 30 },
     },
   },
@@ -42,8 +50,7 @@ const storedV3Project = (className: string): BesserProject => {
   return JSON.parse(JSON.stringify(project));
 };
 
-const store = (project: BesserProject) =>
-  localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(project));
+const store = (project: BesserProject) => localStorage.setItem(`besser_project_${project.id}`, JSON.stringify(project));
 
 const link = (project: BesserProject, syncedWith: BesserProject) =>
   setProjectGitHubLink(project.id, {

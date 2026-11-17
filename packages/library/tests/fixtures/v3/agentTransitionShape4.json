@@ -26,7 +26,10 @@
       "type": "AgentStateTransition",
       "owner": null,
       "bounds": { "x": 180, "y": 80, "width": 80, "height": 0 },
-      "path": [{ "x": 0, "y": 0 }, { "x": 80, "y": 0 }],
+      "path": [
+        { "x": 0, "y": 0 },
+        { "x": 80, "y": 0 }
+      ],
       "source": { "element": "as-A", "direction": "Right" },
       "target": { "element": "as-B", "direction": "Left" },
       "condition": "custom_transition",

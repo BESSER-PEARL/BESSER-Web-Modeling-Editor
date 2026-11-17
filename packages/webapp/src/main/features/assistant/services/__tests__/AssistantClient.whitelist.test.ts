@@ -28,15 +28,9 @@ describe('AssistantClient whitelist — trigger_smart_generator regression', () 
     // would otherwise silently drop the action.
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const sourcePath = path.resolve(
-      __dirname,
-      '..',
-      'AssistantClient.ts',
-    );
+    const sourcePath = path.resolve(__dirname, '..', 'AssistantClient.ts');
     const source = fs.readFileSync(sourcePath, 'utf-8');
-    expect(source).toMatch(
-      /KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_smart_generator'[\s\S]*?\] as const/,
-    );
+    expect(source).toMatch(/KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_smart_generator'[\s\S]*?\] as const/);
   });
 
   it('trigger_smart_generator is an action of the agent protocol schema (AssistantActionName derives from it)', async () => {

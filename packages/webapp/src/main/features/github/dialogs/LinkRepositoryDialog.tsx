@@ -54,20 +54,31 @@ export const LinkRepositoryDialog: React.FC<LinkRepositoryDialogProps> = ({ open
 
   // Keep the local model; the next save commits it on top of the repo's head.
   const keepModelAndLink = ({ owner, repo, branch, summary }: RepoChoice, path = summary.model_path) =>
-    run(() => {
-      sync.linkTo(owner, repo, branch, summary.head_sha || undefined, path);
-      onOpenChange(false);
-      toast.success(t('github.panel.linked', { defaultValue: 'Linked to {{repo}}. Save to put your model in it.', repo: `${owner}/${repo}` }));
-    }, { has_model: summary.has_model, kind: 'kept_model' });
+    run(
+      () => {
+        sync.linkTo(owner, repo, branch, summary.head_sha || undefined, path);
+        onOpenChange(false);
+        toast.success(
+          t('github.panel.linked', {
+            defaultValue: 'Linked to {{repo}}. Save to put your model in it.',
+            repo: `${owner}/${repo}`,
+          }),
+        );
+      },
+      { has_model: summary.has_model, kind: 'kept_model' },
+    );
 
   const loadRepoModel = ({ owner, repo, branch }: RepoChoice, path: string | null) =>
-    run(async () => {
-      if (!currentProject) return;
-      const legacyFilePath = legacyModelPath(path);
-      await sync.pullInto({ owner, repo, branch, ...(legacyFilePath ? { legacyFilePath } : {}) }, currentProject.id);
-      onOpenChange(false);
-      toast.success(t('github.toasts.projectLoadedFromRepo'));
-    }, { has_model: true, kind: 'loaded_model' });
+    run(
+      async () => {
+        if (!currentProject) return;
+        const legacyFilePath = legacyModelPath(path);
+        await sync.pullInto({ owner, repo, branch, ...(legacyFilePath ? { legacyFilePath } : {}) }, currentProject.id);
+        onOpenChange(false);
+        toast.success(t('github.toasts.projectLoadedFromRepo'));
+      },
+      { has_model: true, kind: 'loaded_model' },
+    );
 
   const handlePick = (picked: RepoChoice) => {
     if (!currentProject) return;
@@ -93,7 +104,8 @@ export const LinkRepositoryDialog: React.FC<LinkRepositoryDialogProps> = ({ open
                   name: choice.summary.project_name || choice.repo,
                 })
               : t('github.panel.notLinkedHint', {
-                  defaultValue: 'A linked repository keeps your model, its history and your app code in one place, for you and your team.',
+                  defaultValue:
+                    'A linked repository keeps your model, its history and your app code in one place, for you and your team.',
                 })}
           </DialogDescription>
         </DialogHeader>
@@ -124,17 +136,27 @@ export const LinkRepositoryDialog: React.FC<LinkRepositoryDialogProps> = ({ open
             <Button variant="ghost" onClick={() => setChoice(null)} disabled={isLinking}>
               {t('common.cancel')}
             </Button>
-            <Button variant="outline" className="gap-1.5" onClick={() => void keepModelAndLink(choice, modelPath)} disabled={isLinking}>
+            <Button
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => void keepModelAndLink(choice, modelPath)}
+              disabled={isLinking}
+            >
               <Link2 className="size-4" aria-hidden="true" />
               {t('github.panel.keepModelAndLink', { defaultValue: 'Keep my model and link' })}
             </Button>
             <Button className="gap-1.5" onClick={() => void loadRepoModel(choice, modelPath)} disabled={isLinking}>
-              {isLinking ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CloudDownload className="size-4" aria-hidden="true" />}
+              {isLinking ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CloudDownload className="size-4" aria-hidden="true" />
+              )}
               {t('github.panel.loadRepoModel', { defaultValue: 'Load the repository model' })}
             </Button>
           </div>
         ) : (
-          open && sync.githubSession && (
+          open &&
+          sync.githubSession && (
             <RepoBrowser
               githubSession={sync.githubSession}
               actionLabel={t('github.panel.linkAction', { defaultValue: 'Link to this project' })}

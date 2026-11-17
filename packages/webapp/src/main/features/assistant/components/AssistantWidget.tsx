@@ -18,7 +18,14 @@ import { MessageList } from '@/components/chatbot-kit/ui/message-list';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
@@ -160,34 +167,43 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
   });
 
   /* ---- Quick action handler: submit a prompt directly ---- */
-  const handleQuickAction = useCallback((prompt: string) => {
-    handleSubmit(undefined, { overrideText: prompt });
-  }, [handleSubmit]);
+  const handleQuickAction = useCallback(
+    (prompt: string) => {
+      handleSubmit(undefined, { overrideText: prompt });
+    },
+    [handleSubmit],
+  );
 
   /* ---- Suggested-action chip handler: route "modify the GUI" to the GUI tab ---- */
-  const handleSuggestedAction = useCallback((action: GuiActionRouteInput) => {
-    // "Review the spec" hides the widget so the diagram on the canvas is
-    // visible — it's a UI-only action, never relayed to the agent.
-    if (isReviewSpecAction(action)) {
-      setIsVisible(false);
-      return;
-    }
-    if (shouldOpenGuiTab(action)) {
-      void switchDiagram('GUINoCodeDiagram');
-      return;
-    }
-    handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit]);
+  const handleSuggestedAction = useCallback(
+    (action: GuiActionRouteInput) => {
+      // "Review the spec" hides the widget so the diagram on the canvas is
+      // visible — it's a UI-only action, never relayed to the agent.
+      if (isReviewSpecAction(action)) {
+        setIsVisible(false);
+        return;
+      }
+      if (shouldOpenGuiTab(action)) {
+        void switchDiagram('GUINoCodeDiagram');
+        return;
+      }
+      handleSubmit(undefined, { overrideText: action.prompt ?? '' });
+    },
+    [handleSubmit],
+  );
 
   /* ---- Keyboard shortcuts on input ---- */
   // Escape is handled by the composer (blur, keeping the draft) and the
   // popup-level listener below (close), not here.
-  const handleInputKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'ArrowUp' && !inputValue && lastSentMessage) {
-      e.preventDefault();
-      setInputValue(lastSentMessage);
-    }
-  }, [inputValue, lastSentMessage, setInputValue]);
+  const handleInputKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'ArrowUp' && !inputValue && lastSentMessage) {
+        e.preventDefault();
+        setInputValue(lastSentMessage);
+      }
+    },
+    [inputValue, lastSentMessage, setInputValue],
+  );
 
   /* ---- Escape closes the popup and returns focus to the toggle ---- */
   useEffect(() => {
@@ -216,25 +232,27 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   /* ---- Per-message options (stable so memoised messages skip re-render) ---- */
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
-  const messageOptions = useCallback((message: ChatKitMessage) => {
-    const meta = messageMeta[message.id];
-    // onPushToGithub is always threaded so SpecDrivenCards can push;
-    // the status badge is added only when the message has one.
-    // Opening the push dialog is a pure dispatch — it's mounted
-    // app-level (SpecDrivenPushDialogHost) and Redux-driven.
-    const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain };
-    return {
-      onPushToGithub: handlePushToGithub,
-      onGenerateAgain,
-      status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
-    };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId]);
+  const messageOptions = useCallback(
+    (message: ChatKitMessage) => {
+      const meta = messageMeta[message.id];
+      // onPushToGithub is always threaded so SpecDrivenCards can push;
+      // the status badge is added only when the message has one.
+      // Opening the push dialog is a pure dispatch — it's mounted
+      // app-level (SpecDrivenPushDialogHost) and Redux-driven.
+      const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
+      if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain };
+      return {
+        onPushToGithub: handlePushToGithub,
+        onGenerateAgain,
+        status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
+      };
+    },
+    [messageMeta, handlePushToGithub, generateAgain, latestRunId],
+  );
 
   /* ---- Compute last assistant message for QuickActions ---- */
-  const lastAssistantMsg = messages.length > 0
-    ? [...messages].reverse().find((m) => m.role === 'assistant')
-    : undefined;
+  const lastAssistantMsg =
+    messages.length > 0 ? [...messages].reverse().find((m) => m.role === 'assistant') : undefined;
   const lastMeta = lastAssistantMsg ? messageMeta[lastAssistantMsg.id] : undefined;
 
   /* ---- Hide when not on an editor page or on a non-applicable diagram ---- */
@@ -282,7 +300,20 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       {/* Bottom-right of the canvas, centred on the same line as the controls bar
           (phones: above it); in the GUI editor, left of the GrapesJS side panel
           (15% of the editor width) and its save-status badge. */}
-      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
+      <div
+        ref={containerRef}
+        className={cn(
+          'fixed bottom-[14px]',
+          activeDiagramType === 'GUINoCodeDiagram'
+            ? 'right-[calc(15vw+1rem)]'
+            : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]',
+        )}
+        style={{
+          zIndex: Z_INDEX.NOTIFICATION,
+          marginRight: 'var(--besser-properties-panel-width, 0px)',
+          transition: 'margin-right 0.2s ease',
+        }}
+      >
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
@@ -297,10 +328,16 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           <div className="relative flex items-center justify-between overflow-hidden border-b border-border/40 px-4 py-3.5">
             <div className="flex items-center gap-3">
               <div className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-brand/10 ring-1 ring-brand/15">
-                <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-6 object-contain dark:invert" />
+                <img
+                  src={AGENT_AVATAR_SRC}
+                  alt={t('assistant.agentAvatarAlt')}
+                  className="size-6 object-contain dark:invert"
+                />
               </div>
               <div>
-                <p className="text-sm font-semibold leading-none tracking-tight text-foreground">{t('assistant.modelingAssistant')}</p>
+                <p className="text-sm font-semibold leading-none tracking-tight text-foreground">
+                  {t('assistant.modelingAssistant')}
+                </p>
                 <p className="mt-1 text-[11px] font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
               </div>
             </div>
@@ -354,94 +391,101 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 p-4">
-            {messages.length === 0 && !isGenerating ? (
-              <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
-                  <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-9 object-contain dark:invert" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{t('assistant.welcome.greeting')}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {t('assistant.welcome.intro')}
-                  </p>
-                </div>
-                {/* Same chip style as the drawer's starter prompts. */}
-                <div className="flex max-w-sm flex-wrap justify-center gap-2">
-                  {WELCOME_SUGGESTION_KEYS.map((key) => t(key)).map((suggestion) => (
+            <div
+              ref={messageListContainerRef}
+              className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 p-4"
+            >
+              {messages.length === 0 && !isGenerating ? (
+                <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
+                  <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
+                    <img
+                      src={AGENT_AVATAR_SRC}
+                      alt={t('assistant.agentAvatarAlt')}
+                      className="size-9 object-contain dark:invert"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">{t('assistant.welcome.greeting')}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {t('assistant.welcome.intro')}
+                    </p>
+                  </div>
+                  {/* Same chip style as the drawer's starter prompts. */}
+                  <div className="flex max-w-sm flex-wrap justify-center gap-2">
+                    {WELCOME_SUGGESTION_KEYS.map((key) => t(key)).map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-[color,background-color,border-color] duration-200 hover:border-brand/30 hover:bg-brand/5 hover:text-foreground"
+                        onClick={() => handleQuickAction(suggestion)}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                  {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
+                  <p className="text-[11px] text-muted-foreground">
+                    {t('assistant.welcome.freeTier')}{' '}
                     <button
-                      key={suggestion}
                       type="button"
-                      className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-[color,background-color,border-color] duration-200 hover:border-brand/30 hover:bg-brand/5 hover:text-foreground"
-                      onClick={() => handleQuickAction(suggestion)}
+                      onClick={() => setByokOpen(true)}
+                      className="font-medium text-brand underline-offset-2 transition-colors hover:text-brand-dark hover:underline"
                     >
-                      {suggestion}
+                      {t('assistant.welcome.changeModel')}
                     </button>
-                  ))}
+                  </p>
+                  {/* Study-mode notice (regular sessions render nothing) */}
+                  <PilotSessionNotice />
                 </div>
-                {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
-                <p className="text-[11px] text-muted-foreground">
-                  {t('assistant.welcome.freeTier')}{' '}
-                  <button
-                    type="button"
-                    onClick={() => setByokOpen(true)}
-                    className="font-medium text-brand underline-offset-2 transition-colors hover:text-brand-dark hover:underline"
-                  >
-                    {t('assistant.welcome.changeModel')}
-                  </button>
-                </p>
-                {/* Study-mode notice (regular sessions render nothing) */}
-                <PilotSessionNotice />
-              </div>
-            ) : (
-            <>
-            {/* Study-mode notice (regular sessions render nothing) */}
-            <PilotSessionNotice className="mb-3" />
-            <MessageList
-              messages={messages}
-              isTyping={isGenerating && !hasLiveSpecDrivenRun}
-              typingLabel={progressSteps.length > 0 ? progressSteps[progressSteps.length - 1] : undefined}
-              showTimeStamps={false}
-              messageOptions={messageOptions}
-            />
-            </>
-            )}
+              ) : (
+                <>
+                  {/* Study-mode notice (regular sessions render nothing) */}
+                  <PilotSessionNotice className="mb-3" />
+                  <MessageList
+                    messages={messages}
+                    isTyping={isGenerating && !hasLiveSpecDrivenRun}
+                    typingLabel={progressSteps.length > 0 ? progressSteps[progressSteps.length - 1] : undefined}
+                    showTimeStamps={false}
+                    messageOptions={messageOptions}
+                  />
+                </>
+              )}
 
-            {/* Progress indicator — evolving step list so long operations
+              {/* Progress indicator — evolving step list so long operations
                 visibly show motion. Clears automatically on completion. */}
 
-            {/* Quick actions after last assistant message */}
-            {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
-              <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
-            )}
+              {/* Quick actions after last assistant message */}
+              {lastMeta?.suggestedActions && lastMeta.suggestedActions.length > 0 && (
+                <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
+              )}
 
-            {/* Limit reached / auth error → offer the user their own key */}
-            {lastMeta?.needsApiKey && (
-              <div className="mt-2 flex justify-start">
-                <Button
-                  type="button"
-                  size="sm"
-                  className="h-8 gap-1.5 rounded-lg bg-brand text-brand-foreground hover:bg-brand-dark"
-                  onClick={() => setByokOpen(true)}
-                >
-                  <KeyRound className="size-3.5" />
-                  Add your API key
-                </Button>
-              </div>
-            )}
-          </div>
-          {/* Scroll-to-bottom — shown while the user has scrolled up;
+              {/* Limit reached / auth error → offer the user their own key */}
+              {lastMeta?.needsApiKey && (
+                <div className="mt-2 flex justify-start">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 gap-1.5 rounded-lg bg-brand text-brand-foreground hover:bg-brand-dark"
+                    onClick={() => setByokOpen(true)}
+                  >
+                    <KeyRound className="size-3.5" />
+                    Add your API key
+                  </Button>
+                </div>
+              )}
+            </div>
+            {/* Scroll-to-bottom — shown while the user has scrolled up;
               streaming no longer force-follows their position */}
-          {showScrollToBottom && (
-            <button
-              type="button"
-              aria-label="Scroll to bottom"
-              onClick={scrollMessagesToBottom}
-              className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
-            >
-              <ArrowDown className="size-4" />
-            </button>
-          )}
+            {showScrollToBottom && (
+              <button
+                type="button"
+                aria-label="Scroll to bottom"
+                onClick={scrollMessagesToBottom}
+                className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+              >
+                <ArrowDown className="size-4" />
+              </button>
+            )}
           </div>
 
           {/* Input + status */}
@@ -495,7 +539,11 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           ) : (
             <>
               {/* Line-art on transparent: inverted in dark so it reads on the dark surface. */}
-              <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-7 transition-transform duration-150 ease-out dark:invert [@media(hover:hover)]:group-hover:scale-105" />
+              <img
+                src={AGENT_AVATAR_SRC}
+                alt={t('assistant.agentAvatarAlt')}
+                className="size-7 transition-transform duration-150 ease-out dark:invert [@media(hover:hover)]:group-hover:scale-105"
+              />
               {connectionStatus === 'connected' && (
                 <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-emerald-500" />
               )}
@@ -512,12 +560,12 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
               <CircleHelp className="size-5" />
               {t('assistant.privacy.title')}
             </DialogTitle>
-            <DialogDescription>
-              {t('assistant.privacy.subtitle')}
-            </DialogDescription>
+            <DialogDescription>{t('assistant.privacy.subtitle')}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3 text-sm leading-relaxed text-muted-foreground">
-            <p><strong className="text-foreground">{t('assistant.privacy.noticeHeading')}</strong></p>
+            <p>
+              <strong className="text-foreground">{t('assistant.privacy.noticeHeading')}</strong>
+            </p>
             <p>{t('assistant.privacy.body')}</p>
             <ul className="flex list-disc flex-col gap-1 pl-5">
               <li>{t('assistant.privacy.bullets.sent')}</li>
@@ -525,10 +573,15 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
               <li>{t('assistant.privacy.bullets.processed')}</li>
               <li>{t('assistant.privacy.bullets.stored')}</li>
             </ul>
-            <p><strong className="text-foreground">{t('assistant.privacy.privacyLabel')}</strong> {t('assistant.privacy.privacyBody')}</p>
+            <p>
+              <strong className="text-foreground">{t('assistant.privacy.privacyLabel')}</strong>{' '}
+              {t('assistant.privacy.privacyBody')}
+            </p>
           </div>
           <DialogFooter>
-            <Button type="button" onClick={() => setShowDisclaimer(false)}>{t('assistant.privacy.understand')}</Button>
+            <Button type="button" onClick={() => setShowDisclaimer(false)}>
+              {t('assistant.privacy.understand')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -549,11 +602,13 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 const BADGE_STYLES: Record<NonNullable<MessageMeta['badge']>, { icon: React.ReactNode; className: string }> = {
   injection: {
     icon: <Check className="size-3" />,
-    className: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400',
+    className:
+      'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400',
   },
   error: {
     icon: <AlertTriangle className="size-3" />,
-    className: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400',
+    className:
+      'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400',
   },
   generation: {
     icon: <Code className="size-3" />,

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { chooserHeading, createBlankProject, openCreateProjectForm, openFreshApp, projectHub, workspaceSidebar } from './helpers/project';
+import {
+  chooserHeading,
+  createBlankProject,
+  openCreateProjectForm,
+  openFreshApp,
+  projectHub,
+  workspaceSidebar,
+} from './helpers/project';
 
 /**
  * Project lifecycle tests — verify creating, saving (localStorage persistence),
@@ -171,7 +178,14 @@ test.describe('Project management', () => {
 
 test.describe('From Data', () => {
   const providers = {
-    providers: [{ key: 'eurostat', name: 'Eurostat', baseUrl: 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1', agency: 'ESTAT' }],
+    providers: [
+      {
+        key: 'eurostat',
+        name: 'Eurostat',
+        baseUrl: 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1',
+        agency: 'ESTAT',
+      },
+    ],
     customUrlAllowed: false,
   };
   const diagram = {
@@ -184,7 +198,10 @@ test.describe('From Data', () => {
     await page.goto('/');
     await page.evaluate(() => {
       localStorage.clear();
-      localStorage.setItem('besser_analytics_consent', JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() }));
+      localStorage.setItem(
+        'besser_analytics_consent',
+        JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() }),
+      );
     });
     await page.reload();
   });
@@ -224,7 +241,9 @@ test.describe('From Data', () => {
     await expect(page.getByText(/Dataflow ESTAT:nope not found at Eurostat/)).toBeVisible({ timeout: 10_000 });
     await expect(dialog).toBeVisible();
     // No project was saved (besser_project_<id>) by the failed import.
-    expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('besser_project_')).length)).toBe(0);
+    expect(
+      await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('besser_project_')).length),
+    ).toBe(0);
 
     await dataflow.fill('une_rt_m');
     await submit.click();
@@ -232,22 +251,3 @@ test.describe('From Data', () => {
     expect(imports).toBe(2);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-async function createBlankProject(page: import('@playwright/test').Page, name: string) {
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible({ timeout: 15_000 });
-
-  await dialog.getByText('Create Blank').click();
-  await expect(dialog.getByText('Create A Project')).toBeVisible();
-
-  const nameInput = dialog.getByLabel(/name/i);
-  await nameInput.clear();
-  await nameInput.fill(name);
-
-  await dialog.getByRole('button', { name: /create project/i }).click();
-  await expect(dialog).toBeHidden({ timeout: 10_000 });
-}

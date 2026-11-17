@@ -66,7 +66,12 @@ describe('click-to-place gates', () => {
       const source = document.createElement('div');
       source.getBoundingClientRect = () => ({ left: 0, top: 0, width: 40, height: 40 }) as DOMRect;
       act(() => {
-        result.current.handleDragStart('H', { currentTarget: source, clientX: 10, clientY: 10, stopPropagation: () => {} } as any);
+        result.current.handleDragStart('H', {
+          currentTarget: source,
+          clientX: 10,
+          clientY: 10,
+          stopPropagation: () => {},
+        } as any);
       });
       // Gate centre = 60 - 10 + 20 = 70 -> column 0, row 0.
       act(() => {

@@ -139,7 +139,14 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
   const [busy, setBusy] = useState(false);
   const getLatest = useGetLatest({ pull: sync.pull, hasLocalChanges, setBusy });
   const noticeActions = useRef<(action: TeammateChangeAction) => void>(() => undefined);
-  useTeammateChangeNotice({ link, status, state, username, hasLocalChanges, onAction: (action) => noticeActions.current(action) });
+  useTeammateChangeNotice({
+    link,
+    status,
+    state,
+    username,
+    hasLocalChanges,
+    onAction: (action) => noticeActions.current(action),
+  });
   useGitHubAutosave({ sync, flushEditor });
   useAutoPushFinishedRuns({ githubSession });
   const autosaving = useAutosaveStatus(currentProject?.id).phase === 'saving';
@@ -158,7 +165,8 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
 
   // The chat's repo header (and anything else) opens this menu through the event.
   const openFromEventRef = useRef<() => void>(() => undefined);
-  openFromEventRef.current = () => (isAuthenticated || (isExpired && link) ? setMenuOpen(true) : onLogin('github_panel'));
+  openFromEventRef.current = () =>
+    isAuthenticated || (isExpired && link) ? setMenuOpen(true) : onLogin('github_panel');
   useEffect(() => {
     const onOpen = () => openFromEventRef.current();
     const onSave = () => setDialog('save');
@@ -186,7 +194,9 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     const busyConnecting = githubLoading || isCheckingSession;
     // Signed in in another tab: a plain Connect, saying why, never an error.
     const hint = isNotInTab
-      ? t('github.menu.notInTabHint', { defaultValue: 'GitHub is not connected in this tab. Connect it to use it here.' })
+      ? t('github.menu.notInTabHint', {
+          defaultValue: 'GitHub is not connected in this tab. Connect it to use it here.',
+        })
       : label;
     return (
       <Tooltip>
@@ -200,7 +210,11 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
             aria-label={label}
             aria-description={isNotInTab ? hint : undefined}
           >
-            {busyConnecting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
+            {busyConnecting ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Github className="size-4" aria-hidden="true" />
+            )}
             <span className="hidden xl:inline">{busyConnecting ? t('common.connecting') : label}</span>
           </Button>
         </TooltipTrigger>
@@ -229,12 +243,17 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     state === 'local-changes'
       ? t('github.menu.localChangesHint', { defaultValue: 'Save to GitHub to keep them in the repository.' })
       : state === 'diverged'
-        ? t('github.menu.divergedHint', { defaultValue: 'Saving merges both versions. Get latest takes the GitHub version instead.' })
+        ? t('github.menu.divergedHint', {
+            defaultValue: 'Saving merges both versions. Get latest takes the GitHub version instead.',
+          })
         : state === 'reconnect'
-          ? t('github.menu.reconnectHint', { defaultValue: 'Reconnect GitHub to save and check for new commits. Your project is kept.' })
+          ? t('github.menu.reconnectHint', {
+              defaultValue: 'Reconnect GitHub to save and check for new commits. Your project is kept.',
+            })
           : state === 'missing'
             ? t('github.menu.missingHint', {
-                defaultValue: 'The branch {{branch}} or the repository was deleted or renamed, or your account lost access. Link another repository to keep saving.',
+                defaultValue:
+                  'The branch {{branch}} or the repository was deleted or renamed, or your account lost access. Link another repository to keep saving.',
                 branch: link?.branch,
               })
             : null;
@@ -264,7 +283,8 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
           number: pending.pullRequestNumber,
         })
       : t('github.menu.pendingConflict', {
-          defaultValue: 'A save could not be merged with newer changes and is on the branch {{branch}}. Open a pull request to resolve it on GitHub.',
+          defaultValue:
+            'A save could not be merged with newer changes and is on the branch {{branch}}. Open a pull request to resolve it on GitHub.',
           branch: pending.branch,
         });
 
@@ -278,7 +298,8 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     const confirmed = await globalConfirm({
       title: t('github.linked.unlinkConfirmTitle'),
       description: t('github.menu.unlinkConfirmDescription', {
-        defaultValue: 'The project stays in your browser and the repository stays on GitHub. Saving to GitHub stops until you link a repository again.',
+        defaultValue:
+          'The project stays in your browser and the repository stays on GitHub. Saving to GitHub stops until you link a repository again.',
       }),
       confirmLabel: t('github.linked.unlinkConfirmAction'),
       variant: 'danger',
@@ -308,19 +329,25 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     try {
       const result = await trackGitHubAction(
         'create_repo',
-        () => createRepoForProject(githubSession, {
-          repo_name: newRepoName.trim(),
-          description: newRepoDescription || t('github.defaultRepoDescription', { name: project.name }),
-          is_private: isRepoPrivate,
-          project_data: project,
-          project_export: buildProjectExportEnvelope(project, undefined, { includePersonalization: false }),
-        }),
+        () =>
+          createRepoForProject(githubSession, {
+            repo_name: newRepoName.trim(),
+            description: newRepoDescription || t('github.defaultRepoDescription', { name: project.name }),
+            is_private: isRepoPrivate,
+            project_data: project,
+            project_export: buildProjectExportEnvelope(project, undefined, { includePersonalization: false }),
+          }),
         () => ({ is_private: isRepoPrivate }),
       );
       const repo = result.repo_url.split('/').pop() || sanitizeRepoName(newRepoName);
       sync.markSynced({ owner: result.owner, repo, branch: result.branch, hasCode: false }, project, result.commit_sha);
       setDialog(null);
-      toast.success(t('github.panel.created', { defaultValue: 'Created {{repo}} with your model.', repo: `${result.owner}/${repo}` }));
+      toast.success(
+        t('github.panel.created', {
+          defaultValue: 'Created {{repo}} with your model.',
+          repo: `${result.owner}/${repo}`,
+        }),
+      );
     } catch (error) {
       reportError(errorMessage(error), { error });
     } finally {
@@ -338,14 +365,24 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className={`gap-1.5 ${outlineButtonClass}`} aria-label={triggerLabel}>
-                {busy || autosaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
+                {busy || autosaving ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Github className="size-4" aria-hidden="true" />
+                )}
                 {link ? (
                   <>
                     <span className="hidden max-w-40 truncate xl:inline">{link.repo}</span>
-                    <span aria-hidden="true" data-testid="repo-state-dot" className={cn('size-2 shrink-0 rounded-full', REPO_STATE_DOT[state])} />
+                    <span
+                      aria-hidden="true"
+                      data-testid="repo-state-dot"
+                      className={cn('size-2 shrink-0 rounded-full', REPO_STATE_DOT[state])}
+                    />
                   </>
                 ) : (
-                  <span className="hidden xl:inline">{t('topbar.linkToGithub', { defaultValue: 'Link to GitHub' })}</span>
+                  <span className="hidden xl:inline">
+                    {t('topbar.linkToGithub', { defaultValue: 'Link to GitHub' })}
+                  </span>
                 )}
                 <ChevronDown className="hidden size-3 opacity-50 xl:block" aria-hidden="true" />
               </Button>
@@ -366,7 +403,10 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                   <p className="min-w-0 truncate text-sm font-semibold" title={repoFullName}>
                     {repoFullName}
                   </p>
-                  <span className="ml-auto max-w-28 shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground" title={link.branch}>
+                  <span
+                    className="ml-auto max-w-28 shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground"
+                    title={link.branch}
+                  >
                     {link.branch}
                   </span>
                 </div>
@@ -376,7 +416,11 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 </p>
                 {stateHint && <p className="mt-1 text-xs text-muted-foreground/90">{stateHint}</p>}
                 {autosaveText && (
-                  <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground" role="status" data-testid="github-autosave-status">
+                  <p
+                    className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground"
+                    role="status"
+                    data-testid="github-autosave-status"
+                  >
                     <CloudUpload className="mt-px size-3.5 shrink-0" aria-hidden="true" />
                     {autosaveText}
                   </p>
@@ -427,8 +471,15 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                   {t('github.menu.linkExisting', { defaultValue: 'Link an existing repository…' })}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem className={cn(itemClass, canSave && 'font-medium')} disabled={!canSave} onSelect={() => setDialog('save')}>
-                <CloudUpload className={cn('size-4 shrink-0', canSave ? 'text-brand' : 'text-muted-foreground')} aria-hidden="true" />
+              <DropdownMenuItem
+                className={cn(itemClass, canSave && 'font-medium')}
+                disabled={!canSave}
+                onSelect={() => setDialog('save')}
+              >
+                <CloudUpload
+                  className={cn('size-4 shrink-0', canSave ? 'text-brand' : 'text-muted-foreground')}
+                  aria-hidden="true"
+                />
                 {t('github.menu.saveToGitHub', { defaultValue: 'Save to GitHub…' })}
               </DropdownMenuItem>
               {/* The same setting as the project settings' GitHub card; it needs this tab's session to commit. */}
@@ -465,7 +516,11 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 {t('github.menu.history', { defaultValue: 'History…' })}
               </DropdownMenuItem>
               <DropdownMenuItem className={itemClass} asChild>
-                <a href={`https://github.com/${link.owner}/${link.repo}/tree/${encodeURIComponent(link.branch)}`} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={`https://github.com/${link.owner}/${link.repo}/tree/${encodeURIComponent(link.branch)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <ExternalLink className={iconClass} aria-hidden="true" />
                   {t('github.linked.openOnGitHub', { defaultValue: 'Open on GitHub' })}
                 </a>
@@ -491,13 +546,18 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 <p className="mt-1 text-xs text-muted-foreground">
                   {currentProject
                     ? t('github.panel.notLinkedHint', {
-                        defaultValue: 'A linked repository keeps your model, its history and your app code in one place, for you and your team.',
+                        defaultValue:
+                          'A linked repository keeps your model, its history and your app code in one place, for you and your team.',
                       })
                     : t('github.noProject.subtitle')}
                 </p>
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className={cn(itemClass, 'font-medium')} disabled={!currentProject} onSelect={openCreateRepo}>
+              <DropdownMenuItem
+                className={cn(itemClass, 'font-medium')}
+                disabled={!currentProject}
+                onSelect={openCreateRepo}
+              >
                 <PlusCircle className="size-4 shrink-0 text-brand" aria-hidden="true" />
                 {t('github.menu.createRepository', { defaultValue: 'Create a repository for this project' })}
               </DropdownMenuItem>
@@ -528,13 +588,26 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
 
       <Suspense fallback={null}>
         {saveMounted && (
-          <SaveToGitHubDialog open={dialog === 'save'} onOpenChange={(open) => setDialog(open ? 'save' : null)} sync={sync} flushEditor={flushEditor} />
+          <SaveToGitHubDialog
+            open={dialog === 'save'}
+            onOpenChange={(open) => setDialog(open ? 'save' : null)}
+            sync={sync}
+            flushEditor={flushEditor}
+          />
         )}
         {historyMounted && (
-          <ModelHistoryDialog open={dialog === 'history'} onOpenChange={(open) => setDialog(open ? 'history' : null)} sync={sync} />
+          <ModelHistoryDialog
+            open={dialog === 'history'}
+            onOpenChange={(open) => setDialog(open ? 'history' : null)}
+            sync={sync}
+          />
         )}
         {linkMounted && (
-          <LinkRepositoryDialog open={dialog === 'link'} onOpenChange={(open) => setDialog(open ? 'link' : null)} sync={sync} />
+          <LinkRepositoryDialog
+            open={dialog === 'link'}
+            onOpenChange={(open) => setDialog(open ? 'link' : null)}
+            sync={sync}
+          />
         )}
         {createMounted && (
           <CreateRepositoryDialog

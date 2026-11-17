@@ -11,21 +11,24 @@ const palette = dropElementConfigs[UMLDiagramType.StateMachineDiagram]
 
 describe("state machine palette", () => {
   it("groups ready-made states, start/end markers and code", () => {
-    expect(palette.filter((e) => e.sectionLabel).map((e) => e.sectionLabel)).toEqual([
-      "States",
-      "Start and end",
-      "Code",
-    ])
+    expect(
+      palette.filter((e) => e.sectionLabel).map((e) => e.sectionLabel)
+    ).toEqual(["States", "Start and end", "Code"])
   })
 
   it("pairs the state rows with the code block functions they name", () => {
     const rows = palette.flatMap((e) => {
-      const data = e.defaultData as { bodies?: { name: string }[]; fallbackBodies?: { name: string }[] }
+      const data = e.defaultData as {
+        bodies?: { name: string }[]
+        fallbackBodies?: { name: string }[]
+      }
       return [...(data.bodies ?? []), ...(data.fallbackBodies ?? [])]
     })
     const functions = palette
       .filter((e) => (e.type as string) === "StateCodeBlock")
-      .map((e) => /def (\w+)\(/.exec((e.defaultData as { code: string }).code)?.[1])
+      .map(
+        (e) => /def (\w+)\(/.exec((e.defaultData as { code: string }).code)?.[1]
+      )
     expect(rows.every((row) => functions.includes(row.name))).toBe(true)
     expect(functions).toContain("is_ready")
   })
@@ -45,9 +48,9 @@ describe("state drawing", () => {
         }}
       />
     )
-    const rows = Array.from(container.querySelectorAll("foreignObject div")).map(
-      (row) => row.textContent
-    )
+    const rows = Array.from(
+      container.querySelectorAll("foreignObject div")
+    ).map((row) => row.textContent)
     expect(rows).toEqual(["entry /on_enter", "fallback /on_error"])
   })
 
@@ -57,7 +60,10 @@ describe("state drawing", () => {
         id="preview"
         width={240}
         height={100}
-        data={{ code: "def is_ready(session):\n    return True", language: "python" }}
+        data={{
+          code: "def is_ready(session):\n    return True",
+          language: "python",
+        }}
       />
     )
     expect(container.textContent).toContain("def is_ready(session):")

@@ -38,24 +38,24 @@ import {
 type FileAttachmentPayload = Required<WireFileAttachmentPayload>;
 
 type QueuedMessage =
-  {
-    kind: 'text';
-    clientMessageId: string;
-    message: string;
-    diagramType: string;
-    context?: Partial<AssistantWorkspaceContext>;
-    attachments?: FileAttachmentPayload[];
-    clientMode?: AssistantClientMode;
-  }
   | {
-    kind: 'voice';
-    clientMessageId: string;
-    audioBase64: string;
-    mimeType: string;
-    diagramType: string;
-    context?: Partial<AssistantWorkspaceContext>;
-    clientMode?: AssistantClientMode;
-  };
+      kind: 'text';
+      clientMessageId: string;
+      message: string;
+      diagramType: string;
+      context?: Partial<AssistantWorkspaceContext>;
+      attachments?: FileAttachmentPayload[];
+      clientMode?: AssistantClientMode;
+    }
+  | {
+      kind: 'voice';
+      clientMessageId: string;
+      audioBase64: string;
+      mimeType: string;
+      diagramType: string;
+      context?: Partial<AssistantWorkspaceContext>;
+      clientMode?: AssistantClientMode;
+    };
 
 const getStableUserId = (): string => {
   // BAF's websocket platform keys backend sessions on the `user_id`
@@ -215,7 +215,8 @@ const mergeContexts = (
   override: Partial<AssistantWorkspaceContext> | undefined,
   fallbackDiagramType: string,
 ): AssistantWorkspaceContext => {
-  const activeDiagramType = override?.activeDiagramType || base?.activeDiagramType || fallbackDiagramType || 'ClassDiagram';
+  const activeDiagramType =
+    override?.activeDiagramType || base?.activeDiagramType || fallbackDiagramType || 'ClassDiagram';
   return {
     activeDiagramType,
     activeDiagramId: override?.activeDiagramId || base?.activeDiagramId,
@@ -455,19 +456,32 @@ export class AssistantClient {
   private readonly injectionHandlers = new Set<InjectionHandler>();
   private readonly actionHandlers = new Set<ActionHandler>();
 
-  private emitMessage(m: ChatMessage): void { this.messageHandlers.forEach((h) => h(m)); }
+  private emitMessage(m: ChatMessage): void {
+    this.messageHandlers.forEach((h) => h(m));
+  }
   /** Count an unexpected drop of a live socket once (a failed connection attempt was never live). */
   private trackUnexpectedDrop(): void {
     if (this.isConnected && this.shouldReconnect) {
       track('assistant_connection', { state: 'disconnected', attempt: this.reconnectAttempts });
     }
   }
-  private emitConnection(c: boolean): void { this.connectionHandlers.forEach((h) => h(c)); }
-  private emitTyping(t: boolean): void { this.typingHandlers.forEach((h) => h(t)); }
-  private emitInjection(i: InjectionCommand): void { this.injectionHandlers.forEach((h) => h(i)); }
-  private emitAction(a: AssistantActionPayload): void { this.actionHandlers.forEach((h) => h(a)); }
+  private emitConnection(c: boolean): void {
+    this.connectionHandlers.forEach((h) => h(c));
+  }
+  private emitTyping(t: boolean): void {
+    this.typingHandlers.forEach((h) => h(t));
+  }
+  private emitInjection(i: InjectionCommand): void {
+    this.injectionHandlers.forEach((h) => h(i));
+  }
+  private emitAction(a: AssistantActionPayload): void {
+    this.actionHandlers.forEach((h) => h(a));
+  }
 
-  constructor(private readonly url: string = 'ws://localhost:8765', options: AssistantClientOptions = {}) {
+  constructor(
+    private readonly url: string = 'ws://localhost:8765',
+    options: AssistantClientOptions = {},
+  ) {
     this.clientMode = options.clientMode || 'widget';
     this.sessionId = options.sessionId || createSessionId();
     this.contextProvider = options.contextProvider;
@@ -622,7 +636,15 @@ export class AssistantClient {
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode });
+      this.enqueueMessage({
+        kind: 'text',
+        clientMessageId: '',
+        message,
+        diagramType: type,
+        context,
+        attachments,
+        clientMode,
+      });
       return 'queued';
     }
     try {
@@ -643,7 +665,15 @@ export class AssistantClient {
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'voice', clientMessageId: '', audioBase64, mimeType, diagramType: type, context, clientMode });
+      this.enqueueMessage({
+        kind: 'voice',
+        clientMessageId: '',
+        audioBase64,
+        mimeType,
+        diagramType: type,
+        context,
+        clientMode,
+      });
       return 'queued';
     }
     try {
@@ -696,12 +726,7 @@ export class AssistantClient {
    * case the key still lives in sessionStorage, so the next (re)connect
    * re-arms it automatically via `rearmUserApiKey()`. The key is NEVER logged.
    */
-  setUserApiKey(params: {
-    apiKey: string;
-    provider?: string;
-    model?: string;
-    baseUrl?: string;
-  }): SendStatus {
+  setUserApiKey(params: { apiKey: string; provider?: string; model?: string; baseUrl?: string }): SendStatus {
     if (!this.isConnected || !this.ws || this.ws.readyState !== WebSocket.OPEN) {
       return 'error';
     }
@@ -787,9 +812,7 @@ export class AssistantClient {
         clientMode: this.clientMode,
         sessionId: this.sessionId,
         // Scope the replay to the awaited turn, minus what already arrived.
-        ...(turn
-          ? { turnId: this.currentTurnId, appliedSeqs: [...turn.applied].sort((a, b) => a - b) }
-          : {}),
+        ...(turn ? { turnId: this.currentTurnId, appliedSeqs: [...turn.applied].sort((a, b) => a - b) } : {}),
       });
     } catch {
       // best-effort — the next heartbeat/reconnect will retry
@@ -890,9 +913,7 @@ export class AssistantClient {
     clientMode?: AssistantClientMode,
   ): Record<string, any> {
     const baseContext = this.contextProvider?.();
-    const context = compactContextPayload(
-      mergeContexts(baseContext, contextOverride, diagramType),
-    );
+    const context = compactContextPayload(mergeContexts(baseContext, contextOverride, diagramType));
     // Opt-in research telemetry: carry the `?pilot=<label>` participant label
     // so the modeling agent can tag its own events. Absent otherwise.
     const pilotParticipant = getPilotParticipant();
@@ -998,9 +1019,7 @@ export class AssistantClient {
     clientMode?: AssistantClientMode,
   ): Record<string, any> {
     const baseContext = this.contextProvider?.();
-    const context = compactContextPayload(
-      mergeContexts(baseContext, contextOverride, diagramType),
-    );
+    const context = compactContextPayload(mergeContexts(baseContext, contextOverride, diagramType));
     const pilotParticipant = getPilotParticipant();
     if (pilotParticipant) {
       context.pilotParticipant = pilotParticipant;
@@ -1073,8 +1092,7 @@ export class AssistantClient {
       }
       // A late frame for an earlier turn is still delivered, but must not touch
       // the awaited turn's timeout net or thinking indicator.
-      const forCurrentTurn =
-        typeof directAction?.turnId !== 'string' || directAction.turnId === this.currentTurnId;
+      const forCurrentTurn = typeof directAction?.turnId !== 'string' || directAction.turnId === this.currentTurnId;
       if (forCurrentTurn) this.clearResponseTimer();
 
       // A 'progress' frame is an intermediate keep-alive emitted DURING a
@@ -1139,7 +1157,7 @@ export class AssistantClient {
         }
         return;
       }
-      
+
       // Received user messages correspond to audio transcriptions
       const chatMessage: ChatMessage = {
         id: createMessageId(),
@@ -1153,12 +1171,9 @@ export class AssistantClient {
     } catch (error) {
       this.clearResponseTimer();
       const rawData = typeof event.data === 'string' ? event.data : '';
-      const protocolError = new ProtocolError(
-        'Failed to parse assistant WebSocket message',
-        rawData,
-        'JSON.parse',
-        { cause: error instanceof Error ? error : undefined },
-      );
+      const protocolError = new ProtocolError('Failed to parse assistant WebSocket message', rawData, 'JSON.parse', {
+        cause: error instanceof Error ? error : undefined,
+      });
       console.error('Error parsing assistant websocket message', protocolError);
       track('assistant_client_error', { kind: 'protocol' });
       // Surface parse failures as a chat message so the user knows something went wrong
@@ -1401,9 +1416,13 @@ export class AssistantClient {
 
       try {
         if (item.kind === 'voice') {
-          this.sendPayload(this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context, item.clientMode));
+          this.sendPayload(
+            this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context, item.clientMode),
+          );
         } else {
-          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode));
+          this.sendPayload(
+            this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode),
+          );
         }
       } catch {
         // Re-queue on failure (with dedup) so it's retried on next reconnect.
@@ -1437,10 +1456,7 @@ export class AssistantClient {
  */
 let _sharedAssistantClient: AssistantClient | null = null;
 
-export function getSharedAssistantClient(
-  url?: string,
-  options?: AssistantClientOptions,
-): AssistantClient {
+export function getSharedAssistantClient(url?: string, options?: AssistantClientOptions): AssistantClient {
   if (!_sharedAssistantClient) {
     const client = new AssistantClient(url, options);
     _sharedAssistantClient = client;

@@ -14,11 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '@/main/app/store/hooks';
 import type { AgentSimulationCredentials } from '@/main/shared/api/agentSimulation';
-import {
-  fetchLimitsThunk,
-  selectAgentSimulationLimits,
-  startAgentSimulationThunk,
-} from './agentSimulationSlice';
+import { fetchLimitsThunk, selectAgentSimulationLimits, startAgentSimulationThunk } from './agentSimulationSlice';
 import { agentSimulationCredentialStore } from './credentialStore';
 
 interface CredentialsDialogProps {
@@ -138,7 +134,8 @@ export const CredentialsDialog: React.FC<CredentialsDialogProps> = ({
               <div className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3">
                 <div className="space-y-1">
                   <label htmlFor="sim-cred-openai" className="text-xs font-medium text-muted-foreground">
-                    {t('agentSimulation.credentials.openAiLabel')} <span className="text-muted-foreground/70">{t('agentSimulation.credentials.optional')}</span>
+                    {t('agentSimulation.credentials.openAiLabel')}{' '}
+                    <span className="text-muted-foreground/70">{t('agentSimulation.credentials.optional')}</span>
                   </label>
                   <SecretInput
                     id="sim-cred-openai"
@@ -169,7 +166,8 @@ export const CredentialsDialog: React.FC<CredentialsDialogProps> = ({
 
                 <div className="space-y-1">
                   <label htmlFor="sim-cred-replicate" className="text-xs font-medium text-muted-foreground">
-                    {t('agentSimulation.credentials.replicateLabel')} <span className="text-muted-foreground/70">{t('agentSimulation.credentials.optional')}</span>
+                    {t('agentSimulation.credentials.replicateLabel')}{' '}
+                    <span className="text-muted-foreground/70">{t('agentSimulation.credentials.optional')}</span>
                   </label>
                   <SecretInput
                     id="sim-cred-replicate"
@@ -207,25 +205,37 @@ export const CredentialsDialog: React.FC<CredentialsDialogProps> = ({
                   {limits.memoryMb != null && (
                     <div className="flex justify-between py-0.5">
                       <dt className="text-muted-foreground">{t('agentSimulation.credentials.memory')}</dt>
-                      <dd className="font-medium">{limits.memoryMb}{t('agentSimulation.credentials.unitMb')}</dd>
+                      <dd className="font-medium">
+                        {limits.memoryMb}
+                        {t('agentSimulation.credentials.unitMb')}
+                      </dd>
                     </div>
                   )}
                   {limits.cpuCores != null && (
                     <div className="flex justify-between py-0.5">
                       <dt className="text-muted-foreground">{t('agentSimulation.credentials.cpu')}</dt>
-                      <dd className="font-medium">{limits.cpuCores}{t('agentSimulation.credentials.unitCores')}</dd>
+                      <dd className="font-medium">
+                        {limits.cpuCores}
+                        {t('agentSimulation.credentials.unitCores')}
+                      </dd>
                     </div>
                   )}
                   {limits.diskMb != null && (
                     <div className="flex justify-between py-0.5">
                       <dt className="text-muted-foreground">{t('agentSimulation.credentials.disk')}</dt>
-                      <dd className="font-medium">{limits.diskMb}{t('agentSimulation.credentials.unitMb')}</dd>
+                      <dd className="font-medium">
+                        {limits.diskMb}
+                        {t('agentSimulation.credentials.unitMb')}
+                      </dd>
                     </div>
                   )}
                   {limits.sessionLifetimeSeconds != null && (
                     <div className="flex justify-between py-0.5">
                       <dt className="text-muted-foreground">{t('agentSimulation.credentials.lifetime')}</dt>
-                      <dd className="font-medium">{Math.round(limits.sessionLifetimeSeconds / 60)}{t('agentSimulation.credentials.unitMin')}</dd>
+                      <dd className="font-medium">
+                        {Math.round(limits.sessionLifetimeSeconds / 60)}
+                        {t('agentSimulation.credentials.unitMin')}
+                      </dd>
                     </div>
                   )}
                 </dl>

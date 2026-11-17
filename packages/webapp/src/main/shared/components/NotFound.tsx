@@ -15,9 +15,7 @@ export const NotFound: React.FC = () => {
         <FileQuestion className="mx-auto mb-4 size-16 text-muted-foreground" />
         <h1 className="mb-2 text-4xl font-bold text-foreground">404</h1>
         <p className="mb-6 text-lg text-muted-foreground">{t('shared.notFound.title')}</p>
-        <p className="mb-8 text-sm text-muted-foreground">
-          {t('shared.notFound.description')}
-        </p>
+        <p className="mb-8 text-sm text-muted-foreground">{t('shared.notFound.description')}</p>
         <Button asChild>
           <Link to="/">
             <Home className="size-4" />

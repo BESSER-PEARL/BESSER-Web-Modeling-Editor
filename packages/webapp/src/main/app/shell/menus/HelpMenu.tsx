@@ -41,7 +41,12 @@ const ExternalLinkItem: React.FC<{ href: string; link: string; icon: React.React
   children,
 }) => (
   <DropdownMenuItem asChild>
-    <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => track('ui_action', { action: 'link_opened', link })}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => track('ui_action', { action: 'link_opened', link })}
+    >
       {icon}
       {children}
       <ExternalLink className="ml-auto size-3.5 opacity-60" aria-hidden="true" />
@@ -107,10 +112,18 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
 
         <DropdownMenuSeparator />
         <DropdownMenuLabel className={menuGroupLabelClass}>{t('menu.community.title')}</DropdownMenuLabel>
-        <ExternalLinkItem href={COMMUNITY_URLS.contribute} link="contribute" icon={<GitPullRequest className="mr-2 size-4" />}>
+        <ExternalLinkItem
+          href={COMMUNITY_URLS.contribute}
+          link="contribute"
+          icon={<GitPullRequest className="mr-2 size-4" />}
+        >
           {t('menu.community.contribute')}
         </ExternalLinkItem>
-        <ExternalLinkItem href={COMMUNITY_URLS.repository} link="repository" icon={<FolderGit2 className="mr-2 size-4" />}>
+        <ExternalLinkItem
+          href={COMMUNITY_URLS.repository}
+          link="repository"
+          icon={<FolderGit2 className="mr-2 size-4" />}
+        >
           {t('menu.community.githubRepository')}
         </ExternalLinkItem>
         <DropdownMenuItem onClick={onOpenFeedback}>

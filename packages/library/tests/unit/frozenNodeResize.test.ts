@@ -40,9 +40,9 @@ describe("resizing a node loaded from frozen state", () => {
         dimensions: { width: 240, height: 70 },
       },
     ])
-    store.getState().onNodesChange([
-      { id: "c", type: "dimensions", resizing: false },
-    ])
+    store
+      .getState()
+      .onNodesChange([{ id: "c", type: "dimensions", resizing: false }])
 
     const resized = store.getState().nodes.find((n) => n.id === "c")!
     expect(resized.width).toBe(240)

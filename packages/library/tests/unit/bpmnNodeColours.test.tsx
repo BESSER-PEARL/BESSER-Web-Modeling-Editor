@@ -75,8 +75,12 @@ describe("BPMN colour editing", () => {
     ["bpmnCallActivity", BPMNCallActivityEditPopover],
   ])("%s offers fill, line and text colour", (type, Popover) => {
     open(Popover, type)
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Shape")
-    fireEvent.click(screen.getByRole("button", { name: "Toggle color settings" }))
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+      "Shape"
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "Toggle color settings" })
+    )
     for (const label of ["Fill Color", "Line Color", "Text Color"]) {
       expect(screen.getByRole("button", { name: label })).toBeTruthy()
     }
@@ -98,6 +102,8 @@ describe("BPMN colour editing", () => {
     open(BPMNStartEventEditPopover, "bpmnStartEvent")
     const select = screen.getByRole("combobox", { name: "Start Type" })
     expect(getComputedStyle(select.parentElement!).color).not.toBe("red")
-    expect(getComputedStyle(select.parentElement!).color).not.toBe("rgb(255, 0, 0)")
+    expect(getComputedStyle(select.parentElement!).color).not.toBe(
+      "rgb(255, 0, 0)"
+    )
   })
 })

@@ -49,10 +49,7 @@ vi.mock('../CytoscapeCanvas', () => ({
       <button data-testid="select-n3" onClick={() => onSelect({ kind: 'node', id: 'n3' })} />
       <button data-testid="drag-a" onClick={() => onChange(moveA(model, 5))} />
       <button data-testid="drag-a-again" onClick={() => onChange(moveA(model, 9))} />
-      <button
-        data-testid="auto-layout"
-        onClick={() => onChange(moveA(model, 70), { undoable: false })}
-      />
+      <button data-testid="auto-layout" onClick={() => onChange(moveA(model, 70), { undoable: false })} />
       <button
         data-testid="add-n3"
         onClick={() => onChange({ ...model, nodes: [...model.nodes, { id: 'n3', nodeType: 'class', label: 'N3' }] })}
@@ -361,7 +358,7 @@ describe('KnowledgeGraphEditor: undo and redo', () => {
     expect(savedModel().nodes[0].position).toEqual({ x: 1, y: 1 });
   });
 
-  it('keeps its history when the store hands back the editor\'s own save', () => {
+  it("keeps its history when the store hands back the editor's own save", () => {
     click('drag-a');
     advanceSave();
 

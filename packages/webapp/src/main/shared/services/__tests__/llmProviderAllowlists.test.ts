@@ -21,9 +21,7 @@ describe('LLM provider allowlists', () => {
   });
 
   it("knowledge graph: the backend's KGLLMProvider, read from the committed OpenAPI schema", () => {
-    const spec = JSON.parse(
-      readFileSync(resolve(__dirname, '../../../../../openapi/besser-openapi.json'), 'utf-8'),
-    );
+    const spec = JSON.parse(readFileSync(resolve(__dirname, '../../../../../openapi/besser-openapi.json'), 'utf-8'));
     for (const schema of ['KGLLMRequest', 'KGOrphanClassifyRequest']) {
       const wire: string[] = spec.components.schemas[schema].properties.provider.enum;
       expect(sorted(KG_LLM_PROVIDERS)).toEqual(sorted(wire));

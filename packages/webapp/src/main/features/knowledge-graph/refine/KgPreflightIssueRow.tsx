@@ -89,12 +89,8 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-mono uppercase tracking-wide text-gray-500 dark:text-gray-400">
-            {issue.code}
-          </div>
-          <div className="mt-1 wrap-break-word text-sm text-gray-900 dark:text-gray-100">
-            {issue.description}
-          </div>
+          <div className="text-xs font-mono uppercase tracking-wide text-gray-500 dark:text-gray-400">{issue.code}</div>
+          <div className="mt-1 wrap-break-word text-sm text-gray-900 dark:text-gray-100">{issue.description}</div>
           {!!issue.affectedNodeIds?.length && (
             <div className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
               {t('knowledgeGraph.preflight.affects', { ids: issue.affectedNodeIds.join(', ') })}
@@ -112,9 +108,7 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
             id={checkboxId}
             type="checkbox"
             checked={isAccepted}
-            onChange={(e) =>
-              onDecisionChange(issue.id, e.target.checked ? 'accept' : 'skip')
-            }
+            onChange={(e) => onDecisionChange(issue.id, e.target.checked ? 'accept' : 'skip')}
             aria-label={
               enableRoutingChoice
                 ? t('knowledgeGraph.preflight.fixAutomaticallyAria', { code: issue.code })
@@ -200,13 +194,10 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
           className="flex flex-wrap items-center gap-2 pl-6 text-sm text-gray-700 dark:text-gray-300"
         >
           <span data-testid="kg-issue-skip-text">{skipLabel}</span>
-          <span className="font-medium uppercase text-gray-500 dark:text-gray-400">{t('knowledgeGraph.preflight.or')}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onFixInKg(issue)}
-            data-testid="kg-issue-fix-in-kg"
-          >
+          <span className="font-medium uppercase text-gray-500 dark:text-gray-400">
+            {t('knowledgeGraph.preflight.or')}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => onFixInKg(issue)} data-testid="kg-issue-fix-in-kg">
             {t('knowledgeGraph.preflight.fixInKgInstead')}
           </Button>
         </div>

@@ -76,9 +76,7 @@ describe('useGenerateDockerCompose', () => {
     const body = JSON.parse(String(init.body));
     expect(body.name).toBe('My_Project');
     expect(body.settings).toMatchObject({ generator: 'docker_compose', config: {} });
-    expect(mockDownloadFile).toHaveBeenCalledWith(
-      expect.objectContaining({ filename: 'docker_compose.zip' }),
-    );
+    expect(mockDownloadFile).toHaveBeenCalledWith(expect.objectContaining({ filename: 'docker_compose.zip' }));
     // The empty Deployment diagram links no agent.
     expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('No agent is linked'));
   });
@@ -119,7 +117,11 @@ describe('useGenerateDockerCompose', () => {
 
 describe('useGenerateDockerCompose analytics', () => {
   const project = createDefaultProject('Acme Secret', '', '');
-  const sent = (event: string) => vi.mocked(track).mock.calls.filter(([name]) => name === event).map(([, props]) => props);
+  const sent = (event: string) =>
+    vi
+      .mocked(track)
+      .mock.calls.filter(([name]) => name === event)
+      .map(([, props]) => props);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -136,11 +138,14 @@ describe('useGenerateDockerCompose analytics', () => {
   });
 
   it('reports a generated Docker Compose as generator_used', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      blob: vi.fn().mockResolvedValue(new Blob(['zip'])),
-      headers: { get: () => 'attachment; filename="docker_compose.zip"' },
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        blob: vi.fn().mockResolvedValue(new Blob(['zip'])),
+        headers: { get: () => 'attachment; filename="docker_compose.zip"' },
+      }),
+    );
 
     await generate();
 

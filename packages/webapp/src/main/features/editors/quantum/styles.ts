@@ -60,82 +60,68 @@ const DEFAULT_VARIANT_COLOR = '#6c757d';
 /*  Components                                                                */
 /* -------------------------------------------------------------------------- */
 
-export const EditorContainer = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn(
-      'flex flex-col h-full w-full font-sans',
-      'bg-(--quantum-editor-bg,#ffffff)',
-      'text-(--quantum-editor-text,#0f172a)',
-      className,
-    ),
-    ...props,
-  }),
+export const EditorContainer = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn(
+        'flex flex-col h-full w-full font-sans',
+        'bg-(--quantum-editor-bg,#ffffff)',
+        'text-(--quantum-editor-text,#0f172a)',
+        className,
+      ),
+      ...props,
+    }),
 );
 EditorContainer.displayName = 'EditorContainer';
 
-export const Toolbar = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn(
-      'flex items-center gap-2.5 p-2.5',
-      'bg-(--quantum-editor-surface,#f8fafc)',
-      'border-b border-(--quantum-editor-border,#d5dde8)',
-      className,
-    ),
-    ...props,
-  }),
+export const Toolbar = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn(
+        'flex items-center gap-2.5 p-2.5',
+        'bg-(--quantum-editor-surface,#f8fafc)',
+        'border-b border-(--quantum-editor-border,#d5dde8)',
+        className,
+      ),
+      ...props,
+    }),
 );
 Toolbar.displayName = 'Toolbar';
 
-export const Workspace = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn('flex flex-1 overflow-hidden', className),
-    ...props,
-  }),
+export const Workspace = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn('flex flex-1 overflow-hidden', className),
+      ...props,
+    }),
 );
 Workspace.displayName = 'Workspace';
 
-export const PaletteContainer = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn(
-      'w-[250px] overflow-y-auto p-2.5',
-      'bg-(--quantum-editor-surface,#f8fafc)',
-      'border-r border-(--quantum-editor-border,#d5dde8)',
-      className,
-    ),
-    ...props,
-  }),
+export const PaletteContainer = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn(
+        'w-[250px] overflow-y-auto p-2.5',
+        'bg-(--quantum-editor-surface,#f8fafc)',
+        'border-r border-(--quantum-editor-border,#d5dde8)',
+        className,
+      ),
+      ...props,
+    }),
 );
 PaletteContainer.displayName = 'PaletteContainer';
 
-export const CircuitContainer = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn(
-      'flex-1 overflow-auto p-5 relative',
-      'bg-(--quantum-editor-bg,#ffffff)',
-      className,
-    ),
-    ...props,
-  }),
+export const CircuitContainer = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn('flex-1 overflow-auto p-5 relative', 'bg-(--quantum-editor-bg,#ffffff)', className),
+      ...props,
+    }),
 );
 CircuitContainer.displayName = 'CircuitContainer';
 
@@ -143,10 +129,7 @@ export const SaveStatus = React.forwardRef<HTMLDivElement, SaveStatusProps>(
   ({ $status, className, style, ...props }, ref) =>
     React.createElement('div', {
       ref,
-      className: cn(
-        'flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium',
-        className,
-      ),
+      className: cn('flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium', className),
       style: { color: STATUS_COLORS[$status], ...style },
       ...props,
     }),
@@ -164,7 +147,7 @@ export const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonPr
         className,
       ),
       style: {
-        backgroundColor: $variant ? VARIANT_COLORS[$variant] ?? DEFAULT_VARIANT_COLOR : DEFAULT_VARIANT_COLOR,
+        backgroundColor: $variant ? (VARIANT_COLORS[$variant] ?? DEFAULT_VARIANT_COLOR) : DEFAULT_VARIANT_COLOR,
         ...style,
       },
       ...props,
@@ -209,15 +192,13 @@ export const DragGhost = React.forwardRef<HTMLDivElement, DragGhostProps>(
 );
 DragGhost.displayName = 'DragGhost';
 
-export const DropdownContainer = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn('relative inline-block', className),
-    ...props,
-  }),
+export const DropdownContainer = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn('relative inline-block', className),
+      ...props,
+    }),
 );
 DropdownContainer.displayName = 'DropdownContainer';
 
@@ -236,13 +217,17 @@ export const DropdownButton = React.forwardRef<HTMLButtonElement, DropdownButton
         ...props,
       },
       children,
-      React.createElement('span', {
-        className: cn(
-          'text-[10px] inline-block transition-transform duration-200',
-          $isOpen ? 'rotate-180' : 'rotate-0',
-        ),
-        'aria-hidden': true,
-      }, '\u25BC'),
+      React.createElement(
+        'span',
+        {
+          className: cn(
+            'text-[10px] inline-block transition-transform duration-200',
+            $isOpen ? 'rotate-180' : 'rotate-0',
+          ),
+          'aria-hidden': true,
+        },
+        '\u25BC',
+      ),
     ),
 );
 DropdownButton.displayName = 'DropdownButton';
@@ -264,72 +249,56 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
 );
 DropdownMenu.displayName = 'DropdownMenu';
 
-export const DropdownCategory = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) =>
-  React.createElement('div', {
-    ref,
-    className: cn(
-      'px-3 py-2 text-[11px] font-bold uppercase tracking-[0.5px]',
-      'text-(--quantum-editor-muted-text,#64748b)',
-      'bg-(--quantum-editor-surface,#f8fafc)',
-      'border-b border-(--quantum-editor-border,#d5dde8)',
-      className,
-    ),
-    ...props,
-  }),
+export const DropdownCategory = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('div', {
+      ref,
+      className: cn(
+        'px-3 py-2 text-[11px] font-bold uppercase tracking-[0.5px]',
+        'text-(--quantum-editor-muted-text,#64748b)',
+        'bg-(--quantum-editor-surface,#f8fafc)',
+        'border-b border-(--quantum-editor-border,#d5dde8)',
+        className,
+      ),
+      ...props,
+    }),
 );
 DropdownCategory.displayName = 'DropdownCategory';
 
-export const DropdownItem = React.forwardRef<
-  HTMLButtonElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement>
->(({ className, ...props }, ref) =>
-  React.createElement('button', {
-    ref,
-    className: cn(
-      'w-full px-4 py-2.5 border-none bg-transparent text-left cursor-pointer',
-      'flex flex-col gap-0.5',
-      'border-b border-(--quantum-editor-border,#d5dde8) last:border-b-0',
-      'text-(--quantum-editor-text,#0f172a)',
-      'hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16))',
-      className,
-    ),
-    ...props,
-  }),
+export const DropdownItem = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('button', {
+      ref,
+      className: cn(
+        'w-full px-4 py-2.5 border-none bg-transparent text-left cursor-pointer',
+        'flex flex-col gap-0.5',
+        'border-b border-(--quantum-editor-border,#d5dde8) last:border-b-0',
+        'text-(--quantum-editor-text,#0f172a)',
+        'hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16))',
+        className,
+      ),
+      ...props,
+    }),
 );
 DropdownItem.displayName = 'DropdownItem';
 
-export const DropdownItemTitle = React.forwardRef<
-  HTMLSpanElement,
-  React.HTMLAttributes<HTMLSpanElement>
->(({ className, ...props }, ref) =>
-  React.createElement('span', {
-    ref,
-    className: cn(
-      'font-semibold text-sm',
-      'text-(--quantum-editor-text,#0f172a)',
-      className,
-    ),
-    ...props,
-  }),
+export const DropdownItemTitle = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('span', {
+      ref,
+      className: cn('font-semibold text-sm', 'text-(--quantum-editor-text,#0f172a)', className),
+      ...props,
+    }),
 );
 DropdownItemTitle.displayName = 'DropdownItemTitle';
 
-export const DropdownItemDescription = React.forwardRef<
-  HTMLSpanElement,
-  React.HTMLAttributes<HTMLSpanElement>
->(({ className, ...props }, ref) =>
-  React.createElement('span', {
-    ref,
-    className: cn(
-      'text-[11px]',
-      'text-(--quantum-editor-muted-text,#64748b)',
-      className,
-    ),
-    ...props,
-  }),
+export const DropdownItemDescription = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+  ({ className, ...props }, ref) =>
+    React.createElement('span', {
+      ref,
+      className: cn('text-[11px]', 'text-(--quantum-editor-muted-text,#64748b)', className),
+      ...props,
+    }),
 );
 DropdownItemDescription.displayName = 'DropdownItemDescription';
 
@@ -337,11 +306,7 @@ export const DropdownOverlay = React.forwardRef<HTMLDivElement, DropdownOverlayP
   ({ $isOpen, className, ...props }, ref) =>
     React.createElement('div', {
       ref,
-      className: cn(
-        'fixed inset-0 z-9',
-        $isOpen ? 'block' : 'hidden',
-        className,
-      ),
+      className: cn('fixed inset-0 z-9', $isOpen ? 'block' : 'hidden', className),
       ...props,
     }),
 );

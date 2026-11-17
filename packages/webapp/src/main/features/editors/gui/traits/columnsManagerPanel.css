@@ -97,7 +97,7 @@
   margin: 0 0 3px 0;
 }
 
-.column-row-details input[type="text"],
+.column-row-details input[type='text'],
 .column-row-details select {
   width: 100%;
   padding: 5px 8px;
@@ -111,14 +111,14 @@
   color: #333;
 }
 
-.column-row-details input[type="text"]:focus,
+.column-row-details input[type='text']:focus,
 .column-row-details select:focus {
   outline: none;
   border-color: #0366d6;
   box-shadow: 0 0 0 2px rgba(3, 102, 214, 0.1);
 }
 
-.column-row-details input[type="text"]:hover,
+.column-row-details input[type='text']:hover,
 .column-row-details select:hover {
   border-color: #aaa;
 }

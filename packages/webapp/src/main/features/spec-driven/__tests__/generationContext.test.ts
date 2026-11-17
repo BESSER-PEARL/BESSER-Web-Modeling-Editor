@@ -90,7 +90,10 @@ describe('readLastGeneration', () => {
     writeProjectLastRun('p1', RUN, 1_000_000);
     recordProjectRunRequest('p1', framedRequest('Build a task board.'));
     expect(readLastGeneration('p1', 1_000_000 + 3_599_000)).toEqual({
-      runId: RUN, at: 1_000_000, expired: false, request: 'Build a task board.',
+      runId: RUN,
+      at: 1_000_000,
+      expired: false,
+      request: 'Build a task board.',
     });
   });
 
@@ -126,7 +129,9 @@ describe('while the server config is unknown', () => {
     writeProjectLastRun('p1', RUN, 1_000_000);
     recordProjectRunRequest('p1', framedRequest('Build a task board.'));
     expect(readLastGeneration('p1', 1_000_000 + 7_200_000)).toEqual({
-      runId: RUN, at: 1_000_000, request: 'Build a task board.',
+      runId: RUN,
+      at: 1_000_000,
+      request: 'Build a task board.',
     });
   });
 

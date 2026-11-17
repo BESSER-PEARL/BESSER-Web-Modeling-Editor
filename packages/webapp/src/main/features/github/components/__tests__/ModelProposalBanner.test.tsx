@@ -38,7 +38,11 @@ const LINK = { owner: 'me', repo: 'shop', branch: 'main', baseCommitSha: 'b'.rep
 
 /** A v4 class diagram holding nodes with these ids. */
 const classModel = (...ids: string[]) => ({
-  version: '4.0.0', type: 'ClassDiagram', nodes: ids.map((id) => ({ id })), edges: [], assessments: {},
+  version: '4.0.0',
+  type: 'ClassDiagram',
+  nodes: ids.map((id) => ({ id })),
+  edges: [],
+  assessments: {},
 });
 const nodeIds = (index: number) =>
   saved.project.diagrams.ClassDiagram[index].model.nodes.map((node: { id: string }) => node.id);

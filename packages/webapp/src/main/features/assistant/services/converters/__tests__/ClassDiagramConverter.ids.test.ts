@@ -33,7 +33,15 @@ describe('ClassDiagramConverter spec ids', () => {
   it('never hands out an id twice and replaces blank ones', () => {
     const model = new ClassDiagramConverter().convertCompleteSystem({
       classes: [
-        { id: 'dup', className: 'Book', attributes: [{ id: 'dup', name: 'title' }, { id: '  ', name: 'pages' }], methods: [] },
+        {
+          id: 'dup',
+          className: 'Book',
+          attributes: [
+            { id: 'dup', name: 'title' },
+            { id: '  ', name: 'pages' },
+          ],
+          methods: [],
+        },
         { id: 'dup', className: 'Author', attributes: [], methods: [] },
       ],
       relationships: [{ id: 'dup', type: 'Association', source: 'Author', target: 'Book' }],

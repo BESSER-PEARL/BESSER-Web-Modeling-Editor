@@ -53,7 +53,9 @@ export function runRequestFromInstructions(instructions: string): string | null 
     .split(/\n(?=## Subsequent user request\b)/);
   const paragraphs = original.trim().split(/\n\s*\n/);
   if (/^This is the authority\b/.test(paragraphs[0] ?? '')) paragraphs.shift();
-  const followUps = sections.filter((section) => section.startsWith(FOLLOW_UP_HEADING)).map((section) => section.trim());
+  const followUps = sections
+    .filter((section) => section.startsWith(FOLLOW_UP_HEADING))
+    .map((section) => section.trim());
   return [paragraphs.join('\n\n').trim(), ...followUps].filter(Boolean).join('\n\n') || null;
 }
 
@@ -145,7 +147,9 @@ const readRunSeedModels = (): RunSeedEntry[] => {
   try {
     const parsed = JSON.parse(window.localStorage.getItem(localStorageSpecDrivenRunSeedModels) || '[]');
     return Array.isArray(parsed)
-      ? parsed.filter((e): e is RunSeedEntry => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string')
+      ? parsed.filter(
+          (e): e is RunSeedEntry => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string',
+        )
       : [];
   } catch {
     return [];
@@ -158,7 +162,10 @@ export function recordRunSeedModel(runId: string, fingerprint: string, context?:
   const entries = readRunSeedModels().filter(([id]) => id !== runId);
   entries.push(context ? [runId, fingerprint, context] : [runId, fingerprint]);
   try {
-    window.localStorage.setItem(localStorageSpecDrivenRunSeedModels, JSON.stringify(entries.slice(-MAX_RUN_SEED_MODELS)));
+    window.localStorage.setItem(
+      localStorageSpecDrivenRunSeedModels,
+      JSON.stringify(entries.slice(-MAX_RUN_SEED_MODELS)),
+    );
   } catch {
     /* ignore */
   }

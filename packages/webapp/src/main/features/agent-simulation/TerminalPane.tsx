@@ -45,11 +45,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isCollapsed, onToggl
             </span>
           )}
         </div>
-        {isCollapsed ? (
-          <ChevronUp className="size-3.5" />
-        ) : (
-          <ChevronDown className="size-3.5" />
-        )}
+        {isCollapsed ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
 
       {/* Terminal body */}
@@ -59,15 +55,12 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isCollapsed, onToggl
             <p className="text-[11px] italic text-muted-foreground">{t('agentSimulation.terminal.empty')}</p>
           ) : (
             displayedLines.map((line, index) => {
-              const isError =
-                /error|exception|traceback|critical/i.test(line);
+              const isError = /error|exception|traceback|critical/i.test(line);
               return (
                 <div
                   key={index}
                   className={`whitespace-pre-wrap break-all text-[11px] leading-snug ${
-                    isError
-                      ? 'text-destructive'
-                      : 'text-brand'
+                    isError ? 'text-destructive' : 'text-brand'
                   }`}
                 >
                   {line}

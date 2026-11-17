@@ -44,7 +44,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
 
   const resolvedColumns = useMemo<TableColumn[]>(() => {
     if (Array.isArray(columns) && columns.length > 0) {
-      return columns.map(col => ({
+      return columns.map((col) => ({
         field: col.field,
         label: col.label || col.field,
       }));
@@ -78,7 +78,9 @@ export const TableComponent: React.FC<TableComponentProps> = ({
 
   // Get class/entity name for Add button
   const entityName = typeof dataBinding?.entity === 'string' && dataBinding.entity ? dataBinding.entity : '';
-  const addButtonText = entityName ? t('editors.table.addEntity', { entity: entityName }) : t('editors.table.addRegister');
+  const addButtonText = entityName
+    ? t('editors.table.addEntity', { entity: entityName })
+    : t('editors.table.addRegister');
 
   return (
     <div
@@ -101,9 +103,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <h3 style={{ margin: 0, color: '#333', fontFamily: 'Arial, sans-serif' }}>
-          {title}
-        </h3>
+        <h3 style={{ margin: 0, color: '#333', fontFamily: 'Arial, sans-serif' }}>{title}</h3>
         <p style={{ margin: 0, color: '#666', fontSize: '13px', fontFamily: 'Arial, sans-serif' }}>
           {t('editors.table.previewDescription')}
         </p>
@@ -135,9 +135,9 @@ export const TableComponent: React.FC<TableComponentProps> = ({
           >
             {/* Smaller Add icon */}
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="10" cy="10" r="8" fill="#2563eb"/>
-              <rect x="9" y="5.5" width="2" height="9" rx="1" fill="white"/>
-              <rect x="5.5" y="9" width="9" height="2" rx="1" fill="white"/>
+              <circle cx="10" cy="10" r="8" fill="#2563eb" />
+              <rect x="9" y="5.5" width="2" height="9" rx="1" fill="white" />
+              <rect x="5.5" y="9" width="9" height="2" rx="1" fill="white" />
             </svg>
             {addButtonText}
           </button>
@@ -159,13 +159,23 @@ export const TableComponent: React.FC<TableComponentProps> = ({
           {showHeader && (
             <thead>
               <tr style={{ backgroundColor: headerColor, color: '#fff' }}>
-                {resolvedColumns.map(column => (
+                {resolvedColumns.map((column) => (
                   <th key={column.field} style={{ textAlign: 'left', padding: '10px 12px', fontWeight: 600 }}>
                     {column.label ?? column.field}
                   </th>
                 ))}
                 {actionButtons ? (
-                  <th style={{ textAlign: 'center', padding: '10px 4px', fontWeight: 600, width: '40px', minWidth: '40px', maxWidth: '40px', overflow: 'hidden' }}>
+                  <th
+                    style={{
+                      textAlign: 'center',
+                      padding: '10px 4px',
+                      fontWeight: 600,
+                      width: '40px',
+                      minWidth: '40px',
+                      maxWidth: '40px',
+                      overflow: 'hidden',
+                    }}
+                  >
                     {/* Slimmer Actions column, no label for minimalist look */}
                   </th>
                 ) : null}
@@ -181,7 +191,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
                   borderBottom: '1px solid #e5e7eb',
                 }}
               >
-                {resolvedColumns.map(column => (
+                {resolvedColumns.map((column) => (
                   <td
                     key={column.field}
                     style={{
@@ -196,8 +206,26 @@ export const TableComponent: React.FC<TableComponentProps> = ({
                   </td>
                 ))}
                 {actionButtons ? (
-                  <td style={{ textAlign: 'center', padding: '10px 2px', width: '40px', minWidth: '40px', maxWidth: '40px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: '2px', width: '100%' }}>
+                  <td
+                    style={{
+                      textAlign: 'center',
+                      padding: '10px 2px',
+                      width: '40px',
+                      minWidth: '40px',
+                      maxWidth: '40px',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'row',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        gap: '2px',
+                        width: '100%',
+                      }}
+                    >
                       <button
                         style={{
                           background: 'none',
@@ -213,7 +241,19 @@ export const TableComponent: React.FC<TableComponentProps> = ({
                         onClick={() => {}}
                       >
                         {/* Modern pencil icon */}
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e42" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#f59e42"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+                        </svg>
                       </button>
                       <button
                         style={{
@@ -230,7 +270,21 @@ export const TableComponent: React.FC<TableComponentProps> = ({
                         onClick={() => {}}
                       >
                         {/* Modern trash icon */}
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 0V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ef4444"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 0V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
+                          <line x1="10" y1="11" x2="10" y2="17" />
+                          <line x1="14" y1="11" x2="14" y2="17" />
+                        </svg>
                       </button>
                     </div>
                   </td>
@@ -253,9 +307,7 @@ export const TableComponent: React.FC<TableComponentProps> = ({
             fontFamily: 'Arial, sans-serif',
           }}
         >
-          <span>
-            {t('editors.table.showingRows', { visible: visibleRows.length, total: sourceRows.length })}
-          </span>
+          <span>{t('editors.table.showingRows', { visible: visibleRows.length, total: sourceRows.length })}</span>
           <span>{t('editors.table.rowsPerPage', { count: pageSize })}</span>
         </div>
       )}

@@ -26,11 +26,12 @@ export const ModelFocusLayer: React.FC = () => {
 
   return (
     <div ref={layer} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-      {box && (points ? (
-        <RelationshipMark testId="focused-relationship" color={BRAND} label={null} points={points} />
-      ) : (
-        <ElementMark testId="focused-element" color={BRAND} box={box} className="animate-in fade-in-0 duration-300" />
-      ))}
+      {box &&
+        (points ? (
+          <RelationshipMark testId="focused-relationship" color={BRAND} label={null} points={points} />
+        ) : (
+          <ElementMark testId="focused-element" color={BRAND} box={box} className="animate-in fade-in-0 duration-300" />
+        ))}
     </div>
   );
 };

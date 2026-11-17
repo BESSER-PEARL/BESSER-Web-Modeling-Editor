@@ -27,7 +27,14 @@ vi.mock('../../../app/store/workspaceSlice', () => ({
 }));
 vi.mock('react-toastify', () => ({ toast }));
 vi.mock('../../../shared/services/storage/ProjectStorageRepository', () => ({
-  ProjectStorageRepository: new Proxy({}, { get: () => { throw new Error('the panel must go through the store'); } }),
+  ProjectStorageRepository: new Proxy(
+    {},
+    {
+      get: () => {
+        throw new Error('the panel must go through the store');
+      },
+    },
+  ),
 }));
 
 import { KnowledgeGraphSettingsPanel } from '../KnowledgeGraphSettingsPanel';
@@ -74,7 +81,11 @@ describe('KnowledgeGraphSettingsPanel', () => {
   });
 
   it('reports a failed save', async () => {
-    dispatch.mockReturnValue({ unwrap: async () => { throw new Error('quota'); } });
+    dispatch.mockReturnValue({
+      unwrap: async () => {
+        throw new Error('quota');
+      },
+    });
     renderPanel();
     fireEvent.change(screen.getByLabelText(/soft/i), { target: { value: '50' } });
 

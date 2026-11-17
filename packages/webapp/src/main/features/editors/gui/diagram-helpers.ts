@@ -104,7 +104,10 @@ export function getAttributeOptionsByClassId(classId: string): { value: string; 
 /**
  * Get attribute options filtered by type compatibility
  */
-export function getAttributeOptionsByType(classId: string, requireNumeric: boolean = false): { value: string; label: string; type: string }[] {
+export function getAttributeOptionsByType(
+  classId: string,
+  requireNumeric: boolean = false,
+): { value: string; label: string; type: string }[] {
   const classDiagram = getClassDiagramModel();
 
   if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.nodes)) {
@@ -123,12 +126,12 @@ export function getAttributeOptionsByType(classId: string, requireNumeric: boole
     return {
       value: attr.id,
       label: justName,
-      type: type
+      type: type,
     };
   });
 
   if (requireNumeric) {
-    return attributes.filter(attr => isNumericType(attr.type));
+    return attributes.filter((attr) => isNumericType(attr.type));
   }
 
   return attributes;
@@ -146,9 +149,7 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
     return undefined;
   }
 
-  const classNode = classDiagram.nodes.find(
-    (n: any) => isPlainOrAbstractClassNode(n) && n.id === classId,
-  ) as any;
+  const classNode = classDiagram.nodes.find((n: any) => isPlainOrAbstractClassNode(n) && n.id === classId) as any;
 
   if (!classNode) {
     return undefined;
@@ -166,7 +167,7 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
       name: justName,
       type: type,
       isNumeric: isNumericType(type),
-      isString: isStringType(type)
+      isString: isStringType(type),
     };
   });
 
@@ -209,7 +210,7 @@ export function getClassMetadata(classId: string, includeInherited: boolean = tr
   return {
     id: classNode.id,
     name: classNodeName(classNode),
-    attributes
+    attributes,
   };
 }
 
@@ -262,14 +263,17 @@ function getNavigableEndForClassIds(
 export function getDisplayAttribute(classMetadata: ClassMetadata | undefined): AttributeMetadata | undefined {
   const attributes = classMetadata?.attributes ?? [];
   return (
-    attributes.find(attr => attr.name === 'name') ??
-    attributes.find(attr => attr.isString && attr.name !== 'id') ??
-    attributes.find(attr => attr.name !== 'id') ??
+    attributes.find((attr) => attr.name === 'name') ??
+    attributes.find((attr) => attr.isString && attr.name !== 'id') ??
+    attributes.find((attr) => attr.name !== 'id') ??
     attributes[0]
   );
 }
 
-export function getEndsByClassId(classId: string, includeInherited: boolean = true): { value: string; label: string }[] {
+export function getEndsByClassId(
+  classId: string,
+  includeInherited: boolean = true,
+): { value: string; label: string }[] {
   const classDiagram = getClassDiagramModel();
 
   if (!isUMLModel(classDiagram) || !Array.isArray(classDiagram.edges)) {
@@ -388,31 +392,31 @@ export function getRelatedClassAttributeOptions(classId: string): { value: strin
   }
 
   const relatedOptions: { value: string; label: string }[] = [];
-  
+
   // Get all relationships where this class is involved (direct and inherited)
   const allEnds = getEndsByClassId(classId, true);
-  
+
   // For each relationship end, get the attributes of the related class
-  allEnds.forEach(end => {
+  allEnds.forEach((end) => {
     const relatedClassId = end.value;
     const relationshipRole = end.label;
-    
+
     if (!relationshipRole) return;
-    
+
     // Get attributes of the related class (including inherited)
     const relatedAttrs = getAttributeOptionsByClassId(relatedClassId);
     const relatedInheritedAttrs = getInheritedAttributeOptionsByClassId(relatedClassId);
     const allRelatedAttrs = [...relatedAttrs, ...relatedInheritedAttrs];
-    
+
     // Create options like "measure.value"
-    allRelatedAttrs.forEach(attr => {
+    allRelatedAttrs.forEach((attr) => {
       relatedOptions.push({
         value: `${relationshipRole}.${attr.value}`,
-        label: `${relationshipRole}.${attr.label}`
+        label: `${relationshipRole}.${attr.label}`,
       });
     });
   });
-  
+
   return relatedOptions;
 }
 
@@ -430,9 +434,7 @@ export function getAgentOptions(): { value: string; label: string }[] {
     return [];
   }
   const agents = project.diagrams.AgentDiagram ?? [];
-  return agents
-    .filter((d) => !!d?.title)
-    .map((d) => ({ value: d.title as string, label: d.title as string }));
+  return agents.filter((d) => !!d?.title).map((d) => ({ value: d.title as string, label: d.title as string }));
 }
 
 /**
@@ -468,77 +470,78 @@ export function getMethodsByClassId(classId: string): MethodMetadata[] {
     return [];
   }
 
-  return classNodeMethods(classNode)
-    .map((method: any) => {
-      // Current shape: a bare name plus structured `parameters[]` (imported v3
-      // methods are normalised to it too). `self` / `session` are supplied by
-      // the runtime, not by the GUI.
-      if (Array.isArray(method.parameters) && method.parameters.length > 0) {
-        const structured: any[] = method.parameters;
-        return {
-          id: method.id,
-          name: String(method.name || '').replace(/\(.*$/, '').trim(),
-          isInstanceMethod: structured[0]?.name === 'self',
-          parameters: structured
-            .filter((p) => p?.name && p.name !== 'self' && p.name !== 'session')
-            .map((p) => {
-              const hasDefault = p.defaultValue !== undefined && p.defaultValue !== null && p.defaultValue !== '';
-              return {
-                name: String(p.name),
-                type: p.parameterType || 'str',
-                hasDefault,
-                defaultValue: hasDefault ? p.defaultValue : undefined,
-              };
-            }),
-        };
-      }
-
-      // Older data: the whole signature lives in the name, e.g. "renew(self, weeks: int = 2)".
-      const methodName = method.name || '';
-      const isInstanceMethod = methodName.includes('(self') || methodName.includes('(session');
-      
-      // Extract method name (before parentheses)
-      const nameMatch = methodName.match(/^([^(]+)/);
-      const cleanName = nameMatch ? nameMatch[1].trim() : methodName;
-      
-      // Extract parameters from signature like "method_name(param1: type1 = default1, param2: type2)"
-      const paramsMatch = methodName.match(/\(([^)]*)\)/);
-      const parameters: MethodParameter[] = [];
-      
-      if (paramsMatch && paramsMatch[1]) {
-        const paramString = paramsMatch[1];
-        const paramParts = paramString.split(',').map((p: string) => p.trim());
-        
-        for (const part of paramParts) {
-          // Skip 'self' and 'session' parameters
-          if (part.startsWith('self') || part.startsWith('session')) {
-            continue;
-          }
-          
-          // Parse "param_name: type = default" or "param_name: type" or "param_name"
-          const paramMatch = part.match(/^([^:=]+)(?::\s*([^=]+))?(?:=\s*(.+))?$/);
-          if (paramMatch) {
-            const paramName = paramMatch[1].trim();
-            const paramType = paramMatch[2]?.trim() || 'str';
-            const defaultValue = paramMatch[3]?.trim();
-            
-            parameters.push({
-              name: paramName,
-              type: paramType,
-              hasDefault: !!defaultValue,
-              defaultValue: defaultValue
-            });
-          }
-        }
-      }
-      
+  return classNodeMethods(classNode).map((method: any) => {
+    // Current shape: a bare name plus structured `parameters[]` (imported v3
+    // methods are normalised to it too). `self` / `session` are supplied by
+    // the runtime, not by the GUI.
+    if (Array.isArray(method.parameters) && method.parameters.length > 0) {
+      const structured: any[] = method.parameters;
       return {
         id: method.id,
-        name: cleanName,
-        isInstanceMethod: isInstanceMethod,
-        parameters: parameters
+        name: String(method.name || '')
+          .replace(/\(.*$/, '')
+          .trim(),
+        isInstanceMethod: structured[0]?.name === 'self',
+        parameters: structured
+          .filter((p) => p?.name && p.name !== 'self' && p.name !== 'session')
+          .map((p) => {
+            const hasDefault = p.defaultValue !== undefined && p.defaultValue !== null && p.defaultValue !== '';
+            return {
+              name: String(p.name),
+              type: p.parameterType || 'str',
+              hasDefault,
+              defaultValue: hasDefault ? p.defaultValue : undefined,
+            };
+          }),
       };
-    });
+    }
+
+    // Older data: the whole signature lives in the name, e.g. "renew(self, weeks: int = 2)".
+    const methodName = method.name || '';
+    const isInstanceMethod = methodName.includes('(self') || methodName.includes('(session');
+
+    // Extract method name (before parentheses)
+    const nameMatch = methodName.match(/^([^(]+)/);
+    const cleanName = nameMatch ? nameMatch[1].trim() : methodName;
+
+    // Extract parameters from signature like "method_name(param1: type1 = default1, param2: type2)"
+    const paramsMatch = methodName.match(/\(([^)]*)\)/);
+    const parameters: MethodParameter[] = [];
+
+    if (paramsMatch && paramsMatch[1]) {
+      const paramString = paramsMatch[1];
+      const paramParts = paramString.split(',').map((p: string) => p.trim());
+
+      for (const part of paramParts) {
+        // Skip 'self' and 'session' parameters
+        if (part.startsWith('self') || part.startsWith('session')) {
+          continue;
+        }
+
+        // Parse "param_name: type = default" or "param_name: type" or "param_name"
+        const paramMatch = part.match(/^([^:=]+)(?::\s*([^=]+))?(?:=\s*(.+))?$/);
+        if (paramMatch) {
+          const paramName = paramMatch[1].trim();
+          const paramType = paramMatch[2]?.trim() || 'str';
+          const defaultValue = paramMatch[3]?.trim();
+
+          parameters.push({
+            name: paramName,
+            type: paramType,
+            hasDefault: !!defaultValue,
+            defaultValue: defaultValue,
+          });
+        }
+      }
+    }
+
+    return {
+      id: method.id,
+      name: cleanName,
+      isInstanceMethod: isInstanceMethod,
+      parameters: parameters,
+    };
+  });
 }
 
 /**
@@ -546,13 +549,13 @@ export function getMethodsByClassId(classId: string): MethodMetadata[] {
  */
 export function getMethodOptions(classId: string): { value: string; label: string; isInstanceMethod: boolean }[] {
   const methods = getMethodsByClassId(classId);
-  return methods.map(method => {
+  return methods.map((method) => {
     // Remove visibility prefix (+ or -) from method name
     const cleanName = method.name.replace(/^[+-]\s*/, '');
     return {
-      value: method.id,  // Store the method ID
-      label: cleanName,  // Show only the clean method name without (static) suffix
-      isInstanceMethod: method.isInstanceMethod
+      value: method.id, // Store the method ID
+      label: cleanName, // Show only the clean method name without (static) suffix
+      isInstanceMethod: method.isInstanceMethod,
     };
   });
 }
@@ -563,18 +566,18 @@ export function getMethodOptions(classId: string): { value: string; label: strin
  */
 export function getTableOptions(editor: any): { value: string; label: string }[] {
   const options: Array<{ value: string; label: string }> = [
-    { value: '', label: i18n.t('editors.gui.utils.selectSource') }
+    { value: '', label: i18n.t('editors.gui.utils.selectSource') },
   ];
-  
+
   if (!editor) return options;
-  
+
   try {
     // Get the current page's main component instead of global wrapper
     const currentPage = editor.Pages?.getSelected();
     const pageWrapper = currentPage?.getMainComponent();
-    
+
     if (!pageWrapper) return options;
-    
+
     // Find all table components in the current page using both class selector and type check.
     // The class selector works for manually dropped tables; the type-based walk
     // catches auto-generated tables whose class may not survive serialization.
@@ -613,10 +616,9 @@ export function getTableOptions(editor: any): { value: string; label: string }[]
       });
     };
     walkComponents(pageWrapper);
-
   } catch (err) {
     console.warn('[getTableOptions] Error getting page wrapper:', err);
   }
-  
+
   return options;
 }

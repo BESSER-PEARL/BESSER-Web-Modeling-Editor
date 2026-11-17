@@ -37,7 +37,11 @@ vi.mock('../../../../shared/api/api-client', async (importOriginal) => {
   return { ...actual, apiClient: { post } };
 });
 const storeRepoModelAsProject = vi.hoisted(() =>
-  vi.fn((data: { name: string }, id: string) => ({ id, name: data.name, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } })),
+  vi.fn((data: { name: string }, id: string) => ({
+    id,
+    name: data.name,
+    diagrams: { ClassDiagram: [{ model: { v: 2 } }] },
+  })),
 );
 vi.mock('../../../../shared/services/project-import/projectImport', () => ({ storeRepoModelAsProject }));
 vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildProjectExportEnvelope: () => ({}) }));
@@ -89,9 +93,20 @@ describe('useSpecDrivenGithubPush — Change repo', () => {
 describe('useSpecDrivenGithubPush — a run that changed the model', () => {
   const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } } as never;
   const response = (projectExport: unknown) => ({
-    success: true, repo_url: '', owner: 'me', repo_name: 'library', is_first_push: false, files_uploaded: 3,
-    branch: 'main', commit_sha: 'c'.repeat(40), status: 'pushed', conflict_branch: null, pull_request_url: null,
-    base_run_id: null, warnings: [], project_export: projectExport,
+    success: true,
+    repo_url: '',
+    owner: 'me',
+    repo_name: 'library',
+    is_first_push: false,
+    files_uploaded: 3,
+    branch: 'main',
+    commit_sha: 'c'.repeat(40),
+    status: 'pushed',
+    conflict_branch: null,
+    pull_request_url: null,
+    base_run_id: null,
+    warnings: [],
+    project_export: projectExport,
   });
   const push = async () => {
     const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
@@ -205,7 +220,10 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
   it('keeps canvas edits made after the run started when the user keeps their model', async () => {
     // The class added on the canvas during the run must not vanish on Save to GitHub.
-    recordRunSeedModel(RUN_ID, modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never));
+    recordRunSeedModel(
+      RUN_ID,
+      modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never),
+    );
     post.mockResolvedValue(response({ name: 'Library with User' }));
 
     await push();
@@ -221,7 +239,10 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
   });
 
   it("takes the run's model over canvas edits only when the user says so", async () => {
-    recordRunSeedModel(RUN_ID, modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never));
+    recordRunSeedModel(
+      RUN_ID,
+      modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never),
+    );
     confirm.answer = true;
     post.mockResolvedValue(response({ name: 'Library with User' }));
 
@@ -247,14 +268,32 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
   const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } } as never;
   const base = 'a'.repeat(40);
   const response = (extra: Record<string, unknown>) => ({
-    success: true, repo_url: '', owner: 'acme', repo_name: 'library', is_first_push: false, files_uploaded: 3,
-    branch: 'main', commit_sha: 'c'.repeat(40), conflict_branch: null, pull_request_url: null,
-    pull_request_branch: null, base_run_id: null, warnings: [], project_export: null, ...extra,
+    success: true,
+    repo_url: '',
+    owner: 'acme',
+    repo_name: 'library',
+    is_first_push: false,
+    files_uploaded: 3,
+    branch: 'main',
+    commit_sha: 'c'.repeat(40),
+    conflict_branch: null,
+    pull_request_url: null,
+    pull_request_branch: null,
+    base_run_id: null,
+    warnings: [],
+    project_export: null,
+    ...extra,
   });
   const push = async (pushMode: 'commit' | 'pull_request' = 'commit') => {
     const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
     await act(async () => {
-      await result.current.dialog.push({ useExisting: true, owner: 'acme', repoName: 'library', isPrivate: true, pushMode });
+      await result.current.dialog.push({
+        useExisting: true,
+        owner: 'acme',
+        repoName: 'library',
+        isPrivate: true,
+        pushMode,
+      });
     });
   };
 
@@ -274,11 +313,17 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
 
     await push();
 
-    expect(post.mock.calls[0][1].deploy_config).toMatchObject({ owner: 'acme', repo_name: 'library', base_commit_sha: base });
+    expect(post.mock.calls[0][1].deploy_config).toMatchObject({
+      owner: 'acme',
+      repo_name: 'library',
+      base_commit_sha: base,
+    });
   });
 
   it('remembers a conflict branch on the project, so the GitHub menu can offer its pull request later', async () => {
-    post.mockResolvedValue(response({ status: 'conflict', commit_sha: 'd'.repeat(40), conflict_branch: 'besser/sync-ddddddd' }));
+    post.mockResolvedValue(
+      response({ status: 'conflict', commit_sha: 'd'.repeat(40), conflict_branch: 'besser/sync-ddddddd' }),
+    );
 
     await push();
 
@@ -288,10 +333,14 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
   });
 
   it("shows the run's model after a pull-request push, unsaved against the branch until the PR is merged", async () => {
-    post.mockResolvedValue(response({
-      status: 'pull_request', pull_request_url: 'https://github.com/acme/library/pull/7',
-      pull_request_branch: 'besser/update-1234abcd', project_export: { name: 'Library with Loan' },
-    }));
+    post.mockResolvedValue(
+      response({
+        status: 'pull_request',
+        pull_request_url: 'https://github.com/acme/library/pull/7',
+        pull_request_branch: 'besser/update-1234abcd',
+        project_export: { name: 'Library with Loan' },
+      }),
+    );
 
     await push('pull_request');
 
@@ -301,16 +350,22 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
     expect(link?.baseCommitSha).toBe(base);
     expect(link?.syncedModel).toBeUndefined();
     expect(link?.pendingChange).toMatchObject({
-      kind: 'pull_request', branch: 'besser/update-1234abcd', pullRequestUrl: 'https://github.com/acme/library/pull/7',
+      kind: 'pull_request',
+      branch: 'besser/update-1234abcd',
+      pullRequestUrl: 'https://github.com/acme/library/pull/7',
     });
   });
 
   it("keeps the user's newer canvas after a pull-request push when they keep their model", async () => {
     recordRunSeedModel(RUN_ID, 'another model');
-    post.mockResolvedValue(response({
-      status: 'pull_request', pull_request_url: 'https://github.com/acme/library/pull/7',
-      pull_request_branch: 'besser/update-1234abcd', project_export: { name: 'Library with Loan' },
-    }));
+    post.mockResolvedValue(
+      response({
+        status: 'pull_request',
+        pull_request_url: 'https://github.com/acme/library/pull/7',
+        pull_request_branch: 'besser/update-1234abcd',
+        project_export: { name: 'Library with Loan' },
+      }),
+    );
 
     await push('pull_request');
 
@@ -355,9 +410,20 @@ describe('useSpecDrivenGithubPush — analytics', () => {
 
   it('reports a completed push with its outcome and counts, never the repository', async () => {
     post.mockResolvedValue({
-      success: true, repo_url: 'https://github.com/me/library', owner: 'me', repo_name: 'library',
-      is_first_push: true, files_uploaded: 12, branch: 'main', commit_sha: 'c'.repeat(40), status: 'pushed',
-      conflict_branch: null, pull_request_url: null, base_run_id: null, warnings: ['w'], project_export: null,
+      success: true,
+      repo_url: 'https://github.com/me/library',
+      owner: 'me',
+      repo_name: 'library',
+      is_first_push: true,
+      files_uploaded: 12,
+      branch: 'main',
+      commit_sha: 'c'.repeat(40),
+      status: 'pushed',
+      conflict_branch: null,
+      pull_request_url: null,
+      base_run_id: null,
+      warnings: ['w'],
+      project_export: null,
     });
 
     await push();

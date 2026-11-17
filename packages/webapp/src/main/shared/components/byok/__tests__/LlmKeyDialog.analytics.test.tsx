@@ -18,14 +18,20 @@ const CONFIG: SpecDrivenConfig = {
   ...FALLBACK_SMART_GEN_CONFIG,
   providers: [
     {
-      id: 'anthropic', label: 'Anthropic (Claude)', hint: null, key_prefix: null,
+      id: 'anthropic',
+      label: 'Anthropic (Claude)',
+      hint: null,
+      key_prefix: null,
       models: [
         { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', default: false },
         { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5', default: false },
       ],
     },
     {
-      id: 'mistral', label: 'Mistral', hint: null, key_prefix: null,
+      id: 'mistral',
+      label: 'Mistral',
+      hint: null,
+      key_prefix: null,
       models: [{ id: 'mistral-large-latest', label: 'Mistral Large', default: false }],
     },
   ],

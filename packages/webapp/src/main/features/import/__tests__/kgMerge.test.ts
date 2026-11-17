@@ -15,8 +15,14 @@ function classNode(local: string, extra: Partial<KGNodeData> = {}): KGNodeData {
 
 describe('mergeKnowledgeGraphs', () => {
   it('keeps both graphs when they share nothing', () => {
-    const existing = kg([classNode('Person')], [{ id: 'edge:1', source: `${EX}Person`, target: `${EX}Person`, label: 'knows', iri: `${EX}knows` }]);
-    const incoming = kg([classNode('Book')], [{ id: 'edge:1', source: `${EX}Book`, target: `${EX}Book`, label: 'cites', iri: `${EX}cites` }]);
+    const existing = kg(
+      [classNode('Person')],
+      [{ id: 'edge:1', source: `${EX}Person`, target: `${EX}Person`, label: 'knows', iri: `${EX}knows` }],
+    );
+    const incoming = kg(
+      [classNode('Book')],
+      [{ id: 'edge:1', source: `${EX}Book`, target: `${EX}Book`, label: 'cites', iri: `${EX}cites` }],
+    );
 
     const result = mergeKnowledgeGraphs(existing, incoming);
 
@@ -75,7 +81,13 @@ describe('mergeKnowledgeGraphs', () => {
   });
 
   it('collapses literals that hash to the same id', () => {
-    const literal: KGNodeData = { id: 'lit:abc123', nodeType: 'literal', label: '42', value: '42', datatype: 'xsd:integer' };
+    const literal: KGNodeData = {
+      id: 'lit:abc123',
+      nodeType: 'literal',
+      label: '42',
+      value: '42',
+      datatype: 'xsd:integer',
+    };
     const result = mergeKnowledgeGraphs(kg([literal], []), kg([{ ...literal }], []));
 
     expect(result.model.nodes).toHaveLength(1);
@@ -100,7 +112,15 @@ describe('mergeKnowledgeGraphs', () => {
     const existing = kg([classNode('Person'), existingConstraint], []);
     const incoming = kg(
       [classNode('Person'), incomingConstraint],
-      [{ id: 'edge:1', source: `nc:${EX}Person#1`, target: `${EX}Person`, label: 'targetClass', iri: `${EX}targetClass` }],
+      [
+        {
+          id: 'edge:1',
+          source: `nc:${EX}Person#1`,
+          target: `${EX}Person`,
+          label: 'targetClass',
+          iri: `${EX}targetClass`,
+        },
+      ],
     );
 
     const result = mergeKnowledgeGraphs(existing, incoming);
@@ -121,7 +141,13 @@ describe('mergeKnowledgeGraphs', () => {
       label: 'outer',
       metadata: { constraintSpecs: [{ kind: 'shaclNot', value: [{ ref: 'pc:shacl:#1' }] }] },
     };
-    const existing = kg([{ ...target, label: 'other inner' }, { ...owner, label: 'other outer' }], []);
+    const existing = kg(
+      [
+        { ...target, label: 'other inner' },
+        { ...owner, label: 'other outer' },
+      ],
+      [],
+    );
     const result = mergeKnowledgeGraphs(existing, kg([target, owner], []));
 
     const mergedOwner = result.model.nodes.find((n) => n.label === 'outer')!;
@@ -204,7 +230,12 @@ describe('incomingFromImport (what /kg/import-owl returned, as the diagram to st
   });
 
   it('builds a plain diagram model', () => {
-    expect(incomingFromImport(response)).toMatchObject({ type: 'KnowledgeGraphDiagram', version: '1.0.0', nodes: response.nodes, edges: [] });
+    expect(incomingFromImport(response)).toMatchObject({
+      type: 'KnowledgeGraphDiagram',
+      version: '1.0.0',
+      nodes: response.nodes,
+      edges: [],
+    });
   });
 
   it('copes with a response without axioms', () => {
@@ -218,6 +249,8 @@ describe('incomingFromImport (what /kg/import-owl returned, as the diagram to st
   });
 
   it('ignores an axioms field that is not a list', () => {
-    expect('axioms' in incomingFromImport({ nodes: [], edges: [], axioms: 'oops' as unknown as KGAxiom[] })).toBe(false);
+    expect('axioms' in incomingFromImport({ nodes: [], edges: [], axioms: 'oops' as unknown as KGAxiom[] })).toBe(
+      false,
+    );
   });
 });

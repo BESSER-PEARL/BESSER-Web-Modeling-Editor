@@ -76,10 +76,7 @@ export interface StreamSseOptions {
 export class SseResponseTimeoutError extends Error {
   readonly waitedMs: number;
   constructor(waitedMs: number) {
-    super(
-      `SSE request timed out after ${Math.round(waitedMs / 1000)}s ` +
-        'waiting for response headers',
-    );
+    super(`SSE request timed out after ${Math.round(waitedMs / 1000)}s ` + 'waiting for response headers');
     this.waitedMs = waitedMs;
     this.name = 'SseResponseTimeoutError';
   }
@@ -106,9 +103,7 @@ export class SseStallError extends Error {
   /** How long the stream had been silent when it was declared dead. */
   readonly silentMs: number;
   constructor(silentMs: number) {
-    super(
-      `SSE stream stalled: no data received for ${Math.round(silentMs / 1000)}s`,
-    );
+    super(`SSE stream stalled: no data received for ${Math.round(silentMs / 1000)}s`);
     this.silentMs = silentMs;
     this.name = 'SseStallError';
   }

@@ -470,8 +470,12 @@ describe("ClassDiagram v3 → v4 round-trip", () => {
       (c) =>
         c.type === "class" &&
         Array.isArray(c.defaultData?.attributes) &&
-        ((c.defaultData?.attributes as { name?: string; attributeType?: string }[]) ?? [])
-          .some((a) => a.name === "attribute" && a.attributeType === "str")
+        (
+          (c.defaultData?.attributes as {
+            name?: string
+            attributeType?: string
+          }[]) ?? []
+        ).some((a) => a.name === "attribute" && a.attributeType === "str")
     )
     expect(withAttrs).toBeDefined()
     // Enumeration literals are now Enum_1..Enum_3.
@@ -486,7 +490,9 @@ describe("ClassDiagram v3 → v4 round-trip", () => {
   })
 
   it("SA-FIX-CLASS-FUND #6: id / externalId / derived / optional markers reach formatDisplayName", async () => {
-    const { formatDisplayName } = await import("@/utils/classifierMemberDisplay")
+    const { formatDisplayName } = await import(
+      "@/utils/classifierMemberDisplay"
+    )
     // id flag → trailing `{id}` marker.
     expect(
       formatDisplayName({
@@ -510,7 +516,9 @@ describe("ClassDiagram v3 → v4 round-trip", () => {
   })
 
   it("SA-FIX-CLASS-FUND #8: legacy `+ name: Type` strings do not double-format", async () => {
-    const { formatDisplayName } = await import("@/utils/classifierMemberDisplay")
+    const { formatDisplayName } = await import(
+      "@/utils/classifierMemberDisplay"
+    )
     // Legacy palette emitted "+ attribute: Type" as the raw name.
     // Once structured fields are added, formatDisplayName must NOT
     // produce "+ + attribute: Type: str" — it strips the embedded
@@ -1009,10 +1017,7 @@ describe("OCL constraint v4 template normalization", () => {
 // stereotypes are user content and pass through untouched.
 // ---------------------------------------------------------------------------
 describe("class stereotype case normalization", () => {
-  const classFixture = (
-    stereotype: string | undefined,
-    type = "class"
-  ) => ({
+  const classFixture = (stereotype: string | undefined, type = "class") => ({
     id: "tpl",
     version: "4.0.0",
     title: "stereotype case",

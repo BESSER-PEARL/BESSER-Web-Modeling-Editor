@@ -12,15 +12,11 @@ import { EditorSkeleton } from '../../shared/components/loading/EditorSkeleton';
 import { SuspenseFallback } from '../../shared/components/loading/SuspenseFallback';
 
 // Lazy-loaded heavy editor integrations (GrapesJS ~1800 lines, Quantum ~350 lines)
-const GraphicalUIEditor = React.lazy(() =>
-  import('./gui').then((m) => ({ default: m.GraphicalUIEditor })),
-);
+const GraphicalUIEditor = React.lazy(() => import('./gui').then((m) => ({ default: m.GraphicalUIEditor })));
 const QuantumEditorComponent = React.lazy(() =>
   import('./quantum/QuantumEditorComponent').then((m) => ({ default: m.QuantumEditorComponent })),
 );
-const KnowledgeGraphEditor = React.lazy(() =>
-  import('./kg').then((m) => ({ default: m.KnowledgeGraphEditor })),
-);
+const KnowledgeGraphEditor = React.lazy(() => import('./kg').then((m) => ({ default: m.KnowledgeGraphEditor })));
 
 export const EditorView: React.FC = () => {
   const { t } = useTranslation();

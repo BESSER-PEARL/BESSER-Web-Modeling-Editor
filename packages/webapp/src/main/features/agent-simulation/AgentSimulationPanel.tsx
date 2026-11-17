@@ -107,9 +107,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
           {t('agentSimulation.panel.header', { title: diagramTitle })}
         </h1>
 
-        {status === 'starting' && (
-          <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />
-        )}
+        {status === 'starting' && <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" />}
 
         <Button
           variant="ghost"
@@ -149,42 +147,42 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
           {/* Tab bar */}
           <div className="flex shrink-0 items-center gap-1 border-b border-border/40 px-3">
             <div role="tablist" className="flex items-center gap-1" onKeyDown={handleTabKeyDown}>
-            <button
-              type="button"
-              role="tab"
-              id="agent-sim-tab-diagram"
-              aria-selected={leftTab === 'diagram'}
-              aria-controls="agent-sim-tabpanel"
-              tabIndex={leftTab === 'diagram' ? 0 : -1}
-              className={[
-                'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
-                leftTab === 'diagram'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              ].join(' ')}
-              onClick={() => setLeftTab('diagram')}
-            >
-              <Bot className="size-3.5" />
-              {t('agentSimulation.panel.tabDiagram')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="agent-sim-tab-code"
-              aria-selected={leftTab === 'code'}
-              aria-controls="agent-sim-tabpanel"
-              tabIndex={leftTab === 'code' ? 0 : -1}
-              className={[
-                'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
-                leftTab === 'code'
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              ].join(' ')}
-              onClick={() => setLeftTab('code')}
-            >
-              <Folder className="size-3.5" />
-              {t('agentSimulation.panel.tabSource')}
-            </button>
+              <button
+                type="button"
+                role="tab"
+                id="agent-sim-tab-diagram"
+                aria-selected={leftTab === 'diagram'}
+                aria-controls="agent-sim-tabpanel"
+                tabIndex={leftTab === 'diagram' ? 0 : -1}
+                className={[
+                  'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
+                  leftTab === 'diagram'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                ].join(' ')}
+                onClick={() => setLeftTab('diagram')}
+              >
+                <Bot className="size-3.5" />
+                {t('agentSimulation.panel.tabDiagram')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="agent-sim-tab-code"
+                aria-selected={leftTab === 'code'}
+                aria-controls="agent-sim-tabpanel"
+                tabIndex={leftTab === 'code' ? 0 : -1}
+                className={[
+                  'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
+                  leftTab === 'code'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                ].join(' ')}
+                onClick={() => setLeftTab('code')}
+              >
+                <Folder className="size-3.5" />
+                {t('agentSimulation.panel.tabSource')}
+              </button>
             </div>
 
             {/* Right side: Reset button + status badges */}
@@ -223,11 +221,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             aria-labelledby={`agent-sim-tab-${leftTab}`}
             className="flex min-h-0 flex-1 overflow-hidden p-4"
           >
-            {leftTab === 'diagram' ? (
-              <AgentDiagramReadOnly currentState={currentState} />
-            ) : (
-              <AgentFileExplorer />
-            )}
+            {leftTab === 'diagram' ? <AgentDiagramReadOnly currentState={currentState} /> : <AgentFileExplorer />}
           </div>
         </div>
 
@@ -254,10 +248,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
         </div>
 
         {/* Right panel — chat + terminal */}
-        <div
-          className="flex shrink-0 flex-col overflow-hidden border-l border-border/50"
-          style={{ width: rightWidth }}
-        >
+        <div className="flex shrink-0 flex-col overflow-hidden border-l border-border/50" style={{ width: rightWidth }}>
           <BafChatWrapper />
           {(status === 'starting' || (status === 'running' && stdoutLines.length === 0)) && (
             <div className="flex shrink-0 items-center justify-center gap-2 border-y border-border/50 bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">

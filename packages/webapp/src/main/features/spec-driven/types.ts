@@ -12,15 +12,7 @@ import type { LlmProviderId } from '../../shared/services/llmKeyStorage';
 // provider='openai' + base_url and sends no key for 'free' / 'sponsored'.
 export type SpecDrivenProvider = LlmProviderId;
 
-export type SpecDrivenPrimaryKind =
-  | 'class'
-  | 'gui'
-  | 'agent'
-  | 'state_machine'
-  | 'object'
-  | 'quantum'
-  | 'bpmn'
-  | 'nn';
+export type SpecDrivenPrimaryKind = 'class' | 'gui' | 'agent' | 'state_machine' | 'object' | 'quantum' | 'bpmn' | 'nn';
 
 /**
  * Run mode sent to `POST /besser_api/spec-driven/generate`.
@@ -30,12 +22,7 @@ export type SpecDrivenPrimaryKind =
  */
 export type SpecDrivenMode = 'generate' | 'modify';
 
-export type SpecDrivenPhase =
-  | 'select'
-  | 'generate'
-  | 'gap'
-  | 'customize'
-  | 'validate';
+export type SpecDrivenPhase = 'select' | 'generate' | 'gap' | 'customize' | 'validate';
 
 /**
  * UI-facing run-phase superset: the backend SSE phases plus the three
@@ -131,11 +118,7 @@ export interface CostEvent {
  * the run knew, and the number hid it. Mirrors ``VerificationReport`` /
  * ``VerificationItem`` in the backend's ``sse_events.py``.
  */
-export type SpecDrivenVerificationKind =
-  | 'requirement'
-  | 'ocl_constraint'
-  | 'api_workflow'
-  | 'check';
+export type SpecDrivenVerificationKind = 'requirement' | 'ocl_constraint' | 'api_workflow' | 'check';
 
 export interface SpecDrivenVerificationItem {
   kind: SpecDrivenVerificationKind;

@@ -21,10 +21,22 @@ import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { createEmptyV4Model, directionToHandle, estimateAgentNodeWidth } from '../shared/v4Builders';
 
 /** One inline AgentState action row (v4 `data.bodies[]` / `data.fallbackBodies[]`). */
-export type AgentBodyRow = { id: string; name: string; replyType: string; actionType: string; [field: string]: unknown };
+export type AgentBodyRow = {
+  id: string;
+  name: string;
+  replyType: string;
+  actionType: string;
+  [field: string]: unknown;
+};
 
 /** An off-canvas agent component entry (v4 `model.components[id]`). */
-export type AgentComponentEntry = { id: string; type: string; name: string; owner: string | null; [field: string]: unknown };
+export type AgentComponentEntry = {
+  id: string;
+  type: string;
+  name: string;
+  owner: string | null;
+  [field: string]: unknown;
+};
 
 /**
  * Build one agent state action row from an assistant reply spec — a plain
@@ -113,7 +125,10 @@ export function buildAgentStateBody(raw: any, id: string): AgentBodyRow {
 }
 
 /** Build an intent component plus one `AgentIntentBody` component per training phrase. */
-export function buildIntentComponents(spec: any): { intent: AgentComponentEntry; components: Record<string, AgentComponentEntry> } {
+export function buildIntentComponents(spec: any): {
+  intent: AgentComponentEntry;
+  components: Record<string, AgentComponentEntry>;
+} {
   const intentId = generateUniqueId('intent');
   const bodies: string[] = [];
   const components: Record<string, AgentComponentEntry> = {};

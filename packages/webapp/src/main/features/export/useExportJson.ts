@@ -17,9 +17,7 @@ export const useExportJSON = () => {
         // The editor cannot load an unmigrated v3 model, so its canvas is empty:
         // export the stored model. An agent canvas snapshot carries no off-canvas
         // components; re-attach them.
-        model: isV3UMLModel(diagram.model)
-          ? diagram.model
-          : prepareAgentModelForBackend(editor.model, diagram),
+        model: isV3UMLModel(diagram.model) ? diagram.model : prepareAgentModelForBackend(editor.model, diagram),
         ...versionMetadata(),
       };
 

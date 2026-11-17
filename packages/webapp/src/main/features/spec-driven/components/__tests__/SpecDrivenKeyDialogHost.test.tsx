@@ -22,10 +22,7 @@ import { openByokDialog, specDrivenReducer } from '../../state/specDrivenSlice';
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { SpecDrivenKeyDialogHost } from '../SpecDrivenKeyDialogHost';
-import {
-  getSpecDrivenConfig,
-  FALLBACK_SMART_GEN_CONFIG,
-} from '../../../../shared/services/specDrivenConfig';
+import { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } from '../../../../shared/services/specDrivenConfig';
 
 // Mock the SHARED config service (LlmKeyDialog imports it from shared/).
 // Default: free tier unavailable — matching scenario (b), where the dialog
@@ -79,9 +76,7 @@ function renderHost() {
 beforeEach(() => {
   window.sessionStorage.clear();
   vi.clearAllMocks();
-  vi.mocked(getSpecDrivenConfig).mockImplementation(() =>
-    Promise.resolve(FALLBACK_SMART_GEN_CONFIG),
-  );
+  vi.mocked(getSpecDrivenConfig).mockImplementation(() => Promise.resolve(FALLBACK_SMART_GEN_CONFIG));
 });
 
 afterEach(() => {
@@ -129,9 +124,7 @@ describe('SpecDrivenKeyDialogHost — pending-run continuation', () => {
     const state = store.getState().specDriven;
     // The trigger SURVIVES, approved — the trigger hook's resume effect
     // consumes it and starts the run. It must NOT be dropped as a cancel.
-    expect(state.pendingTrigger).toEqual(
-      expect.objectContaining({ ...PENDING, planApproved: true }),
-    );
+    expect(state.pendingTrigger).toEqual(expect.objectContaining({ ...PENDING, planApproved: true }));
     expect(state.byokDialogOpen).toBe(false);
     expect(state.apiKeyInStore).toBe(true);
     // The key landed in the unified store the trigger hook reads.
@@ -153,9 +146,7 @@ describe('SpecDrivenKeyDialogHost — pending-run continuation', () => {
     fireEvent.click(screen.getByRole('button', { name: /save & run/i }));
 
     const state = store.getState().specDriven;
-    expect(state.pendingTrigger).toEqual(
-      expect.objectContaining({ ...PENDING, planApproved: true }),
-    );
+    expect(state.pendingTrigger).toEqual(expect.objectContaining({ ...PENDING, planApproved: true }));
     expect(state.byokDialogOpen).toBe(false);
     // Keyless: the free flag authorises the run; no key, no key-present flag.
     expect(window.sessionStorage.getItem('besser_smart_gen_free_tier')).toBe('1');

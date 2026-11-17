@@ -61,7 +61,15 @@ const BPMN_NODE_TYPES = [
 const DATA_NODE_TYPES = new Set(['bpmnDataObject', 'bpmnDataStore']);
 const EVENT_NODE_TYPES = new Set(['bpmnStartEvent', 'bpmnEndEvent', 'bpmnIntermediateEvent']);
 const TASK_TYPES = new Set([
-  'default', 'user', 'service', 'send', 'receive', 'manual', 'business-rule', 'businessRule', 'script',
+  'default',
+  'user',
+  'service',
+  'send',
+  'receive',
+  'manual',
+  'business-rule',
+  'businessRule',
+  'script',
 ]);
 const GATEWAY_TYPES = new Set(['exclusive', 'parallel', 'inclusive', 'event-based', 'complex']);
 
@@ -499,9 +507,7 @@ export class BPMNDiagramModifier implements DiagramModifier {
   private addPool(model: BESSERModel, m: ModelModification): BESSERModel {
     // Stack below the existing top-level content.
     const topLevel = ModifierHelpers.nodes(model).filter((n) => !n.parentId);
-    const y = topLevel.length
-      ? Math.max(...topLevel.map((n) => (n.position?.y || 0) + (n.height || 0))) + POOL_GAP
-      : 0;
+    const y = topLevel.length ? Math.max(...topLevel.map((n) => (n.position?.y || 0) + (n.height || 0))) + POOL_GAP : 0;
     const width = 750;
     const height = 200;
     ModifierHelpers.addNode(model, {

@@ -55,11 +55,7 @@ describe('Inspector: adding a constraint to a class', () => {
     openMenu(screen.getByRole('button', { name: 'Add constraint' }));
 
     const items = screen.getAllByRole('menuitem');
-    expect(items.map((i) => i.textContent)).toEqual([
-      expect.stringContaining('Constrain this class'),
-      'name',
-      'age',
-    ]);
+    expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining('Constrain this class'), 'name', 'age']);
     expect(document.activeElement).toBe(items[0]);
   });
 
@@ -119,10 +115,7 @@ describe('Inspector: adding a constraint to a class', () => {
   });
 
   it('says so when the class has no properties yet', () => {
-    renderInspector(
-      { kind: 'node', id: 'person' },
-      { ...MODEL, edges: [] },
-    );
+    renderInspector({ kind: 'node', id: 'person' }, { ...MODEL, edges: [] });
     openMenu(screen.getByRole('button', { name: 'Add constraint' }));
 
     expect(screen.getByText(/No properties in this class's domain yet/)).toBeInTheDocument();

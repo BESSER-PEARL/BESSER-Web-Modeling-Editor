@@ -84,7 +84,11 @@ describe('Sentry consent', () => {
     const analytics = await start();
     expect(sentry.init).toHaveBeenCalledTimes(1);
     expect(sentry.init).toHaveBeenCalledWith(
-      expect.objectContaining({ dsn: 'https://key@sentry.example/1', environment: 'test', beforeSend: expect.any(Function) }),
+      expect.objectContaining({
+        dsn: 'https://key@sentry.example/1',
+        environment: 'test',
+        beforeSend: expect.any(Function),
+      }),
     );
     expect(analytics.getSentry()).not.toBeNull();
   });
@@ -369,9 +373,14 @@ describe('PostHog', () => {
       sanitizePostHogProperties({
         $current_url: 'https://editor.besser-pearl.org/auth/callback?code=secret#x',
         $referrer: 'https://github.com/login?return_to=/acme/repo',
-        $set_once: { $initial_current_url: 'https://editor.besser-pearl.org/?buml=https://raw.githubusercontent.com/acme/x' },
+        $set_once: {
+          $initial_current_url: 'https://editor.besser-pearl.org/?buml=https://raw.githubusercontent.com/acme/x',
+        },
         // PostHog's own short keys: the first page (u) and its referrer (r), sent with every event.
-        $initial_person_info: { u: 'https://editor.besser-pearl.org/auth/callback?code=secret&study=p1#f', r: 'https://github.com/login?x=1' },
+        $initial_person_info: {
+          u: 'https://editor.besser-pearl.org/auth/callback?code=secret&study=p1#f',
+          r: 'https://github.com/login?x=1',
+        },
         count: 3,
       }),
     ).toEqual({

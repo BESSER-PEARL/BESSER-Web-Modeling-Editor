@@ -66,8 +66,12 @@ function nodeBounds(nodes: Loose[], node: Loose, depth = 0): Bounds | null {
 /** The ids of the classes (not members) the model draws. */
 export function classIds(model: unknown): string[] {
   return [
-    ...Object.entries(v3Elements(model)).filter(([, element]) => v3Bounds(element) && !element.owner).map(([id]) => id),
-    ...v4Nodes(model).filter((node) => typeof node.id === 'string').map((node) => node.id as string),
+    ...Object.entries(v3Elements(model))
+      .filter(([, element]) => v3Bounds(element) && !element.owner)
+      .map(([id]) => id),
+    ...v4Nodes(model)
+      .filter((node) => typeof node.id === 'string')
+      .map((node) => node.id as string),
   ];
 }
 

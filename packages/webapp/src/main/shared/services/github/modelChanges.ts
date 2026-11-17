@@ -21,7 +21,12 @@ export interface ModelChanges {
   relationshipsRemoved: number;
 }
 
-const VISIBILITY_BY_SYMBOL: Record<string, string> = { '+': 'public', '-': 'private', '#': 'protected', '~': 'package' };
+const VISIBILITY_BY_SYMBOL: Record<string, string> = {
+  '+': 'public',
+  '-': 'private',
+  '#': 'protected',
+  '~': 'package',
+};
 
 /** What an element reads as: `+ email: str` and `email` typed `str` are the same attribute. */
 function signature({ name, type, visibility, kind, ownerId }: ClassModelElement): string {
@@ -51,7 +56,8 @@ export function diffClassModels(base: BesserProject | null, head: BesserProject)
   for (const [id, element] of after) {
     const previous = before.get(id);
     if (!previous) changes.added.push(element);
-    else if (signature(previous) !== signature(element)) changes.changed.push({ ...element, previousName: previous.name });
+    else if (signature(previous) !== signature(element))
+      changes.changed.push({ ...element, previousName: previous.name });
   }
   for (const [id, element] of before) {
     if (!after.has(id)) changes.removed.push(element);
@@ -60,7 +66,12 @@ export function diffClassModels(base: BesserProject | null, head: BesserProject)
 }
 
 export const hasModelChanges = (changes: ModelChanges): boolean =>
-  changes.added.length + changes.changed.length + changes.removed.length + changes.addedRelationships.length + changes.relationshipsRemoved > 0;
+  changes.added.length +
+    changes.changed.length +
+    changes.removed.length +
+    changes.addedRelationships.length +
+    changes.relationshipsRemoved >
+  0;
 
 /**
  * What of the drawing to mark: a new or renamed class whole, but on any other class only its
@@ -76,7 +87,9 @@ export function incomingMarks(changes: ModelChanges) {
 /** The point halfway along a path, for a label on a line. */
 export function pathMidpoint(points: { x: number; y: number }[]): { x: number; y: number } | null {
   if (!points.length) return null;
-  const segments = points.slice(1).map((point, index) => Math.hypot(point.x - points[index].x, point.y - points[index].y));
+  const segments = points
+    .slice(1)
+    .map((point, index) => Math.hypot(point.x - points[index].x, point.y - points[index].y));
   let remaining = segments.reduce((sum, length) => sum + length, 0) / 2;
   for (const [index, length] of segments.entries()) {
     if (remaining <= length && length > 0) {
@@ -96,9 +109,7 @@ export function pathMidpoint(points: { x: number; y: number }[]): { x: number; y
  * drawn with its members.
  */
 export function idsToDraw(changes: ModelChanges, baseModel: unknown, headModel: unknown): string[] {
-  const classes = new Set(
-    [...changes.added, ...changes.changed].map((element) => element.ownerId ?? element.id),
-  );
+  const classes = new Set([...changes.added, ...changes.changed].map((element) => element.ownerId ?? element.id));
   const before = new Set(relationshipIds(baseModel));
   const relationships = relationshipIds(headModel).filter((id) => !before.has(id));
   return [...[...classes].filter((id) => hasClass(headModel, id)), ...relationships];

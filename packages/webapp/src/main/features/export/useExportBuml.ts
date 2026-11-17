@@ -22,7 +22,12 @@ export const bumlExportFilename = (
 ): string => {
   const backendName = contentDisposition?.match(/filename="?([^";]+)"?/)?.[1]?.trim();
   const extension = backendName?.match(/\.[a-z0-9]+$/i)?.[0] ?? '.py';
-  const base = diagramTitle.trim().toLowerCase().replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_') || 'exported_buml';
+  const base =
+    diagramTitle
+      .trim()
+      .toLowerCase()
+      .replace(/[\\/:*?"<>|]/g, '')
+      .replace(/\s+/g, '_') || 'exported_buml';
   return `${base}${modelType === 'ObjectDiagram' ? '_object' : ''}${extension}`;
 };
 

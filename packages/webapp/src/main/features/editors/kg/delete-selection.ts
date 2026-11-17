@@ -23,9 +23,7 @@ export function deleteSelectionFromModel(
   return {
     ...model,
     nodes: model.nodes.filter((n) => !nodeSet.has(n.id)),
-    edges: model.edges.filter(
-      (e) => !edgeSet.has(e.id) && !nodeSet.has(e.source) && !nodeSet.has(e.target),
-    ),
+    edges: model.edges.filter((e) => !edgeSet.has(e.id) && !nodeSet.has(e.source) && !nodeSet.has(e.target)),
     // Axioms name nodes by id; one that names a deleted node would dangle.
     ...(model.axioms ? { axioms: pruneAxioms(model.axioms, nodeSet) } : {}),
   };

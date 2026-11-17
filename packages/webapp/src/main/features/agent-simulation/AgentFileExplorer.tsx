@@ -1,16 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Check,
-  ChevronRight,
-  Code2,
-  Copy,
-  File,
-  Folder,
-  FolderOpen,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
+import { Check, ChevronRight, Code2, Copy, File, Folder, FolderOpen, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAppSelector } from '@/main/app/store/hooks';
 import {
@@ -139,7 +129,9 @@ function useHighlightedTokens(content: string, lang: string) {
         if (!cancelled) setLines(null);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [content, lang]);
 
   return lines;
@@ -176,11 +168,7 @@ function HighlightedCode({ content, lang }: { content: string; lang: string }) {
   const lines = useHighlightedTokens(content, lang);
 
   if (!lines) {
-    return (
-      <pre className="min-w-max p-4 font-mono text-xs leading-relaxed text-foreground">
-        {content}
-      </pre>
-    );
+    return <pre className="min-w-max p-4 font-mono text-xs leading-relaxed text-foreground">{content}</pre>;
   }
 
   return (
@@ -231,9 +219,7 @@ function TreeItem({
       <button
         className={[
           'flex w-full items-center gap-1.5 rounded py-1 pr-2 text-left text-xs transition-colors',
-          isSelected
-            ? 'bg-primary/10 text-primary'
-            : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+          isSelected ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
         ].join(' ')}
         style={{ paddingLeft: indent }}
         onClick={() => onSelectFile(node.fullPath, node.content)}
@@ -252,9 +238,7 @@ function TreeItem({
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
       >
-        <ChevronRight
-          className={['size-3 shrink-0 transition-transform', expanded ? 'rotate-90' : ''].join(' ')}
-        />
+        <ChevronRight className={['size-3 shrink-0 transition-transform', expanded ? 'rotate-90' : ''].join(' ')} />
         {expanded ? (
           <FolderOpen className="size-3 shrink-0 text-yellow-500" />
         ) : (
@@ -294,41 +278,44 @@ export const AgentFileExplorer: React.FC = () => {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedContent, setSelectedContent] = useState<string | null>(null);
 
-  const fetchFiles = useCallback(async (sid: string) => {
-    setLoading(true);
-    setFetchError(null);
-    try {
-      const data = await agentSimulationApi.getSessionFiles(sid);
-      const normalizedFiles = data.files.map((file) => ({
-        ...file,
-        path: normalizePath(file.path),
-      }));
-      const normalizedDirectories = data.directories
-        .map(normalizeDirectoryPath)
-        .filter((path) => Boolean(path));
-      setFiles(normalizedFiles);
-      setDirectories(normalizedDirectories);
-      // Auto-select agent.py (or first file) when no valid selection exists
-      setSelectedPath((prev) => {
-        if (prev && normalizedFiles.some((f) => f.path === prev)) return prev;
-        return normalizedFiles.find((f) => f.path === 'agent.py' || f.path.endsWith('/agent.py'))?.path
-          ?? normalizedFiles[0]?.path
-          ?? null;
-      });
-    } catch (err) {
-      setFetchError(
-        t('agentSimulation.fileExplorer.fetchFailed', {
-          message: getAgentSimulationErrorMessage(
-            err,
-            t('agentSimulation.errors.networkError'),
-            t('agentSimulation.errors.timeout'),
-          ),
-        }),
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const fetchFiles = useCallback(
+    async (sid: string) => {
+      setLoading(true);
+      setFetchError(null);
+      try {
+        const data = await agentSimulationApi.getSessionFiles(sid);
+        const normalizedFiles = data.files.map((file) => ({
+          ...file,
+          path: normalizePath(file.path),
+        }));
+        const normalizedDirectories = data.directories.map(normalizeDirectoryPath).filter((path) => Boolean(path));
+        setFiles(normalizedFiles);
+        setDirectories(normalizedDirectories);
+        // Auto-select agent.py (or first file) when no valid selection exists
+        setSelectedPath((prev) => {
+          if (prev && normalizedFiles.some((f) => f.path === prev)) return prev;
+          return (
+            normalizedFiles.find((f) => f.path === 'agent.py' || f.path.endsWith('/agent.py'))?.path ??
+            normalizedFiles[0]?.path ??
+            null
+          );
+        });
+      } catch (err) {
+        setFetchError(
+          t('agentSimulation.fileExplorer.fetchFailed', {
+            message: getAgentSimulationErrorMessage(
+              err,
+              t('agentSimulation.errors.networkError'),
+              t('agentSimulation.errors.timeout'),
+            ),
+          }),
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t],
+  );
 
   // Fetch whenever sessionId appears or changes
   useEffect(() => {
@@ -345,7 +332,10 @@ export const AgentFileExplorer: React.FC = () => {
 
   // Keep selected content in sync with files list
   useEffect(() => {
-    if (!selectedPath) { setSelectedContent(null); return; }
+    if (!selectedPath) {
+      setSelectedContent(null);
+      return;
+    }
     const file = files.find((f) => f.path === selectedPath);
     setSelectedContent(file?.content ?? null);
   }, [selectedPath, files]);
@@ -364,9 +354,7 @@ export const AgentFileExplorer: React.FC = () => {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <Code2 className="size-10 text-muted-foreground/25" />
         <p className="text-sm font-medium text-muted-foreground">{t('agentSimulation.fileExplorer.noSessionTitle')}</p>
-        <p className="text-xs text-muted-foreground/60">
-          {t('agentSimulation.fileExplorer.noSessionDescription')}
-        </p>
+        <p className="text-xs text-muted-foreground/60">{t('agentSimulation.fileExplorer.noSessionDescription')}</p>
       </div>
     );
   }
@@ -396,7 +384,9 @@ export const AgentFileExplorer: React.FC = () => {
       {/* Sidebar: file tree */}
       <div className="flex w-48 min-w-48 shrink-0 flex-col overflow-hidden border-r border-border/40">
         <div className="flex shrink-0 items-center gap-1.5 border-b border-border/40 bg-muted/30 px-2 py-1.5">
-          <span className="flex-1 truncate text-xs font-medium text-muted-foreground">{t('agentSimulation.fileExplorer.filesTitle')}</span>
+          <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
+            {t('agentSimulation.fileExplorer.filesTitle')}
+          </span>
           <Button
             variant="ghost"
             size="icon"
@@ -432,9 +422,7 @@ export const AgentFileExplorer: React.FC = () => {
           <>
             <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-muted/30 px-3 py-1.5">
               <File className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
-                {selectedPath}
-              </span>
+              <span className="flex-1 truncate text-xs font-medium text-muted-foreground">{selectedPath}</span>
               <CopyButton content={selectedContent} />
             </div>
             <div className="min-h-0 flex-1 overflow-auto">

@@ -8,14 +8,27 @@ vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => ({ curren
 vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConfirm: vi.fn(async () => false) }));
 const HEAD = 'h'.repeat(40);
 const summary = (hasModel: boolean, models: string[]) => ({
-  has_model: hasModel, branch: 'main', head_sha: HEAD, project_name: 'Shop', project_id: null,
-  diagram_counts: {}, class_count: 0, class_names: [], last_commit: null,
-  model_path: models[0] ?? null, model_paths: models,
+  has_model: hasModel,
+  branch: 'main',
+  head_sha: HEAD,
+  project_name: 'Shop',
+  project_id: null,
+  diagram_counts: {},
+  class_count: 0,
+  class_names: [],
+  last_commit: null,
+  model_path: models[0] ?? null,
+  model_paths: models,
 });
 const picked = vi.hoisted(() => ({ hasModel: true, models: ['buml/diagrams.json'] }));
 vi.mock('../../../../shared/components/github/RepoBrowser', () => ({
   RepoBrowser: ({ onAction }: { onAction: (choice: unknown) => void }) => (
-    <button type="button" onClick={() => onAction({ owner: 'ana', repo: 'shop', branch: 'main', summary: summary(picked.hasModel, picked.models) })}>
+    <button
+      type="button"
+      onClick={() =>
+        onAction({ owner: 'ana', repo: 'shop', branch: 'main', summary: summary(picked.hasModel, picked.models) })
+      }
+    >
       pick ana/shop
     </button>
   ),
@@ -80,7 +93,9 @@ describe('LinkRepositoryDialog — a repository that holds a model', () => {
   it("loads the repository's model on request", async () => {
     openAndPick();
     fireEvent.click(screen.getByRole('button', { name: /Load the repository model/ }));
-    await waitFor(() => expect(sync.pullInto).toHaveBeenCalledWith({ owner: 'ana', repo: 'shop', branch: 'main' }, 'p1'));
+    await waitFor(() =>
+      expect(sync.pullInto).toHaveBeenCalledWith({ owner: 'ana', repo: 'shop', branch: 'main' }, 'p1'),
+    );
     expect(sync.linkTo).not.toHaveBeenCalled();
   });
 });
@@ -111,8 +126,11 @@ describe('LinkRepositoryDialog — a model an older editor saved', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'ocl_gen.json' }));
     fireEvent.click(screen.getByRole('button', { name: /Load the repository model/ }));
 
-    await waitFor(() => expect(sync.pullInto).toHaveBeenCalledWith(
-      { owner: 'ana', repo: 'shop', branch: 'main', legacyFilePath: 'ocl_gen.json' }, 'p1',
-    ));
+    await waitFor(() =>
+      expect(sync.pullInto).toHaveBeenCalledWith(
+        { owner: 'ana', repo: 'shop', branch: 'main', legacyFilePath: 'ocl_gen.json' },
+        'p1',
+      ),
+    );
   });
 });

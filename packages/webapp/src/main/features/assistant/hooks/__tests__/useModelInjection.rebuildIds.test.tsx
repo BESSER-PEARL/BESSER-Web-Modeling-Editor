@@ -19,7 +19,15 @@ vi.mock('../../../../app/store/workspaceSlice', () => ({
 }));
 
 const row = (id: string, name: string, attributeType = 'str') => ({ id, name, attributeType, visibility: 'public' });
-const classNode = (id: string, name: string, x: number, y: number, attributes: any[], methods: any[] = [], stereotype?: string) => ({
+const classNode = (
+  id: string,
+  name: string,
+  x: number,
+  y: number,
+  attributes: any[],
+  methods: any[] = [],
+  stereotype?: string,
+) => ({
   id,
   type: 'class',
   position: { x, y },
@@ -34,11 +42,24 @@ const libraryModel = (): any => ({
   version: '4.0.0',
   type: 'ClassDiagram',
   nodes: [
-    classNode('cls-book', 'Book', 40, 40, [row('att-title', '+ title: str'), row('att-pages', 'pages', 'int'), row('att-genre', 'genre', 'Genre')], [
-      row('met-read', '+ read(): str'),
-    ]),
+    classNode(
+      'cls-book',
+      'Book',
+      40,
+      40,
+      [row('att-title', '+ title: str'), row('att-pages', 'pages', 'int'), row('att-genre', 'genre', 'Genre')],
+      [row('met-read', '+ read(): str')],
+    ),
     classNode('cls-author', 'Author', 400, 40, [row('att-name', 'name')]),
-    classNode('enum-genre', 'Genre', 40, 400, [row('lit-fiction', 'FICTION'), row('lit-poetry', 'POETRY')], [], 'Enumeration'),
+    classNode(
+      'enum-genre',
+      'Genre',
+      40,
+      400,
+      [row('lit-fiction', 'FICTION'), row('lit-poetry', 'POETRY')],
+      [],
+      'Enumeration',
+    ),
   ],
   edges: [
     {
@@ -69,7 +90,14 @@ const librarySpec = (extraClasses: any[] = []) => ({
     ...extraClasses,
   ],
   relationships: [
-    { type: 'Association', source: 'Author', target: 'Book', sourceMultiplicity: '1', targetMultiplicity: '*', name: 'writes' },
+    {
+      type: 'Association',
+      source: 'Author',
+      target: 'Book',
+      sourceMultiplicity: '1',
+      targetMultiplicity: '*',
+      name: 'writes',
+    },
   ],
 });
 
@@ -109,7 +137,11 @@ const run = async (command: any, currentModel: any = libraryModel()) => {
 const rebuild = (systemSpec: any, replaceExisting?: boolean, currentModel?: any) =>
   run({ action: 'inject_complete_system', systemSpec, replaceExisting }, currentModel);
 
-const memberName = (name: string) => name.replace(/^[+\-#~] /, '').split(/[:(]/)[0].trim();
+const memberName = (name: string) =>
+  name
+    .replace(/^[+\-#~] /, '')
+    .split(/[:(]/)[0]
+    .trim();
 const nodeNamed = (model: any, name: string) => model.nodes.find((n: any) => n.data.name === name);
 const idOf = (model: any, name: string) => nodeNamed(model, name)?.id;
 const rows = (model: any, classId: string, list = 'attributes') =>
@@ -210,7 +242,11 @@ describe('whole-diagram rebuild keeps element ids', () => {
     ] as any;
     const model = await rebuild(spec, true, current);
 
-    expect(rows(model, 'cls-book', 'methods').map((r: any) => r.id).sort()).toEqual(['met-read', 'met-read2']);
+    expect(
+      rows(model, 'cls-book', 'methods')
+        .map((r: any) => r.id)
+        .sort(),
+    ).toEqual(['met-read', 'met-read2']);
   });
 });
 
@@ -259,7 +295,11 @@ describe('replaceExisting=false keeps the existing diagram', () => {
 
   it('does not fold a class into an existing one because the spec carries its id', async () => {
     const model = await rebuild(
-      { systemName: 'S', classes: [{ id: 'cls-author', className: 'Shelf', attributes: [], methods: [] }], relationships: [] },
+      {
+        systemName: 'S',
+        classes: [{ id: 'cls-author', className: 'Shelf', attributes: [], methods: [] }],
+        relationships: [],
+      },
       false,
     );
 
@@ -272,7 +312,14 @@ describe('replaceExisting=false keeps the existing diagram', () => {
       {
         systemName: 'Library',
         classes: [
-          { className: 'Book', attributes: [{ name: 'title', type: 'str' }, { name: 'isbn', type: 'str' }], methods: [] },
+          {
+            className: 'Book',
+            attributes: [
+              { name: 'title', type: 'str' },
+              { name: 'isbn', type: 'str' },
+            ],
+            methods: [],
+          },
           { className: 'Member', attributes: [{ name: 'email', type: 'str' }], methods: [] },
         ],
         relationships: [{ type: 'Association', source: 'Member', target: 'Book', name: 'borrows' }],

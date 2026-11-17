@@ -21,9 +21,7 @@ import { useCallback, useMemo, useState } from 'react';
  * if (Object.keys(errors).length > 0) return; // abort
  * ```
  */
-export function useFieldValidation<K extends string>(
-  validators: Record<K, () => string | undefined>,
-) {
+export function useFieldValidation<K extends string>(validators: Record<K, () => string | undefined>) {
   const [touched, setTouched] = useState<Partial<Record<K, boolean>>>({});
 
   const markTouched = useCallback((field: K) => {

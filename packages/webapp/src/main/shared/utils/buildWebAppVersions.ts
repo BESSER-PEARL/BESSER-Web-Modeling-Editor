@@ -101,9 +101,7 @@ export const slugify = (value: string): string =>
  * the whole model. Returns [] when NO page has any variant (⇒ unchanged,
  * single-app generation).
  */
-export const collectVariantProfiles = (
-  model: GrapesJSProjectData | undefined | null,
-): VersionProfile[] => {
+export const collectVariantProfiles = (model: GrapesJSProjectData | undefined | null): VersionProfile[] => {
   const pages = Array.isArray((model as any)?.pages) ? (model as any).pages : [];
   const seen = new Map<string, string>(); // profileId -> profileName
   for (const page of pages) {
@@ -132,10 +130,7 @@ export const collectVariantProfiles = (
  * page contributes exactly its snapshot's CSS (globals and untouched pages'
  * rules are preserved).
  */
-export const buildVersionGuiModel = (
-  model: GrapesJSProjectData,
-  profileId: string | null,
-): GrapesJSProjectData => {
+export const buildVersionGuiModel = (model: GrapesJSProjectData, profileId: string | null): GrapesJSProjectData => {
   const clone: GrapesJSProjectData = structuredClone(model);
   const pages = Array.isArray(clone.pages) ? clone.pages : [];
   const resolvedPageIds = new Set<string>();
@@ -150,9 +145,7 @@ export const buildVersionGuiModel = (
 
     const baseSnapshot = getBaseSnapshot(page);
     const snapshot: PageSnapshot | null =
-      profileId === null
-        ? baseSnapshot
-        : (variants.find((v) => v.profileId === profileId)?.snapshot ?? baseSnapshot);
+      profileId === null ? baseSnapshot : (variants.find((v) => v.profileId === profileId)?.snapshot ?? baseSnapshot);
 
     if (!snapshot) {
       // Variants exist but no base snapshot recorded — safest is to leave the
@@ -182,9 +175,7 @@ export const buildVersionGuiModel = (
   // we did NOT resolve; drop the resolved pages' old rules; append the chosen
   // snapshots' CSS.
   const baseStyles = Array.isArray(clone.styles) ? clone.styles : [];
-  const keptStyles = baseStyles.filter(
-    (rule: any) => !rule?.pageId || !resolvedPageIds.has(rule.pageId),
-  );
+  const keptStyles = baseStyles.filter((rule: any) => !rule?.pageId || !resolvedPageIds.has(rule.pageId));
   clone.styles = [...keptStyles, ...appendedCss];
 
   // The variant blobs are only needed to *build* versions; the backend ignores

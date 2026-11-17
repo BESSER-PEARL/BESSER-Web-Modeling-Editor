@@ -37,10 +37,19 @@ describe('useAutoPushFinishedRuns', () => {
     finish('run-1');
 
     expect(pushRunToRepo).toHaveBeenCalledTimes(1);
-    const [context, config] = pushRunToRepo.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    const [context, config] = pushRunToRepo.mock.calls[0] as unknown as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
     expect(context).toMatchObject({ project, runId: 'run-1', githubSession: 'session', automatic: true });
     expect(context.linkedRepo).toMatchObject({ owner: 'ana', repo: 'quiz', branch: 'dev' });
-    expect(config).toMatchObject({ useExisting: true, owner: 'ana', repoName: 'quiz', branch: 'dev', pushMode: 'commit' });
+    expect(config).toMatchObject({
+      useExisting: true,
+      owner: 'ana',
+      repoName: 'quiz',
+      branch: 'dev',
+      pushMode: 'commit',
+    });
   });
 
   it('does nothing when the setting is off, or the run belongs to another project', () => {

@@ -92,9 +92,15 @@ const setup = (
 }
 
 /** A canvas wired to the diagram store, with the editor's shortcuts. */
-const Canvas = ({ nodeTypes }: { nodeTypes?: Record<string, React.ComponentType<never>> }) => {
+const Canvas = ({
+  nodeTypes,
+}: {
+  nodeTypes?: Record<string, React.ComponentType<never>>
+}) => {
   useKeyboardShortcuts()
-  const { nodes, edges, onNodesChange, onEdgesChange } = useDiagramStore((s) => s)
+  const { nodes, edges, onNodesChange, onEdgesChange } = useDiagramStore(
+    (s) => s
+  )
   return (
     <div style={{ width: 800, height: 600 }}>
       <ReactFlow
@@ -108,8 +114,17 @@ const Canvas = ({ nodeTypes }: { nodeTypes?: Record<string, React.ComponentType<
   )
 }
 
-const keydown = (target: EventTarget, key: string, init: KeyboardEventInit = {}) => {
-  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
+const keydown = (
+  target: EventTarget,
+  key: string,
+  init: KeyboardEventInit = {}
+) => {
+  const event = new KeyboardEvent("keydown", {
+    key,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  })
   act(() => {
     target.dispatchEvent(event)
   })
@@ -117,7 +132,10 @@ const keydown = (target: EventTarget, key: string, init: KeyboardEventInit = {})
 }
 
 const selected = (diagram: StoreApi<DiagramStore>) =>
-  diagram.getState().nodes.filter((n) => n.selected).map((n) => n.id)
+  diagram
+    .getState()
+    .nodes.filter((n) => n.selected)
+    .map((n) => n.id)
 
 afterEach(() => {
   cleanup()
@@ -132,10 +150,17 @@ describe("Escape clears the selection", () => {
   // jsdom runs no microtask checkpoint between listeners, so the test pins
   // the fix: the event never reaches React Flow's handler.
   it("from a focused node, without React Flow re-selecting it", () => {
-    const { diagram, container } = setup(<Canvas />, [classNode("A", 0, true), classNode("B", 300, true)])
-    const nodeEl = container.querySelector<HTMLElement>('.react-flow__node[data-id="A"]')!
+    const { diagram, container } = setup(<Canvas />, [
+      classNode("A", 0, true),
+      classNode("B", 300, true),
+    ])
+    const nodeEl = container.querySelector<HTMLElement>(
+      '.react-flow__node[data-id="A"]'
+    )!
     const reachedFlow = vi.fn()
-    container.querySelector(".react-flow")!.addEventListener("keydown", reachedFlow)
+    container
+      .querySelector(".react-flow")!
+      .addEventListener("keydown", reachedFlow)
     nodeEl.focus()
     keydown(nodeEl, "Escape")
     expect(selected(diagram as StoreApi<DiagramStore>)).toEqual([])
@@ -163,10 +188,17 @@ describe("keyboard listeners", () => {
     const spy = vi.spyOn(document, "addEventListener")
     act(() =>
       diagram.getState().onNodesChange([
-        { id: "A", type: "position", position: { x: 40, y: 0 }, dragging: true },
+        {
+          id: "A",
+          type: "position",
+          position: { x: 40, y: 0 },
+          dragging: true,
+        },
       ])
     )
-    expect(spy.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(0)
+    expect(spy.mock.calls.filter(([type]) => type === "keydown")).toHaveLength(
+      0
+    )
     spy.mockRestore()
   })
 })
@@ -177,7 +209,8 @@ describe("copy / paste without clipboard-read permission", () => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: {
-        readText: () => Promise.reject(new DOMException("denied", "NotAllowedError")),
+        readText: () =>
+          Promise.reject(new DOMException("denied", "NotAllowedError")),
         writeText: async () => {},
       },
     })
@@ -204,7 +237,10 @@ describe("copy / paste without clipboard-read permission", () => {
 
   it("Ctrl+X then Ctrl+V moves the selection instead of deleting it", async () => {
     denyRead()
-    const { diagram } = setup(<Host />, [classNode("Cut", 0, true), classNode("Keep", 300)])
+    const { diagram } = setup(<Host />, [
+      classNode("Cut", 0, true),
+      classNode("Keep", 300),
+    ])
     await act(async () => {
       await api.cutSelectedElements()
     })
@@ -217,7 +253,10 @@ describe("copy / paste without clipboard-read permission", () => {
 
   it("Ctrl+D duplicates with no clipboard at all", async () => {
     vi.stubGlobal("isSecureContext", false)
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined })
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    })
     const { diagram } = setup(
       <>
         <Host />
@@ -236,8 +275,12 @@ describe("copy / paste without clipboard-read permission", () => {
 describe("canvas controls", () => {
   it("label zoom in / out / fit view in the editor's locale", () => {
     setup(<CustomControls />, [classNode("A")], { locale: Locale.de })
-    expect(screen.getByRole("button", { name: "Vergrößern" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Verkleinern" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Vergrößern" })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Verkleinern" })
+    ).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /zoom in/i })).toBeNull()
   })
 })
@@ -285,9 +328,27 @@ describe("connection rules", () => {
       <Host />,
       [
         { id: "p1", type: "bpmnPool", position: { x: 0, y: 0 }, data: {} },
-        { id: "end", type: "bpmnEndEvent", parentId: "p1", position: { x: 0, y: 0 }, data: {} },
-        { id: "task", type: "bpmnTask", parentId: "p1", position: { x: 0, y: 0 }, data: {} },
-        { id: "start", type: "bpmnStartEvent", parentId: "p1", position: { x: 0, y: 0 }, data: {} },
+        {
+          id: "end",
+          type: "bpmnEndEvent",
+          parentId: "p1",
+          position: { x: 0, y: 0 },
+          data: {},
+        },
+        {
+          id: "task",
+          type: "bpmnTask",
+          parentId: "p1",
+          position: { x: 0, y: 0 },
+          data: {},
+        },
+        {
+          id: "start",
+          type: "bpmnStartEvent",
+          parentId: "p1",
+          position: { x: 0, y: 0 },
+          data: {},
+        },
       ] as Node[],
       { diagramType: UMLDiagramType.BPMN }
     )

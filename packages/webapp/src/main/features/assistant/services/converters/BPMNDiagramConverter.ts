@@ -122,7 +122,15 @@ const BAND_V_PADDING = 20; // top/bottom padding inside a lane/pool band
 const BAND_MIN_HEIGHT = 130; // single-row lane height
 
 const TASK_TYPES = new Set([
-  'default', 'user', 'service', 'send', 'receive', 'manual', 'business-rule', 'businessRule', 'script',
+  'default',
+  'user',
+  'service',
+  'send',
+  'receive',
+  'manual',
+  'business-rule',
+  'businessRule',
+  'script',
 ]);
 const GATEWAY_TYPES = new Set(['exclusive', 'parallel', 'inclusive', 'event-based', 'complex']);
 
@@ -169,18 +177,21 @@ export class BPMNDiagramConverter implements DiagramConverter {
   }
 
   convertCompleteSystem(systemSpec: any) {
-    const model = createEmptyV4Model(
-      UMLDiagramType.BPMN,
-      systemSpec?.systemName || systemSpec?.name || '',
-    );
+    const model = createEmptyV4Model(UMLDiagramType.BPMN, systemSpec?.systemName || systemSpec?.name || '');
 
     // Accept a handful of alternate array names the agent may emit.
     const rawNodes: SpecNode[] = [
       ...(Array.isArray(systemSpec?.nodes) ? systemSpec.nodes : []),
       ...(Array.isArray(systemSpec?.tasks) ? systemSpec.tasks.map((t: any) => ({ ...t, type: t.type ?? 'task' })) : []),
-      ...(Array.isArray(systemSpec?.activities) ? systemSpec.activities.map((t: any) => ({ ...t, type: t.type ?? 'task' })) : []),
-      ...(Array.isArray(systemSpec?.events) ? systemSpec.events.map((e: any) => ({ ...e, type: e.type ?? 'event' })) : []),
-      ...(Array.isArray(systemSpec?.gateways) ? systemSpec.gateways.map((g: any) => ({ ...g, type: g.type ?? 'gateway' })) : []),
+      ...(Array.isArray(systemSpec?.activities)
+        ? systemSpec.activities.map((t: any) => ({ ...t, type: t.type ?? 'task' }))
+        : []),
+      ...(Array.isArray(systemSpec?.events)
+        ? systemSpec.events.map((e: any) => ({ ...e, type: e.type ?? 'event' }))
+        : []),
+      ...(Array.isArray(systemSpec?.gateways)
+        ? systemSpec.gateways.map((g: any) => ({ ...g, type: g.type ?? 'gateway' }))
+        : []),
     ];
     const flows: SpecFlow[] = [
       ...(Array.isArray(systemSpec?.flows) ? systemSpec.flows : []),
@@ -456,10 +467,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
       if (pool.lanes.length) {
         pool.lanes.forEach((lane, i) => {
           const band = bands[i];
-          const laneHeight = Math.max(
-            BAND_MIN_HEIGHT,
-            (maxRowsOf[band.key] || 1) * data.rowGap + BAND_V_PADDING * 2,
-          );
+          const laneHeight = Math.max(BAND_MIN_HEIGHT, (maxRowsOf[band.key] || 1) * data.rowGap + BAND_V_PADDING * 2);
           const laneAbsY = bandOriginY[band.key];
           const laneNodeId = generateUniqueId('bpmn');
           // Lane position is RELATIVE to its pool parent.

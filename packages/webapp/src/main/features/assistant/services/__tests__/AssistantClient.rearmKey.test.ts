@@ -22,8 +22,7 @@ vi.mock('../../../../shared/services/llmKeyStorage', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../../../../shared/services/llmKeyStorage')>();
   return {
     ...mod,
-    isAssistantKeyProvider: (value: unknown) =>
-      value !== assistantAllowlist.drop && mod.isAssistantKeyProvider(value),
+    isAssistantKeyProvider: (value: unknown) => value !== assistantAllowlist.drop && mod.isAssistantKeyProvider(value),
   };
 });
 

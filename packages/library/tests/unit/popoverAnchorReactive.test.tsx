@@ -68,11 +68,16 @@ describe("useReactiveNode / useReactiveEdge", () => {
   it("re-render on store changes (undo / external edit)", () => {
     const store = createDiagramStore(new Y.Doc())
     store.getState().setNodes([
-      { id: "a", type: "class", position: { x: 0, y: 0 }, data: { name: "A" } },
+      {
+        id: "a",
+        type: "class",
+        position: { x: 0, y: 0 },
+        data: { name: "A" },
+      },
     ])
-    store.getState().setEdges([
-      { id: "e", source: "a", target: "a", data: { name: "one" } },
-    ])
+    store
+      .getState()
+      .setEdges([{ id: "e", source: "a", target: "a", data: { name: "one" } }])
     const Probe = () => {
       const node = useReactiveNode("a")
       const edge = useReactiveEdge("e")

@@ -18,13 +18,17 @@ interface BarChartComponentProps {
 }
 
 const defaultSeries: SeriesItem[] = [
-  { name: 'Series 1', color: '#3498db', data: [
-    { name: 'Category A', value: 40 },
-    { name: 'Category B', value: 65 },
-    { name: 'Category C', value: 85 },
-    { name: 'Category D', value: 55 },
-    { name: 'Category E', value: 75 },
-  ]},
+  {
+    name: 'Series 1',
+    color: '#3498db',
+    data: [
+      { name: 'Category A', value: 40 },
+      { name: 'Category B', value: 65 },
+      { name: 'Category C', value: 85 },
+      { name: 'Category D', value: 55 },
+      { name: 'Category E', value: 75 },
+    ],
+  },
 ];
 
 export const BarChartComponent: React.FC<BarChartComponentProps> = ({
@@ -44,16 +48,18 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
     import('recharts').then((mod) => {
       if (!cancelled) setRecharts(mod);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Memoize expensive data transformations to avoid recomputation on every render
   const { mergedData, allNames } = useMemo(() => {
-    const names = Array.from(new Set(series.flatMap(s => s.data.map(d => d.name))));
-    const data = names.map(name => {
+    const names = Array.from(new Set(series.flatMap((s) => s.data.map((d) => d.name))));
+    const data = names.map((name) => {
       const entry: any = { name };
-      series.forEach(s => {
-        const found = s.data.find(d => d.name === name);
+      series.forEach((s) => {
+        const found = s.data.find((d) => d.name === name);
         entry[s.name] = found ? found.value : 0;
       });
       return entry;
@@ -65,7 +71,16 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
 
   if (!Recharts) {
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
+      <div
+        style={{
+          width: '100%',
+          height: 400,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          color: '#888',
+        }}
+      >
         {t('editors.charts.loadingChart')}
       </div>
     );
@@ -83,9 +98,10 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
           <BarChart
             data={mergedData}
             layout={orientation === 'horizontal' ? 'vertical' : 'horizontal'}
-            margin={orientation === 'horizontal' ?
-              { top: 5, right: 30, left: 50, bottom: 5 } :
-              { top: 5, right: 30, left: 20, bottom: 20 }
+            margin={
+              orientation === 'horizontal'
+                ? { top: 5, right: 30, left: 50, bottom: 5 }
+                : { top: 5, right: 30, left: 20, bottom: 20 }
             }
           >
             {showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />}
@@ -110,7 +126,7 @@ export const BarChartComponent: React.FC<BarChartComponentProps> = ({
                 radius={orientation === 'horizontal' ? [0, 8, 8, 0] : [8, 8, 0, 0]}
                 name={s.name}
                 barSize={barWidth}
-                stackId={stacked ? "stack" : undefined}
+                stackId={stacked ? 'stack' : undefined}
               />
             ))}
           </BarChart>

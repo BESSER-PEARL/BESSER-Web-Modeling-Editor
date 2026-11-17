@@ -17,9 +17,7 @@ import { emitDeliveryEvent } from '../services/telemetry/pilotTelemetry';
 import { downloadFile } from './download';
 import { isExpiredRunError, markSpecDrivenRunExpired } from './specDrivenExpiry';
 
-export type SpecDrivenDownloadResult =
-  | { ok: true; sizeBytes: number }
-  | { ok: false };
+export type SpecDrivenDownloadResult = { ok: true; sizeBytes: number } | { ok: false };
 
 /**
  * Fetch the generated output as a blob and trigger a browser save via
@@ -51,9 +49,7 @@ export async function fetchAndSaveSpecDrivenArtifact(
   }
   // For explicit zip results, trust the backend's flag over the
   // response header — some proxies drop or rewrite Content-Type.
-  const mime = isZip
-    ? 'application/zip'
-    : headers.get('Content-Type') || blob.type || 'application/octet-stream';
+  const mime = isZip ? 'application/zip' : headers.get('Content-Type') || blob.type || 'application/octet-stream';
   try {
     downloadFile(blob, fileName, mime);
   } catch (err) {

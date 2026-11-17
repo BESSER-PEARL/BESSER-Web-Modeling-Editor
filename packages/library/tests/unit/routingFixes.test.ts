@@ -4,9 +4,18 @@
  */
 import { describe, expect, it } from "vitest"
 import type { Edge, Node } from "@xyflow/react"
-import { computePortGeometry, type PortEdgeInput } from "../../lib/utils/edgePorts"
-import { GridIndex, routeOrthogonalEdges } from "../../lib/utils/orthogonalRouter"
-import { placeEdgeLabels, type EdgeLabelLayout } from "../../lib/utils/edgeLabelPlacement"
+import {
+  computePortGeometry,
+  type PortEdgeInput,
+} from "../../lib/utils/edgePorts"
+import {
+  GridIndex,
+  routeOrthogonalEdges,
+} from "../../lib/utils/orthogonalRouter"
+import {
+  placeEdgeLabels,
+  type EdgeLabelLayout,
+} from "../../lib/utils/edgeLabelPlacement"
 import { computeFloatingLayout, nodeRects } from "../../lib/utils/floatingEdges"
 import { chooseFacingSidesForRects } from "../../lib/utils/autoLayoutHandles"
 import { dragSegment } from "../../lib/utils/edgeDragging"
@@ -19,16 +28,37 @@ type R = { x: number; y: number; width: number; height: number }
 const rects = (entries: Record<string, R>) => new Map(Object.entries(entries))
 
 const diagonal = (pts: P[]) =>
-  pts.slice(1).filter((p, i) => Math.abs(p.x - pts[i].x) > 0.5 && Math.abs(p.y - pts[i].y) > 0.5).length
+  pts
+    .slice(1)
+    .filter(
+      (p, i) => Math.abs(p.x - pts[i].x) > 0.5 && Math.abs(p.y - pts[i].y) > 0.5
+    ).length
 
 /** Axis-aligned segment strictly crossing the interior of `r` (1px inset). */
 const crosses = (pts: P[], r: R) => {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [a, b] = [pts[i], pts[i + 1]]
-    const [x0, x1, y0, y1] = [r.x + 1, r.x + r.width - 1, r.y + 1, r.y + r.height - 1]
+    const [x0, x1, y0, y1] = [
+      r.x + 1,
+      r.x + r.width - 1,
+      r.y + 1,
+      r.y + r.height - 1,
+    ]
     if (Math.abs(a.y - b.y) < 0.5) {
-      if (a.y > y0 && a.y < y1 && Math.max(a.x, b.x) > x0 && Math.min(a.x, b.x) < x1) return true
-    } else if (a.x > x0 && a.x < x1 && Math.max(a.y, b.y) > y0 && Math.min(a.y, b.y) < y1) return true
+      if (
+        a.y > y0 &&
+        a.y < y1 &&
+        Math.max(a.x, b.x) > x0 &&
+        Math.min(a.x, b.x) < x1
+      )
+        return true
+    } else if (
+      a.x > x0 &&
+      a.x < x1 &&
+      Math.max(a.y, b.y) > y0 &&
+      Math.min(a.y, b.y) < y1
+    )
+      return true
   }
   return false
 }
@@ -95,7 +125,10 @@ const classGrid = (n: number, e: number, seed = 7) => {
     nodes.push({
       id: `c${i}`,
       type: "class",
-      position: { x: (i % cols) * 320 + Math.floor(r() * 60), y: Math.floor(i / cols) * 300 + Math.floor(r() * 60) },
+      position: {
+        x: (i % cols) * 320 + Math.floor(r() * 60),
+        y: Math.floor(i / cols) * 300 + Math.floor(r() * 60),
+      },
       width: w,
       height: h,
       measured: { width: w, height: h },
@@ -105,14 +138,22 @@ const classGrid = (n: number, e: number, seed = 7) => {
   const edges: Edge[] = []
   for (let k = 0; k < e; k++) {
     const s = Math.floor(r() * n)
-    let t = r() < 0.8 ? s + [1, -1, cols, -cols, cols + 1][Math.floor(r() * 5)] : Math.floor(r() * n)
+    let t =
+      r() < 0.8
+        ? s + [1, -1, cols, -cols, cols + 1][Math.floor(r() * 5)]
+        : Math.floor(r() * n)
     if (t < 0 || t >= n || t === s) t = (s + 1) % n
     edges.push({
       id: `e${k}`,
       source: `c${s}`,
       target: `c${t}`,
       type: "ClassBidirectional",
-      data: { sourceMultiplicity: "0..*", targetMultiplicity: "1", sourceRole: `src_${k}`, targetRole: `role_${k}` },
+      data: {
+        sourceMultiplicity: "0..*",
+        targetMultiplicity: "1",
+        sourceRole: `src_${k}`,
+        targetRole: `role_${k}`,
+      },
     } as Edge)
   }
   return { nodes, edges }
@@ -126,7 +167,11 @@ describe("routing near close neighbours (C3)", () => {
     for (let gap = 8; gap <= 26; gap += 2) {
       const block = { x: 100 + gap, y: 20, width: 60, height: 60 }
       const g = computePortGeometry(
-        rects({ s: { x: 0, y: 0, width: 100, height: 100 }, b: block, t: { x: 400, y: 0, width: 100, height: 100 } }),
+        rects({
+          s: { x: 0, y: 0, width: 100, height: 100 },
+          b: block,
+          t: { x: 400, y: 0, width: 100, height: 100 },
+        }),
         [{ id: "e", source: "s", target: "t" }]
       ).get("e")!
       expect(crosses(g.points, block), `gap ${gap}`).toBe(false)
@@ -146,10 +191,14 @@ describe("ports on one side (C4, C5)", () => {
       const seen = new Map<string, P[]>()
       for (const e of edges) {
         const geo = g.get(e.id)!
-        for (const [end, node] of [[geo.source, e.source], [geo.target, e.target]] as const) {
+        for (const [end, node] of [
+          [geo.source, e.source],
+          [geo.target, e.target],
+        ] as const) {
           const k = `${node}|${end.side}`
           const list = seen.get(k) ?? []
-          if (list.some((p) => Math.hypot(p.x - end.x, p.y - end.y) < 0.5)) coincident++
+          if (list.some((p) => Math.hypot(p.x - end.x, p.y - end.y) < 0.5))
+            coincident++
           list.push(end)
           seen.set(k, list)
         }
@@ -160,9 +209,17 @@ describe("ports on one side (C4, C5)", () => {
 
   it("keeps auto ends off a pinned end on the same side", () => {
     const g = computePortGeometry(
-      rects({ a: { x: 0, y: 0, width: 100, height: 60 }, b: { x: 400, y: 0, width: 100, height: 300 } }),
+      rects({
+        a: { x: 0, y: 0, width: 100, height: 60 },
+        b: { x: 400, y: 0, width: 100, height: 300 },
+      }),
       [
-        { id: "p", source: "a", target: "b", data: { targetPort: { side: "left", t: 0.5 } } },
+        {
+          id: "p",
+          source: "a",
+          target: "b",
+          data: { targetPort: { side: "left", t: 0.5 } },
+        },
         { id: "x", source: "a", target: "b" },
         { id: "y", source: "a", target: "b" },
       ]
@@ -183,8 +240,12 @@ describe("ports on one side (C4, C5)", () => {
     // Outer loop: further from the corner on both sides, reaching further out.
     expect(l2.source.y).toBeGreaterThan(l1.source.y)
     expect(l2.target.x).toBeLessThan(l1.target.x)
-    expect(Math.max(...l2.points.map((p) => p.x))).toBeGreaterThan(Math.max(...l1.points.map((p) => p.x)))
-    expect(Math.min(...l2.points.map((p) => p.y))).toBeLessThan(Math.min(...l1.points.map((p) => p.y)))
+    expect(Math.max(...l2.points.map((p) => p.x))).toBeGreaterThan(
+      Math.max(...l1.points.map((p) => p.x))
+    )
+    expect(Math.min(...l2.points.map((p) => p.y))).toBeLessThan(
+      Math.min(...l1.points.map((p) => p.y))
+    )
     for (const l of [l1, l2]) expect(diagonal(l.points)).toBe(0)
   })
 })
@@ -197,8 +258,13 @@ describe("facing sides of close boxes (C6)", () => {
   it("connects a close vertical stack with a visible L, not a detour around both", () => {
     const a = { x: 0, y: 0, width: 300, height: 50 }
     const b = { x: 250, y: 60, width: 300, height: 50 }
-    expect(chooseFacingSidesForRects(a, b)).toEqual({ sourceSide: "bottom", targetSide: "top" })
-    const g = computePortGeometry(rects({ a, b }), [{ id: "e", source: "a", target: "b" }]).get("e")!
+    expect(chooseFacingSidesForRects(a, b)).toEqual({
+      sourceSide: "bottom",
+      targetSide: "top",
+    })
+    const g = computePortGeometry(rects({ a, b }), [
+      { id: "e", source: "a", target: "b" },
+    ]).get("e")!
     expect(g.points).toHaveLength(3)
     expect(crosses(g.points, a) || crosses(g.points, b)).toBe(false)
   })
@@ -206,7 +272,10 @@ describe("facing sides of close boxes (C6)", () => {
   it("keeps the centre rule for diagonal neighbours (no flip while dragging past a corner)", () => {
     const a = { x: 0, y: 0, width: 100, height: 100 }
     const b = { x: 108, y: 115, width: 300, height: 100 }
-    expect(chooseFacingSidesForRects(a, b)).toEqual({ sourceSide: "right", targetSide: "left" })
+    expect(chooseFacingSidesForRects(a, b)).toEqual({
+      sourceSide: "right",
+      targetSide: "left",
+    })
   })
 })
 
@@ -234,7 +303,12 @@ describe("orthogonal router (C2, C10)", () => {
     const r = rng(9)
     const obstacles: R[] = []
     for (let i = 0; i < 200; i++) {
-      obstacles.push({ x: (i % 15) * 260 + r() * 40, y: Math.floor(i / 15) * 240 + r() * 40, width: 160, height: 120 })
+      obstacles.push({
+        x: (i % 15) * 260 + r() * 40,
+        y: Math.floor(i / 15) * 240 + r() * 40,
+        width: 160,
+        height: 120,
+      })
     }
     const requests = []
     for (let k = 0; k < 250; k++) {
@@ -244,15 +318,28 @@ describe("orthogonal router (C2, C10)", () => {
       const [a, b] = [obstacles[i], obstacles[j]]
       requests.push({
         id: `e${k}`,
-        source: { point: { x: a.x + a.width, y: a.y + 60 }, side: "right" as const },
+        source: {
+          point: { x: a.x + a.width, y: a.y + 60 },
+          side: "right" as const,
+        },
         target: { point: { x: b.x, y: b.y + 60 }, side: "left" as const },
       })
     }
     const out = routeOrthogonalEdges(obstacles, requests)
-    expect(JSON.stringify([...routeOrthogonalEdges(obstacles, requests)])).toBe(JSON.stringify([...out]))
+    expect(JSON.stringify([...routeOrthogonalEdges(obstacles, requests)])).toBe(
+      JSON.stringify([...out])
+    )
     for (const [, pts] of out) {
       expect(diagonal(pts)).toBe(0)
-      for (const o of obstacles) expect(crosses(pts, { x: o.x + 1, y: o.y + 1, width: o.width - 2, height: o.height - 2 })).toBe(false)
+      for (const o of obstacles)
+        expect(
+          crosses(pts, {
+            x: o.x + 1,
+            y: o.y + 1,
+            width: o.width - 2,
+            height: o.height - 2,
+          })
+        ).toBe(false)
     }
   })
 
@@ -270,7 +357,11 @@ describe("segment dragging on a degenerate route (C10)", () => {
   // Before: a first segment running along the top side was "slid" to y=40,
   // moving the port inside the node.
   it("keeps the port on the border and leaves the node perpendicular", () => {
-    const pts = [{ x: 50, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 200 }]
+    const pts = [
+      { x: 50, y: 0 },
+      { x: 300, y: 0 },
+      { x: 300, y: 200 },
+    ]
     const res = dragSegment(pts, 0, 40, {
       sourceRect: { x: 0, y: 0, width: 100, height: 100 },
       targetRect: { x: 250, y: 200, width: 100, height: 100 },
@@ -288,19 +379,37 @@ describe("segment dragging on a degenerate route (C10)", () => {
 describe("end labels while dragging (C8)", () => {
   // Before: placement ignored the previous frame, so near-ties flipped sides.
   it("keeps the previous side unless the other side is clearly better", () => {
-    const points = [{ x: 0, y: 0 }, { x: 200, y: 0 }]
-    const input = [{ id: "e", points, sourceRole: "owner", sourceMultiplicity: "1" }]
+    const points = [
+      { x: 0, y: 0 },
+      { x: 200, y: 0 },
+    ]
+    const input = [
+      { id: "e", points, sourceRole: "owner", sourceMultiplicity: "1" },
+    ]
     const fresh = placeEdgeLabels(input, [])
     // Default: role above the line.
     expect(fresh.get("e")!.source.role!.y).toBeLessThan(0)
     const swapped: EdgeLabelLayout = {
-      source: { role: { ...fresh.get("e")!.source.multiplicity!, y: 22 }, multiplicity: { ...fresh.get("e")!.source.role! } },
+      source: {
+        role: { ...fresh.get("e")!.source.multiplicity!, y: 22 },
+        multiplicity: { ...fresh.get("e")!.source.role! },
+      },
       target: {},
     }
-    const kept = placeEdgeLabels(input, [], undefined, new Map([["e", { points, labels: swapped }]]))
+    const kept = placeEdgeLabels(
+      input,
+      [],
+      undefined,
+      new Map([["e", { points, labels: swapped }]])
+    )
     expect(kept.get("e")!.source.role!.y).toBeGreaterThan(0)
     // A node sitting on the kept side wins over the hysteresis.
-    const blocked = placeEdgeLabels(input, [{ x: 0, y: 5, width: 200, height: 60 }], undefined, new Map([["e", { points, labels: swapped }]]))
+    const blocked = placeEdgeLabels(
+      input,
+      [{ x: 0, y: 5, width: 200, height: 60 }],
+      undefined,
+      new Map([["e", { points, labels: swapped }]])
+    )
     expect(blocked.get("e")!.source.role!.y).toBeLessThan(0)
   })
 })
@@ -310,8 +419,14 @@ describe("auto-layout and floating ports (C7)", () => {
   // the floating ports read as user bends: the shape froze while nodes moved.
   it("stores no route for class edges after a compact layout", async () => {
     const { nodes, edges } = classGrid(12, 14)
-    const out = await computeAutoLayout(nodes, edges, UMLDiagramType.ClassDiagram, { strategy: "compact" })
-    for (const e of out.edges) expect((e.data as { points?: P[] }).points ?? []).toEqual([])
+    const out = await computeAutoLayout(
+      nodes,
+      edges,
+      UMLDiagramType.ClassDiagram,
+      { strategy: "compact" }
+    )
+    for (const e of out.edges)
+      expect((e.data as { points?: P[] }).points ?? []).toEqual([])
     const live = computeFloatingLayout(out.nodes, out.edges)
     for (const g of live.values()) expect(g.hasBends).toBe(false)
   })
@@ -332,14 +447,29 @@ describe("moving a class (usability)", () => {
         const g = computePortGeometry(scene, edges)
         for (const e of edges) {
           const geo = g.get(e.id)!
-          expect(geo.points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true)
-          expect(onSide(scene.get(e.source)!, geo.source.side, geo.points[0])).toBe(true)
-          expect(onSide(scene.get(e.target)!, geo.target.side, geo.points[geo.points.length - 1])).toBe(true)
+          expect(
+            geo.points.every(
+              (p) => Number.isFinite(p.x) && Number.isFinite(p.y)
+            )
+          ).toBe(true)
+          expect(
+            onSide(scene.get(e.source)!, geo.source.side, geo.points[0])
+          ).toBe(true)
+          expect(
+            onSide(
+              scene.get(e.target)!,
+              geo.target.side,
+              geo.points[geo.points.length - 1]
+            )
+          ).toBe(true)
           expect(diagonal(geo.points)).toBe(0)
           if (e.source === e.target) continue
           for (const [id, q] of scene) {
             if (id === e.source || id === e.target) continue
-            expect(crosses(geo.points, q), `seed ${seed} ${e.id} through ${id}`).toBe(false)
+            expect(
+              crosses(geo.points, q),
+              `seed ${seed} ${e.id} through ${id}`
+            ).toBe(false)
           }
         }
       }
@@ -354,18 +484,26 @@ describe("moving a class (usability)", () => {
       blocker: { x: 200, y: -300, width: 100, height: 700 },
       t: { x: 400, y: 0, width: 100, height: 100 },
     }
-    const first = computePortGeometry(rects(base), [{ id: "e", source: "s", target: "t" }]).get("e")!
+    const first = computePortGeometry(rects(base), [
+      { id: "e", source: "s", target: "t" },
+    ]).get("e")!
     const detourY = Math.min(...first.points.map((p) => p.y))
     expect(detourY).toBeLessThan(-300)
     const lander = { x: 120, y: detourY - 30, width: 300, height: 60 }
-    const second = computePortGeometry(rects({ ...base, lander }), [{ id: "e", source: "s", target: "t" }]).get("e")!
+    const second = computePortGeometry(rects({ ...base, lander }), [
+      { id: "e", source: "s", target: "t" },
+    ]).get("e")!
     expect(crosses(second.points, lander)).toBe(false)
     expect(crosses(second.points, base.blocker)).toBe(false)
   })
 
   it("keeps end labels off the classes", () => {
     const { nodes, edges } = classGrid(20, 24, 3)
-    const moved = nodes.map((n) => (n.id === "c6" ? { ...n, position: { x: n.position.x + 40, y: n.position.y + 30 } } : n))
+    const moved = nodes.map((n) =>
+      n.id === "c6"
+        ? { ...n, position: { x: n.position.x + 40, y: n.position.y + 30 } }
+        : n
+    )
     const layout = computeFloatingLayout(moved, edges)
     const rs = [...nodeRects(moved).values()]
     let onNode = 0
@@ -374,8 +512,22 @@ describe("moving a class (usability)", () => {
         for (const l of [end.role, end.multiplicity]) {
           if (!l) continue
           const w = 60
-          const x0 = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2
-          if (rs.some((r) => x0 < r.x + r.width && x0 + w > r.x && l.y - 13 < r.y + r.height && l.y + 4 > r.y)) onNode++
+          const x0 =
+            l.anchor === "start"
+              ? l.x
+              : l.anchor === "end"
+                ? l.x - w
+                : l.x - w / 2
+          if (
+            rs.some(
+              (r) =>
+                x0 < r.x + r.width &&
+                x0 + w > r.x &&
+                l.y - 13 < r.y + r.height &&
+                l.y + 4 > r.y
+            )
+          )
+            onNode++
         }
       }
     }
@@ -393,7 +545,11 @@ describe("drag performance (C1)", () => {
     let prev = computeFloatingLayout(cur, edges)
     const times: number[] = []
     for (let i = 0; i < 12; i++) {
-      cur = cur.map((n) => (n.id === "c0" ? { ...n, position: { x: n.position.x + 3, y: n.position.y } } : n))
+      cur = cur.map((n) =>
+        n.id === "c0"
+          ? { ...n, position: { x: n.position.x + 3, y: n.position.y } }
+          : n
+      )
       const t0 = performance.now()
       prev = computeFloatingLayout(cur, edges, { previous: prev })
       times.push(performance.now() - t0)
@@ -404,16 +560,29 @@ describe("drag performance (C1)", () => {
 
   it("matches an uncached computation exactly", () => {
     const { nodes, edges } = classGrid(30, 36, 5)
-    const moved = nodes.map((n) => (n.id === "c4" ? { ...n, position: { x: n.position.x + 70, y: n.position.y - 20 } } : n))
+    const moved = nodes.map((n) =>
+      n.id === "c4"
+        ? { ...n, position: { x: n.position.x + 70, y: n.position.y - 20 } }
+        : n
+    )
     computeFloatingLayout(nodes, edges)
     const cachedRun = computeFloatingLayout(moved, edges)
     // Fresh rect objects with shifted coordinates miss the cache; shifting
     // back must give the same geometry as the cached run.
-    const shift = (ns: Node[], d: number) => ns.map((n) => ({ ...n, position: { x: n.position.x + d, y: n.position.y + d } }))
+    const shift = (ns: Node[], d: number) =>
+      ns.map((n) => ({
+        ...n,
+        position: { x: n.position.x + d, y: n.position.y + d },
+      }))
     const fresh = computeFloatingLayout(shift(moved, 100000), edges)
     for (const [id, g] of cachedRun) {
       const f = fresh.get(id)!
-      expect(f.points.map((p) => ({ x: Math.round((p.x - 100000) * 10) / 10, y: Math.round((p.y - 100000) * 10) / 10 }))).toEqual(g.points)
+      expect(
+        f.points.map((p) => ({
+          x: Math.round((p.x - 100000) * 10) / 10,
+          y: Math.round((p.y - 100000) * 10) / 10,
+        }))
+      ).toEqual(g.points)
     }
   })
 })

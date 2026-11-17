@@ -1,0 +1,5 @@
+# Generated: CI regenerates these and fails on any difference.
+packages/webapp/src/main/shared/api/generated/
+packages/webapp/src/main/features/assistant/services/generated/
+# Playwright artifacts
+packages/webapp/tests/e2e/test-results/

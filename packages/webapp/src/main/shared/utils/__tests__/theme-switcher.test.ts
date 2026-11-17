@@ -35,7 +35,10 @@ describe('the token stylesheet', () => {
 
   it('defines every --besser-* colour the diagram library reads', () => {
     const libraryVars = new Set(library.match(/--besser-[a-z-]+/g));
-    const libraryFallbacks = readFileSync(path.resolve(__dirname, '../../../../../../library/lib/styles/app.css'), 'utf8');
+    const libraryFallbacks = readFileSync(
+      path.resolve(__dirname, '../../../../../../library/lib/styles/app.css'),
+      'utf8',
+    );
     const missing = [...libraryVars].filter(
       (name) => !new RegExp(`${name}:`).test(css) && !new RegExp(`${name}:`).test(libraryFallbacks),
     );

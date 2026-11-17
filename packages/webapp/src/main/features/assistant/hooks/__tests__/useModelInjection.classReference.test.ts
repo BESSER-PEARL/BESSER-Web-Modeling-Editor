@@ -29,7 +29,10 @@ import { useModelInjection } from '../useModelInjection';
 
 const project = (objectRefs: Record<string, string> = { ClassDiagram: 'class-1' }) => ({
   diagrams: {
-    ClassDiagram: [{ id: 'class-1', title: 'Library' }, { id: 'class-2', title: 'Hotel' }],
+    ClassDiagram: [
+      { id: 'class-1', title: 'Library' },
+      { id: 'class-2', title: 'Hotel' },
+    ],
     ObjectDiagram: [{ id: 'obj-1', title: 'Objects', references: objectRefs }],
   },
   currentDiagramIndices: { ClassDiagram: 1, ObjectDiagram: 0 },

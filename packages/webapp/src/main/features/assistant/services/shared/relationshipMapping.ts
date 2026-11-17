@@ -25,7 +25,10 @@ export interface RelationshipMapping {
 
 export function mapAssistantRelationshipType(type: string | undefined | null): RelationshipMapping {
   // Tolerate editor-style names ("ClassComposition") as well as plain ones.
-  const key = (type || '').trim().toLowerCase().replace(/^class/, '');
+  const key = (type || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^class/, '');
   switch (key) {
     case 'inheritance':
     case 'generalization':

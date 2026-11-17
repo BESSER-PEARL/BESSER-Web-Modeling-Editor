@@ -30,10 +30,7 @@ import {
   AgentRuntimeConfig,
   DEFAULT_AGENT_RUNTIME_CONFIG,
 } from '../../shared/services/storage/local-storage-repository';
-import type {
-  StoredAgentConfiguration,
-  StoredUserProfile,
-} from '../../shared/services/storage/local-storage-types';
+import type { StoredAgentConfiguration, StoredUserProfile } from '../../shared/services/storage/local-storage-types';
 import type {
   AgentConfigurationPayload,
   AgentLLMConfiguration,
@@ -86,7 +83,6 @@ type MappingRecommendationSignals = {
   detectedLanguages: string[];
   isMultilingual: boolean;
 };
-
 
 // Feature flag — hides agent configuration fields whose runtime support
 // isn't fully wired up yet (voice gender/speed, avatar upload, response
@@ -179,7 +175,9 @@ const INTENT_TECHNOLOGIES = new Set<string>(['classical', 'llm-based']);
 const LANGUAGE_NAME = /^[a-z]{2,20}$/;
 const AGENT_PROVIDERS = new Set<string>(AGENT_LLM_PROVIDERS);
 const knownOnly = (value: unknown, allowed: ReadonlySet<string> | RegExp): string | undefined =>
-  typeof value === 'string' && (allowed instanceof RegExp ? allowed.test(value) : allowed.has(value)) ? value : undefined;
+  typeof value === 'string' && (allowed instanceof RegExp ? allowed.test(value) : allowed.has(value))
+    ? value
+    : undefined;
 
 const agentConfigProperties = (config: {
   agentPlatform?: string;
@@ -200,7 +198,7 @@ const createDefaultConfig = (): AgentConfigurationPayload => ({
   agentPlatform: 'streamlit',
   responseTiming: 'instant',
   agentStyle: 'original',
-  llm: {'provider': 'openai', 'model': 'gpt-5'},
+  llm: { provider: 'openai', model: 'gpt-5' },
   languageComplexity: 'original',
   sentenceLength: 'original',
   interfaceStyle: { ...defaultInterfaceStyle },
@@ -235,7 +233,9 @@ const normalizeVoiceStyle = (value?: VoiceStyleSetting): VoiceStyleSetting => ({
   ...(value || {}),
 });
 
-const normalizeAgentConfiguration = (raw?: Partial<AgentConfigurationPayload> & Record<string, any>): AgentConfigurationPayload => {
+const normalizeAgentConfiguration = (
+  raw?: Partial<AgentConfigurationPayload> & Record<string, any>,
+): AgentConfigurationPayload => {
   if (!raw) {
     return createDefaultConfig();
   }
@@ -255,9 +255,8 @@ const normalizeAgentConfiguration = (raw?: Partial<AgentConfigurationPayload> & 
     }
   }
 
-  const intentRecognitionTechnology: IntentRecognitionTechnology = raw.intentRecognitionTechnology === 'llm-based'
-    ? 'llm-based'
-    : 'classical';
+  const intentRecognitionTechnology: IntentRecognitionTechnology =
+    raw.intentRecognitionTechnology === 'llm-based' ? 'llm-based' : 'classical';
 
   const normalizedProfileName = typeof raw.userProfileName === 'string' ? raw.userProfileName.trim() : '';
 
@@ -452,9 +451,21 @@ const AGENT_LLM_PROVIDER_LABELS: Record<AgentLLMProviderType, string> = {
 };
 
 const AGENT_LLM_PROVIDER_DISPLAY_ORDER: readonly AgentLLMProviderType[] = [
-  'openai', 'mistral', 'deepseek', 'google', 'meta', 'anthropic', 'qwen',
-  'xai', 'groq', 'together', 'openrouter', 'huggingface', 'huggingface_api',
-  'replicate', 'ollama',
+  'openai',
+  'mistral',
+  'deepseek',
+  'google',
+  'meta',
+  'anthropic',
+  'qwen',
+  'xai',
+  'groq',
+  'together',
+  'openrouter',
+  'huggingface',
+  'huggingface_api',
+  'replicate',
+  'ollama',
 ];
 
 // Any canonical provider missing from the display order is appended so the
@@ -482,7 +493,11 @@ export const normalizeAgentLLMElement = (raw: any, fallbackId: string): AgentLLM
       : {};
   const numPrev = typeof data.num_previous_messages === 'number' ? data.num_previous_messages : 1;
   const globalContext =
-    data.global_context == null ? '' : typeof data.global_context === 'string' ? data.global_context : String(data.global_context);
+    data.global_context == null
+      ? ''
+      : typeof data.global_context === 'string'
+        ? data.global_context
+        : String(data.global_context);
   return {
     id: typeof raw?.id === 'string' && raw.id ? raw.id : fallbackId,
     type: 'AgentLLM',
@@ -499,9 +514,7 @@ export const normalizeAgentLLMElement = (raw: any, fallbackId: string): AgentLLM
  * components (v4 `model.components`, edited on the agent Components page),
  * then any legacy data-only `AgentLLM` canvas nodes not yet migrated.
  */
-const listAgentLLMElements = (
-  model: Pick<UMLModel, 'nodes' | 'components'> | null | undefined,
-): AgentLLMElement[] => {
+const listAgentLLMElements = (model: Pick<UMLModel, 'nodes' | 'components'> | null | undefined): AgentLLMElement[] => {
   if (!model) return [];
   const fromComponents = Object.values(model.components ?? {})
     .filter((component) => component?.type === AgentComponentType.AgentLLM)
@@ -585,9 +598,7 @@ export const updateAgentLLMInModel = (
       [id]: applyAgentLLMComponentPatch(nextModel.components[id], patch),
     };
   } else {
-    nextModel.nodes = (nextModel.nodes ?? []).map((n) =>
-      n.id === id ? applyAgentLLMElementPatch(n, patch) : n,
-    );
+    nextModel.nodes = (nextModel.nodes ?? []).map((n) => (n.id === id ? applyAgentLLMElementPatch(n, patch) : n));
   }
   const isRename = typeof patch.name === 'string' && patch.name !== previousName;
   const newName = isRename ? (patch.name as string) : previousName;
@@ -658,19 +669,21 @@ const toMappingRecommendationSignals = (raw: unknown): MappingRecommendationSign
   };
 };
 
-const buildUserProfilesFromProjectTabs = (project: ReturnType<typeof useProject>['currentProject']): StoredUserProfile[] => {
+const buildUserProfilesFromProjectTabs = (
+  project: ReturnType<typeof useProject>['currentProject'],
+): StoredUserProfile[] => {
   if (!project) {
     return [];
   }
 
-  return project.diagrams.UserDiagram
-    .filter((diagram) => isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram)
-    .map((diagram) => ({
-      id: diagram.id,
-      name: diagram.title,
-      savedAt: diagram.lastUpdate,
-      model: cloneModel(diagram.model as UMLModel),
-    }));
+  return project.diagrams.UserDiagram.filter(
+    (diagram) => isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram,
+  ).map((diagram) => ({
+    id: diagram.id,
+    name: diagram.title,
+    savedAt: diagram.lastUpdate,
+    model: cloneModel(diagram.model as UMLModel),
+  }));
 };
 
 const updateActiveAgentDiagramConfig = (
@@ -717,26 +730,21 @@ const resolveProfileNameFromVariant = (
     : '';
 };
 
-const resolveProfileNameFromMapping = (
-  configurationId: string,
-  availableProfiles: StoredUserProfile[],
-): string => {
+const resolveProfileNameFromMapping = (configurationId: string, availableProfiles: StoredUserProfile[]): string => {
   if (!configurationId) {
     return '';
   }
 
-  const mapping = LocalStorageRepository.getAgentProfileConfigurationMappings()
-    .find((entry) => entry.agentConfigurationId === configurationId);
+  const mapping = LocalStorageRepository.getAgentProfileConfigurationMappings().find(
+    (entry) => entry.agentConfigurationId === configurationId,
+  );
 
   if (!mapping) {
     return '';
   }
 
-  return availableProfiles.some((profile) => profile.name === mapping.userProfileName)
-    ? mapping.userProfileName
-    : '';
+  return availableProfiles.some((profile) => profile.name === mapping.userProfileName) ? mapping.userProfileName : '';
 };
-
 
 const loadInitialState = () => {
   const savedConfigurations = LocalStorageRepository.getAgentConfigurations();
@@ -857,7 +865,9 @@ const AgentLLMRow: React.FC<AgentLLMRowProps> = ({
             </Badge>
           )}
         </div>
-        <span className="shrink-0 text-xs text-muted-foreground">{expanded ? t('agentConfig.section.hide') : t('agentConfig.section.show')}</span>
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {expanded ? t('agentConfig.section.hide') : t('agentConfig.section.show')}
+        </span>
       </button>
       {expanded && (
         <div className="space-y-3 border-t border-border px-4 py-4">
@@ -1006,16 +1016,16 @@ export const AgentConfigurationPanel: React.FC = () => {
   const initialLLMProvider: AgentLLMProvider = 'provider' in initialConfig.llm ? initialConfig.llm.provider : '';
   const initialLLMModelValue = 'provider' in initialConfig.llm ? initialConfig.llm.model : '';
   const useCustomModelInitially = Boolean(
-    initialLLMProvider &&
-    initialLLMModelValue &&
-    !knownLLMModels.includes(initialLLMModelValue),
+    initialLLMProvider && initialLLMModelValue && !knownLLMModels.includes(initialLLMModelValue),
   );
 
   const [savedConfigs, setSavedConfigs] = useState<StoredAgentConfiguration[]>(initialSavedConfigs);
   const [selectedConfigId, setSelectedConfigId] = useState<string>(initialLoad.activeId || '');
   const [activeConfigId, setActiveConfigId] = useState<string | null>(initialLoad.activeId);
   const [activeConfigName, setActiveConfigName] = useState<string>(initialLoad.activeName || '');
-  const [configurationName, setConfigurationName] = useState<string>(initialLoad.activeName || t('agentConfig.save.defaultName'));
+  const [configurationName, setConfigurationName] = useState<string>(
+    initialLoad.activeName || t('agentConfig.save.defaultName'),
+  );
 
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState(() => t('agentConfig.loading.preparing'));
@@ -1034,15 +1044,21 @@ export const AgentConfigurationPanel: React.FC = () => {
   const [llmProvider, setLlmProvider] = useState<AgentLLMProvider>(initialLLMProvider);
   const [llmModel, setLlmModel] = useState(useCustomModelInitially ? 'other' : initialLLMModelValue);
   const [customModel, setCustomModel] = useState(useCustomModelInitially ? initialLLMModelValue : '');
-  const [languageComplexity, setLanguageComplexity] = useState<AgentLanguageComplexity>(initialConfig.languageComplexity);
+  const [languageComplexity, setLanguageComplexity] = useState<AgentLanguageComplexity>(
+    initialConfig.languageComplexity,
+  );
   const [sentenceLength, setSentenceLength] = useState<AgentSentenceLength>(initialConfig.sentenceLength);
   const [interfaceStyle, setInterfaceStyle] = useState<InterfaceStyleSetting>({ ...initialConfig.interfaceStyle });
   const [sizeText, setSizeText] = useState<string>(() => String(initialConfig.interfaceStyle.size));
-  const [lineSpacingText, setLineSpacingText] = useState<string>(() => String(initialConfig.interfaceStyle.lineSpacing));
+  const [lineSpacingText, setLineSpacingText] = useState<string>(() =>
+    String(initialConfig.interfaceStyle.lineSpacing),
+  );
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleSetting>({ ...initialConfig.voiceStyle });
   const [avatarData, setAvatarData] = useState<string | null>(initialConfig.avatar || null);
   const [useAbbreviations, setUseAbbreviations] = useState<boolean>(initialConfig.useAbbreviations);
-  const [adaptContentToUserProfile, setAdaptContentToUserProfile] = useState<boolean>(initialConfig.adaptContentToUserProfile);
+  const [adaptContentToUserProfile, setAdaptContentToUserProfile] = useState<boolean>(
+    initialConfig.adaptContentToUserProfile,
+  );
   const [intentRecognitionTechnology, setIntentRecognitionTechnology] = useState<IntentRecognitionTechnology>(
     initialConfig.intentRecognitionTechnology,
   );
@@ -1078,12 +1094,16 @@ export const AgentConfigurationPanel: React.FC = () => {
   const runtimeConfigInitial = useMemo<AgentRuntimeConfig>(() => {
     const activeAgent = currentProject ? getActiveDiagram(currentProject, 'AgentDiagram') : null;
     const cfg = (activeAgent?.config ?? {}) as Partial<AgentRuntimeConfig> & { llm?: { name?: string } };
-    const llmName = typeof cfg.agentLlmName === 'string'
-      ? cfg.agentLlmName
-      : (cfg.llm && typeof cfg.llm === 'object' && typeof cfg.llm.name === 'string' ? cfg.llm.name : '');
+    const llmName =
+      typeof cfg.agentLlmName === 'string'
+        ? cfg.agentLlmName
+        : cfg.llm && typeof cfg.llm === 'object' && typeof cfg.llm.name === 'string'
+          ? cfg.llm.name
+          : '';
     return {
       agentPlatform: cfg.agentPlatform || DEFAULT_AGENT_RUNTIME_CONFIG.agentPlatform,
-      agentPlatformUseStreamlit: cfg.agentPlatformUseStreamlit ?? DEFAULT_AGENT_RUNTIME_CONFIG.agentPlatformUseStreamlit,
+      agentPlatformUseStreamlit:
+        cfg.agentPlatformUseStreamlit ?? DEFAULT_AGENT_RUNTIME_CONFIG.agentPlatformUseStreamlit,
       intentRecognitionTechnology:
         cfg.intentRecognitionTechnology || DEFAULT_AGENT_RUNTIME_CONFIG.intentRecognitionTechnology,
       agentLlmProvider: cfg.agentLlmProvider ?? DEFAULT_AGENT_RUNTIME_CONFIG.agentLlmProvider,
@@ -1164,7 +1184,6 @@ export const AgentConfigurationPanel: React.FC = () => {
     },
     [persistDefaultLlmName],
   );
-
 
   // Resolve the default LLM that satisfies the invariant
   // "if the list has any LLMs, the default points to one of them; if there
@@ -1272,8 +1291,7 @@ export const AgentConfigurationPanel: React.FC = () => {
       const result = updateAgentLLMInModel(currentAgentModel, id, patch);
       if (!result) return;
       const { nextModel, previousName, newName, isRename } = result;
-      const renamedDefault =
-        isRename && defaultLlmName === previousName ? newName || undefined : defaultLlmName;
+      const renamedDefault = isRename && defaultLlmName === previousName ? newName || undefined : defaultLlmName;
       const resolved = resolveDefaultLlm(nextModel, renamedDefault);
       if (resolved !== defaultLlmName) {
         updateDefaultLlmName(resolved);
@@ -1336,10 +1354,7 @@ export const AgentConfigurationPanel: React.FC = () => {
     [currentAgentModel, updateDefaultLlmName, t],
   );
 
-  const tabUserProfiles = useMemo(
-    () => buildUserProfilesFromProjectTabs(currentProject),
-    [currentProject],
-  );
+  const tabUserProfiles = useMemo(() => buildUserProfilesFromProjectTabs(currentProject), [currentProject]);
 
   const refreshUserProfiles = useCallback(() => {
     setUserProfiles(tabUserProfiles);
@@ -1388,54 +1403,57 @@ export const AgentConfigurationPanel: React.FC = () => {
     return configs;
   }, []);
 
-  const applyConfiguration = useCallback((
-    incomingConfig: AgentConfigurationPayload,
-    source?: { id?: string | null; name?: string },
-    options?: { preferredUserProfileName?: string },
-  ) => {
-    const normalized = normalizeAgentConfiguration(incomingConfig);
-    setAgentLanguage(normalized.agentLanguage);
-    setInputModalities([...normalized.inputModalities]);
-    setOutputModalities([...normalized.outputModalities]);
-    setAgentPlatform(normalized.agentPlatform);
-    setResponseTiming(normalized.responseTiming);
-    setAgentStyle(normalized.agentStyle);
+  const applyConfiguration = useCallback(
+    (
+      incomingConfig: AgentConfigurationPayload,
+      source?: { id?: string | null; name?: string },
+      options?: { preferredUserProfileName?: string },
+    ) => {
+      const normalized = normalizeAgentConfiguration(incomingConfig);
+      setAgentLanguage(normalized.agentLanguage);
+      setInputModalities([...normalized.inputModalities]);
+      setOutputModalities([...normalized.outputModalities]);
+      setAgentPlatform(normalized.agentPlatform);
+      setResponseTiming(normalized.responseTiming);
+      setAgentStyle(normalized.agentStyle);
 
-    const llmConfig = normalized.llm as Partial<AgentLLMConfiguration & AgentLLMNameConfiguration>;
-    const providerValue = (llmConfig.provider ?? '') as AgentLLMProvider;
-    const modelValue = llmConfig.model ?? '';
+      const llmConfig = normalized.llm as Partial<AgentLLMConfiguration & AgentLLMNameConfiguration>;
+      const providerValue = (llmConfig.provider ?? '') as AgentLLMProvider;
+      const modelValue = llmConfig.model ?? '';
 
-    setLlmProvider(providerValue);
-    if (!providerValue || !modelValue) {
-      setLlmModel('');
-      setCustomModel('');
-    } else if (knownLLMModels.includes(modelValue)) {
-      setLlmModel(modelValue);
-      setCustomModel('');
-    } else {
-      setLlmModel('other');
-      setCustomModel(modelValue);
-    }
+      setLlmProvider(providerValue);
+      if (!providerValue || !modelValue) {
+        setLlmModel('');
+        setCustomModel('');
+      } else if (knownLLMModels.includes(modelValue)) {
+        setLlmModel(modelValue);
+        setCustomModel('');
+      } else {
+        setLlmModel('other');
+        setCustomModel(modelValue);
+      }
 
-    setLanguageComplexity(normalized.languageComplexity);
-    setSentenceLength(normalized.sentenceLength);
-    setInterfaceStyle({ ...normalized.interfaceStyle });
-    setVoiceStyle({ ...normalized.voiceStyle });
-    setAvatarData(normalized.avatar || null);
-    setUseAbbreviations(normalized.useAbbreviations);
-    setAdaptContentToUserProfile(normalized.adaptContentToUserProfile);
-    setSelectedUserProfileName(normalized.userProfileName || options?.preferredUserProfileName || '');
-    setIntentRecognitionTechnology(normalized.intentRecognitionTechnology);
+      setLanguageComplexity(normalized.languageComplexity);
+      setSentenceLength(normalized.sentenceLength);
+      setInterfaceStyle({ ...normalized.interfaceStyle });
+      setVoiceStyle({ ...normalized.voiceStyle });
+      setAvatarData(normalized.avatar || null);
+      setUseAbbreviations(normalized.useAbbreviations);
+      setAdaptContentToUserProfile(normalized.adaptContentToUserProfile);
+      setSelectedUserProfileName(normalized.userProfileName || options?.preferredUserProfileName || '');
+      setIntentRecognitionTechnology(normalized.intentRecognitionTechnology);
 
-    if (source) {
-      const nextId = source.id ?? null;
-      const nextName = source.name ?? '';
-      setActiveConfigId(nextId);
-      setSelectedConfigId(nextId ?? '');
-      setActiveConfigName(nextName);
-      setConfigurationName(nextName || t('agentConfig.save.defaultName'));
-    }
-  }, [t]);
+      if (source) {
+        const nextId = source.id ?? null;
+        const nextName = source.name ?? '';
+        setActiveConfigId(nextId);
+        setSelectedConfigId(nextId ?? '');
+        setActiveConfigName(nextName);
+        setConfigurationName(nextName || t('agentConfig.save.defaultName'));
+      }
+    },
+    [t],
+  );
 
   useEffect(() => {
     refreshSavedConfigurations();
@@ -1473,8 +1491,9 @@ export const AgentConfigurationPanel: React.FC = () => {
         return;
       }
 
-      const preferredProfileName = resolveProfileNameFromVariant(agentDiagram, tabUserProfiles)
-        || resolveProfileNameFromMapping(activeId, tabUserProfiles);
+      const preferredProfileName =
+        resolveProfileNameFromVariant(agentDiagram, tabUserProfiles) ||
+        resolveProfileNameFromMapping(activeId, tabUserProfiles);
 
       applyConfiguration(normalizeAgentConfiguration(diagramConfig), undefined, {
         preferredUserProfileName: preferredProfileName,
@@ -1535,7 +1554,7 @@ export const AgentConfigurationPanel: React.FC = () => {
       avatar: avatarData,
       useAbbreviations,
       adaptContentToUserProfile,
-      userProfileName: adaptContentToUserProfile ? (selectedUserProfileName.trim() || null) : null,
+      userProfileName: adaptContentToUserProfile ? selectedUserProfileName.trim() || null : null,
       intentRecognitionTechnology,
     };
   }, [
@@ -1567,222 +1586,237 @@ export const AgentConfigurationPanel: React.FC = () => {
     return cloneModel(currentAgentModel);
   }, [currentAgentModel]);
 
-  const saveConfiguration = useCallback((
-    options?: {
+  const saveConfiguration = useCallback(
+    (options?: {
       captureSnapshot?: boolean;
       markActive?: boolean;
       snapshotOverride?: UMLModel | null;
       originalAgentModel?: UMLModel | null;
-    },
-  ) => {
-    const trimmedName = configurationName.trim();
-    if (!trimmedName) {
-      reportError(t('agentConfig.toasts.nameBeforeSave'));
-      return { ok: false, snapshotCaptured: false } as const;
-    }
+    }) => {
+      const trimmedName = configurationName.trim();
+      if (!trimmedName) {
+        reportError(t('agentConfig.toasts.nameBeforeSave'));
+        return { ok: false, snapshotCaptured: false } as const;
+      }
 
-    const config = getConfigObject();
+      const config = getConfigObject();
 
-    let snapshot: UMLModel | null = null;
-    if (options && 'snapshotOverride' in options && options.snapshotOverride !== undefined) {
-      snapshot = options.snapshotOverride ?? null;
-    } else if (options?.captureSnapshot) {
-      snapshot = captureBaseAgentModel();
-    }
+      let snapshot: UMLModel | null = null;
+      if (options && 'snapshotOverride' in options && options.snapshotOverride !== undefined) {
+        snapshot = options.snapshotOverride ?? null;
+      } else if (options?.captureSnapshot) {
+        snapshot = captureBaseAgentModel();
+      }
 
-    const personalizedClone = snapshot ? cloneModel(snapshot) : null;
-    const originalClone = options?.originalAgentModel ? cloneModel(options.originalAgentModel) : null;
+      const personalizedClone = snapshot ? cloneModel(snapshot) : null;
+      const originalClone = options?.originalAgentModel ? cloneModel(options.originalAgentModel) : null;
 
-    try {
-      const savedEntry = LocalStorageRepository.saveAgentConfiguration(trimmedName, config, {
-        personalizedAgentModel: personalizedClone,
-        originalAgentModel: originalClone,
-      });
+      try {
+        const savedEntry = LocalStorageRepository.saveAgentConfiguration(trimmedName, config, {
+          personalizedAgentModel: personalizedClone,
+          originalAgentModel: originalClone,
+        });
 
-      if (currentProject) {
-        const diagramConfig: Record<string, unknown> = {
-          ...(config as unknown as Record<string, unknown>),
-        };
-        if (defaultLlmName) {
-          diagramConfig.default_llm_name = defaultLlmName;
+        if (currentProject) {
+          const diagramConfig: Record<string, unknown> = {
+            ...(config as unknown as Record<string, unknown>),
+          };
+          if (defaultLlmName) {
+            diagramConfig.default_llm_name = defaultLlmName;
+          }
+          updateActiveAgentDiagramConfig(currentProject, diagramConfig);
         }
-        updateActiveAgentDiagramConfig(currentProject, diagramConfig);
+
+        if (options?.markActive) {
+          LocalStorageRepository.setActiveAgentConfigurationId(savedEntry.id);
+        }
+
+        refreshSavedConfigurations(savedEntry.id);
+        setActiveConfigId(savedEntry.id);
+        setActiveConfigName(savedEntry.name);
+        setConfigurationName(savedEntry.name);
+
+        return { ok: true, savedEntry, snapshotCaptured: Boolean(personalizedClone) } as const;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : t('agentConfig.save.errors.generic');
+        reportError(message, { error });
+        return { ok: false, snapshotCaptured: Boolean(personalizedClone) } as const;
       }
-
-      if (options?.markActive) {
-        LocalStorageRepository.setActiveAgentConfigurationId(savedEntry.id);
-      }
-
-      refreshSavedConfigurations(savedEntry.id);
-      setActiveConfigId(savedEntry.id);
-      setActiveConfigName(savedEntry.name);
-      setConfigurationName(savedEntry.name);
-
-      return { ok: true, savedEntry, snapshotCaptured: Boolean(personalizedClone) } as const;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t('agentConfig.save.errors.generic');
-      reportError(message, { error });
-      return { ok: false, snapshotCaptured: Boolean(personalizedClone) } as const;
-    }
-  }, [
-    captureBaseAgentModel,
-    configurationName,
-    currentAgentDiagram,
-    currentProject,
-    defaultLlmName,
-    getConfigObject,
-    refreshSavedConfigurations,
-    t,
-  ]);
+    },
+    [
+      captureBaseAgentModel,
+      configurationName,
+      currentAgentDiagram,
+      currentProject,
+      defaultLlmName,
+      getConfigObject,
+      refreshSavedConfigurations,
+      t,
+    ],
+  );
 
   // Warn before overwriting an existing configuration that shares this name
   // with a *different* entry. Editing the currently active config is allowed
   // silently since the user is updating their own record. Returns false when
   // the user cancels — callers must abort the save in that case.
-  const confirmOverwriteIfNameCollides = useCallback(async (name: string): Promise<boolean> => {
-    const trimmed = name.trim();
-    if (!trimmed) return true;
-    const lowered = trimmed.toLowerCase();
-    const existing = LocalStorageRepository.getAgentConfigurations()
-      .find((entry) => entry.name.toLowerCase() === lowered);
-    if (!existing || existing.id === activeConfigId) {
-      return true;
-    }
-    return globalConfirm({
-      title: t('agentConfig.confirm.overwrite.title'),
-      description: t('agentConfig.confirm.overwrite.description', { name: existing.name }),
-      confirmLabel: t('agentConfig.confirm.replace'),
-      cancelLabel: t('common.cancel'),
-      variant: 'danger',
-    });
-  }, [activeConfigId, t]);
+  const confirmOverwriteIfNameCollides = useCallback(
+    async (name: string): Promise<boolean> => {
+      const trimmed = name.trim();
+      if (!trimmed) return true;
+      const lowered = trimmed.toLowerCase();
+      const existing = LocalStorageRepository.getAgentConfigurations().find(
+        (entry) => entry.name.toLowerCase() === lowered,
+      );
+      if (!existing || existing.id === activeConfigId) {
+        return true;
+      }
+      return globalConfirm({
+        title: t('agentConfig.confirm.overwrite.title'),
+        description: t('agentConfig.confirm.overwrite.description', { name: existing.name }),
+        confirmLabel: t('agentConfig.confirm.replace'),
+        cancelLabel: t('common.cancel'),
+        variant: 'danger',
+      });
+    },
+    [activeConfigId, t],
+  );
 
   // Warn before silently replacing an existing user-profile -> agent-config
   // mapping. A user profile may only be mapped to a single agent configuration
   // at a time, so saving a *different*-named config against an already-mapped
   // profile will discard the prior mapping. Returns false when the user
   // cancels — callers must abort the save in that case.
-  const confirmOverwriteIfProfileCollides = useCallback(async (
-    profile: { id: string; name: string },
-    newConfigName: string,
-  ): Promise<boolean> => {
-    const trimmed = newConfigName.trim();
-    if (!profile.id || !trimmed) return true;
-    const existingMapping = LocalStorageRepository.getAgentProfileConfigurationMappings()
-      .find((entry) => entry.userProfileId === profile.id);
-    if (!existingMapping) {
-      return true;
-    }
-    if (existingMapping.agentConfigurationName.toLowerCase() === trimmed.toLowerCase()) {
-      return true;
-    }
-    return globalConfirm({
-      title: t('agentConfig.confirm.profile.title'),
-      description: t('agentConfig.confirm.profile.description', {
-        profile: profile.name,
-        existing: existingMapping.agentConfigurationName,
-        next: trimmed,
-      }),
-      confirmLabel: t('agentConfig.confirm.replace'),
-      cancelLabel: t('common.cancel'),
-      variant: 'danger',
-    });
-  }, [t]);
-
-
-  const handleLoadSavedConfiguration = useCallback((configId?: string) => {
-    const targetId = configId ?? selectedConfigId;
-    if (!targetId) {
-      reportError(t('agentConfig.toasts.selectToLoad'));
-      track('agent_config_action_failed', { action: 'load', reason: 'invalid_input' });
-      return;
-    }
-
-    const stored = LocalStorageRepository.loadAgentConfiguration(targetId);
-    if (!stored) {
-      reportError(t('agentConfig.toasts.notFound'));
-      track('agent_config_action_failed', { action: 'load', reason: 'not_found' });
-      refreshSavedConfigurations();
-      return;
-    }
-
-    const preferredProfileName = resolveProfileNameFromMapping(stored.id, tabUserProfiles);
-    applyConfiguration(stored.config, { id: stored.id, name: stored.name }, {
-      preferredUserProfileName: preferredProfileName,
-    });
-
-    if (currentProject) {
-      const latestProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-      const latestAgentDiagram = getActiveDiagram(latestProject, 'AgentDiagram');
-      const previousConfig = (latestAgentDiagram?.config ?? {}) as Record<string, unknown>;
-      const merged: Record<string, unknown> = {
-        ...(stored.config as unknown as Record<string, unknown>),
-      };
-      if (typeof previousConfig.default_llm_name === 'string' && previousConfig.default_llm_name) {
-        merged.default_llm_name = previousConfig.default_llm_name;
+  const confirmOverwriteIfProfileCollides = useCallback(
+    async (profile: { id: string; name: string }, newConfigName: string): Promise<boolean> => {
+      const trimmed = newConfigName.trim();
+      if (!profile.id || !trimmed) return true;
+      const existingMapping = LocalStorageRepository.getAgentProfileConfigurationMappings().find(
+        (entry) => entry.userProfileId === profile.id,
+      );
+      if (!existingMapping) {
+        return true;
       }
-      updateActiveAgentDiagramConfig(currentProject, merged);
-    }
-
-    LocalStorageRepository.setActiveAgentConfigurationId(stored.id);
-    toast.success(t('agentConfig.toasts.loaded', { name: stored.name }));
-    track('agent_config_action', { action: 'load', ...agentConfigProperties(stored.config) });
-  }, [
-    applyConfiguration,
-    currentAgentDiagram,
-    currentProject,
-    refreshSavedConfigurations,
-    selectedConfigId,
-    tabUserProfiles,
-    t,
-  ]);
-
-  const handleDeleteSavedConfiguration = useCallback(async (configId?: string) => {
-    const targetId = configId ?? selectedConfigId;
-    if (!targetId) {
-      reportError(t('agentConfig.toasts.selectToDelete'));
-      track('agent_config_action_failed', { action: 'delete', reason: 'invalid_input' });
-      return;
-    }
-
-    const stored = LocalStorageRepository.loadAgentConfiguration(targetId);
-    if (!stored) {
-      reportError(t('agentConfig.toasts.notFound'));
-      track('agent_config_action_failed', { action: 'delete', reason: 'not_found' });
-      refreshSavedConfigurations();
-      return;
-    }
-
-    const confirmed = window.confirm(t('agentConfig.confirm.deleteConfig', { name: stored.name }));
-    if (!confirmed) {
-      return;
-    }
-
-    LocalStorageRepository.deleteAgentConfiguration(targetId);
-    if (activeConfigId === targetId) {
-      LocalStorageRepository.clearActiveAgentConfigurationId();
-      setActiveConfigId(null);
-      setActiveConfigName('');
-    }
-
-    const variantsChanged = currentProject
-      ? removeConfigurationVariantsFromProject(currentProject.id, targetId)
-      : false;
-
-    refreshSavedConfigurations();
-
-    if (variantsChanged) {
-      try {
-        await dispatch(refreshProjectStateThunk()).unwrap();
-        dispatch(bumpEditorRevision());
-      } catch (error) {
-        console.error('Failed to refresh project after variant cleanup:', error);
+      if (existingMapping.agentConfigurationName.toLowerCase() === trimmed.toLowerCase()) {
+        return true;
       }
-    }
+      return globalConfirm({
+        title: t('agentConfig.confirm.profile.title'),
+        description: t('agentConfig.confirm.profile.description', {
+          profile: profile.name,
+          existing: existingMapping.agentConfigurationName,
+          next: trimmed,
+        }),
+        confirmLabel: t('agentConfig.confirm.replace'),
+        cancelLabel: t('common.cancel'),
+        variant: 'danger',
+      });
+    },
+    [t],
+  );
 
-    toast.success(t('agentConfig.toasts.deleted'));
-    track('agent_config_action', { action: 'delete' });
-  }, [activeConfigId, currentProject, dispatch, refreshSavedConfigurations, selectedConfigId, t]);
+  const handleLoadSavedConfiguration = useCallback(
+    (configId?: string) => {
+      const targetId = configId ?? selectedConfigId;
+      if (!targetId) {
+        reportError(t('agentConfig.toasts.selectToLoad'));
+        track('agent_config_action_failed', { action: 'load', reason: 'invalid_input' });
+        return;
+      }
+
+      const stored = LocalStorageRepository.loadAgentConfiguration(targetId);
+      if (!stored) {
+        reportError(t('agentConfig.toasts.notFound'));
+        track('agent_config_action_failed', { action: 'load', reason: 'not_found' });
+        refreshSavedConfigurations();
+        return;
+      }
+
+      const preferredProfileName = resolveProfileNameFromMapping(stored.id, tabUserProfiles);
+      applyConfiguration(
+        stored.config,
+        { id: stored.id, name: stored.name },
+        {
+          preferredUserProfileName: preferredProfileName,
+        },
+      );
+
+      if (currentProject) {
+        const latestProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+        const latestAgentDiagram = getActiveDiagram(latestProject, 'AgentDiagram');
+        const previousConfig = (latestAgentDiagram?.config ?? {}) as Record<string, unknown>;
+        const merged: Record<string, unknown> = {
+          ...(stored.config as unknown as Record<string, unknown>),
+        };
+        if (typeof previousConfig.default_llm_name === 'string' && previousConfig.default_llm_name) {
+          merged.default_llm_name = previousConfig.default_llm_name;
+        }
+        updateActiveAgentDiagramConfig(currentProject, merged);
+      }
+
+      LocalStorageRepository.setActiveAgentConfigurationId(stored.id);
+      toast.success(t('agentConfig.toasts.loaded', { name: stored.name }));
+      track('agent_config_action', { action: 'load', ...agentConfigProperties(stored.config) });
+    },
+    [
+      applyConfiguration,
+      currentAgentDiagram,
+      currentProject,
+      refreshSavedConfigurations,
+      selectedConfigId,
+      tabUserProfiles,
+      t,
+    ],
+  );
+
+  const handleDeleteSavedConfiguration = useCallback(
+    async (configId?: string) => {
+      const targetId = configId ?? selectedConfigId;
+      if (!targetId) {
+        reportError(t('agentConfig.toasts.selectToDelete'));
+        track('agent_config_action_failed', { action: 'delete', reason: 'invalid_input' });
+        return;
+      }
+
+      const stored = LocalStorageRepository.loadAgentConfiguration(targetId);
+      if (!stored) {
+        reportError(t('agentConfig.toasts.notFound'));
+        track('agent_config_action_failed', { action: 'delete', reason: 'not_found' });
+        refreshSavedConfigurations();
+        return;
+      }
+
+      const confirmed = window.confirm(t('agentConfig.confirm.deleteConfig', { name: stored.name }));
+      if (!confirmed) {
+        return;
+      }
+
+      LocalStorageRepository.deleteAgentConfiguration(targetId);
+      if (activeConfigId === targetId) {
+        LocalStorageRepository.clearActiveAgentConfigurationId();
+        setActiveConfigId(null);
+        setActiveConfigName('');
+      }
+
+      const variantsChanged = currentProject
+        ? removeConfigurationVariantsFromProject(currentProject.id, targetId)
+        : false;
+
+      refreshSavedConfigurations();
+
+      if (variantsChanged) {
+        try {
+          await dispatch(refreshProjectStateThunk()).unwrap();
+          dispatch(bumpEditorRevision());
+        } catch (error) {
+          console.error('Failed to refresh project after variant cleanup:', error);
+        }
+      }
+
+      toast.success(t('agentConfig.toasts.deleted'));
+      track('agent_config_action', { action: 'delete' });
+    },
+    [activeConfigId, currentProject, dispatch, refreshSavedConfigurations, selectedConfigId, t],
+  );
 
   const handleInputSpeechToggle = (checked: boolean) => {
     setInputModalities(checked ? [...speechEnabledModality] : [...baseTextModality]);
@@ -1816,9 +1850,7 @@ export const AgentConfigurationPanel: React.FC = () => {
   };
 
   const resolveSelectedUserProfile = useCallback((): StoredUserProfile | null => {
-    const availableProfiles = userProfiles.length > 0
-      ? userProfiles
-      : buildUserProfilesFromProjectTabs(currentProject);
+    const availableProfiles = userProfiles.length > 0 ? userProfiles : buildUserProfilesFromProjectTabs(currentProject);
 
     const selectedProfile = availableProfiles.find((profile) => profile.name === selectedUserProfileName);
     if (!selectedProfile || selectedProfile.model.type !== UMLDiagramType.UserDiagram) {
@@ -1862,7 +1894,12 @@ export const AgentConfigurationPanel: React.FC = () => {
       try {
         const recommendation = await recommendAgentConfigMapping(payload, githubSession);
 
-        if (!recommendation || typeof recommendation !== 'object' || !('config' in recommendation) || !recommendation.config) {
+        if (
+          !recommendation ||
+          typeof recommendation !== 'object' ||
+          !('config' in recommendation) ||
+          !recommendation.config
+        ) {
           reportError(t('agentConfig.toasts.invalidMappingResponse'));
           track('agent_config_action_failed', { action: 'recommend_rules', reason: 'invalid_response' });
           return;
@@ -2053,8 +2090,9 @@ export const AgentConfigurationPanel: React.FC = () => {
       return;
     }
 
-    const selectedProfile = (userProfiles.length > 0 ? userProfiles : buildUserProfilesFromProjectTabs(currentProject))
-      .find((profile) => profile.name === selectedUserProfileName);
+    const selectedProfile = (
+      userProfiles.length > 0 ? userProfiles : buildUserProfilesFromProjectTabs(currentProject)
+    ).find((profile) => profile.name === selectedUserProfileName);
 
     if (!selectedProfile || selectedProfile.model.type !== UMLDiagramType.UserDiagram) {
       reportError(t('agentConfig.toasts.profileUnavailable'));
@@ -2108,7 +2146,7 @@ export const AgentConfigurationPanel: React.FC = () => {
 
       const snapshotModel: UMLModel | undefined =
         transformedModel && typeof transformedModel === 'object' && 'model' in transformedModel
-          ? ((transformedModel as { model: UMLModel }).model)
+          ? (transformedModel as { model: UMLModel }).model
           : (transformedModel as UMLModel | undefined);
 
       if (snapshotModel) {
@@ -2157,7 +2195,11 @@ export const AgentConfigurationPanel: React.FC = () => {
 
         LocalStorageRepository.saveAgentProfileConfigurationMapping(selectedProfile, result.savedEntry);
         toast.success(t('agentConfig.toasts.transformApplied'));
-        track('agent_config_action', { action: 'save', ...agentConfigProperties(config), duration_ms: elapsedMs(startedAt) });
+        track('agent_config_action', {
+          action: 'save',
+          ...agentConfigProperties(config),
+          duration_ms: elapsedMs(startedAt),
+        });
         resetFormToDefaults();
         navigate('/');
       } else {
@@ -2176,7 +2218,10 @@ export const AgentConfigurationPanel: React.FC = () => {
   const handleDownload = () => {
     const config = getConfigObject();
     const structuredExport = buildStructuredExport(config);
-    const slug = configurationName.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+    const slug = configurationName
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, '-');
     const filename = slug ? `${slug}.json` : 'agent_config.json';
     const blob = new Blob([JSON.stringify(structuredExport, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -2261,82 +2306,81 @@ export const AgentConfigurationPanel: React.FC = () => {
       )}
 
       <div className="shrink-0 border-b border-border/50 px-4 pt-6 pb-4 sm:px-8">
-      <div className="mx-auto max-w-6xl space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('agentConfig.title')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t('agentConfig.subtitle')}
-          </p>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label={t('agentConfig.tabsAriaLabel')}
-          className="inline-flex w-fit gap-1 rounded-lg border border-border bg-muted/30 p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'runtime'}
-            onClick={() => setActiveTab('runtime')}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-              activeTab === 'runtime'
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t('agentConfig.tab.runtime')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'personalization'}
-            onClick={() => setActiveTab('personalization')}
-            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-              activeTab === 'personalization'
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t('agentConfig.tab.personalization')}
-          </button>
-        </div>
-
-        {activeTab === 'personalization' && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
-            <span className="px-1 text-xs font-medium text-muted-foreground">
-              {t('agentConfig.loadSavedLabel')}
-            </span>
-            {activeConfigId && (
-              <Badge variant="secondary" title={activeConfigName || t('agentConfig.activeBadgeTitleFallback')}>
-                <span className="block max-w-[180px] truncate">
-                  {t('agentConfig.activeLabel', { name: activeConfigName || t('agentConfig.unnamedShort') })}
-                </span>
-              </Badge>
-            )}
-            <OptionSelect
-              aria-label={t('agentConfig.selectAriaLabel')}
-              className="h-9 w-auto min-w-48 gap-2 px-2 py-1 transition-colors hover:border-brand/30"
-              value={selectedConfigId}
-              onValueChange={setSelectedConfigId}
-              disabled={savedConfigs.length === 0}
-              options={[
-                { value: '', label: savedConfigs.length === 0 ? t('agentConfig.noSavedYet') : t('agentConfig.selectSaved') },
-                ...savedConfigs.map((entry) => ({ value: entry.id, label: entry.name })),
-              ]}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => handleLoadSavedConfiguration()}
-              disabled={!selectedConfigId}
-            >
-              {t('agentConfig.load')}
-            </Button>
+        <div className="mx-auto max-w-6xl space-y-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('agentConfig.title')}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{t('agentConfig.subtitle')}</p>
           </div>
-        )}
-      </div>
+
+          <div
+            role="tablist"
+            aria-label={t('agentConfig.tabsAriaLabel')}
+            className="inline-flex w-fit gap-1 rounded-lg border border-border bg-muted/30 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'runtime'}
+              onClick={() => setActiveTab('runtime')}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                activeTab === 'runtime'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('agentConfig.tab.runtime')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'personalization'}
+              onClick={() => setActiveTab('personalization')}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                activeTab === 'personalization'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('agentConfig.tab.personalization')}
+            </button>
+          </div>
+
+          {activeTab === 'personalization' && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/20 p-2">
+              <span className="px-1 text-xs font-medium text-muted-foreground">{t('agentConfig.loadSavedLabel')}</span>
+              {activeConfigId && (
+                <Badge variant="secondary" title={activeConfigName || t('agentConfig.activeBadgeTitleFallback')}>
+                  <span className="block max-w-[180px] truncate">
+                    {t('agentConfig.activeLabel', { name: activeConfigName || t('agentConfig.unnamedShort') })}
+                  </span>
+                </Badge>
+              )}
+              <OptionSelect
+                aria-label={t('agentConfig.selectAriaLabel')}
+                className="h-9 w-auto min-w-48 gap-2 px-2 py-1 transition-colors hover:border-brand/30"
+                value={selectedConfigId}
+                onValueChange={setSelectedConfigId}
+                disabled={savedConfigs.length === 0}
+                options={[
+                  {
+                    value: '',
+                    label: savedConfigs.length === 0 ? t('agentConfig.noSavedYet') : t('agentConfig.selectSaved'),
+                  },
+                  ...savedConfigs.map((entry) => ({ value: entry.id, label: entry.name })),
+                ]}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => handleLoadSavedConfiguration()}
+                disabled={!selectedConfigId}
+              >
+                {t('agentConfig.load')}
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       {activeTab === 'runtime' && !currentAgentModel && (
@@ -2353,652 +2397,705 @@ export const AgentConfigurationPanel: React.FC = () => {
         />
       )}
       <div className={activeTab === 'personalization' ? 'flex-1 overflow-auto px-4 pb-6 pt-6 sm:px-8' : 'hidden'}>
-      <div className="mx-auto max-w-6xl">
-        <form
-          onSubmit={(event) => event.preventDefault()}
-          className="flex flex-col gap-6"
-        >
-          {activeTab === 'personalization' && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('agentConfig.profileMapping.title')}</CardTitle>
-              <CardDescription>
-                {t('agentConfig.profileMapping.description')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="user-profile-mapping">{t('agentConfig.profileMapping.label')}</Label>
-                <OptionSelect
-                  id="user-profile-mapping"
-                  className="transition-colors hover:border-brand/30"
-                  value={selectedUserProfileName}
-                  onValueChange={setSelectedUserProfileName}
-                  disabled={userProfiles.length === 0}
-                  options={[
-                    { value: '', label: userProfiles.length === 0 ? t('agentConfig.profileMapping.noTabs') : t('agentConfig.profileMapping.selectProfile') },
-                    ...userProfiles.map((profile) => ({ value: profile.name, label: profile.name })),
-                  ]}
-                />
-                {userProfiles.length === 0 && (
-                  <p className="text-xs text-muted-foreground">{t('agentConfig.profileMapping.createFirst')}</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {t('agentConfig.profileMapping.statusLine', {
-                    status: currentUserModel
-                      ? t('agentConfig.profileMapping.statusAvailable')
-                      : t('agentConfig.profileMapping.statusMissing'),
-                  })}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={handleAutoProposeConfigurationRules} disabled={isLoading || !selectedUserProfileName.trim()}>
-                  {t('agentConfig.propose.rules')}
-                </Button>
-                <Button type="button" variant="outline" onClick={handleAutoProposeConfigurationLLM} disabled={isLoading || !selectedUserProfileName.trim()}>
-                  {t('agentConfig.propose.llm')}
-                </Button>
-                <Button type="button" variant="outline" onClick={handleAutoProposeConfigurationRAG} disabled={isLoading || !selectedUserProfileName.trim()}>
-                  {t('agentConfig.propose.rag')}
-                </Button>
-              </div>
-
-              {(mappingMatchedRules.length > 0 || mappingSignals) && (
-                <div className="rounded-lg border border-brand/20 bg-brand/5 p-3">
-                  <p className="text-sm font-medium">{t('agentConfig.recommendation.title')}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {mappingMatchedRules.length > 0
-                      ? t('agentConfig.recommendation.matched', { count: mappingMatchedRules.length })
-                      : t('agentConfig.recommendation.none')}
-                  </p>
-
-                  {mappingSignals && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {t('agentConfig.recommendation.signals', {
-                        age: mappingSignals.age ?? t('agentConfig.recommendation.na'),
-                        languages: mappingSignals.detectedLanguages.length > 0
-                          ? mappingSignals.detectedLanguages.join(', ')
-                          : t('agentConfig.recommendation.na'),
-                        multilingual: mappingSignals.isMultilingual ? t('common.yes') : t('common.no'),
+        <div className="mx-auto max-w-6xl">
+          <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-6">
+            {activeTab === 'personalization' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('agentConfig.profileMapping.title')}</CardTitle>
+                  <CardDescription>{t('agentConfig.profileMapping.description')}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="user-profile-mapping">{t('agentConfig.profileMapping.label')}</Label>
+                    <OptionSelect
+                      id="user-profile-mapping"
+                      className="transition-colors hover:border-brand/30"
+                      value={selectedUserProfileName}
+                      onValueChange={setSelectedUserProfileName}
+                      disabled={userProfiles.length === 0}
+                      options={[
+                        {
+                          value: '',
+                          label:
+                            userProfiles.length === 0
+                              ? t('agentConfig.profileMapping.noTabs')
+                              : t('agentConfig.profileMapping.selectProfile'),
+                        },
+                        ...userProfiles.map((profile) => ({ value: profile.name, label: profile.name })),
+                      ]}
+                    />
+                    {userProfiles.length === 0 && (
+                      <p className="text-xs text-muted-foreground">{t('agentConfig.profileMapping.createFirst')}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {t('agentConfig.profileMapping.statusLine', {
+                        status: currentUserModel
+                          ? t('agentConfig.profileMapping.statusAvailable')
+                          : t('agentConfig.profileMapping.statusMissing'),
                       })}
                     </p>
-                  )}
-
-                  {mappingMatchedRules.length > 0 && (
-                    <div className="mt-3 space-y-2">
-                      {mappingMatchedRules.map((rule, index) => (
-                        <div
-                          key={`${rule.id || rule.label || 'rule'}-${index}`}
-                          className="rounded-md border border-border bg-background px-3 py-2"
-                        >
-                          <p className="text-xs font-medium">{rule.label || rule.id || t('agentConfig.recommendation.matchedRuleFallback')}</p>
-                          {rule.summary && <p className="text-xs text-muted-foreground">{rule.summary}</p>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          )}
-
-          {activeTab === 'personalization' && (
-          <>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('agentConfig.overview.title')}</CardTitle>
-              <CardDescription>
-                {t('agentConfig.overview.description')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div
-                ref={(el) => { customizationSectionRefs.current.presentation = el; }}
-                className="rounded-xl border border-border"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
-                  onClick={() => toggleCustomizationSection('presentation')}
-                  aria-expanded={activeCustomizationSection === 'presentation'}
-                >
-                  <div>
-                    <p className="font-medium">{t('agentConfig.presentation.title')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.presentation.subtitle')}
-                    </p>
                   </div>
-                  <span className="text-xs text-muted-foreground">{activeCustomizationSection === 'presentation' ? t('agentConfig.section.hide') : t('agentConfig.section.show')}</span>
-                </button>
-                {activeCustomizationSection === 'presentation' && (
-                  <div className="space-y-4 border-t border-border px-4 py-4">
-                    <div className="grid gap-4 md:grid-cols-4">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="agent-language">{t('agentConfig.field.language')}</Label>
-                        <OptionSelect
-                          id="agent-language"
-                          value={agentLanguage}
-                          onValueChange={(value) => setAgentLanguage(value)}
-                          options={[
-                            { value: 'original', label: t('agentConfig.language.original') },
-                            { value: 'english', label: t('agentConfig.language.english') },
-                            { value: 'spanish', label: t('agentConfig.language.spanish') },
-                            { value: 'french', label: t('agentConfig.language.french') },
-                            { value: 'german', label: t('agentConfig.language.german') },
-                            { value: 'portuguese', label: t('agentConfig.language.portuguese') },
-                            { value: 'luxembourgish', label: t('agentConfig.language.luxembourgish') },
-                            { value: 'italian', label: t('agentConfig.language.italian') },
-                          ]}
-                        />
-                      </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="agent-style">{t('agentConfig.field.style')}</Label>
-                        <OptionSelect
-                          id="agent-style"
-                          value={agentStyle}
-                          onValueChange={(value) => setAgentStyle(value)}
-                          options={[
-                            { value: 'original', label: t('agentConfig.style.original') },
-                            { value: 'formal', label: t('agentConfig.style.formal') },
-                            { value: 'informal', label: t('agentConfig.style.informal') },
-                          ]}
-                        />
-                      </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAutoProposeConfigurationRules}
+                      disabled={isLoading || !selectedUserProfileName.trim()}
+                    >
+                      {t('agentConfig.propose.rules')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAutoProposeConfigurationLLM}
+                      disabled={isLoading || !selectedUserProfileName.trim()}
+                    >
+                      {t('agentConfig.propose.llm')}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleAutoProposeConfigurationRAG}
+                      disabled={isLoading || !selectedUserProfileName.trim()}
+                    >
+                      {t('agentConfig.propose.rag')}
+                    </Button>
+                  </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="language-complexity">{t('agentConfig.field.languageComplexity')}</Label>
-                        <OptionSelect
-                          id="language-complexity"
-                          value={languageComplexity}
-                          onValueChange={(value) => setLanguageComplexity(value as AgentLanguageComplexity)}
-                          options={[
-                            { value: 'original', label: t('agentConfig.complexity.original') },
-                            { value: 'simple', label: t('agentConfig.complexity.simple') },
-                            { value: 'medium', label: t('agentConfig.complexity.medium') },
-                            { value: 'complex', label: t('agentConfig.complexity.complex') },
-                          ]}
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="sentence-length">{t('agentConfig.field.sentenceLength')}</Label>
-                        <OptionSelect
-                          id="sentence-length"
-                          value={sentenceLength}
-                          onValueChange={(value) => setSentenceLength(value as AgentSentenceLength)}
-                          options={[
-                            { value: 'original', label: t('agentConfig.sentence.original') },
-                            { value: 'concise', label: t('agentConfig.sentence.concise') },
-                            { value: 'verbose', label: t('agentConfig.sentence.verbose') },
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <label className="inline-flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={useAbbreviations}
-                        onCheckedChange={setUseAbbreviations}
-                      />
-                      {t('agentConfig.useAbbreviations')}
-                    </label>
-
-                    <Separator />
-
-                    <p className="text-sm font-medium">{t('agentConfig.interface.heading')}</p>
-                    <div className="grid gap-4 md:grid-cols-3">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="interface-size">{t('agentConfig.interface.size')}</Label>
-                        <Input
-                          id="interface-size"
-                          type="number"
-                          min={INTERFACE_SIZE_MIN}
-                          max={INTERFACE_SIZE_MAX}
-                          value={sizeText}
-                          onChange={(event) => {
-                            const next = event.target.value;
-                            setSizeText(next);
-                            if (next === '') return;
-                            const parsed = Number(next);
-                            if (!Number.isNaN(parsed)) {
-                              updateInterfaceStyle('size', parsed);
-                            }
-                          }}
-                          onBlur={() => {
-                            const parsed = Number(sizeText);
-                            const fallback = Number.isFinite(interfaceStyle.size)
-                              ? interfaceStyle.size
-                              : defaultInterfaceStyle.size;
-                            const base = sizeText === '' || Number.isNaN(parsed) ? fallback : parsed;
-                            const clamped = Math.max(
-                              INTERFACE_SIZE_MIN,
-                              Math.min(INTERFACE_SIZE_MAX, Math.round(base)),
-                            );
-                            setSizeText(String(clamped));
-                            if (clamped !== interfaceStyle.size) {
-                              updateInterfaceStyle('size', clamped);
-                            }
-                          }}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="interface-font">{t('agentConfig.interface.font')}</Label>
-                        <OptionSelect
-                          id="interface-font"
-                          value={interfaceStyle.font}
-                          onValueChange={(value) => updateInterfaceStyle('font', value as InterfaceStyleSetting['font'])}
-                          options={[
-                            { value: 'sans', label: t('agentConfig.font.sans') },
-                            { value: 'serif', label: t('agentConfig.font.serif') },
-                            { value: 'monospace', label: t('agentConfig.font.monospace') },
-                            { value: 'neutral', label: t('agentConfig.font.neutral') },
-                            { value: 'grotesque', label: t('agentConfig.font.grotesque') },
-                            { value: 'condensed', label: t('agentConfig.font.condensed') },
-                          ]}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="interface-line-spacing">{t('agentConfig.interface.lineSpacing')}</Label>
-                        <Input
-                          id="interface-line-spacing"
-                          type="number"
-                          min={INTERFACE_LINE_SPACING_MIN}
-                          max={INTERFACE_LINE_SPACING_MAX}
-                          step={0.1}
-                          value={lineSpacingText}
-                          onChange={(event) => {
-                            const next = event.target.value;
-                            setLineSpacingText(next);
-                            if (next === '') return;
-                            const parsed = Number(next);
-                            if (!Number.isNaN(parsed)) {
-                              updateInterfaceStyle('lineSpacing', parsed);
-                            }
-                          }}
-                          onBlur={() => {
-                            const parsed = Number(lineSpacingText);
-                            const fallback = Number.isFinite(interfaceStyle.lineSpacing)
-                              ? interfaceStyle.lineSpacing
-                              : defaultInterfaceStyle.lineSpacing;
-                            const base = lineSpacingText === '' || Number.isNaN(parsed) ? fallback : parsed;
-                            const clamped = Math.max(
-                              INTERFACE_LINE_SPACING_MIN,
-                              Math.min(INTERFACE_LINE_SPACING_MAX, Math.round(base * 10) / 10),
-                            );
-                            setLineSpacingText(String(clamped));
-                            if (clamped !== interfaceStyle.lineSpacing) {
-                              updateInterfaceStyle('lineSpacing', clamped);
-                            }
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="interface-alignment">{t('agentConfig.interface.alignment')}</Label>
-                        <OptionSelect
-                          id="interface-alignment"
-                          value={interfaceStyle.alignment}
-                          onValueChange={(value) => updateInterfaceStyle('alignment', value as InterfaceStyleSetting['alignment'])}
-                          options={[
-                            { value: 'left', label: t('agentConfig.alignment.left') },
-                            { value: 'center', label: t('agentConfig.alignment.center') },
-                            { value: 'justify', label: t('agentConfig.alignment.justify') },
-                          ]}
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="interface-contrast">{t('agentConfig.interface.contrast')}</Label>
-                        <OptionSelect
-                          id="interface-contrast"
-                          value={interfaceStyle.contrast}
-                          onValueChange={(value) => updateInterfaceStyle('contrast', value as InterfaceStyleSetting['contrast'])}
-                          options={[
-                            { value: 'low', label: t('agentConfig.contrast.low') },
-                            { value: 'medium', label: t('agentConfig.contrast.medium') },
-                            { value: 'high', label: t('agentConfig.contrast.high') },
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>{t('agentConfig.color.label')}</Label>
-                      <p className="text-xs text-muted-foreground">
-                        {t('agentConfig.color.help')}
+                  {(mappingMatchedRules.length > 0 || mappingSignals) && (
+                    <div className="rounded-lg border border-brand/20 bg-brand/5 p-3">
+                      <p className="text-sm font-medium">{t('agentConfig.recommendation.title')}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {mappingMatchedRules.length > 0
+                          ? t('agentConfig.recommendation.matched', { count: mappingMatchedRules.length })
+                          : t('agentConfig.recommendation.none')}
                       </p>
-                      <div role="radiogroup" aria-label={t('agentConfig.color.radiogroupAria')} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {interfaceColorOptions.map((option) => {
-                          const isSelected = interfaceStyle.color === option.value;
-                          const optionLabel = t(`agentConfig.color.options.${option.key}.label`);
-                          const optionDescription = t(`agentConfig.color.options.${option.key}.description`);
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              role="radio"
-                              aria-checked={isSelected}
-                              onClick={() => updateInterfaceStyle('color', option.value)}
-                              title={optionDescription}
-                              className={`flex items-start gap-3 rounded-md border p-2.5 text-left transition-colors ${
-                                isSelected
-                                  ? 'border-brand bg-brand/5 ring-2 ring-brand/30'
-                                  : 'border-input hover:border-brand/30'
-                              }`}
+
+                      {mappingSignals && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {t('agentConfig.recommendation.signals', {
+                            age: mappingSignals.age ?? t('agentConfig.recommendation.na'),
+                            languages:
+                              mappingSignals.detectedLanguages.length > 0
+                                ? mappingSignals.detectedLanguages.join(', ')
+                                : t('agentConfig.recommendation.na'),
+                            multilingual: mappingSignals.isMultilingual ? t('common.yes') : t('common.no'),
+                          })}
+                        </p>
+                      )}
+
+                      {mappingMatchedRules.length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          {mappingMatchedRules.map((rule, index) => (
+                            <div
+                              key={`${rule.id || rule.label || 'rule'}-${index}`}
+                              className="rounded-md border border-border bg-background px-3 py-2"
                             >
-                              <span
-                                aria-hidden
-                                className="mt-0.5 size-6 shrink-0 rounded-full border border-border shadow-inner"
-                                style={{ background: option.swatch }}
-                              />
-                              <span className="flex-1 leading-tight">
-                                <span className="block text-sm font-medium text-foreground">{optionLabel}</span>
-                                <span className="block text-xs text-muted-foreground">{optionDescription}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {interfaceStyle.color &&
-                        !interfaceColorOptions.some((option) => option.value === interfaceStyle.color) && (
-                          <p className="text-xs text-muted-foreground">
-                            {t('agentConfig.color.customPrefix')}{' '}
-                            <code className="rounded bg-muted px-1 py-0.5 font-mono">{interfaceStyle.color}</code>{' '}
-                            {t('agentConfig.color.customSuffix')}
-                          </p>
-                        )}
+                              <p className="text-xs font-medium">
+                                {rule.label || rule.id || t('agentConfig.recommendation.matchedRuleFallback')}
+                              </p>
+                              {rule.summary && <p className="text-xs text-muted-foreground">{rule.summary}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
-                    {SHOW_WIP_AGENT_CONFIG_FIELDS && showVoiceControls && (
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="voice-gender">{t('agentConfig.voice.gender')}</Label>
-                          <OptionSelect
-                            id="voice-gender"
-                            value={voiceStyle.gender}
-                            onValueChange={(value) => setVoiceStyle((previous) => ({
-                              ...previous,
-                              gender: value as VoiceStyleSetting['gender'],
-                            }))}
-                            options={[
-                              { value: 'male', label: t('agentConfig.voice.male') },
-                              { value: 'female', label: t('agentConfig.voice.female') },
-                              { value: 'ambiguous', label: t('agentConfig.voice.ambiguous') },
-                            ]}
-                          />
+            {activeTab === 'personalization' && (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>{t('agentConfig.overview.title')}</CardTitle>
+                    <CardDescription>{t('agentConfig.overview.description')}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div
+                      ref={(el) => {
+                        customizationSectionRefs.current.presentation = el;
+                      }}
+                      className="rounded-xl border border-border"
+                    >
+                      <button
+                        type="button"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        onClick={() => toggleCustomizationSection('presentation')}
+                        aria-expanded={activeCustomizationSection === 'presentation'}
+                      >
+                        <div>
+                          <p className="font-medium">{t('agentConfig.presentation.title')}</p>
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.presentation.subtitle')}</p>
                         </div>
+                        <span className="text-xs text-muted-foreground">
+                          {activeCustomizationSection === 'presentation'
+                            ? t('agentConfig.section.hide')
+                            : t('agentConfig.section.show')}
+                        </span>
+                      </button>
+                      {activeCustomizationSection === 'presentation' && (
+                        <div className="space-y-4 border-t border-border px-4 py-4">
+                          <div className="grid gap-4 md:grid-cols-4">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="agent-language">{t('agentConfig.field.language')}</Label>
+                              <OptionSelect
+                                id="agent-language"
+                                value={agentLanguage}
+                                onValueChange={(value) => setAgentLanguage(value)}
+                                options={[
+                                  { value: 'original', label: t('agentConfig.language.original') },
+                                  { value: 'english', label: t('agentConfig.language.english') },
+                                  { value: 'spanish', label: t('agentConfig.language.spanish') },
+                                  { value: 'french', label: t('agentConfig.language.french') },
+                                  { value: 'german', label: t('agentConfig.language.german') },
+                                  { value: 'portuguese', label: t('agentConfig.language.portuguese') },
+                                  { value: 'luxembourgish', label: t('agentConfig.language.luxembourgish') },
+                                  { value: 'italian', label: t('agentConfig.language.italian') },
+                                ]}
+                              />
+                            </div>
 
-                        <div className="space-y-1.5">
-                          <Label htmlFor="voice-speed">{t('agentConfig.voice.speed')}</Label>
-                          <Input
-                            id="voice-speed"
-                            type="number"
-                            min={0.5}
-                            max={2}
-                            step={0.1}
-                            value={voiceStyle.speed}
-                            onChange={(event) => setVoiceStyle((previous) => ({ ...previous, speed: Number(event.target.value) }))}
-                          />
-                        </div>
-                      </div>
-                    )}
+                            <div className="space-y-1.5">
+                              <Label htmlFor="agent-style">{t('agentConfig.field.style')}</Label>
+                              <OptionSelect
+                                id="agent-style"
+                                value={agentStyle}
+                                onValueChange={(value) => setAgentStyle(value)}
+                                options={[
+                                  { value: 'original', label: t('agentConfig.style.original') },
+                                  { value: 'formal', label: t('agentConfig.style.formal') },
+                                  { value: 'informal', label: t('agentConfig.style.informal') },
+                                ]}
+                              />
+                            </div>
 
-                    {SHOW_WIP_AGENT_CONFIG_FIELDS && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="avatar-upload">{t('agentConfig.avatar.label')}</Label>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} />
-                          {avatarData && (
-                            <Button type="button" variant="outline" onClick={handleAvatarRemove}>
-                              {t('agentConfig.avatar.remove')}
-                            </Button>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="language-complexity">{t('agentConfig.field.languageComplexity')}</Label>
+                              <OptionSelect
+                                id="language-complexity"
+                                value={languageComplexity}
+                                onValueChange={(value) => setLanguageComplexity(value as AgentLanguageComplexity)}
+                                options={[
+                                  { value: 'original', label: t('agentConfig.complexity.original') },
+                                  { value: 'simple', label: t('agentConfig.complexity.simple') },
+                                  { value: 'medium', label: t('agentConfig.complexity.medium') },
+                                  { value: 'complex', label: t('agentConfig.complexity.complex') },
+                                ]}
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label htmlFor="sentence-length">{t('agentConfig.field.sentenceLength')}</Label>
+                              <OptionSelect
+                                id="sentence-length"
+                                value={sentenceLength}
+                                onValueChange={(value) => setSentenceLength(value as AgentSentenceLength)}
+                                options={[
+                                  { value: 'original', label: t('agentConfig.sentence.original') },
+                                  { value: 'concise', label: t('agentConfig.sentence.concise') },
+                                  { value: 'verbose', label: t('agentConfig.sentence.verbose') },
+                                ]}
+                              />
+                            </div>
+                          </div>
+
+                          <label className="inline-flex items-center gap-2 text-sm">
+                            <Checkbox checked={useAbbreviations} onCheckedChange={setUseAbbreviations} />
+                            {t('agentConfig.useAbbreviations')}
+                          </label>
+
+                          <Separator />
+
+                          <p className="text-sm font-medium">{t('agentConfig.interface.heading')}</p>
+                          <div className="grid gap-4 md:grid-cols-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="interface-size">{t('agentConfig.interface.size')}</Label>
+                              <Input
+                                id="interface-size"
+                                type="number"
+                                min={INTERFACE_SIZE_MIN}
+                                max={INTERFACE_SIZE_MAX}
+                                value={sizeText}
+                                onChange={(event) => {
+                                  const next = event.target.value;
+                                  setSizeText(next);
+                                  if (next === '') return;
+                                  const parsed = Number(next);
+                                  if (!Number.isNaN(parsed)) {
+                                    updateInterfaceStyle('size', parsed);
+                                  }
+                                }}
+                                onBlur={() => {
+                                  const parsed = Number(sizeText);
+                                  const fallback = Number.isFinite(interfaceStyle.size)
+                                    ? interfaceStyle.size
+                                    : defaultInterfaceStyle.size;
+                                  const base = sizeText === '' || Number.isNaN(parsed) ? fallback : parsed;
+                                  const clamped = Math.max(
+                                    INTERFACE_SIZE_MIN,
+                                    Math.min(INTERFACE_SIZE_MAX, Math.round(base)),
+                                  );
+                                  setSizeText(String(clamped));
+                                  if (clamped !== interfaceStyle.size) {
+                                    updateInterfaceStyle('size', clamped);
+                                  }
+                                }}
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="interface-font">{t('agentConfig.interface.font')}</Label>
+                              <OptionSelect
+                                id="interface-font"
+                                value={interfaceStyle.font}
+                                onValueChange={(value) =>
+                                  updateInterfaceStyle('font', value as InterfaceStyleSetting['font'])
+                                }
+                                options={[
+                                  { value: 'sans', label: t('agentConfig.font.sans') },
+                                  { value: 'serif', label: t('agentConfig.font.serif') },
+                                  { value: 'monospace', label: t('agentConfig.font.monospace') },
+                                  { value: 'neutral', label: t('agentConfig.font.neutral') },
+                                  { value: 'grotesque', label: t('agentConfig.font.grotesque') },
+                                  { value: 'condensed', label: t('agentConfig.font.condensed') },
+                                ]}
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="interface-line-spacing">{t('agentConfig.interface.lineSpacing')}</Label>
+                              <Input
+                                id="interface-line-spacing"
+                                type="number"
+                                min={INTERFACE_LINE_SPACING_MIN}
+                                max={INTERFACE_LINE_SPACING_MAX}
+                                step={0.1}
+                                value={lineSpacingText}
+                                onChange={(event) => {
+                                  const next = event.target.value;
+                                  setLineSpacingText(next);
+                                  if (next === '') return;
+                                  const parsed = Number(next);
+                                  if (!Number.isNaN(parsed)) {
+                                    updateInterfaceStyle('lineSpacing', parsed);
+                                  }
+                                }}
+                                onBlur={() => {
+                                  const parsed = Number(lineSpacingText);
+                                  const fallback = Number.isFinite(interfaceStyle.lineSpacing)
+                                    ? interfaceStyle.lineSpacing
+                                    : defaultInterfaceStyle.lineSpacing;
+                                  const base = lineSpacingText === '' || Number.isNaN(parsed) ? fallback : parsed;
+                                  const clamped = Math.max(
+                                    INTERFACE_LINE_SPACING_MIN,
+                                    Math.min(INTERFACE_LINE_SPACING_MAX, Math.round(base * 10) / 10),
+                                  );
+                                  setLineSpacingText(String(clamped));
+                                  if (clamped !== interfaceStyle.lineSpacing) {
+                                    updateInterfaceStyle('lineSpacing', clamped);
+                                  }
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="interface-alignment">{t('agentConfig.interface.alignment')}</Label>
+                              <OptionSelect
+                                id="interface-alignment"
+                                value={interfaceStyle.alignment}
+                                onValueChange={(value) =>
+                                  updateInterfaceStyle('alignment', value as InterfaceStyleSetting['alignment'])
+                                }
+                                options={[
+                                  { value: 'left', label: t('agentConfig.alignment.left') },
+                                  { value: 'center', label: t('agentConfig.alignment.center') },
+                                  { value: 'justify', label: t('agentConfig.alignment.justify') },
+                                ]}
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <Label htmlFor="interface-contrast">{t('agentConfig.interface.contrast')}</Label>
+                              <OptionSelect
+                                id="interface-contrast"
+                                value={interfaceStyle.contrast}
+                                onValueChange={(value) =>
+                                  updateInterfaceStyle('contrast', value as InterfaceStyleSetting['contrast'])
+                                }
+                                options={[
+                                  { value: 'low', label: t('agentConfig.contrast.low') },
+                                  { value: 'medium', label: t('agentConfig.contrast.medium') },
+                                  { value: 'high', label: t('agentConfig.contrast.high') },
+                                ]}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label>{t('agentConfig.color.label')}</Label>
+                            <p className="text-xs text-muted-foreground">{t('agentConfig.color.help')}</p>
+                            <div
+                              role="radiogroup"
+                              aria-label={t('agentConfig.color.radiogroupAria')}
+                              className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
+                            >
+                              {interfaceColorOptions.map((option) => {
+                                const isSelected = interfaceStyle.color === option.value;
+                                const optionLabel = t(`agentConfig.color.options.${option.key}.label`);
+                                const optionDescription = t(`agentConfig.color.options.${option.key}.description`);
+                                return (
+                                  <button
+                                    key={option.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={isSelected}
+                                    onClick={() => updateInterfaceStyle('color', option.value)}
+                                    title={optionDescription}
+                                    className={`flex items-start gap-3 rounded-md border p-2.5 text-left transition-colors ${
+                                      isSelected
+                                        ? 'border-brand bg-brand/5 ring-2 ring-brand/30'
+                                        : 'border-input hover:border-brand/30'
+                                    }`}
+                                  >
+                                    <span
+                                      aria-hidden
+                                      className="mt-0.5 size-6 shrink-0 rounded-full border border-border shadow-inner"
+                                      style={{ background: option.swatch }}
+                                    />
+                                    <span className="flex-1 leading-tight">
+                                      <span className="block text-sm font-medium text-foreground">{optionLabel}</span>
+                                      <span className="block text-xs text-muted-foreground">{optionDescription}</span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {interfaceStyle.color &&
+                              !interfaceColorOptions.some((option) => option.value === interfaceStyle.color) && (
+                                <p className="text-xs text-muted-foreground">
+                                  {t('agentConfig.color.customPrefix')}{' '}
+                                  <code className="rounded bg-muted px-1 py-0.5 font-mono">{interfaceStyle.color}</code>{' '}
+                                  {t('agentConfig.color.customSuffix')}
+                                </p>
+                              )}
+                          </div>
+
+                          {SHOW_WIP_AGENT_CONFIG_FIELDS && showVoiceControls && (
+                            <div className="grid gap-4 md:grid-cols-2">
+                              <div className="space-y-1.5">
+                                <Label htmlFor="voice-gender">{t('agentConfig.voice.gender')}</Label>
+                                <OptionSelect
+                                  id="voice-gender"
+                                  value={voiceStyle.gender}
+                                  onValueChange={(value) =>
+                                    setVoiceStyle((previous) => ({
+                                      ...previous,
+                                      gender: value as VoiceStyleSetting['gender'],
+                                    }))
+                                  }
+                                  options={[
+                                    { value: 'male', label: t('agentConfig.voice.male') },
+                                    { value: 'female', label: t('agentConfig.voice.female') },
+                                    { value: 'ambiguous', label: t('agentConfig.voice.ambiguous') },
+                                  ]}
+                                />
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <Label htmlFor="voice-speed">{t('agentConfig.voice.speed')}</Label>
+                                <Input
+                                  id="voice-speed"
+                                  type="number"
+                                  min={0.5}
+                                  max={2}
+                                  step={0.1}
+                                  value={voiceStyle.speed}
+                                  onChange={(event) =>
+                                    setVoiceStyle((previous) => ({ ...previous, speed: Number(event.target.value) }))
+                                  }
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {SHOW_WIP_AGENT_CONFIG_FIELDS && (
+                            <div className="space-y-1.5">
+                              <Label htmlFor="avatar-upload">{t('agentConfig.avatar.label')}</Label>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} />
+                                {avatarData && (
+                                  <Button type="button" variant="outline" onClick={handleAvatarRemove}>
+                                    {t('agentConfig.avatar.remove')}
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
                           )}
                         </div>
+                      )}
+                    </div>
+
+                    <div
+                      ref={(el) => {
+                        customizationSectionRefs.current.modality = el;
+                      }}
+                      className="rounded-xl border border-border"
+                    >
+                      <button
+                        type="button"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        onClick={() => toggleCustomizationSection('modality')}
+                        aria-expanded={activeCustomizationSection === 'modality'}
+                      >
+                        <div>
+                          <p className="font-medium">{t('agentConfig.modality.title')}</p>
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.modality.subtitle')}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {activeCustomizationSection === 'modality'
+                            ? t('agentConfig.section.hide')
+                            : t('agentConfig.section.show')}
+                        </span>
+                      </button>
+                      {activeCustomizationSection === 'modality' && (
+                        <div className="grid gap-4 border-t border-border px-4 py-4 md:grid-cols-2">
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">{t('agentConfig.modality.input')}</p>
+                            <p className="text-xs text-muted-foreground">{t('agentConfig.modality.inputAlways')}</p>
+                            <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                              <Checkbox
+                                checked={inputModalities.includes('speech')}
+                                onCheckedChange={handleInputSpeechToggle}
+                              />
+                              {t('agentConfig.modality.enableSpeechInput')}
+                            </label>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium">{t('agentConfig.modality.output')}</p>
+                            <p className="text-xs text-muted-foreground">{t('agentConfig.modality.outputAlways')}</p>
+                            <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                              <Checkbox
+                                checked={outputModalities.includes('speech')}
+                                onCheckedChange={handleOutputSpeechToggle}
+                              />
+                              {t('agentConfig.modality.enableSpeechOutput')}
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      ref={(el) => {
+                        customizationSectionRefs.current.content = el;
+                      }}
+                      className="rounded-xl border border-border"
+                    >
+                      <button
+                        type="button"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        onClick={() => toggleCustomizationSection('content')}
+                        aria-expanded={activeCustomizationSection === 'content'}
+                      >
+                        <div>
+                          <p className="font-medium">{t('agentConfig.content.title')}</p>
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.content.subtitle')}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {activeCustomizationSection === 'content'
+                            ? t('agentConfig.section.hide')
+                            : t('agentConfig.section.show')}
+                        </span>
+                      </button>
+                      {activeCustomizationSection === 'content' && (
+                        <div className="space-y-3 border-t border-border px-4 py-4">
+                          <label className="inline-flex items-center gap-2 text-sm">
+                            <Checkbox
+                              checked={adaptContentToUserProfile}
+                              onCheckedChange={setAdaptContentToUserProfile}
+                            />
+                            {t('agentConfig.content.adapt')}
+                          </label>
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.content.profileNote')}</p>
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.content.enableNote')}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {SHOW_WIP_AGENT_CONFIG_FIELDS && (
+                      <div
+                        ref={(el) => {
+                          customizationSectionRefs.current.behavior = el;
+                        }}
+                        className="rounded-xl border border-border"
+                      >
+                        <button
+                          type="button"
+                          className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                          onClick={() => toggleCustomizationSection('behavior')}
+                          aria-expanded={activeCustomizationSection === 'behavior'}
+                        >
+                          <div>
+                            <p className="font-medium">{t('agentConfig.behavior.title')}</p>
+                            <p className="text-xs text-muted-foreground">{t('agentConfig.behavior.subtitle')}</p>
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            {activeCustomizationSection === 'behavior'
+                              ? t('agentConfig.section.hide')
+                              : t('agentConfig.section.show')}
+                          </span>
+                        </button>
+                        {activeCustomizationSection === 'behavior' && (
+                          <div className="space-y-1.5 border-t border-border px-4 py-4 md:max-w-sm">
+                            <Label htmlFor="response-timing">{t('agentConfig.behavior.responseTiming')}</Label>
+                            <OptionSelect
+                              id="response-timing"
+                              value={responseTiming}
+                              onValueChange={setResponseTiming}
+                              options={[
+                                { value: 'instant', label: t('agentConfig.timing.instant') },
+                                { value: 'delayed', label: t('agentConfig.timing.delayed') },
+                              ]}
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </div>
+                  </CardContent>
+                </Card>
 
-              <div
-                ref={(el) => { customizationSectionRefs.current.modality = el; }}
-                className="rounded-xl border border-border"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
-                  onClick={() => toggleCustomizationSection('modality')}
-                  aria-expanded={activeCustomizationSection === 'modality'}
-                >
-                  <div>
-                    <p className="font-medium">{t('agentConfig.modality.title')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.modality.subtitle')}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{activeCustomizationSection === 'modality' ? t('agentConfig.section.hide') : t('agentConfig.section.show')}</span>
-                </button>
-                {activeCustomizationSection === 'modality' && (
-                  <div className="grid gap-4 border-t border-border px-4 py-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">{t('agentConfig.modality.input')}</p>
-                      <p className="text-xs text-muted-foreground">{t('agentConfig.modality.inputAlways')}</p>
-                      <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                        <Checkbox
-                          checked={inputModalities.includes('speech')}
-                          onCheckedChange={handleInputSpeechToggle}
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('agentConfig.save.title')}</CardTitle>
+                      <CardDescription>{t('agentConfig.save.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="configuration-name">{t('agentConfig.save.nameLabel')}</Label>
+                        <Input
+                          id="configuration-name"
+                          name="configuration-name"
+                          autoComplete="off"
+                          value={configurationName}
+                          placeholder={t('agentConfig.save.namePlaceholder')}
+                          onChange={(event) => setConfigurationName(event.target.value)}
+                          aria-invalid={configurationNameMissing || undefined}
+                          aria-describedby={configurationNameMissing ? 'configuration-name-error' : undefined}
                         />
-                        {t('agentConfig.modality.enableSpeechInput')}
-                      </label>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">{t('agentConfig.modality.output')}</p>
-                      <p className="text-xs text-muted-foreground">{t('agentConfig.modality.outputAlways')}</p>
-                      <label className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                        <Checkbox
-                          checked={outputModalities.includes('speech')}
-                          onCheckedChange={handleOutputSpeechToggle}
+                        {configurationNameMissing && (
+                          <p id="configuration-name-error" className="text-xs text-destructive">
+                            {t('agentConfig.toasts.nameBeforeSave')}
+                          </p>
+                        )}
+                        {activeConfigId ? (
+                          <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+                            <Badge variant="secondary">{t('agentConfig.save.activeBadge')}</Badge>
+                            <span>{activeConfigName || t('agentConfig.save.unnamed')}</span>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">{t('agentConfig.save.notLinked')}</p>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="saved-configurations">{t('agentConfig.save.savedLabel')}</Label>
+                        <OptionSelect
+                          id="saved-configurations"
+                          value={selectedConfigId}
+                          onValueChange={setSelectedConfigId}
+                          disabled={savedConfigs.length === 0}
+                          options={[
+                            {
+                              value: '',
+                              label:
+                                savedConfigs.length === 0
+                                  ? t('agentConfig.noSavedYet')
+                                  : t('agentConfig.save.selectCustomization'),
+                            },
+                            ...savedConfigs.map((entry) => ({ value: entry.id, label: entry.name })),
+                          ]}
                         />
-                        {t('agentConfig.modality.enableSpeechOutput')}
-                      </label>
-                    </div>
-                  </div>
-                )}
-              </div>
+                        {selectedConfig && (
+                          <p className="text-xs text-muted-foreground">
+                            {t('agentConfig.save.lastUpdated', {
+                              date: new Date(selectedConfig.savedAt).toLocaleString(),
+                            })}
+                          </p>
+                        )}
+                      </div>
 
-              <div
-                ref={(el) => { customizationSectionRefs.current.content = el; }}
-                className="rounded-xl border border-border"
-              >
-                <button
-                  type="button"
-                  className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
-                  onClick={() => toggleCustomizationSection('content')}
-                  aria-expanded={activeCustomizationSection === 'content'}
-                >
-                  <div>
-                    <p className="font-medium">{t('agentConfig.content.title')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.content.subtitle')}
-                    </p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{activeCustomizationSection === 'content' ? t('agentConfig.section.hide') : t('agentConfig.section.show')}</span>
-                </button>
-                {activeCustomizationSection === 'content' && (
-                  <div className="space-y-3 border-t border-border px-4 py-4">
-                    <label className="inline-flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={adaptContentToUserProfile}
-                        onCheckedChange={setAdaptContentToUserProfile}
-                      />
-                      {t('agentConfig.content.adapt')}
-                    </label>
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.content.profileNote')}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.content.enableNote')}
-                    </p>
-                  </div>
-                )}
-              </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => handleLoadSavedConfiguration()}
+                          disabled={!selectedConfigId}
+                        >
+                          {t('agentConfig.save.loadSelected')}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => handleDeleteSavedConfiguration()}
+                          disabled={!selectedConfigId}
+                        >
+                          {t('common.delete')}
+                        </Button>
+                      </div>
 
-              {SHOW_WIP_AGENT_CONFIG_FIELDS && (
-                <div
-                  ref={(el) => { customizationSectionRefs.current.behavior = el; }}
-                  className="rounded-xl border border-border"
-                >
-                  <button
-                    type="button"
-                    className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
-                    onClick={() => toggleCustomizationSection('behavior')}
-                    aria-expanded={activeCustomizationSection === 'behavior'}
-                  >
-                    <div>
-                      <p className="font-medium">{t('agentConfig.behavior.title')}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {t('agentConfig.behavior.subtitle')}
-                      </p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{activeCustomizationSection === 'behavior' ? t('agentConfig.section.hide') : t('agentConfig.section.show')}</span>
-                  </button>
-                  {activeCustomizationSection === 'behavior' && (
-                    <div className="space-y-1.5 border-t border-border px-4 py-4 md:max-w-sm">
-                      <Label htmlFor="response-timing">{t('agentConfig.behavior.responseTiming')}</Label>
-                      <OptionSelect
-                        id="response-timing"
-                        value={responseTiming}
-                        onValueChange={setResponseTiming}
-                        options={[
-                          { value: 'instant', label: t('agentConfig.timing.instant') },
-                          { value: 'delayed', label: t('agentConfig.timing.delayed') },
-                        ]}
-                      />
-                    </div>
-                  )}
+                      <Separator />
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          onClick={handleSaveAndApply}
+                          disabled={isLoading || configurationNameMissing}
+                        >
+                          {isLoading ? t('agentConfig.save.applying') : t('agentConfig.save.saveAndApply')}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={handleResetToDefaults} disabled={isLoading}>
+                          {t('agentConfig.save.resetDefaults')}
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{t('agentConfig.importExport.title')}</CardTitle>
+                      <CardDescription>{t('agentConfig.importExport.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" onClick={handleDownload}>
+                          {t('agentConfig.importExport.downloadJson')}
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => uploadInputRef.current?.click()}>
+                          {t('agentConfig.importExport.uploadJson')}
+                        </Button>
+                        <input
+                          ref={uploadInputRef}
+                          type="file"
+                          accept="application/json"
+                          className="hidden"
+                          tabIndex={-1}
+                          aria-hidden
+                          onChange={handleUpload}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">{t('agentConfig.importExport.uploadNote')}</p>
+                    </CardContent>
+                  </Card>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('agentConfig.save.title')}</CardTitle>
-                <CardDescription>
-                  {t('agentConfig.save.description')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="configuration-name">{t('agentConfig.save.nameLabel')}</Label>
-                  <Input
-                    id="configuration-name"
-                    name="configuration-name"
-                    autoComplete="off"
-                    value={configurationName}
-                    placeholder={t('agentConfig.save.namePlaceholder')}
-                    onChange={(event) => setConfigurationName(event.target.value)}
-                    aria-invalid={configurationNameMissing || undefined}
-                    aria-describedby={configurationNameMissing ? 'configuration-name-error' : undefined}
-                  />
-                  {configurationNameMissing && (
-                    <p id="configuration-name-error" className="text-xs text-destructive">
-                      {t('agentConfig.toasts.nameBeforeSave')}
-                    </p>
-                  )}
-                  {activeConfigId ? (
-                    <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="secondary">{t('agentConfig.save.activeBadge')}</Badge>
-                      <span>{activeConfigName || t('agentConfig.save.unnamed')}</span>
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">{t('agentConfig.save.notLinked')}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="saved-configurations">{t('agentConfig.save.savedLabel')}</Label>
-                  <OptionSelect
-                    id="saved-configurations"
-                    value={selectedConfigId}
-                    onValueChange={setSelectedConfigId}
-                    disabled={savedConfigs.length === 0}
-                    options={[
-                      { value: '', label: savedConfigs.length === 0 ? t('agentConfig.noSavedYet') : t('agentConfig.save.selectCustomization') },
-                      ...savedConfigs.map((entry) => ({ value: entry.id, label: entry.name })),
-                    ]}
-                  />
-                  {selectedConfig && (
-                    <p className="text-xs text-muted-foreground">
-                      {t('agentConfig.save.lastUpdated', { date: new Date(selectedConfig.savedAt).toLocaleString() })}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" onClick={() => handleLoadSavedConfiguration()} disabled={!selectedConfigId}>
-                    {t('agentConfig.save.loadSelected')}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => handleDeleteSavedConfiguration()} disabled={!selectedConfigId}>
-                    {t('common.delete')}
-                  </Button>
-                </div>
-
-                <Separator />
-
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={handleSaveAndApply} disabled={isLoading || configurationNameMissing}>
-                    {isLoading ? t('agentConfig.save.applying') : t('agentConfig.save.saveAndApply')}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={handleResetToDefaults} disabled={isLoading}>
-                    {t('agentConfig.save.resetDefaults')}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('agentConfig.importExport.title')}</CardTitle>
-                <CardDescription>
-                  {t('agentConfig.importExport.description')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" onClick={handleDownload}>
-                    {t('agentConfig.importExport.downloadJson')}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => uploadInputRef.current?.click()}>
-                    {t('agentConfig.importExport.uploadJson')}
-                  </Button>
-                  <input
-                    ref={uploadInputRef}
-                    type="file"
-                    accept="application/json"
-                    className="hidden"
-                    tabIndex={-1}
-                    aria-hidden
-                    onChange={handleUpload}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t('agentConfig.importExport.uploadNote')}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-          </>
-          )}
-        </form>
-      </div>
+              </>
+            )}
+          </form>
+        </div>
       </div>
     </div>
   );

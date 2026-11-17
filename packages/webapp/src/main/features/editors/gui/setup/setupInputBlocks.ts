@@ -51,133 +51,171 @@ export function setupInputBlocks(editor: Editor): void {
     label: 'Text',
     category: 'Inputs',
     content: { type: 'gui-input-text' },
-    media: iconInput(`<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-number', {
     label: 'Number',
     category: 'Inputs',
     content: { type: 'gui-input-number' },
-    media: iconInput(`<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><text x="6" y="14" font-size="6" fill="currentColor">123</text>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><text x="6" y="14" font-size="6" fill="currentColor">123</text>`,
+    ),
   });
 
   bm.add('gui-input-slider', {
     label: 'Slider',
     category: 'Inputs',
     content: { type: 'gui-input-slider' },
-    media: iconInput(`<line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="3" fill="currentColor"/>`),
+    media: iconInput(
+      `<line x1="3" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="12" r="3" fill="currentColor"/>`,
+    ),
   });
 
   bm.add('gui-input-spinner', {
     label: 'Spinner',
     category: 'Inputs',
     content: { type: 'gui-input-spinner' },
-    media: iconInput(`<rect x="3" y="9" width="14" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="19,9 21,12 19,15" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="14" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="19,9 21,12 19,15" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-dropdown', {
     label: 'Dropdown',
     category: 'Inputs',
     content: { type: 'gui-input-dropdown' },
-    media: iconInput(`<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="15,11 17,13 19,11" fill="none" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="15,11 17,13 19,11" fill="none" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-toggle', {
     label: 'Toggle',
     category: 'Inputs',
     content: { type: 'gui-input-toggle' },
-    media: iconInput(`<rect x="3" y="9" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="2.5" fill="currentColor"/>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="2.5" fill="currentColor"/>`,
+    ),
   });
 
   bm.add('gui-input-checkbox', {
     label: 'Checkbox',
     category: 'Inputs',
     content: { type: 'gui-input-checkbox' },
-    media: iconInput(`<rect x="5" y="8" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="7,12 9,14 13,10" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<rect x="5" y="8" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="7,12 9,14 13,10" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-radio', {
     label: 'Radio Group',
     category: 'Inputs',
     content: { type: 'gui-input-radio' },
-    media: iconInput(`<circle cx="8" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="10" r="1" fill="currentColor"/><line x1="13" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/><line x1="13" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<circle cx="8" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="10" r="1" fill="currentColor"/><line x1="13" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="2"/><line x1="13" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-checkbox-group', {
     label: 'Checkbox Group',
     category: 'Inputs',
     content: { type: 'gui-input-checkbox-group' },
-    media: iconInput(`<rect x="4" y="8" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><line x1="11" y1="10.5" x2="20" y2="10.5" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="15" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="5,17 7,19 9,15.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="17.5" x2="20" y2="17.5" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<rect x="4" y="8" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><line x1="11" y1="10.5" x2="20" y2="10.5" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="15" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="5,17 7,19 9,15.5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="11" y1="17.5" x2="20" y2="17.5" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-multi-select', {
     label: 'Multi-Select',
     category: 'Inputs',
     content: { type: 'gui-input-multi-select' },
-    media: iconInput(`<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="15,11 17,13 19,11" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="6" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<rect x="3" y="9" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="15,11 17,13 19,11" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="6" y1="12" x2="13" y2="12" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-textarea', {
     label: 'Text Area',
     category: 'Inputs',
     content: { type: 'gui-input-textarea' },
-    media: iconInput(`<rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="10" x2="18" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="6" y1="14" x2="14" y2="14" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="10" x2="18" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="6" y1="14" x2="14" y2="14" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-date', {
     label: 'Date',
     category: 'Inputs',
     content: { type: 'gui-input-date' },
-    media: iconInput(`<rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="3" x2="8" y2="7" stroke="currentColor" stroke-width="2"/><line x1="16" y1="3" x2="16" y2="7" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="8" y1="3" x2="8" y2="7" stroke="currentColor" stroke-width="2"/><line x1="16" y1="3" x2="16" y2="7" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-time', {
     label: 'Time',
     category: 'Inputs',
     content: { type: 'gui-input-time' },
-    media: iconInput(`<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="12,7 12,12 15,15" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="12,7 12,12 15,15" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-datetime', {
     label: 'Date & Time',
     category: 'Inputs',
     content: { type: 'gui-input-datetime' },
-    media: iconInput(`<rect x="3" y="5" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="9" x2="15" y2="9" stroke="currentColor" stroke-width="1.5"/><circle cx="18" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><polyline points="18,14 18,16 20,17" fill="none" stroke="currentColor" stroke-width="1.5"/>`),
+    media: iconInput(
+      `<rect x="3" y="5" width="12" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="9" x2="15" y2="9" stroke="currentColor" stroke-width="1.5"/><circle cx="18" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><polyline points="18,14 18,16 20,17" fill="none" stroke="currentColor" stroke-width="1.5"/>`,
+    ),
   });
 
   bm.add('gui-input-rating', {
     label: 'Rating',
     category: 'Inputs',
     content: { type: 'gui-input-rating' },
-    media: iconInput(`<polygon points="12,4 14.5,9 20,9.5 16,13.5 17.2,19 12,16.2 6.8,19 8,13.5 4,9.5 9.5,9" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<polygon points="12,4 14.5,9 20,9.5 16,13.5 17.2,19 12,16.2 6.8,19 8,13.5 4,9.5 9.5,9" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-color', {
     label: 'Color Picker',
     category: 'Inputs',
     content: { type: 'gui-input-color' },
-    media: iconInput(`<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>`),
+    media: iconInput(
+      `<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>`,
+    ),
   });
 
   bm.add('gui-input-file', {
     label: 'File Upload',
     category: 'Inputs',
     content: { type: 'gui-input-file' },
-    media: iconInput(`<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="14,2 14,8 20,8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="18" x2="12" y2="12" stroke="currentColor" stroke-width="2"/><polyline points="9,15 12,12 15,15" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="2"/><polyline points="14,2 14,8 20,8" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="18" x2="12" y2="12" stroke="currentColor" stroke-width="2"/><polyline points="9,15 12,12 15,15" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-input-password', {
     label: 'Password',
     category: 'Inputs',
     content: { type: 'gui-input-password' },
-    media: iconInput(`<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/>`),
+    media: iconInput(
+      `<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/>`,
+    ),
   });
 
   bm.add('gui-form', {
     label: 'Form',
     category: 'Inputs',
     content: { type: 'gui-form' },
-    media: iconInput(`<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="7" y1="9" x2="17" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="13" x2="17" y2="13" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="16" width="8" height="2.5" rx="1" fill="currentColor"/>`),
+    media: iconInput(
+      `<rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="7" y1="9" x2="17" y2="9" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="13" x2="17" y2="13" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="16" width="8" height="2.5" rx="1" fill="currentColor"/>`,
+    ),
   });
 
   // Field dropdown options follow the parent form's bound class — refresh on
@@ -190,7 +228,9 @@ export function setupInputBlocks(editor: Editor): void {
     label: 'Alert',
     category: 'Inputs',
     content: { type: 'gui-alert' },
-    media: iconInput(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16" r="1" fill="currentColor"/>`),
+    media: iconInput(
+      `<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16" r="1" fill="currentColor"/>`,
+    ),
   });
 }
 
@@ -199,7 +239,6 @@ export function setupInputBlocks(editor: Editor): void {
 function iconInput(innerSvg: string): string {
   return `<svg viewBox="0 0 24 24" width="24" height="24">${innerSvg}</svg>`;
 }
-
 
 // ─── Field-name binding (attribute dropdown fed by the parent form) ──────────
 
@@ -228,15 +267,19 @@ function setupFieldNameBinding(model: any): void {
       const meta = classId ? getClassMetadata(classId) : null;
       const attributes = meta?.attributes || [];
       if (!attributes.length) return;
-      const options = [
-        { value: '', label: '—' },
-        ...attributes.map((a: any) => ({ value: a.name, label: a.name })),
-      ];
+      const options = [{ value: '', label: '—' }, ...attributes.map((a: any) => ({ value: a.name, label: a.name }))];
       const at = traits.indexOf(existing);
       const value = model.get('field-name') || '';
       traits.remove(existing);
       traits.add(
-        { type: 'select', label: existing.get('label') || 'Field Name', name: 'field-name', options, value, changeProp: 1 },
+        {
+          type: 'select',
+          label: existing.get('label') || 'Field Name',
+          name: 'field-name',
+          options,
+          value,
+          changeProp: 1,
+        },
         { at },
       );
     } catch {
@@ -301,8 +344,9 @@ function registerWrappedInputType(
 ): void {
   domc.addType(typeName, {
     isComponent(el: HTMLElement) {
-      return el?.getAttribute?.('data-gui-type') === htmlInputType
-        && el?.getAttribute?.('data-gui-component') === typeName;
+      return (
+        el?.getAttribute?.('data-gui-type') === htmlInputType && el?.getAttribute?.('data-gui-component') === typeName
+      );
     },
     model: {
       defaults: {
@@ -550,7 +594,9 @@ function registerToggleType(domc: any): void {
         storeAttr(this, 'data-default-checked', this.get('default-checked') ? 'true' : 'false');
         this.on('change:input-label', () => updateLabel(this));
         this.on('change:field-name', () => storeAttr(this, 'data-field-name', this.get('field-name') || ''));
-        this.on('change:default-checked', () => storeAttr(this, 'data-default-checked', this.get('default-checked') ? 'true' : 'false'));
+        this.on('change:default-checked', () =>
+          storeAttr(this, 'data-default-checked', this.get('default-checked') ? 'true' : 'false'),
+        );
       },
     },
   });
@@ -906,7 +952,9 @@ function registerFileUploadType(domc: any): void {
         this.on('change:input-label', () => updateLabel(this));
         this.on('change:field-name', () => storeAttr(this, 'data-field-name', this.get('field-name') || ''));
         this.on('change:accept-types', () => storeAttr(this, 'data-accept', this.get('accept-types') || ''));
-        this.on('change:multiple-files', () => storeAttr(this, 'data-multiple', this.get('multiple-files') ? 'true' : 'false'));
+        this.on('change:multiple-files', () =>
+          storeAttr(this, 'data-multiple', this.get('multiple-files') ? 'true' : 'false'),
+        );
       },
     },
   });

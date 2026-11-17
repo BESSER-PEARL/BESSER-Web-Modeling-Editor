@@ -38,7 +38,9 @@ describe("class diagram marker geometry (#805)", () => {
 
   it("keeps the diamond no taller than the inheritance triangle", () => {
     // Height = extent perpendicular to the edge = overhang past the node border.
-    expect(height("black-rhombus")).toBeLessThanOrEqual(height("white-triangle"))
+    expect(height("black-rhombus")).toBeLessThanOrEqual(
+      height("white-triangle")
+    )
   })
 
   it("keeps the diamond's thickness in the band used by reference tools", () => {
@@ -71,6 +73,9 @@ describe("class diagram marker geometry (#805)", () => {
     }))
     // front (tip) on the endpoint, back vertex one full diamond length behind.
     expect(pts[0]).toEqual({ x: 100, y: 50 })
-    expect(pts[2]).toEqual({ x: 100 - MARKER_CONFIGS["black-rhombus"].size, y: 50 })
+    expect(pts[2]).toEqual({
+      x: 100 - MARKER_CONFIGS["black-rhombus"].size,
+      y: 50,
+    })
   })
 })

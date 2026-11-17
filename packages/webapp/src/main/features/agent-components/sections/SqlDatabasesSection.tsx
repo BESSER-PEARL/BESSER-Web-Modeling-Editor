@@ -37,7 +37,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                 id={`sql-name-${index}`}
                 label={t('agentComponents.sql.name')}
                 value={db.name}
-                onChange={v => updateSqlDatabase(index, { name: v })}
+                onChange={(v) => updateSqlDatabase(index, { name: v })}
                 placeholder={t('agentComponents.sql.namePlaceholder')}
                 description={t('agentComponents.sql.nameDescription')}
               />
@@ -45,7 +45,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                 id={`sql-dialect-${index}`}
                 label={t('agentComponents.sql.dialect')}
                 value={db.dialect}
-                onChange={v => updateSqlDatabase(index, { dialect: v })}
+                onChange={(v) => updateSqlDatabase(index, { dialect: v })}
                 options={[
                   { value: 'postgresql', label: t('agentComponents.sql.dialectPostgresql') },
                   { value: 'sqlite', label: t('agentComponents.sql.dialectSqlite') },
@@ -60,8 +60,12 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
               id={`sql-database-${index}`}
               label={isSqlite ? t('agentComponents.sql.databaseFilePath') : t('agentComponents.sql.databaseName')}
               value={db.database}
-              onChange={v => updateSqlDatabase(index, { database: v })}
-              placeholder={isSqlite ? t('agentComponents.sql.databaseFilePathPlaceholder') : t('agentComponents.sql.databaseNamePlaceholder')}
+              onChange={(v) => updateSqlDatabase(index, { database: v })}
+              placeholder={
+                isSqlite
+                  ? t('agentComponents.sql.databaseFilePathPlaceholder')
+                  : t('agentComponents.sql.databaseNamePlaceholder')
+              }
             />
             {!isSqlite && (
               <>
@@ -70,7 +74,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                     id={`sql-host-${index}`}
                     label={t('agentComponents.sql.host')}
                     value={db.host}
-                    onChange={v => updateSqlDatabase(index, { host: v })}
+                    onChange={(v) => updateSqlDatabase(index, { host: v })}
                     placeholder={t('agentComponents.sql.hostPlaceholder')}
                   />
                   <TextField
@@ -78,7 +82,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                     inputMode="numeric"
                     label={t('agentComponents.sql.port')}
                     value={db.port}
-                    onChange={v => updateSqlDatabase(index, { port: v })}
+                    onChange={(v) => updateSqlDatabase(index, { port: v })}
                     placeholder={t('agentComponents.sql.portPlaceholder')}
                   />
                 </div>
@@ -87,7 +91,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                     id={`sql-user-${index}`}
                     label={t('agentComponents.sql.username')}
                     value={db.username}
-                    onChange={v => updateSqlDatabase(index, { username: v })}
+                    onChange={(v) => updateSqlDatabase(index, { username: v })}
                     placeholder={t('agentComponents.sql.usernamePlaceholder')}
                   />
                   <TextField
@@ -95,7 +99,7 @@ export function SqlDatabasesSection({ store, expandedId, toggle, expand }: Secti
                     secret
                     label={t('agentComponents.sql.password')}
                     value={db.password}
-                    onChange={v => updateSqlDatabase(index, { password: v })}
+                    onChange={(v) => updateSqlDatabase(index, { password: v })}
                     placeholder={t('agentComponents.sql.passwordPlaceholder')}
                   />
                 </div>

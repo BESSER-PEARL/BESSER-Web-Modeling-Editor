@@ -446,7 +446,9 @@ function parseProcess(proc: Element, poolId: string | null, ctx: SemanticContext
     ctx.nodes.push(makeNode(ta.getAttribute('id') ?? '', 'bpmnAnnotation', text, poolId ?? undefined));
   }
   for (const g of childrenByLocalName(proc, 'group')) {
-    ctx.nodes.push(makeNode(g.getAttribute('id') ?? '', 'bpmnGroup', g.getAttribute('name') ?? '', poolId ?? undefined));
+    ctx.nodes.push(
+      makeNode(g.getAttribute('id') ?? '', 'bpmnGroup', g.getAttribute('name') ?? '', poolId ?? undefined),
+    );
   }
 }
 
@@ -679,7 +681,10 @@ export function bpmnXmlToModel(xml: string): ImportResult {
     }
     const flow = ctx.edges.find((e) => e.id === flowId);
     if (!flow) {
-      ctx.warnings.push({ code: 'default-flow-missing', message: `default="${flowId}" on ${sourceId} points to no flow` });
+      ctx.warnings.push({
+        code: 'default-flow-missing',
+        message: `default="${flowId}" on ${sourceId} points to no flow`,
+      });
       continue;
     }
     if (flow.flowKind !== 'sequence') {

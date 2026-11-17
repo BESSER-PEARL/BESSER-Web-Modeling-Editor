@@ -32,22 +32,36 @@ vi.mock('../../../../shared/services/github/repoSyncStatus', async (importOrigin
 const status = (commitsSince = 0): SyncStatus => ({
   head_sha: 'f'.repeat(40),
   commits_since: Array.from({ length: commitsSince }, (_, i) => ({
-    sha: String(i).repeat(40), message: 'theirs', author: 'ben', author_login: 'ben', is_merge: false, date: '', html_url: '', origin: null,
+    sha: String(i).repeat(40),
+    message: 'theirs',
+    author: 'ben',
+    author_login: 'ben',
+    is_merge: false,
+    date: '',
+    html_url: '',
+    origin: null,
   })),
   in_sync: commitsSince === 0,
   pending: null,
 });
 
-const LINK: ProjectGitHubLink = { owner: 'ana', repo: 'shop', branch: 'main', baseCommitSha: 'a'.repeat(40), syncedModel: 'old' };
+const LINK: ProjectGitHubLink = {
+  owner: 'ana',
+  repo: 'shop',
+  branch: 'main',
+  baseCommitSha: 'a'.repeat(40),
+  syncedModel: 'old',
+};
 
-const makeSync = (overrides: Partial<RepoSync> = {}): RepoSync => ({
-  link: { ...LINK, autoSave: true },
-  state: 'local-changes',
-  hasLocalChanges: true,
-  githubSession: 'session',
-  save: vi.fn(async () => ({ status: 'pushed', commit_sha: 'b'.repeat(40) })),
-  ...overrides,
-}) as unknown as RepoSync;
+const makeSync = (overrides: Partial<RepoSync> = {}): RepoSync =>
+  ({
+    link: { ...LINK, autoSave: true },
+    state: 'local-changes',
+    hasLocalChanges: true,
+    githubSession: 'session',
+    save: vi.fn(async () => ({ status: 'pushed', commit_sha: 'b'.repeat(40) })),
+    ...overrides,
+  }) as unknown as RepoSync;
 
 const storeLink = (link: ProjectGitHubLink) => setProjectGitHubLink('p1', link);
 
@@ -68,13 +82,19 @@ describe('autosavePause', () => {
     expect(autosavePause('diverged', LINK)).toBe('remote');
     expect(autosavePause('reconnect', LINK)).toBe('auth');
     expect(autosavePause('missing', LINK)).toBe('missing');
-    expect(autosavePause('local-changes', {
-      ...LINK, pendingChange: { kind: 'conflict', branch: 'besser/conflict', createdAt: '' },
-    })).toBe('conflict');
+    expect(
+      autosavePause('local-changes', {
+        ...LINK,
+        pendingChange: { kind: 'conflict', branch: 'besser/conflict', createdAt: '' },
+      }),
+    ).toBe('conflict');
     // A spec-driven pull request leaves the linked branch alone.
-    expect(autosavePause('local-changes', {
-      ...LINK, pendingChange: { kind: 'pull_request', branch: 'besser/run', createdAt: '' },
-    })).toBeNull();
+    expect(
+      autosavePause('local-changes', {
+        ...LINK,
+        pendingChange: { kind: 'pull_request', branch: 'besser/run', createdAt: '' },
+      }),
+    ).toBeNull();
   });
 });
 

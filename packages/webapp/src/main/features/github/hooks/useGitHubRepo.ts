@@ -15,13 +15,11 @@ export type DeploymentTarget = 'webapp' | 'agent';
 type DeployWebappResponse = components['schemas']['DeployToGitHubResponse'];
 type BackendDeploymentTarget = DeployWebappResponse['deployment_type'];
 
-const toBackendDeploymentTarget = (target: DeploymentTarget): BackendDeploymentTarget => (
-  target === 'agent' ? 'chatbot' : 'webapp'
-);
+const toBackendDeploymentTarget = (target: DeploymentTarget): BackendDeploymentTarget =>
+  target === 'agent' ? 'chatbot' : 'webapp';
 
-const fromBackendDeploymentTarget = (target: BackendDeploymentTarget): DeploymentTarget => (
-  target === 'chatbot' ? 'agent' : 'webapp'
-);
+const fromBackendDeploymentTarget = (target: BackendDeploymentTarget): DeploymentTarget =>
+  target === 'chatbot' ? 'agent' : 'webapp';
 
 /**
  * Deploy always ships the BASE web app — personalized page variants are a
@@ -118,10 +116,7 @@ export const useGitHubRepo = () => {
    * @returns The result of the repository creation, or why it failed
    */
   const createRepo = useCallback(
-    async (
-      projectData: BesserProject,
-      options: CreateRepoOptions
-    ): Promise<GitHubRepoResult | CreateRepoFailure> => {
+    async (projectData: BesserProject, options: CreateRepoOptions): Promise<GitHubRepoResult | CreateRepoFailure> => {
       if (!projectData) {
         reportError(t('github.toasts.noProjectToDeploy'));
         return { success: false, reason: 'no_project' };
@@ -167,10 +162,10 @@ export const useGitHubRepo = () => {
         // payload AND the bundled ``projectExport`` carry it.
         let projectForBackend: BesserProject = projectData;
         if (
-          personalizationMapping
-          && personalizationMapping.length > 0
-          && Array.isArray(agentDiagrams)
-          && activeAgentDiagram
+          personalizationMapping &&
+          personalizationMapping.length > 0 &&
+          Array.isArray(agentDiagrams) &&
+          activeAgentDiagram
         ) {
           const clonedDiagrams = [...agentDiagrams];
           clonedDiagrams[activeAgentIndex] = {
@@ -221,9 +216,7 @@ export const useGitHubRepo = () => {
         // personalized page variant. The bundled ``projectExport`` above keeps
         // the original model (variants intact) so re-import restores them.
         const isWebappDeploy = (options.deploymentTarget ?? 'webapp') === 'webapp';
-        const projectForGeneration = isWebappDeploy
-          ? forceBaseWebAppGuiModel(projectForBackend)
-          : projectForBackend;
+        const projectForGeneration = isWebappDeploy ? forceBaseWebAppGuiModel(projectForBackend) : projectForBackend;
 
         // The backend reads v4 only (a v3 model is a 400): generate from the
         // same payload as every other backend call, which leaves an
@@ -262,7 +255,7 @@ export const useGitHubRepo = () => {
           toast.success(
             useExisting
               ? t('github.toasts.repoUpdated', { name: repoResult.repo_name })
-              : t('github.toasts.repoCreated', { name: repoResult.repo_name })
+              : t('github.toasts.repoCreated', { name: repoResult.repo_name }),
           );
         } else {
           reportError(t('github.toasts.deploymentFailed'));
@@ -283,7 +276,7 @@ export const useGitHubRepo = () => {
         setIsCreating(false);
       }
     },
-    [t]
+    [t],
   );
 
   return {

@@ -17,11 +17,13 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
   const [gateName, setGateName] = useState<string>(gate.label || '');
   const [gateColor, setGateColor] = useState<string>(gate.backgroundColor || '#FFE8CC');
   const [circuit, setCircuit] = useState<Circuit>(() => {
-    return gate.nestedCircuit || {
-      columns: [],
-      qubitCount: gate.height || 2,
-      initialStates: Array(gate.height || 2).fill('|0⟩'),
-    };
+    return (
+      gate.nestedCircuit || {
+        columns: [],
+        qubitCount: gate.height || 2,
+        initialStates: Array(gate.height || 2).fill('|0⟩'),
+      }
+    );
   });
 
   const handleCircuitChange = useCallback((newCircuit: Circuit) => {
@@ -35,7 +37,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
   const handleAddQubit = useCallback(() => {
     setCircuit((prev) => {
       const newQubitCount = prev.qubitCount + 1;
-      const newColumns = prev.columns.map(col => ({
+      const newColumns = prev.columns.map((col) => ({
         gates: [...col.gates, null],
       }));
       const newInitialStates: InitialState[] = [...(prev.initialStates || []), '|0⟩'];
@@ -53,7 +55,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
 
     setCircuit((prev) => {
       const newQubitCount = prev.qubitCount - 1;
-      const newColumns = prev.columns.map(col => ({
+      const newColumns = prev.columns.map((col) => ({
         gates: col.gates.slice(0, -1),
       }));
       const newInitialStates: InitialState[] = (prev.initialStates || []).slice(0, -1) as InitialState[];
@@ -100,23 +102,27 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
               autoFocus
             />
             <div className="flex items-center gap-3">
-              <span className="text-sm text-(--quantum-editor-muted-text,#64748b)">{t('editors.quantum.gateColor')}</span>
+              <span className="text-sm text-(--quantum-editor-muted-text,#64748b)">
+                {t('editors.quantum.gateColor')}
+              </span>
               <div className="flex gap-1.5">
-                {['#FFE8CC', '#E8F4FF', '#E8FFE8', '#FFE8E8', '#F0E8FF', '#FFF8E8', '#E8FFFF', '#FFE8F4'].map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => setGateColor(color)}
-                    className={cn(
-                      'size-6 p-0 rounded cursor-pointer',
-                      gateColor === color
-                        ? 'border-2 border-(--quantum-editor-text,#0f172a)'
-                        : 'border border-(--quantum-editor-border,#d5dde8)'
-                    )}
-                    style={{ backgroundColor: color }}
-                    aria-label={t('editors.quantum.selectGateColor', { color })}
-                    title={color}
-                  />
-                ))}
+                {['#FFE8CC', '#E8F4FF', '#E8FFE8', '#FFE8E8', '#F0E8FF', '#FFF8E8', '#E8FFFF', '#FFE8F4'].map(
+                  (color) => (
+                    <button
+                      key={color}
+                      onClick={() => setGateColor(color)}
+                      className={cn(
+                        'size-6 p-0 rounded cursor-pointer',
+                        gateColor === color
+                          ? 'border-2 border-(--quantum-editor-text,#0f172a)'
+                          : 'border border-(--quantum-editor-border,#d5dde8)',
+                      )}
+                      style={{ backgroundColor: color }}
+                      aria-label={t('editors.quantum.selectGateColor', { color })}
+                      title={color}
+                    />
+                  ),
+                )}
                 <input
                   type="color"
                   className="size-6 p-0 border border-(--quantum-editor-border,#d5dde8) rounded cursor-pointer bg-(--quantum-editor-bg,#ffffff)"

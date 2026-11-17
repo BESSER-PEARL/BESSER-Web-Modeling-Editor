@@ -89,9 +89,7 @@ describe('useModelInjection viewport re-centre', () => {
       await hook.result.current.handleInjection({
         action: 'modify_model',
         diagramType: 'ClassDiagram',
-        modifications: [
-          { action: 'add_attribute', target: { className: 'A' }, changes: { name: 'x', type: 'str' } },
-        ],
+        modifications: [{ action: 'add_attribute', target: { className: 'A' }, changes: { name: 'x', type: 'str' } }],
       } as any);
     });
     await act(async () => {
@@ -113,9 +111,7 @@ describe('useModelInjection viewport re-centre', () => {
         await hook.result.current.handleInjection({
           action: 'modify_model',
           diagramType: 'ClassDiagram',
-          modifications: [
-            { action: 'add_attribute', target: { className: 'A' }, changes: { name: 'x', type: 'str' } },
-          ],
+          modifications: [{ action: 'add_attribute', target: { className: 'A' }, changes: { name: 'x', type: 'str' } }],
         } as any);
       });
       await act(async () => {

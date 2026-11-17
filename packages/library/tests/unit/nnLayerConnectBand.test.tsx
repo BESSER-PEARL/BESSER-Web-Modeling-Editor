@@ -25,8 +25,22 @@ const model = {
   title: "M",
   type: UMLDiagramType.NNDiagram,
   nodes: [
-    { id: "l1", type: "LinearLayer", position: { x: 0, y: 0 }, width: 110, height: 110, data: { name: "l1" } },
-    { id: "l2", type: "LSTMLayer", position: { x: 300, y: 0 }, width: 110, height: 110, data: { name: "l2" } },
+    {
+      id: "l1",
+      type: "LinearLayer",
+      position: { x: 0, y: 0 },
+      width: 110,
+      height: 110,
+      data: { name: "l1" },
+    },
+    {
+      id: "l2",
+      type: "LSTMLayer",
+      position: { x: 300, y: 0 },
+      width: 110,
+      height: 110,
+      data: { name: "l2" },
+    },
   ],
   edges: [],
   assessments: {},
@@ -43,11 +57,19 @@ describe("NN layer connect band", () => {
       await new Promise((r) => setTimeout(r, 50))
     })
     for (const id of ["l1", "l2"]) {
-      const band = el.querySelector(`.react-flow__node[data-id="${id}"] .besser-port-band`)
+      const band = el.querySelector(
+        `.react-flow__node[data-id="${id}"] .besser-port-band`
+      )
       expect(band, id).not.toBeNull()
-      expect(band!.querySelector(".besser-port-band__ring"), `${id} icon ring`).not.toBeNull()
+      expect(
+        band!.querySelector(".besser-port-band__ring"),
+        `${id} icon ring`
+      ).not.toBeNull()
       for (const side of ["top", "right", "bottom", "left"]) {
-        expect(band!.querySelector(`.besser-port-band__strip--${side}`), `${id} ${side}`).not.toBeNull()
+        expect(
+          band!.querySelector(`.besser-port-band__strip--${side}`),
+          `${id} ${side}`
+        ).not.toBeNull()
       }
     }
   })

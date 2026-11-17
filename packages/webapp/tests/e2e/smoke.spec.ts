@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { chooserHeading, createBlankProject, openCreateProjectForm, openFreshApp, workspaceSidebar } from './helpers/project';
+import {
+  chooserHeading,
+  createBlankProject,
+  openCreateProjectForm,
+  openFreshApp,
+  workspaceSidebar,
+} from './helpers/project';
 
 /**
  * Smoke tests — verify the app boots, renders its core shell, and allows

@@ -43,9 +43,7 @@ export function AgentGUIEditor({ initialData, onSave, onCancel }: AgentGUIEditor
         // mode; GrapesJS mutates page/component data during loadData() and
         // throws a silent TypeError on frozen objects, leaving the canvas empty.
         const projectData =
-          initialData &&
-          isGrapesJSProjectData(initialData) &&
-          (initialData.pages?.length ?? 0) > 0
+          initialData && isGrapesJSProjectData(initialData) && (initialData.pages?.length ?? 0) > 0
             ? (JSON.parse(JSON.stringify(initialData)) as GrapesJSProjectData)
             : createDefaultGUITemplate();
 
@@ -117,18 +115,14 @@ async function initAgentGrapesJS(
   projectData: GrapesJSProjectData,
   isCancelled?: () => boolean,
 ): Promise<Editor | null> {
-  const [
-    { default: grapesjs },
-    { default: gjsPresetWebpage },
-    { default: gjsStyleBg },
-    { default: gjsBlocksBasic },
-  ] = await Promise.all([
-    import('grapesjs'),
-    import('grapesjs-preset-webpage'),
-    import('grapesjs-style-bg'),
-    // @ts-ignore
-    import('grapesjs-blocks-basic'),
-  ]);
+  const [{ default: grapesjs }, { default: gjsPresetWebpage }, { default: gjsStyleBg }, { default: gjsBlocksBasic }] =
+    await Promise.all([
+      import('grapesjs'),
+      import('grapesjs-preset-webpage'),
+      import('grapesjs-style-bg'),
+      // @ts-ignore
+      import('grapesjs-blocks-basic'),
+    ]);
   await import('grapesjs/dist/css/grapes.min.css');
 
   // Check after all async imports complete — cleanup may have run while waiting.
@@ -149,8 +143,7 @@ async function initAgentGrapesJS(
         modalImportTitle: 'Import Template',
         modalImportLabel:
           '<div style="margin-bottom: 10px; font-size: 13px;">Paste here your HTML/CSS and click Import</div>',
-        modalImportContent: (ed: Editor) =>
-          ed.getHtml() + '<style>' + ed.getCss() + '</style>',
+        modalImportContent: (ed: Editor) => ed.getHtml() + '<style>' + ed.getCss() + '</style>',
         filestackOpts: null,
         aviaryOpts: false,
         blocksBasicOpts: {
@@ -171,14 +164,7 @@ async function initAgentGrapesJS(
           {
             name: 'Typography',
             open: false,
-            buildProps: [
-              'font-size',
-              'font-weight',
-              'font-family',
-              'color',
-              'line-height',
-              'text-align',
-            ],
+            buildProps: ['font-size', 'font-weight', 'font-family', 'color', 'line-height', 'text-align'],
           },
           {
             name: 'Decorations',

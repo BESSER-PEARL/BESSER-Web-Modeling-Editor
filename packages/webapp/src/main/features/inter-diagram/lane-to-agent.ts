@@ -204,10 +204,10 @@ export function laneToAgentModel(model: UMLModel, laneId: string): AgentDerivati
   // first entry via when_no_intent_matched. Created before the reflection pass,
   // which hangs the cross-reflection inbound intent edges off the greeting.
   const greetY = -(STATE_H + V_GAP); // one layout row above the first task (y=0)
-  const greetId = out.addState(
-    names.allocate(sanitizeStateName((nodeName(lane) || 'Agent') + '_greet')),
-    { x: 0, y: greetY },
-  );
+  const greetId = out.addState(names.allocate(sanitizeStateName((nodeName(lane) || 'Agent') + '_greet')), {
+    x: 0,
+    y: greetY,
+  });
   // The initial node, left of the greeting.
   const initialId = out.addNode(
     'StateInitialNode',
@@ -459,7 +459,10 @@ function appendCrossLaneIO(
         const sId = stateIdByTask.get(taskId)!;
         const intent = recvIntentName(peerName, out.stateName(sId));
         if (!intentIdByName.has(intent)) {
-          intentIdByName.set(intent, createIntentScaffold(out, intent, incomingMessageDescription(peerName), intentRow++));
+          intentIdByName.set(
+            intent,
+            createIntentScaffold(out, intent, incomingMessageDescription(peerName), intentRow++),
+          );
         }
         const tId = emitTransition(out, greetId, sId, 'vertical', 'when_intent_matched', {
           intentName: intent,
@@ -483,7 +486,10 @@ function appendCrossLaneIO(
         continue;
       }
       // A non-agentic sink is a plain channel without a kind.
-      const kind = peerLane && profileOf(peerLane).isAgentic === true ? resolveEdgeKind(profileOf(lane), profileOf(peerLane)) : undefined;
+      const kind =
+        peerLane && profileOf(peerLane).isAgentic === true
+          ? resolveEdgeKind(profileOf(lane), profileOf(peerLane))
+          : undefined;
       for (const sId of states) {
         appendOutTag(out, sId, { peer: peerName, ref: agentDiagramRefOf(peerLane), flow: f.id, kind });
       }
@@ -600,7 +606,10 @@ function appendGovernedMergeStates(
 
     const ensureIntent = (intent: string, peerName: string): string => {
       if (!intentIdByName.has(intent)) {
-        intentIdByName.set(intent, createIntentScaffold(out, intent, incomingMessageDescription(peerName), intentRow++));
+        intentIdByName.set(
+          intent,
+          createIntentScaffold(out, intent, incomingMessageDescription(peerName), intentRow++),
+        );
       }
       return intent;
     };
@@ -630,7 +639,10 @@ function appendGovernedMergeStates(
       const peerLane = externalLane(bpmn, f.source);
       const peerName = externalName(bpmn, f.source);
       // A non-agentic producer is a plain channel without a kind.
-      const kind = peerLane && profileOf(peerLane).isAgentic === true ? resolveEdgeKind(profileOf(peerLane), profileOf(lane)) : undefined;
+      const kind =
+        peerLane && profileOf(peerLane).isAgentic === true
+          ? resolveEdgeKind(profileOf(peerLane), profileOf(lane))
+          : undefined;
       const tag = a2aTag({ dir: 'in', peer: peerName, ref: agentDiagramRefOf(peerLane), flow: g.id, kind });
       const intent = ensureIntent(recvIntentName(peerName, name), peerName);
       const tId = emitTransition(out, greetId, mergeId, 'vertical', 'when_intent_matched', {

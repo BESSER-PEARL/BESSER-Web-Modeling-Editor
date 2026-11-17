@@ -170,7 +170,11 @@ describe("BesserEditor model load", () => {
     // React Flow measures the new nodes and the store persists `measured`.
     act(() =>
       e.diagramStore.getState().onNodesChange([
-        { id: "A", type: "dimensions", dimensions: { width: 210, height: 90 } },
+        {
+          id: "A",
+          type: "dimensions",
+          dimensions: { width: 210, height: 90 },
+        },
       ])
     )
     expect(e.diagramStore.getState().undoManager!.undoStack.length).toBe(1)

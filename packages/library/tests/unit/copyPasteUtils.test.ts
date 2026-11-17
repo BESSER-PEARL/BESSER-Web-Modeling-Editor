@@ -322,10 +322,7 @@ describe("createNewNodeDataWithNewIds", () => {
 
 describe("getRelevantEdges between individually selected nodes (#817)", () => {
   it("carries edges between two copied nodes even when the edge is not selected", () => {
-    const edges = [
-      makeEdge("assoc", "a", "b"),
-      makeEdge("outside", "a", "z"),
-    ]
+    const edges = [makeEdge("assoc", "a", "b"), makeEdge("outside", "a", "z")]
     const result = getRelevantEdges(["a", "b"], edges, ["a", "b"])
     expect(result.map((e) => e.id)).toEqual(["assoc"])
   })
@@ -456,9 +453,7 @@ describe("materializeClipboardData", () => {
     expect(assoc.source).toBe(newIds.get("a"))
     expect(assoc.target).toBe(newIds.get("b"))
     expect((assoc.data as CustomEdgeProps).points).toEqual([{ x: 21, y: 22 }])
-    expect((assoc.data as CustomEdgeProps).messages![0].id).not.toBe(
-      "msg"
-    )
+    expect((assoc.data as CustomEdgeProps).messages![0].id).not.toBe("msg")
     expect(link.source).toBe(assoc.id)
     expect(link.target).toBe(newIds.get("ac"))
     expect(result.newElementIds).toEqual(
@@ -484,9 +479,9 @@ describe("materializeClipboardData", () => {
       { nodes: [container, layer, cls, ocl], edges: [] },
       1
     )
-    expect(
-      (result.nodes[0].data as NNContainerNodeProps).entryLayerId
-    ).toBe(result.nodes[1].id)
+    expect((result.nodes[0].data as NNContainerNodeProps).entryLayerId).toBe(
+      result.nodes[1].id
+    )
     expect(
       (result.nodes[3].data as ClassOCLConstraintNodeProps).targetMethodId
     ).toBe((result.nodes[2].data as ClassNodeProps).methods[0].id)

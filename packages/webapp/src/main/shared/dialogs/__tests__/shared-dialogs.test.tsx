@@ -79,7 +79,10 @@ describe('FeedbackDialog', () => {
     const category = screen.getByRole('combobox', { name: i18n.t('feedback.category') });
     expect(category.tagName).toBe('BUTTON');
 
-    for (const label of [screen.getByText(i18n.t('feedback.satisfactionQuestion')), screen.getByText(i18n.t('feedback.category'))]) {
+    for (const label of [
+      screen.getByText(i18n.t('feedback.satisfactionQuestion')),
+      screen.getByText(i18n.t('feedback.category')),
+    ]) {
       expect(label.className).not.toContain('uppercase');
     }
   });
@@ -98,7 +101,11 @@ describe('FeedbackDialog', () => {
     mockSubmitFeedback.mockRejectedValue(new TypeError('Failed to fetch'));
     fillAndSend();
     await vi.waitFor(() => expect(mockCapture).toHaveBeenCalledWith('feedback_failed', expect.anything()));
-    expect(mockCapture).toHaveBeenCalledWith('feedback_failed', { reason: 'request', error_type: 'TypeError', network_error: true });
+    expect(mockCapture).toHaveBeenCalledWith('feedback_failed', {
+      reason: 'request',
+      error_type: 'TypeError',
+      network_error: true,
+    });
     expect(JSON.stringify(mockCapture.mock.calls)).not.toContain('private feedback');
   });
 

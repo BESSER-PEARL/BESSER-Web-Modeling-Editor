@@ -37,14 +37,49 @@ export function AgentComponentsPanel() {
   }
 
   const navItems: Array<{ key: ActiveSection; label: string; icon: React.ReactNode; count: number }> = [
-    { key: 'llms',       label: t('agentComponents.nav.llms'),         icon: <Cpu className="h-4 w-4" />,           count: store.llms.length },
-    { key: 'intents',    label: t('agentComponents.nav.intents'),      icon: <MessageSquare className="h-4 w-4" />, count: store.intents.length },
-    { key: 'tools',      label: t('agentComponents.nav.tools'),        icon: <Wrench className="h-4 w-4" />,        count: store.tools.length },
-    { key: 'skills',     label: t('agentComponents.nav.skills'),       icon: <BookOpen className="h-4 w-4" />,      count: store.skills.length },
-    { key: 'workspaces', label: t('agentComponents.nav.workspaces'),   icon: <FolderOpen className="h-4 w-4" />,    count: store.workspaces.length },
-    { key: 'rags',       label: t('agentComponents.nav.ragDatabases'), icon: <Database className="h-4 w-4" />,      count: store.rags.length },
-    { key: 'sql',        label: t('agentComponents.nav.sqlDatabases'), icon: <Server className="h-4 w-4" />,        count: store.sqlDatabases.length },
-    { key: 'guis',       label: t('agentComponents.nav.guis'),         icon: <Layout className="h-4 w-4" />,        count: store.guis.length },
+    { key: 'llms', label: t('agentComponents.nav.llms'), icon: <Cpu className="h-4 w-4" />, count: store.llms.length },
+    {
+      key: 'intents',
+      label: t('agentComponents.nav.intents'),
+      icon: <MessageSquare className="h-4 w-4" />,
+      count: store.intents.length,
+    },
+    {
+      key: 'tools',
+      label: t('agentComponents.nav.tools'),
+      icon: <Wrench className="h-4 w-4" />,
+      count: store.tools.length,
+    },
+    {
+      key: 'skills',
+      label: t('agentComponents.nav.skills'),
+      icon: <BookOpen className="h-4 w-4" />,
+      count: store.skills.length,
+    },
+    {
+      key: 'workspaces',
+      label: t('agentComponents.nav.workspaces'),
+      icon: <FolderOpen className="h-4 w-4" />,
+      count: store.workspaces.length,
+    },
+    {
+      key: 'rags',
+      label: t('agentComponents.nav.ragDatabases'),
+      icon: <Database className="h-4 w-4" />,
+      count: store.rags.length,
+    },
+    {
+      key: 'sql',
+      label: t('agentComponents.nav.sqlDatabases'),
+      icon: <Server className="h-4 w-4" />,
+      count: store.sqlDatabases.length,
+    },
+    {
+      key: 'guis',
+      label: t('agentComponents.nav.guis'),
+      icon: <Layout className="h-4 w-4" />,
+      count: store.guis.length,
+    },
   ];
 
   const sectionProps: SectionProps = {
@@ -56,17 +91,17 @@ export function AgentComponentsPanel() {
 
   return (
     <div className="flex h-full overflow-hidden">
-
       {/* ── Left sidebar ──────────────────────────────────────── */}
       <nav className="w-52 shrink-0 border-r border-border overflow-y-auto py-3">
-        <p className="px-4 pb-2 text-xs font-medium text-muted-foreground">
-          {t('agentComponents.sidebarTitle')}
-        </p>
-        {navItems.map(item => (
+        <p className="px-4 pb-2 text-xs font-medium text-muted-foreground">{t('agentComponents.sidebarTitle')}</p>
+        {navItems.map((item) => (
           <button
             key={item.key}
             type="button"
-            onClick={() => { setActiveSection(item.key); setExpandedId(null); }}
+            onClick={() => {
+              setActiveSection(item.key);
+              setExpandedId(null);
+            }}
             className={cn(
               'flex w-full items-center gap-2.5 px-4 py-2 text-sm transition-colors',
               activeSection === item.key
@@ -77,11 +112,7 @@ export function AgentComponentsPanel() {
             <span className="shrink-0">{item.icon}</span>
             <span className="flex-1 text-left">{item.label}</span>
             {item.count > 0 && (
-              <Badge
-                variant={activeSection === item.key ? 'default' : 'secondary'}
-                size="sm"
-                className="h-4 px-1.5"
-              >
+              <Badge variant={activeSection === item.key ? 'default' : 'secondary'} size="sm" className="h-4 px-1.5">
                 {item.count}
               </Badge>
             )}

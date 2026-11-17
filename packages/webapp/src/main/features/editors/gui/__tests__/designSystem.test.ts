@@ -32,7 +32,7 @@ describe('design system baseline', () => {
     expect(hasDesignSystemStyles(ed)).toBe(true);
   });
 
-  it('keeps the project\'s own ds-* rules on load', () => {
+  it("keeps the project's own ds-* rules on load", () => {
     const ed = makeEditor();
     ed.setComponents('<div class="ds-btn">Go</div>');
     ed.Css.addRules('.ds-card { background-color: #111111; } .ds-btn { color: #ff0000; }');

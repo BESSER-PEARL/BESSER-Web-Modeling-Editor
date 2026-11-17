@@ -3,7 +3,14 @@ import { useTranslation, Trans } from 'react-i18next';
 import { BookOpen, ExternalLink, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { besserWMERepositoryLink } from '../constants/application-constants';
 import type { HelpGuideSectionId as GuideSectionId } from './helpGuide';
 import { track } from '../services/analytics/events';
@@ -163,7 +170,10 @@ const sections: GuideSection[] = [
       {
         titleKey: 'dialogs.guide.state.initialFinal.title',
         body: <Body i18nKey="dialogs.guide.state.initialFinal.body" />,
-        image: { src: '/images/help/statemachine/help-initial-final-states.png', altKey: 'dialogs.guide.state.initialFinal.alt' },
+        image: {
+          src: '/images/help/statemachine/help-initial-final-states.png',
+          altKey: 'dialogs.guide.state.initialFinal.alt',
+        },
       },
       {
         titleKey: 'dialogs.guide.state.editState.title',
@@ -193,37 +203,65 @@ const sections: GuideSection[] = [
       {
         titleKey: 'dialogs.guide.agent.addState.title',
         body: <Body i18nKey="dialogs.guide.agent.addState.body" />,
-        image: { src: '/images/help/agent/help-agent-state.png', altKey: 'dialogs.guide.agent.addState.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-state.png',
+          altKey: 'dialogs.guide.agent.addState.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.editBody.title',
         body: <Body i18nKey="dialogs.guide.agent.editBody.body" />,
-        image: { src: '/images/help/agent/help-agent-body.png', altKey: 'dialogs.guide.agent.editBody.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-body.png',
+          altKey: 'dialogs.guide.agent.editBody.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.addTransition.title',
         body: <Body i18nKey="dialogs.guide.agent.addTransition.body" />,
-        image: { src: '/images/help/agent/help-agent-transition.png', altKey: 'dialogs.guide.agent.addTransition.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-transition.png',
+          altKey: 'dialogs.guide.agent.addTransition.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.transitionCondition.title',
         body: <Body i18nKey="dialogs.guide.agent.transitionCondition.body" />,
-        image: { src: '/images/help/agent/help-agent-transition-body.png', altKey: 'dialogs.guide.agent.transitionCondition.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-transition-body.png',
+          altKey: 'dialogs.guide.agent.transitionCondition.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.initialState.title',
         body: <Body i18nKey="dialogs.guide.agent.initialState.body" />,
-        image: { src: '/images/help/agent/help-agent-initial-state.png', altKey: 'dialogs.guide.agent.initialState.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-initial-state.png',
+          altKey: 'dialogs.guide.agent.initialState.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.defineIntents.title',
         body: <Body i18nKey="dialogs.guide.agent.defineIntents.body" />,
-        image: { src: '/images/help/agent/help-agent-intent.png', altKey: 'dialogs.guide.agent.defineIntents.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-intent.png',
+          altKey: 'dialogs.guide.agent.defineIntents.alt',
+          heightClass: 'max-h-80',
+        },
       },
       {
         titleKey: 'dialogs.guide.agent.customization.title',
         body: <Body i18nKey="dialogs.guide.agent.customization.body" />,
-        image: { src: '/images/help/agent/help-agent-configuration.png', altKey: 'dialogs.guide.agent.customization.alt', heightClass: 'max-h-80' },
+        image: {
+          src: '/images/help/agent/help-agent-configuration.png',
+          altKey: 'dialogs.guide.agent.customization.alt',
+          heightClass: 'max-h-80',
+        },
       },
     ],
   },
@@ -344,9 +382,18 @@ const projectSections: GuideSection[] = [
     summaryKey: 'dialogs.guide.github.summary',
     details: [
       { titleKey: 'dialogs.guide.github.connect.title', body: <Body i18nKey="dialogs.guide.github.connect.body" /> },
-      { titleKey: 'dialogs.guide.github.repoContents.title', body: <Body i18nKey="dialogs.guide.github.repoContents.body" /> },
-      { titleKey: 'dialogs.guide.github.saveLatest.title', body: <Body i18nKey="dialogs.guide.github.saveLatest.body" /> },
-      { titleKey: 'dialogs.guide.github.pullRequests.title', body: <Body i18nKey="dialogs.guide.github.pullRequests.body" /> },
+      {
+        titleKey: 'dialogs.guide.github.repoContents.title',
+        body: <Body i18nKey="dialogs.guide.github.repoContents.body" />,
+      },
+      {
+        titleKey: 'dialogs.guide.github.saveLatest.title',
+        body: <Body i18nKey="dialogs.guide.github.saveLatest.body" />,
+      },
+      {
+        titleKey: 'dialogs.guide.github.pullRequests.title',
+        body: <Body i18nKey="dialogs.guide.github.pullRequests.body" />,
+      },
       { titleKey: 'dialogs.guide.github.history.title', body: <Body i18nKey="dialogs.guide.github.history.body" /> },
       { titleKey: 'dialogs.guide.github.anyRepo.title', body: <Body i18nKey="dialogs.guide.github.anyRepo.body" /> },
       { titleKey: 'dialogs.guide.github.publish.title', body: <Body i18nKey="dialogs.guide.github.publish.body" /> },
@@ -428,12 +475,18 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
               <table className="block w-full lg:table lg:min-w-[760px] lg:table-fixed">
                 <tbody className="block lg:table-row-group">
                   {selectedSection.details.map((detail) => (
-                    <tr key={detail.titleKey} className="block align-top border-b border-border/60 last:border-b-0 lg:table-row">
+                    <tr
+                      key={detail.titleKey}
+                      className="block align-top border-b border-border/60 last:border-b-0 lg:table-row"
+                    >
                       <th className="block bg-muted/20 px-3 py-3 text-left text-sm font-semibold text-foreground lg:table-cell lg:w-44">
                         {t(detail.titleKey)}
                       </th>
                       {/* Rows without a screenshot let the text use the image column too. */}
-                      <td colSpan={detail.image ? 1 : 2} className="block px-3 py-3 text-sm leading-relaxed text-muted-foreground lg:table-cell">
+                      <td
+                        colSpan={detail.image ? 1 : 2}
+                        className="block px-3 py-3 text-sm leading-relaxed text-muted-foreground lg:table-cell"
+                      >
                         <div className="space-y-2">{detail.body}</div>
                       </td>
                       {detail.image && (
@@ -459,17 +512,25 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
         </div>
 
         <DialogFooter className="border-t border-border/70 px-6 py-4">
-          <Button variant="outline" onClick={() => {
-            track('ui_action', { action: 'link_opened', link: 'docs' });
-            openExternalUrl(DOCS_URL);
-          }} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              track('ui_action', { action: 'link_opened', link: 'docs' });
+              openExternalUrl(DOCS_URL);
+            }}
+            className="gap-2"
+          >
             {t('dialogs.guide.openDocs')}
             <ExternalLink className="size-3.5" />
           </Button>
-          <Button variant="outline" onClick={() => {
-            track('ui_action', { action: 'link_opened', link: 'wme_repository' });
-            openExternalUrl(besserWMERepositoryLink);
-          }} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              track('ui_action', { action: 'link_opened', link: 'wme_repository' });
+              openExternalUrl(besserWMERepositoryLink);
+            }}
+            className="gap-2"
+          >
             {t('dialogs.guide.openWmeRepo')}
             <ExternalLink className="size-3.5" />
           </Button>

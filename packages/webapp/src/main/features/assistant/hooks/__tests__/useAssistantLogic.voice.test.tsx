@@ -144,8 +144,7 @@ function Harness({ apiRef }: { apiRef: { current: HarnessAPI | null } }) {
   });
   apiRef.current = {
     sendVoiceMessage: hook.sendVoiceMessage,
-    getMessages: () =>
-      hook.messages.map((m) => ({ id: m.id, role: m.role, content: m.content })),
+    getMessages: () => hook.messages.map((m) => ({ id: m.id, role: m.role, content: m.content })),
   };
   return <div data-testid="count">{hook.messages.length}</div>;
 }

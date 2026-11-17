@@ -72,9 +72,11 @@ const getAttrs = (
   store: StoreApi<DiagramStore>,
   id = "node-1"
 ): Record<string, unknown> =>
-  (store.getState().nodes.find((n) => n.id === id)!.data as {
-    attributes: Record<string, unknown>
-  }).attributes
+  (
+    store.getState().nodes.find((n) => n.id === id)!.data as {
+      attributes: Record<string, unknown>
+    }
+  ).attributes
 
 /** Open the MUI Select rendered next to the given label text. */
 const openSelect = (label: string) => {

@@ -21,7 +21,8 @@ import { continueFromGithubRepo, describeOpenedRepo } from '../../../shared/serv
 import { setLastRunForProject } from '../../spec-driven';
 import { track } from '../../../shared/services/analytics/events';
 
-const GITHUB_URL_RE = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+))?\/?$/i;
+const GITHUB_URL_RE =
+  /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/tree\/([\w./-]+))?\/?$/i;
 
 /** `owner/repo[@branch]` from a GitHub URL or an `owner/repo` shorthand. */
 export function parseRepoReference(text: string): { owner: string; repo: string; branch?: string } | null {
@@ -133,7 +134,9 @@ export const StartFromRepoDialog: React.FC<StartFromRepoDialogProps> = ({ open, 
                   setLink(event.target.value);
                   setError(null);
                 }}
-                placeholder={t('github.startFromRepo.linkPlaceholder', { defaultValue: 'Paste a link: github.com/owner/repo' })}
+                placeholder={t('github.startFromRepo.linkPlaceholder', {
+                  defaultValue: 'Paste a link: github.com/owner/repo',
+                })}
                 aria-label={t('github.startFromRepo.linkLabel', { defaultValue: 'Repository link' })}
                 disabled={busy}
               />

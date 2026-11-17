@@ -31,14 +31,14 @@ export function SkillsSection({ store, expandedId, toggle, expand }: SectionProp
             id={`skill-name-${el.id}`}
             label={t('agentComponents.skills.name')}
             value={el.name || ''}
-            onChange={v => updateComponent(el.id, { name: v })}
+            onChange={(v) => updateComponent(el.id, { name: v })}
             placeholder={t('agentComponents.skills.namePlaceholder')}
           />
           <TextField
             id={`skill-desc-${el.id}`}
             label={t('agentComponents.skills.skillDescription')}
             value={el.description || ''}
-            onChange={v => updateComponent(el.id, { description: v })}
+            onChange={(v) => updateComponent(el.id, { description: v })}
             placeholder={t('agentComponents.skills.skillDescriptionPlaceholder')}
             multiline
           />
@@ -46,7 +46,7 @@ export function SkillsSection({ store, expandedId, toggle, expand }: SectionProp
             id={`skill-content-${el.id}`}
             label={t('agentComponents.skills.content')}
             value={el.content || ''}
-            onChange={v => updateComponent(el.id, { content: v })}
+            onChange={(v) => updateComponent(el.id, { content: v })}
             placeholder={t('agentComponents.skills.contentPlaceholder')}
             multiline
           />

@@ -67,7 +67,7 @@ describe('KgRefineModal AI tab: the key comes from the shared store', () => {
   it.each([
     ['local', 'Local (self-hosted)'],
     ['pia', 'PIA (LIST)'],
-  ])("explains that a %s key does not work here: it needs a custom endpoint", (provider, label) => {
+  ])('explains that a %s key does not work here: it needs a custom endpoint', (provider, label) => {
     save(provider, 'sk-custom-endpoint-key');
     renderAiTab();
     describe_('a library system');
@@ -99,7 +99,7 @@ describe('KgRefineModal AI tab: the key comes from the shared store', () => {
     });
   });
 
-  it("sends the model the user chose in the key dialog", () => {
+  it('sends the model the user chose in the key dialog', () => {
     save('anthropic', 'sk-ant-key');
     window.sessionStorage.setItem('besser_llm_model', 'claude-haiku-4-5');
     renderAiTab();

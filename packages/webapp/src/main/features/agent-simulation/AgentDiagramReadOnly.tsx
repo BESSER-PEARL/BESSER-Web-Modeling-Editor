@@ -24,7 +24,11 @@ function parseTransitionLog(line: string): TransitionEntry | null {
   if (!arrowMatch) return null;
   const from = arrowMatch[1].trim();
   const to = arrowMatch[2].trim();
-  const beforeArrow = line.slice(0, arrowMatch.index!).trimEnd().replace(/:?\s*$/, '').trimEnd();
+  const beforeArrow = line
+    .slice(0, arrowMatch.index!)
+    .trimEnd()
+    .replace(/:?\s*$/, '')
+    .trimEnd();
   const infoIdx = beforeArrow.search(/\bINFO\b/i);
   let candidate = infoIdx >= 0 ? beforeArrow.slice(infoIdx + 4) : beforeArrow;
   candidate = candidate.replace(/^[\s\-:]+/, '');
@@ -280,9 +284,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
                   style={{
                     color: entry.to === currentState ? ACTIVE_STATE_FILL : undefined,
                     backgroundColor: entry.to === currentState ? `${ACTIVE_STATE_FILL}22` : undefined,
-                    border: entry.to === currentState
-                      ? `1px solid ${ACTIVE_STATE_FILL}55`
-                      : '1px solid var(--border)',
+                    border: entry.to === currentState ? `1px solid ${ACTIVE_STATE_FILL}55` : '1px solid var(--border)',
                   }}
                 >
                   {entry.to}

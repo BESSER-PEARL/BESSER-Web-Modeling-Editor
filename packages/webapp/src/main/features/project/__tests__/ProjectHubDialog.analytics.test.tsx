@@ -45,7 +45,9 @@ vi.mock('../../import/useImportDiagram', () => ({ useImportDiagramToProject: () 
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn() }));
 vi.mock('../FirstRunLanding', () => ({
   FirstRunLanding: ({ onChoose }: { onChoose: (mode: 'model' | 'agent', remember: boolean) => void }) => (
-    <button type="button" onClick={() => onChoose('model', false)}>Model it</button>
+    <button type="button" onClick={() => onChoose('model', false)}>
+      Model it
+    </button>
   ),
 }));
 
@@ -60,8 +62,8 @@ const saveProject = (name: string) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  [mockCapture, mockLoadProject, mockCreateProject, mockDeleteProject, mockImportDiagram, mockImportProject].forEach((fn) =>
-    fn.mockReset(),
+  [mockCapture, mockLoadProject, mockCreateProject, mockDeleteProject, mockImportDiagram, mockImportProject].forEach(
+    (fn) => fn.mockReset(),
   );
 });
 
@@ -91,7 +93,10 @@ describe('project creation', () => {
 
   it('counts a spreadsheet project only once its diagram is imported', async () => {
     const diagram = { title: 'People', model: { type: 'ClassDiagram', elements: {}, relationships: {} } };
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(diagram) } as Response)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(diagram) } as Response)),
+    );
     mockCreateProject.mockResolvedValue(undefined);
     render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="spreadsheet" />);
     const fileInput = document.querySelector('input[type="file"][multiple]') as HTMLInputElement;
@@ -101,7 +106,12 @@ describe('project creation', () => {
   });
 
   it('tells a failed spreadsheet request apart from a failed import', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 422, json: () => Promise.resolve({ detail: 'bad sheet' }) } as Response)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({ ok: false, status: 422, json: () => Promise.resolve({ detail: 'bad sheet' }) } as Response),
+      ),
+    );
     render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="spreadsheet" />);
     const fileInput = document.querySelector('input[type="file"][multiple]') as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [new File(['x'], 'people.csv', { type: 'text/csv' })] } });

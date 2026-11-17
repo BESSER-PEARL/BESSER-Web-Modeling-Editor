@@ -25,15 +25,9 @@ import {
   normalizeAgentBodies,
   normalizeV4Model,
 } from "@/utils/versionConverter"
-import type {
-  AgentStateNodeProps,
-  AgentIntentNodeProps,
-} from "@/types"
+import type { AgentStateNodeProps, AgentIntentNodeProps } from "@/types"
 import type { BesserEdge } from "@/typings"
-import type {
-  CustomBlock,
-  PredefinedBlock,
-} from "@/utils/normalizeAgentModel"
+import type { CustomBlock, PredefinedBlock } from "@/utils/normalizeAgentModel"
 import agentV3 from "../fixtures/v3/agentDiagram.json"
 import shape1 from "../fixtures/v3/agentTransitionShape1.json"
 import shape2 from "../fixtures/v3/agentTransitionShape2.json"
@@ -123,7 +117,9 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
 
     // Initial state — the `StateInitialNode` marker and its init edge stay
     // on the canvas, as in the state machine diagram.
-    expect(v4.nodes.find((n) => n.id === "init-1")?.type).toBe("StateInitialNode")
+    expect(v4.nodes.find((n) => n.id === "init-1")?.type).toBe(
+      "StateInitialNode"
+    )
     const initEdge = v4.edges.find((e) => e.id === "init-edge-1")!
     expect(initEdge.type).toBe("AgentStateTransitionInit")
     expect([initEdge.source, initEdge.target]).toEqual(["init-1", "as-Greet"])
@@ -140,23 +136,23 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
 
     // Shape #2 — canonical custom.
     const t2 = v4.edges.find((e) => e.id === "trans-shape2")!
-    expect((t2.data as unknown as { transitionType: string }).transitionType).toBe(
-      "custom"
-    )
     expect(
-      (t2.data as unknown as { custom: { event: string; condition: string[] } }).custom
-        .event
+      (t2.data as unknown as { transitionType: string }).transitionType
+    ).toBe("custom")
+    expect(
+      (t2.data as unknown as { custom: { event: string; condition: string[] } })
+        .custom.event
     ).toBe("ReceiveTextEvent")
     expect(
-      (t2.data as unknown as { custom: { event: string; condition: string[] } }).custom
-        .condition[0]
+      (t2.data as unknown as { custom: { event: string; condition: string[] } })
+        .custom.condition[0]
     ).toBe("len(msg) > 0")
 
     // Shape #3 — flat predefined with variable/operator/targetValue.
     const t3 = v4.edges.find((e) => e.id === "trans-shape3")!
-    expect((t3.data as unknown as { transitionType: string }).transitionType).toBe(
-      "predefined"
-    )
+    expect(
+      (t3.data as unknown as { transitionType: string }).transitionType
+    ).toBe("predefined")
     const t3pre = (t3.data as AgentTransitionData).predefined
     expect(t3pre.predefinedType).toBe("when_variable_operation_matched")
     expect(t3pre.conditionValue).toEqual({
@@ -185,20 +181,22 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
           dbCustomName:
             (n.data as { dbCustomName?: string }).dbCustomName ?? null,
           intent_description:
-            (n.data as { intent_description?: string })
-              .intent_description ?? null,
+            (n.data as { intent_description?: string }).intent_description ??
+            null,
           // SA-FIX-Agent: inline bodies — compare by id + key fields.
           bodies: (
-            (n.data as {
-              bodies?: Array<{
-                id: string
-                kind: string
-                name?: string
-                replyType?: string
-                ragDatabaseName?: string
-                dbCustomName?: string
-              }>
-            }).bodies ?? []
+            (
+              n.data as {
+                bodies?: Array<{
+                  id: string
+                  kind: string
+                  name?: string
+                  replyType?: string
+                  ragDatabaseName?: string
+                  dbCustomName?: string
+                }>
+              }
+            ).bodies ?? []
           )
             .map((b) => ({
               id: b.id,
@@ -211,22 +209,26 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
             .sort((a, b) => a.id.localeCompare(b.id)),
           // SA-FIX-INTENT-INLINE: inline training phrases + entity slots.
           training_phrases: (
-            (n.data as {
-              training_phrases?: Array<{ id: string; name: string }>
-            }).training_phrases ?? []
+            (
+              n.data as {
+                training_phrases?: Array<{ id: string; name: string }>
+              }
+            ).training_phrases ?? []
           )
             .map((p) => ({ id: p.id, name: p.name ?? "" }))
             .sort((a, b) => a.id.localeCompare(b.id)),
           entity_slots: (
-            (n.data as {
-              entity_slots?: Array<{
-                id: string
-                name: string
-                entity?: string
-                slot?: string
-                value?: string
-              }>
-            }).entity_slots ?? []
+            (
+              n.data as {
+                entity_slots?: Array<{
+                  id: string
+                  name: string
+                  entity?: string
+                  slot?: string
+                  value?: string
+                }>
+              }
+            ).entity_slots ?? []
           )
             .map((s) => ({
               id: s.id,
@@ -285,9 +287,7 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
     const v4Again = migrateAgentDiagramV3ToV4(v3Round)
 
     const tAgain = v4Again.edges.find((e) => e.id === "trans-shape2")!
-    expect((tAgain.data as { name?: string }).name).toBe(
-      "renamed-custom-edge"
-    )
+    expect((tAgain.data as { name?: string }).name).toBe("renamed-custom-edge")
   })
 
   it("re-emits inline bodies as v3 elements with original ids preserved", () => {
@@ -300,9 +300,7 @@ describe("AgentDiagram v3 → v4 round-trip", () => {
     expect(v3Round.elements["asb-Greet-1"].owner).toBe("as-Greet")
 
     expect(v3Round.elements["asfb-Greet-1"]).toBeDefined()
-    expect(v3Round.elements["asfb-Greet-1"].type).toBe(
-      "AgentStateFallbackBody"
-    )
+    expect(v3Round.elements["asfb-Greet-1"].type).toBe("AgentStateFallbackBody")
     expect(v3Round.elements["asfb-Greet-1"].owner).toBe("as-Greet")
 
     expect(v3Round.elements["asb-Help-1"]).toBeDefined()
@@ -463,9 +461,7 @@ describe("AgentIntentDescription / ObjectComponent v4 → v3 export safety", () 
       intent_description?: string
     }
     expect(v3Intent).toBeDefined()
-    expect(v3Intent.intent_description).toBe(
-      "Description rolled up to parent"
-    )
+    expect(v3Intent.intent_description).toBe("Description rolled up to parent")
 
     expect(v3.elements["aid-Test-1"]).toBeUndefined()
     expect(v3.elements["aioc-Test-1"]).toBeUndefined()
@@ -694,8 +690,9 @@ describe("normalizeV4Model — template (v4.0.0) inputs with legacy shape", () =
     expect(result.nodes.length).toBe(1)
     const state = result.nodes[0]
     expect(state.type).toBe("AgentState")
-    const bodies = (state.data as { bodies?: Array<{ id: string; name?: string }> })
-      .bodies
+    const bodies = (
+      state.data as { bodies?: Array<{ id: string; name?: string }> }
+    ).bodies
     expect(bodies).toBeDefined()
     expect(bodies!.length).toBe(2)
     expect(bodies!.map((b) => b.id).sort()).toEqual(["body-1", "body-2"])
@@ -749,7 +746,10 @@ describe("normalizeV4Model — template (v4.0.0) inputs with legacy shape", () =
     const intentData = result.nodes[0].data as AgentIntentNodeProps
     expect(intentData.training_phrases?.length).toBe(2)
     expect(intentData.training_phrases?.[0]).toEqual({ id: "ib-1", name: "Hi" })
-    expect(intentData.training_phrases?.[1]).toEqual({ id: "ib-2", name: "Hello" })
+    expect(intentData.training_phrases?.[1]).toEqual({
+      id: "ib-2",
+      name: "Hello",
+    })
   })
 
   it("folds AgentIntentDescription onto data.intent_description and AgentIntentObjectComponent onto data.entity_slots", () => {
@@ -954,7 +954,8 @@ describe("normalizeV4Model — template (v4.0.0) inputs with legacy shape", () =
     // just the parent state and intent.
     expect(result.nodes.length).toBe(2)
     const state = result.nodes.find((n) => n.id === "state-greet")!
-    const stateBodies = (state.data as { bodies?: Array<{ id: string }> }).bodies
+    const stateBodies = (state.data as { bodies?: Array<{ id: string }> })
+      .bodies
     expect(stateBodies?.length).toBe(1)
     expect(stateBodies?.[0].id).toBe("body-greet-1")
     const intent = result.nodes.find((n) => n.id === "intent-greet")!
@@ -1091,11 +1092,11 @@ describe("normalizeV4Model — template (v4.0.0) inputs with legacy shape", () =
     expect(v3.elements["slot-1"]).toBeDefined()
     expect(v3.elements["slot-1"].type).toBe("AgentIntentObjectComponent")
     expect(v3.elements["slot-1"].owner).toBe("intent-rt")
+    expect((v3.elements["slot-1"] as { entity?: string }).entity).toBe("city")
     expect(
-      (v3.elements["slot-1"] as { entity?: string }).entity
-    ).toBe("city")
-    expect((v3.elements["intent-rt"] as { intent_description?: string }).intent_description)
-      .toBe("User books a flight")
+      (v3.elements["intent-rt"] as { intent_description?: string })
+        .intent_description
+    ).toBe("User books a flight")
 
     // Re-importing the v3 form turns the legacy canvas intent into
     // components (training phrases → AgentIntentBody entries).

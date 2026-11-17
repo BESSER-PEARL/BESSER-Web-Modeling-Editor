@@ -25,7 +25,10 @@ const models = (...entries: [string, string, boolean?][]) =>
 
 const CATALOG = [
   {
-    id: 'anthropic', label: 'Anthropic (Claude)', hint: null, key_prefix: null,
+    id: 'anthropic',
+    label: 'Anthropic (Claude)',
+    hint: null,
+    key_prefix: null,
     models: models(
       ['claude-fable-5-1', 'Claude Fable 5.1 — most capable'],
       ['claude-opus-5-5', 'Claude Opus 5.5 — top tier'],
@@ -34,23 +37,38 @@ const CATALOG = [
     ),
   },
   {
-    id: 'openai', label: 'OpenAI (GPT)', hint: null, key_prefix: null,
+    id: 'openai',
+    label: 'OpenAI (GPT)',
+    hint: null,
+    key_prefix: null,
     models: models(['gpt-6-sol', 'GPT-6 Sol — balanced'], ['gpt-6-luna', 'GPT-6 Luna — fast & cheap']),
   },
   {
-    id: 'mistral', label: 'Mistral', hint: null, key_prefix: null,
+    id: 'mistral',
+    label: 'Mistral',
+    hint: null,
+    key_prefix: null,
     models: models(['mistral-large-latest', 'Mistral Large — most capable']),
   },
   {
-    id: 'nebius', label: 'Nebius Token Factory', hint: null, key_prefix: null,
+    id: 'nebius',
+    label: 'Nebius Token Factory',
+    hint: null,
+    key_prefix: null,
     models: models(['Qwen/Qwen3-30B-A3B-Instruct-2507', 'Qwen3 30B A3B Instruct', true]),
   },
   {
-    id: 'local', label: 'Local (self-hosted)', hint: null, key_prefix: null,
+    id: 'local',
+    label: 'Local (self-hosted)',
+    hint: null,
+    key_prefix: null,
     models: models(['qwen2.5-coder:7b', 'qwen2.5-coder:7b — code', true], ['llama3.1:8b', 'llama3.1:8b']),
   },
   {
-    id: 'pia', label: 'Example gateway', hint: 'Your gateway key (starts with sk-).', key_prefix: 'sk-',
+    id: 'pia',
+    label: 'Example gateway',
+    hint: 'Your gateway key (starts with sk-).',
+    key_prefix: 'sk-',
     models: models(
       ['gpt-6-luna', 'GPT-6 Luna — routine work'],
       ['claude-sonnet-5-5', 'Claude Sonnet 5.5 — default', true],
@@ -81,8 +99,7 @@ vi.mock('../../../services/llmKeyStorage', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../../../services/llmKeyStorage')>();
   return {
     ...mod,
-    isAssistantKeyProvider: (value: unknown) =>
-      value !== assistantAllowlist.drop && mod.isAssistantKeyProvider(value),
+    isAssistantKeyProvider: (value: unknown) => value !== assistantAllowlist.drop && mod.isAssistantKeyProvider(value),
   };
 });
 
@@ -178,9 +195,7 @@ describe('LlmKeyDialog — unified BYOK key', () => {
 
     expect(window.sessionStorage.getItem('besser_llm_provider')).toBe('pia');
     expect(window.sessionStorage.getItem('besser_llm_base_url')).toBeNull();
-    expect(setUserApiKey).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'pia', baseUrl: undefined }),
-    );
+    expect(setUserApiKey).toHaveBeenCalledWith(expect.objectContaining({ provider: 'pia', baseUrl: undefined }));
   });
 
   it("takes the gateway's name and key hint from the catalog", () => {
@@ -308,9 +323,7 @@ describe('LlmKeyDialog — unified BYOK key', () => {
 
     fireEvent.change(select, { target: { value: 'nebius' } });
     const models = document.getElementById('llm-key-model') as HTMLSelectElement;
-    expect(Array.from(models.options).map((o) => o.value)).toContain(
-      'Qwen/Qwen3-30B-A3B-Instruct-2507',
-    );
+    expect(Array.from(models.options).map((o) => o.value)).toContain('Qwen/Qwen3-30B-A3B-Instruct-2507');
   });
 
   it('saves a Nebius key with NO base URL (the backend pins the endpoint)', () => {
@@ -329,15 +342,11 @@ describe('LlmKeyDialog — unified BYOK key', () => {
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     expect(window.sessionStorage.getItem('besser_llm_provider')).toBe('nebius');
-    expect(window.sessionStorage.getItem('besser_llm_model')).toBe(
-      'Qwen/Qwen3-30B-A3B-Instruct-2507',
-    );
+    expect(window.sessionStorage.getItem('besser_llm_model')).toBe('Qwen/Qwen3-30B-A3B-Instruct-2507');
     // No base_url: a request carrying one would hit the backend's SSRF gate
     // (BESSER_LLM_ALLOW_CUSTOM_BASE_URL, off by default) and be rejected.
     expect(window.sessionStorage.getItem('besser_llm_base_url')).toBeNull();
-    expect(onSaved).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'nebius', baseUrl: undefined }),
-    );
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ provider: 'nebius', baseUrl: undefined }));
   });
 
   it('ships a Nebius key to the modeling agent, which now routes it to Nebius', () => {
@@ -407,9 +416,7 @@ describe('LlmKeyDialog — remove key and error announcement', () => {
     seedKey();
     const onRemoved = vi.fn();
     const setUserApiKey = vi.fn();
-    render(
-      <LlmKeyDialog open onOpenChange={() => {}} onRemoved={onRemoved} client={{ setUserApiKey }} />,
-    );
+    render(<LlmKeyDialog open onOpenChange={() => {}} onRemoved={onRemoved} client={{ setUserApiKey }} />);
     fireEvent.click(screen.getByRole('button', { name: /remove key/i }));
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
@@ -531,9 +538,7 @@ describe('LlmKeyDialog — model pickers', () => {
   it('offers a model the server catalog adds, with no frontend change', () => {
     vi.mocked(peekSpecDrivenConfig).mockReturnValue({
       ...CATALOG_CONFIG,
-      providers: CATALOG.map((p) =>
-        p.id === 'openai' ? { ...p, models: models(['gpt-9-nova', 'GPT-9 Nova']) } : p,
-      ),
+      providers: CATALOG.map((p) => (p.id === 'openai' ? { ...p, models: models(['gpt-9-nova', 'GPT-9 Nova']) } : p)),
     });
     expect(modelOptions('openai')).toEqual(['', 'gpt-9-nova', '__custom__']);
   });
@@ -574,20 +579,14 @@ describe('LlmKeyDialog — model pickers', () => {
     const onSaved = vi.fn();
     render(<LlmKeyDialog open onOpenChange={() => {}} onSaved={onSaved} />);
 
-    expect((document.getElementById('llm-key-model') as HTMLSelectElement).value).toBe(
-      '__custom__',
-    );
-    expect(
-      (document.getElementById('llm-key-model-custom') as HTMLInputElement).value,
-    ).toBe('claude-opus-4-1');
+    expect((document.getElementById('llm-key-model') as HTMLSelectElement).value).toBe('__custom__');
+    expect((document.getElementById('llm-key-model-custom') as HTMLInputElement).value).toBe('claude-opus-4-1');
 
     fireEvent.change(document.getElementById('llm-key-api-key') as HTMLInputElement, {
       target: { value: 'sk-ant-stored' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
-    expect(onSaved).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'anthropic', model: 'claude-opus-4-1' }),
-    );
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ provider: 'anthropic', model: 'claude-opus-4-1' }));
   });
 
   // pia/local have no server-side default model: "Recommended default" would
@@ -631,17 +630,13 @@ describe('LlmKeyDialog — model pickers', () => {
     window.sessionStorage.setItem('besser_llm_model', 'claude-haiku-4-5-20251001');
     render(<LlmKeyDialog open onOpenChange={() => {}} />);
 
-    expect((document.getElementById('llm-key-model') as HTMLSelectElement).value).toBe(
-      'claude-haiku-4-5-20251001',
-    );
+    expect((document.getElementById('llm-key-model') as HTMLSelectElement).value).toBe('claude-haiku-4-5-20251001');
   });
 });
 
 describe('LlmKeyDialog — model catalog', () => {
   const providerValues = () =>
-    Array.from((document.getElementById('llm-key-provider') as HTMLSelectElement).options).map(
-      (o) => o.value,
-    );
+    Array.from((document.getElementById('llm-key-provider') as HTMLSelectElement).options).map((o) => o.value);
 
   it('does not offer the gateway on a server whose catalog has none', () => {
     const withoutGateway = { ...CATALOG_CONFIG, providers: CATALOG.filter((p) => p.id !== 'pia') };
@@ -659,7 +654,10 @@ describe('LlmKeyDialog — model catalog', () => {
       providers: [
         ...CATALOG,
         {
-          id: 'gateway', label: 'Second gateway', hint: 'Your key for it.', key_prefix: null,
+          id: 'gateway',
+          label: 'Second gateway',
+          hint: 'Your key for it.',
+          key_prefix: null,
           models: models(['vendor/model-a', 'Model A', true]),
         },
       ],
@@ -713,15 +711,17 @@ describe('LlmKeyDialog — model catalog', () => {
   it('keeps a model picked before the catalog arrives', async () => {
     vi.mocked(peekSpecDrivenConfig).mockReturnValue(null);
     let resolve: (cfg: SpecDrivenConfig) => void = () => {};
-    vi.mocked(getSpecDrivenConfig).mockReturnValue(new Promise((r) => { resolve = r; }));
+    vi.mocked(getSpecDrivenConfig).mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
     render(<LlmKeyDialog open onOpenChange={() => {}} />);
     const modelSelect = document.getElementById('llm-key-model') as HTMLSelectElement;
     fireEvent.change(modelSelect, { target: { value: '__custom__' } });
 
     resolve(CATALOG_CONFIG);
-    await waitFor(() =>
-      expect(Array.from(modelSelect.options).map((o) => o.value)).toContain('claude-fable-5-1'),
-    );
+    await waitFor(() => expect(Array.from(modelSelect.options).map((o) => o.value)).toContain('claude-fable-5-1'));
     expect(modelSelect.value).toBe('__custom__');
   });
 });
@@ -867,9 +867,7 @@ describe('LlmKeyDialog — keyless free tier', () => {
     // anything else to the default).
     fireEvent.click(radios[1]);
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
-    expect(window.sessionStorage.getItem('besser_smart_gen_free_model')).toBe(
-      'poolside/laguna-s-2.1-free',
-    );
+    expect(window.sessionStorage.getItem('besser_smart_gen_free_model')).toBe('poolside/laguna-s-2.1-free');
   });
 
   it('offers no model choice when the server advertises a single free model', async () => {

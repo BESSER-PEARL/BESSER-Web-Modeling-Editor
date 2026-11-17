@@ -39,7 +39,11 @@ const v3Model = (type: string, elementType: string) =>
     assessments: {},
   }) as unknown as V3UMLModel
 
-const open = (ui: React.ReactElement, type: string, data: Record<string, unknown> = {}) => {
+const open = (
+  ui: React.ReactElement,
+  type: string,
+  data: Record<string, unknown> = {}
+) => {
   const store = createDiagramStore(new Y.Doc()) as StoreApi<DiagramStore>
   const node: Node = {
     id: "n",
@@ -50,7 +54,11 @@ const open = (ui: React.ReactElement, type: string, data: Record<string, unknown
     data: { name: "Billing", ...data },
   }
   store.getState().setNodes([node])
-  render(<DiagramStoreContext.Provider value={store}>{ui}</DiagramStoreContext.Provider>)
+  render(
+    <DiagramStoreContext.Provider value={store}>
+      {ui}
+    </DiagramStoreContext.Provider>
+  )
   return () => store.getState().nodes[0].data as Record<string, unknown>
 }
 
@@ -80,7 +88,9 @@ describe("editing", () => {
       const data = open(<DefaultNodeEditPopover elementId="n" />, type, {
         description: "Handles invoices",
       })
-      const description = screen.getByLabelText("Description") as HTMLTextAreaElement
+      const description = screen.getByLabelText(
+        "Description"
+      ) as HTMLTextAreaElement
       expect(description.value).toBe("Handles invoices")
       fireEvent.change(description, { target: { value: "Sends invoices" } })
       fireEvent.change(screen.getByLabelText("URI"), {
@@ -94,7 +104,11 @@ describe("editing", () => {
   )
 
   it("types without them on develop get no such fields", () => {
-    for (const type of ["componentSubsystem", "deploymentNode", "flowchartProcess"]) {
+    for (const type of [
+      "componentSubsystem",
+      "deploymentNode",
+      "flowchartProcess",
+    ]) {
       expect(hasDescriptionAndUri(type)).toBe(false)
     }
     open(<DefaultNodeEditPopover elementId="n" />, "deploymentNode")

@@ -297,15 +297,26 @@ describe('UserDiagramModifier', () => {
     model.nodes.push(profileNode('u', 'user_1', 'User'));
 
     const seq: ModelModification[] = [
-      { action: 'add_object', target: { profileName: 'accessibility' },
-        changes: { className: 'Accessibility', attributes: [] } } as any,
-      { action: 'add_object', target: { profileName: 'disability1' },
-        changes: { className: 'Disability',
-                   attributes: [{ name: 'name', operator: '==', value: 'Paraplegia' }] } } as any,
-      { action: 'add_link', target: { sourceProfile: 'User', targetProfile: 'Accessibility' },
-        changes: { source: 'User', target: 'Accessibility', relationshipType: '' } } as any,
-      { action: 'add_link', target: { sourceProfile: 'Accessibility', targetProfile: 'disability1' },
-        changes: { source: 'Accessibility', target: 'disability1', relationshipType: '' } } as any,
+      {
+        action: 'add_object',
+        target: { profileName: 'accessibility' },
+        changes: { className: 'Accessibility', attributes: [] },
+      } as any,
+      {
+        action: 'add_object',
+        target: { profileName: 'disability1' },
+        changes: { className: 'Disability', attributes: [{ name: 'name', operator: '==', value: 'Paraplegia' }] },
+      } as any,
+      {
+        action: 'add_link',
+        target: { sourceProfile: 'User', targetProfile: 'Accessibility' },
+        changes: { source: 'User', target: 'Accessibility', relationshipType: '' },
+      } as any,
+      {
+        action: 'add_link',
+        target: { sourceProfile: 'Accessibility', targetProfile: 'disability1' },
+        changes: { source: 'Accessibility', target: 'disability1', relationshipType: '' },
+      } as any,
     ];
     for (const mod of seq) {
       model = modifier.applyModification(model, mod);

@@ -5,12 +5,8 @@ import { downloadJson } from '../../shared/utils/download';
 import { loadBesserVersion } from '../../shared/services/besserVersion';
 
 // Export project as a single JSON file
-export async function exportProjectAsJson(
-  project: BesserProject,
-  diagramTypes?: SupportedDiagramType[]
-) {
+export async function exportProjectAsJson(project: BesserProject, diagramTypes?: SupportedDiagramType[]) {
   await loadBesserVersion();
-
 
   const freshProject = ProjectStorageRepository.loadProject(project.id);
   const projectToExport = freshProject || project;
@@ -24,9 +20,6 @@ export async function exportProjectAsJson(
 }
 
 // Main export function - directly exports the current project as JSON
-export async function exportProjectById(
-  project: BesserProject,
-  diagramTypes?: SupportedDiagramType[]
-) {
+export async function exportProjectById(project: BesserProject, diagramTypes?: SupportedDiagramType[]) {
   await exportProjectAsJson(project, diagramTypes);
 }

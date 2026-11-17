@@ -43,7 +43,14 @@ vi.mock('../../../shared/services/analytics/lazy-analytics', async (importOrigin
   getSentry: () => ({ captureException }),
 }));
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), loading: vi.fn(() => 'toast-id'), update: vi.fn() },
+  toast: {
+    error: vi.fn(),
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    loading: vi.fn(() => 'toast-id'),
+    update: vi.fn(),
+  },
 }));
 vi.mock('../../../shared/components/github/RepoBrowser', () => ({
   RepoBrowser: ({ onAction }: { onAction: (choice: { owner: string; repo: string; branch: string }) => void }) => (
@@ -73,7 +80,8 @@ const openCreateForm = (mode: 'Model it' | 'Describe it' = 'Model it') => {
   return view;
 };
 
-const submit = () => fireEvent.submit((document.getElementById('project-name') as HTMLInputElement).form as HTMLFormElement);
+const submit = () =>
+  fireEvent.submit((document.getElementById('project-name') as HTMLInputElement).form as HTMLFormElement);
 
 beforeEach(() => {
   localStorage.clear();
@@ -115,13 +123,21 @@ describe('Save it on GitHub', () => {
     fireEvent.click(screen.getByRole('button', { name: /Model it/ }));
     submit();
 
-    await waitFor(() => expect(saveProjectOnGithub).toHaveBeenCalledWith('session', expect.objectContaining({ id: project.id })));
+    await waitFor(() =>
+      expect(saveProjectOnGithub).toHaveBeenCalledWith('session', expect.objectContaining({ id: project.id })),
+    );
     expect(mockCreateProject).toHaveBeenCalledTimes(1);
     // No project was open: the hub closes itself, since the bootstrap keeps it open after a sign-in.
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    await waitFor(() => expect(toast.update).toHaveBeenCalledWith('toast-id', expect.objectContaining({
-      type: 'success', render: 'Saved on GitHub as octocat/shop.',
-    })));
+    await waitFor(() =>
+      expect(toast.update).toHaveBeenCalledWith(
+        'toast-id',
+        expect.objectContaining({
+          type: 'success',
+          render: 'Saved on GitHub as octocat/shop.',
+        }),
+      ),
+    );
   });
 
   it('keeps the project when the repository cannot be created', async () => {
@@ -133,12 +149,15 @@ describe('Save it on GitHub', () => {
     openCreateForm();
     submit();
 
-    await waitFor(() => expect(toast.update).toHaveBeenCalledWith('toast-id', {
-      render: 'Your project was created, but saving it on GitHub failed: An internal error occurred while creating the repository.',
-      type: 'error',
-      isLoading: false,
-      autoClose: 8000,
-    }));
+    await waitFor(() =>
+      expect(toast.update).toHaveBeenCalledWith('toast-id', {
+        render:
+          'Your project was created, but saving it on GitHub failed: An internal error occurred while creating the repository.',
+        type: 'error',
+        isLoading: false,
+        autoClose: 8000,
+      }),
+    );
     expect(captureException).toHaveBeenCalledWith(error, { tags: { handled: 'reportError' } });
     expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('Shop'), expect.anything());
     expect(ProjectStorageRepository.loadProject(project.id)).not.toBeNull();
@@ -241,7 +260,9 @@ describe('Landing GitHub row', () => {
     fireEvent.click(screen.getByTestId('repo-browser'));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(continueFromGithubRepo).toHaveBeenCalledWith(expect.objectContaining({ source: 'hub', primeNextRun: false }));
+    expect(continueFromGithubRepo).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'hub', primeNextRun: false }),
+    );
     // No run is made the base of the next Spec-Driven request, in Redux or in storage.
     expect(mockDispatch).not.toHaveBeenCalled();
     expect(readProjectLastRun(project.id)).toBeNull();

@@ -34,10 +34,7 @@ export class UserDiagramConverter implements DiagramConverter {
     return 'UserDiagram' as const;
   }
 
-  convertSingleElement(
-    spec: any,
-    position?: { x: number; y: number },
-  ): { nodes: BesserNode[]; edges: BesserEdge[] } {
+  convertSingleElement(spec: any, position?: { x: number; y: number }): { nodes: BesserNode[]; edges: BesserEdge[] } {
     const pos = position || this.positionGenerator.getNextPosition();
     const nodeId = generateUniqueId('user');
 

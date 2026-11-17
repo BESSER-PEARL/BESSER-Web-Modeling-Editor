@@ -9,7 +9,7 @@ export type BesserEditorContextType = {
 // Provide a default no-op function for `setEditor`
 export const BesserEditorContext = createContext<BesserEditorContextType>({
   setEditor: () => {
-    throw new Error("setEditor is not defined. Make sure to wrap your component within BesserEditorProvider.");
+    throw new Error('setEditor is not defined. Make sure to wrap your component within BesserEditorProvider.');
   },
 });
 

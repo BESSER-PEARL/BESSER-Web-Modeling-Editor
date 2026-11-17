@@ -44,8 +44,9 @@ describe('endpoint traits', () => {
     for (const id of ['line-chart', 'bar-chart', 'radar-chart']) {
       const config = configs.find((c) => c.id === id)!;
       expect(endpointTrait(config.traits), id).toMatchObject({ type: 'text', value: '' });
-      expect(config.traits.findIndex((t) => t.name === 'data-endpoint'))
-        .toBeGreaterThan(config.traits.findIndex((t) => t.name === 'data-source'));
+      expect(config.traits.findIndex((t) => t.name === 'data-endpoint')).toBeGreaterThan(
+        config.traits.findIndex((t) => t.name === 'data-source'),
+      );
     }
   });
 

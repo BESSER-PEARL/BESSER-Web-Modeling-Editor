@@ -98,17 +98,17 @@ describe("legacy body-only ClassOCLConstraint", () => {
       }) as never
     )
     const cls = v4.nodes.find((n) => n.id === "c1")!
-    expect(
-      (cls.data as { oclConstraints?: unknown[] }).oclConstraints
-    ).toEqual([
-      {
-        id: "o1",
-        name: "",
-        expression: "self.balance >= 0",
-        kind: "invariant",
-        constraintName: "positive",
-      },
-    ])
+    expect((cls.data as { oclConstraints?: unknown[] }).oclConstraints).toEqual(
+      [
+        {
+          id: "o1",
+          name: "",
+          expression: "self.balance >= 0",
+          kind: "invariant",
+          constraintName: "positive",
+        },
+      ]
+    )
   })
 })
 

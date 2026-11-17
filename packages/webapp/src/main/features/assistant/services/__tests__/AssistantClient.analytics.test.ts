@@ -92,7 +92,9 @@ describe('AssistantClient analytics', () => {
     await connecting;
     client.disconnect();
     latest().onclose?.();
-    expect(events('assistant_connection').filter((p) => (p as { state: string }).state === 'disconnected')).toHaveLength(0);
+    expect(
+      events('assistant_connection').filter((p) => (p as { state: string }).state === 'disconnected'),
+    ).toHaveLength(0);
   });
 
   // Live on 2026-11-11 the agent took about 4 minutes to boot after a deploy;
@@ -117,14 +119,18 @@ describe('AssistantClient analytics', () => {
     expect(FakeSocket.instances.length).toBe(afterOutage + 1);
     latest().open();
     expect(client.connected).toBe(true);
-    const failures = events('assistant_connection').filter((p) => (p as { state: string }).state === 'reconnect_failed');
+    const failures = events('assistant_connection').filter(
+      (p) => (p as { state: string }).state === 'reconnect_failed',
+    );
     expect(failures).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((attempt) => ({ state: 'reconnect_failed', attempt })));
     client.disconnect();
   });
 
   it('tracks a malformed reply as a protocol error', () => {
     const client = new AssistantClient('ws://agent.test');
-    (client as unknown as { handleMessage(e: MessageEvent): void }).handleMessage({ data: '{not json' } as MessageEvent);
+    (client as unknown as { handleMessage(e: MessageEvent): void }).handleMessage({
+      data: '{not json',
+    } as MessageEvent);
     expect(events('assistant_client_error')).toEqual([{ kind: 'protocol' }]);
   });
 

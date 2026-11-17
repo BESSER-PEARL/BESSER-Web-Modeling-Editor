@@ -1092,15 +1092,15 @@ describe("resolveAgentEdgeType", () => {
   const fallback = "AgentStateTransition" as const
 
   it("returns AgentStateTransitionInit for initial node → AgentState", () => {
-    expect(resolveAgentEdgeType("StateInitialNode", "AgentState", fallback)).toBe(
-      "AgentStateTransitionInit"
-    )
+    expect(
+      resolveAgentEdgeType("StateInitialNode", "AgentState", fallback)
+    ).toBe("AgentStateTransitionInit")
   })
 
   it("returns AgentStateTransitionInit for AgentState → initial node (flipped)", () => {
-    expect(resolveAgentEdgeType("AgentState", "StateInitialNode", fallback)).toBe(
-      "AgentStateTransitionInit"
-    )
+    expect(
+      resolveAgentEdgeType("AgentState", "StateInitialNode", fallback)
+    ).toBe("AgentStateTransitionInit")
   })
 
   it("returns AgentStateTransitionInit for initial ↔ initial", () => {
@@ -1289,18 +1289,18 @@ describe("resolveBpmnEdgeType", () => {
   })
 
   it("resolves dataObject → task to BPMNDataAssociationFlow (both directions)", () => {
-    expect(
-      resolveBpmnEdgeType("bpmnDataObject", "bpmnTask", fallback)
-    ).toBe("BPMNDataAssociationFlow")
-    expect(
-      resolveBpmnEdgeType("bpmnTask", "bpmnDataStore", fallback)
-    ).toBe("BPMNDataAssociationFlow")
+    expect(resolveBpmnEdgeType("bpmnDataObject", "bpmnTask", fallback)).toBe(
+      "BPMNDataAssociationFlow"
+    )
+    expect(resolveBpmnEdgeType("bpmnTask", "bpmnDataStore", fallback)).toBe(
+      "BPMNDataAssociationFlow"
+    )
   })
 
   it("resolves annotation → task to BPMNAssociationFlow", () => {
-    expect(
-      resolveBpmnEdgeType("bpmnAnnotation", "bpmnTask", fallback)
-    ).toBe("BPMNAssociationFlow")
+    expect(resolveBpmnEdgeType("bpmnAnnotation", "bpmnTask", fallback)).toBe(
+      "BPMNAssociationFlow"
+    )
   })
 
   it("falls back for an illegal pair (dataObject ↔ dataObject)", () => {
@@ -1333,13 +1333,21 @@ describe("normalizeNNCompositionEndpoints", () => {
 
   it("keeps config → container (diamond already at the container)", () => {
     expect(
-      normalizeNNCompositionEndpoints(connection, "Configuration", "NNContainer")
+      normalizeNNCompositionEndpoints(
+        connection,
+        "Configuration",
+        "NNContainer"
+      )
     ).toEqual(connection)
   })
 
   it("swaps container → config", () => {
     expect(
-      normalizeNNCompositionEndpoints(connection, "NNContainer", "Configuration")
+      normalizeNNCompositionEndpoints(
+        connection,
+        "NNContainer",
+        "Configuration"
+      )
     ).toEqual({
       source: "t",
       target: "s",
@@ -1519,7 +1527,11 @@ describe("getConnectionLineType", () => {
   })
 
   it("seeds explicit per-end navigability for new associations", () => {
-    for (const type of ["ClassBidirectional", "ClassComposition", "ClassAggregation"]) {
+    for (const type of [
+      "ClassBidirectional",
+      "ClassComposition",
+      "ClassAggregation",
+    ]) {
       expect(getInitialEdgeData(type)).toEqual({
         sourceNavigable: true,
         targetNavigable: true,
@@ -1529,12 +1541,24 @@ describe("getConnectionLineType", () => {
 })
 
 describe("orientEdgeEndpoints", () => {
-  const drag = { source: "a", target: "b", sourceHandle: "right", targetHandle: "left" }
+  const drag = {
+    source: "a",
+    target: "b",
+    sourceHandle: "right",
+    targetHandle: "left",
+  }
 
   // Review finding: drawn from the state to the initial marker, the entry
   // edge was saved backwards and the backend found no initial state.
   it("makes the initial marker the source of an agent entry edge", () => {
-    expect(orientEdgeEndpoints("AgentStateTransitionInit", drag, "AgentState", "StateInitialNode")).toEqual({
+    expect(
+      orientEdgeEndpoints(
+        "AgentStateTransitionInit",
+        drag,
+        "AgentState",
+        "StateInitialNode"
+      )
+    ).toEqual({
       source: "b",
       target: "a",
       sourceHandle: "left",
@@ -1543,22 +1567,67 @@ describe("orientEdgeEndpoints", () => {
   })
 
   it("keeps an entry edge drawn from the marker", () => {
-    expect(orientEdgeEndpoints("AgentStateTransitionInit", drag, "StateInitialNode", "AgentState")).toBe(drag)
+    expect(
+      orientEdgeEndpoints(
+        "AgentStateTransitionInit",
+        drag,
+        "StateInitialNode",
+        "AgentState"
+      )
+    ).toBe(drag)
   })
 
   // Review findings: the backend rejected these when drawn the other way.
   it("makes the interface the target of an interface edge", () => {
-    expect(orientEdgeEndpoints("ComponentProvidedInterface", drag, "componentInterface", "component").source).toBe("b")
-    expect(orientEdgeEndpoints("DeploymentRequiredInterface", drag, "deploymentInterface", "deploymentNode").source).toBe("b")
-    expect(orientEdgeEndpoints("ComponentProvidedInterface", drag, "component", "componentInterface")).toBe(drag)
+    expect(
+      orientEdgeEndpoints(
+        "ComponentProvidedInterface",
+        drag,
+        "componentInterface",
+        "component"
+      ).source
+    ).toBe("b")
+    expect(
+      orientEdgeEndpoints(
+        "DeploymentRequiredInterface",
+        drag,
+        "deploymentInterface",
+        "deploymentNode"
+      ).source
+    ).toBe("b")
+    expect(
+      orientEdgeEndpoints(
+        "ComponentProvidedInterface",
+        drag,
+        "component",
+        "componentInterface"
+      )
+    ).toBe(drag)
   })
 
   it("makes the artifact the source of its deployment on a node", () => {
-    expect(orientEdgeEndpoints("DeploymentAssociation", drag, "deploymentNode", "deploymentArtifact").source).toBe("b")
-    expect(orientEdgeEndpoints("DeploymentAssociation", drag, "deploymentNode", "deploymentNode")).toBe(drag)
+    expect(
+      orientEdgeEndpoints(
+        "DeploymentAssociation",
+        drag,
+        "deploymentNode",
+        "deploymentArtifact"
+      ).source
+    ).toBe("b")
+    expect(
+      orientEdgeEndpoints(
+        "DeploymentAssociation",
+        drag,
+        "deploymentNode",
+        "deploymentNode"
+      )
+    ).toBe(drag)
   })
 
   it("still puts the NN container at a composition's target", () => {
-    expect(orientEdgeEndpoints("NNComposition", drag, "NNContainer", "Configuration").source).toBe("b")
+    expect(
+      orientEdgeEndpoints("NNComposition", drag, "NNContainer", "Configuration")
+        .source
+    ).toBe("b")
   })
 })

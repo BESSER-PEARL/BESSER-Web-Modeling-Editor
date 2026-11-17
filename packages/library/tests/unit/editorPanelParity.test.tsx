@@ -189,7 +189,9 @@ describe("method implementation pickers", () => {
         ],
       }),
     ])
-    expect(screen.getByText("No quantum circuits available")).toBeInTheDocument()
+    expect(
+      screen.getByText("No quantum circuits available")
+    ).toBeInTheDocument()
   })
 })
 
@@ -263,7 +265,12 @@ describe("ClassEdgeEditPanel — OCL / association-class links", () => {
 
 describe("stereotype buttons are translated", () => {
   it("renders the develop labels in German", () => {
-    renderWith(<ClassEditPanel elementId="class-1" />, [classNode()], [], Locale.de)
+    renderWith(
+      <ClassEditPanel elementId="class-1" />,
+      [classNode()],
+      [],
+      Locale.de
+    )
     expect(screen.getByText("Abstrakt")).toBeInTheDocument()
     expect(screen.getByText("Aufzählung")).toBeInTheDocument()
   })
@@ -289,10 +296,10 @@ describe("pool lanes keep children in place", () => {
   }
 
   it("adding the first lane shifts the reparented child by the lane offset", () => {
-    const { diagram } = renderWith(
-      <BPMNPoolEditPopover elementId="pool" />,
-      [pool, task]
-    )
+    const { diagram } = renderWith(<BPMNPoolEditPopover elementId="pool" />, [
+      pool,
+      task,
+    ])
     fireEvent.click(screen.getByText("Add Lane"))
     const nodes = diagram.getState().nodes
     const lane = nodes.find((n) => n.type === "bpmnSwimlane")!
@@ -334,11 +341,13 @@ describe("BPMN task name wraps when a type icon is shown", () => {
         id="t"
         width={160}
         height={60}
-        data={{
-          name: "Review application form",
-          taskType: "user",
-          marker: "none",
-        } as never}
+        data={
+          {
+            name: "Review application form",
+            taskType: "user",
+            marker: "none",
+          } as never
+        }
       />
     )
     const nameText = Array.from(container.querySelectorAll("text")).find((t) =>
@@ -351,13 +360,28 @@ describe("BPMN task name wraps when a type icon is shown", () => {
 })
 
 describe("NN cards use the theme fill", () => {
-  const nodeProps = (id: string, data: Record<string, unknown>, w = 200, h = 160) =>
-    ({ id, width: w, height: h, data, type: "x" }) as unknown
+  const nodeProps = (
+    id: string,
+    data: Record<string, unknown>,
+    w = 200,
+    h = 160
+  ) => ({ id, width: w, height: h, data, type: "x" }) as unknown
 
   it("NNReference", () => {
     const { container } = renderWith(
-      <NNReference {...(nodeProps("r", { name: "ref" }, 120, 40) as ComponentProps<typeof NNReference>)} />,
-      [{ id: "r", type: "NNReference", position: { x: 0, y: 0 }, data: { name: "ref" } }]
+      <NNReference
+        {...(nodeProps("r", { name: "ref" }, 120, 40) as ComponentProps<
+          typeof NNReference
+        >)}
+      />,
+      [
+        {
+          id: "r",
+          type: "NNReference",
+          position: { x: 0, y: 0 },
+          data: { name: "ref" },
+        },
+      ]
     )
     const card = container.querySelector("rect[stroke-dasharray]")!
     expect(card.getAttribute("fill")).toBe("var(--besser-background)")
@@ -365,8 +389,19 @@ describe("NN cards use the theme fill", () => {
 
   it("NNContainer", () => {
     const { container } = renderWith(
-      <NNContainer {...(nodeProps("c", { name: "Net" }) as ComponentProps<typeof NNContainer>)} />,
-      [{ id: "c", type: "NNContainer", position: { x: 0, y: 0 }, data: { name: "Net" } }]
+      <NNContainer
+        {...(nodeProps("c", { name: "Net" }) as ComponentProps<
+          typeof NNContainer
+        >)}
+      />,
+      [
+        {
+          id: "c",
+          type: "NNContainer",
+          position: { x: 0, y: 0 },
+          data: { name: "Net" },
+        },
+      ]
     )
     const fills = Array.from(container.querySelectorAll("rect")).map((r) =>
       r.getAttribute("fill")
@@ -378,8 +413,22 @@ describe("NN cards use the theme fill", () => {
   it("layer cards keep their kind colour with text readable in dark mode", () => {
     // 50px high: too small for the icon, so the plain card rect is drawn.
     const { container } = renderWith(
-      <TensorOp {...(nodeProps("op", { name: "op", attributes: {} }, 160, 50) as ComponentProps<typeof TensorOp>)} />,
-      [{ id: "op", type: "TensorOp", position: { x: 0, y: 0 }, data: { name: "op" } }]
+      <TensorOp
+        {...(nodeProps(
+          "op",
+          { name: "op", attributes: {} },
+          160,
+          50
+        ) as ComponentProps<typeof TensorOp>)}
+      />,
+      [
+        {
+          id: "op",
+          type: "TensorOp",
+          position: { x: 0, y: 0 },
+          data: { name: "op" },
+        },
+      ]
     )
     const fills = Array.from(container.querySelectorAll("rect")).map((r) =>
       r.getAttribute("fill")

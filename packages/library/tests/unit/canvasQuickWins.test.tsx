@@ -45,7 +45,12 @@ vi.mock("@xyflow/react", async (importOriginal) => {
   }
 })
 
-const classNode = (id: string, x: number, y: number, selected = false): Node => ({
+const classNode = (
+  id: string,
+  x: number,
+  y: number,
+  selected = false
+): Node => ({
   id,
   type: "class",
   position: { x, y },
@@ -174,7 +179,9 @@ describe("undo granularity: one step per user gesture", () => {
       act(() =>
         diagram
           .getState()
-          .setNodes((nodes) => nodes.map((n) => ({ ...n, data: { ...n.data, name } })))
+          .setNodes((nodes) =>
+            nodes.map((n) => ({ ...n, data: { ...n.data, name } }))
+          )
       )
     }
     expect(diagram.getState().undoManager!.undoStack).toHaveLength(1)
@@ -184,7 +191,10 @@ describe("undo granularity: one step per user gesture", () => {
 describe("keyboard zoom", () => {
   it("Ctrl/Cmd + = / - / 0 zoom the canvas and suppress browser zoom", () => {
     setup(<Shortcuts />)
-    expect(press(document.body, "=", { ctrlKey: true, code: "Equal" }).defaultPrevented).toBe(true)
+    expect(
+      press(document.body, "=", { ctrlKey: true, code: "Equal" })
+        .defaultPrevented
+    ).toBe(true)
     press(document.body, "-", { metaKey: true, code: "Minus" })
     press(document.body, "0", { ctrlKey: true, code: "Digit0" })
     expect(zoomSpies.zoomIn).toHaveBeenCalledTimes(1)
@@ -233,14 +243,26 @@ describe("palette drag and click insert", () => {
     const canvas = document.createElement("div")
     canvas.id = `react-flow-library-${ctx.diagram.getState().diagramId}`
     canvas.getBoundingClientRect = () =>
-      ({ left: 200, top: 0, right: 1000, bottom: 600, width: 800, height: 600 }) as DOMRect
+      ({
+        left: 200,
+        top: 0,
+        right: 1000,
+        bottom: 600,
+        width: 800,
+        height: 600,
+      }) as DOMRect
     document.body.appendChild(canvas)
     return { ...ctx, item: screen.getByRole("button", { name: "Class" }) }
   }
 
   const pointer = (type: string, target: EventTarget, x: number, y: number) =>
     act(() => {
-      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y })
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+      })
       target.dispatchEvent(event)
     })
 
@@ -279,8 +301,10 @@ describe("palette drag and click insert", () => {
 
     const spot = getClickInsertPosition(view, size, [blocker])
     const overlaps =
-      spot.x < 300 + 500 && 300 < spot.x + size.width &&
-      spot.y < 230 + 370 && 230 < spot.y + size.height
+      spot.x < 300 + 500 &&
+      300 < spot.x + size.width &&
+      spot.y < 230 + 370 &&
+      230 < spot.y + size.height
     expect(overlaps).toBe(false)
     expect(spot.x).toBeGreaterThanOrEqual(0)
     expect(spot.y).toBeGreaterThanOrEqual(0)
@@ -295,18 +319,28 @@ describe("palette sticky-note previews follow the theme", () => {
   it("the OCL constraint and comment previews use the sticky theme variables", () => {
     const { container } = render(
       <>
-        <ClassOCLConstraintSVG width={160} height={70} data={{ name: "c", expression: "" } as never} />
+        <ClassOCLConstraintSVG
+          width={160}
+          height={70}
+          data={{ name: "c", expression: "" } as never}
+        />
         <CommentConfig.svg width={160} height={60} data={{ name: "Comment" }} />
       </>
     )
     const paths = [...container.querySelectorAll("svg > path:first-of-type")]
     expect(paths).toHaveLength(2)
     for (const path of paths) {
-      expect(path.getAttribute("fill")).toBe("var(--besser-sticky-fill, #fff8c4)")
-      expect(path.getAttribute("stroke")).toBe("var(--besser-sticky-stroke, #bda21f)")
+      expect(path.getAttribute("fill")).toBe(
+        "var(--besser-sticky-fill, #fff8c4)"
+      )
+      expect(path.getAttribute("stroke")).toBe(
+        "var(--besser-sticky-stroke, #bda21f)"
+      )
     }
     for (const text of container.querySelectorAll("text")) {
-      expect(text.getAttribute("fill")).toBe("var(--besser-sticky-text, #3a2e00)")
+      expect(text.getAttribute("fill")).toBe(
+        "var(--besser-sticky-text, #3a2e00)"
+      )
     }
   })
 })

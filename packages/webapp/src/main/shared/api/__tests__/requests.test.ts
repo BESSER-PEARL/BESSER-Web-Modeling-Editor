@@ -65,7 +65,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const lastCall = (): [string, RequestInit | undefined] => fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit | undefined];
+const lastCall = (): [string, RequestInit | undefined] =>
+  fetchMock.mock.calls[fetchMock.mock.calls.length - 1] as [string, RequestInit | undefined];
 const formEntries = (init: RequestInit | undefined) => [...(init?.body as FormData).entries()];
 
 const JSON_ANY = { 'Content-Type': 'application/json', Accept: 'application/json, text/plain, */*' };
@@ -159,7 +160,10 @@ describe('conversion', () => {
 
   it('reads the SDMX providers and posts an SDMX import as JSON', async () => {
     await getSdmxProviders();
-    expect(lastCall()).toEqual([`${BACKEND_URL}/sdmx-providers`, { method: 'GET', headers: JSON_ONLY, signal: SIGNAL }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/sdmx-providers`,
+      { method: 'GET', headers: JSON_ONLY, signal: SIGNAL },
+    ]);
 
     await sdmxToDomainModel({ provider: 'eurostat', dataflow: 'une_rt_m' });
     expect(lastCall()).toEqual([
@@ -262,7 +266,10 @@ describe('validation, feedback and telemetry', () => {
 describe('spec-driven', () => {
   it('reads the config and downloads output with GETs', async () => {
     await fetchSpecDrivenConfig();
-    expect(lastCall()).toEqual([`${BACKEND_URL}/spec-driven/config`, { method: 'GET', headers: JSON_ONLY, signal: SIGNAL }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/spec-driven/config`,
+      { method: 'GET', headers: JSON_ONLY, signal: SIGNAL },
+    ]);
 
     await downloadSpecDrivenOutput('abc');
     expect(lastCall()).toEqual([`${BACKEND_URL}/spec-driven/download/abc`, { method: 'GET', signal: SIGNAL }]);
@@ -360,7 +367,11 @@ describe('timeouts', () => {
     ['personalize-gui-page', 600_000, () => personalizeGuiPage({})],
     ['validate-diagram', 120_000, () => postValidateDiagram(DIAGRAM)],
     ['feedback', 60_000, () => submitFeedback(feedback)],
-    ['telemetry/event', 30_000, () => postTelemetryEvent({ session: 's', participant: 'P', kind: 'prompt', payload: {} })],
+    [
+      'telemetry/event',
+      30_000,
+      () => postTelemetryEvent({ session: 's', participant: 'P', kind: 'prompt', payload: {} }),
+    ],
     ['github/auth/logout', 30_000, () => logOutOfGitHub('s')],
     ['spec-driven/config', 30_000, () => fetchSpecDrivenConfig()],
     ['spec-driven/preview (caller-chosen)', 8_000, () => previewSpecDrivenRun(preview, { timeout: 8_000 })],
@@ -386,7 +397,11 @@ describe('github deploy and push', () => {
   const SESSION_JSON = { 'X-GitHub-Session': 'sess', 'Content-Type': 'application/json' };
 
   it('posts the project with its deploy config to /github/deploy-webapp', async () => {
-    const body = { name: 'shop', deploy_config: { repo_name: 'shop', use_existing: false }, projectExport: { version: 2 } };
+    const body = {
+      name: 'shop',
+      deploy_config: { repo_name: 'shop', use_existing: false },
+      projectExport: { version: 2 },
+    };
     await deployToGitHub('sess', body);
     expect(lastCall()).toEqual([
       `${BACKEND_URL}/github/deploy-webapp`,
@@ -400,14 +415,23 @@ describe('github deploy and push', () => {
     const projectExport = {} as Parameters<typeof createRepoForProject>[1]['project_export'];
 
     await createRepoForProject('sess', {
-      repo_name: 'shop', description: legacy, is_private: true, project_data: project, project_export: projectExport,
+      repo_name: 'shop',
+      description: legacy,
+      is_private: true,
+      project_data: project,
+      project_export: projectExport,
     });
     const created = JSON.parse(lastCall()[1]?.body as string);
     expect(created.description).toBe('');
     expect(created.project_data.description).toBe('');
 
     await saveModel('sess', {
-      owner: 'me', repo: 'shop', branch: 'main', commit_message: 'm', project_data: project, project_export: projectExport,
+      owner: 'me',
+      repo: 'shop',
+      branch: 'main',
+      commit_message: 'm',
+      project_data: project,
+      project_export: projectExport,
     });
     expect(JSON.parse(lastCall()[1]?.body as string).project_data.description).toBe('');
 
@@ -492,17 +516,29 @@ describe('github sign-in and star', () => {
   it('checks the session and the star with the session header', async () => {
     const signal = new AbortController().signal;
     await getGitHubAuthStatus('sess', signal);
-    expect(lastCall()).toEqual([`${BACKEND_URL}/github/auth/status`, { headers: { 'X-GitHub-Session': 'sess' }, signal }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/auth/status`,
+      { headers: { 'X-GitHub-Session': 'sess' }, signal },
+    ]);
 
     await getStarStatus('sess', signal);
-    expect(lastCall()).toEqual([`${BACKEND_URL}/github/star/status`, { headers: { 'X-GitHub-Session': 'sess' }, signal }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/star/status`,
+      { headers: { 'X-GitHub-Session': 'sess' }, signal },
+    ]);
   });
 
   it('stars with PUT and unstars with DELETE', async () => {
     await setStarred('sess', true);
-    expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'PUT', headers: { 'X-GitHub-Session': 'sess' } }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/star`,
+      { method: 'PUT', headers: { 'X-GitHub-Session': 'sess' } },
+    ]);
     await setStarred('sess', false);
-    expect(lastCall()).toEqual([`${BACKEND_URL}/github/star`, { method: 'DELETE', headers: { 'X-GitHub-Session': 'sess' } }]);
+    expect(lastCall()).toEqual([
+      `${BACKEND_URL}/github/star`,
+      { method: 'DELETE', headers: { 'X-GitHub-Session': 'sess' } },
+    ]);
   });
 
   it('logs out by session id in the body', async () => {

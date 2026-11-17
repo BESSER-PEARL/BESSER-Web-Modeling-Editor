@@ -70,28 +70,30 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
   onSwitchDiagramType,
 }) => {
   const { t } = useTranslation();
-  const qualityStateLabel = qualityCheckState === 'valid'
-    ? t('topbar.quality.validated')
-    : qualityCheckState === 'errors'
-      ? t('topbar.quality.issues')
-      : qualityCheckState === 'stale'
-        ? t('topbar.quality.needsRecheck')
-        : qualityCheckState === 'not_validated'
-          ? t('topbar.quality.notValidated')
-          : null;
+  const qualityStateLabel =
+    qualityCheckState === 'valid'
+      ? t('topbar.quality.validated')
+      : qualityCheckState === 'errors'
+        ? t('topbar.quality.issues')
+        : qualityCheckState === 'stale'
+          ? t('topbar.quality.needsRecheck')
+          : qualityCheckState === 'not_validated'
+            ? t('topbar.quality.notValidated')
+            : null;
 
   const qualityLabel = qualityStateLabel
     ? `${t('topbar.quality.title')}: ${qualityStateLabel}`
     : t('topbar.quality.title');
   const themeLabel = isDarkTheme ? t('topbar.switchToLight') : t('topbar.switchToDark');
 
-  const qualityStateDotClass = qualityCheckState === 'valid'
-    ? 'bg-emerald-500'
-    : qualityCheckState === 'errors'
-      ? 'bg-red-500'
-      : qualityCheckState === 'stale'
-        ? 'bg-amber-500'
-        : 'bg-slate-400';
+  const qualityStateDotClass =
+    qualityCheckState === 'valid'
+      ? 'bg-emerald-500'
+      : qualityCheckState === 'errors'
+        ? 'bg-red-500'
+        : qualityCheckState === 'stale'
+          ? 'bg-amber-500'
+          : 'bg-slate-400';
 
   const qualityButtonContent = (
     <>

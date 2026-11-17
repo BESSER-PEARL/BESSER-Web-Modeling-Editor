@@ -4,7 +4,14 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { CloudUpload, GitPullRequest, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { RepoSync } from '../hooks/useRepoSync';
@@ -35,7 +42,9 @@ export const SaveToGitHubDialog: React.FC<SaveToGitHubDialogProps> = ({ open, on
     setPullRequestUrl(null);
   }, [open]);
 
-  const defaultMessage = t('github.menu.defaultCommitMessage', { defaultValue: 'Update the model from the BESSER editor' });
+  const defaultMessage = t('github.menu.defaultCommitMessage', {
+    defaultValue: 'Update the model from the BESSER editor',
+  });
   const commitMessage = message.trim() || defaultMessage;
 
   const handleSave = async () => {
@@ -47,7 +56,9 @@ export const SaveToGitHubDialog: React.FC<SaveToGitHubDialogProps> = ({ open, on
       const result = await sync.save(commitMessage);
       if (result.status === 'conflict') {
         setConflict(result);
-        toast.warn(t('github.panel.conflictToast', { defaultValue: 'GitHub could not merge your save automatically.' }));
+        toast.warn(
+          t('github.panel.conflictToast', { defaultValue: 'GitHub could not merge your save automatically.' }),
+        );
         return;
       }
       setMessage('');
@@ -85,7 +96,8 @@ export const SaveToGitHubDialog: React.FC<SaveToGitHubDialogProps> = ({ open, on
           <DialogDescription>
             {link
               ? t('github.menu.saveDescription', {
-                  defaultValue: 'Commits your model to {{repo}} on {{branch}}. Newer changes on GitHub are merged, never overwritten.',
+                  defaultValue:
+                    'Commits your model to {{repo}} on {{branch}}. Newer changes on GitHub are merged, never overwritten.',
                   repo: `${link.owner}/${link.repo}`,
                   branch: link.branch,
                 })
@@ -119,7 +131,10 @@ export const SaveToGitHubDialog: React.FC<SaveToGitHubDialogProps> = ({ open, on
           </div>
 
           {conflict && (
-            <div role="alert" className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">
+            <div
+              role="alert"
+              className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs"
+            >
               <p>
                 {t('github.panel.conflict', {
                   defaultValue:
@@ -151,7 +166,11 @@ export const SaveToGitHubDialog: React.FC<SaveToGitHubDialogProps> = ({ open, on
               {t('common.cancel')}
             </Button>
             <Button type="submit" disabled={isSaving} className="gap-2">
-              {isSaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <CloudUpload className="size-4" aria-hidden="true" />}
+              {isSaving ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <CloudUpload className="size-4" aria-hidden="true" />
+              )}
               {t('github.menu.save', { defaultValue: 'Save' })}
             </Button>
           </DialogFooter>

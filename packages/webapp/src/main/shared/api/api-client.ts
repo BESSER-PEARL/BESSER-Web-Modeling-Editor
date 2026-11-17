@@ -17,8 +17,7 @@ const carriesGitHubSession = (headers: HeadersInit | undefined): boolean =>
 export type ApiRequestOptions = RequestInit & { timeout?: number };
 
 /** Build the DOMException used as the abort reason on timeout. */
-const timeoutReason = (ms: number) =>
-  new DOMException(`Request timed out after ${ms}ms`, 'TimeoutError');
+const timeoutReason = (ms: number) => new DOMException(`Request timed out after ${ms}ms`, 'TimeoutError');
 
 /**
  * The signal a request is sent with: aborted when the timeout fires (reason: a
@@ -238,7 +237,11 @@ class ApiClient {
  * none; `message` falls back to the status text or a generic text.
  */
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public detail?: string) {
+  constructor(
+    public status: number,
+    message: string,
+    public detail?: string,
+  ) {
     super(message);
     this.name = 'ApiError';
   }

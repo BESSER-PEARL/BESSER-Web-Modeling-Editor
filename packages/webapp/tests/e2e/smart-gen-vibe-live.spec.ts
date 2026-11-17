@@ -92,9 +92,7 @@ test.describe('live: model from a description, then spec-driven free generation'
 
     // ---- 3) the free run starts on qwen and FINISHES ---------------
     await expect(page.getByText(/free\s*\/\s*qwen/i).first()).toBeVisible({ timeout: 45_000 });
-    await expect(
-      page.getByText(/finished building|ready to download/i).first(),
-    ).toBeVisible({ timeout: 8 * 60_000 });
+    await expect(page.getByText(/finished building|ready to download/i).first()).toBeVisible({ timeout: 8 * 60_000 });
     await expect(page.getByText(/no api key set/i)).toHaveCount(0);
   });
 });

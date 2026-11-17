@@ -24,9 +24,10 @@ import { CustomEdgeToolbar } from "@/components/toolbars/edgeToolBar/CustomEdgeT
 
 // Relative to the working directory: the library package (workspace
 // script) or the monorepo root.
-const cssPath = ["lib/styles/app.css", "packages/library/lib/styles/app.css"].find(
-  (candidate) => existsSync(candidate)
-) as string
+const cssPath = [
+  "lib/styles/app.css",
+  "packages/library/lib/styles/app.css",
+].find((candidate) => existsSync(candidate)) as string
 const css = (readFileSync(cssPath, "utf8") as string)
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\s+/g, " ")
@@ -51,7 +52,9 @@ describe("node affordance hit areas (app.css)", () => {
       /pointer-events: none/
     )
     expect(
-      ruleFor(".react-flow__node:hover .react-flow__handle.besser-arc-handle::before")
+      ruleFor(
+        ".react-flow__node:hover .react-flow__handle.besser-arc-handle::before"
+      )
     ).toMatch(/pointer-events: all/)
     expect(
       ruleFor(".react-flow__node:hover .react-flow__handle.connectionindicator")
@@ -67,15 +70,14 @@ describe("node affordance hit areas (app.css)", () => {
     )
     expect(selectedRule).toMatch(/opacity: 1/)
     expect(selectedRule).not.toMatch(/pointer-events/)
-    expect(ruleFor(".react-flow__node.selected .react-flow__handle")).not.toMatch(
-      /pointer-events/
-    )
+    expect(
+      ruleFor(".react-flow__node.selected .react-flow__handle")
+    ).not.toMatch(/pointer-events/)
   })
 
   it("falls back to selection-armed affordances on touch (no :hover)", () => {
-    const media = /@media \(hover: none\), \(pointer: coarse\) \{(.*?\})\s*\}/.exec(
-      css
-    )
+    const media =
+      /@media \(hover: none\), \(pointer: coarse\) \{(.*?\})\s*\}/.exec(css)
     expect(media).not.toBeNull()
     const inner = media![1]
     for (const selector of [

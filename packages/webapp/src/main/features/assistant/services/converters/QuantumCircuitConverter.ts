@@ -10,7 +10,21 @@
 import { DiagramConverter, DiagramPosition, PositionGenerator, generateUniqueId } from './base';
 
 /** Supported quantum gate types */
-type QuantumGateKind = 'H' | 'X' | 'Y' | 'Z' | 'CNOT' | 'CZ' | 'SWAP' | 'T' | 'S' | 'RX' | 'RY' | 'RZ' | 'Measure' | string;
+type QuantumGateKind =
+  | 'H'
+  | 'X'
+  | 'Y'
+  | 'Z'
+  | 'CNOT'
+  | 'CZ'
+  | 'SWAP'
+  | 'T'
+  | 'S'
+  | 'RX'
+  | 'RY'
+  | 'RZ'
+  | 'Measure'
+  | string;
 
 interface QuantumGateSpec {
   gate: QuantumGateKind;

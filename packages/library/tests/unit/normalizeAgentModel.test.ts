@@ -22,7 +22,11 @@ type V3AgentModel = Omit<V3UMLModel, "relationships"> & {
 
 // ─── v3 fixtures (develop-era flat shape) ───────────────────────────────────
 
-function flatTransition(id: string, condition: string, conditionValue: unknown): V3AgentRelationship {
+function flatTransition(
+  id: string,
+  condition: string,
+  conditionValue: unknown
+): V3AgentRelationship {
   return {
     id,
     name: "",
@@ -109,7 +113,9 @@ const edgeById = (m: UMLModel, id: string): BesserEdge => {
 
 describe("normalizeAgentModel — v3 input", () => {
   it("returns canonical v4 arrays", () => {
-    const out = normalizeAgentModel(v3AgentModel({ r1: flatTransition("r1", "auto", "") }))
+    const out = normalizeAgentModel(
+      v3AgentModel({ r1: flatTransition("r1", "auto", "") })
+    )
     expect(out.version).toBe("4.0.0")
     expect(Array.isArray(out.nodes)).toBe(true)
     expect(Array.isArray(out.edges)).toBe(true)
@@ -118,12 +124,18 @@ describe("normalizeAgentModel — v3 input", () => {
 
   it("upgrades a flat when_intent_matched transition to the nested shape", () => {
     const out = normalizeAgentModel(
-      v3AgentModel({ r1: flatTransition("r1", "when_intent_matched", "Greeting_intent") })
+      v3AgentModel({
+        r1: flatTransition("r1", "when_intent_matched", "Greeting_intent"),
+      })
     )
     const data = edgeById(out, "r1").data
     expect(data.transitionType).toBe("predefined")
-    expect((data.predefined as PredefinedBlock).predefinedType).toBe("when_intent_matched")
-    expect((data.predefined as PredefinedBlock).intentName).toBe("Greeting_intent")
+    expect((data.predefined as PredefinedBlock).predefinedType).toBe(
+      "when_intent_matched"
+    )
+    expect((data.predefined as PredefinedBlock).intentName).toBe(
+      "Greeting_intent"
+    )
     // Flat keys are gone.
     expect("condition" in data).toBe(false)
     expect("conditionValue" in data).toBe(false)
@@ -136,8 +148,12 @@ describe("normalizeAgentModel — v3 input", () => {
         b: flatTransition("b", "auto", ""),
       })
     )
-    expect((edgeById(out, "a").data.predefined as PredefinedBlock).predefinedType).toBe("when_no_intent_matched")
-    expect((edgeById(out, "b").data.predefined as PredefinedBlock).predefinedType).toBe("auto")
+    expect(
+      (edgeById(out, "a").data.predefined as PredefinedBlock).predefinedType
+    ).toBe("when_no_intent_matched")
+    expect(
+      (edgeById(out, "b").data.predefined as PredefinedBlock).predefinedType
+    ).toBe("auto")
   })
 
   it("maps an object conditionValue onto variable-operation fields", () => {
@@ -152,7 +168,11 @@ describe("normalizeAgentModel — v3 input", () => {
     )
     const predefined = edgeById(out, "v").data.predefined as PredefinedBlock
     expect(predefined.predefinedType).toBe("when_variable_operation_matched")
-    expect(predefined.conditionValue).toEqual({ variable: "count", operator: ">", targetValue: "3" })
+    expect(predefined.conditionValue).toEqual({
+      variable: "count",
+      operator: ">",
+      targetValue: "3",
+    })
   })
 
   it("lifts a flat custom_transition to the custom block", () => {
@@ -167,7 +187,10 @@ describe("normalizeAgentModel — v3 input", () => {
     )
     const data = edgeById(out, "c").data
     expect(data.transitionType).toBe("custom")
-    expect(data.custom).toEqual({ event: "ReceiveTextEvent", condition: ["len(msg) > 3"] })
+    expect(data.custom).toEqual({
+      event: "ReceiveTextEvent",
+      condition: ["len(msg) > 3"],
+    })
     expect("customEvent" in data).toBe(false)
     expect("customConditions" in data).toBe(false)
   })
@@ -201,12 +224,18 @@ describe("normalizeAgentModel — v4 input", () => {
   it("lifts a flat v4 edge to the nested shape and drops the flat keys", () => {
     const out = normalizeAgentModel(
       v4AgentModel([
-        transition("r1", { condition: "when_intent_matched", conditionValue: "Hello" }),
+        transition("r1", {
+          condition: "when_intent_matched",
+          conditionValue: "Hello",
+        }),
       ])
     )
     const data = edgeById(out, "r1").data
     expect(data.transitionType).toBe("predefined")
-    expect(data.predefined).toEqual({ predefinedType: "when_intent_matched", intentName: "Hello" })
+    expect(data.predefined).toEqual({
+      predefinedType: "when_intent_matched",
+      intentName: "Hello",
+    })
     expect("condition" in data).toBe(false)
     expect("conditionValue" in data).toBe(false)
     // Non-transition data is preserved.
@@ -233,7 +262,12 @@ describe("normalizeAgentModel — v4 input", () => {
 
   it("lifts the flat when_file_received shape", () => {
     const out = normalizeAgentModel(
-      v4AgentModel([transition("r1", { predefinedType: "when_file_received", fileType: "pdf" })])
+      v4AgentModel([
+        transition("r1", {
+          predefinedType: "when_file_received",
+          fileType: "pdf",
+        }),
+      ])
     )
     expect(edgeById(out, "r1").data.predefined).toEqual({
       predefinedType: "when_file_received",
@@ -255,7 +289,10 @@ describe("normalizeAgentModel — v4 input", () => {
     )
     const data = edgeById(out, "r1").data
     expect(data.transitionType).toBe("predefined")
-    expect(data.predefined).toEqual({ predefinedType: "auto", conditionValue: "" })
+    expect(data.predefined).toEqual({
+      predefinedType: "auto",
+      conditionValue: "",
+    })
   })
 
   it("keeps an explicit custom mode and its conditions", () => {
@@ -264,13 +301,19 @@ describe("normalizeAgentModel — v4 input", () => {
         transition("r1", {
           transitionType: "custom",
           custom: { event: "ReceiveMessageEvent", condition: ["a", "b"] },
-          predefined: { predefinedType: "when_intent_matched", intentName: "x" },
+          predefined: {
+            predefinedType: "when_intent_matched",
+            intentName: "x",
+          },
         }),
       ])
     )
     const data = edgeById(out, "r1").data
     expect(data.transitionType).toBe("custom")
-    expect(data.custom).toEqual({ event: "ReceiveMessageEvent", condition: ["a", "b"] })
+    expect(data.custom).toEqual({
+      event: "ReceiveMessageEvent",
+      condition: ["a", "b"],
+    })
   })
 
   it("does not lift other agent edge types (the init edge stays a plain marker edge)", () => {
@@ -286,14 +329,20 @@ describe("normalizeAgentModel — v4 input", () => {
       data: { points: [], condition: "auto" },
     }
     const m = v4AgentModel([])
-    const out = normalizeAgentModel({ ...m, nodes: [state("s"), state("t")], edges: [init] })
+    const out = normalizeAgentModel({
+      ...m,
+      nodes: [state("s"), state("t")],
+      edges: [init],
+    })
     expect(out.edges.some((e) => "transitionType" in e.data)).toBe(false)
     expect(out.edges.map((e) => e.type)).toEqual(["AgentStateTransitionInit"])
     expect(out.nodes.find((n) => n.id === "t")?.data.initial).toBeUndefined()
   })
 
   it("is idempotent and does not mutate v4 input", () => {
-    const input = v4AgentModel([transition("r1", { condition: "auto", conditionValue: "" })])
+    const input = v4AgentModel([
+      transition("r1", { condition: "auto", conditionValue: "" }),
+    ])
     const once = normalizeAgentModel(input)
     const twice = normalizeAgentModel(once)
     expect(twice).toEqual(once)
@@ -311,12 +360,20 @@ describe("normalizeAgentModel — v4 input", () => {
 
 describe("normalizeAgentTransitionData", () => {
   it("normalises params from string / array to a dict", () => {
-    expect(normalizeAgentTransitionData({ params: "x", condition: "auto" }).params).toEqual({ "0": "x" })
-    expect(normalizeAgentTransitionData({ params: ["a", "b"], condition: "auto" }).params).toEqual({
+    expect(
+      normalizeAgentTransitionData({ params: "x", condition: "auto" }).params
+    ).toEqual({ "0": "x" })
+    expect(
+      normalizeAgentTransitionData({ params: ["a", "b"], condition: "auto" })
+        .params
+    ).toEqual({
       "0": "a",
       "1": "b",
     })
-    expect(normalizeAgentTransitionData({ params: { k: "v" }, condition: "auto" }).params).toEqual({ k: "v" })
+    expect(
+      normalizeAgentTransitionData({ params: { k: "v" }, condition: "auto" })
+        .params
+    ).toEqual({ k: "v" })
   })
 
   it("defaults an empty bag to a predefined when_intent_matched transition", () => {

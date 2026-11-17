@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest"
 import type { Edge } from "@xyflow/react"
-import { dragSegment, segmentHandles, trimRouteEnds } from "../../lib/utils/edgeDragging"
+import {
+  dragSegment,
+  segmentHandles,
+  trimRouteEnds,
+} from "../../lib/utils/edgeDragging"
 import { withReconnectableFlags } from "../../lib/App"
 
 type P = { x: number; y: number }
 const diagonal = (pts: P[]) =>
-  pts.slice(1).filter((p, i) => Math.abs(p.x - pts[i].x) > 0.5 && Math.abs(p.y - pts[i].y) > 0.5).length
+  pts
+    .slice(1)
+    .filter(
+      (p, i) => Math.abs(p.x - pts[i].x) > 0.5 && Math.abs(p.y - pts[i].y) > 0.5
+    ).length
 
 // Source on the left (right side at x=100), target on the right (left side at x=400).
 const ctx = {
@@ -58,16 +66,25 @@ describe("dragSegment", () => {
 
   it("removes bends when a segment is dragged onto its neighbour's line (route goes back to auto)", () => {
     // Moving the last segment up to y=50 (within the snap distance) makes the route straight.
-    const r = dragSegment(zRoute, 2, 54, { ...ctx, targetRect: { x: 400, y: 0, width: 100, height: 200 } })
+    const r = dragSegment(zRoute, 2, 54, {
+      ...ctx,
+      targetRect: { x: 400, y: 0, width: 100, height: 200 },
+    })
     expect(r.preview[3].y).toBe(50)
     expect(r.storedPoints).toEqual([])
     expect(r.targetPort).toEqual({ side: "left", t: 0.25 })
   })
 
   it("slides a straight edge within the common span, pinning both ends", () => {
-    const straight: P[] = [{ x: 100, y: 150 }, { x: 400, y: 150 }]
+    const straight: P[] = [
+      { x: 100, y: 150 },
+      { x: 400, y: 150 },
+    ]
     const r = dragSegment(straight, 0, 180, ctx)
-    expect(r.preview).toEqual([{ x: 100, y: 180 }, { x: 400, y: 180 }])
+    expect(r.preview).toEqual([
+      { x: 100, y: 180 },
+      { x: 400, y: 180 },
+    ])
     expect(r.sourcePort).toEqual({ side: "right", t: 0.9 })
     expect(r.targetPort).toEqual({ side: "left", t: 0.4 })
   })
@@ -75,7 +92,10 @@ describe("dragSegment", () => {
 
 describe("adding bends to a straight edge", () => {
   it("pulls a U-shaped detour out of a straight edge dragged beyond both nodes", () => {
-    const straight: P[] = [{ x: 100, y: 150 }, { x: 400, y: 150 }]
+    const straight: P[] = [
+      { x: 100, y: 150 },
+      { x: 400, y: 150 },
+    ]
     const r = dragSegment(straight, 0, 360, ctx)
     expect(r.storedPoints).toEqual([
       { x: 100, y: 150 },
@@ -95,12 +115,29 @@ describe("interaction stroke", () => {
     const t = trimRouteEnds(zRoute, 10)
     expect(t[0]).toEqual({ x: 110, y: 50 })
     expect(t[3]).toEqual({ x: 390, y: 250 })
-    expect(trimRouteEnds([{ x: 0, y: 0 }, { x: 15, y: 0 }], 10)).toEqual([{ x: 0, y: 0 }, { x: 15, y: 0 }])
+    expect(
+      trimRouteEnds(
+        [
+          { x: 0, y: 0 },
+          { x: 15, y: 0 },
+        ],
+        10
+      )
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 15, y: 0 },
+    ])
   })
 })
 
 describe("reconnect anchors (hijack fix)", () => {
-  const edge = (id: string, type: string, selected = false): Edge => ({ id, source: "a", target: "b", type, selected })
+  const edge = (id: string, type: string, selected = false): Edge => ({
+    id,
+    source: "a",
+    target: "b",
+    type,
+    selected,
+  })
 
   it("keeps React Flow's reconnect anchors off unselected edges and off edges with their own grips", () => {
     const out = withReconnectableFlags([

@@ -23,14 +23,25 @@ describe('fetchModelChange', () => {
   it('asks the preview endpoint about a modify of the base run', async () => {
     const fetchMock = stubFetch(async () => ({
       ok: true,
-      json: async () => ({ model_change: { verdict: 'large', basis: 'attributes', gone: 0.64, removed: ['Room.price'] } }),
+      json: async () => ({
+        model_change: { verdict: 'large', basis: 'attributes', gone: 0.64, removed: ['Room.price'] },
+      }),
     }));
     expect(await fetchModelChange({ id: 'p' }, 'update it', BASE)).toEqual({
-      verdict: 'large', basis: 'attributes', gone: 0.64, removed: ['Room.price'], added: [], renamed: [],
+      verdict: 'large',
+      basis: 'attributes',
+      gone: 0.64,
+      removed: ['Room.price'],
+      added: [],
+      renamed: [],
     });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toMatch(/\/spec-driven\/preview$/);
-    expect(JSON.parse(init.body as string)).toMatchObject({ mode: 'modify', base_run_id: BASE, instructions: 'update it' });
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      mode: 'modify',
+      base_run_id: BASE,
+      instructions: 'update it',
+    });
   });
 
   it('keeps renames when the backend reports them and ignores extra fields', async () => {
@@ -38,14 +49,23 @@ describe('fetchModelChange', () => {
       ok: true,
       json: async () => ({
         model_change: {
-          verdict: 'large', gone: 0.4, overlap: 0.6, basis: 'classes',
-          removed: [], added: [], changes: ['class Room renamed to Suite'],
+          verdict: 'large',
+          gone: 0.4,
+          overlap: 0.6,
+          basis: 'classes',
+          removed: [],
+          added: [],
+          changes: ['class Room renamed to Suite'],
           renamed: [{ from: 'Room', to: 'Suite' }, 'junk', { from: 'A' }],
         },
       }),
     }));
     expect(await fetchModelChange({}, 'x', BASE)).toEqual({
-      verdict: 'large', basis: 'classes', gone: 0.4, removed: [], added: [],
+      verdict: 'large',
+      basis: 'classes',
+      gone: 0.4,
+      removed: [],
+      added: [],
       renamed: [{ from: 'Room', to: 'Suite' }],
     });
   });
@@ -59,7 +79,9 @@ describe('fetchModelChange', () => {
     expect(warn).not.toHaveBeenCalled();
     stubFetch(async () => ({ ok: false, status: 500, json: async () => ({}) }));
     expect(await fetchModelChange({}, 'x', BASE)).toBeNull();
-    stubFetch(async () => { throw new TypeError('Failed to fetch'); });
+    stubFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
     expect(await fetchModelChange({}, 'x', BASE)).toBeNull();
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
@@ -67,10 +89,12 @@ describe('fetchModelChange', () => {
 
   it('gives up quietly when the run is stopped', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    stubFetch((async (_url: string, init: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-      })) as never);
+    stubFetch(
+      (async (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        })) as never,
+    );
     const stop = new AbortController();
     const pending = fetchModelChange({}, 'x', BASE, stop.signal);
     stop.abort();
@@ -82,8 +106,12 @@ describe('fetchModelChange', () => {
 
 describe('modelChangeQuestion', () => {
   const change: ModelChange = {
-    verdict: 'large', basis: 'attributes', gone: 0.636,
-    removed: ['Room.price'], added: ['Room.nightlyRate'], renamed: [],
+    verdict: 'large',
+    basis: 'attributes',
+    gone: 0.636,
+    removed: ['Room.price'],
+    added: ['Room.nightlyRate'],
+    renamed: [],
   };
 
   it('offers start fresh as the confirm and updating as the safe default', () => {
@@ -121,9 +149,7 @@ describe('modelChangeQuestion', () => {
   it('recommends starting fresh for another app', () => {
     const q = modelChangeQuestion('unrelated', { ...change, verdict: 'unrelated', gone: 1 });
     expect(q.title).toBe('This looks like a different app');
-    expect(q.description).toContain(
-      'Most of the model your app was built from was removed or had attributes renamed.',
-    );
+    expect(q.description).toContain('Most of the model your app was built from was removed or had attributes renamed.');
     expect(q.description).toContain('Starting fresh is recommended');
   });
 });

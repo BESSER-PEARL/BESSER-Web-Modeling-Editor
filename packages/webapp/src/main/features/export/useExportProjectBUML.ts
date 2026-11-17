@@ -23,7 +23,7 @@ export function projectBumlFilename(projectName: string, contentDisposition: str
 
 export async function exportProjectAsSingleBUMLFile(
   project: BesserProject,
-  diagramTypes?: SupportedDiagramType[]
+  diagramTypes?: SupportedDiagramType[],
 ): Promise<ExportOutcome> {
   if (!project) {
     reportError(i18n.t('export.toasts.noProjectData'));

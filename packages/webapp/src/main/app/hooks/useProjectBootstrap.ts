@@ -8,13 +8,7 @@ import { notifyError } from '../../shared/services/errors/reportError';
 import { trackInterfaceChoice } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 
-const KNOWN_ROUTES = [
-  '/',
-  '/project-settings',
-  '/agent-config',
-  '/agent-personalization',
-  '/agent-personalization-2',
-];
+const KNOWN_ROUTES = ['/', '/project-settings', '/agent-config', '/agent-personalization', '/agent-personalization-2'];
 
 interface UseProjectBootstrapOptions {
   hasProject: boolean;

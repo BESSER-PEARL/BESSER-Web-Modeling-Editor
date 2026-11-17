@@ -15,16 +15,18 @@ describe('getModelMetrics', () => {
       currentDiagramType: 'ClassDiagram',
       currentDiagramIndices: { ClassDiagram: 0 },
       diagrams: {
-        ClassDiagram: [{
-          id: 'cd',
-          title: 'cd',
-          model: {
-            version: '4.0.0',
-            type: 'ClassDiagram',
-            nodes: [node('Plain'), node('Shape', 'Abstract'), node('Old', 'abstract'), node('Color', 'Enumeration')],
-            edges: [{ id: 'e1' }],
+        ClassDiagram: [
+          {
+            id: 'cd',
+            title: 'cd',
+            model: {
+              version: '4.0.0',
+              type: 'ClassDiagram',
+              nodes: [node('Plain'), node('Shape', 'Abstract'), node('Old', 'abstract'), node('Color', 'Enumeration')],
+              edges: [{ id: 'e1' }],
+            },
           },
-        }],
+        ],
       },
     };
 

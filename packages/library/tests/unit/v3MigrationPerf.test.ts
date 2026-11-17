@@ -11,23 +11,47 @@ describe("migration cost is linear in the element count", () => {
         const id = `a${i}_${j}`
         attrs.push(id)
         elements[id] = {
-          id, name: `f${j}`, type: "ClassAttribute", owner: `c${i}`,
+          id,
+          name: `f${j}`,
+          type: "ClassAttribute",
+          owner: `c${i}`,
           bounds: { x: 0, y: 0, width: 10, height: 10 },
-          visibility: "public", attributeType: "int",
+          visibility: "public",
+          attributeType: "int",
         }
       }
       elements[`c${i}`] = {
-        id: `c${i}`, name: `C${i}`, type: "Class", owner: null,
+        id: `c${i}`,
+        name: `C${i}`,
+        type: "Class",
+        owner: null,
         bounds: { x: i * 10, y: 0, width: 100, height: 100 },
-        attributes: attrs, methods: [],
+        attributes: attrs,
+        methods: [],
       }
       if (i) {
         relationships[`r${i}`] = {
-          id: `r${i}`, name: "", type: "ClassBidirectional", owner: null,
+          id: `r${i}`,
+          name: "",
+          type: "ClassBidirectional",
+          owner: null,
           bounds: { x: 0, y: 0, width: 1, height: 1 },
-          path: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
-          source: { element: `c${i - 1}`, direction: "Up", multiplicity: "1", role: "a" },
-          target: { element: `c${i}`, direction: "Down", multiplicity: "*", role: "b" },
+          path: [
+            { x: 0, y: 0 },
+            { x: 1, y: 1 },
+          ],
+          source: {
+            element: `c${i - 1}`,
+            direction: "Up",
+            multiplicity: "1",
+            role: "a",
+          },
+          target: {
+            element: `c${i}`,
+            direction: "Down",
+            multiplicity: "*",
+            role: "b",
+          },
         }
       }
     }
@@ -46,7 +70,9 @@ describe("migration cost is linear in the element count", () => {
     )
     const ms = performance.now() - t0
     expect(v4.nodes).toHaveLength(1500)
-    expect((v4.nodes[1499].data as { attributes: unknown[] }).attributes).toHaveLength(6)
+    expect(
+      (v4.nodes[1499].data as { attributes: unknown[] }).attributes
+    ).toHaveLength(6)
     // Was ~7.5 s with the per-classifier scan over every element.
     expect(ms).toBeLessThan(1000)
   })

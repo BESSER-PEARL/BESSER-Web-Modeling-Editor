@@ -13,7 +13,7 @@ const HOTEL_SPEC = {
   classes: [
     { className: 'Person', attributes: [], methods: [] },
     { className: 'Booking', attributes: [], methods: [] },
-    { className: 'Room', attributes: [], methods: [] }
+    { className: 'Room', attributes: [], methods: [] },
   ],
   relationships: [
     {
@@ -22,28 +22,28 @@ const HOTEL_SPEC = {
       target: 'Room',
       sourceMultiplicity: '0..*',
       targetMultiplicity: '1..*',
-      name: 'rooms'
-    }
+      name: 'rooms',
+    },
   ],
   constraints: [
     {
       context: 'Person',
       name: 'ValidEmail',
-      expression: "context Person inv ValidEmail: self.email.matches('.+@.+\\..+')"
+      expression: "context Person inv ValidEmail: self.email.matches('.+@.+\\..+')",
     },
     {
       context: 'Person',
       name: 'ValidPhoneNumber',
-      expression: "context Person inv ValidPhoneNumber: self.phone.matches('^\\+?[0-9]{7,15}$')"
+      expression: "context Person inv ValidPhoneNumber: self.phone.matches('^\\+?[0-9]{7,15}$')",
     },
     {
       context: 'Booking',
       name: 'GuestsWithinCapacity',
       expression:
         'context Booking inv GuestsWithinCapacity: ' +
-        'self.guests->size() <= self.rooms->collect(r | r.capacity)->sum()'
-    }
-  ]
+        'self.guests->size() <= self.rooms->collect(r | r.capacity)->sum()',
+    },
+  ],
 };
 
 // v4 views: constraint boxes are `ClassOCLConstraint` nodes (full OCL text on
@@ -62,21 +62,25 @@ const oclLinks = (model: any) =>
     .filter((e: any) => e.type === 'ClassOCLLink')
     .map((e: any) => ({ id: e.id, source: { element: e.source }, target: { element: e.target } })) as any[];
 
-const classNodes = (model: any) =>
-  (model.nodes as any[]).filter((n: any) => n.type === 'class' && !n.data.stereotype);
+const classNodes = (model: any) => (model.nodes as any[]).filter((n: any) => n.type === 'class' && !n.data.stereotype);
 
-const classIdByName = (model: any, name: string) =>
-  classNodes(model).find((n: any) => n.data.name === name)?.id;
+const classIdByName = (model: any, name: string) => classNodes(model).find((n: any) => n.data.name === name)?.id;
 
 describe('ClassDiagramConverter — native association classes', () => {
   const spec = {
     ...HOTEL_SPEC,
-    classes: [...HOTEL_SPEC.classes, {
-      className: 'ReservedRoom', methods: [], attributes: [
-        { name: 'agreedPrice', type: 'float' }, { name: 'extraCharges', type: 'float' }
-      ]
-    }],
-    relationships: [{ ...HOTEL_SPEC.relationships[0], sourceRole: 'bookings', associationClass: 'ReservedRoom' }]
+    classes: [
+      ...HOTEL_SPEC.classes,
+      {
+        className: 'ReservedRoom',
+        methods: [],
+        attributes: [
+          { name: 'agreedPrice', type: 'float' },
+          { name: 'extraCharges', type: 'float' },
+        ],
+      },
+    ],
+    relationships: [{ ...HOTEL_SPEC.relationships[0], sourceRole: 'bookings', associationClass: 'ReservedRoom' }],
   };
 
   it('attaches the attribute class to the direct association, preserving roles and bounds', () => {
@@ -96,17 +100,26 @@ describe('ClassDiagramConverter — native association classes', () => {
     const attributes = classNode.data.attributes.map((a: any) => a.name);
     expect(attributes).toEqual(['agreedPrice', 'extraCharges']);
     // Ordinary specs remain ordinary; never infer an attachment from a name.
-    const plain = new ClassDiagramConverter().convertCompleteSystem({ ...spec, relationships: HOTEL_SPEC.relationships });
+    const plain = new ClassDiagramConverter().convertCompleteSystem({
+      ...spec,
+      relationships: HOTEL_SPEC.relationships,
+    });
     expect((plain.edges as any[]).some((e: any) => e.type === 'ClassLinkRel')).toBe(false);
   });
 
   it('rejects missing or multiply attached classes instead of silently discarding link attributes', () => {
-    expect(() => new ClassDiagramConverter().convertCompleteSystem({
-      ...spec, relationships: [{ ...spec.relationships[0], associationClass: 'Missing' }]
-    })).toThrow('Invalid association-class attachment');
-    expect(() => new ClassDiagramConverter().convertCompleteSystem({
-      ...spec, relationships: [...spec.relationships, ...spec.relationships]
-    })).toThrow('Invalid association-class attachment');
+    expect(() =>
+      new ClassDiagramConverter().convertCompleteSystem({
+        ...spec,
+        relationships: [{ ...spec.relationships[0], associationClass: 'Missing' }],
+      }),
+    ).toThrow('Invalid association-class attachment');
+    expect(() =>
+      new ClassDiagramConverter().convertCompleteSystem({
+        ...spec,
+        relationships: [...spec.relationships, ...spec.relationships],
+      }),
+    ).toThrow('Invalid association-class attachment');
   });
 });
 
@@ -162,7 +175,7 @@ describe('ClassDiagramConverter — OCL constraints', () => {
   it('drops a constraint whose context is not a class in the spec', () => {
     const model = new ClassDiagramConverter().convertCompleteSystem({
       ...HOTEL_SPEC,
-      constraints: [{ context: 'Nonexistent', expression: 'context Nonexistent inv x: true' }]
+      constraints: [{ context: 'Nonexistent', expression: 'context Nonexistent inv x: true' }],
     });
     expect(oclElements(model)).toHaveLength(0);
     expect(oclLinks(model)).toHaveLength(0);
@@ -176,8 +189,8 @@ describe('ClassDiagramConverter — OCL constraints', () => {
         { context: 'Person' },
         { expression: 'context Person inv x: true' },
         null,
-        'not an object'
-      ]
+        'not an object',
+      ],
     });
     expect(oclElements(model)).toHaveLength(0);
   });
@@ -186,7 +199,7 @@ describe('ClassDiagramConverter — OCL constraints', () => {
     for (const constraints of [undefined, null, [], 'nope']) {
       const model = new ClassDiagramConverter().convertCompleteSystem({
         ...HOTEL_SPEC,
-        constraints
+        constraints,
       });
       expect(oclElements(model)).toHaveLength(0);
       expect(oclLinks(model)).toHaveLength(0);

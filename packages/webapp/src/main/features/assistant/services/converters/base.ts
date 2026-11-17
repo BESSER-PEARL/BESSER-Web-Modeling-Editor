@@ -53,7 +53,7 @@ export class PositionGenerator {
     if (this.usedPositions.has(key)) {
       return this.getNextPosition(index + 1);
     }
-    
+
     this.usedPositions.add(key);
     return { x, y };
   }

@@ -220,7 +220,12 @@ describe('GitHubAutosaveController', () => {
   it('saves the edits made while a save was running in the next one', async () => {
     const { controller, steps } = setup();
     let finish: (value: 'saved') => void = () => undefined;
-    steps.save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    steps.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
     controller.setEnabled(true);
     controller.notifyChange();
     await vi.advanceTimersByTimeAsync(AUTOSAVE_DEBOUNCE_MS);

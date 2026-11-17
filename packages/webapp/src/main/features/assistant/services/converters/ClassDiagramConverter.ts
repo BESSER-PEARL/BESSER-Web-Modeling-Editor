@@ -14,7 +14,13 @@
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { normalizeType } from '../shared/typeNormalization';
-import { CLASS_STEREOTYPE, buildClassNode, classNodeHeight, createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
+import {
+  CLASS_STEREOTYPE,
+  buildClassNode,
+  classNodeHeight,
+  createEmptyV4Model,
+  directionToHandle,
+} from '../shared/v4Builders';
 
 type ClassifierMemberRow = {
   id: string;
@@ -35,9 +41,8 @@ import { applyAssistantRelationshipType } from '../shared/relationshipMapping';
  * builds only); otherwise generate one.
  */
 function takeId(specId: unknown, prefix: string, usedIds?: Set<string>): string {
-  const id = usedIds && typeof specId === 'string' && specId.trim() && !usedIds.has(specId)
-    ? specId
-    : generateUniqueId(prefix);
+  const id =
+    usedIds && typeof specId === 'string' && specId.trim() && !usedIds.has(specId) ? specId : generateUniqueId(prefix);
   usedIds?.add(id);
   return id;
 }
@@ -78,7 +83,9 @@ export class ClassDiagramConverter implements DiagramConverter {
         attributes,
         methods,
         // Italic is a render-time hint for abstract classes / interfaces.
-        ...(stereotype === CLASS_STEREOTYPE.Abstract || stereotype === CLASS_STEREOTYPE.Interface ? { italic: true } : {}),
+        ...(stereotype === CLASS_STEREOTYPE.Abstract || stereotype === CLASS_STEREOTYPE.Interface
+          ? { italic: true }
+          : {}),
       },
     });
 
@@ -102,7 +109,9 @@ export class ClassDiagramConverter implements DiagramConverter {
 
     // Collect all class/enum names so attribute types can reference them
     const allClassNames = new Set<string>();
-    systemSpec.classes?.forEach((c: any) => { if (c.className) allClassNames.add(c.className); });
+    systemSpec.classes?.forEach((c: any) => {
+      if (c.className) allClassNames.add(c.className);
+    });
 
     systemSpec.classes?.forEach((classSpec: any) => {
       const position = classSpec.position || this.positionGenerator.getNextPosition();
@@ -119,13 +128,18 @@ export class ClassDiagramConverter implements DiagramConverter {
       if (rel.associationClass != null) {
         // Do not silently downgrade an invalid attributed link to a plain
         // association: that would discard per-link fields in generated apps.
-        if ((rel.type || 'Association').toLowerCase() !== 'association'
-            || !sourceId || !targetId || !associationClassId
-            || stereotypeOf(sourceId) === 'enumeration'
-            || stereotypeOf(targetId) === 'enumeration'
-            || stereotypeOf(associationClassId) !== null
-            || associationClassId === sourceId || associationClassId === targetId
-            || attachedClasses.has(associationClassId)) {
+        if (
+          (rel.type || 'Association').toLowerCase() !== 'association' ||
+          !sourceId ||
+          !targetId ||
+          !associationClassId ||
+          stereotypeOf(sourceId) === 'enumeration' ||
+          stereotypeOf(targetId) === 'enumeration' ||
+          stereotypeOf(associationClassId) !== null ||
+          associationClassId === sourceId ||
+          associationClassId === targetId ||
+          attachedClasses.has(associationClassId)
+        ) {
           throw new Error(`Invalid association-class attachment: ${rel.associationClass}`);
         }
         attachedClasses.add(associationClassId);
@@ -269,8 +283,9 @@ export class ClassDiagramConverter implements DiagramConverter {
     const rows: ClassifierMemberRow[] = [];
 
     spec.methods?.forEach((method: any) => {
-      const paramStr = method.parameters?.map((p: any) => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
-      const rawReturn = (method.returnType || 'void').replace(/^:+/, '');  // Strip leading colons
+      const paramStr =
+        method.parameters?.map((p: any) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)).join(', ') || '';
+      const rawReturn = (method.returnType || 'void').replace(/^:+/, ''); // Strip leading colons
       const normalizedReturnType = normalizeType(rawReturn);
       // Strip any signature artifacts from the method name (LLM sometimes embeds params/return in name)
       const cleanMethodName = (method.name || 'method').replace(/\(.*\).*$/, '').trim();

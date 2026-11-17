@@ -110,11 +110,7 @@ export const OfflineBanner: React.FC = () => {
         <Wifi className="size-4 shrink-0" aria-hidden="true" />
       )}
 
-      <span>
-        {isOffline
-          ? t('shared.offline.offlineMessage')
-          : t('shared.offline.backOnline')}
-      </span>
+      <span>{isOffline ? t('shared.offline.offlineMessage') : t('shared.offline.backOnline')}</span>
 
       {isOffline && (
         <button

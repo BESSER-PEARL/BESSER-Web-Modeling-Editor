@@ -7,7 +7,14 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react"
 import * as Y from "yjs"
 import type { Edge, Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
@@ -25,20 +32,33 @@ import type { UMLModel } from "@/typings"
 
 const STARTER = JSON.parse(
   readFileSync(
-    resolve(__dirname, "../../../webapp/src/main/templates/pattern/bpmn/agentic_starter.json"),
+    resolve(
+      __dirname,
+      "../../../webapp/src/main/templates/pattern/bpmn/agentic_starter.json"
+    ),
     "utf8"
   )
 ) as UMLModel
 
 afterEach(cleanup)
 
-const setup = (opts: { agentic?: boolean; nodes?: Node[]; edges?: Edge[] } = {}) => {
+const setup = (
+  opts: { agentic?: boolean; nodes?: Node[]; edges?: Edge[] } = {}
+) => {
   const ydoc = new Y.Doc()
   const diagram = createDiagramStore(ydoc) as StoreApi<DiagramStore>
   const metadata = createMetadataStore(ydoc)
   metadata.getState().setAgenticEnabled(opts.agentic ?? true)
-  diagram.getState().setNodes(opts.nodes ?? (structuredClone(STARTER.nodes) as unknown as Node[]))
-  diagram.getState().setEdges(opts.edges ?? (structuredClone(STARTER.edges) as unknown as Edge[]))
+  diagram
+    .getState()
+    .setNodes(
+      opts.nodes ?? (structuredClone(STARTER.nodes) as unknown as Node[])
+    )
+  diagram
+    .getState()
+    .setEdges(
+      opts.edges ?? (structuredClone(STARTER.edges) as unknown as Edge[])
+    )
   diagram.getState().initializeUndoManager()
   const open = (elementId: string) =>
     render(
@@ -77,7 +97,10 @@ describe("withGatewayAgentic", () => {
       gatewayRole: "diverging",
       trustScore: 0,
     })
-    const off = withGatewayAgentic({ ...on, gatewayRole: "merging", governanceDsl: "x" }, false)
+    const off = withGatewayAgentic(
+      { ...on, gatewayRole: "merging", governanceDsl: "x" },
+      false
+    )
     expect(off).toEqual({ name: "G", gatewayType: "parallel" })
   })
 })
@@ -89,16 +112,26 @@ describe("BPMNGatewayEditPopover agentic section", () => {
     expect(screen.queryByLabelText("Agentic")).toBeNull()
     cleanup()
 
-    const exclusive = setup({ nodes: [gateway("g", { gatewayType: "exclusive" })], edges: [] })
+    const exclusive = setup({
+      nodes: [gateway("g", { gatewayType: "exclusive" })],
+      edges: [],
+    })
     exclusive.open("g")
     expect(screen.queryByLabelText("Agentic")).toBeNull()
   })
 
   it("toggles agentic as one store write; a plain gateway keeps no agentic keys", () => {
-    const { open, dataOf, diagram } = setup({ nodes: [gateway("g", {})], edges: [] })
+    const { open, dataOf, diagram } = setup({
+      nodes: [gateway("g", {})],
+      edges: [],
+    })
     open("g")
     fireEvent.click(screen.getByLabelText("Agentic"))
-    expect(dataOf("g")).toMatchObject({ isAgentic: true, gatewayRole: "diverging", trustScore: 0 })
+    expect(dataOf("g")).toMatchObject({
+      isAgentic: true,
+      gatewayRole: "diverging",
+      trustScore: 0,
+    })
     expect(diagram.getState().undoManager!.undoStack).toHaveLength(1)
 
     fireEvent.click(screen.getByLabelText("Agentic"))
@@ -108,25 +141,43 @@ describe("BPMNGatewayEditPopover agentic section", () => {
   it("offers Merging only below an agentic diverging gateway", () => {
     const { open } = setup()
     open("gw-merge")
-    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty("disabled", false)
+    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty(
+      "disabled",
+      false
+    )
     cleanup()
 
-    const lone = setup({ nodes: [gateway("g", { isAgentic: true, gatewayRole: "diverging" })], edges: [] })
+    const lone = setup({
+      nodes: [gateway("g", { isAgentic: true, gatewayRole: "diverging" })],
+      edges: [],
+    })
     lone.open("g")
-    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty("disabled", true)
+    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty(
+      "disabled",
+      true
+    )
     fireEvent.click(screen.getByRole("button", { name: "Merging" }))
     expect(lone.dataOf("g").gatewayRole).toBe("diverging")
   })
 
   it("flags an orphaned merging gateway", () => {
     const { open } = setup({
-      nodes: [gateway("g", { isAgentic: true, gatewayRole: "merging", trustScore: 0 })],
+      nodes: [
+        gateway("g", {
+          isAgentic: true,
+          gatewayRole: "merging",
+          trustScore: 0,
+        }),
+      ],
       edges: [],
     })
     open("g")
     expect(screen.getByTestId("bpmn-gateway-orphan-hint")).toBeDefined()
     // The current role stays selectable.
-    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty("disabled", false)
+    expect(screen.getByRole("button", { name: "Merging" })).toHaveProperty(
+      "disabled",
+      false
+    )
   })
 
   it("clamps the trust score to 0-100 (NaN -> 0)", () => {
@@ -179,15 +230,30 @@ describe("BPMNGatewayEditPopover governance section", () => {
     const { open, dataOf, diagram } = setup()
     diagram.getState().setNodes((all) =>
       all.map((n) =>
-        n.id === "gw-merge" ? { ...n, data: withGatewayAgentic({ ...(n.data as BPMNGatewayProps), governanceDsl: undefined }, true) } : n
+        n.id === "gw-merge"
+          ? {
+              ...n,
+              data: withGatewayAgentic(
+                { ...(n.data as BPMNGatewayProps), governanceDsl: undefined },
+                true
+              ),
+            }
+          : n
       )
     )
     open("gw-merge")
     selectOption(/Decision policy/, "Leader-driven")
     fireEvent.click(screen.getByRole("button", { name: "Generate" }))
-    const model = { nodes: diagram.getState().nodes, edges: diagram.getState().edges } as unknown as UMLModel
-    expect(dataOf("gw-merge").governanceDsl).toBe(generateGovernanceDsl("gw-merge", model, "LeaderDrivenPolicy"))
-    expect(dataOf("gw-merge").governanceDsl).toContain("Participant list : AgentReviewer\n")
+    const model = {
+      nodes: diagram.getState().nodes,
+      edges: diagram.getState().edges,
+    } as unknown as UMLModel
+    expect(dataOf("gw-merge").governanceDsl).toBe(
+      generateGovernanceDsl("gw-merge", model, "LeaderDrivenPolicy")
+    )
+    expect(dataOf("gw-merge").governanceDsl).toContain(
+      "Participant list : AgentReviewer\n"
+    )
 
     selectOption(/Decision policy/, "Consensus")
     fireEvent.click(screen.getByRole("button", { name: "Regenerate" }))
@@ -198,7 +264,9 @@ describe("BPMNGatewayEditPopover governance section", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Regenerate" }))
     fireEvent.click(screen.getByRole("button", { name: "Replace" }))
-    expect(dataOf("gw-merge").governanceDsl).toBe(generateGovernanceDsl("gw-merge", model, "ConsensusPolicy"))
+    expect(dataOf("gw-merge").governanceDsl).toBe(
+      generateGovernanceDsl("gw-merge", model, "ConsensusPolicy")
+    )
   })
 
   it("the template's DSL is what the generator produces for the same block", () => {
@@ -218,11 +286,14 @@ describe("BPMNGatewayNodeSVG agentic glyphs", () => {
           id="g"
           width={40}
           height={40}
-          data={{ name: "", gatewayType: "parallel", ...data } as BPMNGatewayProps}
+          data={
+            { name: "", gatewayType: "parallel", ...data } as BPMNGatewayProps
+          }
         />
       </DiagramStoreContext.Provider>
     )
-    const has = (testId: string) => container.querySelector(`[data-testid="${testId}"]`) !== null
+    const has = (testId: string) =>
+      container.querySelector(`[data-testid="${testId}"]`) !== null
     return {
       bot: has("agentic-bot-icon"),
       merge: has("bpmn-merge-marker"),
@@ -232,7 +303,14 @@ describe("BPMNGatewayNodeSVG agentic glyphs", () => {
 
   it("draws nothing on a plain or a non-eligible gateway", () => {
     expect(draw({})).toEqual({ bot: false, merge: false, badge: false })
-    expect(draw({ gatewayType: "exclusive", isAgentic: true, gatewayRole: "merging", governanceDsl: "x" })).toEqual({
+    expect(
+      draw({
+        gatewayType: "exclusive",
+        isAgentic: true,
+        gatewayRole: "merging",
+        governanceDsl: "x",
+      })
+    ).toEqual({
       bot: false,
       merge: false,
       badge: false,
@@ -240,13 +318,30 @@ describe("BPMNGatewayNodeSVG agentic glyphs", () => {
   })
 
   it("bot icon on diverging; merge marker on merging; badge once a policy is written", () => {
-    expect(draw({ isAgentic: true, gatewayRole: "diverging" })).toEqual({ bot: true, merge: false, badge: false })
-    expect(draw({ gatewayType: "inclusive", isAgentic: true, gatewayRole: "merging", governanceDsl: "  " })).toEqual({
+    expect(draw({ isAgentic: true, gatewayRole: "diverging" })).toEqual({
+      bot: true,
+      merge: false,
+      badge: false,
+    })
+    expect(
+      draw({
+        gatewayType: "inclusive",
+        isAgentic: true,
+        gatewayRole: "merging",
+        governanceDsl: "  ",
+      })
+    ).toEqual({
       bot: true,
       merge: true,
       badge: false,
     })
-    expect(draw({ isAgentic: true, gatewayRole: "merging", governanceDsl: "Scopes:" })).toEqual({
+    expect(
+      draw({
+        isAgentic: true,
+        gatewayRole: "merging",
+        governanceDsl: "Scopes:",
+      })
+    ).toEqual({
       bot: true,
       merge: true,
       badge: true,
@@ -261,16 +356,27 @@ describe("BPMNGatewayNodeSVG agentic glyphs", () => {
           id="g"
           width={40}
           height={40}
-          data={{ name: "", gatewayType: "parallel", isAgentic: true, gatewayRole: "merging", governanceDsl: "x" }}
+          data={{
+            name: "",
+            gatewayType: "parallel",
+            isAgentic: true,
+            gatewayRole: "merging",
+            governanceDsl: "x",
+          }}
         />
       </DiagramStoreContext.Provider>
     )
     const q = (id: string) => container.querySelector(`[data-testid="${id}"]`)!
-    expect(q("agentic-bot-icon").getAttribute("transform")).toBe("translate(-4, -4)")
-    expect([q("bpmn-merge-marker").getAttribute("x"), q("bpmn-merge-marker").getAttribute("y")]).toEqual(["28", "28"])
-    expect([q("bpmn-governance-badge").getAttribute("x"), q("bpmn-governance-badge").getAttribute("y")]).toEqual([
-      "28",
-      "-6",
-    ])
+    expect(q("agentic-bot-icon").getAttribute("transform")).toBe(
+      "translate(-4, -4)"
+    )
+    expect([
+      q("bpmn-merge-marker").getAttribute("x"),
+      q("bpmn-merge-marker").getAttribute("y"),
+    ]).toEqual(["28", "28"])
+    expect([
+      q("bpmn-governance-badge").getAttribute("x"),
+      q("bpmn-governance-badge").getAttribute("y"),
+    ]).toEqual(["28", "-6"])
   })
 })

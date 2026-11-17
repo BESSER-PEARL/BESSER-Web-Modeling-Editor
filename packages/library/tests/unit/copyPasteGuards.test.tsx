@@ -19,7 +19,11 @@ import { addBesserErrorListener, type BesserError } from "@/services/errors"
 
 type CopyPaste = ReturnType<typeof useSelectionForCopyPaste>
 
-const node = (id: string, type: string, data: Record<string, unknown> = {}): Node => ({
+const node = (
+  id: string,
+  type: string,
+  data: Record<string, unknown> = {}
+): Node => ({
   id,
   type,
   position: { x: 0, y: 0 },
@@ -46,7 +50,9 @@ const mountEditor = (diagramType: UMLDiagramType, nodes: Node[]) => {
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider>
               <Host />
             </ReactFlowProvider>
@@ -70,23 +76,31 @@ describe("cross-diagram paste", () => {
   // Review finding: a class copied in a class diagram pasted into a state
   // machine as a foreign `class` node.
   it("refuses to paste a class-diagram copy into a state machine", async () => {
-    const source = mountEditor(UMLDiagramType.ClassDiagram, [node("Book", "class")])
+    const source = mountEditor(UMLDiagramType.ClassDiagram, [
+      node("Book", "class"),
+    ])
     select(source.diagram, ["Book"])
     await act(async () => {
       await source.api.current.copySelectedElements()
     })
-    const target = mountEditor(UMLDiagramType.StateMachineDiagram, [node("S", "State")])
+    const target = mountEditor(UMLDiagramType.StateMachineDiagram, [
+      node("S", "State"),
+    ])
     let pasted: boolean | undefined
     await act(async () => {
       pasted = await target.api.current.pasteElements(1)
     })
     expect(pasted).toBe(false)
-    expect(target.diagram.getState().nodes.map((n) => n.type)).toEqual(["State"])
+    expect(target.diagram.getState().nodes.map((n) => n.type)).toEqual([
+      "State",
+    ])
   })
 
   // Live: the refusal was silent, so the paste looked broken.
   it("tells the user why a cross-type paste was refused", async () => {
-    const source = mountEditor(UMLDiagramType.ClassDiagram, [node("Book", "class")])
+    const source = mountEditor(UMLDiagramType.ClassDiagram, [
+      node("Book", "class"),
+    ])
     select(source.diagram, ["Book"])
     await act(async () => {
       await source.api.current.copySelectedElements()
@@ -99,7 +113,11 @@ describe("cross-diagram paste", () => {
     })
     stop()
     expect(notices).toEqual([
-      { kind: "pasteRefused", message: "Elements copied from another diagram type can't be pasted here." },
+      {
+        kind: "pasteRefused",
+        message:
+          "Elements copied from another diagram type can't be pasted here.",
+      },
     ])
   })
 
@@ -112,7 +130,10 @@ describe("cross-diagram paste", () => {
     vi.stubGlobal("isSecureContext", true)
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: { readText: async () => JSON.stringify(clip), writeText: async () => {} },
+      value: {
+        readText: async () => JSON.stringify(clip),
+        writeText: async () => {},
+      },
     })
     const target = mountEditor(UMLDiagramType.AgentDiagram, [])
     await act(async () => {
@@ -123,7 +144,9 @@ describe("cross-diagram paste", () => {
   })
 
   it("keeps same-type paste working across editors", async () => {
-    const source = mountEditor(UMLDiagramType.ClassDiagram, [node("Book", "class")])
+    const source = mountEditor(UMLDiagramType.ClassDiagram, [
+      node("Book", "class"),
+    ])
     select(source.diagram, ["Book"])
     await act(async () => {
       await source.api.current.copySelectedElements()
@@ -132,14 +155,18 @@ describe("cross-diagram paste", () => {
     await act(async () => {
       await target.api.current.pasteElements(1)
     })
-    expect(target.diagram.getState().nodes.map((n) => n.type)).toEqual(["class"])
+    expect(target.diagram.getState().nodes.map((n) => n.type)).toEqual([
+      "class",
+    ])
   })
 })
 
 describe("duplicate placement", () => {
   // Live: Ctrl+D put the copy 20 px from the original, on top of it.
   it("places the copy clear of the original", async () => {
-    const { diagram, api } = mountEditor(UMLDiagramType.ClassDiagram, [node("Book", "class")])
+    const { diagram, api } = mountEditor(UMLDiagramType.ClassDiagram, [
+      node("Book", "class"),
+    ])
     select(diagram, ["Book"])
     await act(async () => {
       await api.current.duplicateSelectedElements(1)

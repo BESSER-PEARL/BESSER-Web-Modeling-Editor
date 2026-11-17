@@ -81,9 +81,13 @@ describe("Class inspector add-row inputs", () => {
   it("placeholders neither promise auto-naming nor repeat the add buttons", () => {
     renderWith(<ClassEditPanel elementId="c1" />, [cls()])
     expect(screen.queryAllByPlaceholderText(/auto-name/i)).toHaveLength(0)
-    expect(screen.queryAllByPlaceholderText(/add (attribute|method)/i)).toHaveLength(0)
+    expect(
+      screen.queryAllByPlaceholderText(/add (attribute|method)/i)
+    ).toHaveLength(0)
     expect(screen.getByPlaceholderText("+ attribute: str")).toBeDefined()
-    expect(screen.getByPlaceholderText("+ method(param: str): str")).toBeDefined()
+    expect(
+      screen.getByPlaceholderText("+ method(param: str): str")
+    ).toBeDefined()
   })
 })
 
@@ -120,7 +124,9 @@ describe("Class edge inspector", () => {
     const input = screen.getByTestId("source-multiplicity") as HTMLInputElement
     fireEvent.change(input, { target: { value: "abc" } })
     fireEvent.blur(input)
-    const data = store.getState().edges[0].data as { sourceMultiplicity?: string }
+    const data = store.getState().edges[0].data as {
+      sourceMultiplicity?: string
+    }
     expect(data.sourceMultiplicity).toBe("1")
     expect(input.value).toBe("abc")
     expect(input.getAttribute("aria-invalid")).toBe("true")

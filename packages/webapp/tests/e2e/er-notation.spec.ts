@@ -21,9 +21,7 @@ test.describe('ER Notation setting', () => {
     await navigateToSettings(page);
 
     await expect(page.getByText('Class Diagram Notation', { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(/UML \(default\) shows standard UML classes; ER shows a Chen-style/i),
-    ).toBeVisible();
+    await expect(page.getByText(/UML \(default\) shows standard UML classes; ER shows a Chen-style/i)).toBeVisible();
 
     const umlRadio = page.getByTestId('class-notation-uml');
     const erRadio = page.getByTestId('class-notation-er');

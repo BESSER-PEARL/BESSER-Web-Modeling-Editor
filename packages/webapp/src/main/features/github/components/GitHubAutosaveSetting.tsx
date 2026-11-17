@@ -41,10 +41,13 @@ export function useAutosaveStatusText(projectId: string | null | undefined): str
           });
         case 'conflict':
           return t('github.autosave.status.pausedConflict', {
-            defaultValue: 'Autosave paused: a save could not be merged. Resolve its pull request, or stop tracking it, to resume.',
+            defaultValue:
+              'Autosave paused: a save could not be merged. Resolve its pull request, or stop tracking it, to resume.',
           });
         case 'auth':
-          return t('github.autosave.status.pausedAuth', { defaultValue: 'Autosave paused: reconnect GitHub to resume.' });
+          return t('github.autosave.status.pausedAuth', {
+            defaultValue: 'Autosave paused: reconnect GitHub to resume.',
+          });
         default:
           return t('github.autosave.status.pausedMissing', {
             defaultValue: 'Autosave paused: the repository or branch was not found on GitHub.',
@@ -57,7 +60,10 @@ export function useAutosaveStatusText(projectId: string | null | undefined): str
       });
     default:
       return status.lastSavedAt
-        ? t('github.autosave.status.saved', { defaultValue: 'Autosaved to GitHub at {{time}}', time: clock(status.lastSavedAt) })
+        ? t('github.autosave.status.saved', {
+            defaultValue: 'Autosaved to GitHub at {{time}}',
+            time: clock(status.lastSavedAt),
+          })
         : t('github.autosave.status.on', { defaultValue: 'Autosave to GitHub is on' });
   }
 }
@@ -105,7 +111,9 @@ export const GitHubAutosaveSetting: React.FC = () => {
                     defaultValue:
                       'Commits your model a few seconds after you stop editing, at most once a minute. It pauses when someone else pushed, so their work is never overwritten.',
                   })
-                : t('github.autosave.signInHint', { defaultValue: 'Connect GitHub in this tab to autosave to the repository.' })}
+                : t('github.autosave.signInHint', {
+                    defaultValue: 'Connect GitHub in this tab to autosave to the repository.',
+                  })}
             </p>
           </div>
           <Checkbox
@@ -128,14 +136,18 @@ export const GitHubAutosaveSetting: React.FC = () => {
           }`}
         >
           <div>
-            <p className="text-sm font-medium">{t('github.pushRuns.label', { defaultValue: 'Push generated code to GitHub' })}</p>
+            <p className="text-sm font-medium">
+              {t('github.pushRuns.label', { defaultValue: 'Push generated code to GitHub' })}
+            </p>
             <p className="text-xs text-muted-foreground">
               {isAuthenticated
                 ? t('github.pushRuns.hint', {
                     defaultValue:
                       'When a Spec-Driven Agent run finishes, its code is committed to this repository and branch, merged with newer commits, so it is kept after the download expires.',
                   })
-                : t('github.pushRuns.signInHint', { defaultValue: 'Connect GitHub in this tab to push generated code to the repository.' })}
+                : t('github.pushRuns.signInHint', {
+                    defaultValue: 'Connect GitHub in this tab to push generated code to the repository.',
+                  })}
             </p>
           </div>
           <Checkbox

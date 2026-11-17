@@ -7,9 +7,7 @@ const setup = (isKgContext: boolean) => {
   const kg = { convertToClassDiagram: vi.fn().mockResolvedValue(undefined), openRefine: vi.fn() };
   const handleGenerateRequest = vi.fn();
   const handleQualityCheck = vi.fn().mockResolvedValue({ executed: true, passed: true });
-  const { result } = renderHook(() =>
-    useKgRouting({ isKgContext, kg, handleGenerateRequest, handleQualityCheck }),
-  );
+  const { result } = renderHook(() => useKgRouting({ isKgContext, kg, handleGenerateRequest, handleQualityCheck }));
   return { kg, handleGenerateRequest, handleQualityCheck, ...result.current };
 };
 

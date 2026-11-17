@@ -18,13 +18,7 @@
 //     — because RDF graphs are sets of triples and a shared statement should
 //     not become two parallel arrows.
 import { mergeAxioms } from '../../shared/kg/axioms';
-import type {
-  KGAxiom,
-  KGConstraintSpec,
-  KGEdgeData,
-  KGNodeData,
-  KnowledgeGraphData,
-} from '../../shared/types/project';
+import type { KGAxiom, KGConstraintSpec, KGEdgeData, KGNodeData, KnowledgeGraphData } from '../../shared/types/project';
 
 export interface KgMergeResult {
   model: KnowledgeGraphData;
@@ -72,10 +66,7 @@ function freshId(base: string, taken: ReadonlySet<string>): string {
  *  (sh:not / sh:and / sh:or / sh:xone) through the id remapping. The nested
  *  shapes are recursive: a slot is either a ref or an inline shape carrying
  *  its own specs. */
-function remapSpecs(
-  specs: KGConstraintSpec[],
-  remap: ReadonlyMap<string, string>,
-): KGConstraintSpec[] {
+function remapSpecs(specs: KGConstraintSpec[], remap: ReadonlyMap<string, string>): KGConstraintSpec[] {
   return specs.map((spec) => {
     if (!Array.isArray(spec.value)) return spec;
     let changed = false;
@@ -140,10 +131,7 @@ function nextEdgeId(taken: ReadonlySet<string>, counter: { value: number }): str
  * Merge `incoming` into `existing`, keeping the existing graph authoritative
  * for anything the two share. Neither input is mutated.
  */
-export function mergeKnowledgeGraphs(
-  existing: KnowledgeGraphData,
-  incoming: KnowledgeGraphData,
-): KgMergeResult {
+export function mergeKnowledgeGraphs(existing: KnowledgeGraphData, incoming: KnowledgeGraphData): KgMergeResult {
   const existingById = new Map(existing.nodes.map((n) => [n.id, n]));
   const takenNodeIds = new Set(existingById.keys());
 

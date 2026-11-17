@@ -67,7 +67,7 @@ describe('validateDiagram result toasts', () => {
     expect(toasts[0].options.autoClose).toBeGreaterThan(0);
   });
 
-  it('replaces the previous run\'s result toast instead of stacking', async () => {
+  it("replaces the previous run's result toast instead of stacking", async () => {
     await run({ isValid: true, valid_constraints: ['c1'] });
     const firstId = shownToasts()[0].options.toastId;
     await run({ isValid: true, valid_constraints: ['c1'] });

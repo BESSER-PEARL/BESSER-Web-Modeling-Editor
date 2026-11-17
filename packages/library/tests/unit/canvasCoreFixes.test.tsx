@@ -115,7 +115,10 @@ describe("Escape belongs to the canvas only while focus is on it", () => {
     const menuItem = mountElement(
       '<div role="menu"><div role="menuitem" tabindex="-1">Open</div></div>'
     ).firstElementChild as HTMLElement
-    const drawerButton = mountElement("<button>Send</button>", "assistant-drawer")
+    const drawerButton = mountElement(
+      "<button>Send</button>",
+      "assistant-drawer"
+    )
 
     expect(escape(menuItem).defaultPrevented).toBe(false)
     expect(escape(drawerButton).defaultPrevented).toBe(false)
@@ -129,7 +132,9 @@ describe("Escape belongs to the canvas only while focus is on it", () => {
   })
 
   it("closes the open inspector first, then clears the selection", () => {
-    const { diagram, popover } = setup(<Shortcuts />, [classNode("A", 0, 0, true)])
+    const { diagram, popover } = setup(<Shortcuts />, [
+      classNode("A", 0, 0, true),
+    ])
     act(() => popover.getState().setPopOverElementId("A"))
 
     // Consumed, so a host drawer does not close on the same press.
@@ -204,32 +209,51 @@ describe("properties panel behaviour", () => {
 
 describe("revealShift (pan the edited element out from under the panel)", () => {
   it("is zero for a visible element", () => {
-    expect(revealShift({ x: 100, y: 100, width: 50, height: 50 }, 800, 600)).toEqual({
+    expect(
+      revealShift({ x: 100, y: 100, width: 50, height: 50 }, 800, 600)
+    ).toEqual({
       dx: 0,
       dy: 0,
     })
   })
   it("moves an element cut off on the right back inside with a margin", () => {
-    expect(revealShift({ x: 750, y: 100, width: 100, height: 50 }, 800, 600, 24)).toEqual({
+    expect(
+      revealShift({ x: 750, y: 100, width: 100, height: 50 }, 800, 600, 24)
+    ).toEqual({
       dx: -74,
       dy: 0,
     })
   })
   it("aligns an element wider than the canvas to the left", () => {
-    expect(revealShift({ x: 300, y: 0, width: 900, height: 50 }, 800, 600, 24).dx).toBe(-276)
+    expect(
+      revealShift({ x: 300, y: 0, width: 900, height: 50 }, 800, 600, 24).dx
+    ).toBe(-276)
   })
 })
 
 describe("element naming", () => {
   it("palette classes / agent states are numbered", () => {
-    const existing = [classNode("x1")].map((n) => ({ ...n, data: { name: "Class1" } }))
+    const existing = [classNode("x1")].map((n) => ({
+      ...n,
+      data: { name: "Class1" },
+    }))
     const node = { ...classNode("new"), data: { name: "Class" } }
     expect(withNumberedPaletteName(node, []).data.name).toBe("Class1")
     expect(withNumberedPaletteName(node, existing).data.name).toBe("Class2")
-    const state = { id: "s", type: "AgentState", position: { x: 0, y: 0 }, data: { name: "AgentState" } }
+    const state = {
+      id: "s",
+      type: "AgentState",
+      position: { x: 0, y: 0 },
+      data: { name: "AgentState" },
+    }
     expect(withNumberedPaletteName(state, []).data.name).toBe("AgentState1")
     // Other types keep their default name.
-    const note = { id: "c", type: "Comment", position: { x: 0, y: 0 }, data: { name: "Comment" } }
+    const note = {
+      id: "c",
+      type: "Comment",
+      position: { x: 0, y: 0 },
+      data: { name: "Comment" },
+    }
     expect(withNumberedPaletteName(note, []).data.name).toBe("Comment")
   })
 
@@ -239,7 +263,10 @@ describe("element naming", () => {
     expect(nextFreeCopyName("Class1", new Set(["Class1"]))).toBe("Class2")
     expect(nextFreeCopyName("Book", new Set())).toBe("Book")
     const pasted = withUniqueCopyNames(
-      [classNode("p1"), classNode("p2")].map((n) => ({ ...n, data: { name: "Book" } })),
+      [classNode("p1"), classNode("p2")].map((n) => ({
+        ...n,
+        data: { name: "Book" },
+      })),
       [{ ...classNode("o"), data: { name: "Book" } }]
     )
     expect(pasted.map((n) => n.data.name)).toEqual(["Book2", "Book3"])
@@ -257,14 +284,27 @@ describe("element naming", () => {
     ["deploymentArtifact", "app", "app2"],
     ["UserModelName", "alice", "alice2"],
   ])("a pasted %s copy gets a suffixed name", (type, name, expected) => {
-    const node = (id: string): Node => ({ id, type, position: { x: 0, y: 0 }, data: { name } })
+    const node = (id: string): Node => ({
+      id,
+      type,
+      position: { x: 0, y: 0 },
+      data: { name },
+    })
     const [pasted] = withUniqueCopyNames([node("p")], [node("o")])
     expect(pasted.data.name).toBe(expected)
   })
 
   it("a pasted object copy keeps a valid identifier name", () => {
-    const node = (id: string, name: string): Node => ({ id, type: "objectName", position: { x: 0, y: 0 }, data: { name } })
-    const [pasted] = withUniqueCopyNames([node("p", "order")], [node("o", "order")])
+    const node = (id: string, name: string): Node => ({
+      id,
+      type: "objectName",
+      position: { x: 0, y: 0 },
+      data: { name },
+    })
+    const [pasted] = withUniqueCopyNames(
+      [node("p", "order")],
+      [node("o", "order")]
+    )
     expect(pasted.data.name).toMatch(/^[A-Za-z_][A-Za-z0-9_]*$/)
   })
 })
@@ -280,7 +320,14 @@ describe("palette insert writes creation-time data", () => {
     const canvas = document.createElement("div")
     canvas.id = `react-flow-library-${ctx.diagram.getState().diagramId}`
     canvas.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }) as DOMRect
+      ({
+        left: 0,
+        top: 0,
+        right: 800,
+        bottom: 600,
+        width: 800,
+        height: 600,
+      }) as DOMRect
     document.body.appendChild(canvas)
     const item = screen.getByRole("button")
     for (let i = 0; i < times; i++) fireEvent.keyDown(item, { key: "Enter" })
@@ -297,20 +344,37 @@ describe("palette insert writes creation-time data", () => {
   it.each([
     ["State", UMLDiagramType.StateMachineDiagram, ["State", "State2"]],
     ["component", UMLDiagramType.ComponentDiagram, ["Component", "Component2"]],
-    ["deploymentNode", UMLDiagramType.DeploymentDiagram, ["Deployment Node", "Deployment Node2"]],
-  ])("a second %s from the palette gets a suffixed name", (type, diagramType, expected) => {
-    const nodes = insert(type, diagramType, 2)
-    expect(nodes.map((n) => n.data.name)).toEqual(expected)
-  })
+    [
+      "deploymentNode",
+      UMLDiagramType.DeploymentDiagram,
+      ["Deployment Node", "Deployment Node2"],
+    ],
+  ])(
+    "a second %s from the palette gets a suffixed name",
+    (type, diagramType, expected) => {
+      const nodes = insert(type, diagramType, 2)
+      expect(nodes.map((n) => n.data.name)).toEqual(expected)
+    }
+  )
 
   it.each([
     ["objectName", "book_1", "book_2"],
     ["UserModelName", "personal_Information_1", "personal_Information_2"],
-  ])("a second palette %s keeps a valid identifier with the next number", (type, name, expected) => {
-    const node = (id: string): Node => ({ id, type, position: { x: 0, y: 0 }, data: { name } })
-    expect(withNumberedPaletteName(node("new"), [node("old")]).data.name).toBe(expected)
-    expect(withNumberedPaletteName(node("new"), []).data.name).toBe(name)
-  })
+  ])(
+    "a second palette %s keeps a valid identifier with the next number",
+    (type, name, expected) => {
+      const node = (id: string): Node => ({
+        id,
+        type,
+        position: { x: 0, y: 0 },
+        data: { name },
+      })
+      expect(
+        withNumberedPaletteName(node("new"), [node("old")]).data.name
+      ).toBe(expected)
+      expect(withNumberedPaletteName(node("new"), []).data.name).toBe(name)
+    }
+  )
 
   // Live repro: a freshly dropped Conv2D layer carried only `name`; its
   // mandatory kernel_dim / out_channels / ... appeared only once its panel
@@ -335,7 +399,14 @@ describe("paste placement", () => {
     const child = { ...classNode("C", 10, 10), parentId: "P" }
     const { nodes, edges } = centerPastedOn(
       [parent, child],
-      [{ id: "e", source: "P", target: "C", data: { points: [{ x: 5, y: 5 }] } }],
+      [
+        {
+          id: "e",
+          source: "P",
+          target: "C",
+          data: { points: [{ x: 5, y: 5 }] },
+        },
+      ],
       { x: 1000, y: 500 }
     )
     // 160 x 100 root centred on (1000, 500).
@@ -356,14 +427,19 @@ describe("paste placement", () => {
     vi.stubGlobal("isSecureContext", true)
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: { readText: async () => JSON.stringify(clip), writeText: async () => {} },
+      value: {
+        readText: async () => JSON.stringify(clip),
+        writeText: async () => {},
+      },
     })
     let paste: ReturnType<typeof useSelectionForCopyPaste>["pasteElements"]
     const Host = () => {
       paste = useSelectionForCopyPaste().pasteElements
       return null
     }
-    const { diagram } = setup(<Host />, [{ ...classNode("Book"), data: { name: "Book" } }])
+    const { diagram } = setup(<Host />, [
+      { ...classNode("Book"), data: { name: "Book" } },
+    ])
     await act(async () => {
       await paste!(1, { x: 2000, y: 3000 })
     })

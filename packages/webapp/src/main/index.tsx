@@ -4,7 +4,14 @@ import { OfflineBanner } from './shared/components/offline-banner/OfflineBanner'
 import { setTheme } from './shared/utils/theme-switcher';
 import { LocalStorageRepository } from './shared/services/storage/local-storage-repository';
 import { createRoot } from 'react-dom/client';
-import { NO_HTTP_URL, SENTRY_DSN, POSTHOG_HOST, POSTHOG_KEY, GA_MEASUREMENT_ID, EDITOR_VERSION } from './shared/constants/constant';
+import {
+  NO_HTTP_URL,
+  SENTRY_DSN,
+  POSTHOG_HOST,
+  POSTHOG_KEY,
+  GA_MEASUREMENT_ID,
+  EDITOR_VERSION,
+} from './shared/constants/constant';
 import { runStorageMigrations } from './shared/services/storage/storage-migration';
 import { claimChunkReload } from './shared/services/storage/tabStorage';
 import { initPilotModeFromUrl } from './shared/services/telemetry/pilotTelemetry';

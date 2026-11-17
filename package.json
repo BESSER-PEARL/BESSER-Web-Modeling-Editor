@@ -29,6 +29,8 @@
     "build:webapp": "npm run build --workspace=webapp",
     "build:webapp:local": "npm run build:local --workspace=webapp",
     "build:server": "npm run build --workspace=server",
+    "test": "npm test --workspace=webapp && npm test --workspace=server && npm test --workspace=@besser/wme",
+    "test:e2e": "npm run test:e2e --workspace=webapp",
     "lint": "concurrently \"npm run lint:webapp\" \"npm run lint:server\"",
     "lint:webapp": "npm run lint --workspace=webapp",
     "lint:server": "npm run lint --workspace=server",

@@ -25,25 +25,45 @@ vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
   const noopUnsub = () => {};
   class FakeAssistantClient {
-    onMessage() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
     onAction(handler: (payload: Record<string, unknown>) => void) {
       fake.actionHandlers.push(handler);
       return noopUnsub;
     }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
     resetSession() {}
     setContextProvider() {}
     setHistoryProvider() {}
-    sendMessage() { return fake.sendResult; }
-    sendVoiceMessage() { return fake.sendResult; }
-    sendFrontendEvent() { return 'sent' as const; }
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
+    sendMessage() {
+      return fake.sendResult;
+    }
+    sendVoiceMessage() {
+      return fake.sendResult;
+    }
+    sendFrontendEvent() {
+      return 'sent' as const;
+    }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
   }
   class FakeRateLimiter {
     async checkRateLimit() {
@@ -129,7 +149,13 @@ describe('assistant analytics', () => {
     });
 
     const [props] = events('assistant_message');
-    expect(props).toMatchObject({ input: 'text', send_result: 'sent', message_length: 22, attachment_count: 0, uses_own_key: false });
+    expect(props).toMatchObject({
+      input: 'text',
+      send_result: 'sent',
+      message_length: 22,
+      attachment_count: 0,
+      uses_own_key: false,
+    });
     expect(JSON.stringify(props)).not.toContain('Library');
   });
 
@@ -178,7 +204,12 @@ describe('assistant analytics', () => {
     const apiRef = renderHarness();
     await waitFor(() => expect(apiRef.current).not.toBeNull());
 
-    await emitAction({ action: 'agent_error', message: 'quota exceeded for acme', errorCode: 'rate_limit', retryable: true });
+    await emitAction({
+      action: 'agent_error',
+      message: 'quota exceeded for acme',
+      errorCode: 'rate_limit',
+      retryable: true,
+    });
 
     expect(events('assistant_error')).toEqual([{ error_code: 'rate_limit', retryable: true, needs_api_key: true }]);
     expect(events('assistant_reply')).toHaveLength(0);

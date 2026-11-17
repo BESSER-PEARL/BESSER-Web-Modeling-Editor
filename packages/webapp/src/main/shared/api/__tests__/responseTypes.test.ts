@@ -30,7 +30,9 @@ describe('generated response types', () => {
       warning: number;
       violation: number;
     }>();
-    expectTypeOf<Schemas['ImportGitHubRunResponse']['analysis']>().toEqualTypeOf<Schemas['CodeAnalysisResponse'] | null>();
+    expectTypeOf<Schemas['ImportGitHubRunResponse']['analysis']>().toEqualTypeOf<
+      Schemas['CodeAnalysisResponse'] | null
+    >();
     expectTypeOf<Schemas['DeployToGitHubResponse']['deployment_type']>().toEqualTypeOf<'webapp' | 'chatbot'>();
     // A first deploy has no live links yet: the backend omits them.
     expectTypeOf<Schemas['DeployToGitHubResponse']['deployment_urls']>().toEqualTypeOf<{

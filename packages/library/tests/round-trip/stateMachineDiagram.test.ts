@@ -62,9 +62,7 @@ describe("StateMachineDiagram v3 → v4 round-trip", () => {
     // parent State — not as separate nodes with `parentId`.
     expect(v4.nodes.find((n) => n.id === "body-Working-1")).toBeUndefined()
     expect(v4.nodes.find((n) => n.id === "body-Working-2")).toBeUndefined()
-    expect(
-      v4.nodes.find((n) => n.id === "fallback-Working-1")
-    ).toBeUndefined()
+    expect(v4.nodes.find((n) => n.id === "fallback-Working-1")).toBeUndefined()
     const workingData = working.data as StateNodeProps
     expect(workingData.bodies).toEqual([
       { id: "body-Working-1", name: "entry / startMotor()" },
@@ -81,10 +79,16 @@ describe("StateMachineDiagram v3 → v4 round-trip", () => {
     expect((code.data as StateCodeBlockProps).language).toBe("python")
 
     // Markers map 1:1.
-    expect(v4.nodes.find((n) => n.id === "init-1")!.type).toBe("StateInitialNode")
-    expect(v4.nodes.find((n) => n.id === "final-1")!.type).toBe("StateFinalNode")
+    expect(v4.nodes.find((n) => n.id === "init-1")!.type).toBe(
+      "StateInitialNode"
+    )
+    expect(v4.nodes.find((n) => n.id === "final-1")!.type).toBe(
+      "StateFinalNode"
+    )
     expect(v4.nodes.find((n) => n.id === "fork-1")!.type).toBe("StateForkNode")
-    expect(v4.nodes.find((n) => n.id === "merge-1")!.type).toBe("StateMergeNode")
+    expect(v4.nodes.find((n) => n.id === "merge-1")!.type).toBe(
+      "StateMergeNode"
+    )
 
     // ActionNode: v3 parity means only `name` survives — `code` is
     // BESSER schema-creep with no v3 source (`StateActionNodeProps`
@@ -214,7 +218,9 @@ const v3WithTransition = (extra: Record<string, unknown>) => ({
   assessments: {},
 })
 
-const transitionData = (m: ReturnType<typeof migrateStateMachineDiagramV3ToV4>) =>
+const transitionData = (
+  m: ReturnType<typeof migrateStateMachineDiagramV3ToV4>
+) =>
   m.edges.find((e) => e.id === "t-1")!.data as {
     params?: string[] | string | Record<string, string>
     guard?: string
@@ -293,8 +299,7 @@ describe("State stereotype round-trip", () => {
 
     const v3Round = convertV4ToV3StateMachine(v4)
     expect(
-      (v3Round.elements["s-a"] as unknown as { stereotype?: string })
-        .stereotype
+      (v3Round.elements["s-a"] as unknown as { stereotype?: string }).stereotype
     ).toBe("active")
   })
 })

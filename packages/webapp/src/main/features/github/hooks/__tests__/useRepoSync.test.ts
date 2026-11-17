@@ -48,7 +48,14 @@ vi.mock('../../../../shared/services/github/pullRepoIntoProject', () => ({ pullR
 const status = (commitsSince = 0, pending: SyncStatus['pending'] = null): SyncStatus => ({
   head_sha: 'f'.repeat(40),
   commits_since: Array.from({ length: commitsSince }, (_, i) => ({
-    sha: String(i).repeat(40), message: 'theirs', author: 'ben', author_login: 'ben', is_merge: false, date: '', html_url: '', origin: null,
+    sha: String(i).repeat(40),
+    message: 'theirs',
+    author: 'ben',
+    author_login: 'ben',
+    is_merge: false,
+    date: '',
+    html_url: '',
+    origin: null,
   })),
   in_sync: commitsSince === 0,
   pending,
@@ -62,7 +69,11 @@ beforeEach(() => {
   pullRepoIntoProject.mockReset();
   Object.values(api).forEach((fn) => fn.mockReset());
   setProjectGitHubLink('p1', {
-    owner: 'me', repo: 'library', branch: 'main', baseCommitSha: BASE, syncedModel: modelFingerprint(project as never),
+    owner: 'me',
+    repo: 'library',
+    branch: 'main',
+    baseCommitSha: BASE,
+    syncedModel: modelFingerprint(project as never),
   });
 });
 
@@ -70,7 +81,11 @@ describe('useRepoSync', () => {
   it('remembers a save GitHub could not merge, and opens its pull request once asked', async () => {
     api.getSyncStatus.mockResolvedValue(status());
     api.saveModel.mockResolvedValue({
-      success: false, commit_sha: SAVED, message: '', status: 'conflict', conflict_branch: 'besser/sync-bbbbbbb',
+      success: false,
+      commit_sha: SAVED,
+      message: '',
+      status: 'conflict',
+      conflict_branch: 'besser/sync-bbbbbbb',
     });
     api.createPullRequest.mockResolvedValue({ number: 4, html_url: 'https://github.com/me/library/pull/4' });
     const { result } = renderHook(() => useRepoSync());
@@ -78,7 +93,10 @@ describe('useRepoSync', () => {
     await act(async () => {
       await result.current.save('Rename Author');
     });
-    expect(getProjectGitHubLink('p1')?.pendingChange).toMatchObject({ kind: 'conflict', branch: 'besser/sync-bbbbbbb' });
+    expect(getProjectGitHubLink('p1')?.pendingChange).toMatchObject({
+      kind: 'conflict',
+      branch: 'besser/sync-bbbbbbb',
+    });
 
     // Opened later from the GitHub menu, which knows no message: the save's own message titles it.
     let url = '';
@@ -87,9 +105,14 @@ describe('useRepoSync', () => {
     });
 
     expect(url).toBe('https://github.com/me/library/pull/4');
-    expect(api.createPullRequest).toHaveBeenCalledWith('session', expect.objectContaining({
-      head: 'besser/sync-bbbbbbb', base: 'main', title: 'Rename Author',
-    }));
+    expect(api.createPullRequest).toHaveBeenCalledWith(
+      'session',
+      expect.objectContaining({
+        head: 'besser/sync-bbbbbbb',
+        base: 'main',
+        title: 'Rename Author',
+      }),
+    );
     expect(getProjectGitHubLink('p1')?.pendingChange).toMatchObject({ pullRequestNumber: 4 });
   });
 
@@ -98,10 +121,15 @@ describe('useRepoSync', () => {
       ...getProjectGitHubLink('p1')!,
       pendingChange: { kind: 'conflict', branch: 'besser/sync-bbbbbbb', createdAt: '2026-10-29T10:00:00Z' },
     });
-    api.getSyncStatus.mockResolvedValue(status(1, {
-      branch: 'besser/sync-bbbbbbb', branch_exists: true, pull_request_number: 4,
-      pull_request_url: 'https://github.com/me/library/pull/4', pull_request_state: 'merged',
-    }));
+    api.getSyncStatus.mockResolvedValue(
+      status(1, {
+        branch: 'besser/sync-bbbbbbb',
+        branch_exists: true,
+        pull_request_number: 4,
+        pull_request_url: 'https://github.com/me/library/pull/4',
+        pull_request_state: 'merged',
+      }),
+    );
 
     const { result } = renderHook(() => useRepoSync());
 
@@ -117,7 +145,13 @@ describe('useRepoSync', () => {
     api.getSyncStatus
       .mockReturnValueOnce(new Promise<SyncStatus>((resolve) => (answerOld = resolve)))
       .mockResolvedValue(status());
-    api.saveModel.mockResolvedValue({ success: true, commit_sha: SAVED, message: '', status: 'pushed', conflict_branch: null });
+    api.saveModel.mockResolvedValue({
+      success: true,
+      commit_sha: SAVED,
+      message: '',
+      status: 'pushed',
+      conflict_branch: null,
+    });
     const { result } = renderHook(() => useRepoSync());
 
     await act(async () => {
@@ -175,7 +209,13 @@ describe('useRepoSync', () => {
 
   it('loads the merge when nothing was edited while the save ran', async () => {
     api.getSyncStatus.mockResolvedValue(status());
-    api.saveModel.mockResolvedValue({ success: true, commit_sha: SAVED, message: '', status: 'merged', conflict_branch: null });
+    api.saveModel.mockResolvedValue({
+      success: true,
+      commit_sha: SAVED,
+      message: '',
+      status: 'merged',
+      conflict_branch: null,
+    });
     pullRepoIntoProject.mockResolvedValue({ has_code: false });
     const { result } = renderHook(() => useRepoSync());
 
@@ -234,7 +274,12 @@ describe('useRepoSync', () => {
     stored.length = 0;
     api.getSyncStatus.mockResolvedValue(status());
     api.saveModel.mockResolvedValue({
-      success: true, commit_sha: SAVED, message: '', status: 'pushed', conflict_branch: null, attribution,
+      success: true,
+      commit_sha: SAVED,
+      message: '',
+      status: 'pushed',
+      conflict_branch: null,
+      attribution,
     });
     const { result } = renderHook(() => useRepoSync());
 
@@ -250,7 +295,12 @@ describe('useRepoSync', () => {
     stored.length = 0;
     api.getSyncStatus.mockResolvedValue(status());
     api.saveModel.mockResolvedValue({
-      success: true, commit_sha: SAVED, message: '', status: 'pushed', conflict_branch: null, attribution: {},
+      success: true,
+      commit_sha: SAVED,
+      message: '',
+      status: 'pushed',
+      conflict_branch: null,
+      attribution: {},
     });
     const { result } = renderHook(() => useRepoSync());
 
@@ -265,7 +315,13 @@ describe('useRepoSync', () => {
     // Models the old sidebar saved at <dir>/<project>.json stayed in the repo, invisible to the new menu.
     setProjectGitHubLink('p1', { ...getProjectGitHubLink('p1')!, legacyFilePath: 'models/library.json' });
     api.getSyncStatus.mockResolvedValue(status());
-    api.saveModel.mockResolvedValue({ success: true, commit_sha: SAVED, message: '', status: 'pushed', conflict_branch: null });
+    api.saveModel.mockResolvedValue({
+      success: true,
+      commit_sha: SAVED,
+      message: '',
+      status: 'pushed',
+      conflict_branch: null,
+    });
     const { result } = renderHook(() => useRepoSync());
 
     await act(async () => {
@@ -284,7 +340,11 @@ describe('useRepoSync', () => {
     setProjectGitHubLink('p1', { ...getProjectGitHubLink('p1')!, legacyFilePath: 'models/library.json' });
     api.getSyncStatus.mockResolvedValue(status());
     api.saveModel.mockResolvedValue({
-      success: false, commit_sha: SAVED, message: '', status: 'conflict', conflict_branch: 'besser/sync-bbbbbbb',
+      success: false,
+      commit_sha: SAVED,
+      message: '',
+      status: 'conflict',
+      conflict_branch: 'besser/sync-bbbbbbb',
     });
     const { result } = renderHook(() => useRepoSync());
 

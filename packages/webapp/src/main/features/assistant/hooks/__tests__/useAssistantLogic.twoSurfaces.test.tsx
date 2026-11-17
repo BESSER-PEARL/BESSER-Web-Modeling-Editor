@@ -67,7 +67,13 @@ vi.mock('../../services', async (importOriginal) => {
     sendHistoryWithNextMessage() {
       _client.historyRequests += 1;
     }
-    sendMessage(text: string, _type?: string, _context?: unknown, _attachments?: unknown, clientMode?: string): SendStatus {
+    sendMessage(
+      text: string,
+      _type?: string,
+      _context?: unknown,
+      _attachments?: unknown,
+      clientMode?: string,
+    ): SendStatus {
       _client.sentMessages.push(text);
       _client.sentModes.push(clientMode);
       _client.turnId = `turn_${_client.sentMessages.length}`;
@@ -171,7 +177,12 @@ function renderTwoSurfaces() {
 }
 
 function emit(message: Partial<ChatMessage>) {
-  const msg = { id: `m_${Math.random()}`, action: 'assistant_message', timestamp: new Date(), ...message } as ChatMessage;
+  const msg = {
+    id: `m_${Math.random()}`,
+    action: 'assistant_message',
+    timestamp: new Date(),
+    ...message,
+  } as ChatMessage;
   act(() => {
     _client.messageHandlers.forEach((h) => h(msg));
   });
@@ -236,8 +247,7 @@ describe('useAssistantLogic with widget and drawer both mounted', () => {
   it('explains a cancelled API-key prompt once, not once per mounted surface', async () => {
     const { drawer, unmountWidget } = renderTwoSurfaces();
     await waitFor(() => expect(drawer.current).not.toBeNull());
-    const noKeyMessages = () =>
-      conversationStore.getMessages().filter((m) => m.content.startsWith('No API key set'));
+    const noKeyMessages = () => conversationStore.getMessages().filter((m) => m.content.startsWith('No API key set'));
 
     act(() => {
       window.dispatchEvent(new Event('wme:specdriven-key-cancelled'));
@@ -362,7 +372,11 @@ describe('useAssistantLogic with widget and drawer both mounted', () => {
 describe('useAssistantLogic keeps the conversation with the project (BESSER#745)', () => {
   function renderWithProject(project: BesserProject) {
     const workspace = { ...workspaceReducer(undefined, { type: 'init' }), project };
-    const reducer = combineReducers({ workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer });
+    const reducer = combineReducers({
+      workspace: workspaceReducer,
+      errors: errorReducer,
+      specDriven: specDrivenReducer,
+    });
     const store = configureStore({ reducer, preloadedState: { workspace } });
     const api: { current: SurfaceAPI | null } = { current: null };
     render(
@@ -418,7 +432,11 @@ describe('a project switch with the widget and the drawer both mounted', () => {
   it('stops the turn in both surfaces, not only in the one whose effect runs first', async () => {
     const library = createDefaultProject('Library', '', '');
     const shop = createDefaultProject('Shop', '', '');
-    const reducer = combineReducers({ workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer });
+    const reducer = combineReducers({
+      workspace: workspaceReducer,
+      errors: errorReducer,
+      specDriven: specDrivenReducer,
+    });
     const store = configureStore({
       reducer,
       preloadedState: { workspace: { ...workspaceReducer(undefined, { type: 'init' }), project: library } },

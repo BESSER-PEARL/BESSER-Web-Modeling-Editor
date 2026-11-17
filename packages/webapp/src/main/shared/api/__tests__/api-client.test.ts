@@ -17,12 +17,14 @@ afterEach(() => {
  * rejects on some Node versions; jsdom's Blob has no `text()`. Use whichever applies.
  */
 const textOf = (blob: Blob) =>
-  typeof blob.text === 'function' ? blob.text() : new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(blob);
-  });
+  typeof blob.text === 'function'
+    ? blob.text()
+    : new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob);
+      });
 
 describe('apiClient.downloadBlob', () => {
   it('returns the blob together with the response headers', async () => {
@@ -179,7 +181,15 @@ describe('FastAPI error details', () => {
     // POST /spec-driven/import-github-run with owner "../orgs", as the backend answers it.
     [
       'a validator error',
-      [{ type: 'value_error', loc: ['body', 'owner'], msg: 'Value error, Invalid GitHub owner or repository name.', input: '../orgs', ctx: { error: {} } }],
+      [
+        {
+          type: 'value_error',
+          loc: ['body', 'owner'],
+          msg: 'Value error, Invalid GitHub owner or repository name.',
+          input: '../orgs',
+          ctx: { error: {} },
+        },
+      ],
       'owner: Value error, Invalid GitHub owner or repository name.',
     ],
     ['an empty list', [], 'fallback'],
@@ -196,14 +206,20 @@ describe('ApiError.detail', () => {
     const error = (await apiClient.downloadBlob('/generate-output', {}).catch((e) => e)) as ApiError;
     expect(error.detail).toBe('Invalid generator type: x');
 
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail: [{ loc: ['body', 'title'], msg: 'Field required' }] }), { status: 422 }));
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ detail: [{ loc: ['body', 'title'], msg: 'Field required' }] }), { status: 422 }),
+    );
     expect(((await apiClient.post('/x', {}).catch((e) => e)) as ApiError).detail).toBe('title: Field required');
   });
 
   it.each([
     ['a body without detail', () => new Response('{}', { status: 500 }), 'Request failed'],
     ['an empty detail', () => new Response('{"detail":""}', { status: 400 }), 'Request failed'],
-    ['a body that is not JSON', () => new Response('<html>', { status: 502, statusText: 'Bad Gateway' }), 'Bad Gateway'],
+    [
+      'a body that is not JSON',
+      () => new Response('<html>', { status: 502, statusText: 'Bad Gateway' }),
+      'Bad Gateway',
+    ],
   ])('is absent for %s, while the message keeps its fallback', async (_label, response, message) => {
     fetchMock.mockResolvedValue(response());
     const error = (await apiClient.post('/x', {}).catch((e) => e)) as ApiError;

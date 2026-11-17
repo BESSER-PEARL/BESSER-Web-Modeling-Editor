@@ -91,7 +91,9 @@ describe('uncaught_error', () => {
     trackUncaughtErrors();
     const handler = (type: string) => listeners.find(([t]) => t === type)![1];
     handler('error')(Object.assign(new Event('error'), { error: new RangeError('Acme') }));
-    handler('unhandledrejection')(Object.assign(new Event('unhandledrejection'), { reason: new ApiError(503, 'Acme') }));
+    handler('unhandledrejection')(
+      Object.assign(new Event('unhandledrejection'), { reason: new ApiError(503, 'Acme') }),
+    );
     expect(captureEvent.mock.calls).toEqual([
       ['uncaught_error', { kind: 'error', error_type: 'RangeError', network_error: false }],
       ['uncaught_error', { kind: 'rejection', error_type: 'ApiError', http_status: 503, network_error: false }],

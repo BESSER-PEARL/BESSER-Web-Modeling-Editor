@@ -43,7 +43,7 @@ export class StateMachineModifier implements DiagramModifier {
       'modify_transition',
       'remove_element',
       'remove_transition',
-      'add_code_block'
+      'add_code_block',
     ].includes(action);
   }
 
@@ -51,13 +51,20 @@ export class StateMachineModifier implements DiagramModifier {
     const updatedModel = ModifierHelpers.cloneModel(model);
 
     switch (modification.action) {
-      case 'add_state':         return this.addState(updatedModel, modification);
-      case 'modify_state':      return this.modifyState(updatedModel, modification);
-      case 'add_transition':    return this.addTransition(updatedModel, modification);
-      case 'modify_transition': return this.modifyTransition(updatedModel, modification);
-      case 'remove_transition': return this.removeTransition(updatedModel, modification);
-      case 'add_code_block':    return this.addCodeBlock(updatedModel, modification);
-      case 'remove_element':    return this.removeElement(updatedModel, modification);
+      case 'add_state':
+        return this.addState(updatedModel, modification);
+      case 'modify_state':
+        return this.modifyState(updatedModel, modification);
+      case 'add_transition':
+        return this.addTransition(updatedModel, modification);
+      case 'modify_transition':
+        return this.modifyTransition(updatedModel, modification);
+      case 'remove_transition':
+        return this.removeTransition(updatedModel, modification);
+      case 'add_code_block':
+        return this.addCodeBlock(updatedModel, modification);
+      case 'remove_element':
+        return this.removeElement(updatedModel, modification);
       default:
         throw new Error(`Unsupported action for StateMachineDiagram: ${modification.action}`);
     }
@@ -108,9 +115,12 @@ export class StateMachineModifier implements DiagramModifier {
 
     const bodies: BodyRow[] = [];
     const fallbackBodies: BodyRow[] = [];
-    if (changes.entryAction) bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `entry / ${changes.entryAction}` });
-    if (changes.doActivity) bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `do / ${changes.doActivity}` });
-    if (changes.exitAction) bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `exit / ${changes.exitAction}` });
+    if (changes.entryAction)
+      bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `entry / ${changes.entryAction}` });
+    if (changes.doActivity)
+      bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `do / ${changes.doActivity}` });
+    if (changes.exitAction)
+      bodies.push({ id: ModifierHelpers.generateUniqueId('body'), name: `exit / ${changes.exitAction}` });
 
     const totalHeight = Math.max(100, 41 + bodies.length * 30);
     const stateName = modification.target.stateName || changes.name || '';
@@ -303,9 +313,10 @@ export class StateMachineModifier implements DiagramModifier {
   private addTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
     const names = this.endpointNames(modification);
     // An explicit empty source means "from the start" (legacy spec shape).
-    const sourceNode = names.source === ''
-      ? ModifierHelpers.findNodesByType(model, 'StateInitialNode')[0]
-      : this.findEndpoint(model, names.source, 'source');
+    const sourceNode =
+      names.source === ''
+        ? ModifierHelpers.findNodesByType(model, 'StateInitialNode')[0]
+        : this.findEndpoint(model, names.source, 'source');
     const targetNode = this.findEndpoint(model, names.target, 'target');
 
     if (!sourceNode || !targetNode) {

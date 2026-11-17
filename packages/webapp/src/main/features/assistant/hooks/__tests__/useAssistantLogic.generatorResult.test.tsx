@@ -26,25 +26,43 @@ vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
   const noopUnsub = () => {};
   class FakeAssistantClient {
-    onMessage() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
     onAction(handler: (payload: Record<string, unknown>) => void) {
       fake.actionHandlers.push(handler);
       return noopUnsub;
     }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
     resetSession() {}
     setContextProvider() {}
     setHistoryProvider() {}
-    sendMessage() { return 'sent' as const; }
-    sendVoiceMessage() { return 'sent' as const; }
+    sendMessage() {
+      return 'sent' as const;
+    }
+    sendVoiceMessage() {
+      return 'sent' as const;
+    }
     sendFrontendEvent = fake.sendFrontendEvent;
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
   }
   const sharedFake = new FakeAssistantClient();
   return { ...actual, AssistantClient: FakeAssistantClient, getSharedAssistantClient: () => sharedFake };
@@ -60,7 +78,12 @@ type Hook = ReturnType<typeof useAssistantLogic>;
 type OnGenerate = NonNullable<Parameters<typeof useAssistantLogic>[0]['onGenerate']>;
 
 function Harness({ apiRef, onGenerate }: { apiRef: { current: Hook | null }; onGenerate: OnGenerate }) {
-  apiRef.current = useAssistantLogic({ isActive: true, switchDiagram: async () => true, onGenerate, surface: 'workspace' });
+  apiRef.current = useAssistantLogic({
+    isActive: true,
+    switchDiagram: async () => true,
+    onGenerate,
+    surface: 'workspace',
+  });
   return null;
 }
 
@@ -112,5 +135,4 @@ describe('generator_result sent to the agent', () => {
       metadata: { generatorType: 'sql', reason: 'warnings_declined' },
     });
   });
-
 });

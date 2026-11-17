@@ -4,10 +4,7 @@ import { act, render, screen } from "@testing-library/react"
 import * as Y from "yjs"
 import { ReactFlowProvider, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
-import {
-  DiagramStoreContext,
-  MetadataStoreContext,
-} from "@/store/context"
+import { DiagramStoreContext, MetadataStoreContext } from "@/store/context"
 import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { createMetadataStore } from "@/store/metadataStore"
 import { CustomControls } from "@/components/CustomControls"
@@ -68,7 +65,12 @@ describe("CustomControls", () => {
     onRender.mockClear()
     act(() =>
       diagram.getState().onNodesChange([
-        { id: "A", type: "position", position: { x: 40, y: 0 }, dragging: true },
+        {
+          id: "A",
+          type: "position",
+          position: { x: 40, y: 0 },
+          dragging: true,
+        },
       ])
     )
     expect(onRender).not.toHaveBeenCalled()

@@ -18,10 +18,7 @@ export const HiddenPerspectivesBanner: React.FC = () => {
   const project = useAppSelector(selectProject);
   const dispatch = useAppDispatch();
 
-  const hidden = useMemo(
-    () => (project ? findHiddenReferencedPerspectives(project) : []),
-    [project],
-  );
+  const hidden = useMemo(() => (project ? findHiddenReferencedPerspectives(project) : []), [project]);
 
   if (hidden.length === 0) return null;
 

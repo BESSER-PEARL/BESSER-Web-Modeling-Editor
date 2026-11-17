@@ -153,10 +153,18 @@ export function componentModelToDeploymentModel(
   const dedup = new Set<string>();
   for (const dependency of dependencies) {
     const srcId = resolveToExecEnvOrNodeId(
-      component, dependency.source, execEnvIdByCompId, nodeIdByCompId, nodeIdBySubsystemId,
+      component,
+      dependency.source,
+      execEnvIdByCompId,
+      nodeIdByCompId,
+      nodeIdBySubsystemId,
     );
     const tgtId = resolveToExecEnvOrNodeId(
-      component, dependency.target, execEnvIdByCompId, nodeIdByCompId, nodeIdBySubsystemId,
+      component,
+      dependency.target,
+      execEnvIdByCompId,
+      nodeIdByCompId,
+      nodeIdBySubsystemId,
     );
     if (!srcId || !tgtId || srcId === tgtId) continue;
     // A node nested in the other (an agent's ExecEnv inside the Subsystem node
@@ -290,9 +298,7 @@ const componentBoxWidth = (name: string, stereotype: string): number =>
     ceilToGrid(estimateTextWidth(`«${stereotype}»`, { scale: 0.85 }) + 2 * ICON_BAND),
   );
 const nodeWidthForText = (name: string, stereotype: string): number =>
-  ceilToGrid(
-    Math.max(estimateTextWidth(name), estimateTextWidth(`«${stereotype}»`, { scale: 0.85 })) + NODE_TEXT_PAD,
-  );
+  ceilToGrid(Math.max(estimateTextWidth(name), estimateTextWidth(`«${stereotype}»`, { scale: 0.85 })) + NODE_TEXT_PAD);
 
 // One ExecutionEnvironment wraps exactly one Artifact.
 // Header = 60 px: WME renders «stereotype» baseline at y=22 and name baseline at y=48
@@ -456,7 +462,12 @@ function emitGroupSubtree(
     const agentModelRef = dataOf(comp).agentModelRef;
     const artifactId = out.addNode(
       'deploymentArtifact',
-      { x: eeX + (eeWidth - artifactWidth) / 2, y: eeY + EXECENV_HEADER, width: artifactWidth, height: ARTIFACT_HEIGHT },
+      {
+        x: eeX + (eeWidth - artifactWidth) / 2,
+        y: eeY + EXECENV_HEADER,
+        width: artifactWidth,
+        height: ARTIFACT_HEIGHT,
+      },
       {
         name: artifactName, // Artifact carries [N]; ExecEnv and Component names stay plain.
         // Artifact.manifests (UML 2.5 § 19.4): the cross-diagram id of the

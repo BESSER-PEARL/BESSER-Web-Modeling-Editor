@@ -41,7 +41,13 @@ describe('ModelOverviewPanel parseClassDiagram', () => {
         },
       ],
       edges: [
-        { id: 'e1', source: 'c1', target: 'c2', type: 'ClassBidirectional', data: { sourceMultiplicity: '*', targetMultiplicity: '1' } },
+        {
+          id: 'e1',
+          source: 'c1',
+          target: 'c2',
+          type: 'ClassBidirectional',
+          data: { sourceMultiplicity: '*', targetMultiplicity: '1' },
+        },
         { id: 'e2', source: 'c1', target: 'c3', type: 'ClassInheritance', data: {} },
         // Not relationships: OCL tether and a dangling edge.
         { id: 'e3', source: 'ocl', target: 'c1', type: 'ClassOCLLink', data: {} },
@@ -62,8 +68,22 @@ describe('ModelOverviewPanel parseClassDiagram', () => {
     expect(classes[0].methods).toEqual(['read()']);
     expect(classes[1].attributes.map((a) => a.name)).toEqual(['Fiction']);
     expect(relations).toEqual([
-      { id: 'e1', source: 'Book', target: 'Genre', kind: 'association', sourceMultiplicity: '*', targetMultiplicity: '1' },
-      { id: 'e2', source: 'Book', target: 'Item', kind: 'inheritance', sourceMultiplicity: undefined, targetMultiplicity: undefined },
+      {
+        id: 'e1',
+        source: 'Book',
+        target: 'Genre',
+        kind: 'association',
+        sourceMultiplicity: '*',
+        targetMultiplicity: '1',
+      },
+      {
+        id: 'e2',
+        source: 'Book',
+        target: 'Item',
+        kind: 'inheritance',
+        sourceMultiplicity: undefined,
+        targetMultiplicity: undefined,
+      },
     ]);
     expect(constraints).toEqual([
       { id: 'o1', text: 'context Book inv p: self.pages > 0' },

@@ -24,30 +24,27 @@ export const useKgPreflight = (failedKey = 'knowledgeGraph.preflight.failed') =>
   const [status, setStatus] = useState<PreflightStatus>('idle');
   const [report, setReport] = useState<KgPreflightReport | null>(null);
 
-  const runPreflight = useCallback(
-    async (): Promise<KgPreflightReport | null> => {
-      const active = getActiveKgDiagram();
-      if (!active) return null;
+  const runPreflight = useCallback(async (): Promise<KgPreflightReport | null> => {
+    const active = getActiveKgDiagram();
+    if (!active) return null;
 
-      setStatus('loading');
-      try {
-        const data = await analyzeKg(active.diagram);
-        if (!data || !Array.isArray(data.issues)) {
-          throw new Error(t('knowledgeGraph.preflight.invalidResponse'));
-        }
-        setReport(data);
-        setStatus('success');
-        return data;
-      } catch (error) {
-        reportError(kgApiErrorMessage(error, t, t(failedKey)), { error });
-        track('editor_action_failed', { editor: 'kg', action: 'preflight', ...errorProperties(error) });
-        setStatus('error');
-        setReport(null);
-        return null;
+    setStatus('loading');
+    try {
+      const data = await analyzeKg(active.diagram);
+      if (!data || !Array.isArray(data.issues)) {
+        throw new Error(t('knowledgeGraph.preflight.invalidResponse'));
       }
-    },
-    [t, failedKey],
-  );
+      setReport(data);
+      setStatus('success');
+      return data;
+    } catch (error) {
+      reportError(kgApiErrorMessage(error, t, t(failedKey)), { error });
+      track('editor_action_failed', { editor: 'kg', action: 'preflight', ...errorProperties(error) });
+      setStatus('error');
+      setReport(null);
+      return null;
+    }
+  }, [t, failedKey]);
 
   const reset = useCallback(() => {
     setStatus('idle');

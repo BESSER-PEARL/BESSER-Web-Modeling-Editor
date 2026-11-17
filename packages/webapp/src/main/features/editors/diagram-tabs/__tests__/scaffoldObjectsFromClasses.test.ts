@@ -13,7 +13,15 @@ describe('scaffoldObjectsFromClasses enum literals', () => {
         id: 'enum1',
         type: 'class',
         position: { x: 0, y: 0 },
-        data: { name: 'Color', stereotype, attributes: [{ id: 'l1', name: 'RED' }, { id: 'l2', name: 'GREEN' }], methods: [] },
+        data: {
+          name: 'Color',
+          stereotype,
+          attributes: [
+            { id: 'l1', name: 'RED' },
+            { id: 'l2', name: 'GREEN' },
+          ],
+          methods: [],
+        },
       },
       {
         id: 'car',
@@ -36,7 +44,12 @@ describe('scaffoldObjectsFromClasses enum literals', () => {
 describe('scaffoldObjectsFromClasses sample values', () => {
   const sampleFor = (name: string, attributeType: string): string => {
     const classModel = v4('ClassDiagram', [
-      { id: 'c', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Thing', attributes: [{ id: 'a', name, attributeType }], methods: [] } },
+      {
+        id: 'c',
+        type: 'class',
+        position: { x: 0, y: 0 },
+        data: { name: 'Thing', attributes: [{ id: 'a', name, attributeType }], methods: [] },
+      },
     ]);
     const { model } = scaffoldObjectsFromClasses({ classModel, objectModel: v4('ObjectDiagram', []) });
     return (model.nodes as any[])[0].data.attributes[0].value;
@@ -84,7 +97,14 @@ describe('scaffoldObjectsFromClasses naming', () => {
     ]);
     const objectModel = v4('ObjectDiagram', [
       // Palette-created, not linked to the class (no classId): its name is taken.
-      { id: 'o1', type: 'objectName', position: { x: 0, y: 0 }, width: 240, height: 40, data: { name: 'book_1', attributes: [], methods: [] } },
+      {
+        id: 'o1',
+        type: 'objectName',
+        position: { x: 0, y: 0 },
+        width: 240,
+        height: 40,
+        data: { name: 'book_1', attributes: [], methods: [] },
+      },
     ]);
     const { model } = scaffoldObjectsFromClasses({ classModel, objectModel });
     const generated = (model.nodes as any[]).find((n) => n.data.classId === 'book');

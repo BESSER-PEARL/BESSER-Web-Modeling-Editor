@@ -15,7 +15,10 @@ describe("BPMNEventProps.eventType", () => {
   it("accepts intermediate and end event types without casts", () => {
     const end: BPMNEventProps = { name: "Done", eventType: "terminate" }
     const intermediate: BPMNEventProps = { name: "Wait", eventType: "timer" }
-    expect([end.eventType, intermediate.eventType]).toEqual(["terminate", "timer"])
+    expect([end.eventType, intermediate.eventType]).toEqual([
+      "terminate",
+      "timer",
+    ])
     expectTypeOf<BPMNEventProps["eventType"]>().toEqualTypeOf<
       BPMNStartEventType | BPMNIntermediateEventType | BPMNEndEventType
     >()

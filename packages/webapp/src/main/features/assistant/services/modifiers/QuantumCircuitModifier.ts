@@ -10,11 +10,7 @@
 
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
-import {
-  asElementRecordModel,
-  findElementByName,
-  removeElementWithChildren,
-} from './legacyElementRecord';
+import { asElementRecordModel, findElementByName, removeElementWithChildren } from './legacyElementRecord';
 
 const SUPPORTED_ACTIONS = ['add_gate', 'remove_element', 'modify_gate'] as const;
 

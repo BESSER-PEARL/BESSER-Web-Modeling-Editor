@@ -4,7 +4,8 @@ import { ApiError } from '../api/api-client';
 type Translate = (key: string, options?: { defaultValue?: string }) => string;
 
 // Browser-specific wording for a fetch that never reached the server (Chrome, Firefox, Safari, RN).
-const NETWORK_MESSAGE = /failed to fetch|networkerror when attempting to fetch resource|load failed|network request failed/i;
+const NETWORK_MESSAGE =
+  /failed to fetch|networkerror when attempting to fetch resource|load failed|network request failed/i;
 
 /** True when the error means the request never got a response (offline, DNS, CORS, abort/timeout). */
 export function isNetworkError(error: unknown): boolean {
@@ -18,7 +19,7 @@ export function isNetworkError(error: unknown): boolean {
 export function describeNetworkError(error: unknown, t: Translate = i18n.t.bind(i18n) as Translate): string {
   if (isNetworkError(error)) {
     return t('errors.network.unreachable', {
-      defaultValue: "Couldn’t reach the server. Check your connection and try again.",
+      defaultValue: 'Couldn’t reach the server. Check your connection and try again.',
     });
   }
   if (error instanceof Error) return error.message;

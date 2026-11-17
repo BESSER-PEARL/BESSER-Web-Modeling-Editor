@@ -6,10 +6,7 @@
  * type that never rendered.
  */
 import { describe, it, expect } from "vitest"
-import {
-  convertV3EdgeTypeToV4,
-  convertV3ToV4,
-} from "@/utils/versionConverter"
+import { convertV3EdgeTypeToV4, convertV3ToV4 } from "@/utils/versionConverter"
 import type { V3UMLModel } from "@/utils/v3Typings"
 
 describe("v3 'Link' → v4 'CommentLink' mapping (sweep A11b)", () => {

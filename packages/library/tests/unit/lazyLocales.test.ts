@@ -35,14 +35,18 @@ describe("lazy editor labels", () => {
   it("bundles only English, so an unloaded locale reads English", () => {
     expect(i18n.isLocaleLoaded(Locale.en)).toBe(true)
     expect(i18n.isLocaleLoaded(Locale.de)).toBe(false)
-    expect(i18n.translate("views.highlight", undefined, Locale.de)).toBe(en.views.highlight)
+    expect(i18n.translate("views.highlight", undefined, Locale.de)).toBe(
+      en.views.highlight
+    )
   })
 
   it("loadLocale makes the locale's labels available", async () => {
     await i18n.loadLocale(Locale.de)
 
     expect(i18n.isLocaleLoaded(Locale.de)).toBe(true)
-    expect(i18n.translate("views.highlight", undefined, Locale.de)).toBe(de.views.highlight)
+    expect(i18n.translate("views.highlight", undefined, Locale.de)).toBe(
+      de.views.highlight
+    )
   })
 })
 
@@ -64,7 +68,9 @@ describe("an editor in a lazily loaded locale", () => {
     expect(e.locale).toBe(Locale.en)
 
     await vi.waitFor(() => expect(e.locale).toBe(Locale.de))
-    expect(i18n.translate("views.highlight", undefined, e.locale)).toBe(de.views.highlight)
+    expect(i18n.translate("views.highlight", undefined, e.locale)).toBe(
+      de.views.highlight
+    )
   })
 
   it("created in an unloaded locale opens in it once loaded", async () => {

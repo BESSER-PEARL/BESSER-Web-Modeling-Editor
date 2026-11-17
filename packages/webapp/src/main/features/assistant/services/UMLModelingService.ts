@@ -14,7 +14,14 @@ export type { ModelModification };
 
 // Re-export undo functions for backward compatibility.
 // New code should import directly from './undoStack'.
-export { pushUndoSnapshot, popUndo, canUndo, getLastUndoDescription, clearUndoStack, getUndoStackSize } from './undoStack';
+export {
+  pushUndoSnapshot,
+  popUndo,
+  canUndo,
+  getLastUndoDescription,
+  clearUndoStack,
+  getUndoStackSize,
+} from './undoStack';
 
 // Enhanced interfaces for better type safety
 export interface ClassSpec {
@@ -29,7 +36,7 @@ export interface ClassSpec {
     name: string;
     returnType: string;
     visibility: 'public' | 'private' | 'protected';
-    parameters: Array<{ name: string; type: string; }>;
+    parameters: Array<{ name: string; type: string }>;
   }>;
 }
 
@@ -172,21 +179,17 @@ export class UMLModelingService {
       return {
         type: 'single_element',
         data: completeElement,
-        message: `✨ Created element in ${type}`
+        message: `✨ Created element in ${type}`,
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       const elementName = spec?.className || spec?.name || spec?.stateName || spec?.objectName || 'element';
 
       if (errorMessage.includes('not found')) {
-        throw new Error(
-          `Could not find the element "${elementName}". Make sure it exists in the current diagram.`
-        );
+        throw new Error(`Could not find the element "${elementName}". Make sure it exists in the current diagram.`);
       }
       if (errorMessage.includes('duplicate') || errorMessage.includes('already exists')) {
-        throw new Error(
-          `An element named "${elementName}" already exists. Try a different name.`
-        );
+        throw new Error(`An element named "${elementName}" already exists. Try a different name.`);
       }
       throw new Error(`Failed to process element specification: ${errorMessage}`);
     }
@@ -207,9 +210,7 @@ export class UMLModelingService {
         (Array.isArray(systemSpec?.classes) ? systemSpec.classes.length : 0) ||
         (Array.isArray(systemSpec?.states) ? systemSpec.states.length : 0) ||
         (Array.isArray(systemSpec?.objects) ? systemSpec.objects.length : 0);
-      const undoLabel = classCount
-        ? `Create ${systemName} (${classCount} elements)`
-        : `Create ${systemName} system`;
+      const undoLabel = classCount ? `Create ${systemName} (${classCount} elements)` : `Create ${systemName} system`;
       pushUndoSnapshot(currentModel, undoLabel);
 
       const completeSystem = converter.convertCompleteSystem(
@@ -221,9 +222,7 @@ export class UMLModelingService {
       const shiftedSystem = shouldKeepExplicitLayout
         ? completeSystem
         : (() => {
-            const nextPosition = replaceExisting
-              ? { x: 0, y: 0 }
-              : this.getNextLayoutPosition(currentModel);
+            const nextPosition = replaceExisting ? { x: 0, y: 0 } : this.getNextLayoutPosition(currentModel);
             const anchorPosition = this.getLayoutAnchor(completeSystem);
             return this.offsetSystemLayout(completeSystem, {
               x: nextPosition.x - anchorPosition.x,
@@ -234,9 +233,7 @@ export class UMLModelingService {
       return {
         type: 'complete_system',
         data: shiftedSystem,
-        message: replaceExisting
-          ? `🔄 Replaced with new ${type} system`
-          : `✨ Created complete ${type} system`,
+        message: replaceExisting ? `🔄 Replaced with new ${type} system` : `✨ Created complete ${type} system`,
         replaceExisting: !!replaceExisting,
       };
     } catch (error) {
@@ -245,12 +242,12 @@ export class UMLModelingService {
 
       if (errorMessage.includes('not found')) {
         throw new Error(
-          `Could not find a referenced element while building "${systemName}". Verify all class/state names are consistent.`
+          `Could not find a referenced element while building "${systemName}". Verify all class/state names are consistent.`,
         );
       }
       if (errorMessage.includes('duplicate') || errorMessage.includes('already exists')) {
         throw new Error(
-          `A duplicate element name was detected in "${systemName}". Each element must have a unique name.`
+          `A duplicate element name was detected in "${systemName}". Each element must have a unique name.`,
         );
       }
       throw new Error(`Failed to process system specification: ${errorMessage}`);
@@ -266,10 +263,8 @@ export class UMLModelingService {
       const currentModel = this.getCurrentModel();
       const diagramType = this.currentDiagramType as DiagramType;
 
-      const targetName = modification.target.className ||
-                        modification.target.stateName ||
-                        modification.target.objectName ||
-                        'element';
+      const targetName =
+        modification.target.className || modification.target.stateName || modification.target.objectName || 'element';
 
       // Snapshot before changes
       pushUndoSnapshot(currentModel, `Modify ${targetName}`);
@@ -279,9 +274,7 @@ export class UMLModelingService {
 
       // Validate action is supported for this diagram type
       if (!modifier.canHandle(modification.action)) {
-        throw new Error(
-          `Action '${modification.action}' is not supported for ${diagramType} diagrams.`
-        );
+        throw new Error(`Action '${modification.action}' is not supported for ${diagramType} diagrams.`);
       }
 
       // Apply modification using diagram-specific logic
@@ -290,24 +283,18 @@ export class UMLModelingService {
       return {
         type: 'modification',
         data: updatedModel,
-        message: `✅ Applied ${modification.action} to ${targetName} in ${diagramType}`
+        message: `✅ Applied ${modification.action} to ${targetName} in ${diagramType}`,
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      const targetName = modification.target.className ||
-                        modification.target.stateName ||
-                        modification.target.objectName ||
-                        'element';
+      const targetName =
+        modification.target.className || modification.target.stateName || modification.target.objectName || 'element';
 
       if (errorMessage.includes('not found')) {
-        throw new Error(
-          `Could not find the element "${targetName}". Make sure it exists in the current diagram.`
-        );
+        throw new Error(`Could not find the element "${targetName}". Make sure it exists in the current diagram.`);
       }
       if (errorMessage.includes('duplicate') || errorMessage.includes('already exists')) {
-        throw new Error(
-          `An element named "${targetName}" already exists. Try a different name.`
-        );
+        throw new Error(`An element named "${targetName}" already exists. Try a different name.`);
       }
       if (errorMessage.includes('not supported')) {
         throw new Error(errorMessage);
@@ -344,7 +331,7 @@ export class UMLModelingService {
     return {
       type: 'modification',
       data: latestModel,
-      message: `✅ Applied ${applied.length} modification(s) in ${diagramType}: ${applied.join(', ')}`
+      message: `✅ Applied ${applied.length} modification(s) in ${diagramType}: ${applied.join(', ')}`,
     };
   }
 
@@ -362,7 +349,7 @@ export class UMLModelingService {
           break;
         case 'complete_system':
           updatedModel = update.replaceExisting
-            ? update.data  // Replace: use system data as the entire model
+            ? update.data // Replace: use system data as the entire model
             : mergeSystemIntoModel(currentModel, update.data);
           break;
         case 'modification':
@@ -373,9 +360,11 @@ export class UMLModelingService {
       }
 
       // Persist to Redux store first, then update editor
-      await this.dispatch(updateDiagramModelThunk({
-        model: updatedModel as any,
-      })).unwrap();
+      await this.dispatch(
+        updateDiagramModelThunk({
+          model: updatedModel as any,
+        }),
+      ).unwrap();
 
       if (this.editor) {
         await this.editor.ready;
@@ -395,13 +384,11 @@ export class UMLModelingService {
 
       if (errorMessage.includes('No main element')) {
         throw new Error(
-          'The generated element data is incomplete. The assistant produced an invalid structure — please try again.'
+          'The generated element data is incomplete. The assistant produced an invalid structure — please try again.',
         );
       }
       if (errorMessage.includes('dispatch') || errorMessage.includes('Redux') || errorMessage.includes('thunk')) {
-        throw new Error(
-          `Failed to persist the model update to the editor store: ${errorMessage}`
-        );
+        throw new Error(`Failed to persist the model update to the editor store: ${errorMessage}`);
       }
       throw new Error(`Failed to apply change to editor: ${errorMessage}`);
     }
@@ -438,9 +425,11 @@ export class UMLModelingService {
     }
 
     // Persist to Redux store first, then update editor
-    await this.dispatch(updateDiagramModelThunk({
-      model: mergedModel as any,
-    })).unwrap();
+    await this.dispatch(
+      updateDiagramModelThunk({
+        model: mergedModel as any,
+      }),
+    ).unwrap();
 
     if (this.editor) {
       await this.editor.ready;
@@ -458,7 +447,9 @@ export class UMLModelingService {
   /**
    * Get all top-level diagram nodes with positions (no parentId).
    */
-  private getTopLevelElements(model: Partial<BESSERModel> | null | undefined): Array<{ id: string; bounds: { x: number; y: number } }> {
+  private getTopLevelElements(
+    model: Partial<BESSERModel> | null | undefined,
+  ): Array<{ id: string; bounds: { x: number; y: number } }> {
     const m = model as any;
     if (!Array.isArray(m?.nodes)) {
       return [];
@@ -540,9 +531,12 @@ export class UMLModelingService {
     }
 
     if (diagramType === 'AgentDiagram') {
-      const stateHints = Array.isArray(systemSpec.states) && systemSpec.states.some((item: any) => this.hasPositionHint(item));
-      const intentHints = Array.isArray(systemSpec.intents) && systemSpec.intents.some((item: any) => this.hasPositionHint(item));
-      const initialHint = this.hasPositionHint(systemSpec.initialNode) || this.hasPositionHint({ position: systemSpec.initialPosition });
+      const stateHints =
+        Array.isArray(systemSpec.states) && systemSpec.states.some((item: any) => this.hasPositionHint(item));
+      const intentHints =
+        Array.isArray(systemSpec.intents) && systemSpec.intents.some((item: any) => this.hasPositionHint(item));
+      const initialHint =
+        this.hasPositionHint(systemSpec.initialNode) || this.hasPositionHint({ position: systemSpec.initialPosition });
       return Boolean(stateHints || intentHints || initialHint);
     }
 
@@ -551,10 +545,13 @@ export class UMLModelingService {
     }
 
     if (diagramType === 'GUINoCodeDiagram') {
-      const pageHints = Array.isArray(systemSpec.pages) && systemSpec.pages.some((p: any) =>
-        Array.isArray(p.components) && p.components.some((c: any) => this.hasPositionHint(c))
-      );
-      const compHints = Array.isArray(systemSpec.components) && systemSpec.components.some((c: any) => this.hasPositionHint(c));
+      const pageHints =
+        Array.isArray(systemSpec.pages) &&
+        systemSpec.pages.some(
+          (p: any) => Array.isArray(p.components) && p.components.some((c: any) => this.hasPositionHint(c)),
+        );
+      const compHints =
+        Array.isArray(systemSpec.components) && systemSpec.components.some((c: any) => this.hasPositionHint(c));
       return Boolean(pageHints || compHints);
     }
 
@@ -663,7 +660,10 @@ export class UMLModelingService {
     // AgentDiagram fragments may carry off-canvas components (e.g. an intent)
     // instead of nodes; they merge into `model.components`.
     const newComponents =
-      elementData && typeof elementData === 'object' && elementData.components && typeof elementData.components === 'object'
+      elementData &&
+      typeof elementData === 'object' &&
+      elementData.components &&
+      typeof elementData.components === 'object'
         ? elementData.components
         : undefined;
     const hasComponents = !!newComponents && Object.keys(newComponents).length > 0;

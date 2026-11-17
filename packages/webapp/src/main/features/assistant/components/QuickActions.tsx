@@ -1,5 +1,16 @@
 import React from 'react';
-import { Code, Layout, ArrowRight, Zap, Download, LayoutTemplate, RefreshCw, Layers, FilePlus, Wand2 } from 'lucide-react';
+import {
+  Code,
+  Layout,
+  ArrowRight,
+  Zap,
+  Download,
+  LayoutTemplate,
+  RefreshCw,
+  Layers,
+  FilePlus,
+  Wand2,
+} from 'lucide-react';
 
 interface QuickAction {
   label: string;
@@ -15,15 +26,15 @@ interface QuickActionsProps {
 }
 
 const ACTION_ICONS: Record<string, React.ReactNode> = {
-  'generate': <Code className="size-3" />,
-  'create': <Layout className="size-3" />,
-  'gui': <LayoutTemplate className="size-3" />,
-  'export': <Download className="size-3" />,
-  'Replace': <RefreshCw className="size-3" />,
-  'keep': <Layers className="size-3" />,
+  generate: <Code className="size-3" />,
+  create: <Layout className="size-3" />,
+  gui: <LayoutTemplate className="size-3" />,
+  export: <Download className="size-3" />,
+  Replace: <RefreshCw className="size-3" />,
+  keep: <Layers className="size-3" />,
   'new tab': <FilePlus className="size-3" />,
-  'Auto': <Zap className="size-3" />,
-  'Llm': <Wand2 className="size-3" />,
+  Auto: <Zap className="size-3" />,
+  Llm: <Wand2 className="size-3" />,
 };
 
 function getIcon(label?: string): React.ReactNode {
@@ -38,8 +49,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ actions, onAction })
   // Defensive: a single malformed action (missing label/prompt) must never
   // crash the whole assistant. Drop anything without the required strings.
   const validActions = (actions ?? []).filter(
-    (a): a is QuickAction =>
-      !!a && typeof a.label === 'string' && typeof a.prompt === 'string',
+    (a): a is QuickAction => !!a && typeof a.label === 'string' && typeof a.prompt === 'string',
   );
   if (validActions.length === 0) return null;
 

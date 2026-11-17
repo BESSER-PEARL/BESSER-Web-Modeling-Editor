@@ -48,7 +48,9 @@ vi.mock('../../../app/store/hooks', () => ({
 vi.mock('../FirstRunLanding', () => ({
   FirstRunLanding: ({ onMoreOptions }: { onMoreOptions: () => void }) => (
     <div data-testid="first-run-landing">
-      <button type="button" onClick={onMoreOptions}>More options</button>
+      <button type="button" onClick={onMoreOptions}>
+        More options
+      </button>
     </div>
   ),
 }));
@@ -153,12 +155,21 @@ describe('ProjectHubDialog', () => {
   describe('"From Data" step, SDMX source', () => {
     const providers = {
       providers: [
-        { key: 'eurostat', name: 'Eurostat', baseUrl: 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1', agency: 'ESTAT' },
+        {
+          key: 'eurostat',
+          name: 'Eurostat',
+          baseUrl: 'https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1',
+          agency: 'ESTAT',
+        },
         { key: 'ecb', name: 'European Central Bank', baseUrl: 'https://data-api.ecb.europa.eu/service', agency: 'ECB' },
       ],
       customUrlAllowed: true,
     };
-    const diagram = { title: 'UneRtM', model: { type: 'ClassDiagram', elements: {}, relationships: {} }, diagramType: 'ClassDiagram' };
+    const diagram = {
+      title: 'UneRtM',
+      model: { type: 'ClassDiagram', elements: {}, relationships: {} },
+      diagramType: 'ClassDiagram',
+    };
 
     const jsonResponse = (body: unknown, ok = true, status = ok ? 200 : 502) =>
       Promise.resolve({ ok, status, statusText: '', json: () => Promise.resolve(body) } as Response);
@@ -168,7 +179,9 @@ describe('ProjectHubDialog', () => {
     });
 
     it('keeps files as the default source and switches to the SDMX fields', async () => {
-      const fetchMock = vi.fn((url: string, _init?: RequestInit) => jsonResponse(url.endsWith('/sdmx-providers') ? providers : diagram));
+      const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+        jsonResponse(url.endsWith('/sdmx-providers') ? providers : diagram),
+      );
       vi.stubGlobal('fetch', fetchMock);
       render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="spreadsheet" />);
 
@@ -186,7 +199,9 @@ describe('ProjectHubDialog', () => {
     });
 
     it('enables the submit only for a valid dataflow id, then posts it and imports the diagram', async () => {
-      const fetchMock = vi.fn((url: string, _init?: RequestInit) => jsonResponse(url.endsWith('/sdmx-providers') ? providers : diagram));
+      const fetchMock = vi.fn((url: string, _init?: RequestInit) =>
+        jsonResponse(url.endsWith('/sdmx-providers') ? providers : diagram),
+      );
       vi.stubGlobal('fetch', fetchMock);
       render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="spreadsheet" />);
       fireEvent.click(screen.getByTestId('data-source-sdmx'));
@@ -202,7 +217,10 @@ describe('ProjectHubDialog', () => {
 
       fireEvent.click(submit);
       await waitFor(() => expect(mockImportDiagram).toHaveBeenCalledTimes(1));
-      const [url, init] = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/sdmx-to-domain-model')) as [string, RequestInit];
+      const [url, init] = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/sdmx-to-domain-model')) as [
+        string,
+        RequestInit,
+      ];
       expect(init.method).toBe('POST');
       expect(JSON.parse(String(init.body))).toEqual({ provider: 'eurostat', dataflow: 'une_rt_m' });
       expect(url).toMatch(/\/sdmx-to-domain-model$/);
@@ -211,7 +229,10 @@ describe('ProjectHubDialog', () => {
     });
 
     it('shows an error, and no custom URL field, when the provider list cannot be loaded', async () => {
-      vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.reject(new Error('offline'))),
+      );
       render(<ProjectHubDialog open onOpenChange={() => {}} initialStep="spreadsheet" />);
       fireEvent.click(screen.getByTestId('data-source-sdmx'));
 

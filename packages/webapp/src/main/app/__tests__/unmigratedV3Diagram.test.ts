@@ -56,7 +56,15 @@ const v3ClassModel = () => ({
   size: { width: 100, height: 100 },
   interactive: { elements: {}, relationships: {} },
   elements: {
-    c1: { id: 'c1', name: 'Ship', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 }, attributes: [], methods: [] },
+    c1: {
+      id: 'c1',
+      name: 'Ship',
+      type: 'Class',
+      owner: null,
+      bounds: { x: 0, y: 0, width: 100, height: 60 },
+      attributes: [],
+      methods: [],
+    },
   },
   relationships: {},
   assessments: {},

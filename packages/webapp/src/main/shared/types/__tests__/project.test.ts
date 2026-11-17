@@ -25,26 +25,27 @@ import {
 } from '../project';
 import { PERSPECTIVES, isPresetActive, perspectivesFromDiagramList } from '../../perspectives';
 
-const populatedClassModel = (): UMLModel => ({
-  version: '4.0.0',
-  id: 'test-class-model',
-  title: 'Test',
-  type: UMLDiagramType.ClassDiagram,
-  nodes: [
-    {
-      id: 'class-1',
-      type: 'class',
-      position: { x: 0, y: 0 },
-      width: 200,
-      height: 50,
-      measured: { width: 200, height: 50 },
-      data: { name: 'Foo' },
-    } as any,
-  ],
-  edges: [],
-  interactive: { elements: {}, relationships: {} },
-  assessments: {},
-}) as UMLModel;
+const populatedClassModel = (): UMLModel =>
+  ({
+    version: '4.0.0',
+    id: 'test-class-model',
+    title: 'Test',
+    type: UMLDiagramType.ClassDiagram,
+    nodes: [
+      {
+        id: 'class-1',
+        type: 'class',
+        position: { x: 0, y: 0 },
+        width: 200,
+        height: 50,
+        measured: { width: 200, height: 50 },
+        data: { name: 'Foo' },
+      } as any,
+    ],
+    edges: [],
+    interactive: { elements: {}, relationships: {} },
+    assessments: {},
+  }) as UMLModel;
 
 describe('createDefaultPerspectives', () => {
   it('returns true for every supported diagram type', () => {
@@ -109,8 +110,15 @@ describe('ensureProjectMigrated v1 → v2', () => {
   // per type: one diagram per type, no schemaVersion, no currentDiagramIndices.
   const v1Project = (): any => {
     const project: any = createDefaultProject('Old', 'saved by a v1 editor', 'me');
-    for (const type of ['ClassDiagram', 'ObjectDiagram', 'StateMachineDiagram', 'AgentDiagram',
-      'GUINoCodeDiagram', 'QuantumCircuitDiagram', 'BPMN'] as const) {
+    for (const type of [
+      'ClassDiagram',
+      'ObjectDiagram',
+      'StateMachineDiagram',
+      'AgentDiagram',
+      'GUINoCodeDiagram',
+      'QuantumCircuitDiagram',
+      'BPMN',
+    ] as const) {
       project.diagrams[type] = project.diagrams[type][0];
     }
     project.diagrams.ClassDiagram.model = populatedClassModel();
@@ -133,7 +141,9 @@ describe('ensureProjectMigrated v1 → v2', () => {
       expect(Array.isArray(migrated.diagrams[type])).toBe(true);
       expect(migrated.currentDiagramIndices[type]).toBe(0);
     }
-    expect((migrated.diagrams.ClassDiagram[0].model as UMLModel).nodes.find((n) => n.id === 'class-1')?.data.name).toBe('Foo');
+    expect((migrated.diagrams.ClassDiagram[0].model as UMLModel).nodes.find((n) => n.id === 'class-1')?.data.name).toBe(
+      'Foo',
+    );
   });
 });
 
@@ -315,7 +325,15 @@ describe('ensureProjectMigrated v6 → v7 (schema 6 from the KG build or the Rea
       size: { width: 0, height: 0 },
       interactive: { elements: {}, relationships: {} },
       elements: {
-        c1: { id: 'c1', name: 'Person', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 200, height: 100 }, attributes: [], methods: [] },
+        c1: {
+          id: 'c1',
+          name: 'Person',
+          type: 'Class',
+          owner: null,
+          bounds: { x: 0, y: 0, width: 200, height: 100 },
+          attributes: [],
+          methods: [],
+        },
       },
       relationships: {},
       assessments: {},
@@ -456,11 +474,7 @@ describe('BPMN diagram support', () => {
 });
 
 describe('findHiddenReferencedPerspectives', () => {
-  function withDiagrams(
-    project: BesserProject,
-    type: SupportedDiagramType,
-    diagrams: ProjectDiagram[],
-  ): BesserProject {
+  function withDiagrams(project: BesserProject, type: SupportedDiagramType, diagrams: ProjectDiagram[]): BesserProject {
     return { ...project, diagrams: { ...project.diagrams, [type]: diagrams } };
   }
 
@@ -715,7 +729,15 @@ describe('migrateProjectToV5 atomicity', () => {
       size: { width: 0, height: 0 },
       interactive: { elements: {}, relationships: {} },
       elements: {
-        t1: { id: 't1', name: 'Do', type: 'BPMNTask', owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 }, taskType: 'default', marker: 'none' },
+        t1: {
+          id: 't1',
+          name: 'Do',
+          type: 'BPMNTask',
+          owner: null,
+          bounds: { x: 0, y: 0, width: 100, height: 60 },
+          taskType: 'default',
+          marker: 'none',
+        },
       },
       relationships: {},
       assessments: {},

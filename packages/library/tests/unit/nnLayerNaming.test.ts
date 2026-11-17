@@ -28,11 +28,17 @@ describe("new layer names", () => {
   const nameOf = (node: Node) => (node.data as { name: string }).name
 
   it("are unique across layer kinds within one NN", () => {
-    expect(nameOf(finalizeNewNode(nn("n", "LinearLayer", "block", "main"), existing))).toBe("block2")
+    expect(
+      nameOf(finalizeNewNode(nn("n", "LinearLayer", "block", "main"), existing))
+    ).toBe("block2")
   })
 
   it("may repeat in another NN and do not collide with container names", () => {
-    expect(nameOf(finalizeNewNode(nn("n", "LinearLayer", "block", "sub"), existing))).toBe("block")
-    expect(nameOf(finalizeNewNode(nn("n", "LinearLayer", "main", "main"), existing))).toBe("main")
+    expect(
+      nameOf(finalizeNewNode(nn("n", "LinearLayer", "block", "sub"), existing))
+    ).toBe("block")
+    expect(
+      nameOf(finalizeNewNode(nn("n", "LinearLayer", "main", "main"), existing))
+    ).toBe("main")
   })
 })

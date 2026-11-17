@@ -5,9 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('useAssistantLogic SpecDriven primary-kind whitelist', () => {
   it.each(['bpmn', 'nn'] as const)('forwards the %s primary kind', (kind) => {
     const source = readFileSync(resolve(__dirname, '..', 'useAssistantLogic.ts'), 'utf-8');
-    const whitelist = source.match(
-      /primaryKindOverride:\s*[\s\S]*?\?\s*payload\.primaryKindOverride\s*:\s*undefined,/,
-    );
+    const whitelist = source.match(/primaryKindOverride:\s*[\s\S]*?\?\s*payload\.primaryKindOverride\s*:\s*undefined,/);
 
     expect(whitelist).not.toBeNull();
     expect(whitelist?.[0]).toContain(`payload.primaryKindOverride === '${kind}'`);

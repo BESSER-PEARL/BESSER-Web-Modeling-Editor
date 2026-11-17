@@ -186,7 +186,9 @@ describe('PushToGitHubDialog — pushing to the linked repo', () => {
 
   it('offers the repository picker when the linked repository is gone', async () => {
     const onChangeRepo = vi.fn();
-    const push = vi.fn().mockResolvedValue({ ok: false, code: 'repo_missing', message: 'This repository no longer exists' });
+    const push = vi
+      .fn()
+      .mockResolvedValue({ ok: false, code: 'repo_missing', message: 'This repository no longer exists' });
     renderDialog({ linkedRepo, push, onChangeRepo });
 
     await act(async () => {

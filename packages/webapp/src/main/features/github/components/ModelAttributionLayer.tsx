@@ -58,7 +58,7 @@ const elementNode = (id: string): Element | null => document.querySelector(`[dat
  */
 function screenRect(node: Element): Pick<DOMRect, 'left' | 'top' | 'width' | 'height'> {
   const content = node.firstElementChild as SVGGraphicsElement | null;
-  const matrix = node instanceof SVGSVGElement ? content?.getScreenCTM?.() ?? node.getScreenCTM?.() : null;
+  const matrix = node instanceof SVGSVGElement ? (content?.getScreenCTM?.() ?? node.getScreenCTM?.()) : null;
   if (!matrix) return node.getBoundingClientRect();
   const { value: width } = (node as SVGSVGElement).width.baseVal;
   const { value: height } = (node as SVGSVGElement).height.baseVal;
@@ -70,7 +70,10 @@ export function relationshipLine(id: string, box: Box): { x: number; y: number }
   const line = elementNode(id)?.querySelector('polyline');
   const matrix = line?.getScreenCTM?.();
   if (!line?.points?.length || !matrix) return null;
-  return Array.from(line.points).map((point) => ({ x: box.left + point.x * matrix.a, y: box.top + point.y * matrix.d }));
+  return Array.from(line.points).map((point) => ({
+    x: box.left + point.x * matrix.a,
+    y: box.top + point.y * matrix.d,
+  }));
 }
 
 /** Where the elements `ids` are, relative to `layer`, following every pan, zoom and move. */
@@ -97,7 +100,13 @@ export function useElementBoxes(ids: string[], layer: React.RefObject<HTMLDivEle
         if (node && origin) {
           const rect = screenRect(node);
           const left = rect.left - origin.left;
-          next[id] = { left, top: rect.top - origin.top, right: left + rect.width, width: rect.width, height: rect.height };
+          next[id] = {
+            left,
+            top: rect.top - origin.top,
+            right: left + rect.width,
+            width: rect.width,
+            height: rect.height,
+          };
         }
       }
       const text = JSON.stringify(next);
@@ -159,7 +168,11 @@ function useAttributionMarks() {
   return { projectId: currentProject?.id, link, records, elements, relationships, drawn };
 }
 
-export const Chip: React.FC<{ label: string; color: string; style: React.CSSProperties }> = ({ label, color, style }) => (
+export const Chip: React.FC<{ label: string; color: string; style: React.CSSProperties }> = ({
+  label,
+  color,
+  style,
+}) => (
   <span
     className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white shadow-elevation-1"
     style={{ backgroundColor: color, ...style }}
@@ -169,7 +182,12 @@ export const Chip: React.FC<{ label: string; color: string; style: React.CSSProp
 );
 
 /** An element tinted in `color` with a ring around it, over the box the editor draws. */
-export const ElementMark: React.FC<{ box: Box; color: string; testId: string; className?: string }> = ({ box, color, testId, className }) => (
+export const ElementMark: React.FC<{ box: Box; color: string; testId: string; className?: string }> = ({
+  box,
+  color,
+  testId,
+  className,
+}) => (
   <div
     data-testid={testId}
     className={cn('absolute rounded-[2px]', className)}
@@ -204,7 +222,11 @@ export const RelationshipMark: React.FC<{
         />
       </svg>
       {label && middle && (
-        <Chip label={label} color={color} style={{ left: middle.x, top: middle.y, transform: 'translate(-50%, -50%)' }} />
+        <Chip
+          label={label}
+          color={color}
+          style={{ left: middle.x, top: middle.y, transform: 'translate(-50%, -50%)' }}
+        />
       )}
     </>
   );
@@ -250,7 +272,12 @@ export const ModelAttributionLayer: React.FC = () => {
           return (
             points && (
               <React.Fragment key={id}>
-                <RelationshipMark testId="new-relationship-mark" color={authorColor(login)} label={`@${login}`} points={points} />
+                <RelationshipMark
+                  testId="new-relationship-mark"
+                  color={authorColor(login)}
+                  label={`@${login}`}
+                  points={points}
+                />
               </React.Fragment>
             )
           );

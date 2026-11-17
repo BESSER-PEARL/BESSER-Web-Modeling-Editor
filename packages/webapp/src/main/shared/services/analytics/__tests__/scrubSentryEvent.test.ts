@@ -11,7 +11,9 @@ import { ApiError } from '../../../api/api-client';
 import { SseHttpError } from '../../../api/sseClient';
 
 const DETAIL = 'Class "PatientRecord" in project "Hospital-Acme" has no attribute "ssn"';
-const stacktrace = { frames: [{ filename: 'https://editor.example/assets/index-abc.js', function: 'generate', lineno: 1, colno: 9 }] };
+const stacktrace = {
+  frames: [{ filename: 'https://editor.example/assets/index-abc.js', function: 'generate', lineno: 1, colno: 9 }],
+};
 
 const event = (): ErrorEvent => ({
   type: undefined,
@@ -27,7 +29,13 @@ const event = (): ErrorEvent => ({
   },
   breadcrumbs: [
     { type: 'default', category: 'console', level: 'error', timestamp: 1, message: `[generate] ${DETAIL}` },
-    { type: 'http', category: 'fetch', level: 'info', timestamp: 2, data: { url: '/github/repos/acme/hospital-secret', status_code: 404 } },
+    {
+      type: 'http',
+      category: 'fetch',
+      level: 'info',
+      timestamp: 2,
+      data: { url: '/github/repos/acme/hospital-secret', status_code: 404 },
+    },
     { category: 'ui.click', timestamp: 3, message: 'button[title="Hospital-Acme"]' },
   ],
   request: {
@@ -106,7 +114,12 @@ describe('scrubSentryEvent', () => {
             mechanism: { type: 'onerror', handled: false, synthetic: true },
             stacktrace: {
               frames: [
-                { filename: 'https://editor.example/?demo=SECRET-TOKEN#x', abs_path: 'https://editor.example/?study=p7', lineno: 7, colno: 3 },
+                {
+                  filename: 'https://editor.example/?demo=SECRET-TOKEN#x',
+                  abs_path: 'https://editor.example/?study=p7',
+                  lineno: 7,
+                  colno: 3,
+                },
                 { filename: '<anonymous>', function: 'f' },
               ],
             },

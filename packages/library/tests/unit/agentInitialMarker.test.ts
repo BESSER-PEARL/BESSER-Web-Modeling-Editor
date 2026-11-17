@@ -61,7 +61,10 @@ const initialFlags = (model: UMLModel) =>
 describe("agent initial marker on load", () => {
   it("draws the initial node for a state flagged initial", () => {
     const out = normalizeV4Model(
-      agent([state("Greet", { initial: true }), state("Help", { initial: false })])
+      agent([
+        state("Greet", { initial: true }),
+        state("Help", { initial: false }),
+      ])
     )
     const markers = out.nodes.filter((n) => n.type === "StateInitialNode")
     expect(markers).toHaveLength(1)
@@ -75,9 +78,14 @@ describe("agent initial marker on load", () => {
 
   it("keeps an existing marker instead of adding a second one", () => {
     const out = normalizeV4Model(
-      agent([marker("m1"), state("Greet", { initial: true })], [initEdge("m1", "Greet")])
+      agent(
+        [marker("m1"), state("Greet", { initial: true })],
+        [initEdge("m1", "Greet")]
+      )
     )
-    expect(out.nodes.filter((n) => n.type === "StateInitialNode")).toHaveLength(1)
+    expect(out.nodes.filter((n) => n.type === "StateInitialNode")).toHaveLength(
+      1
+    )
     expect(out.edges).toHaveLength(1)
     expect(initialFlags(out)).toEqual([])
   })
@@ -88,13 +96,18 @@ describe("agent initial marker on load", () => {
   })
 
   it("leaves state machine diagrams alone", () => {
-    const sm = { ...agent([state("S", { initial: true })]), type: "StateMachineDiagram" } as UMLModel
+    const sm = {
+      ...agent([state("S", { initial: true })]),
+      type: "StateMachineDiagram",
+    } as UMLModel
     expect(normalizeV4Model(sm).nodes).toHaveLength(1)
   })
 
   it("exports the marker to v3 for a model that still carries the flag", () => {
     const v3 = convertV4ToV3Agent(agent([state("Greet", { initial: true })]))
-    const markerEl = Object.values(v3.elements).find((e) => e.type === "StateInitialNode")!
+    const markerEl = Object.values(v3.elements).find(
+      (e) => e.type === "StateInitialNode"
+    )!
     const rel = Object.values(v3.relationships).find(
       (r) => r.type === "AgentStateTransitionInit"
     )!

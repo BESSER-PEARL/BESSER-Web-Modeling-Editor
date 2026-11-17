@@ -1,4 +1,3 @@
-
 import { getAttributeOptionsByClassId, getClassOptions } from '../diagram-helpers';
 import i18n from '@/main/shared/i18n';
 
@@ -35,22 +34,27 @@ const LAYER_TYPES = [
  */
 function getFieldsForType(type: string): string[] {
   switch (type) {
-    case 'points':     return ['latitudeField', 'longitudeField', 'labelField'];
-    case 'geojson':    return ['geojsonField', 'labelField'];
-    case 'choropleth': return ['geojsonField', 'valueField', 'labelField'];
-    case 'heatmap':    return ['latitudeField', 'longitudeField', 'weightField'];
-    default:           return ['latitudeField', 'longitudeField'];
+    case 'points':
+      return ['latitudeField', 'longitudeField', 'labelField'];
+    case 'geojson':
+      return ['geojsonField', 'labelField'];
+    case 'choropleth':
+      return ['geojsonField', 'valueField', 'labelField'];
+    case 'heatmap':
+      return ['latitudeField', 'longitudeField', 'weightField'];
+    default:
+      return ['latitudeField', 'longitudeField'];
   }
 }
 
 /** i18n keys for the label shown beside each field selector. */
 const FIELD_LABEL_KEYS: Record<string, string> = {
-  latitudeField:  'editors.gui.traits.latitudeField',
+  latitudeField: 'editors.gui.traits.latitudeField',
   longitudeField: 'editors.gui.traits.longitudeField',
-  labelField:     'editors.gui.traits.markerLabelField',
-  weightField:    'editors.gui.layerManager.weightField',
-  geojsonField:   'editors.gui.layerManager.geometryField',
-  valueField:     'editors.gui.layerManager.valueField',
+  labelField: 'editors.gui.traits.markerLabelField',
+  weightField: 'editors.gui.layerManager.weightField',
+  geojsonField: 'editors.gui.layerManager.geometryField',
+  valueField: 'editors.gui.layerManager.valueField',
 };
 
 /**
@@ -81,13 +85,10 @@ export function parseLayers(raw: unknown): LayerItem[] {
  * the select shows the right entry.  Returns '' when nothing matches (the
  * "— none —" entry), which is also the case while no class diagram is loaded.
  */
-function resolveOptionValue(
-  options: Array<{ value: string; label: string }>,
-  stored: string | undefined,
-): string {
+function resolveOptionValue(options: Array<{ value: string; label: string }>, stored: string | undefined): string {
   if (!stored) return '';
-  if (options.some(opt => opt.value === stored)) return stored;
-  return options.find(opt => opt.label === stored)?.value ?? '';
+  if (options.some((opt) => opt.value === stored)) return stored;
+  return options.find((opt) => opt.label === stored)?.value ?? '';
 }
 
 /**
@@ -184,7 +185,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           const typeSelect = document.createElement('select');
           typeSelect.style.cssText =
             'flex:0 0 auto;font-size:12px;border:1px solid #ccc;border-radius:4px;padding:3px 4px;';
-          LAYER_TYPES.forEach(lt => {
+          LAYER_TYPES.forEach((lt) => {
             const opt = document.createElement('option');
             opt.value = lt.value;
             opt.textContent = i18n.t(lt.labelKey);
@@ -194,12 +195,12 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           typeSelect.addEventListener('change', () => {
             layer.type = typeSelect.value as LayerItem['type'];
             // Clear field refs that may not apply to the new type
-            layer.latitudeField  = undefined;
+            layer.latitudeField = undefined;
             layer.longitudeField = undefined;
-            layer.labelField     = undefined;
-            layer.weightField    = undefined;
-            layer.geojsonField   = undefined;
-            layer.valueField     = undefined;
+            layer.labelField = undefined;
+            layer.weightField = undefined;
+            layer.geojsonField = undefined;
+            layer.valueField = undefined;
             update();
           });
 
@@ -233,7 +234,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
 
           // An imported model stores the class NAME, the editor stores its id.
           const selectedClassId = resolveOptionValue(classOptions, layer.dataSource);
-          classOptions.forEach(opt => {
+          classOptions.forEach((opt) => {
             const o = document.createElement('option');
             o.value = opt.value;
             o.textContent = opt.label || opt.value;
@@ -244,12 +245,12 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           dsSelect.addEventListener('change', () => {
             layer.dataSource = dsSelect.value || undefined;
             // Reset all field refs when the class changes
-            layer.latitudeField  = undefined;
+            layer.latitudeField = undefined;
             layer.longitudeField = undefined;
-            layer.labelField     = undefined;
-            layer.weightField    = undefined;
-            layer.geojsonField   = undefined;
-            layer.valueField     = undefined;
+            layer.labelField = undefined;
+            layer.weightField = undefined;
+            layer.geojsonField = undefined;
+            layer.valueField = undefined;
             update();
           });
 
@@ -263,10 +264,12 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           if (selectedClassId) {
             try {
               attrOptions = getAttributeOptionsByClassId(selectedClassId);
-            } catch (_) { /* no class loaded */ }
+            } catch (_) {
+              /* no class loaded */
+            }
           }
 
-          activeFields.forEach(fieldKey => {
+          activeFields.forEach((fieldKey) => {
             const fLabel = document.createElement('label');
             const labelKey = FIELD_LABEL_KEYS[fieldKey];
             fLabel.textContent = labelKey ? i18n.t(labelKey) : fieldKey;
@@ -282,7 +285,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
 
             // Same id-or-name resolution as the data source above.
             const selectedFieldId = resolveOptionValue(attrOptions, (layer as any)[fieldKey]);
-            attrOptions.forEach(opt => {
+            attrOptions.forEach((opt) => {
               const o = document.createElement('option');
               o.value = opt.value;
               o.textContent = opt.label;

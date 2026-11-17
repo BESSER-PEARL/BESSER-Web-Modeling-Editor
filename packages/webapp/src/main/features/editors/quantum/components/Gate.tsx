@@ -39,15 +39,14 @@ function GateContainer({
       className={cn(
         'relative flex items-center justify-center cursor-pointer select-none font-sans text-sm font-bold text-black transition-colors duration-100',
         isControl ? 'rounded-full' : 'rounded-sm',
-        !isTransparent && 'border border-(--quantum-editor-stroke,black) hover:bg-(--quantum-editor-highlighted-gate-fill,#FB7)',
+        !isTransparent &&
+          'border border-(--quantum-editor-stroke,black) hover:bg-(--quantum-editor-highlighted-gate-fill,#FB7)',
         isTransparent && 'border-none bg-transparent hover:bg-transparent',
       )}
       style={{
         width: `${width}px`,
         height: `${height}px`,
-        ...(!isTransparent
-          ? { backgroundColor: backgroundColor || COLORS.GATE_FILL }
-          : {}),
+        ...(!isTransparent ? { backgroundColor: backgroundColor || COLORS.GATE_FILL } : {}),
         ...style,
       }}
       onMouseDown={onMouseDown}
@@ -73,13 +72,7 @@ function ControlDot({ isAntiControl }: { isAntiControl: boolean }) {
   );
 }
 
-function ResizeTab({
-  show,
-  onMouseDown,
-}: {
-  show: boolean;
-  onMouseDown: (e: React.MouseEvent) => void;
-}) {
+function ResizeTab({ show, onMouseDown }: { show: boolean; onMouseDown: (e: React.MouseEvent) => void }) {
   return (
     <div
       className={cn(
@@ -189,12 +182,7 @@ export function Gate({ gate, onMouseDown, onResize, onDoubleClick, isDragging = 
       >
         {gate.drawer({ rect: { x: 0, y: 0, width, height } })}
         {hasNestedCircuit && <NestedIndicator />}
-        {canResize && (
-          <ResizeTab
-            show={showResizeTab}
-            onMouseDown={handleResizeMouseDown}
-          />
-        )}
+        {canResize && <ResizeTab show={showResizeTab} onMouseDown={handleResizeMouseDown} />}
       </GateContainer>
     );
   }
@@ -217,9 +205,10 @@ export function Gate({ gate, onMouseDown, onResize, onDoubleClick, isDragging = 
   }
 
   // Default gate rendering with symbol. Long symbols (e.g. "e^-iXt") shrink to stay inside the box.
-  const symbolText = isFunctionGate ? gate.label : (gate.symbol || gate.label);
+  const symbolText = isFunctionGate ? gate.label : gate.symbol || gate.label;
   const symbolLength = typeof symbolText === 'string' ? symbolText.length : 1;
-  const symbolScale = symbolLength <= 2 ? 1 : symbolLength === 3 ? 0.85 : symbolLength === 4 ? 0.72 : symbolLength === 5 ? 0.6 : 0.5;
+  const symbolScale =
+    symbolLength <= 2 ? 1 : symbolLength === 3 ? 0.85 : symbolLength === 4 ? 0.72 : symbolLength === 5 ? 0.6 : 0.5;
   return (
     <GateContainer
       width={width}
@@ -234,12 +223,7 @@ export function Gate({ gate, onMouseDown, onResize, onDoubleClick, isDragging = 
     >
       <span style={{ fontSize: `${symbolScale}em`, whiteSpace: 'nowrap', lineHeight: 1 }}>{symbolText}</span>
       {hasNestedCircuit && <NestedIndicator />}
-      {canResize && (
-        <ResizeTab
-          show={showResizeTab}
-          onMouseDown={handleResizeMouseDown}
-        />
-      )}
+      {canResize && <ResizeTab show={showResizeTab} onMouseDown={handleResizeMouseDown} />}
     </GateContainer>
   );
 }

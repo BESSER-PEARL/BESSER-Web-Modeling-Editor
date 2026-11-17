@@ -16,24 +16,28 @@ interface RadarChartComponentProps {
 }
 
 const defaultSeries: SeriesItem[] = [
-  { name: 'Series 1', color: '#8884d8', data: [
-    { subject: 'Category A', value: 85, fullMark: 100 },
-    { subject: 'Category B', value: 75, fullMark: 100 },
-    { subject: 'Category C', value: 90, fullMark: 100 },
-    { subject: 'Category D', value: 80, fullMark: 100 },
-    { subject: 'Category E', value: 70, fullMark: 100 },
-    { subject: 'Category F', value: 88, fullMark: 100 },
-  ]},
+  {
+    name: 'Series 1',
+    color: '#8884d8',
+    data: [
+      { subject: 'Category A', value: 85, fullMark: 100 },
+      { subject: 'Category B', value: 75, fullMark: 100 },
+      { subject: 'Category C', value: 90, fullMark: 100 },
+      { subject: 'Category D', value: 80, fullMark: 100 },
+      { subject: 'Category E', value: 70, fullMark: 100 },
+      { subject: 'Category F', value: 88, fullMark: 100 },
+    ],
+  },
 ];
 
 // Merge all subjects/names for the axis
 function mergeRadarData(series: SeriesItem[]) {
   // Accept both 'subject' and 'name' as the axis key
-  const allSubjects = Array.from(new Set(series.flatMap(s => s.data.map(d => d.subject ?? d.name))));
-  return allSubjects.map(subject => {
+  const allSubjects = Array.from(new Set(series.flatMap((s) => s.data.map((d) => d.subject ?? d.name))));
+  return allSubjects.map((subject) => {
     const entry: any = { subject };
-    series.forEach(s => {
-      const found = s.data.find(d => (d.subject ?? d.name) === subject);
+    series.forEach((s) => {
+      const found = s.data.find((d) => (d.subject ?? d.name) === subject);
       entry[s.name] = found ? found.value : 0;
       if (found && found.fullMark !== undefined) entry.fullMark = found.fullMark;
     });
@@ -56,7 +60,9 @@ export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
     import('recharts').then((mod) => {
       if (!cancelled) setRecharts(mod);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Memoize expensive radar data merge to avoid recomputation on every render
@@ -65,13 +71,23 @@ export const RadarChartComponent: React.FC<RadarChartComponentProps> = ({
 
   if (!Recharts) {
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
+      <div
+        style={{
+          width: '100%',
+          height: 400,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          color: '#888',
+        }}
+      >
         {t('editors.charts.loadingChart')}
       </div>
     );
   }
 
-  const { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip, Legend, ResponsiveContainer } = Recharts;
+  const { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Tooltip, Legend, ResponsiveContainer } =
+    Recharts;
 
   return (
     <div style={{ width: '100%', height: 400, marginBottom: 20 }}>

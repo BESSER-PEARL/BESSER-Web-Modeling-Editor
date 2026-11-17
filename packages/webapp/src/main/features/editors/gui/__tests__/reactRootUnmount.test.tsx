@@ -16,7 +16,9 @@ const fakeEditor = () => {
     {},
     {
       get: (_t, key) =>
-        key === 'Components' ? { addType: (id: string, def: any) => (types[id] = def), getType: () => undefined } : noop,
+        key === 'Components'
+          ? { addType: (id: string, def: any) => (types[id] = def), getType: () => undefined }
+          : noop,
     },
   );
   return { editor, types };

@@ -28,7 +28,10 @@ describe('TemplateLibraryDialog', () => {
     expect(pressed).toHaveLength(1);
     // Active diagram is ClassDiagram -> the structural category, not the first one (Full Project).
     expect(pressed[0].getAttribute('data-category')).not.toBe(
-      screen.getAllByRole('button').find((b) => b.hasAttribute('data-category'))?.getAttribute('data-category'),
+      screen
+        .getAllByRole('button')
+        .find((b) => b.hasAttribute('data-category'))
+        ?.getAttribute('data-category'),
     );
     expect(document.activeElement).toBe(pressed[0]);
   });

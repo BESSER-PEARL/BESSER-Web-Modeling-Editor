@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { claimChunkReload, readDemoToken, readPilotParticipant, writeDemoToken, writePilotParticipant } from '../tabStorage';
+import {
+  claimChunkReload,
+  readDemoToken,
+  readPilotParticipant,
+  writeDemoToken,
+  writePilotParticipant,
+} from '../tabStorage';
 import { clearAppLocalStorage } from '../resetStorage';
 import {
   legacyUnprefixedLocalStorageKeys,

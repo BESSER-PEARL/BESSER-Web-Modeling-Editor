@@ -30,7 +30,10 @@ const CONFIG: SpecDrivenConfig = {
   ...FALLBACK_SMART_GEN_CONFIG,
   providers: [
     {
-      id: 'openai', label: 'OpenAI (GPT)', hint: null, key_prefix: null,
+      id: 'openai',
+      label: 'OpenAI (GPT)',
+      hint: null,
+      key_prefix: null,
       models: [{ id: 'gpt-test-large', label: 'GPT Test Large', default: false }],
     },
   ],

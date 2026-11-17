@@ -13,8 +13,16 @@ vi.mock('../../../shared/api/github', () => ({
 }));
 
 const repo = (name: string, owner = 'octocat') => ({
-  id: 1, name, full_name: `${owner}/${name}`, description: null, html_url: '', private: true,
-  updated_at: '', default_branch: 'main', topics: [], can_push: true,
+  id: 1,
+  name,
+  full_name: `${owner}/${name}`,
+  description: null,
+  html_url: '',
+  private: true,
+  updated_at: '',
+  default_branch: 'main',
+  topics: [],
+  can_push: true,
 });
 const listing = (...repositories: ReturnType<typeof repo>[]) => ({ repositories, truncated: false });
 
@@ -37,7 +45,7 @@ describe('repoSlug', () => {
     expect(repoSlug('***')).toBe('besser-project');
   });
 
-  it('keeps to GitHub\'s 100-character limit', () => {
+  it("keeps to GitHub's 100-character limit", () => {
     expect(repoSlug('a'.repeat(150))).toHaveLength(100);
   });
 });
@@ -64,17 +72,25 @@ describe('saveProjectOnGithub', () => {
     const project = createDefaultProject('Shop', 'A shop', 'me');
     vi.mocked(listRepos).mockResolvedValue(listing(repo('shop'), repo('notes')));
     vi.mocked(createRepoForProject).mockResolvedValue({
-      success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/shop-2', commit_sha: 'abc123', branch: 'main', message: '',
+      success: true,
+      owner: 'octocat',
+      repo_url: 'https://github.com/octocat/shop-2',
+      commit_sha: 'abc123',
+      branch: 'main',
+      message: '',
     });
 
     const link = await saveProjectOnGithub('session', project);
 
-    expect(createRepoForProject).toHaveBeenCalledWith('session', expect.objectContaining({
-      repo_name: 'shop-2',
-      description: 'A shop',
-      is_private: true,
-      project_data: project,
-    }));
+    expect(createRepoForProject).toHaveBeenCalledWith(
+      'session',
+      expect.objectContaining({
+        repo_name: 'shop-2',
+        description: 'A shop',
+        is_private: true,
+        project_data: project,
+      }),
+    );
     expect(link).toEqual({ owner: 'octocat', repo: 'shop-2', branch: 'main' });
     const stored = getProjectGitHubLink(project.id);
     expect(stored).toMatchObject({ owner: 'octocat', repo: 'shop-2', branch: 'main', baseCommitSha: 'abc123' });
@@ -87,7 +103,12 @@ describe('saveProjectOnGithub', () => {
     const project = createDefaultProject('Shop', '', 'me');
     vi.mocked(listRepos).mockResolvedValue(listing(repo('shop', 'acme')));
     vi.mocked(createRepoForProject).mockResolvedValue({
-      success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/shop', commit_sha: 'abc', branch: 'main', message: '',
+      success: true,
+      owner: 'octocat',
+      repo_url: 'https://github.com/octocat/shop',
+      commit_sha: 'abc',
+      branch: 'main',
+      message: '',
     });
 
     await saveProjectOnGithub('session', project);
@@ -99,7 +120,12 @@ describe('saveProjectOnGithub', () => {
     const project = createDefaultProject('Shop', '', 'me');
     vi.mocked(listRepos).mockRejectedValue(new Error('offline'));
     vi.mocked(createRepoForProject).mockResolvedValue({
-      success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/shop', commit_sha: 'abc', branch: 'main', message: '',
+      success: true,
+      owner: 'octocat',
+      repo_url: 'https://github.com/octocat/shop',
+      commit_sha: 'abc',
+      branch: 'main',
+      message: '',
     });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 

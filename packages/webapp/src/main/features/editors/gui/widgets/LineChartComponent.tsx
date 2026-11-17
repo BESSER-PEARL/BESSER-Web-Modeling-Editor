@@ -20,7 +20,6 @@ interface LineChartComponentProps {
   series?: SeriesItem[];
 }
 
-
 // Use the same default data as BarChart for consistency
 const defaultData = [
   { name: 'Category A', value: 40 },
@@ -37,7 +36,6 @@ const defaultSeries: SeriesItem[] = [
     data: defaultData,
   },
 ];
-
 
 export const LineChartComponent: React.FC<LineChartComponentProps> = ({
   color = '#4CAF50',
@@ -59,7 +57,9 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
     import('recharts').then((mod) => {
       if (!cancelled) setRecharts(mod);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // If series prop is provided, use it. If it's an empty array, show "No data available". If undefined, use defaultSeries.
@@ -72,13 +72,11 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
 
   // Memoize expensive data transformations to avoid recomputation on every render
   const { mergedData, allNames } = useMemo(() => {
-    const names = Array.from(
-      new Set(chartSeries.flatMap(s => s.data.map(d => d.name)))
-    );
-    const data = names.map(name => {
+    const names = Array.from(new Set(chartSeries.flatMap((s) => s.data.map((d) => d.name))));
+    const data = names.map((name) => {
       const entry: any = { name };
       chartSeries.forEach((s, idx) => {
-        const found = s.data.find(d => d.name === name);
+        const found = s.data.find((d) => d.name === name);
         entry[`value${idx}`] = found ? found.value : null;
       });
       return entry;
@@ -90,7 +88,16 @@ export const LineChartComponent: React.FC<LineChartComponentProps> = ({
 
   if (!Recharts) {
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
+      <div
+        style={{
+          width: '100%',
+          height: 400,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          color: '#888',
+        }}
+      >
         {t('editors.charts.loadingChart')}
       </div>
     );

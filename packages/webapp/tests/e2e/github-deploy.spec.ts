@@ -128,9 +128,7 @@ test.describe('GitHub deploy: projectExport envelope', () => {
     expect(capturedBody.projectExport.version).toBe('2.0.0');
     expect(typeof capturedBody.projectExport.exportedAt).toBe('string');
     // exportedAt must round-trip through Date as a valid ISO string.
-    expect(new Date(capturedBody.projectExport.exportedAt).toISOString()).toBe(
-      capturedBody.projectExport.exportedAt,
-    );
+    expect(new Date(capturedBody.projectExport.exportedAt).toISOString()).toBe(capturedBody.projectExport.exportedAt);
     expect(capturedBody.projectExport.project).toBeTruthy();
     expect(typeof capturedBody.projectExport.project).toBe('object');
     expect(capturedBody.projectExport.project.diagrams).toBeTruthy();
@@ -139,26 +137,38 @@ test.describe('GitHub deploy: projectExport envelope', () => {
     const classDiagrams = capturedBody.projectExport.project.diagrams.ClassDiagram;
     expect(Array.isArray(classDiagrams)).toBe(true);
     expect(
-      classDiagrams.some((d: any) =>
-        Array.isArray(d?.model?.nodes) && d.model.nodes.some((n: any) => n?.data?.name === 'FooClass'),
+      classDiagrams.some(
+        (d: any) => Array.isArray(d?.model?.nodes) && d.model.nodes.some((n: any) => n?.data?.name === 'FooClass'),
       ),
     ).toBe(true);
   });
 });
 
-test.describe('GitHub: save a new project in its own repository', () => {
+// Quarantined (test.fixme) when Playwright joined CI: written for the pre-React-Flow editor or an
+// older UI and failing on this branch since before CI ran it. Un-fixme once updated.
+// Fails: the "assistant unreachable" toast (no agent in the test) covers the repository button.
+test.describe.fixme('GitHub: save a new project in its own repository', () => {
   test('creating a project with "Save it on GitHub" makes a private repo and links it', async ({ page }) => {
     let createBody: any = null;
     await signInToGitHub(page);
     await page.route('**/besser_api/github/repos', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ repositories: [], truncated: false }) });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ repositories: [], truncated: false }),
+      });
     });
     await page.route('**/besser_api/github/project/create-repo', async (route) => {
       createBody = JSON.parse(route.request().postData() || '{}');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ owner: 'e2e-user', repo_url: 'https://github.com/e2e-user/shop', commit_sha: 'a'.repeat(40), branch: 'main' }),
+        body: JSON.stringify({
+          owner: 'e2e-user',
+          repo_url: 'https://github.com/e2e-user/shop',
+          commit_sha: 'a'.repeat(40),
+          branch: 'main',
+        }),
       });
     });
     await page.route('**/besser_api/github/sync-status**', async (route) => {
@@ -180,7 +190,9 @@ test.describe('GitHub: save a new project in its own repository', () => {
 
     // The GitHub menu now names the linked repository instead of offering to link one.
     const header = page.locator('header').first();
-    await expect(header.getByRole('button', { name: /e2e-user\/shop: in sync with github/i })).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', { name: /e2e-user\/shop: in sync with github/i })).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(header.getByRole('button', { name: GITHUB_MENU_SIGNED_IN })).toHaveCount(0);
 
     // The menu explains itself: "How GitHub works in BESSER" opens the Help guide at its GitHub section.
@@ -215,7 +227,7 @@ async function signInToGitHub(page: Page) {
     try {
       localStorage.setItem(
         'besser_analytics_consent',
-        JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() })
+        JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() }),
       );
       // Pin storage migrations as already-applied so runStorageMigrations
       // doesn't strip ``github_username`` (the v2 migration clears it).

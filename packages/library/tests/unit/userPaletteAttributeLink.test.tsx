@@ -61,6 +61,8 @@ describe("UserDiagram palette rows", () => {
       </DiagramStoreContext.Provider>
     )
     expect(screen.queryByPlaceholderText("attribute name")).toBeNull()
-    expect(screen.getAllByText(metaClass.attributes[0].name).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByText(metaClass.attributes[0].name).length
+    ).toBeGreaterThan(0)
   })
 })

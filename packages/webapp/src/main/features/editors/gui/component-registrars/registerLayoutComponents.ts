@@ -5,7 +5,6 @@ import i18n from '@/main/shared/i18n';
  * @param editor - GrapesJS editor instance
  */
 export const registerLayoutComponents = (editor: any) => {
-  
   // Flex Container Component
   editor.Components.addType('flex-container', {
     model: {
@@ -13,7 +12,7 @@ export const registerLayoutComponents = (editor: any) => {
         tagName: 'div',
         draggable: true,
         droppable: true,
-        attributes: { 
+        attributes: {
           class: 'flex-container-component',
         },
         style: {
@@ -32,12 +31,12 @@ export const registerLayoutComponents = (editor: any) => {
         'justify-content': 'flex-start',
         'align-items': 'stretch',
         'flex-wrap': 'nowrap',
-        'gap': '16px',
-        'padding': '16px',
+        gap: '16px',
+        padding: '16px',
       },
       init(this: any) {
         const traits = this.get('traits');
-        
+
         traits.reset([
           {
             type: 'select',
@@ -111,8 +110,10 @@ export const registerLayoutComponents = (editor: any) => {
           },
         ]);
 
-        this.on('change:flex-direction change:justify-content change:align-items change:flex-wrap change:gap change:padding',
-          this.updateContainer);
+        this.on(
+          'change:flex-direction change:justify-content change:align-items change:flex-wrap change:gap change:padding',
+          this.updateContainer,
+        );
       },
       updateContainer(this: any) {
         const flexDirection = this.get('flex-direction') || 'row';
@@ -121,7 +122,7 @@ export const registerLayoutComponents = (editor: any) => {
         const flexWrap = this.get('flex-wrap') || 'nowrap';
         const gap = this.get('gap') || '16px';
         const padding = this.get('padding') || '16px';
-        
+
         this.setStyle({
           display: 'flex',
           'flex-direction': flexDirection,
@@ -147,7 +148,7 @@ export const registerLayoutComponents = (editor: any) => {
         tagName: 'div',
         draggable: true,
         droppable: true,
-        attributes: { 
+        attributes: {
           class: 'flex-item-component',
         },
         style: {
@@ -166,7 +167,7 @@ export const registerLayoutComponents = (editor: any) => {
       },
       init(this: any) {
         const traits = this.get('traits');
-        
+
         traits.reset([
           {
             type: 'text',
@@ -209,15 +210,14 @@ export const registerLayoutComponents = (editor: any) => {
           },
         ]);
 
-        this.on('change:flex-grow change:flex-shrink change:flex-basis change:align-self', 
-          this.updateItem);
+        this.on('change:flex-grow change:flex-shrink change:flex-basis change:align-self', this.updateItem);
       },
       updateItem(this: any) {
         const flexGrow = this.get('flex-grow') || '0';
         const flexShrink = this.get('flex-shrink') || '1';
         const flexBasis = this.get('flex-basis') || 'auto';
         const alignSelf = this.get('align-self') || 'auto';
-        
+
         this.setStyle({
           'flex-grow': flexGrow,
           'flex-shrink': flexShrink,
@@ -240,7 +240,7 @@ export const registerLayoutComponents = (editor: any) => {
         tagName: 'div',
         draggable: true,
         droppable: true,
-        attributes: { 
+        attributes: {
           class: 'grid-container-component',
         },
         style: {
@@ -256,13 +256,13 @@ export const registerLayoutComponents = (editor: any) => {
         'grid-template-columns': 'repeat(3, 1fr)',
         'grid-template-rows': 'auto',
         'grid-gap': '16px',
-        'padding': '16px',
+        padding: '16px',
         'justify-items': 'stretch',
         'align-items': 'stretch',
       },
       init(this: any) {
         const traits = this.get('traits');
-        
+
         traits.reset([
           {
             type: 'text',
@@ -324,8 +324,10 @@ export const registerLayoutComponents = (editor: any) => {
           },
         ]);
 
-        this.on('change:grid-template-columns change:grid-template-rows change:grid-gap change:padding change:justify-items change:align-items', 
-          this.updateContainer);
+        this.on(
+          'change:grid-template-columns change:grid-template-rows change:grid-gap change:padding change:justify-items change:align-items',
+          this.updateContainer,
+        );
       },
       updateContainer(this: any) {
         const columns = this.get('grid-template-columns') || 'repeat(3, 1fr)';
@@ -334,7 +336,7 @@ export const registerLayoutComponents = (editor: any) => {
         const padding = this.get('padding') || '16px';
         const justifyItems = this.get('justify-items') || 'stretch';
         const alignItems = this.get('align-items') || 'stretch';
-        
+
         this.setStyle({
           display: 'grid',
           'grid-template-columns': columns,
@@ -360,7 +362,7 @@ export const registerLayoutComponents = (editor: any) => {
         tagName: 'div',
         draggable: true,
         droppable: true,
-        attributes: { 
+        attributes: {
           class: 'card-component',
         },
         style: {
@@ -409,7 +411,7 @@ export const registerLayoutComponents = (editor: any) => {
       },
       init(this: any) {
         const traits = this.get('traits');
-        
+
         traits.reset([
           {
             type: 'select',
@@ -439,18 +441,18 @@ export const registerLayoutComponents = (editor: any) => {
       updateCard(this: any) {
         const elevation = this.get('card-elevation') || 'medium';
         const padding = this.get('card-padding') || '16px';
-        
+
         const shadows: Record<string, string> = {
           none: 'none',
           low: '0 1px 3px rgba(0,0,0,0.12)',
           medium: '0 2px 8px rgba(0,0,0,0.15)',
           high: '0 4px 16px rgba(0,0,0,0.2)',
         };
-        
+
         this.setStyle({
           'box-shadow': shadows[elevation] || shadows.medium,
         });
-        
+
         // Update padding for child elements
         const components = this.components();
         components.forEach((comp: any, index: number) => {
@@ -471,6 +473,7 @@ export const registerLayoutComponents = (editor: any) => {
     label: `Card`,
     category: `Layout`,
     content: { type: 'card-component' },
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="2"/></svg>',
   });
 };

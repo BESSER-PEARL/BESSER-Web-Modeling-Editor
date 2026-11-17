@@ -19,11 +19,7 @@ export const validateRequired = (value: string, fieldLabel: string): string | un
 };
 
 /** Fails when the trimmed value is shorter than `min` characters. */
-export const validateMinLength = (
-  value: string,
-  min: number,
-  fieldLabel: string,
-): string | undefined => {
+export const validateMinLength = (value: string, min: number, fieldLabel: string): string | undefined => {
   if (value.trim().length > 0 && value.trim().length < min) {
     return `${fieldLabel} must be at least ${min} characters.`;
   }
@@ -31,11 +27,7 @@ export const validateMinLength = (
 };
 
 /** Fails when the trimmed value is longer than `max` characters. */
-export const validateMaxLength = (
-  value: string,
-  max: number,
-  fieldLabel: string,
-): string | undefined => {
+export const validateMaxLength = (value: string, max: number, fieldLabel: string): string | undefined => {
   if (value.trim().length > max) {
     return `${fieldLabel} must be at most ${max} characters.`;
   }
@@ -44,12 +36,60 @@ export const validateMaxLength = (
 
 /** Java keywords plus the literals that cannot appear as identifiers. */
 const JAVA_RESERVED_WORDS = new Set([
-  'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class', 'const',
-  'continue', 'default', 'do', 'double', 'else', 'enum', 'extends', 'final', 'finally', 'float',
-  'for', 'goto', 'if', 'implements', 'import', 'instanceof', 'int', 'interface', 'long', 'native',
-  'new', 'package', 'private', 'protected', 'public', 'return', 'short', 'static', 'strictfp',
-  'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'try', 'void',
-  'volatile', 'while', 'true', 'false', 'null', '_',
+  'abstract',
+  'assert',
+  'boolean',
+  'break',
+  'byte',
+  'case',
+  'catch',
+  'char',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'do',
+  'double',
+  'else',
+  'enum',
+  'extends',
+  'final',
+  'finally',
+  'float',
+  'for',
+  'goto',
+  'if',
+  'implements',
+  'import',
+  'instanceof',
+  'int',
+  'interface',
+  'long',
+  'native',
+  'new',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'return',
+  'short',
+  'static',
+  'strictfp',
+  'super',
+  'switch',
+  'synchronized',
+  'this',
+  'throw',
+  'throws',
+  'transient',
+  'try',
+  'void',
+  'volatile',
+  'while',
+  'true',
+  'false',
+  'null',
+  '_',
 ]);
 
 // ── Pattern-based validators ────────────────────────────────────────────

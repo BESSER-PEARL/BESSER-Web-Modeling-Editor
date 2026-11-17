@@ -96,20 +96,11 @@ function _initialDecisions(issues: KgIssue[]): Record<string, RowDecision> {
   return out;
 }
 
-function _countAccepted(
-  issues: KgIssue[],
-  decisions: Record<string, RowDecision>,
-): number {
-  return issues.reduce(
-    (n, i) => n + ((decisions[i.id] ?? 'accept') === 'accept' ? 1 : 0),
-    0,
-  );
+function _countAccepted(issues: KgIssue[], decisions: Record<string, RowDecision>): number {
+  return issues.reduce((n, i) => n + ((decisions[i.id] ?? 'accept') === 'accept' ? 1 : 0), 0);
 }
 
-function _setAllDecisions(
-  issues: KgIssue[],
-  decision: RowDecision,
-): Record<string, RowDecision> {
+function _setAllDecisions(issues: KgIssue[], decision: RowDecision): Record<string, RowDecision> {
   const out: Record<string, RowDecision> = {};
   for (const issue of issues) {
     out[issue.id] = decision;
@@ -365,10 +356,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
       // wins (orphan flow is bespoke and already wired); otherwise, if
       // the user routed any issue to LLM, switch to the AI tab so they
       // can run the LLM cleanup against the freshly-applied KG.
-      if (
-        result.pendingOrphanClassification &&
-        result.pendingOrphanClassification.nodeIds.length > 0
-      ) {
+      if (result.pendingOrphanClassification && result.pendingOrphanClassification.nodeIds.length > 0) {
         setPendingOrphan(result.pendingOrphanClassification);
         setActiveTab('llm');
         setLlmPhase('input');
@@ -462,9 +450,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
   // else to go on and requires one.
   const contextOptional = Boolean(pendingOrphan) || llmDeferredIds.length > 0;
   const canAnalyzeLlm =
-    (contextOptional || description.trim().length > 0) &&
-    credentials !== null &&
-    refine.llmStatus !== 'loading';
+    (contextOptional || description.trim().length > 0) && credentials !== null && refine.llmStatus !== 'loading';
 
   const tabButton = (key: KgRefineTab, label: string, badge?: string) => (
     <button
@@ -516,9 +502,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
           {tabButton(
             'consistency',
             t('knowledgeGraph.refine.tabConsistency'),
-            consistencyReport && consistencyReport.issueCount > 0
-              ? String(consistencyReport.issueCount)
-              : undefined,
+            consistencyReport && consistencyReport.issueCount > 0 ? String(consistencyReport.issueCount) : undefined,
           )}
           {tabButton('llm', t('knowledgeGraph.refine.tabAi'), llmTabBadge)}
         </div>
@@ -549,10 +533,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                       </p>
                     </div>
                   ) : (
-                    <p
-                      data-testid="kg-refine-static-empty"
-                      className="text-sm text-muted-foreground"
-                    >
+                    <p data-testid="kg-refine-static-empty" className="text-sm text-muted-foreground">
                       {t('knowledgeGraph.refine.noRecommendations')}
                     </p>
                   )
@@ -564,11 +545,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            setStaticDecisions(
-                              _setAllDecisions(refine.staticReport!.issues, 'accept'),
-                            )
-                          }
+                          onClick={() => setStaticDecisions(_setAllDecisions(refine.staticReport!.issues, 'accept'))}
                           data-testid="kg-refine-static-select-all"
                         >
                           {t('knowledgeGraph.refine.selectAll')}
@@ -576,11 +553,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            setStaticDecisions(
-                              _setAllDecisions(refine.staticReport!.issues, 'skip'),
-                            )
-                          }
+                          onClick={() => setStaticDecisions(_setAllDecisions(refine.staticReport!.issues, 'skip'))}
                           data-testid="kg-refine-static-deselect-all"
                         >
                           {t('knowledgeGraph.refine.deselectAll')}
@@ -609,23 +582,14 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                 )}
                 {refine.staticReport.issues.length > 0 &&
                   (() => {
-                    const split = _computeSelectionSplit(
-                      refine.staticReport.issues,
-                      staticDecisions,
-                      staticRouting,
-                    );
+                    const split = _computeSelectionSplit(refine.staticReport.issues, staticDecisions, staticRouting);
                     return (
-                      <p
-                        data-testid="kg-refine-static-summary"
-                        className="text-xs text-muted-foreground"
-                      >
+                      <p data-testid="kg-refine-static-summary" className="text-xs text-muted-foreground">
                         {split.selected === 0 ? (
                           <>{t('knowledgeGraph.refine.noneSelected')}</>
                         ) : (
                           <>
-                            <span className="font-medium text-foreground">
-                              {split.selected}
-                            </span>{' '}
+                            <span className="font-medium text-foreground">{split.selected}</span>{' '}
                             {t('knowledgeGraph.refine.ofWillBeFixed', {
                               total: refine.staticReport.issues.length,
                             })}{' '}
@@ -647,11 +611,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                     {t('common.close')}
                   </Button>
                   {convertMode && refine.staticReport.issues.length === 0 ? (
-                    <Button
-                      onClick={handleConvert}
-                      disabled={isApplyingStatic}
-                      data-testid="kg-refine-convert"
-                    >
+                    <Button onClick={handleConvert} disabled={isApplyingStatic} data-testid="kg-refine-convert">
                       {t('knowledgeGraph.refine.convertTo', { diagram: diagramLabel })}
                     </Button>
                   ) : (
@@ -660,11 +620,8 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                       disabled={
                         isApplyingStatic ||
                         refine.staticReport.issues.length === 0 ||
-                        _computeSelectionSplit(
-                          refine.staticReport.issues,
-                          staticDecisions,
-                          staticRouting,
-                        ).selected === 0
+                        _computeSelectionSplit(refine.staticReport.issues, staticDecisions, staticRouting).selected ===
+                          0
                       }
                       data-testid="kg-refine-static-apply"
                     >
@@ -779,9 +736,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                                 {issue.constraintLabel ? (
                                   <>
                                     <div className="font-medium">{issue.constraintLabel}</div>
-                                    <div className="mt-0.5 text-[11px] text-muted-foreground">
-                                      {issue.message}
-                                    </div>
+                                    <div className="mt-0.5 text-[11px] text-muted-foreground">{issue.message}</div>
                                   </>
                                 ) : (
                                   <div className="font-medium">{issue.message}</div>
@@ -817,10 +772,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                                     // helper then pulls in the linked
                                     // class / property / NodeConstraint chain).
                                     const ids = [...issue.affectedNodeIds];
-                                    if (
-                                      issue.constraintNodeId &&
-                                      !ids.includes(issue.constraintNodeId)
-                                    ) {
+                                    if (issue.constraintNodeId && !ids.includes(issue.constraintNodeId)) {
                                       ids.push(issue.constraintNodeId);
                                     }
                                     onFocusNodes(ids);
@@ -847,7 +799,9 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                 disabled={consistencyStatus === 'loading'}
                 data-testid="kg-refine-consistency-recheck"
               >
-                {consistencyStatus === 'idle' ? t('knowledgeGraph.refine.runCheck') : t('knowledgeGraph.refine.reCheck')}
+                {consistencyStatus === 'idle'
+                  ? t('knowledgeGraph.refine.runCheck')
+                  : t('knowledgeGraph.refine.reCheck')}
               </Button>
             </div>
           </div>
@@ -885,7 +839,9 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="kg-refine-description">
-                    {contextOptional ? t('knowledgeGraph.refine.contextLabel') : t('knowledgeGraph.refine.systemDescription')}
+                    {contextOptional
+                      ? t('knowledgeGraph.refine.contextLabel')
+                      : t('knowledgeGraph.refine.systemDescription')}
                   </Label>
                   <textarea
                     id="kg-refine-description"
@@ -901,7 +857,9 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                     className="block w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground/90"
                   />
                   <p className="text-xs text-muted-foreground">
-                    {contextOptional ? t('knowledgeGraph.refine.contextHint') : t('knowledgeGraph.refine.systemDescriptionHint')}
+                    {contextOptional
+                      ? t('knowledgeGraph.refine.contextHint')
+                      : t('knowledgeGraph.refine.systemDescriptionHint')}
                   </p>
                 </div>
                 {credentials ? (
@@ -944,11 +902,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                   <Button variant="outline" onClick={onClose} data-testid="kg-refine-llm-cancel">
                     {t('common.cancel')}
                   </Button>
-                  <Button
-                    onClick={handleLlmAnalyze}
-                    disabled={!canAnalyzeLlm}
-                    data-testid="kg-refine-llm-analyze"
-                  >
+                  <Button onClick={handleLlmAnalyze} disabled={!canAnalyzeLlm} data-testid="kg-refine-llm-analyze">
                     {refine.llmStatus !== 'loading'
                       ? t('knowledgeGraph.refine.analyze')
                       : refine.llmProgress && refine.llmProgress.total > 1
@@ -962,10 +916,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
             {llmPhase === 'review' && refine.llmReport && (
               <>
                 {refine.llmReport.issues.length === 0 ? (
-                  <p
-                    data-testid="kg-refine-llm-empty"
-                    className="text-sm text-muted-foreground"
-                  >
+                  <p data-testid="kg-refine-llm-empty" className="text-sm text-muted-foreground">
                     {t('knowledgeGraph.refine.llmNoSuggestions')}
                   </p>
                 ) : (
@@ -976,11 +927,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            setLlmDecisions(
-                              _setAllDecisions(refine.llmReport!.issues, 'accept'),
-                            )
-                          }
+                          onClick={() => setLlmDecisions(_setAllDecisions(refine.llmReport!.issues, 'accept'))}
                           data-testid="kg-refine-llm-select-all"
                         >
                           {t('knowledgeGraph.refine.selectAll')}
@@ -988,11 +935,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            setLlmDecisions(
-                              _setAllDecisions(refine.llmReport!.issues, 'skip'),
-                            )
-                          }
+                          onClick={() => setLlmDecisions(_setAllDecisions(refine.llmReport!.issues, 'skip'))}
                           data-testid="kg-refine-llm-deselect-all"
                         >
                           {t('knowledgeGraph.refine.deselectAll')}

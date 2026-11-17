@@ -85,7 +85,10 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
       <div
         aria-hidden
         className="pointer-events-none absolute -right-16 -top-24 size-80 rounded-full opacity-50 blur-2xl"
-        style={{ background: 'radial-gradient(circle at center, color-mix(in srgb, var(--brand) 22%, transparent), transparent 62%)' }}
+        style={{
+          background:
+            'radial-gradient(circle at center, color-mix(in srgb, var(--brand) 22%, transparent), transparent 62%)',
+        }}
       />
       <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-40" />
 
@@ -99,9 +102,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
         >
           <Trans i18nKey="project.landing.heading" components={{ em: <em className="text-primary" /> }} />
         </h1>
-        <p className="frl-rise frl-d3 mt-3 max-w-[46ch] text-muted-foreground">
-          {t('project.landing.subtitle')}
-        </p>
+        <p className="frl-rise frl-d3 mt-3 max-w-[46ch] text-muted-foreground">{t('project.landing.subtitle')}</p>
 
         {/* ---- the two portals ---- */}
         <div className="mt-7 grid gap-4 sm:grid-cols-2">
@@ -122,37 +123,71 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 WebkitMaskImage: 'linear-gradient(180deg,#000,transparent 78%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">
-              {t('project.landing.model.kicker')}
-            </span>
+            <span className="ui-kicker relative text-brand">{t('project.landing.model.kicker')}</span>
             <div aria-hidden className="relative my-4 h-[120px]">
-              <svg className="h-full w-full overflow-visible" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid meet" role="img" aria-label={t('project.landing.model.illustration')}>
+              <svg
+                className="h-full w-full overflow-visible"
+                viewBox="0 0 300 130"
+                preserveAspectRatio="xMidYMid meet"
+                role="img"
+                aria-label={t('project.landing.model.illustration')}
+              >
                 <g>
-                  <rect className="fill-muted stroke-border" strokeWidth={1.4} x="4" y="20" width="104" height="78" rx="6" />
+                  <rect
+                    className="fill-muted stroke-border"
+                    strokeWidth={1.4}
+                    x="4"
+                    y="20"
+                    width="104"
+                    height="78"
+                    rx="6"
+                  />
                   <path className="fill-brand/20" d="M4 26a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v10H4z" />
-                  <text className="fill-foreground font-mono" style={{ fontSize: 8.5, fontWeight: 600 }} x="16" y="33">{t('project.landing.model.sampleClassA')}</text>
+                  <text className="fill-foreground font-mono" style={{ fontSize: 8.5, fontWeight: 600 }} x="16" y="33">
+                    {t('project.landing.model.sampleClassA')}
+                  </text>
                   <line className="stroke-border" x1="4" y1="52" x2="108" y2="52" />
                   <rect className="fill-muted-foreground/50" x="16" y="60" width="60" height="4" rx="2" />
                   <rect className="fill-muted-foreground/50" x="16" y="72" width="74" height="4" rx="2" />
                   <rect className="fill-muted-foreground/50" x="16" y="84" width="48" height="4" rx="2" />
                 </g>
                 <g>
-                  <rect className="fill-muted stroke-border" strokeWidth={1.4} x="192" y="34" width="104" height="78" rx="6" />
+                  <rect
+                    className="fill-muted stroke-border"
+                    strokeWidth={1.4}
+                    x="192"
+                    y="34"
+                    width="104"
+                    height="78"
+                    rx="6"
+                  />
                   <path className="fill-brand/20" d="M192 40a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v10h-104z" />
-                  <text className="fill-foreground font-mono" style={{ fontSize: 8.5, fontWeight: 600 }} x="204" y="47">{t('project.landing.model.sampleClassB')}</text>
+                  <text className="fill-foreground font-mono" style={{ fontSize: 8.5, fontWeight: 600 }} x="204" y="47">
+                    {t('project.landing.model.sampleClassB')}
+                  </text>
                   <line className="stroke-border" x1="192" y1="66" x2="296" y2="66" />
                   <rect className="fill-muted-foreground/50" x="204" y="74" width="66" height="4" rx="2" />
                   <rect className="fill-muted-foreground/50" x="204" y="86" width="52" height="4" rx="2" />
                   <rect className="fill-muted-foreground/50" x="204" y="98" width="70" height="4" rx="2" />
                 </g>
-                <polyline className="frl-edge fill-none stroke-brand" strokeWidth={1.7} points="108,60 150,60 150,73 192,73" />
+                <polyline
+                  className="frl-edge fill-none stroke-brand"
+                  strokeWidth={1.7}
+                  points="108,60 150,60 150,73 192,73"
+                />
                 <circle className="fill-brand" cx="108" cy="60" r="2.4" />
                 <circle className="fill-brand" cx="192" cy="73" r="2.4" />
-                <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="114" y="55">1</text>
-                <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="181" y="68">*</text>
+                <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="114" y="55">
+                  1
+                </text>
+                <text className="fill-primary font-mono" style={{ fontSize: 8 }} x="181" y="68">
+                  *
+                </text>
               </svg>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">{t('project.landing.model.title')}</h2>
+            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">
+              {t('project.landing.model.title')}
+            </h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.model.description')}
             </p>
@@ -174,16 +209,15 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               aria-hidden
               className="pointer-events-none absolute inset-0 opacity-70"
               style={{
-                backgroundImage: 'radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1.4px, transparent 1.6px)',
+                backgroundImage:
+                  'radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1.4px, transparent 1.6px)',
                 backgroundSize: '20px 20px',
                 backgroundPosition: '6px 6px',
                 maskImage: 'radial-gradient(130% 90% at 90% 12%,#000,transparent 72%)',
                 WebkitMaskImage: 'radial-gradient(130% 90% at 90% 12%,#000,transparent 72%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">
-              {t('project.landing.agent.kicker')}
-            </span>
+            <span className="ui-kicker relative text-brand">{t('project.landing.agent.kicker')}</span>
             <div aria-hidden className="relative my-4 flex h-[120px] flex-col justify-center gap-3.5">
               <div className="flex min-h-[40px] items-center gap-2.5 rounded-xl border border-border bg-muted px-3.5 py-2.5 font-mono text-[0.8rem] text-foreground">
                 <span
@@ -196,10 +230,14 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 <span className="h-[22px] w-[52px] rounded-md border border-brand/30 bg-brand/15" />
                 <span className="h-[22px] w-[38px] rounded-md border border-brand/30 bg-brand/15" />
                 <span className="h-[22px] w-[64px] rounded-md border border-brand/30 bg-brand/15" />
-                <span className="font-mono text-[0.8rem] text-muted-foreground">→ {t('project.landing.agent.sampleResult')}</span>
+                <span className="font-mono text-[0.8rem] text-muted-foreground">
+                  → {t('project.landing.agent.sampleResult')}
+                </span>
               </div>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">{t('project.landing.agent.title')}</h2>
+            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">
+              {t('project.landing.agent.title')}
+            </h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.agent.description')}
             </p>
@@ -228,7 +266,10 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground">
               <Check aria-hidden className="size-4 text-brand" />
               {github.username
-                ? t('project.landing.github.connectedAs', { defaultValue: 'Connected as {{username}}', username: github.username })
+                ? t('project.landing.github.connectedAs', {
+                    defaultValue: 'Connected as {{username}}',
+                    username: github.username,
+                  })
                 : t('project.landing.github.connected', { defaultValue: 'Connected to GitHub' })}
             </span>
           ) : (
@@ -253,7 +294,12 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 remember ? 'border-primary bg-primary' : 'border-input bg-background',
               )}
             >
-              <Check className={cn('size-3 text-primary-foreground transition-opacity', remember ? 'opacity-100' : 'opacity-0')} />
+              <Check
+                className={cn(
+                  'size-3 text-primary-foreground transition-opacity',
+                  remember ? 'opacity-100' : 'opacity-0',
+                )}
+              />
             </span>
             {t('project.landing.remember')}
           </label>

@@ -9,11 +9,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { getAgentComponents, normalizeStoredAgentModel } from '../../../shared/utils/projectExportUtils';
 import type { SqlDatabaseEntry } from '../../agent-config';
-import {
-  DEFAULT_AGENT_CONFIG_FORM,
-  agentConfigFormToYaml,
-  buildConfigYaml,
-} from '../../agent-config';
+import { DEFAULT_AGENT_CONFIG_FORM, agentConfigFormToYaml, buildConfigYaml } from '../../agent-config';
 import {
   AgentComponents,
   CreatableComponentType,
@@ -68,10 +64,7 @@ export function useAgentComponentsStore() {
     return Array.isArray(dbs) ? (dbs as SqlDatabaseEntry[]) : [];
   }, [activeDiagram]);
 
-  const llmNames = React.useMemo(
-    () => byType.llms.map((llm) => llm.name).filter(Boolean) as string[],
-    [byType.llms],
-  );
+  const llmNames = React.useMemo(() => byType.llms.map((llm) => llm.name).filter(Boolean) as string[], [byType.llms]);
 
   const defaultLlmName = String(activeDiagram?.config?.default_llm_name || '');
 
@@ -82,7 +75,8 @@ export function useAgentComponentsStore() {
     return nodes.some(
       (node) =>
         (node.type as string) === 'AgentReasoningState' ||
-        ((node.type as string) === 'AgentState' && (node.data as { stateType?: unknown } | undefined)?.stateType === 'reasoning'),
+        ((node.type as string) === 'AgentState' &&
+          (node.data as { stateType?: unknown } | undefined)?.stateType === 'reasoning'),
     );
   }, [activeDiagram]);
 
@@ -135,7 +129,9 @@ export function useAgentComponentsStore() {
       const currentForm = (diagram.agentConfigForm as typeof DEFAULT_AGENT_CONFIG_FORM | undefined) || {
         ...DEFAULT_AGENT_CONFIG_FORM,
       };
-      const currentDbs: SqlDatabaseEntry[] = Array.isArray(currentForm?.db?.sqlDatabases) ? currentForm.db.sqlDatabases : [];
+      const currentDbs: SqlDatabaseEntry[] = Array.isArray(currentForm?.db?.sqlDatabases)
+        ? currentForm.db.sqlDatabases
+        : [];
       const nextForm = {
         ...DEFAULT_AGENT_CONFIG_FORM,
         ...currentForm,
@@ -185,7 +181,8 @@ export function useAgentComponentsStore() {
           writeConfig((config) => ({ ...config, default_llm_name: nextDefault }));
         }
       }
-      const renamesIntent = !!target && (target.type as string) === AgentComponentType.AgentIntent && typeof updates.name === 'string';
+      const renamesIntent =
+        !!target && (target.type as string) === AgentComponentType.AgentIntent && typeof updates.name === 'string';
       writeComponents(
         (current) => ({ ...current, [id]: { ...current[id], ...updates } }),
         renamesIntent
@@ -209,7 +206,12 @@ export function useAgentComponentsStore() {
       const target = components[id];
       writeComponents((current) => removeComponent(current, id));
       if (target) track('agent_component_changed', { change: 'removed', type: String(target.type) });
-      if (target && (target.type as string) === AgentComponentType.AgentLLM && target.name && target.name === defaultLlmName) {
+      if (
+        target &&
+        (target.type as string) === AgentComponentType.AgentLLM &&
+        target.name &&
+        target.name === defaultLlmName
+      ) {
         writeConfig((config) => ({ ...config, default_llm_name: '' }));
       }
     },
@@ -237,7 +239,8 @@ export function useAgentComponentsStore() {
   );
 
   const updateTrainingSentence = useCallback(
-    (bodyId: string, name: string) => writeComponents((current) => ({ ...current, [bodyId]: { ...current[bodyId], name } })),
+    (bodyId: string, name: string) =>
+      writeComponents((current) => ({ ...current, [bodyId]: { ...current[bodyId], name } })),
     [writeComponents],
   );
 

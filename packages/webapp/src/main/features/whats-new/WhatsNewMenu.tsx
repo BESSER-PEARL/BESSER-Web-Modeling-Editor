@@ -64,7 +64,12 @@ export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ outlineButtonClass, 
     <DropdownMenu onOpenChange={handleOpenChange}>
       <HeaderTooltip label={triggerLabel}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className={`relative px-2.5 ${outlineButtonClass}`} aria-label={triggerLabel}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`relative px-2.5 ${outlineButtonClass}`}
+            aria-label={triggerLabel}
+          >
             <Sparkles className="size-4" aria-hidden="true" />
             {unread > 0 && (
               <span

@@ -56,14 +56,17 @@ describe('useGenerateCode failures', () => {
     expect(vi.mocked(toast.error).mock.calls[0][0]).toBe('No class diagram in the project');
   });
 
-  it("shows a FastAPI 422 list readably, not as the bare status", async () => {
+  it('shows a FastAPI 422 list readably, not as the bare status', async () => {
     vi.stubGlobal('fetch', errorResponse(422, { detail: [{ loc: ['body', 'settings'], msg: 'Field required' }] }));
     const outcome = await generate();
     expect(outcome).toEqual({ ok: false, error: 'settings: Field required', cause: expect.any(ApiError) });
   });
 
   it('shows the status when another status fails', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 502, statusText: 'Bad Gateway' })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('<html>', { status: 502, statusText: 'Bad Gateway' })),
+    );
     const outcome = await generate();
     // The caught error rides along (never shown) so analytics can report its status.
     expect(outcome).toEqual({ ok: false, error: 'HTTP error! status: 502', cause: expect.any(ApiError) });

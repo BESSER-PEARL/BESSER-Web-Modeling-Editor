@@ -16,10 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
-import {
-  specDrivenReducer,
-  claimRunSlot,
-} from '../../../../features/spec-driven';
+import { specDrivenReducer, claimRunSlot } from '../../../../features/spec-driven';
 import { BesserEditorProvider } from '../../../editors';
 
 const _client = vi.hoisted(() => ({ resetSessionCalls: 0 }));
@@ -28,22 +25,46 @@ vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
   const noopUnsub = () => {};
   class FakeAssistantClient {
-    onMessage() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
-    onAction() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
+    onAction() {
+      return noopUnsub;
+    }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
-    resetSession() { _client.resetSessionCalls += 1; }
+    resetSession() {
+      _client.resetSessionCalls += 1;
+    }
     setContextProvider() {}
     setHistoryProvider() {}
-    sendMessage() { return 'sent' as const; }
-    sendVoiceMessage() { return 'sent' as const; }
-    sendFrontendEvent() { return 'sent' as const; }
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
+    sendMessage() {
+      return 'sent' as const;
+    }
+    sendVoiceMessage() {
+      return 'sent' as const;
+    }
+    sendFrontendEvent() {
+      return 'sent' as const;
+    }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
   }
   const sharedFake = new FakeAssistantClient();
   return {

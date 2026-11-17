@@ -30,7 +30,12 @@ import { UMLDiagramType } from "@/types"
  * named colour swatches.
  */
 
-const classNode = (id: string, x: number, y: number, selected = false): Node => ({
+const classNode = (
+  id: string,
+  x: number,
+  y: number,
+  selected = false
+): Node => ({
   id,
   type: "class",
   position: { x, y },
@@ -80,15 +85,17 @@ const press = (
 ) =>
   act(() => {
     target.dispatchEvent(
-      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init })
+      new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      })
     )
   })
 
 /** A focusable element appended to the page, optionally inside a wrapper. */
-const mountElement = (
-  html: string,
-  wrapperClass?: string
-): HTMLElement => {
+const mountElement = (html: string, wrapperClass?: string): HTMLElement => {
   const host = document.createElement("div")
   if (wrapperClass) host.className = wrapperClass
   host.innerHTML = html
@@ -107,7 +114,10 @@ describe("canvas keyboard shortcuts", () => {
 
     const swatch = mountElement('<button aria-label="Red"></button>')
     press(swatch, "Backspace")
-    const inPanel = mountElement("<span tabindex='0'>x</span>", "besser-properties-panel")
+    const inPanel = mountElement(
+      "<span tabindex='0'>x</span>",
+      "besser-properties-panel"
+    )
     press(inPanel, "Delete")
     const option = mountElement('<div role="option" tabindex="0">a</div>')
     press(option, "Backspace")
@@ -242,7 +252,10 @@ describe("getClickInsertPosition", () => {
 
   it("ignores children (only root elements block a spot)", () => {
     const child = { ...classNode("C", 320, 250), parentId: "P" }
-    expect(getClickInsertPosition(view, size, [child])).toEqual({ x: 320, y: 250 })
+    expect(getClickInsertPosition(view, size, [child])).toEqual({
+      x: 320,
+      y: 250,
+    })
   })
 
   it("falls back to the centre when the cascade would leave the view", () => {
@@ -250,7 +263,10 @@ describe("getClickInsertPosition", () => {
     blocker.width = 800
     blocker.height = 600
     blocker.measured = { width: 800, height: 600 }
-    expect(getClickInsertPosition(view, size, [blocker])).toEqual({ x: 320, y: 250 })
+    expect(getClickInsertPosition(view, size, [blocker])).toEqual({
+      x: 320,
+      y: 250,
+    })
   })
 })
 
@@ -270,7 +286,14 @@ describe("palette click / keyboard insert", () => {
     const canvas = document.createElement("div")
     canvas.id = `react-flow-library-${ctx.diagram.getState().diagramId}`
     canvas.getBoundingClientRect = () =>
-      ({ left: 200, top: 0, right: 1000, bottom: 600, width: 800, height: 600 }) as DOMRect
+      ({
+        left: 200,
+        top: 0,
+        right: 1000,
+        bottom: 600,
+        width: 800,
+        height: 600,
+      }) as DOMRect
     document.body.appendChild(canvas)
     return { ...ctx, item: screen.getByRole("button") }
   }
@@ -341,7 +364,12 @@ describe("palette click / keyboard insert", () => {
     onRender.mockClear()
     act(() =>
       diagram.getState().onNodesChange([
-        { id: "A", type: "position", position: { x: 40, y: 0 }, dragging: true },
+        {
+          id: "A",
+          type: "position",
+          position: { x: 40, y: 0 },
+          dragging: true,
+        },
       ])
     )
     expect(onRender).not.toHaveBeenCalled()
@@ -361,7 +389,9 @@ describe("colour swatches", () => {
     expect(red.getAttribute("aria-pressed")).toBe("true")
     expect(red.className).toContain("besser-color-swatch")
     expect(
-      screen.getByRole("button", { name: "Sky blue" }).getAttribute("aria-pressed")
+      screen
+        .getByRole("button", { name: "Sky blue" })
+        .getAttribute("aria-pressed")
     ).toBe("false")
     expect(screen.getAllByRole("button")).toHaveLength(12)
   })

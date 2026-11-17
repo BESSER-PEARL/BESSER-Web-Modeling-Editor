@@ -18,10 +18,7 @@ export interface KgFocusOptions {
   maxNeighbors?: number;
 }
 
-export type KgFocusHandler = (
-  nodeIds: string[],
-  opts: Required<KgFocusOptions>,
-) => void;
+export type KgFocusHandler = (nodeIds: string[], opts: Required<KgFocusOptions>) => void;
 
 let currentHandler: KgFocusHandler | null = null;
 
@@ -44,10 +41,7 @@ export function register(handler: KgFocusHandler): () => void {
  * their immediate neighbourhood. Silently no-ops if no editor is
  * mounted (e.g., the user is on a different diagram).
  */
-export function focus(
-  nodeIds: string[],
-  opts: KgFocusOptions = {},
-): void {
+export function focus(nodeIds: string[], opts: KgFocusOptions = {}): void {
   if (!currentHandler) return;
   currentHandler(nodeIds, { maxNeighbors: opts.maxNeighbors ?? 15 });
 }

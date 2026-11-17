@@ -198,7 +198,9 @@ export class AgentDiagramModifier implements DiagramModifier {
       210,
     );
     // Same builder as add_state_body and the converter.
-    const bodies: AgentBodyRow[] = replies.map((reply) => buildAgentStateBody(reply, ModifierHelpers.generateUniqueId('body')));
+    const bodies: AgentBodyRow[] = replies.map((reply) =>
+      buildAgentStateBody(reply, ModifierHelpers.generateUniqueId('body')),
+    );
     const totalHeight = agentStateHeight(bodies.length);
 
     const node: BesserNode = {
@@ -237,7 +239,8 @@ export class AgentDiagramModifier implements DiagramModifier {
 
   private modifyState(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { stateId, stateName } = modification.target;
-    const node = (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
+    const node =
+      (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
       (stateName ? this.findStateNode(model, stateName) : undefined);
     if (node && modification.changes.name) {
       (node.data as any).name = modification.changes.name;
@@ -287,7 +290,8 @@ export class AgentDiagramModifier implements DiagramModifier {
   /** Add an action row (reply) to a state. */
   private addStateBody(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { stateId, stateName } = modification.target;
-    const node = (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
+    const node =
+      (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
       (stateName ? this.findStateNode(model, stateName) : undefined);
 
     if (!node) {
@@ -357,7 +361,11 @@ export class AgentDiagramModifier implements DiagramModifier {
         predefined.fileType = changes.fileType || changes.conditionValue || '';
       } else if (condition === 'when_form_submitted') {
         predefined.formGuiId = changes.formGuiId || changes.guiId || changes.conditionValue || '';
-      } else if (changes.conditionValue !== undefined && condition !== 'auto' && condition !== 'when_no_intent_matched') {
+      } else if (
+        changes.conditionValue !== undefined &&
+        condition !== 'auto' &&
+        condition !== 'when_no_intent_matched'
+      ) {
         predefined.conditionValue = changes.conditionValue;
       }
       transitionData.transitionType = 'predefined';
@@ -413,7 +421,8 @@ export class AgentDiagramModifier implements DiagramModifier {
     const { stateId, stateName, intentId, intentName } = modification.target;
 
     if (stateId || stateName) {
-      const node = (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
+      const node =
+        (stateId ? ModifierHelpers.findNodeById(model, stateId) : undefined) ||
         (stateName ? this.findStateNode(model, stateName) : undefined);
       if (node) return ModifierHelpers.removeNodeWithChildren(model, node.id);
     }

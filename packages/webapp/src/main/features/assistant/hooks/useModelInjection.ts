@@ -31,14 +31,18 @@ import { fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwar
 
 /** User-facing notice for a modification batch that only partly applied. */
 export function describeSkippedChanges(appliedCount: number, skipped: string[]): string {
-  return `Applied ${appliedCount} of ${appliedCount + skipped.length} requested changes; ` +
-    `skipped: ${skipped.join(', ')}.`;
+  return (
+    `Applied ${appliedCount} of ${appliedCount + skipped.length} requested changes; ` +
+    `skipped: ${skipped.join(', ')}.`
+  );
 }
 
 /** User-facing notice for classes a modification removed without being asked to. */
 export function describeCollateralRemoval(classNames: string[]): string {
-  return `This change also removed ${classNames.join(', ')}, which you did not ask to delete. ` +
-    'Check the diagram before continuing.';
+  return (
+    `This change also removed ${classNames.join(', ')}, which you did not ask to delete. ` +
+    'Check the diagram before continuing.'
+  );
 }
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import type { ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
@@ -389,8 +393,7 @@ export function useModelInjection({
     if (!classDiagramId) return;
     const project = currentProjectRef.current;
     const diagramIndex = createdTab?.index ?? project?.currentDiagramIndices?.[diagramType];
-    const diagram: ProjectDiagram | undefined =
-      createdTab?.diagram ?? project?.diagrams?.[diagramType]?.[diagramIndex];
+    const diagram: ProjectDiagram | undefined = createdTab?.diagram ?? project?.diagrams?.[diagramType]?.[diagramIndex];
     if (typeof diagramIndex !== 'number' || diagram?.references?.ClassDiagram === classDiagramId) return;
     try {
       await dispatch(
@@ -498,7 +501,9 @@ export function useModelInjection({
           const title = currentProjectRef.current
             ? getActiveDiagram(currentProjectRef.current, targetDiagramType as SupportedDiagramType)?.title
             : undefined;
-          throw new ReadOnlyDiagramError(i18n.t('editors.legacyDiagram.saveRefused', { title: title ?? targetDiagramType }));
+          throw new ReadOnlyDiagramError(
+            i18n.t('editors.legacyDiagram.saveRefused', { title: title ?? targetDiagramType }),
+          );
         }
         if (currentModel) {
           pushUndoSnapshot(currentModel, `Before ${command.action}`);
@@ -509,8 +514,7 @@ export function useModelInjection({
 
         // A rebuild of the open diagram keeps its element ids;
         // replaceExisting=false keeps its content as well.
-        const rebuildsOpenDiagram =
-          currentModel?.type === targetDiagramType && (currentModel?.nodes?.length ?? 0) > 0;
+        const rebuildsOpenDiagram = currentModel?.type === targetDiagramType && (currentModel?.nodes?.length ?? 0) > 0;
         const mergeIntoCurrent = command.replaceExisting === false && rebuildsOpenDiagram;
         const buildCompleteSystem = async () => {
           const { ConverterFactory } = await import('../services/converters');
@@ -660,22 +664,20 @@ export function useModelInjection({
               // What the batch ACTUALLY did, independent of what it claimed.
               // The user-facing summary is written by the agent from intent, so
               // a modification that does something else still reads as success.
-              const { summarizeModelDiff, classesNamedForRemoval } = await import(
-                '../services/modifiers/base'
-              );
+              const { summarizeModelDiff, classesNamedForRemoval } = await import('../services/modifiers/base');
               const diff = summarizeModelDiff(currentModel, modifiedModel);
               const intended = classesNamedForRemoval(command.modifications);
               const collateral = diff.removedClasses.filter((name) => !intended.has(name));
               console.info(
                 `[modify_model] diff: -${diff.removedClasses.length} class(es), ` +
-                `+${diff.addedClasses.length} class(es), ` +
-                `-${diff.removedRelationships} / +${diff.addedRelationships} relationship(s)`,
+                  `+${diff.addedClasses.length} class(es), ` +
+                  `-${diff.removedRelationships} / +${diff.addedRelationships} relationship(s)`,
               );
               if (collateral.length > 0) {
                 console.error(
                   `[modify_model] ${collateral.length} class(es) were deleted that no ` +
-                  `modification asked to remove: ${collateral.join(', ')}. ` +
-                  `Requested: ${[...intended].join(', ') || '(none)'}.`,
+                    `modification asked to remove: ${collateral.join(', ')}. ` +
+                    `Requested: ${[...intended].join(', ') || '(none)'}.`,
                 );
                 toast.warning(describeCollateralRemoval(collateral));
               }
@@ -724,7 +726,11 @@ export function useModelInjection({
           } else {
             // A freshly generated complete class diagram is ELK-arranged.
             // Incremental edits and merges keep their positions.
-            if (command.action === 'inject_complete_system' && targetDiagramType === 'ClassDiagram' && !mergeIntoCurrent) {
+            if (
+              command.action === 'inject_complete_system' &&
+              targetDiagramType === 'ClassDiagram' &&
+              !mergeIntoCurrent
+            ) {
               newModel = await layoutGeneratedClassDiagram(newModel);
             }
             if (liveEditor && liveEditor === editorRef.current && modelingServiceRef.current) {

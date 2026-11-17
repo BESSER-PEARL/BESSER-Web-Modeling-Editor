@@ -172,9 +172,7 @@ describe('WorkspaceSidebar', () => {
   });
 
   it('has correct aria-label on toggle button based on expanded state', () => {
-    const { rerender } = render(
-      <WorkspaceSidebar {...defaultProps({ isSidebarExpanded: true })} />,
-    );
+    const { rerender } = render(<WorkspaceSidebar {...defaultProps({ isSidebarExpanded: true })} />);
     expect(screen.getByLabelText('Collapse sidebar')).toBeInTheDocument();
 
     rerender(<WorkspaceSidebar {...defaultProps({ isSidebarExpanded: false })} />);

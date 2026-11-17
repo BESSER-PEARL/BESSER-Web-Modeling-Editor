@@ -56,7 +56,7 @@ describe('DeployMenu', () => {
     expect(publish).toHaveAccessibleDescription('Deploy is available for Web App and Agent diagrams.');
   });
 
-  it("offers Go live for a linked repo even where the classic deploy does not apply", () => {
+  it('offers Go live for a linked repo even where the classic deploy does not apply', () => {
     const { onOpenDeployDialog } = renderOpen({ isDeploymentAvailable: false, deployGoesLive: true });
 
     const goLive = screen.getByRole('menuitem', { name: 'Go live from GitHub' });

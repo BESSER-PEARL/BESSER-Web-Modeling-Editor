@@ -31,7 +31,8 @@ const names = (value: unknown): string[] =>
 
 const renames = (value: unknown): ModelChange['renamed'] =>
   Array.isArray(value)
-    ? value.filter((r) => typeof r?.from === 'string' && typeof r?.to === 'string')
+    ? value
+        .filter((r) => typeof r?.from === 'string' && typeof r?.to === 'string')
         .map((r) => ({ from: r.from, to: r.to }))
     : [];
 
@@ -72,8 +73,7 @@ export async function fetchModelChange(
 function listed(label: string, items: string[]): string {
   if (items.length === 0) return '';
   const shown = items.slice(0, MAX_LISTED_NAMES).join(', ');
-  const more =
-    items.length > MAX_LISTED_NAMES ? ` and ${items.length - MAX_LISTED_NAMES} more` : '';
+  const more = items.length > MAX_LISTED_NAMES ? ` and ${items.length - MAX_LISTED_NAMES} more` : '';
   return ` ${label}: ${shown}${more}.`;
 }
 
@@ -81,14 +81,14 @@ function listed(label: string, items: string[]): string {
  * The question asked before such a run. Confirm = start fresh; cancel or
  * dismiss = update the existing app, which is what happened before asking.
  */
-export function modelChangeQuestion(
-  verdict: 'large' | 'unrelated',
-  change: ModelChange,
-): GlobalConfirmOptions {
+export function modelChangeQuestion(verdict: 'large' | 'unrelated', change: ModelChange): GlobalConfirmOptions {
   const diff =
     listed('Removed', change.removed) +
     listed('Added', change.added) +
-    listed('Renamed', change.renamed.map((r) => `${r.from} → ${r.to}`));
+    listed(
+      'Renamed',
+      change.renamed.map((r) => `${r.from} → ${r.to}`),
+    );
   const goneText =
     change.basis === 'classes'
       ? 'of the classes your app was built from were removed'

@@ -48,7 +48,11 @@ import {
   modelContentFingerprint,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { readRunSeed, readRunSeedModel, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
+import {
+  readRunSeed,
+  readRunSeedModel,
+  writeProjectLastRun,
+} from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import {
   clearSpecDrivenPushIntent,
@@ -60,11 +64,7 @@ import type { BesserProject } from '../../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { AppDispatch } from '../../../app/store/store';
 import { useProject } from '../../../app/hooks/useProject';
-import {
-  closePushDialog,
-  openPushDialog,
-  setLastRunForProject,
-} from '../../spec-driven';
+import { closePushDialog, openPushDialog, setLastRunForProject } from '../../spec-driven';
 import { createPullRequest, loadModel, pushRunToGitHub } from '../../../shared/api/github';
 import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import type { components } from '../../../shared/api/generated/besser-openapi';
@@ -126,19 +126,32 @@ export function describePushError(error: unknown): { code: SpecDrivenPushErrorCo
     case 403:
       return {
         code: 'forbidden',
-        message: t('forbidden', 'GitHub refused the push: your account cannot write to this repository. ({{detail}})', { detail }),
+        message: t('forbidden', 'GitHub refused the push: your account cannot write to this repository. ({{detail}})', {
+          detail,
+        }),
       };
     case 404:
       return detail === 'repo_missing'
         ? {
             code: 'repo_missing',
-            message: t('repoMissing', 'This repository no longer exists, or your GitHub account cannot see it. Pick another repository or create a new one.'),
+            message: t(
+              'repoMissing',
+              'This repository no longer exists, or your GitHub account cannot see it. Pick another repository or create a new one.',
+            ),
           }
         : { code: 'expired', message: t('expired', 'This generation expired — re-generate to push.') };
     case 409:
       return /already exists/i.test(detail)
-        ? { code: 'conflict', message: t('nameTaken', 'A repository with that name already exists — push to it as an existing repo.') }
-        : { code: 'branch_moved', message: t('branchMoved', 'The branch changed on GitHub during the push. Try again. ({{detail}})', { detail }) };
+        ? {
+            code: 'conflict',
+            message: t('nameTaken', 'A repository with that name already exists — push to it as an existing repo.'),
+          }
+        : {
+            code: 'branch_moved',
+            message: t('branchMoved', 'The branch changed on GitHub during the push. Try again. ({{detail}})', {
+              detail,
+            }),
+          };
     default:
       return { code: 'other', message: detail || t('failed', 'Save to GitHub failed.') };
   }
@@ -157,11 +170,11 @@ export async function mayReplaceWithRunModel(runId: string, project: BesserProje
   const link = getProjectGitHubLink(project.id);
   const started = readRunSeed(runId);
   if (
-    link?.syncedModel
-    && !link.baselinePending
-    && link.syncedModel === modelFingerprint(project)
-    && started.baseCommitSha === link.baseCommitSha
-    && started.content === modelContentFingerprint(project)
+    link?.syncedModel &&
+    !link.baselinePending &&
+    link.syncedModel === modelFingerprint(project) &&
+    started.baseCommitSha === link.baseCommitSha &&
+    started.content === modelContentFingerprint(project)
   ) {
     return true;
   }
@@ -205,8 +218,10 @@ export async function pushRunToRepo(
   config: SpecDrivenPushConfig,
 ): Promise<SpecDrivenPushOutcome> {
   const pushesToLink =
-    !!linkedRepo && config.useExisting && linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase()
-    && (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
+    !!linkedRepo &&
+    config.useExisting &&
+    linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase() &&
+    (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
   try {
     // Personalization is user-local state — never publish it into a repo.
     const projectExport = buildProjectExportEnvelope(project, undefined, {
@@ -234,7 +249,11 @@ export async function pushRunToRepo(
 
     if (!res.success) {
       const message = t('failed', 'Save to GitHub failed.');
-      track('github_push_failed', { code: 'other', new_repo: !config.useExisting, ...(automatic ? { automatic } : {}) });
+      track('github_push_failed', {
+        code: 'other',
+        new_repo: !config.useExisting,
+        ...(automatic ? { automatic } : {}),
+      });
       reportError(message);
       return { ok: false, code: 'other', message };
     }
@@ -245,9 +264,7 @@ export async function pushRunToRepo(
       repo: res.repo_name,
       branch: res.branch || config.branch || linkedRepo?.branch || DEFAULT_BRANCH,
       // A pull request or a conflict leaves the branch as it was.
-      ...(res.status === 'pushed' || res.status === 'merged'
-        ? { hasCode: true, recap: res.recap ?? undefined }
-        : {}),
+      ...(res.status === 'pushed' || res.status === 'merged' ? { hasCode: true, recap: res.recap ?? undefined } : {}),
     };
     // The run changed the model; it replaces the canvas only if the canvas
     // still holds the model the run started from, or the user agrees.
@@ -303,7 +320,9 @@ export async function pushRunToRepo(
     // Fire-and-forget; no-op unless the tab was opened with `?pilot=<label>`.
     emitDeliveryEvent('push_github', id);
     if (res.status === 'conflict') {
-      toast.warn(i18n.t('github.push.toasts.conflict', { defaultValue: 'GitHub could not merge this push automatically.' }));
+      toast.warn(
+        i18n.t('github.push.toasts.conflict', { defaultValue: 'GitHub could not merge this push automatically.' }),
+      );
     } else {
       const repo = `${res.owner}/${res.repo_name}`;
       toast.success(
@@ -315,7 +334,11 @@ export async function pushRunToRepo(
       );
     }
     if (takeRunModel) {
-      toast.info(i18n.t('github.push.toasts.modelUpdated', { defaultValue: 'The model now includes the classes the agent added.' }));
+      toast.info(
+        i18n.t('github.push.toasts.modelUpdated', {
+          defaultValue: 'The model now includes the classes the agent added.',
+        }),
+      );
     }
     track('github_push_completed', {
       status: res.status,
@@ -332,7 +355,12 @@ export async function pushRunToRepo(
     return { ok: true, result: res };
   } catch (error) {
     const { code, message } = describePushError(error);
-    track('github_push_failed', { code, new_repo: !config.useExisting, ...(automatic ? { automatic } : {}), ...errorProperties(error) });
+    track('github_push_failed', {
+      code,
+      new_repo: !config.useExisting,
+      ...(automatic ? { automatic } : {}),
+      ...errorProperties(error),
+    });
     reportError(message, { error });
     return { ok: false, code, message };
   }
@@ -361,9 +389,9 @@ export interface UseSpecDrivenGithubPushReturn {
   dialog: SpecDrivenPushDialogState;
 }
 
-export function useSpecDrivenGithubPush(
-  { currentProject }: UseSpecDrivenGithubPushOptions,
-): UseSpecDrivenGithubPushReturn {
+export function useSpecDrivenGithubPush({
+  currentProject,
+}: UseSpecDrivenGithubPushOptions): UseSpecDrivenGithubPushReturn {
   const { isAuthenticated, isChecking, githubSession, login } = useGitHubAuth();
   const { loadProject } = useProject();
   const dispatch = useAppDispatch();
@@ -408,7 +436,9 @@ export function useSpecDrivenGithubPush(
       // run once the OAuth redirect returns and the session is established.
       writeSpecDrivenPushIntent({ runId: pushDialogRunId, projectId: project.id });
       dispatch(closePushDialog());
-      toast.info(i18n.t('github.push.toasts.connectFirst', { defaultValue: 'Connect GitHub to push your generated app.' }));
+      toast.info(
+        i18n.t('github.push.toasts.connectFirst', { defaultValue: 'Connect GitHub to push your generated app.' }),
+      );
       login('spec_driven_push');
       return;
     }
@@ -468,7 +498,10 @@ export function useSpecDrivenGithubPush(
       setIsPushing(true);
       setResult(null);
       try {
-        const outcome = await pushRunToRepo({ project, runId: id, githubSession, linkedRepo, loadProject, dispatch }, config);
+        const outcome = await pushRunToRepo(
+          { project, runId: id, githubSession, linkedRepo, loadProject, dispatch },
+          config,
+        );
         if (outcome.ok) {
           setLinkedRepo(getProjectGitHubLink(project.id));
           setResult(outcome.result);
@@ -489,8 +522,9 @@ export function useSpecDrivenGithubPush(
         repo: result.repo_name,
         head: result.conflict_branch,
         base: result.branch,
-        title: getProjectGitHubLink(projectRef.current?.id ?? '')?.pendingChange?.title
-          || 'Update from the BESSER Spec-Driven Agent',
+        title:
+          getProjectGitHubLink(projectRef.current?.id ?? '')?.pendingChange?.title ||
+          'Update from the BESSER Spec-Driven Agent',
       });
       const project = projectRef.current;
       const pending = project ? getProjectGitHubLink(project.id)?.pendingChange : undefined;
@@ -502,9 +536,12 @@ export function useSpecDrivenGithubPush(
       return pr.html_url;
     } catch (error) {
       track('github_action_failed', { action: 'open_conflict_pull_request', ...errorProperties(error) });
-      reportError(error instanceof Error
-        ? error.message
-        : i18n.t('github.push.toasts.pullRequestFailed', { defaultValue: 'Could not open the pull request.' }), { error });
+      reportError(
+        error instanceof Error
+          ? error.message
+          : i18n.t('github.push.toasts.pullRequestFailed', { defaultValue: 'Could not open the pull request.' }),
+        { error },
+      );
       return null;
     }
   }, [result, githubSession]);

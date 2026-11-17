@@ -14,7 +14,8 @@ const buildMetricCardProps = (attrs: Record<string, any>, config: MetricCardConf
     'metric-title': attrs['metric-title'] || config.defaultTitle,
     'value-color': attrs['value-color'] || '#2c3e50',
     'value-size': attrs['value-size'] !== undefined ? Number(attrs['value-size']) : 32,
-    'show-trend': attrs['show-trend'] !== undefined ? attrs['show-trend'] === true || attrs['show-trend'] === 'true' : true,
+    'show-trend':
+      attrs['show-trend'] !== undefined ? attrs['show-trend'] === true || attrs['show-trend'] === 'true' : true,
     'positive-color': attrs['positive-color'] || '#27ae60',
     'negative-color': attrs['negative-color'] || '#e74c3c',
     format: attrs['format'] || 'number',
@@ -48,7 +49,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
   // Build trait values inside the attributes object
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   if (Array.isArray(config.traits)) {
-    config.traits.forEach(trait => {
+    config.traits.forEach((trait) => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
@@ -70,12 +71,12 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
       init(this: any) {
         const traits = this.get('traits');
         traits.reset(config.traits);
-        
+
         // Ensure all trait values are set in attributes if not already present
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
           let changed = false;
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             if (attrs[trait.name] === undefined || attrs[trait.name] === null) {
               attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
               changed = true;
@@ -89,7 +90,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
         // On init, copy all values from attributes to top-level for traits (so sidebar shows correct values)
         if (Array.isArray(config.traits)) {
           const attrs = this.get('attributes') || {};
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             if (attrs[trait.name] !== undefined) {
               this.set(trait.name, attrs[trait.name]);
             }
@@ -98,7 +99,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
 
         // Synchronize trait property changes to attributes
         if (Array.isArray(config.traits)) {
-          config.traits.forEach(trait => {
+          config.traits.forEach((trait) => {
             this.on(`change:${trait.name}`, () => {
               const attrs = { ...(this.get('attributes') || {}) };
               attrs[trait.name] = this.get(trait.name);
@@ -143,7 +144,7 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
           }
         });
       },
-      
+
       renderMetricCard(this: any) {
         const attrs = this.get('attributes') || {};
         const view = this.getView();

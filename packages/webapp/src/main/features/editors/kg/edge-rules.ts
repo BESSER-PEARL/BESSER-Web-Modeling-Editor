@@ -29,8 +29,7 @@ import type { KGNodeType } from './types';
 export const KG_EDGE_RULES: Record<KGNodeType, { allowed: KGNodeType[]; reason: string }> = {
   class: {
     allowed: ['class', 'blank'],
-    reason:
-      'A class can only link to another class or to a blank node (class expression).',
+    reason: 'A class can only link to another class or to a blank node (class expression).',
   },
   individual: {
     allowed: ['class', 'individual', 'literal', 'blank'],
@@ -48,8 +47,7 @@ export const KG_EDGE_RULES: Record<KGNodeType, { allowed: KGNodeType[]; reason: 
   },
   blank: {
     allowed: ['class', 'individual', 'property', 'literal', 'blank'],
-    reason:
-      'A blank node (anonymous resource) may reference any non-constraint node.',
+    reason: 'A blank node (anonymous resource) may reference any non-constraint node.',
   },
   nodeConstraint: {
     allowed: ['class', 'propertyConstraint'],
@@ -58,8 +56,7 @@ export const KG_EDGE_RULES: Record<KGNodeType, { allowed: KGNodeType[]; reason: 
   },
   propertyConstraint: {
     allowed: ['property'],
-    reason:
-      'A PropertyConstraint can only target a property (constraintTargetProperty).',
+    reason: 'A PropertyConstraint can only target a property (constraintTargetProperty).',
   },
 };
 

@@ -36,7 +36,12 @@ const migrated = (): UMLModel =>
         position: { x: 100, y: 50 },
         width: 200,
         height: 100,
-        data: { name: "Person", attributes: [], methods: [], oclConstraints: [row] },
+        data: {
+          name: "Person",
+          attributes: [],
+          methods: [],
+          oclConstraints: [row],
+        },
       },
     ],
     edges: [],

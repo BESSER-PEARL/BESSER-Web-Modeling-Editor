@@ -3,8 +3,18 @@ import { AlertTriangle, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 /** Page layout of one components section: title, description, "Add" button and the item list. */
-export function SectionPage({ title, description, onAdd, addLabel, children }: {
-  title: string; description: string; onAdd: () => void; addLabel: string; children: React.ReactNode;
+export function SectionPage({
+  title,
+  description,
+  onAdd,
+  addLabel,
+  children,
+}: {
+  title: string;
+  description: string;
+  onAdd: () => void;
+  addLabel: string;
+  children: React.ReactNode;
 }) {
   return (
     <div className="space-y-4">

@@ -111,9 +111,7 @@ const modify = (
 describe('assistant BPMN: lane children clear the lane header', () => {
   it('keeps every lane child right of the plain (30) or agentic (60) header', () => {
     const model = convert();
-    const lanes = new Map(
-      model.nodes.filter((n: any) => n.type === 'bpmnSwimlane').map((n: any) => [n.id, n]),
-    );
+    const lanes = new Map(model.nodes.filter((n: any) => n.type === 'bpmnSwimlane').map((n: any) => [n.id, n]));
     const children = model.nodes.filter((n: any) => lanes.has(n.parentId));
     expect(children.length).toBeGreaterThan(0);
     for (const child of children) {
@@ -213,12 +211,17 @@ describe('assistant BPMN: governance policy', () => {
 
   it('add_gateway expands a policy keyword like modify_node does', () => {
     for (const changes of [{ governancePolicy: 'consensus' }, { governanceDsl: 'consensus' }]) {
-      const model = modify(convert(), 'add_gateway', { nodeName: 'Vote' }, {
-        gatewayType: 'parallel',
-        isAgentic: true,
-        owner: 'Reviewer Agents',
-        ...changes,
-      });
+      const model = modify(
+        convert(),
+        'add_gateway',
+        { nodeName: 'Vote' },
+        {
+          gatewayType: 'parallel',
+          isAgentic: true,
+          owner: 'Reviewer Agents',
+          ...changes,
+        },
+      );
       const vote = byName(model, 'Vote');
       expect(vote.data.governanceDsl).toContain('ConsensusPolicy');
       expect(vote.data.governanceDsl).not.toBe('consensus');

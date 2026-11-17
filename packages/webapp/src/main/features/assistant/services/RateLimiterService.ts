@@ -93,10 +93,7 @@ function classifyMessage(message: string): MessageType {
 /**
  * Return a human-friendly message when a rate limit is hit.
  */
-function getRateLimitMessage(
-  window: 'minute' | 'hour',
-  limits: TierLimits,
-): string {
+function getRateLimitMessage(window: 'minute' | 'hour', limits: TierLimits): string {
   if (window === 'minute') {
     return `Slow down a bit! Max ${limits.perMinute} messages per minute. Try again in a few seconds.`;
   }
@@ -179,7 +176,7 @@ export class RateLimiterService {
   async checkRateLimit(messageOrLength: string | number): Promise<RateLimitResult> {
     const isString = typeof messageOrLength === 'string';
     const messageLength = isString ? messageOrLength.length : messageOrLength;
-    const messageType: MessageType = isString ? classifyMessage(messageOrLength) : 'default' as any;
+    const messageType: MessageType = isString ? classifyMessage(messageOrLength) : ('default' as any);
     const limits: TierLimits = RATE_LIMITS[messageType] || RATE_LIMITS.default;
 
     this.log('Checking rate limit:', { messageLength, messageType, limits, useServerSide: this.useServerSide });
@@ -220,7 +217,7 @@ export class RateLimiterService {
   getRateLimitStatus(): RateLimitStatus {
     const now = Date.now();
 
-    if (this.lastRemoteStatus && (now - this.lastRemoteStatusTimestamp) < 5000) {
+    if (this.lastRemoteStatus && now - this.lastRemoteStatusTimestamp < 5000) {
       const elapsed = now - this.lastRemoteStatusTimestamp;
       const status = {
         requestsLastMinute: this.lastRemoteStatus.requestsLastMinute,
@@ -392,15 +389,13 @@ export class RateLimiterService {
 
   private countRequestsInWindow(now: number, windowMs: number): number {
     const cutoff = now - windowMs;
-    return this.requestHistory.filter(record => record.timestamp > cutoff).length;
+    return this.requestHistory.filter((record) => record.timestamp > cutoff).length;
   }
 
   private cleanupOldRecords(now: number, persistAfterCleanup: boolean = true): void {
-    const oneHourAgo = now - (60 * 60 * 1000);
+    const oneHourAgo = now - 60 * 60 * 1000;
     const originalLength = this.requestHistory.length;
-    this.requestHistory = this.requestHistory.filter(
-      record => record.timestamp > oneHourAgo
-    );
+    this.requestHistory = this.requestHistory.filter((record) => record.timestamp > oneHourAgo);
 
     if (this.persistLocally && persistAfterCleanup && originalLength !== this.requestHistory.length) {
       this.persistState();
@@ -432,7 +427,7 @@ export class RateLimiterService {
 
       this.requestHistory = parsed.requestHistory.filter(
         (record): record is RequestRecord =>
-          typeof record?.timestamp === 'number' && typeof record?.messageLength === 'number'
+          typeof record?.timestamp === 'number' && typeof record?.messageLength === 'number',
       );
       this.lastRequestTime = parsed.lastRequestTime;
 

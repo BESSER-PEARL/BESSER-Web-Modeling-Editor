@@ -43,8 +43,7 @@ function agentModelV3(relationships: Record<string, AnyModel>): AnyModel {
   };
 }
 
-const findEdge = (model: AnyModel, id: string): AnyModel =>
-  model.edges.find((edge: AnyModel) => edge.id === id);
+const findEdge = (model: AnyModel, id: string): AnyModel => model.edges.find((edge: AnyModel) => edge.id === id);
 
 describe('normalizeUmlModelSnapshot', () => {
   it('lifts a v3 flat when_intent_matched transition to a v4 edge with nested data', () => {
@@ -398,7 +397,15 @@ describe('mergeImportedPersonalization', () => {
           id: existingProfile.id,
           name: 'Imported Name',
           savedAt: new Date().toISOString(),
-          model: { version: '4.0.0', id: 'x', title: '', type: 'UserDiagram', nodes: [], edges: [], assessments: {} } as any,
+          model: {
+            version: '4.0.0',
+            id: 'x',
+            title: '',
+            type: 'UserDiagram',
+            nodes: [],
+            edges: [],
+            assessments: {},
+          } as any,
         },
       ],
     });

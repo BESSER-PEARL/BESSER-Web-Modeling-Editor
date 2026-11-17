@@ -22,8 +22,13 @@ vi.mock("@xyflow/react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@xyflow/react")>()
   return {
     ...actual,
-    NodeToolbar: ({ children, isVisible }: { children: ReactNode; isVisible?: boolean }) =>
-      isVisible ? <div>{children}</div> : null,
+    NodeToolbar: ({
+      children,
+      isVisible,
+    }: {
+      children: ReactNode
+      isVisible?: boolean
+    }) => (isVisible ? <div>{children}</div> : null),
   }
 })
 
@@ -71,7 +76,9 @@ describe("NodeToolbar keyboard access", () => {
     fireEvent.keyDown(edit, { key: "Enter" })
     expect(popover.getState().popoverElementId).toBe("A")
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "Delete" }), { key: " " })
+    fireEvent.keyDown(screen.getByRole("button", { name: "Delete" }), {
+      key: " ",
+    })
     expect(diagram.getState().nodes.map((n) => n.id)).toEqual(["B"])
   })
 
@@ -90,7 +97,12 @@ describe("NodeToolbar keyboard access", () => {
     onRender.mockClear()
     act(() =>
       diagram.getState().onNodesChange([
-        { id: "B", type: "position", position: { x: 340, y: 0 }, dragging: true },
+        {
+          id: "B",
+          type: "position",
+          position: { x: 340, y: 0 },
+          dragging: true,
+        },
       ])
     )
     expect(onRender).not.toHaveBeenCalled()

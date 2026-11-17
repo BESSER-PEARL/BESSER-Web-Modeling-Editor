@@ -5,27 +5,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const project = {
   currentDiagramIndices: { ClassDiagram: 0 },
   diagrams: {
-    ClassDiagram: [{
-      model: {
-        version: '4.0.0',
-        type: 'ClassDiagram',
-        nodes: [
-          {
-            id: 'c1',
-            type: 'class',
-            position: { x: 0, y: 0 },
-            data: { name: 'User', attributes: [{ id: 'a1', name: 'email', attributeType: 'str' }], methods: [] },
-          },
-          {
-            id: 'e1',
-            type: 'class',
-            position: { x: 0, y: 0 },
-            data: { name: 'Role', stereotype: 'Enumeration', attributes: [{ id: 'l1', name: 'ADMIN' }], methods: [] },
-          },
-        ],
-        edges: [{ id: 'r1', type: 'ClassBidirectional', source: 'c1', target: 'e1', data: {} }],
+    ClassDiagram: [
+      {
+        model: {
+          version: '4.0.0',
+          type: 'ClassDiagram',
+          nodes: [
+            {
+              id: 'c1',
+              type: 'class',
+              position: { x: 0, y: 0 },
+              data: { name: 'User', attributes: [{ id: 'a1', name: 'email', attributeType: 'str' }], methods: [] },
+            },
+            {
+              id: 'e1',
+              type: 'class',
+              position: { x: 0, y: 0 },
+              data: { name: 'Role', stereotype: 'Enumeration', attributes: [{ id: 'l1', name: 'ADMIN' }], methods: [] },
+            },
+          ],
+          edges: [{ id: 'r1', type: 'ClassBidirectional', source: 'c1', target: 'e1', data: {} }],
+        },
       },
-    }],
+    ],
   },
 };
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project }) }));

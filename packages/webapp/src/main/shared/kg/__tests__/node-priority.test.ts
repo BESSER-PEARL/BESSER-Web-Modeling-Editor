@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  kgNodePriority,
-  pickNodeIdsByPriority,
-  sortIdsByPriority,
-  sortNodesByPriority,
-} from '../node-priority';
+import { kgNodePriority, pickNodeIdsByPriority, sortIdsByPriority, sortNodesByPriority } from '../node-priority';
 import type { KGNodeData, KGNodeType } from '../../types/project';
 
 function node(id: string, nodeType: KGNodeType): KGNodeData {
@@ -76,20 +71,10 @@ describe('sortIdsByPriority', () => {
   const byId = new Map(ONE_OF_EACH.map((n) => [n.id, n]));
 
   it('orders candidate ids by the kind of the node they name', () => {
-    expect(sortIdsByPriority(['lit', 'cls', 'ind', 'prop'], byId)).toEqual([
-      'cls',
-      'prop',
-      'ind',
-      'lit',
-    ]);
+    expect(sortIdsByPriority(['lit', 'cls', 'ind', 'prop'], byId)).toEqual(['cls', 'prop', 'ind', 'lit']);
   });
 
   it('sorts ids with no matching node last, in their original order', () => {
-    expect(sortIdsByPriority(['ghost', 'lit', 'phantom', 'cls'], byId)).toEqual([
-      'cls',
-      'lit',
-      'ghost',
-      'phantom',
-    ]);
+    expect(sortIdsByPriority(['ghost', 'lit', 'phantom', 'cls'], byId)).toEqual(['cls', 'lit', 'ghost', 'phantom']);
   });
 });

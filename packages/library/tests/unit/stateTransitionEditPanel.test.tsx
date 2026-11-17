@@ -80,9 +80,7 @@ describe("StateMachineDiagramEdgeEditPanel — parameters", () => {
   })
 
   it("Add appends a row", () => {
-    const { store } = renderPanel([
-      transitionEdge({ data: { params: ["a"] } }),
-    ])
+    const { store } = renderPanel([transitionEdge({ data: { params: ["a"] } })])
     // The plus glyph is decorative (aria-hidden); the button reads "Add".
     fireEvent.click(screen.getByRole("button", { name: "Add" }))
     expect(getData(store).params).toEqual(["a", ""])
@@ -93,9 +91,7 @@ describe("StateMachineDiagramEdgeEditPanel — parameters", () => {
     const { store } = renderPanel([
       transitionEdge({ data: { params: ["a", "b", "c"] } }),
     ])
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove parameter 2" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Remove parameter 2" }))
     expect(getData(store).params).toEqual(["a", "c"])
   })
 
@@ -132,9 +128,7 @@ describe("StateMachineDiagramEdgeEditPanel — parameters", () => {
     const { store } = renderPanel([
       transitionEdge({ data: { params: ["a", "b"] } }),
     ])
-    fireEvent.click(
-      screen.getByRole("button", { name: "Remove parameter 2" })
-    )
+    fireEvent.click(screen.getByRole("button", { name: "Remove parameter 2" }))
     expect(getData(store).params).toEqual(["a"])
     // Develop parity: the last remaining row cannot be trashed.
     expect(

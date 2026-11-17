@@ -131,8 +131,9 @@ describe('BPMNDiagramConverter', () => {
         ],
         flows: [{ source: 'a', target: 'b' }],
       });
-      const rects: Array<{ x: number; y: number; width: number; height: number }> =
-        result.nodes.map((n: any) => absoluteRect(result, n));
+      const rects: Array<{ x: number; y: number; width: number; height: number }> = result.nodes.map((n: any) =>
+        absoluteRect(result, n),
+      );
       const minX = Math.min(...rects.map((r) => r.x));
       const maxX = Math.max(...rects.map((r) => r.x + r.width));
       const minY = Math.min(...rects.map((r) => r.y));
@@ -297,15 +298,28 @@ describe('BPMNDiagramModifier', () => {
   function modelWithNodes(): BESSERModel {
     const m: any = makeEmptyBPMNModel();
     m.nodes.push(bpmnNode('task1', 'bpmnTask', 'Review', 0, { taskType: 'default', marker: 'none' }));
-    m.nodes.push(bpmnNode('gw1', 'bpmnGateway', 'Branch', 200, { gatewayType: 'exclusive' }, { width: 40, height: 40 }));
-    m.nodes.push(bpmnNode('evt1', 'bpmnStartEvent', 'Start', -100, { eventType: 'default' }, { width: 40, height: 40 }));
+    m.nodes.push(
+      bpmnNode('gw1', 'bpmnGateway', 'Branch', 200, { gatewayType: 'exclusive' }, { width: 40, height: 40 }),
+    );
+    m.nodes.push(
+      bpmnNode('evt1', 'bpmnStartEvent', 'Start', -100, { eventType: 'default' }, { width: 40, height: 40 }),
+    );
     return m;
   }
 
   it('canHandle accepts both the BPMN and the generic state-machine vocabularies', () => {
     for (const a of [
-      'add_task', 'add_gateway', 'add_event', 'add_flow', 'modify_node', 'remove_flow', 'remove_element',
-      'add_state', 'modify_state', 'add_transition', 'remove_transition',
+      'add_task',
+      'add_gateway',
+      'add_event',
+      'add_flow',
+      'modify_node',
+      'remove_flow',
+      'remove_element',
+      'add_state',
+      'modify_state',
+      'add_transition',
+      'remove_transition',
     ]) {
       expect(modifier.canHandle(a)).toBe(true);
     }
@@ -638,7 +652,7 @@ describe('BPMN data objects', () => {
     expect(pairs).toContainEqual([mixing, slurry]); // output: task -> data object
   });
 
-  it('puts a task\'s data objects side by side in a row centered under it', () => {
+  it("puts a task's data objects side by side in a row centered under it", () => {
     const result = converter.convertCompleteSystem(battery);
     const mixing = rectOf(result, 'Mixing');
     const row = ['Binder', 'Solvent', 'Slurry'].map((n) => rectOf(result, n));
@@ -680,7 +694,16 @@ describe('BPMN data objects', () => {
         { id: 'bake', type: 'task', name: 'Bake Pizza', poolId: 'shop', laneId: 'chef' },
       ],
       flows: [{ source: 'take', target: 'bake' }],
-      pools: [{ id: 'shop', name: 'Shop', lanes: [{ id: 'clerk', name: 'Clerk' }, { id: 'chef', name: 'Chef' }] }],
+      pools: [
+        {
+          id: 'shop',
+          name: 'Shop',
+          lanes: [
+            { id: 'clerk', name: 'Clerk' },
+            { id: 'chef', name: 'Chef' },
+          ],
+        },
+      ],
       dataObjects: [{ id: 'recipe', name: 'Recipe' }],
       dataAssociations: [{ dataObject: 'recipe', node: 'bake', direction: 'input' }],
     });
@@ -698,13 +721,21 @@ describe('BPMN data objects', () => {
   it('add_data_object creates a data object that add_flow links as a data association', () => {
     let model = makeEmptyBPMNModel();
     (model as any).nodes.push(bpmnNode('task1', 'bpmnTask', 'Mixing', 0, { taskType: 'default', marker: 'none' }));
-    model = modifier.applyModification(model, { action: 'add_data_object', target: { nodeName: 'Binder' }, changes: {} });
+    model = modifier.applyModification(model, {
+      action: 'add_data_object',
+      target: { nodeName: 'Binder' },
+      changes: {},
+    });
     model = modifier.applyModification(model, {
       action: 'add_flow',
       target: {},
       changes: { source: 'Binder', target: 'task1' },
     });
-    model = modifier.applyModification(model, { action: 'add_data_object', target: { nodeName: 'Slurry' }, changes: {} });
+    model = modifier.applyModification(model, {
+      action: 'add_data_object',
+      target: { nodeName: 'Slurry' },
+      changes: {},
+    });
     model = modifier.applyModification(model, {
       action: 'add_flow',
       target: {},

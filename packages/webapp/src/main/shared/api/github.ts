@@ -60,8 +60,12 @@ export const listRepos = (githubSession: string): Promise<RepoList> =>
   apiClient.get<RepoList>('/github/repos', { ...session(githubSession), timeout: 60_000 });
 
 export const listBranches = async (githubSession: string, owner: string, repo: string): Promise<string[]> =>
-  (await apiClient.get<components['schemas']['GitHubBranchesListResponse']>(`/github/branches?${query({ owner, repo })}`, session(githubSession)))
-    .branches;
+  (
+    await apiClient.get<components['schemas']['GitHubBranchesListResponse']>(
+      `/github/branches?${query({ owner, repo })}`,
+      session(githubSession),
+    )
+  ).branches;
 
 export const getRepoSummary = (githubSession: string, owner: string, repo: string, branch?: string) =>
   apiClient.get<RepoSummary>(`/github/repo-summary?${query({ owner, repo, branch })}`, session(githubSession));
@@ -80,17 +84,28 @@ export const getSyncStatus = (
   );
 
 export const getModelHistory = async (
-  githubSession: string, owner: string, repo: string, branch: string, modelPath?: string,
+  githubSession: string,
+  owner: string,
+  repo: string,
+  branch: string,
+  modelPath?: string,
 ) =>
-  (await apiClient.get<components['schemas']['ModelHistoryResponse']>(
-    `/github/model-history?${query({ owner, repo, branch, model_path: modelPath })}`,
-    { ...session(githubSession), timeout: 60_000 },
-  )).commits;
+  (
+    await apiClient.get<components['schemas']['ModelHistoryResponse']>(
+      `/github/model-history?${query({ owner, repo, branch, model_path: modelPath })}`,
+      { ...session(githubSession), timeout: 60_000 },
+    )
+  ).commits;
 
 export const createPullRequest = (
   githubSession: string,
   body: { owner: string; repo: string; head: string; base: string; title: string; body?: string },
-) => apiClient.post<components['schemas']['CreatePullRequestResponse']>('/github/pull-request', body, session(githubSession));
+) =>
+  apiClient.post<components['schemas']['CreatePullRequestResponse']>(
+    '/github/pull-request',
+    body,
+    session(githubSession),
+  );
 
 /** `status`: what `GitHubService.commit_tree` did, a save never reverts newer commits;
  *  `warnings`: what the save could not do as asked, e.g. the B-UML sources could not be rebuilt. */
@@ -124,7 +139,11 @@ export const loadModel = (githubSession: string, owner: string, repo: string, br
   );
 
 export const loadModelAtCommit = (
-  githubSession: string, owner: string, repo: string, commitSha: string, modelPath?: string,
+  githubSession: string,
+  owner: string,
+  repo: string,
+  commitSha: string,
+  modelPath?: string,
 ) =>
   apiClient.get<components['schemas']['LoadProjectFromCommitResponse']>(
     `/github/project/load-commit?${query({ owner, repo, commit_sha: commitSha, model_path: modelPath })}`,
@@ -161,14 +180,22 @@ export const importRepoAsRun = (
   owner: string,
   repo: string,
   branch?: string,
-  { allowAiReading = false, modelPath, signal }: { allowAiReading?: boolean; modelPath?: string; signal?: AbortSignal } = {},
+  {
+    allowAiReading = false,
+    modelPath,
+    signal,
+  }: { allowAiReading?: boolean; modelPath?: string; signal?: AbortSignal } = {},
 ) =>
   apiClient.post<ImportedRun>(
     '/spec-driven/import-github-run',
     // A demo tab (`?demo=<token>`) has repos read by the demo model rather than the keyless one.
     {
-      owner, repo, branch: branch || undefined, demo_token: getDemoToken() ?? undefined,
-      allow_ai_reading: allowAiReading, model_path: modelPath,
+      owner,
+      repo,
+      branch: branch || undefined,
+      demo_token: getDemoToken() ?? undefined,
+      allow_ai_reading: allowAiReading,
+      model_path: modelPath,
     },
     // The AI fallback reader can take up to 90 s on top of the download.
     { ...session(githubSession), timeout: 150_000, signal },
@@ -180,11 +207,15 @@ export type DeployToGitHubBody =
 
 /** Generate the project's web app (or agent) and commit it to a new or existing repo. */
 export const deployToGitHub = (githubSession: string, body: DeployToGitHubBody) =>
-  apiClient.post<components['schemas']['DeployToGitHubResponse']>('/github/deploy-webapp', withoutPlaceholderDescription(body), {
-    ...session(githubSession),
-    // Several GitHub API calls plus code generation, observed up to ~37 s.
-    timeout: 120_000,
-  });
+  apiClient.post<components['schemas']['DeployToGitHubResponse']>(
+    '/github/deploy-webapp',
+    withoutPlaceholderDescription(body),
+    {
+      ...session(githubSession),
+      // Several GitHub API calls plus code generation, observed up to ~37 s.
+      timeout: 120_000,
+    },
+  );
 
 /** `projectExport`: the re-importable model the push writes next to the run's code. */
 export type PushRunBody = Omit<components['schemas']['PushSmartToGitHubRequest'], 'projectExport'> & {

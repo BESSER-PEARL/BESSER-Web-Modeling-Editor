@@ -37,13 +37,7 @@ export class UserDiagramModifier implements DiagramModifier {
   }
 
   canHandle(action: string): boolean {
-    return [
-      'add_object',
-      'modify_object',
-      'modify_attribute_value',
-      'add_link',
-      'remove_element',
-    ].includes(action);
+    return ['add_object', 'modify_object', 'modify_attribute_value', 'add_link', 'remove_element'].includes(action);
   }
 
   applyModification(model: BESSERModel, modification: ModelModification): BESSERModel {
@@ -165,14 +159,14 @@ export class UserDiagramModifier implements DiagramModifier {
     const newOperator = modification.changes?.operator;
 
     if (!attributeName || (newValue === undefined && newOperator === undefined)) {
-      throw new Error(
-        'modify_attribute_value requires target.attributeName and changes.value and/or changes.operator',
-      );
+      throw new Error('modify_attribute_value requires target.attributeName and changes.value and/or changes.operator');
     }
 
     const node = this.findProfile(model, target.objectId, target.profileName, target.className, target.objectName);
     if (!node) {
-      throw new Error(`Profile '${target.profileName || target.className || target.objectName}' not found in the model.`);
+      throw new Error(
+        `Profile '${target.profileName || target.className || target.objectName}' not found in the model.`,
+      );
     }
 
     const data = node.data as any;
@@ -193,7 +187,13 @@ export class UserDiagramModifier implements DiagramModifier {
   private addLink(model: BESSERModel, modification: ModelModification): BESSERModel {
     const changes = modification.changes || {};
     const target = modification.target || {};
-    const sourceNode = this.findProfile(model, changes.source, target.sourceProfile, target.objectId, target.profileName);
+    const sourceNode = this.findProfile(
+      model,
+      changes.source,
+      target.sourceProfile,
+      target.objectId,
+      target.profileName,
+    );
     const targetNode = this.findProfile(model, changes.target, target.targetProfile);
 
     if (!sourceNode || !targetNode) {

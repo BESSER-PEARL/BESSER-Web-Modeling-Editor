@@ -26,11 +26,7 @@ describe('useStreamingResponse — progressSteps', () => {
     act(() => result.current.setProgressMessage('Generating classes…'));
     act(() => result.current.setProgressMessage('Building attributes…'));
 
-    expect(result.current.progressSteps).toEqual([
-      'Thinking…',
-      'Generating classes…',
-      'Building attributes…',
-    ]);
+    expect(result.current.progressSteps).toEqual(['Thinking…', 'Generating classes…', 'Building attributes…']);
   });
 
   it('ignores consecutive duplicate progress lines', () => {

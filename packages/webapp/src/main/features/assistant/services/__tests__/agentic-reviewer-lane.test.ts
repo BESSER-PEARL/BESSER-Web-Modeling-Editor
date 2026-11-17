@@ -13,9 +13,33 @@ const agenticSpec = {
       id: 'swarm',
       name: 'Review Swarm',
       lanes: [
-        { id: 'writer', name: 'Writer Agent', isAgentic: true, role: 'solution', trustScore: 75, multiplicity: 1, agentDiagramRef: null },
-        { id: 'reviewers', name: 'Reviewer Agents', isAgentic: true, role: 'solution', trustScore: 80, multiplicity: 3, agentDiagramRef: null },
-        { id: 'supervisor', name: 'Supervisor Agent', isAgentic: true, role: 'supervision', trustScore: 90, multiplicity: 1, agentDiagramRef: null },
+        {
+          id: 'writer',
+          name: 'Writer Agent',
+          isAgentic: true,
+          role: 'solution',
+          trustScore: 75,
+          multiplicity: 1,
+          agentDiagramRef: null,
+        },
+        {
+          id: 'reviewers',
+          name: 'Reviewer Agents',
+          isAgentic: true,
+          role: 'solution',
+          trustScore: 80,
+          multiplicity: 3,
+          agentDiagramRef: null,
+        },
+        {
+          id: 'supervisor',
+          name: 'Supervisor Agent',
+          isAgentic: true,
+          role: 'supervision',
+          trustScore: 90,
+          multiplicity: 1,
+          agentDiagramRef: null,
+        },
       ],
     },
     { id: 'author', name: 'Author', lanes: [] },
@@ -61,8 +85,7 @@ const agenticSpec = {
   ],
 };
 
-const byName = (model: BESSERModel, name: string) =>
-  ((model as any).nodes as any[]).find((n) => n.data?.name === name);
+const byName = (model: BESSERModel, name: string) => ((model as any).nodes as any[]).find((n) => n.data?.name === name);
 
 describe('reflectionReviewerLaneId from the modeling agent', () => {
   it('maps the converter spec lane reference (id or name) to the editor lane id', () => {
@@ -83,9 +106,9 @@ describe('reflectionReviewerLaneId from the modeling agent', () => {
 
     const modify = (changes: ModelModification['changes']): BESSERModel =>
       modifier.applyModification(base, { action: 'modify_node', target: { nodeName: 'Orphan Review' }, changes });
-    expect(byName(modify({ reflectionReviewerLaneId: 'Reviewer Agents' }), 'Orphan Review')?.data.reflectionReviewerLaneId).toBe(
-      reviewersLane.id,
-    );
+    expect(
+      byName(modify({ reflectionReviewerLaneId: 'Reviewer Agents' }), 'Orphan Review')?.data.reflectionReviewerLaneId,
+    ).toBe(reviewersLane.id);
     expect(byName(modify({ reflectionReviewerLaneId: 'lane-fact-checker' }), 'Orphan Review')?.data).not.toHaveProperty(
       'reflectionReviewerLaneId',
     );
@@ -93,7 +116,12 @@ describe('reflectionReviewerLaneId from the modeling agent', () => {
     const added = modifier.applyModification(base, {
       action: 'add_task',
       target: { nodeName: 'Check Facts' },
-      changes: { owner: 'Writer Agent', isAgentic: true, reflectionMode: 'cross', reflectionReviewerLaneId: reviewersLane.id },
+      changes: {
+        owner: 'Writer Agent',
+        isAgentic: true,
+        reflectionMode: 'cross',
+        reflectionReviewerLaneId: reviewersLane.id,
+      },
     });
     expect(byName(added, 'Check Facts')?.data.reflectionReviewerLaneId).toBe(reviewersLane.id);
   });

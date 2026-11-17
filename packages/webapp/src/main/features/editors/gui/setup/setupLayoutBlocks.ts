@@ -38,7 +38,7 @@ export function setupLayoutBlocks(editor: Editor) {
               const cls = el?.getAttribute?.('class') || '';
               return cls.split(' ').includes('dashboard-container');
             },
-          }
+          },
         ),
         view: defaultView,
       });
@@ -60,7 +60,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="6" width="20" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="6" width="20" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   });
 
   bm.add('card', {
@@ -73,7 +74,8 @@ export function setupLayoutBlocks(editor: Editor) {
         <a class="ds-btn ds-btn-primary" href="#">Learn more</a>
       </div>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="11" x2="21" y2="11" stroke="currentColor" stroke-width="1.5"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="3" y1="11" x2="21" y2="11" stroke="currentColor" stroke-width="1.5"/></svg>',
   });
 
   bm.add('grid-2col', {
@@ -93,7 +95,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="5" width="9" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="5" width="9" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="5" width="9" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="5" width="9" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   });
 
   bm.add('grid-3col', {
@@ -117,14 +120,16 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9.2" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16.5" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9.2" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="16.5" y="5" width="5.5" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
   });
 
   bm.add('divider', {
     label: `Divider`,
     category: `Layout`,
     content: `<hr style="border: none; border-top: 1px solid var(--ds-border, #e2e8f0); margin: 2rem 0;">`,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2"/></svg>',
   });
 
   // ---- Page bands ---------------------------------------------------------
@@ -142,7 +147,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </nav>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="4" width="20" height="4" rx="1" fill="currentColor"/><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="16" x2="22" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="4" width="20" height="4" rx="1" fill="currentColor"/><line x1="2" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="1.5"/><line x1="2" y1="16" x2="22" y2="16" stroke="currentColor" stroke-width="1.5"/></svg>',
   });
 
   bm.add('hero-section', {
@@ -157,7 +163,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="9" x2="18" y2="9" stroke="currentColor" stroke-width="2"/><line x1="6" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="15.5" width="5" height="2.5" rx="1.25" fill="currentColor"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="6" y1="9" x2="18" y2="9" stroke="currentColor" stroke-width="2"/><line x1="6" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="15.5" width="5" height="2.5" rx="1.25" fill="currentColor"/></svg>',
   });
 
   bm.add('cta-banner', {
@@ -175,7 +182,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="6" width="20" height="12" rx="2" fill="currentColor"/><path d="M8 12 L11 15 L16 10" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="6" width="20" height="12" rx="2" fill="currentColor"/><path d="M8 12 L11 15 L16 10" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   });
 
   bm.add('footer', {
@@ -188,7 +196,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </footer>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="16" width="20" height="6" rx="1" fill="currentColor"/><rect x="2" y="2" width="20" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="16" width="20" height="6" rx="1" fill="currentColor"/><rect x="2" y="2" width="20" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   });
 
   // ---- Data & messaging ---------------------------------------------------
@@ -214,7 +223,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 20 L7 12 L12 16 L22 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="16" r="2" fill="currentColor"/><circle cx="22" cy="4" r="2" fill="currentColor"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 20 L7 12 L12 16 L22 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="16" r="2" fill="currentColor"/><circle cx="22" cy="4" r="2" fill="currentColor"/></svg>',
   });
 
   bm.add('notice', {
@@ -226,7 +236,8 @@ export function setupLayoutBlocks(editor: Editor) {
         <span>Something worth telling your users about.</span>
       </div>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="8" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="5" y1="8" x2="5" y2="16" stroke="currentColor" stroke-width="2.5"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="8" width="20" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="5" y1="8" x2="5" y2="16" stroke="currentColor" stroke-width="2.5"/></svg>',
   });
 
   bm.add('feature-grid', {
@@ -256,7 +267,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </section>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   });
 
   // ---- Templates ----------------------------------------------------------
@@ -287,7 +299,8 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </div>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="3" width="20" height="5" rx="1" fill="currentColor" opacity="0.3"/><rect x="2" y="10" width="9" height="11" rx="1" fill="currentColor"/><rect x="13" y="10" width="9" height="11" rx="1" fill="currentColor"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="3" width="20" height="5" rx="1" fill="currentColor" opacity="0.3"/><rect x="2" y="10" width="9" height="11" rx="1" fill="currentColor"/><rect x="13" y="10" width="9" height="11" rx="1" fill="currentColor"/></svg>',
   });
 
   bm.add('kpi-dashboard', {
@@ -306,6 +319,7 @@ export function setupLayoutBlocks(editor: Editor) {
         </div>
       </div>
     `,
-    media: '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="4" width="6" height="6" rx="1" fill="currentColor"/><rect x="3" y="13" width="6" height="6" rx="1" fill="currentColor"/><rect x="12" y="4" width="9" height="15" rx="1" fill="currentColor" opacity="0.5"/></svg>',
+    media:
+      '<svg viewBox="0 0 24 24" width="24" height="24"><rect x="3" y="4" width="6" height="6" rx="1" fill="currentColor"/><rect x="3" y="13" width="6" height="6" rx="1" fill="currentColor"/><rect x="12" y="4" width="9" height="15" rx="1" fill="currentColor" opacity="0.5"/></svg>',
   });
 }

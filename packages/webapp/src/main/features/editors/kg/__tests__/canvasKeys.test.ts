@@ -32,7 +32,8 @@ function setup(overrides: Partial<Parameters<typeof createCanvasKeyHandlers>[0]>
   return { deps, ...createCanvasKeyHandlers(deps) };
 }
 
-const key = (k: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: k, cancelable: true, ...init });
+const key = (k: string, init: KeyboardEventInit = {}) =>
+  new KeyboardEvent('keydown', { key: k, cancelable: true, ...init });
 
 describe('Space and Delete belong to the canvas only while it has focus', () => {
   it('leaves Space alone on a button elsewhere, so the button can be pressed', () => {

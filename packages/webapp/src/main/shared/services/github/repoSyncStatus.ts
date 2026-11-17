@@ -42,7 +42,11 @@ export function followPendingChange(
   if (remote.pull_request_state === 'merged' || remote.pull_request_state === 'closed') return null;
   if (!remote.branch_exists) return null;
   if (remote.pull_request_url && remote.pull_request_url !== pending.pullRequestUrl) {
-    return { ...pending, pullRequestUrl: remote.pull_request_url, pullRequestNumber: remote.pull_request_number ?? undefined };
+    return {
+      ...pending,
+      pullRequestUrl: remote.pull_request_url,
+      pullRequestNumber: remote.pull_request_number ?? undefined,
+    };
   }
   return pending;
 }
@@ -88,7 +92,12 @@ function check(key: string): Promise<void> {
   entry.inFlight = (async () => {
     try {
       const next = await getSyncStatus(
-        entry.githubSession, link.owner, link.repo, link.branch, link.baseCommitSha, link.pendingChange?.branch,
+        entry.githubSession,
+        link.owner,
+        link.repo,
+        link.branch,
+        link.baseCommitSha,
+        link.pendingChange?.branch,
       );
       update(entry, { status: next, checkError: null });
       if (link.pendingChange && next.pending) {
@@ -114,7 +123,14 @@ export function subscribeRepoSync(
 ): () => void {
   let entry = entries.get(key);
   if (!entry) {
-    const created: Entry = { projectId, githubSession, snapshot: IDLE, listeners: new Set(), inFlight: null, stop: () => undefined };
+    const created: Entry = {
+      projectId,
+      githubSession,
+      snapshot: IDLE,
+      listeners: new Set(),
+      inFlight: null,
+      stop: () => undefined,
+    };
     entries.set(key, created);
     const onFocus = () => void check(key);
     window.addEventListener('focus', onFocus);

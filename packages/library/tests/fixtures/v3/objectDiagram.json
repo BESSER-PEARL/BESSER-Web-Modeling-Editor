@@ -61,7 +61,10 @@
       "type": "ObjectLink",
       "owner": null,
       "bounds": { "x": 250, "y": 130, "width": 0, "height": 0 },
-      "path": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }],
+      "path": [
+        { "x": 0, "y": 0 },
+        { "x": 100, "y": 0 }
+      ],
       "source": { "element": "obj-alice", "direction": "Left" },
       "target": { "element": "obj-rex", "direction": "Right" }
     }

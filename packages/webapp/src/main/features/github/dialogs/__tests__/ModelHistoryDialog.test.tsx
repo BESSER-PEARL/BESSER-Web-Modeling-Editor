@@ -6,7 +6,13 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }
 const LATEST = 'b'.repeat(40);
 const OLDER = 'a'.repeat(40);
 const commit = (sha: string, message: string) => ({
-  sha, message, author: 'Fitash', date: '2026-11-02T10:00:00Z', html_url: '', origin: 'editor', changes: [],
+  sha,
+  message,
+  author: 'Fitash',
+  date: '2026-11-02T10:00:00Z',
+  html_url: '',
+  origin: 'editor',
+  changes: [],
 });
 vi.mock('../../../../shared/api/github', () => ({
   getModelHistory: vi.fn(async () => [commit(LATEST, 'Save OCL_Gen'), commit(OLDER, 'Add ocl_gen.json')]),

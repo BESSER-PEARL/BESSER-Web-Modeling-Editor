@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import * as Y from "yjs"
-import { Position, ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
+import {
+  Position,
+  ReactFlowProvider,
+  type Edge,
+  type Node,
+} from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import {
   AssessmentSelectionStoreContext,
@@ -18,7 +23,10 @@ import {
   estimateMiddleLabelWidth,
   type LabelRect,
 } from "@/edges/labelTypes/middleLabelPlacement"
-import { EdgeMiddleLabels, truncateLabel } from "@/edges/labelTypes/EdgeMiddleLabels"
+import {
+  EdgeMiddleLabels,
+  truncateLabel,
+} from "@/edges/labelTypes/EdgeMiddleLabels"
 import { getCurvedPath } from "@/edges/curvedPath"
 import {
   isInteriorPoint,
@@ -51,7 +59,12 @@ const boxOf = (
   p: { x: number; y: number; textAnchor: string; dominantBaseline: string },
   w: number
 ): LabelRect => {
-  const x0 = p.textAnchor === "middle" ? p.x - w / 2 : p.textAnchor === "end" ? p.x - w : p.x
+  const x0 =
+    p.textAnchor === "middle"
+      ? p.x - w / 2
+      : p.textAnchor === "end"
+        ? p.x - w
+        : p.x
   const y0 = p.dominantBaseline === "middle" ? p.y - 6.5 : p.y - 10
   return { x: x0, y: y0, width: w, height: 13 }
 }
@@ -87,7 +100,8 @@ describe("middle label placement", () => {
     const w = estimateMiddleLabelWidth("Pizza order")
     const box = boxOf(placeMiddleLabel(route, w, [pool])!, w)
     const inside = box.y >= pool.y && box.y + box.height <= pool.y + pool.height
-    const outside = box.y >= pool.y + pool.height || box.y + box.height <= pool.y
+    const outside =
+      box.y >= pool.y + pool.height || box.y + box.height <= pool.y
     expect(inside || outside).toBe(true)
   })
 
@@ -133,7 +147,10 @@ describe("agent curved transitions", () => {
       targetPosition: Position.Bottom,
       selfLoop: true,
     })
-    const ys = loop.path.match(/-?\d+(\.\d+)?/g)!.map(Number).filter((_, i) => i % 2 === 1)
+    const ys = loop.path
+      .match(/-?\d+(\.\d+)?/g)!
+      .map(Number)
+      .filter((_, i) => i % 2 === 1)
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(50)
     // The label sits below the node, on the loop's apex.
     expect(loop.label.y).toBeGreaterThan(31 + 40)
@@ -171,7 +188,12 @@ describe("agent curved transitions", () => {
 })
 
 describe("connection rules", () => {
-  const rect = (x: number, y: number, width = 160, height = 100) => ({ x, y, width, height })
+  const rect = (x: number, y: number, width = 160, height = 100) => ({
+    x,
+    y,
+    width,
+    height,
+  })
 
   it("treats only points away from the border as interior", () => {
     expect(isInteriorPoint({ x: 80, y: 50 }, rect(0, 0))).toBe(true)
@@ -206,7 +228,9 @@ describe("connection rules", () => {
       nodeType: "NNContainer",
       rect: container,
       sourceRect: config,
-      edges: [{ source: "d", target: "c", sourceHandle: "top", targetHandle: first }],
+      edges: [
+        { source: "d", target: "c", sourceHandle: "top", targetHandle: first },
+      ],
     })
     expect(first.startsWith("bottom")).toBe(true)
     expect(second.startsWith("bottom")).toBe(true)
@@ -242,16 +266,18 @@ describe("connection rules", () => {
   })
 
   it("turns a sequence flow across pools into a message flow", () => {
-    expect(resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "t1", "t2")).toBe(
-      "BPMNMessageFlow"
-    )
-    expect(resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "t1", "t1b")).toBe(
-      "BPMNSequenceFlow"
-    )
+    expect(
+      resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "t1", "t2")
+    ).toBe("BPMNMessageFlow")
+    expect(
+      resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "t1", "t1b")
+    ).toBe("BPMNSequenceFlow")
   })
 
   it("refuses a gateway flow across pools (gateways send no messages)", () => {
-    expect(resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "gw", "t2")).toBeNull()
+    expect(
+      resolveCrossPoolFlowType("BPMNSequenceFlow", bpmnNodes, "gw", "t2")
+    ).toBeNull()
     expect(isRefusedCrossPoolFlow(bpmnNodes, "gw", "t2")).toBe(true)
     expect(isRefusedCrossPoolFlow(bpmnNodes, "gw", "t1")).toBe(false)
     expect(refusalReason(bpmnNodes, "gw", "t2")).toBe("bpmnCrossPool")
@@ -268,15 +294,25 @@ describe("connection rules", () => {
     ]
     // Only a message flow fits these pairs (no sequence flow out of an end
     // event or into a start event), and both ends share a pool.
-    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t1")).toBeNull()
-    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start1")).toBeNull()
-    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "loneEnd", "loneTask")).toBeNull()
+    expect(
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t1")
+    ).toBeNull()
+    expect(
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start1")
+    ).toBeNull()
+    expect(
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "loneEnd", "loneTask")
+    ).toBeNull()
     expect(refusalReason(nodes, "end1", "t1")).toBe("bpmnMessageSamePool")
     expect(refusalReason(nodes, "t1", "start1")).toBe("bpmnMessageSamePool")
     expect(REFUSAL_MESSAGES.bpmnMessageSamePool).toMatch(/different pools/)
     // Across pools it stays a message flow.
-    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t2")).toBe("BPMNMessageFlow")
-    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start2")).toBe("BPMNMessageFlow")
+    expect(
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t2")
+    ).toBe("BPMNMessageFlow")
+    expect(
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start2")
+    ).toBe("BPMNMessageFlow")
   })
 
   it("names why a connection was refused", () => {
@@ -300,9 +336,19 @@ describe("connection rules", () => {
       source: { element: "Book" },
       target: { element: "Author" },
     }
-    vi.spyOn(diagramBridge, "getAvailableAssociations").mockReturnValue([association])
-    const book = { id: "b", type: "objectName", data: { classId: "Book", name: "book_1" } }
-    const author = { id: "a", type: "objectName", data: { classId: "Author", name: "author_1" } }
+    vi.spyOn(diagramBridge, "getAvailableAssociations").mockReturnValue([
+      association,
+    ])
+    const book = {
+      id: "b",
+      type: "objectName",
+      data: { classId: "Book", name: "book_1" },
+    }
+    const author = {
+      id: "a",
+      type: "objectName",
+      data: { classId: "Author", name: "author_1" },
+    }
     expect(preselectLinkAssociation(book, author)).toEqual({
       associationId: "assoc-1",
       name: "writtenBy",
@@ -340,7 +386,9 @@ const renderEdge = (ui: React.ReactElement, nodes: Node[], edges: Edge[]) => {
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider initialNodes={nodes} initialEdges={edges}>
               <svg>{ui}</svg>
             </ReactFlowProvider>
@@ -390,11 +438,15 @@ describe("rendered edges", () => {
       [edge]
     )
     // Transitions are floating edges: their bend handles are segment grips.
-    const handle = container.querySelector(".edge-segment-handle__hit, circle.edge-circle")!
+    const handle = container.querySelector(
+      ".edge-segment-handle__hit, circle.edge-circle"
+    )!
     expect(handle).not.toBeNull()
     act(() => {
       fireEvent.pointerDown(handle, { clientX: 250, clientY: 115 })
-      document.dispatchEvent(new PointerEvent("pointerup", { clientX: 250, clientY: 115 }))
+      document.dispatchEvent(
+        new PointerEvent("pointerup", { clientX: 250, clientY: 115 })
+      )
     })
     expect(diagram.getState().edges[0].data?.points).toEqual(points)
     expect(diagram.getState().undoManager!.undoStack.length).toBe(0)
@@ -408,7 +460,15 @@ describe("rendered edges", () => {
       targetMultiplicity: "*",
     }
     const nodes = [node("A", 0, 0, "class"), node("B", 400, 0, "class")]
-    const edge: Edge = { id: "g", type: "ClassInheritance", source: "A", target: "B", sourceHandle: "right", targetHandle: "left", data }
+    const edge: Edge = {
+      id: "g",
+      type: "ClassInheritance",
+      source: "A",
+      target: "B",
+      sourceHandle: "right",
+      targetHandle: "left",
+      data,
+    }
     const { container } = renderEdge(
       <ClassDiagramEdge
         id="g"
@@ -428,7 +488,9 @@ describe("rendered edges", () => {
       nodes,
       [edge]
     )
-    const texts = [...container.querySelectorAll("text")].map((t) => t.textContent)
+    const texts = [...container.querySelectorAll("text")].map(
+      (t) => t.textContent
+    )
     expect(texts).not.toContain("books")
     expect(texts).not.toContain("1..*")
   })

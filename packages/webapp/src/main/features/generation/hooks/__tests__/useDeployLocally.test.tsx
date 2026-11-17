@@ -90,7 +90,9 @@ describe('useDeployLocally with validation warnings', () => {
     vi.mocked(globalConfirm).mockResolvedValueOnce(false);
     await deploy();
     expect(deployApp).not.toHaveBeenCalled();
-    expect(deployEvents()).toEqual([['local_deploy_blocked', { generator_type: 'django', reason: 'warnings_declined' }]]);
+    expect(deployEvents()).toEqual([
+      ['local_deploy_blocked', { generator_type: 'django', reason: 'warnings_declined' }],
+    ]);
   });
 
   it('deploys when the user chooses to go ahead', async () => {

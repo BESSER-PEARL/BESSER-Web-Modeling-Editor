@@ -34,8 +34,7 @@ const flow = (id: string, source: string, target: string, type: string, isDefaul
   data: { name: '', label: '', ...(isDefault ? { isDefault: true } : {}), points: [] },
 });
 
-const byId = (nodes: BesserNode[]): Record<string, BesserNode> =>
-  Object.fromEntries(nodes.map((n) => [n.id, n]));
+const byId = (nodes: BesserNode[]): Record<string, BesserNode> => Object.fromEntries(nodes.map((n) => [n.id, n]));
 
 const model = (nodes: BesserNode[], edges: BesserEdge[]): UMLModel => ({
   version: '4.0.0',

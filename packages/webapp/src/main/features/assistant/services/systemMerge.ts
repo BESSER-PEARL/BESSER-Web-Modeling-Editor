@@ -63,9 +63,7 @@ const extent = (nodes: BesserNode[]) => {
 export function placeBelow(system: any, existingModel: any): any {
   const existingNodes: BesserNode[] = (existingModel?.nodes ?? []).filter((n: BesserNode) => !n.parentId);
   const existingIds = new Set((existingModel?.nodes ?? []).map((n: BesserNode) => n.id));
-  const added: BesserNode[] = (system?.nodes ?? []).filter(
-    (n: BesserNode) => !n.parentId && !existingIds.has(n.id),
-  );
+  const added: BesserNode[] = (system?.nodes ?? []).filter((n: BesserNode) => !n.parentId && !existingIds.has(n.id));
   const existing = extent(existingNodes);
   const incoming = extent(added);
   if (!existing || !incoming) return system;

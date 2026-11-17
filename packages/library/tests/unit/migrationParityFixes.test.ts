@@ -101,7 +101,9 @@ describe("object header after its class is deleted", () => {
   // dropped the deleted class's name.
   it("drops the stale class name when the class diagram no longer has it", () => {
     diagramBridge.setClassDiagramData({
-      nodes: [{ id: "other", type: "class", data: { name: "Book", attributes: [] } }],
+      nodes: [
+        { id: "other", type: "class", data: { name: "Book", attributes: [] } },
+      ],
       edges: [],
     })
     expect(
@@ -145,9 +147,32 @@ describe("dropping a lane into a pool that already holds a task", () => {
   // it, so React Flow threw it out of the pool on the next click.
   it("lists the lane before the task it adopts", () => {
     const nodes: Node[] = [
-      { id: "pool", type: "bpmnPool", position: { x: 0, y: 0 }, width: 480, height: 200, data: {} },
-      { id: "task", type: "bpmnTask", parentId: "pool", position: { x: 120, y: 70 }, width: 160, height: 60, data: {} },
-      { id: "lane", type: "bpmnSwimlane", parentId: "pool", position: { x: 40, y: 0 }, width: 440, height: 200, data: {} },
+      {
+        id: "pool",
+        type: "bpmnPool",
+        position: { x: 0, y: 0 },
+        width: 480,
+        height: 200,
+        data: {},
+      },
+      {
+        id: "task",
+        type: "bpmnTask",
+        parentId: "pool",
+        position: { x: 120, y: 70 },
+        width: 160,
+        height: 60,
+        data: {},
+      },
+      {
+        id: "lane",
+        type: "bpmnSwimlane",
+        parentId: "pool",
+        position: { x: 40, y: 0 },
+        width: 440,
+        height: 200,
+        data: {},
+      },
     ]
     const out = insertLaneIntoPool(nodes, "lane", "pool")
     const ids = out.map((n) => n.id)

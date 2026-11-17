@@ -1,7 +1,14 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,9 +44,12 @@ export const CreateRepositoryDialog: React.FC<CreateRepositoryDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   // ── Inline validation ──────────────────────────────────────────────────
-  const validators = useMemo(() => ({
-    repoName: () => validateRepoName(repoName),
-  }), [repoName]);
+  const validators = useMemo(
+    () => ({
+      repoName: () => validateRepoName(repoName),
+    }),
+    [repoName],
+  );
   const validation = useFieldValidation(validators);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -64,53 +74,57 @@ export const CreateRepositoryDialog: React.FC<CreateRepositoryDialogProps> = ({
             if (!isLoading && validation.isValid) onCreate();
           }}
         >
-        <div className="flex flex-col gap-4">
-          <FormField
-            label={t('github.createRepo.repoNameLabel')}
-            htmlFor="github-create-repo-name"
-            required
-            error={validation.getError('repoName')}
-            helperText={t('github.createRepo.repoNameHelper')}
-          >
-            <Input
-              id="github-create-repo-name"
-              name="repo-name"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="my-project"
-              value={repoName}
-              onChange={(event) => onRepoNameChange(event.target.value)}
-              onBlur={() => validation.markTouched('repoName')}
-              className={validation.getError('repoName') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-            />
-          </FormField>
+          <div className="flex flex-col gap-4">
+            <FormField
+              label={t('github.createRepo.repoNameLabel')}
+              htmlFor="github-create-repo-name"
+              required
+              error={validation.getError('repoName')}
+              helperText={t('github.createRepo.repoNameHelper')}
+            >
+              <Input
+                id="github-create-repo-name"
+                name="repo-name"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="my-project"
+                value={repoName}
+                onChange={(event) => onRepoNameChange(event.target.value)}
+                onBlur={() => validation.markTouched('repoName')}
+                className={
+                  validation.getError('repoName')
+                    ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
+                    : ''
+                }
+              />
+            </FormField>
 
-          <FormField label={t('github.createRepo.descriptionLabel')} htmlFor="github-create-repo-description">
-            <Textarea
-              id="github-create-repo-description"
-              rows={2}
-              placeholder={t('github.createRepo.descriptionPlaceholder')}
-              value={repoDescription}
-              onChange={(event) => onRepoDescriptionChange(event.target.value)}
-            />
-          </FormField>
+            <FormField label={t('github.createRepo.descriptionLabel')} htmlFor="github-create-repo-description">
+              <Textarea
+                id="github-create-repo-description"
+                rows={2}
+                placeholder={t('github.createRepo.descriptionPlaceholder')}
+                value={repoDescription}
+                onChange={(event) => onRepoDescriptionChange(event.target.value)}
+              />
+            </FormField>
 
-          <div className="flex items-center gap-2">
-            <Checkbox id="github-create-repo-private" checked={isRepoPrivate} onCheckedChange={onRepoPrivateChange} />
-            <Label htmlFor="github-create-repo-private" className="font-normal">
-              {t('github.createRepo.privateRepository')}
-            </Label>
+            <div className="flex items-center gap-2">
+              <Checkbox id="github-create-repo-private" checked={isRepoPrivate} onCheckedChange={onRepoPrivateChange} />
+              <Label htmlFor="github-create-repo-private" className="font-normal">
+                {t('github.createRepo.privateRepository')}
+              </Label>
+            </div>
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-            {t('common.cancel')}
-          </Button>
-          <Button type="submit" disabled={isLoading || !validation.isValid}>
-            {isLoading ? t('github.createRepo.creating') : t('github.createRepo.create')}
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={isLoading || !validation.isValid}>
+              {isLoading ? t('github.createRepo.creating') : t('github.createRepo.create')}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -109,11 +109,15 @@ async function runOnce(response: Response): Promise<void> {
   });
 }
 
-const sent = (event: string) => vi.mocked(track).mock.calls.filter(([name]) => name === event).map(([, props]) => props);
+const sent = (event: string) =>
+  vi
+    .mocked(track)
+    .mock.calls.filter(([name]) => name === event)
+    .map(([, props]) => props);
 const terminalEvents = () =>
-  vi.mocked(track).mock.calls.filter(([name]) =>
-    ['spec_run_completed', 'spec_run_failed', 'spec_run_cancelled'].includes(name),
-  );
+  vi
+    .mocked(track)
+    .mock.calls.filter(([name]) => ['spec_run_completed', 'spec_run_failed', 'spec_run_cancelled'].includes(name));
 
 describe('Spec-Driven run analytics', () => {
   const originalFetch = globalThis.fetch;
@@ -179,7 +183,9 @@ describe('Spec-Driven run analytics', () => {
   });
 
   it('runs a first keyless run on the free tier when the server offers it', async () => {
-    const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import('../../../../shared/services/specDrivenConfig');
+    const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import(
+      '../../../../shared/services/specDrivenConfig'
+    );
     const withFreeTier = { ...FALLBACK_SMART_GEN_CONFIG, free_tier: { available: true, model: null, models: [] } };
     vi.mocked(getSpecDrivenConfig).mockResolvedValueOnce(withFreeTier).mockResolvedValueOnce(withFreeTier);
     window.sessionStorage.clear();
@@ -191,15 +197,27 @@ describe('Spec-Driven run analytics', () => {
 
   describe('with a model catalog', () => {
     beforeEach(async () => {
-      const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import('../../../../shared/services/specDrivenConfig');
+      const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import(
+        '../../../../shared/services/specDrivenConfig'
+      );
       vi.mocked(getSpecDrivenConfig).mockResolvedValue({
         ...FALLBACK_SMART_GEN_CONFIG,
-        providers: [{ id: 'anthropic', label: 'Anthropic', hint: null, key_prefix: null, models: [{ id: 'claude-sonnet-5-5', label: 'Sonnet', default: true }] }],
+        providers: [
+          {
+            id: 'anthropic',
+            label: 'Anthropic',
+            hint: null,
+            key_prefix: null,
+            models: [{ id: 'claude-sonnet-5-5', label: 'Sonnet', default: true }],
+          },
+        ],
       });
     });
 
     afterEach(async () => {
-      const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import('../../../../shared/services/specDrivenConfig');
+      const { getSpecDrivenConfig, FALLBACK_SMART_GEN_CONFIG } = await import(
+        '../../../../shared/services/specDrivenConfig'
+      );
       vi.mocked(getSpecDrivenConfig).mockImplementation(() => Promise.resolve(FALLBACK_SMART_GEN_CONFIG));
     });
 

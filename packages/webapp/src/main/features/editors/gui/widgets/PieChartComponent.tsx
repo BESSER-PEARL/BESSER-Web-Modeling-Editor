@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-
-
 interface PieDataItem {
   name: string;
   value: number;
@@ -14,7 +12,6 @@ interface SeriesItem {
   color?: string;
   data: PieDataItem[];
 }
-
 
 interface PieChartComponentProps {
   title?: string;
@@ -36,7 +33,6 @@ const defaultData = [
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
 
-
 export const PieChartComponent: React.FC<PieChartComponentProps> = ({
   title = 'Pie Chart Title',
   data = defaultData,
@@ -55,7 +51,9 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
     import('recharts').then((mod) => {
       if (!cancelled) setRecharts(mod);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Memoize chart data derivation and color assignment to avoid recomputation on every render
@@ -75,7 +73,16 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
 
   if (!Recharts) {
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
+      <div
+        style={{
+          width: '100%',
+          height: 400,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          color: '#888',
+        }}
+      >
         {t('editors.charts.loadingChart')}
       </div>
     );
@@ -96,12 +103,16 @@ export const PieChartComponent: React.FC<PieChartComponentProps> = ({
               cx="50%"
               cy="50%"
               labelLine={showLabels ? labelPosition === 'outside' : false}
-              label={showLabels ? (entry: any) => {
-                const percent = entry.percent;
-                return labelPosition === 'inside' ?
-                  `${(percent * 100).toFixed(0)}%` :
-                  `${entry.name}: ${(percent * 100).toFixed(0)}%`;
-              } : undefined}
+              label={
+                showLabels
+                  ? (entry: any) => {
+                      const percent = entry.percent;
+                      return labelPosition === 'inside'
+                        ? `${(percent * 100).toFixed(0)}%`
+                        : `${entry.name}: ${(percent * 100).toFixed(0)}%`;
+                    }
+                  : undefined
+              }
               outerRadius={100}
               fill="#8884d8"
               dataKey="value"

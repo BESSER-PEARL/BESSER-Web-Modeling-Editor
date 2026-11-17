@@ -34,9 +34,7 @@ export function kgNodePriority(nodeType: KGNodeType | undefined): number {
 }
 
 /** Copy of `nodes` ordered by display priority, ties keeping model order. */
-export function sortNodesByPriority<T extends Pick<KGNodeData, 'nodeType'>>(
-  nodes: readonly T[],
-): T[] {
+export function sortNodesByPriority<T extends Pick<KGNodeData, 'nodeType'>>(nodes: readonly T[]): T[] {
   return nodes
     .map((node, index) => ({ node, index }))
     .sort((a, b) => kgNodePriority(a.node.nodeType) - kgNodePriority(b.node.nodeType) || a.index - b.index)
@@ -44,12 +42,11 @@ export function sortNodesByPriority<T extends Pick<KGNodeData, 'nodeType'>>(
 }
 
 /** The `limit` highest-priority node ids out of `nodes`. */
-export function pickNodeIdsByPriority(
-  nodes: readonly KGNodeData[],
-  limit: number,
-): string[] {
+export function pickNodeIdsByPriority(nodes: readonly KGNodeData[], limit: number): string[] {
   if (limit <= 0) return [];
-  return sortNodesByPriority(nodes).slice(0, limit).map((n) => n.id);
+  return sortNodesByPriority(nodes)
+    .slice(0, limit)
+    .map((n) => n.id);
 }
 
 /** Order a list of candidate ids by the priority of the nodes they name.

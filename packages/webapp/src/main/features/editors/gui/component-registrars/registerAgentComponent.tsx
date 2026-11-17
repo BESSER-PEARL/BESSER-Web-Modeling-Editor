@@ -19,13 +19,10 @@ const buildAgentProps = (attrs: Record<string, any>): any => {
 /**
  * Agent Component React component for preview - matches the actual React component design
  */
-const AgentComponentPreview: React.FC<{ 
-  agentName: string; 
-  agentTitle: string; 
-}> = ({ 
-  agentName, 
-  agentTitle,
-}) => {
+const AgentComponentPreview: React.FC<{
+  agentName: string;
+  agentTitle: string;
+}> = ({ agentName, agentTitle }) => {
   const containerStyle: React.CSSProperties = {
     minHeight: '400px',
     border: '1px solid #ddd',
@@ -100,11 +97,11 @@ const AgentComponentPreview: React.FC<{
             src="/img/agent_back.png"
             alt={i18n.t('assistant.agentAvatarAlt')}
             style={{
-              width: '32px', 
-              height: '32px', 
+              width: '32px',
+              height: '32px',
               borderRadius: '50%',
               objectFit: 'contain',
-            }} 
+            }}
           />
           <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '500' }}>{agentTitle}</h3>
         </div>
@@ -118,37 +115,43 @@ const AgentComponentPreview: React.FC<{
       <div style={messagesStyle}>
         {agentName ? (
           <>
-            <div style={{
-              padding: '10px 15px',
-              borderRadius: '12px',
-              maxWidth: '70%',
-              alignSelf: 'flex-start',
-              backgroundColor: '#e9ecef',
-              color: '#333',
-            }}>
+            <div
+              style={{
+                padding: '10px 15px',
+                borderRadius: '12px',
+                maxWidth: '70%',
+                alignSelf: 'flex-start',
+                backgroundColor: '#e9ecef',
+                color: '#333',
+              }}
+            >
               {i18n.t('editors.gui.agentPreview.greeting', { agentName })}
             </div>
-            <div style={{
-              padding: '10px 15px',
-              borderRadius: '12px',
-              maxWidth: '70%',
-              alignSelf: 'flex-end',
-              backgroundColor: '#007bff',
-              color: '#fff',
-            }}>
+            <div
+              style={{
+                padding: '10px 15px',
+                borderRadius: '12px',
+                maxWidth: '70%',
+                alignSelf: 'flex-end',
+                backgroundColor: '#007bff',
+                color: '#fff',
+              }}
+            >
               {i18n.t('editors.gui.agentPreview.previewMessage')}
             </div>
           </>
         ) : (
-          <div style={{ 
-            textAlign: 'center', 
-            color: '#999', 
-            padding: '20px',
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
+          <div
+            style={{
+              textAlign: 'center',
+              color: '#999',
+              padding: '20px',
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             {i18n.t('editors.gui.agentPreview.selectAgent')}
           </div>
         )}
@@ -158,13 +161,17 @@ const AgentComponentPreview: React.FC<{
       <div style={inputContainerStyle}>
         <input
           type="text"
-          placeholder={agentName ? i18n.t('editors.gui.agentPreview.typeMessage') : i18n.t('editors.gui.agentPreview.selectAgentFirst')}
+          placeholder={
+            agentName
+              ? i18n.t('editors.gui.agentPreview.typeMessage')
+              : i18n.t('editors.gui.agentPreview.selectAgentFirst')
+          }
           disabled={!agentName}
           style={inputStyle}
           readOnly
         />
-        <button 
-          disabled={!agentName} 
+        <button
+          disabled={!agentName}
           style={{
             ...buttonStyle,
             opacity: agentName ? 1 : 0.6,
@@ -183,7 +190,7 @@ const AgentComponentPreview: React.FC<{
  * @param editor - GrapesJS editor instance
  */
 export const registerAgentComponent = (editor: any) => {
-  const traitAttributes: Record<string, any> = { 
+  const traitAttributes: Record<string, any> = {
     class: 'agent-component',
     'agent-name': '',
     'agent-title': 'BESSER Agent',
@@ -219,7 +226,7 @@ export const registerAgentComponent = (editor: any) => {
         const defaultAgentValue =
           existingAgentName && agentOptions.some((o) => o.value === existingAgentName)
             ? existingAgentName
-            : agentOptions[0]?.value ?? '';
+            : (agentOptions[0]?.value ?? '');
 
         traits.reset([
           {
@@ -245,7 +252,8 @@ export const registerAgentComponent = (editor: any) => {
         traits.each((trait: any) => {
           const traitName = trait.get('name');
           if (attrs[traitName] === undefined || attrs[traitName] === null) {
-            attrs[traitName] = trait.get('value') !== undefined && trait.get('value') !== null ? trait.get('value') : '';
+            attrs[traitName] =
+              trait.get('value') !== undefined && trait.get('value') !== null ? trait.get('value') : '';
             changed = true;
           }
         });
@@ -297,7 +305,7 @@ export const registerAgentComponent = (editor: any) => {
           this.__onComponentChange = null;
         }
       },
-      
+
       renderAgentComponent(this: any) {
         const attrs = this.get('attributes') || {};
         const view = this.getView();
@@ -308,10 +316,12 @@ export const registerAgentComponent = (editor: any) => {
             view.__reactRoot = ReactDOM.createRoot(container);
           }
           const props = buildAgentProps(attrs);
-          view.__reactRoot.render(React.createElement(AgentComponentPreview, {
-            agentName: props['agent-name'] || '',
-            agentTitle: props['agent-title'] || 'BESSER Agent',
-          }));
+          view.__reactRoot.render(
+            React.createElement(AgentComponentPreview, {
+              agentName: props['agent-name'] || '',
+              agentTitle: props['agent-title'] || 'BESSER Agent',
+            }),
+          );
         }
       },
     },
@@ -322,10 +332,12 @@ export const registerAgentComponent = (editor: any) => {
           (this as any).__reactRoot = ReactDOM.createRoot(el);
         }
         const props = buildAgentProps(attrs);
-        (this as any).__reactRoot.render(React.createElement(AgentComponentPreview, {
-          agentName: props['agent-name'] || '',
-          agentTitle: props['agent-title'] || 'BESSER Agent',
-        }));
+        (this as any).__reactRoot.render(
+          React.createElement(AgentComponentPreview, {
+            agentName: props['agent-name'] || '',
+            agentTitle: props['agent-title'] || 'BESSER Agent',
+          }),
+        );
       },
       removed() {
         unmountReactRootLater(this as any);
@@ -346,4 +358,3 @@ export const registerAgentComponent = (editor: any) => {
     media: `<img src="/img/agent_back.png" alt="${i18n.t('assistant.agentAvatarAlt')}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: contain;" />`,
   });
 };
-

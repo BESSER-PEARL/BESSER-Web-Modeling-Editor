@@ -12,7 +12,12 @@ export type CreatableComponentType = Exclude<AgentComponentType, typeof AgentCom
 
 /** Fields every new component of a given type starts with (what the panel writes on "Add"). */
 const COMPONENT_DEFAULTS: { [T in CreatableComponentType]: () => Record<string, unknown> } = {
-  [AgentComponentType.AgentLLM]: () => ({ provider: 'openai', parameters: {}, num_previous_messages: 1, global_context: '' }),
+  [AgentComponentType.AgentLLM]: () => ({
+    provider: 'openai',
+    parameters: {},
+    num_previous_messages: 1,
+    global_context: '',
+  }),
   [AgentComponentType.AgentIntent]: () => ({ intent_description: '', bodies: [] }),
   [AgentComponentType.AgentTool]: () => ({ description: '', code: DEFAULT_TOOL_CODE }),
   [AgentComponentType.AgentSkill]: () => ({ description: '', content: '' }),
@@ -72,7 +77,11 @@ export function intentBodyIds(intent: UMLModelComponent): string[] {
   return Array.isArray(intent.ownedElements) ? intent.ownedElements : [];
 }
 
-export function addIntentBody(components: AgentComponents, intentId: string, bodyId: string = uuidv4()): AgentComponents {
+export function addIntentBody(
+  components: AgentComponents,
+  intentId: string,
+  bodyId: string = uuidv4(),
+): AgentComponents {
   const intent = components[intentId];
   if (!intent) return components;
   const body: UMLModelComponent = {
@@ -97,7 +106,11 @@ export function removeIntentBody(components: AgentComponents, intentId: string, 
  * Transitions reference their intent by name (`predefined.intentName`), so
  * renaming an intent renames it in every `when_intent_matched` transition.
  */
-export function renameIntentInTransitions<M extends { edges?: unknown[] }>(model: M, oldName: string, newName: string): M {
+export function renameIntentInTransitions<M extends { edges?: unknown[] }>(
+  model: M,
+  oldName: string,
+  newName: string,
+): M {
   if (!oldName || oldName === newName || !Array.isArray(model.edges)) return model;
   let changed = false;
   const edges = model.edges.map((edge) => {

@@ -112,7 +112,7 @@ export function buildNavigationGraph(pages: Page[]): NavigationGraph {
           const id = screen.replace(/^page:/, '');
           links.push({
             fromPageId,
-            toPageId: byId.has(id) ? id : byName.get(screen) ?? null,
+            toPageId: byId.has(id) ? id : (byName.get(screen) ?? null),
             target: id,
             label: labelOf(comp),
             kind: 'button',

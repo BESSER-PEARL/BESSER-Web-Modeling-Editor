@@ -13,10 +13,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
 import { buildProjectPayloadForBackend, prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
-import {
-  restoreBaseAgentModels,
-  stripAgentConfigToSystem,
-} from '../../deploy';
+import { restoreBaseAgentModels, stripAgentConfigToSystem } from '../../deploy';
 import type { GenerationOptions, GenerationResult } from '../types';
 import type { AgentConfigurationPayload } from '../../../shared/types/agent-config';
 
@@ -213,9 +210,8 @@ export const useGenerateCode = () => {
       // personalization codegen path. Swap back to the base model + a
       // system-only config so this matches "None" in the standalone agent
       // generator.
-      const projectForBackend = generatorType === 'web_app'
-        ? stripAgentConfigToSystem(restoreBaseAgentModels(currentProject))
-        : currentProject;
+      const projectForBackend =
+        generatorType === 'web_app' ? stripAgentConfigToSystem(restoreBaseAgentModels(currentProject)) : currentProject;
 
       // Send full project with diagram arrays — backend uses currentDiagramIndices
       const flatProject = buildProjectPayloadForBackend(projectForBackend);
@@ -227,8 +223,8 @@ export const useGenerateCode = () => {
         settings: {
           ...(flatProject.settings as Record<string, unknown> | undefined),
           generator: generatorType,
-          config: config
-        }
+          config: config,
+        },
       };
 
       // Generating multiple web-app versions produces N complete apps, so scale
@@ -236,8 +232,7 @@ export const useGenerateCode = () => {
       const webAppVersionCount = Array.isArray((config as any)?.webAppVersions)
         ? (config as any).webAppVersions.length
         : 0;
-      const requestTimeoutMs =
-        webAppVersionCount > 1 ? Math.min(600000, 300000 * webAppVersionCount) : 300000;
+      const requestTimeoutMs = webAppVersionCount > 1 ? Math.min(600000, 300000 * webAppVersionCount) : 300000;
       try {
         const { blob, headers } = await generateFromProject(projectWithSettings, requestTimeoutMs);
 
@@ -246,11 +241,7 @@ export const useGenerateCode = () => {
         let filename = 'generated_code.txt'; // Default filename
 
         if (contentDisposition) {
-          const patterns = [
-            /filename="([^"]+)"/,
-            /filename=([^;\s]+)/,
-            /filename="?([^";\s]+)"?/
-          ];
+          const patterns = [/filename="([^"]+)"/, /filename=([^;\s]+)/, /filename="?([^";\s]+)"?/];
 
           for (const pattern of patterns) {
             const match = contentDisposition.match(pattern);
@@ -341,7 +332,11 @@ export const useGenerateCode = () => {
           };
         }
         if (!(await confirmValidationWarnings(validationResult.warnings))) {
-          return { ok: false, error: 'Generation cancelled to fix the validation warnings', reason: 'warnings_declined' };
+          return {
+            ok: false,
+            error: 'Generation cancelled to fix the validation warnings',
+            reason: 'warnings_declined',
+          };
         }
       }
 
@@ -362,9 +357,7 @@ export const useGenerateCode = () => {
       if (generatorType === 'agent') {
         const currentProject = ProjectStorageRepository.getCurrentProject();
         const activeAgentDiagram = currentProject
-          ? currentProject.diagrams.AgentDiagram?.[
-              currentProject.currentDiagramIndices?.AgentDiagram ?? 0
-            ]
+          ? currentProject.diagrams.AgentDiagram?.[currentProject.currentDiagramIndices?.AgentDiagram ?? 0]
           : undefined;
         if (typeof activeAgentDiagram?.configYaml === 'string') {
           body.configYaml = activeAgentDiagram.configYaml;
@@ -380,11 +373,7 @@ export const useGenerateCode = () => {
 
         if (contentDisposition) {
           // Try multiple patterns to extract filename
-          const patterns = [
-            /filename="([^"]+)"/,
-            /filename=([^;\s]+)/,
-            /filename="?([^";\s]+)"?/
-          ];
+          const patterns = [/filename="([^"]+)"/, /filename=([^;\s]+)/, /filename="?([^";\s]+)"?/];
 
           for (const pattern of patterns) {
             const match = contentDisposition.match(pattern);

@@ -42,7 +42,8 @@ const imported = (warnings?: unknown) => ({
 });
 
 beforeEach(() => {
-  for (const fn of [...Object.values(api), dispatch, ...Object.values(toast), ...Object.values(storage)]) fn.mockReset();
+  for (const fn of [...Object.values(api), dispatch, ...Object.values(toast), ...Object.values(storage)])
+    fn.mockReset();
   storage.getCurrentProject.mockReturnValue(project);
   storage.updateDiagram.mockReturnValue(true);
 });

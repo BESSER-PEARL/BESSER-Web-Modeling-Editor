@@ -19,7 +19,10 @@ import {
   registerConnectionRule,
   evaluateConnectionRules,
 } from "@/services/connectionRules"
-import { canConnectEndpoints, type MinimalNodeForConnect } from "@/utils/bpmnConstraints"
+import {
+  canConnectEndpoints,
+  type MinimalNodeForConnect,
+} from "@/utils/bpmnConstraints"
 import { diagramBridge } from "@/services/diagramBridge"
 
 /**
@@ -28,7 +31,11 @@ import { diagramBridge } from "@/services/diagramBridge"
  */
 const classDiagramData = {
   nodes: [
-    { id: "cls-person", type: "class", data: { name: "Person", attributes: [] } },
+    {
+      id: "cls-person",
+      type: "class",
+      data: { name: "Person", attributes: [] },
+    },
     { id: "cls-dog", type: "class", data: { name: "Dog", attributes: [] } },
     { id: "cls-cat", type: "class", data: { name: "Cat", attributes: [] } },
     { id: "cls-puppy", type: "class", data: { name: "Puppy", attributes: [] } },

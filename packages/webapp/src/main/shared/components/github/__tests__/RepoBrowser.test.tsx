@@ -46,7 +46,9 @@ const summary = {
 };
 
 const renderBrowser = async (onAction = vi.fn(), allowWithoutModel = false) => {
-  render(<RepoBrowser githubSession="s" actionLabel="Continue" onAction={onAction} allowWithoutModel={allowWithoutModel} />);
+  render(
+    <RepoBrowser githubSession="s" actionLabel="Continue" onAction={onAction} allowWithoutModel={allowWithoutModel} />,
+  );
   await act(async () => {
     await Promise.resolve();
   });
@@ -55,7 +57,10 @@ const renderBrowser = async (onAction = vi.fn(), allowWithoutModel = false) => {
 
 describe('RepoBrowser', () => {
   it('lists BESSER projects first and folds the other repositories away', async () => {
-    listRepos.mockResolvedValue({ repositories: [repo(1, 'notes'), repo(2, 'library-app', ['besser']), repo(3, 'dotfiles')], truncated: false });
+    listRepos.mockResolvedValue({
+      repositories: [repo(1, 'notes'), repo(2, 'library-app', ['besser']), repo(3, 'dotfiles')],
+      truncated: false,
+    });
     await renderBrowser();
 
     expect(screen.getByText('me/library-app')).toBeInTheDocument();
@@ -81,7 +86,10 @@ describe('RepoBrowser', () => {
   });
 
   it('searches every repository, not only the BESSER ones', async () => {
-    listRepos.mockResolvedValue({ repositories: [repo(1, 'notes'), repo(2, 'library-app', ['besser'])], truncated: false });
+    listRepos.mockResolvedValue({
+      repositories: [repo(1, 'notes'), repo(2, 'library-app', ['besser'])],
+      truncated: false,
+    });
     await renderBrowser();
 
     fireEvent.change(screen.getByLabelText('Search your repositories'), { target: { value: 'not' } });

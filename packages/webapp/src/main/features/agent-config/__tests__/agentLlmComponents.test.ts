@@ -78,7 +78,12 @@ describe('LLMs card — model.components', () => {
           id: 's1',
           type: 'AgentState',
           position: { x: 0, y: 0 },
-          data: { name: 'think', stateType: 'reasoning', llm_name: 'gpt-4o', bodies: [{ id: 'b', llm_name: 'gpt-4o' }] },
+          data: {
+            name: 'think',
+            stateType: 'reasoning',
+            llm_name: 'gpt-4o',
+            bodies: [{ id: 'b', llm_name: 'gpt-4o' }],
+          },
         } as unknown as BesserNode,
       ],
     });
@@ -86,7 +91,12 @@ describe('LLMs card — model.components', () => {
     expect(result).not.toBeNull();
     const { nextModel, previousName, newName, isRename } = result!;
     expect([previousName, newName, isRename]).toEqual(['gpt-4o', 'claude', true]);
-    expect(nextModel.components?.l1).toMatchObject({ id: 'l1', type: 'AgentLLM', name: 'claude', provider: 'anthropic' });
+    expect(nextModel.components?.l1).toMatchObject({
+      id: 'l1',
+      type: 'AgentLLM',
+      name: 'claude',
+      provider: 'anthropic',
+    });
     expect(nextModel.components?.rag.llm_name).toBe('claude');
     const state = nextModel.nodes[0].data as Record<string, any>;
     expect(state.llm_name).toBe('claude');

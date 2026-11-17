@@ -102,10 +102,14 @@ describe('class stereotypes (ClassType casing)', () => {
   it('modify_class canonicalises a known stereotype string and keeps freeform ones', () => {
     const base = model('ClassDiagram', [classNode('c1', 'Shape'), classNode('c2', 'Repo')]);
     let result: any = modifier.applyModification(base, {
-      action: 'modify_class', target: { className: 'Shape' }, changes: { stereotype: 'abstract' } as any,
+      action: 'modify_class',
+      target: { className: 'Shape' },
+      changes: { stereotype: 'abstract' } as any,
     });
     result = modifier.applyModification(result, {
-      action: 'modify_class', target: { className: 'Repo' }, changes: { stereotype: 'service' } as any,
+      action: 'modify_class',
+      target: { className: 'Repo' },
+      changes: { stereotype: 'service' } as any,
     });
     expect(result.nodes[0].data.stereotype).toBe('Abstract');
     expect(result.nodes[1].data.stereotype).toBe('service');
@@ -176,12 +180,18 @@ describe('object attribute rows', () => {
   });
 
   it('modify_attribute_value updates only the value', () => {
-    const start = model('ObjectDiagram', [{
-      id: 'o1',
-      type: 'objectName',
-      position: { x: 0, y: 0 },
-      data: { name: 'p1', className: 'Person', attributes: [{ id: 'a1', name: 'age', value: '30', attributeType: 'int' }] },
-    }]);
+    const start = model('ObjectDiagram', [
+      {
+        id: 'o1',
+        type: 'objectName',
+        position: { x: 0, y: 0 },
+        data: {
+          name: 'p1',
+          className: 'Person',
+          attributes: [{ id: 'a1', name: 'age', value: '30', attributeType: 'int' }],
+        },
+      },
+    ]);
     const result: any = modifier.applyModification(start, {
       action: 'modify_attribute_value',
       target: { objectName: 'p1', attributeName: 'age' },
@@ -193,12 +203,14 @@ describe('object attribute rows', () => {
   });
 
   it('modify_attribute_value still finds a legacy "name = value" row and repairs it', () => {
-    const start = model('ObjectDiagram', [{
-      id: 'o1',
-      type: 'objectName',
-      position: { x: 0, y: 0 },
-      data: { name: 'p1', attributes: [{ id: 'a1', name: 'age = 30', value: '30' }] },
-    }]);
+    const start = model('ObjectDiagram', [
+      {
+        id: 'o1',
+        type: 'objectName',
+        position: { x: 0, y: 0 },
+        data: { name: 'p1', attributes: [{ id: 'a1', name: 'age = 30', value: '30' }] },
+      },
+    ]);
     const result: any = modifier.applyModification(start, {
       action: 'modify_attribute_value',
       target: { objectName: 'p1', attributeName: 'age' },
@@ -234,10 +246,14 @@ describe('object header', () => {
   it('add_object auto-numbers instances of the same class', () => {
     const modifier = new ObjectDiagramModifier();
     let result: any = modifier.applyModification(model('ObjectDiagram'), {
-      action: 'add_object', target: {}, changes: { objectName: 'Book', className: 'Book' },
+      action: 'add_object',
+      target: {},
+      changes: { objectName: 'Book', className: 'Book' },
     } as any);
     result = modifier.applyModification(result, {
-      action: 'add_object', target: {}, changes: { objectName: 'Book', className: 'Book' },
+      action: 'add_object',
+      target: {},
+      changes: { objectName: 'Book', className: 'Book' },
     } as any);
     expect(result.nodes.map((n: any) => n.data.name)).toEqual(['book1', 'book2']);
   });
@@ -330,8 +346,24 @@ describe('BPMN add_task placement', () => {
   it('places the new node to the right of the rightmost node in canvas coordinates', () => {
     const start = model('BPMN', [
       { id: 'pool', type: 'bpmnPool', position: { x: 1000, y: 400 }, width: 800, height: 300, data: { name: 'P' } },
-      { id: 'lane', type: 'bpmnSwimlane', parentId: 'pool', position: { x: 30, y: 0 }, width: 770, height: 300, data: { name: 'L' } },
-      { id: 't1', type: 'bpmnTask', parentId: 'lane', position: { x: 100, y: 120 }, width: 140, height: 60, data: { name: 'Inner' } },
+      {
+        id: 'lane',
+        type: 'bpmnSwimlane',
+        parentId: 'pool',
+        position: { x: 30, y: 0 },
+        width: 770,
+        height: 300,
+        data: { name: 'L' },
+      },
+      {
+        id: 't1',
+        type: 'bpmnTask',
+        parentId: 'lane',
+        position: { x: 100, y: 120 },
+        width: 140,
+        height: 60,
+        data: { name: 'Inner' },
+      },
     ]);
     const result: any = new BPMNDiagramModifier().applyModification(start, {
       action: 'add_task',

@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UMLDiagramType, type UMLModel } from '@besser/wme';
-import {
-  type BesserProject,
-  createDefaultProject,
-  createEmptyDiagram,
-} from '../../../types/project';
+import { type BesserProject, createDefaultProject, createEmptyDiagram } from '../../../types/project';
 import { ProjectStorageRepository } from '../../storage/ProjectStorageRepository';
 import { withReferenceDiagramData } from '../validationPayload';
 import { validateDiagram } from '../validateDiagram';

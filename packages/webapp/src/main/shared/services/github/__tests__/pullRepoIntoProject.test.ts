@@ -16,8 +16,14 @@ import { pullRepoIntoProject } from '../pullRepoIntoProject';
 import { clearProjectGitHubLink, getProjectGitHubLink, setProjectGitHubLink } from '../../storage/projectGitHubLink';
 
 const imported = (modelPath: string) => ({
-  run_id: 'r1', project: { id: 'x', name: 'OCL_Gen', diagrams: {} }, has_model: true,
-  owner: 'ana', repo: 'ocl_gen', branch: 'main', commit_sha: 'c'.repeat(40), model_path: modelPath,
+  run_id: 'r1',
+  project: { id: 'x', name: 'OCL_Gen', diagrams: {} },
+  has_model: true,
+  owner: 'ana',
+  repo: 'ocl_gen',
+  branch: 'main',
+  commit_sha: 'c'.repeat(40),
+  model_path: modelPath,
 });
 
 beforeEach(() => {
@@ -102,7 +108,11 @@ describe('pullRepoIntoProject: a model an older editor saved', () => {
   it('reads the remembered file and keeps remembering it, so the next save replaces it', async () => {
     api.importRepoAsRun.mockResolvedValue(imported('ocl_gen.json'));
 
-    await pullRepoIntoProject('s', { owner: 'ana', repo: 'ocl_gen', branch: 'main', legacyFilePath: 'ocl_gen.json' }, 'p1');
+    await pullRepoIntoProject(
+      's',
+      { owner: 'ana', repo: 'ocl_gen', branch: 'main', legacyFilePath: 'ocl_gen.json' },
+      'p1',
+    );
 
     expect(api.importRepoAsRun).toHaveBeenCalledWith('s', 'ana', 'ocl_gen', 'main', { modelPath: 'ocl_gen.json' });
     expect(getProjectGitHubLink('p1')?.legacyFilePath).toBe('ocl_gen.json');
@@ -119,7 +129,11 @@ describe('pullRepoIntoProject: a model an older editor saved', () => {
   it('forgets the file once the model lives in buml/diagrams.json', async () => {
     api.importRepoAsRun.mockResolvedValue(imported('buml/diagrams.json'));
 
-    await pullRepoIntoProject('s', { owner: 'ana', repo: 'ocl_gen', branch: 'main', legacyFilePath: 'ocl_gen.json' }, 'p1');
+    await pullRepoIntoProject(
+      's',
+      { owner: 'ana', repo: 'ocl_gen', branch: 'main', legacyFilePath: 'ocl_gen.json' },
+      'p1',
+    );
 
     expect(getProjectGitHubLink('p1')?.legacyFilePath).toBeUndefined();
   });
@@ -131,10 +145,14 @@ describe('pullRepoIntoProject: what the pull brought in', () => {
     id: 'p1',
     attribution,
     diagrams: {
-      ClassDiagram: [{
-        id: 'cd1',
-        model: { elements: Object.fromEntries(classes.map((id) => [id, { id, type: 'Class', name: id, owner: null }])) },
-      }],
+      ClassDiagram: [
+        {
+          id: 'cd1',
+          model: {
+            elements: Object.fromEntries(classes.map((id) => [id, { id, type: 'Class', name: id, owner: null }])),
+          },
+        },
+      ],
     },
   });
   const LINK = { owner: 'ana', repo: 'shop', branch: 'main' };
@@ -187,7 +205,11 @@ describe('pullRepoIntoProject: what the pull brought in', () => {
     stored.before = project(['book']);
     stored.after = project(['book', 'loan'], { loan: BEN });
 
-    const link = await pull({ ...IN_SYNC, syncedElements: ['book'], lastSyncedAt: '2030-01-01T00:00:00Z' } as typeof LINK);
+    const link = await pull({
+      ...IN_SYNC,
+      syncedElements: ['book'],
+      lastSyncedAt: '2030-01-01T00:00:00Z',
+    } as typeof LINK);
 
     expect(link?.newFromRepo).toEqual(['loan']);
   });

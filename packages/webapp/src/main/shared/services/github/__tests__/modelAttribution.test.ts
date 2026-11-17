@@ -26,14 +26,24 @@ describe('classModelElements', () => {
   it('reads the class nodes and their rows of a React Flow model', () => {
     const project = {
       diagrams: {
-        ClassDiagram: [{
-          model: {
-            nodes: [
-              { id: 'c1', type: 'class', data: { name: 'Book', attributes: [{ id: 'a1', name: 'title' }], methods: [{ id: 'm1', name: 'lend' }] } },
-              { id: 'n1', type: 'colorDescription', data: {} },
-            ],
+        ClassDiagram: [
+          {
+            model: {
+              nodes: [
+                {
+                  id: 'c1',
+                  type: 'class',
+                  data: {
+                    name: 'Book',
+                    attributes: [{ id: 'a1', name: 'title' }],
+                    methods: [{ id: 'm1', name: 'lend' }],
+                  },
+                },
+                { id: 'n1', type: 'colorDescription', data: {} },
+              ],
+            },
           },
-        }],
+        ],
       },
     } as unknown as BesserProject;
 
@@ -79,7 +89,13 @@ describe('newElementIds', () => {
 
 describe('elementLabel', () => {
   it('names a class, and a member with its class and without its type', () => {
-    const elements = classModelElements(apollon({ c1: BOOK, a1: TITLE, m1: { id: 'm1', type: 'ClassMethod', name: '+ lend(days: int): bool', owner: 'c1' } }));
+    const elements = classModelElements(
+      apollon({
+        c1: BOOK,
+        a1: TITLE,
+        m1: { id: 'm1', type: 'ClassMethod', name: '+ lend(days: int): bool', owner: 'c1' },
+      }),
+    );
 
     expect(elementLabel(elements.get('c1')!, elements)).toBe('Book');
     expect(elementLabel(elements.get('a1')!, elements)).toBe('Book.title');
@@ -89,14 +105,16 @@ describe('elementLabel', () => {
 
 describe('elementRecords', () => {
   it('keeps only records whose author and date are text', () => {
-    const records = elementRecords(apollon({}, {
-      c1: ANA,
-      c2: { addedBy: 5, addedAt: ANA.addedAt },
-      c3: { addedBy: 'ana', addedAt: 7 },
-      c4: 'ana',
-      c5: null,
-      c6: { addedBy: '', addedAt: ANA.addedAt },
-    } as unknown as BesserProject['attribution']));
+    const records = elementRecords(
+      apollon({}, {
+        c1: ANA,
+        c2: { addedBy: 5, addedAt: ANA.addedAt },
+        c3: { addedBy: 'ana', addedAt: 7 },
+        c4: 'ana',
+        c5: null,
+        c6: { addedBy: '', addedAt: ANA.addedAt },
+      } as unknown as BesserProject['attribution']),
+    );
 
     expect([...records.keys()]).toEqual(['c1']);
   });
@@ -137,12 +155,22 @@ describe('classModelElements: a file edited by hand', () => {
   it('skips rows and nodes that are not objects', () => {
     const project = {
       diagrams: {
-        ClassDiagram: [{
-          model: {
-            nodes: [null, 7, { id: 'n1', type: 'class', data: { name: 'Book', attributes: [null, 'x', { id: 'r1', name: 'title' }], methods: [null] } }],
-            edges: [],
+        ClassDiagram: [
+          {
+            model: {
+              nodes: [
+                null,
+                7,
+                {
+                  id: 'n1',
+                  type: 'class',
+                  data: { name: 'Book', attributes: [null, 'x', { id: 'r1', name: 'title' }], methods: [null] },
+                },
+              ],
+              edges: [],
+            },
           },
-        }],
+        ],
       },
     } as unknown as BesserProject;
 

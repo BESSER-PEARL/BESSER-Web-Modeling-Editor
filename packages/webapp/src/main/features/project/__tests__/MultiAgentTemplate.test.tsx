@@ -23,8 +23,12 @@ const project = bundle.project as unknown as BesserProject;
 const templateFile = () => new File([JSON.stringify(bundle)], 'bug_fixing.json', { type: 'application/json' });
 const credentialKey = /api[_-]?key|password|secret|(?:^|[_-])token$/i;
 const credentialPlaceholders = [
-  'YOUR-API-KEY', 'YOUR-TOKEN', 'YOUR-BOT-TOKEN',
-  'YOUR-PERSONAL-TOKEN', 'YOUR-WEBHOOK-TOKEN', 'YOUR-DB-PASSWORD',
+  'YOUR-API-KEY',
+  'YOUR-TOKEN',
+  'YOUR-BOT-TOKEN',
+  'YOUR-PERSONAL-TOKEN',
+  'YOUR-WEBHOOK-TOKEN',
+  'YOUR-DB-PASSWORD',
 ];
 
 function checkCredentials(value: unknown): void {
@@ -71,7 +75,9 @@ describe('Multi-agent Bug Fixing template', () => {
     expect(second.id).not.toBe(first.id);
     expect(first.currentDiagramType).toBe('BPMN');
     expect(ProjectStorageRepository.loadProject(first.id)?.name).toBe('Multi-agent Bug Fixing');
-    expect(ProjectStorageRepository.loadProject(first.id)?.settings.perspectives).toEqual(project.settings.perspectives);
+    expect(ProjectStorageRepository.loadProject(first.id)?.settings.perspectives).toEqual(
+      project.settings.perspectives,
+    );
 
     for (const type of ['BPMN', 'AgentDiagram', 'ComponentDiagram', 'DeploymentDiagram'] as const) {
       expect(first.diagrams[type]).toEqual(project.diagrams[type]);

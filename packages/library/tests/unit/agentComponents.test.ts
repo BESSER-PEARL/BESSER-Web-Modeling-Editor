@@ -31,7 +31,12 @@ import { resolveReplyType, withActionType } from "@/utils/agentActions"
 import type { AgentStateNodeProps } from "@/types"
 import type { UMLModel } from "@/typings"
 
-const node = (id: string, type: string, data: Record<string, unknown>, extra = {}) => ({
+const node = (
+  id: string,
+  type: string,
+  data: Record<string, unknown>,
+  extra = {}
+) => ({
   id,
   type: type as never,
   position: { x: 10, y: 20 },
@@ -58,7 +63,11 @@ describe("normalizeAgentComponents", () => {
     const model = baseModel({
       nodes: [
         node("s1", "AgentState", { name: "greet", bodies: [] }),
-        node("llm-1", "AgentLLM", { name: "fast", provider: "ollama", parameters: {} }),
+        node("llm-1", "AgentLLM", {
+          name: "fast",
+          provider: "ollama",
+          parameters: {},
+        }),
         node("i1", "AgentIntent", {
           name: "Greeting",
           intent_description: "hi",
@@ -99,28 +108,48 @@ describe("normalizeAgentComponents", () => {
       bodies: ["p1", "p2"],
     })
     expect(c["i1"].training_phrases).toBeUndefined()
-    expect(c["p1"]).toMatchObject({ type: "AgentIntentBody", name: "hello", owner: "i1" })
+    expect(c["p1"]).toMatchObject({
+      type: "AgentIntentBody",
+      name: "hello",
+      owner: "i1",
+    })
     expect(c["rag"].use_hybrid_rag).toBe(true)
   })
 
   it("keeps an AgentGUI payload width (only geometry is stripped)", () => {
     const model = baseModel({
       nodes: [
-        node("gui", "AgentGUI", { name: "form", gui_id: "g-1", width: "400px", is_form: true }),
+        node("gui", "AgentGUI", {
+          name: "form",
+          gui_id: "g-1",
+          width: "400px",
+          is_form: true,
+        }),
       ],
       agentComponents: {
-        g2: { id: "g2", type: "AgentGUI", name: "x", gui_id: "g-2", width: "50%", bounds: { x: 0 } },
+        g2: {
+          id: "g2",
+          type: "AgentGUI",
+          name: "x",
+          gui_id: "g-2",
+          width: "50%",
+          bounds: { x: 0 },
+        },
       } as never,
     })
     const out = normalizeAgentComponents(model)
     expect(out.components!["gui"].width).toBe("400px")
     expect(out.components!["g2"].width).toBe("50%")
     expect(out.components!["g2"].bounds).toBeUndefined()
-    expect((out as { agentComponents?: unknown }).agentComponents).toBeUndefined()
+    expect(
+      (out as { agentComponents?: unknown }).agentComponents
+    ).toBeUndefined()
   })
 
   it("lets existing components win and is a no-op (same reference) when nothing moves", () => {
-    const clean = baseModel({ components: { a: { id: "a", type: "AgentTool", name: "t" } } })
+    const clean = baseModel({
+      components: { a: { id: "a", type: "AgentTool", name: "t" } },
+    })
     expect(normalizeAgentComponents(clean)).toBe(clean)
     const withBoth = baseModel({
       nodes: [node("a", "AgentTool", { name: "old" })],
@@ -178,7 +207,15 @@ describe("v3 ↔ v4 agent migration — components and smart-gen row fields", ()
       },
     },
     components: {
-      g: { id: "g", type: "AgentGUI", name: "", owner: null, gui_id: "g-1", width: "300px", is_form: true },
+      g: {
+        id: "g",
+        type: "AgentGUI",
+        name: "",
+        owner: null,
+        gui_id: "g-1",
+        width: "300px",
+        is_form: true,
+      },
     },
     relationships: {},
     assessments: {},
@@ -191,7 +228,8 @@ describe("v3 ↔ v4 agent migration — components and smart-gen row fields", ()
   })
 
   it("passes the session-data-flow and GUI fields through on body rows", () => {
-    const state = v4.nodes.find((n) => n.id === "s1")!.data as AgentStateNodeProps
+    const state = v4.nodes.find((n) => n.id === "s1")!
+      .data as AgentStateNodeProps
     expect(state.bodies![0]).toMatchObject({
       replyType: "llm",
       actionType: "LLMReplyAction",
@@ -204,7 +242,10 @@ describe("v3 ↔ v4 agent migration — components and smart-gen row fields", ()
       sendReply: false,
     })
     // actionType-only row → replyType derived from the class name.
-    expect(state.bodies![1]).toMatchObject({ replyType: "gui_reply", guiId: "g-1" })
+    expect(state.bodies![1]).toMatchObject({
+      replyType: "gui_reply",
+      guiId: "g-1",
+    })
   })
 
   it("re-emits the fields and components on the way back to v3", () => {
@@ -214,7 +255,10 @@ describe("v3 ↔ v4 agent migration — components and smart-gen row fields", ()
       sendReply: false,
       inputPromptMode: "custom",
     })
-    expect(back.elements["b2"]).toMatchObject({ guiId: "g-1", actionType: "GUIReplyAction" })
+    expect(back.elements["b2"]).toMatchObject({
+      guiId: "g-1",
+      actionType: "GUIReplyAction",
+    })
     expect((back as { components?: unknown }).components).toEqual(v3.components)
   })
 })
@@ -237,7 +281,10 @@ describe("transition GUI fields", () => {
       transitionType: "custom",
       custom: { event: "GUIEvent", condition: [], guiEventGuiId: "g-2" },
     } as never)
-    expect(cus.custom).toMatchObject({ event: "GUIEvent", guiEventGuiId: "g-2" })
+    expect(cus.custom).toMatchObject({
+      event: "GUIEvent",
+      guiEventGuiId: "g-2",
+    })
   })
 
   it("keeps them through normalizeAgentTransitionData", () => {
@@ -258,7 +305,9 @@ describe("transition GUI fields", () => {
 
 describe("body-row action types", () => {
   it("resolves replyType from actionType and stamps both", () => {
-    expect(resolveReplyType({ actionType: "WebCrawlLLMAction" })).toBe("web_crawl_llm")
+    expect(resolveReplyType({ actionType: "WebCrawlLLMAction" })).toBe(
+      "web_crawl_llm"
+    )
     expect(resolveReplyType({})).toBe("text")
     expect(withActionType({ replyType: "db_reply" })).toEqual({
       replyType: "db_reply",
@@ -267,15 +316,30 @@ describe("body-row action types", () => {
   })
 
   it("normalizeAgentBodyRow takes a legacy LLM prompt from name, but not the placeholder", () => {
-    expect(normalizeAgentBodyRow({ id: "r", replyType: "llm", name: "Answer briefly" })).toMatchObject({
+    expect(
+      normalizeAgentBodyRow({
+        id: "r",
+        replyType: "llm",
+        name: "Answer briefly",
+      })
+    ).toMatchObject({
       system_message: "Answer briefly",
       actionType: "LLMReplyAction",
     })
     expect(
-      normalizeAgentBodyRow({ id: "r", replyType: "llm", name: "AI response 🪄" }).system_message
+      normalizeAgentBodyRow({
+        id: "r",
+        replyType: "llm",
+        name: "AI response 🪄",
+      }).system_message
     ).toBe("")
     expect(
-      normalizeAgentBodyRow({ id: "r", replyType: "llm", name: "x", system_message: "kept" }).system_message
+      normalizeAgentBodyRow({
+        id: "r",
+        replyType: "llm",
+        name: "x",
+        system_message: "kept",
+      }).system_message
     ).toBe("kept")
   })
 
@@ -285,12 +349,17 @@ describe("body-row action types", () => {
         nodes: [
           node("s", "AgentState", {
             name: "s",
-            bodies: [{ id: "r1", name: "Reply", actionType: "TextReplyAction" }],
+            bodies: [
+              { id: "r1", name: "Reply", actionType: "TextReplyAction" },
+            ],
           }),
         ],
       })
     )
     const row = (out.nodes[0].data as AgentStateNodeProps).bodies![0]
-    expect(row).toMatchObject({ replyType: "text", actionType: "TextReplyAction" })
+    expect(row).toMatchObject({
+      replyType: "text",
+      actionType: "TextReplyAction",
+    })
   })
 })

@@ -50,11 +50,20 @@ const newId = (kind: string): string => {
  *  literal) and otherwise passed through as a literal type-name placeholder.
  */
 const PRIMITIVE_TYPES = new Set([
-  'int', 'integer', 'long',
-  'float', 'double', 'decimal',
-  'bool', 'boolean',
-  'str', 'string', 'text',
-  'date', 'datetime', 'time',
+  'int',
+  'integer',
+  'long',
+  'float',
+  'double',
+  'decimal',
+  'bool',
+  'boolean',
+  'str',
+  'string',
+  'text',
+  'date',
+  'datetime',
+  'time',
   'any',
 ]);
 
@@ -95,18 +104,14 @@ const fallbackForType = (attributeType?: string): string => {
  *  (PascalCase, per `ClassType.Enumeration`); literals live in
  *  `data.attributes` as ClassifierMember rows.
  */
-const firstEnumLiteral = (
-  enumName: string | undefined,
-  classModel: UMLModel,
-): string | undefined => {
+const firstEnumLiteral = (enumName: string | undefined, classModel: UMLModel): string | undefined => {
   if (!enumName) return undefined;
   const enumNode = (classModel.nodes ?? []).find((n: any) => {
     const data = (n.data as any) || {};
     // Stereotype is PascalCase per the canonical enum
     // (`ClassType.Enumeration === 'Enumeration'`); older data may be
     // lowercase, so compare case-insensitively.
-    const isEnumNode =
-      n.type === 'class' && String(data.stereotype ?? '').toLowerCase() === 'enumeration';
+    const isEnumNode = n.type === 'class' && String(data.stereotype ?? '').toLowerCase() === 'enumeration';
     // Tolerate v3-shaped leaks where `n.type === 'Enumeration'`.
     const isLegacyEnum = n.type === 'Enumeration';
     return (isEnumNode || isLegacyEnum) && data.name === enumName;
@@ -152,11 +157,7 @@ const fitsType = (value: string, attributeType: string | undefined): boolean => 
  *  `capacity` never matches "city". A sample that does not fit the
  *  attribute's type falls back to {@link fallbackForType}.
  */
-const sampleByName = (
-  rawName: string | undefined,
-  attributeType: string | undefined,
-  classModel: UMLModel,
-): string => {
+const sampleByName = (rawName: string | undefined, attributeType: string | undefined, classModel: UMLModel): string => {
   // Custom type — most commonly an Enumeration. Use the first literal as
   // a sensible default. If the type isn't a known enum we fall through to
   // the type-only fallback (which returns '' for unknown types so the
@@ -222,7 +223,10 @@ const sampleForWords = (rawName: string, type: string): string | undefined => {
 
   // Dates / times
   if (type === 'datetime' || last === 'at' || has('timestamp')) return '2026-01-01T00:00:00';
-  if (type === 'date' || has('birthdate', 'birthday', 'birth', 'date', 'created', 'updated', 'release', 'published', 'start', 'end')) {
+  if (
+    type === 'date' ||
+    has('birthdate', 'birthday', 'birth', 'date', 'created', 'updated', 'release', 'published', 'start', 'end')
+  ) {
     return '2026-01-01';
   }
   if (type === 'time') return '00:00:00';
@@ -310,10 +314,7 @@ const isConcreteClassNode = (n: any): boolean => {
  * Inheritance edges in v4 are `ClassInheritance` with `source = child`
  * and `target = parent`.
  */
-const collectInheritedAttributes = (
-  classNode: any,
-  classModel: UMLModel,
-): any[] => {
+const collectInheritedAttributes = (classNode: any, classModel: UMLModel): any[] => {
   const visited = new Set<string>();
   const ordered: any[] = [];
   const stack: string[] = [classNode.id];
@@ -361,10 +362,7 @@ const collectInheritedAttributes = (
   return Array.from(byName.values());
 };
 
-export const scaffoldObjectsFromClasses = ({
-  classModel,
-  objectModel,
-}: ScaffoldOptions): ScaffoldResult => {
+export const scaffoldObjectsFromClasses = ({ classModel, objectModel }: ScaffoldOptions): ScaffoldResult => {
   // Defensive copies so we never mutate the live editor model.
   const inputNodes: any[] = Array.isArray((objectModel as any).nodes) ? (objectModel as any).nodes : [];
   const inputEdges: any[] = Array.isArray((objectModel as any).edges) ? (objectModel as any).edges : [];

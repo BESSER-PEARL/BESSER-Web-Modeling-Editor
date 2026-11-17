@@ -11,7 +11,6 @@ import i18n from '../../i18n';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
 
-
 /**
  * Validate diagram using the unified backend validation endpoint.
  * This function sends the diagram to the backend which:
@@ -19,7 +18,7 @@ import { stripStatusEmoji } from './stripStatusEmoji';
  * 2. Returns any validation errors from BUML construction
  * 3. For ClassDiagram/ObjectDiagram: also runs OCL constraint checks
  * 4. Returns unified validation results with errors, warnings, and OCL results
- * 
+ *
  * @param editor - BESSER WME editor instance (can be null/undefined for quantum circuits)
  * @param diagramTitle - Title of the diagram being validated
  * @param modelData - Optional: Direct model data (used for quantum circuits that don't use the BESSER WME editor)
@@ -131,15 +130,15 @@ export async function validateDiagram(
 
   try {
     const longToastStyle: CSSProperties = {
-      fontSize: "16px",
-      padding: "20px",
-      width: "100%",
-      boxSizing: "border-box",
-      whiteSpace: "pre-line",
-      maxHeight: "600px",
-      overflow: "auto",
-      overflowWrap: "anywhere",
-      wordBreak: "break-word"
+      fontSize: '16px',
+      padding: '20px',
+      width: '100%',
+      boxSizing: 'border-box',
+      whiteSpace: 'pre-line',
+      maxHeight: '600px',
+      overflow: 'auto',
+      overflowWrap: 'anywhere',
+      wordBreak: 'break-word',
     };
 
     // Get model data from editor or use provided modelData (for quantum circuits)
@@ -172,11 +171,11 @@ export async function validateDiagram(
     if (!suppressToasts) {
       toast.loading(i18n.t('validation.toasts.validating'), {
         toastId: VALIDATION_TOAST_ID,
-        position: "top-right",
+        position: 'top-right',
         autoClose: false,
         closeOnClick: false,
         closeButton: false,
-        draggable: false
+        draggable: false,
       });
     }
 
@@ -188,7 +187,10 @@ export async function validateDiagram(
     try {
       result = await postValidateDiagram({ title: diagramTitle, model: modelToSend });
     } catch (fetchError) {
-      if (fetchError instanceof DOMException && (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError')) {
+      if (
+        fetchError instanceof DOMException &&
+        (fetchError.name === 'TimeoutError' || fetchError.name === 'AbortError')
+      ) {
         toast.dismiss(VALIDATION_TOAST_ID);
         reportError(i18n.t('validation.toasts.timedOut'), { error: fetchError });
         return { isValid: false, errors: ['Validation timed out'], checkFailed: true, failure: fetchError };
@@ -199,38 +201,39 @@ export async function validateDiagram(
         toast.dismiss(VALIDATION_TOAST_ID);
         reportError(i18n.t('validation.toasts.validationFailed'), {
           toastId: replaceResultToast(),
-          position: "top-right",
+          position: 'top-right',
           autoClose: 12000,
           style: {
-            ...longToastStyle
-          }
+            ...longToastStyle,
+          },
         });
       }
       // The backend reports model errors with a 200, so any non-2xx is the check failing.
       return { isValid: false, errors: ['Validation failed'], checkFailed: true, failure: fetchError };
     }
-    
+
     // Small delay to ensure smooth transition
     if (!suppressToasts) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       toast.dismiss(VALIDATION_TOAST_ID);
     }
 
     if (!suppressToasts) {
       showValidationResultToast(result, longToastStyle, onlyProblems);
     }
-    
+
     return result;
-    
   } catch (error: unknown) {
     console.error('Error during validation:', error);
     if (!suppressToasts) {
       toast.dismiss(VALIDATION_TOAST_ID);
       const message = isNetworkError(error)
         ? describeNetworkError(error)
-        : i18n.t('validation.toasts.validationErrorGeneric', { error: error instanceof Error ? error.message : i18n.t('validation.toasts.unknownError') });
+        : i18n.t('validation.toasts.validationErrorGeneric', {
+            error: error instanceof Error ? error.message : i18n.t('validation.toasts.unknownError'),
+          });
       reportError(message, {
-        position: "top-right",
+        position: 'top-right',
         autoClose: 5000,
         error,
       });

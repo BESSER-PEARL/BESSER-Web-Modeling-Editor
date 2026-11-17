@@ -224,7 +224,8 @@ const FREE_PROVIDER_OPTION: ProviderOption = {
  * BESSER_LLM_ALLOW_CUSTOM_BASE_URL) — it degrades to a clear error.
  */
 const LOCAL_BACKEND_NOTE: Partial<Record<LlmProvider, string>> = {
-  local: 'The BESSER backend opens this URL, not your browser — so run the full WME locally, on the same machine/network as your model server.',
+  local:
+    'The BESSER backend opens this URL, not your browser — so run the full WME locally, on the same machine/network as your model server.',
 };
 
 /**
@@ -306,12 +307,14 @@ function _providerOptions(catalog: readonly SpecDrivenCatalogProvider[]): Provid
     ? catalog.flatMap((entry) => {
         const known = builtIn.get(entry.id as LlmProvider);
         if (!known) return [];
-        return [{
-          ...known,
-          label: entry.label,
-          hint: entry.hint ?? known.hint,
-          expectedPrefix: entry.key_prefix ?? known.expectedPrefix,
-        }];
+        return [
+          {
+            ...known,
+            label: entry.label,
+            hint: entry.hint ?? known.hint,
+            expectedPrefix: entry.key_prefix ?? known.expectedPrefix,
+          },
+        ];
       })
     : PROVIDER_OPTIONS.filter((p) => p.value !== 'pia' && p.value !== 'gateway');
   return _isLocalDeployment() ? options : options.filter((p) => p.value !== 'local');
@@ -350,9 +353,7 @@ function _classifyStoredModel(
     // No stored model → the "Recommended default" option (backend picks the default).
     return { choice: DEFAULT_MODEL_VALUE, custom: '' };
   }
-  const matchesPreset = presets[provider].some(
-    (p) => p.value !== CUSTOM_MODEL_VALUE && p.value === stored,
-  );
+  const matchesPreset = presets[provider].some((p) => p.value !== CUSTOM_MODEL_VALUE && p.value === stored);
   if (matchesPreset) {
     return { choice: stored, custom: '' };
   }
@@ -372,10 +373,7 @@ function _inferProviderFromKey(trimmedKey: string): LlmProvider | null {
   return null;
 }
 
-function _providerLabel(
-  provider: LlmProvider | null,
-  options: readonly ProviderOption[],
-): string {
+function _providerLabel(provider: LlmProvider | null, options: readonly ProviderOption[]): string {
   const found = options.find((p) => p.value === provider);
   return found ? found.label : 'the other provider';
 }
@@ -409,12 +407,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const [customModel, setCustomModel] = useState<string>('');
   const [baseUrl, setBaseUrl] = useState<string>('');
   const [budgetOpen, setBudgetOpen] = useState<boolean>(false);
-  const [maxCostInput, setMaxCostInput] = useState<string>(
-    String(RUN_BUDGET_FALLBACK.defaultCostUsd),
-  );
-  const [maxRuntimeMinInput, setMaxRuntimeMinInput] = useState<string>(
-    String(RUN_BUDGET_FALLBACK.defaultRuntimeMin),
-  );
+  const [maxCostInput, setMaxCostInput] = useState<string>(String(RUN_BUDGET_FALLBACK.defaultCostUsd));
+  const [maxRuntimeMinInput, setMaxRuntimeMinInput] = useState<string>(String(RUN_BUDGET_FALLBACK.defaultRuntimeMin));
   // Server-published run-budget caps. The config service already validates
   // that all four values are finite numbers, so they are safe to use directly.
   const [caps, setCaps] = useState(FALLBACK_SMART_GEN_CONFIG.caps);
@@ -430,9 +424,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   // Free-tier advertisement from GET /spec-driven/config (cached module-level).
   // Starts at the fallback (unavailable) so an old backend never shows a Free
   // option that cannot run.
-  const [freeTier, setFreeTier] = useState<SpecDrivenFreeTier>(
-    FALLBACK_SMART_GEN_CONFIG.free_tier,
-  );
+  const [freeTier, setFreeTier] = useState<SpecDrivenFreeTier>(FALLBACK_SMART_GEN_CONFIG.free_tier);
   const [freeModelChoice, setFreeModelChoice] = useState<string>('');
   // Ref mirror of providerLockedByUser for the async config callback below —
   // a manual provider pick made while the config is still loading must not be
@@ -480,7 +472,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     setCustomModel(classified.custom);
     // Only 'local' has a base URL field (default Ollama); pia's endpoint is the
     // server's.
-    const storedBase = stored?.provider === 'local' ? stored.baseUrl ?? '' : '';
+    const storedBase = stored?.provider === 'local' ? (stored.baseUrl ?? '') : '';
     setBaseUrl(nextProvider === 'local' ? storedBase || DEFAULT_LOCAL_BASE_URL : '');
   };
 
@@ -545,21 +537,13 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     applyStoredSelection(catalog);
     const budget = readLlmBudget();
     setMaxCostInput(String(budget?.maxCostUsd ?? budgetBounds.defaultCostUsd));
-    setMaxRuntimeMinInput(
-      String(
-        Math.round((budget?.maxRuntimeSeconds ?? budgetBounds.defaultRuntimeMin * 60) / 60),
-      ),
-    );
+    setMaxRuntimeMinInput(String(Math.round((budget?.maxRuntimeSeconds ?? budgetBounds.defaultRuntimeMin * 60) / 60)));
     setBudgetOpen(false);
   }, [open, preferProvider]);
 
   useEffect(() => {
     const presetValues = new Set(modelPresets[provider].map((p) => p.value));
-    if (
-      modelChoice !== DEFAULT_MODEL_VALUE &&
-      modelChoice !== CUSTOM_MODEL_VALUE &&
-      !presetValues.has(modelChoice)
-    ) {
+    if (modelChoice !== DEFAULT_MODEL_VALUE && modelChoice !== CUSTOM_MODEL_VALUE && !presetValues.has(modelChoice)) {
       setModelChoice(DEFAULT_MODEL_VALUE); // fall back to the default when switching providers
       setCustomModel('');
     }
@@ -594,18 +578,14 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     [provider, providerOptions],
   );
 
-  const formatLooksWrong =
-    typedKey.length > 0 && !typedKey.startsWith(selectedProvider.expectedPrefix);
+  const formatLooksWrong = typedKey.length > 0 && !typedKey.startsWith(selectedProvider.expectedPrefix);
 
   const inferredProvider = _inferProviderFromKey(typedKey);
   // Don't second-guess pia/local: a PIA key legitimately starts with sk- (which
   // would otherwise infer 'openai'), and 'local' keys are arbitrary. 'free'
   // has no key at all, so there is nothing to infer against.
   const providerMismatch =
-    !isFreeProvider &&
-    !_isCustomEndpoint(provider) &&
-    inferredProvider !== null &&
-    inferredProvider !== provider;
+    !isFreeProvider && !_isCustomEndpoint(provider) && inferredProvider !== null && inferredProvider !== provider;
 
   useEffect(() => {
     if (providerLockedByUser) return;
@@ -643,9 +623,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
   const effectiveModel = resolveEffectiveModel();
   const modelFormatInvalid =
-    modelChoice === CUSTOM_MODEL_VALUE &&
-    effectiveModel.length > 0 &&
-    !/^[A-Za-z0-9_.\-/]+$/.test(effectiveModel);
+    modelChoice === CUSTOM_MODEL_VALUE && effectiveModel.length > 0 && !/^[A-Za-z0-9_.\-/]+$/.test(effectiveModel);
   const modelMissing = modelChoice === CUSTOM_MODEL_VALUE && effectiveModel.length === 0;
 
   // Persist the Spec-Driven run budget (clamped; the server enforces the real
@@ -658,13 +636,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       return Math.min(n, max);
     };
     writeLlmBudget({
-      maxCostUsd: clampNum(
-        maxCostInput, budgetBounds.defaultCostUsd, budgetBounds.maxCostUsd,
-      ),
-      maxRuntimeSeconds:
-        clampNum(
-          maxRuntimeMinInput, budgetBounds.defaultRuntimeMin, budgetBounds.maxRuntimeMin,
-        ) * 60,
+      maxCostUsd: clampNum(maxCostInput, budgetBounds.defaultCostUsd, budgetBounds.maxCostUsd),
+      maxRuntimeSeconds: clampNum(maxRuntimeMinInput, budgetBounds.defaultRuntimeMin, budgetBounds.maxRuntimeMin) * 60,
     });
   };
 
@@ -702,11 +675,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       // null means "use the server default", which for a telemetry session is
       // the server's pilot_model — so there the pick is always stored
       // explicitly, or choosing it would collapse to the public default.
-      const collapsible =
-        !isPilotSession() && freeModelChoice === defaultFreeModelId(freeModels);
-      writeFreeTierModel(
-        freeModels.length > 1 && !collapsible ? freeModelChoice : null,
-      );
+      const collapsible = !isPilotSession() && freeModelChoice === defaultFreeModelId(freeModels);
+      writeFreeTierModel(freeModels.length > 1 && !collapsible ? freeModelChoice : null);
       persistRunBudget();
       setSaveError(null);
       track('free_tier_selected', { model: readFreeTierModel() ?? undefined, surface });
@@ -740,9 +710,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     }
     if (modelFormatInvalid) {
       track('llm_key_save_failed', { reason: 'custom_model_invalid', provider });
-      setSaveError(
-        'Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.',
-      );
+      setSaveError('Model ID may only contain letters, digits, dashes, dots, underscores, or slashes.');
       return;
     }
     // Only 'local' carries a base URL (the user's server); the server resolves
@@ -839,9 +807,9 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
           <DialogDescription>
             {description ?? (
               <>
-                Bring your own Anthropic, OpenAI, Mistral, or Nebius key to power the
-                modeling assistant and the Spec-Driven generator with your own
-                model and avoid shared rate limits. <strong>{DEFAULT_PRIVACY_COPY}</strong>
+                Bring your own Anthropic, OpenAI, Mistral, or Nebius key to power the modeling assistant and the
+                Spec-Driven generator with your own model and avoid shared rate limits.{' '}
+                <strong>{DEFAULT_PRIVACY_COPY}</strong>
               </>
             )}
           </DialogDescription>
@@ -871,14 +839,11 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
               )}
             {isFreeProvider && (
               <p className="text-xs text-muted-foreground">
-                No API key required — runs on the server-hosted free models.
-                Applies to the Spec-Driven generator; quality is lower than the
-                paid providers.
+                No API key required — runs on the server-hosted free models. Applies to the Spec-Driven generator;
+                quality is lower than the paid providers.
               </p>
             )}
-            {LOCAL_BACKEND_NOTE[provider] && (
-              <p className="text-xs text-warning">{LOCAL_BACKEND_NOTE[provider]}</p>
-            )}
+            {LOCAL_BACKEND_NOTE[provider] && <p className="text-xs text-warning">{LOCAL_BACKEND_NOTE[provider]}</p>}
           </div>
 
           {/* Free-tier model choice — shown only when the server advertises
@@ -909,9 +874,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Every option is free. The self-hosted model runs on BESSER
-                infrastructure; if it is unavailable your run reports an error
-                instead of switching models.
+                Every option is free. The self-hosted model runs on BESSER infrastructure; if it is unavailable your run
+                reports an error instead of switching models.
               </p>
             </fieldset>
           )}
@@ -932,104 +896,101 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 spellCheck={false}
               />
               <p className="text-xs text-muted-foreground">
-                Your OpenAI-compatible endpoint. For Ollama use{' '}
-                <code>{DEFAULT_LOCAL_BASE_URL}</code>.
+                Your OpenAI-compatible endpoint. For Ollama use <code>{DEFAULT_LOCAL_BASE_URL}</code>.
               </p>
             </div>
           )}
 
           {!isFreeProvider && (
-          <div className="space-y-1.5">
-            <Label htmlFor="llm-key-api-key">API Key</Label>
-            <SecretInput
-              id="llm-key-api-key"
-              value={apiKey}
-              onChange={(event) => {
-                setApiKey(event.target.value);
-                setSaveError(null);
-              }}
-              placeholder={selectedProvider.placeholder}
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={saveError || providerMismatch ? true : undefined}
-              aria-describedby={
-                [
-                  providerMismatch && 'llm-key-mismatch',
-                  saveError && 'llm-key-error',
-                ].filter(Boolean).join(' ') || undefined
-              }
-            />
-            <p className="text-xs text-muted-foreground">{selectedProvider.hint}</p>
-            {providerMismatch && (
-              <p id="llm-key-mismatch" role="alert" className="text-xs font-medium text-destructive">
-                This key looks like a {_providerLabel(inferredProvider, providerOptions)} key, but Provider is set to{' '}
-                {selectedProvider.label}. Change one so they match — otherwise the API will reject the key.
-              </p>
-            )}
-            {keepsStoredKey && (
-              <p className="text-xs text-muted-foreground">
-                Your saved key is kept. Leave this empty to change only the model.
-              </p>
-            )}
-            {!providerMismatch && formatLooksWrong && (
-              <p className="text-xs text-warning">
-                That doesn&rsquo;t look like a {selectedProvider.label} key, but the prefix is unusual enough
-                that we can&rsquo;t tell for sure. Save will still proceed.
-              </p>
-            )}
-            {saveError && (
-              <p id="llm-key-error" role="alert" className="text-xs text-destructive">
-                {saveError}
-              </p>
-            )}
-          </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="llm-key-api-key">API Key</Label>
+              <SecretInput
+                id="llm-key-api-key"
+                value={apiKey}
+                onChange={(event) => {
+                  setApiKey(event.target.value);
+                  setSaveError(null);
+                }}
+                placeholder={selectedProvider.placeholder}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={saveError || providerMismatch ? true : undefined}
+                aria-describedby={
+                  [providerMismatch && 'llm-key-mismatch', saveError && 'llm-key-error'].filter(Boolean).join(' ') ||
+                  undefined
+                }
+              />
+              <p className="text-xs text-muted-foreground">{selectedProvider.hint}</p>
+              {providerMismatch && (
+                <p id="llm-key-mismatch" role="alert" className="text-xs font-medium text-destructive">
+                  This key looks like a {_providerLabel(inferredProvider, providerOptions)} key, but Provider is set to{' '}
+                  {selectedProvider.label}. Change one so they match — otherwise the API will reject the key.
+                </p>
+              )}
+              {keepsStoredKey && (
+                <p className="text-xs text-muted-foreground">
+                  Your saved key is kept. Leave this empty to change only the model.
+                </p>
+              )}
+              {!providerMismatch && formatLooksWrong && (
+                <p className="text-xs text-warning">
+                  That doesn&rsquo;t look like a {selectedProvider.label} key, but the prefix is unusual enough that we
+                  can&rsquo;t tell for sure. Save will still proceed.
+                </p>
+              )}
+              {saveError && (
+                <p id="llm-key-error" role="alert" className="text-xs text-destructive">
+                  {saveError}
+                </p>
+              )}
+            </div>
           )}
 
           {!isFreeProvider && (
-          <div className="space-y-1.5">
-            <Label htmlFor="llm-key-model">Model (optional)</Label>
-            <select
-              id="llm-key-model"
-              value={modelChoice}
-              onChange={(e) => {
-                const next = e.target.value;
-                modelTouchedRef.current = true;
-                setModelChoice(next);
-                if (next !== CUSTOM_MODEL_VALUE) {
-                  setCustomModel('');
-                }
-                setSaveError(null);
-              }}
-              className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option value={DEFAULT_MODEL_VALUE}>Recommended default</option>
-              {modelPresets[provider].map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            {modelChoice === CUSTOM_MODEL_VALUE && (
-              <Input
-                id="llm-key-model-custom"
-                type="text"
-                value={customModel}
+            <div className="space-y-1.5">
+              <Label htmlFor="llm-key-model">Model (optional)</Label>
+              <select
+                id="llm-key-model"
+                value={modelChoice}
                 onChange={(e) => {
-                  setCustomModel(e.target.value);
+                  const next = e.target.value;
+                  modelTouchedRef.current = true;
+                  setModelChoice(next);
+                  if (next !== CUSTOM_MODEL_VALUE) {
+                    setCustomModel('');
+                  }
                   setSaveError(null);
                 }}
-                placeholder={CUSTOM_MODEL_PLACEHOLDER[provider]}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            )}
-            <p className="text-xs text-muted-foreground">
-              Each option is labelled with its trade-off: “most capable” models give the
-              best results but cost more and run slower, while “fast &amp; cheap” models are
-              quicker and lower-cost. Leave on “Recommended default” to let the backend pick a
-              sensible default for your provider, or choose Custom for any model ID your account can access.
-            </p>
-          </div>
+                className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+              >
+                <option value={DEFAULT_MODEL_VALUE}>Recommended default</option>
+                {modelPresets[provider].map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              {modelChoice === CUSTOM_MODEL_VALUE && (
+                <Input
+                  id="llm-key-model-custom"
+                  type="text"
+                  value={customModel}
+                  onChange={(e) => {
+                    setCustomModel(e.target.value);
+                    setSaveError(null);
+                  }}
+                  placeholder={CUSTOM_MODEL_PLACEHOLDER[provider]}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              )}
+              <p className="text-xs text-muted-foreground">
+                Each option is labelled with its trade-off: “most capable” models give the best results but cost more
+                and run slower, while “fast &amp; cheap” models are quicker and lower-cost. Leave on “Recommended
+                default” to let the backend pick a sensible default for your provider, or choose Custom for any model ID
+                your account can access.
+              </p>
+            </div>
           )}
 
           {showRunBudget && (
@@ -1041,15 +1002,13 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 className="flex w-full items-center justify-between px-3 py-2 text-sm font-medium text-foreground hover:bg-muted/50"
               >
                 Spec-Driven Agent settings
-                <ChevronDown
-                  className={`size-4 transition-transform ${budgetOpen ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown className={`size-4 transition-transform ${budgetOpen ? 'rotate-180' : ''}`} />
               </button>
               {budgetOpen && (
                 <div className="space-y-3 border-t border-border px-3 py-3">
                   <p className="text-xs text-muted-foreground">
-                    Limits for a single Spec-Driven generation run (billed to your key). The server
-                    enforces these caps too.
+                    Limits for a single Spec-Driven generation run (billed to your key). The server enforces these caps
+                    too.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">

@@ -45,9 +45,7 @@ export function OnboardingChecklist({
   return (
     <div
       className={`rounded-lg border p-3 shadow-lg ${
-        isDarkTheme
-          ? 'border-gray-700 bg-gray-800 text-gray-100'
-          : 'border-gray-200 bg-white text-gray-800'
+        isDarkTheme ? 'border-gray-700 bg-gray-800 text-gray-100' : 'border-gray-200 bg-white text-gray-800'
       }`}
     >
       <div className="mb-2 flex items-center justify-between">
@@ -71,9 +69,7 @@ export function OnboardingChecklist({
           </li>
         ))}
       </ul>
-      {allDone && (
-        <p className="mt-2 text-xs font-medium text-green-500">All done — nice work! 🎉</p>
-      )}
+      {allDone && <p className="mt-2 text-xs font-medium text-green-500">All done — nice work! 🎉</p>}
     </div>
   );
 }

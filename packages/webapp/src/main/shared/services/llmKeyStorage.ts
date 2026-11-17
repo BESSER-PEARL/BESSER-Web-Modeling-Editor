@@ -153,12 +153,7 @@ export function readLlmKey(): LlmKey | null {
  * Pass `model=undefined`/empty to clear a previously saved model preference.
  * `baseUrl` is the OpenAI-compatible endpoint for the 'local' provider and the gateways.
  */
-export function writeLlmKey(
-  provider: KeyProvider,
-  apiKey: string,
-  model?: string,
-  baseUrl?: string,
-): boolean {
+export function writeLlmKey(provider: KeyProvider, apiKey: string, model?: string, baseUrl?: string): boolean {
   if (!_hasSessionStorage()) return false;
   try {
     window.sessionStorage.setItem(sessionStorageLlmApiKey, apiKey);

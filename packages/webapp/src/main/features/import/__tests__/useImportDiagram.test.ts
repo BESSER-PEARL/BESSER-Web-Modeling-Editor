@@ -100,13 +100,57 @@ describe('maybeMigrateImportedDiagram', () => {
         size: { width: 0, height: 0 },
         interactive: { elements: {}, relationships: {} },
         elements: {
-          g1: { id: 'g1', name: '', type: 'BPMNGateway', owner: null, bounds: { x: 0, y: 0, width: 40, height: 40 }, gatewayType: 'exclusive' },
-          t1: { id: 't1', name: 'A', type: 'BPMNTask', owner: null, bounds: { x: 100, y: 0, width: 100, height: 60 }, taskType: 'default', marker: 'none' },
-          t2: { id: 't2', name: 'B', type: 'BPMNTask', owner: null, bounds: { x: 100, y: 100, width: 100, height: 60 }, taskType: 'default', marker: 'none' },
+          g1: {
+            id: 'g1',
+            name: '',
+            type: 'BPMNGateway',
+            owner: null,
+            bounds: { x: 0, y: 0, width: 40, height: 40 },
+            gatewayType: 'exclusive',
+          },
+          t1: {
+            id: 't1',
+            name: 'A',
+            type: 'BPMNTask',
+            owner: null,
+            bounds: { x: 100, y: 0, width: 100, height: 60 },
+            taskType: 'default',
+            marker: 'none',
+          },
+          t2: {
+            id: 't2',
+            name: 'B',
+            type: 'BPMNTask',
+            owner: null,
+            bounds: { x: 100, y: 100, width: 100, height: 60 },
+            taskType: 'default',
+            marker: 'none',
+          },
         },
         relationships: {
-          f1: { id: 'f1', name: '', type: 'BPMNFlow', owner: null, bounds: { x: 0, y: 0, width: 0, height: 0 }, path: [], source: { element: 'g1', direction: 'Right' }, target: { element: 't1', direction: 'Left' }, flowType: 'sequence', isDefault: true },
-          f2: { id: 'f2', name: '', type: 'BPMNFlow', owner: null, bounds: { x: 0, y: 0, width: 0, height: 0 }, path: [], source: { element: 't1', direction: 'Down' }, target: { element: 't2', direction: 'Up' }, flowType: 'data association' },
+          f1: {
+            id: 'f1',
+            name: '',
+            type: 'BPMNFlow',
+            owner: null,
+            bounds: { x: 0, y: 0, width: 0, height: 0 },
+            path: [],
+            source: { element: 'g1', direction: 'Right' },
+            target: { element: 't1', direction: 'Left' },
+            flowType: 'sequence',
+            isDefault: true,
+          },
+          f2: {
+            id: 'f2',
+            name: '',
+            type: 'BPMNFlow',
+            owner: null,
+            bounds: { x: 0, y: 0, width: 0, height: 0 },
+            path: [],
+            source: { element: 't1', direction: 'Down' },
+            target: { element: 't2', direction: 'Up' },
+            flowType: 'data association',
+          },
         },
         assessments: {},
       },
@@ -143,9 +187,7 @@ describe('maybeMigrateImportedDiagram', () => {
         relationships: {},
       },
     };
-    expect(() => maybeMigrateImportedDiagram(broken as any)).toThrow(
-      /Unsupported diagram type/i,
-    );
+    expect(() => maybeMigrateImportedDiagram(broken as any)).toThrow(/Unsupported diagram type/i);
     // No info toast on failure — the importer reports the error in its
     // own catch block via the existing `displayError` flow.
     expect(toastInfo).not.toHaveBeenCalled();

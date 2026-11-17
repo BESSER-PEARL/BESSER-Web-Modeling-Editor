@@ -17,7 +17,13 @@ describe('confirmValidationWarnings', () => {
   it("asks once, names the first warnings without the backend's emoji, and returns the answer", async () => {
     vi.mocked(globalConfirm).mockResolvedValue(false);
 
-    const answer = await confirmValidationWarnings(['⚠️ A has no attributes', 'B is unused', 'C is unused', 'D is unused', 'E is unused']);
+    const answer = await confirmValidationWarnings([
+      '⚠️ A has no attributes',
+      'B is unused',
+      'C is unused',
+      'D is unused',
+      'E is unused',
+    ]);
 
     expect(answer).toBe(false);
     expect(globalConfirm).toHaveBeenCalledTimes(1);

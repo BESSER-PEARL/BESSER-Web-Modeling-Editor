@@ -13,10 +13,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  SPEC_DRIVEN_MAX_RECONNECT_ATTEMPTS,
-  followSpecDrivenRun,
-} from '../specDrivenSseClient';
+import { SPEC_DRIVEN_MAX_RECONNECT_ATTEMPTS, followSpecDrivenRun } from '../specDrivenSseClient';
 import * as sse from '../../../../shared/api/sseClient';
 
 function failingStream(): AsyncGenerator<never, void, void> {
@@ -61,8 +58,12 @@ describe('reconnect budget', () => {
     const handle = followSpecDrivenRun('a'.repeat(32), 12);
     const consumer = (async () => {
       try {
-        for await (const _ of handle.events) { /* drain */ }
-      } catch { /* expected eventually */ }
+        for await (const _ of handle.events) {
+          /* drain */
+        }
+      } catch {
+        /* expected eventually */
+      }
     })();
 
     // 11s was the entire old budget; we must still be trying well past it.
@@ -91,8 +92,12 @@ describe('reconnect budget', () => {
     const handle = followSpecDrivenRun('b'.repeat(32), 0);
     const consumer = (async () => {
       try {
-        for await (const _ of handle.events) { /* drain */ }
-      } catch { /* expected */ }
+        for await (const _ of handle.events) {
+          /* drain */
+        }
+      } catch {
+        /* expected */
+      }
     })();
 
     // Burn the short backoffs (0, 1s, 3s, 7s) so we sit in a LONG one (15s).
@@ -126,7 +131,9 @@ describe('reconnect budget', () => {
 
     const handle = followSpecDrivenRun('c'.repeat(32), 0);
     const consumer = (async () => {
-      for await (const _ of handle.events) { /* drain */ }
+      for await (const _ of handle.events) {
+        /* drain */
+      }
     })();
     await vi.advanceTimersByTimeAsync(5_000);
     await consumer;

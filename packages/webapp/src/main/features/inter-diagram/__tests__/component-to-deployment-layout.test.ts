@@ -58,9 +58,10 @@ describe('componentModelToDeploymentModel layout', () => {
     for (const artifact of artifacts) {
       expect(fitsCentredName(artifact, 26), `${nameOf(artifact)} fits`).toBe(true);
       const execEnv = nodeById(out, artifact.parentId)!;
-      expect(contains(absBox(out, execEnv), absBox(out, artifact)), `${nameOf(artifact)} inside its ExecutionEnvironment`).toBe(
-        true,
-      );
+      expect(
+        contains(absBox(out, execEnv), absBox(out, artifact)),
+        `${nameOf(artifact)} inside its ExecutionEnvironment`,
+      ).toBe(true);
       const host = nodeById(out, execEnv.parentId)!;
       expect(contains(absBox(out, host), absBox(out, execEnv)), `${nameOf(execEnv)} inside the Docker Host`).toBe(true);
     }

@@ -26,10 +26,7 @@ import { conversationStore } from '@/main/features/assistant';
 import { useSpecDrivenTrigger } from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
 import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '@/main/features/spec-driven/types';
-import {
-  sessionStorageLlmApiKey,
-  sessionStorageLlmProvider,
-} from '@/main/shared/constants/constant';
+import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -86,10 +83,7 @@ interface SurfaceApi {
 }
 
 function Surface({ apiRef }: { apiRef: { current: SurfaceApi | null } }) {
-  const messages = useSyncExternalStore(
-    conversationStore.subscribe,
-    conversationStore.getMessages,
-  );
+  const messages = useSyncExternalStore(conversationStore.subscribe, conversationStore.getMessages);
   const [, setIsGenerating] = React.useState(false);
   const currentProjectRef = React.useRef<any>({
     id: 'proj-1',

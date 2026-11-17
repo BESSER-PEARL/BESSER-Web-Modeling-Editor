@@ -71,13 +71,8 @@ export function useWebSocketConnection({
       let next: ConnectionStatus;
       if (connected) {
         next = 'connected';
-      } else if (
-        assistantClient.connectionState === 'closed' ||
-        assistantClient.connectionState === 'disconnected'
-      ) {
-        next = assistantClient.connected
-          ? (assistantClient.connectionState as ConnectionStatus)
-          : 'reconnecting';
+      } else if (assistantClient.connectionState === 'closed' || assistantClient.connectionState === 'disconnected') {
+        next = assistantClient.connected ? (assistantClient.connectionState as ConnectionStatus) : 'reconnecting';
       } else {
         next = assistantClient.connectionState as ConnectionStatus;
       }

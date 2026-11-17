@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { AssistantClient } from '../AssistantClient';
 
-const evt = (obj: unknown): MessageEvent => ({ data: JSON.stringify(obj) } as MessageEvent);
+const evt = (obj: unknown): MessageEvent => ({ data: JSON.stringify(obj) }) as MessageEvent;
 
 describe('AssistantClient — reconnect replay recovery', () => {
   it('marks awaiting on send, requests a replay on reconnect, and clears on the terminal reply', () => {

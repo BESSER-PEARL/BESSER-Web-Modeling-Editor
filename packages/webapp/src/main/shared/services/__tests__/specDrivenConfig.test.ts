@@ -72,18 +72,18 @@ describe('getSpecDrivenConfig', () => {
     expect(archiveTtlSeconds(config)).toBe(86400);
 
     _resetSpecDrivenConfigCacheForTests();
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ ...BACKEND_CONFIG, download_ttl_seconds: 10800 }), { status: 200 }),
-    );
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ ...BACKEND_CONFIG, download_ttl_seconds: 10800 }), { status: 200 }),
+      );
     const older = await getSpecDrivenConfig();
     expect(older.archive_ttl_seconds).toBeUndefined();
     expect(archiveTtlSeconds(older)).toBe(10800);
   });
 
   it('caches the promise — repeated calls cause exactly one fetch', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }),
-    );
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }));
     globalThis.fetch = fetchMock;
 
     const [a, b] = await Promise.all([getSpecDrivenConfig(), getSpecDrivenConfig()]);
@@ -229,7 +229,10 @@ describe('getSpecDrivenConfig', () => {
           ...BACKEND_CONFIG,
           providers: [
             {
-              id: 'pia', label: 'Gateway', hint: 'Key hint', key_prefix: 'sk-',
+              id: 'pia',
+              label: 'Gateway',
+              hint: 'Key hint',
+              key_prefix: 'sk-',
               models: [{ id: ' m1 ', label: 'Model 1', default: true }, { id: '' }, { id: 'm2' }],
             },
             { id: 'nameless', models: [] },
@@ -243,7 +246,10 @@ describe('getSpecDrivenConfig', () => {
     const config = await getSpecDrivenConfig();
     expect(config.providers).toEqual([
       {
-        id: 'pia', label: 'Gateway', hint: 'Key hint', key_prefix: 'sk-',
+        id: 'pia',
+        label: 'Gateway',
+        hint: 'Key hint',
+        key_prefix: 'sk-',
         models: [
           { id: 'm1', label: 'Model 1', default: true },
           { id: 'm2', label: 'm2', default: false },
@@ -254,9 +260,7 @@ describe('getSpecDrivenConfig', () => {
   });
 
   it('normalises a missing provider list (old backend) to []', async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }),
-    );
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }));
     expect((await getSpecDrivenConfig()).providers).toEqual([]);
   });
 
@@ -270,9 +274,7 @@ describe('getSpecDrivenConfig', () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error('backend restarting'))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }),
-      );
+      .mockResolvedValueOnce(new Response(JSON.stringify(BACKEND_CONFIG), { status: 200 }));
     globalThis.fetch = fetchMock;
 
     const first = await getSpecDrivenConfig();
@@ -303,13 +305,11 @@ describe('resolveFreeRunModel', () => {
   // server fills the gap with BESSER_FREE_LLM_PILOT_MODEL. So a deliberate
   // pick has to travel even when it is the public default.
   it('sends a pilot the DEFAULT model explicitly when they picked it', () => {
-    expect(resolveFreeRunModel(FREE_TIER, 'meituan/LongCat-2.0:free', true))
-      .toBe('meituan/LongCat-2.0:free');
+    expect(resolveFreeRunModel(FREE_TIER, 'meituan/LongCat-2.0:free', true)).toBe('meituan/LongCat-2.0:free');
   });
 
   it('still omits the default for a non-pilot', () => {
-    expect(resolveFreeRunModel(FREE_TIER, 'meituan/LongCat-2.0:free', false))
-      .toBeUndefined();
+    expect(resolveFreeRunModel(FREE_TIER, 'meituan/LongCat-2.0:free', false)).toBeUndefined();
   });
 
   it('sends a pilot their non-default pick unchanged', () => {
@@ -330,9 +330,7 @@ describe('resolveFreeRunModel', () => {
     // Nothing here distinguishes "same endpoint as the default" from
     // "self-hosted fallback" — the server owns that routing, the client only
     // echoes the id it was offered.
-    expect(resolveFreeRunModel(FREE_TIER, 'poolside/laguna-s-2.1-free')).toBe(
-      'poolside/laguna-s-2.1-free',
-    );
+    expect(resolveFreeRunModel(FREE_TIER, 'poolside/laguna-s-2.1-free')).toBe('poolside/laguna-s-2.1-free');
   });
 
   it('omits llm_model for the default choice (identical wire shape to today)', () => {
@@ -363,32 +361,24 @@ describe('freeModelLabel', () => {
   it('does NOT call a slashless cloud model self-hosted', () => {
     // "No vendor prefix" is not "self-hosted": gpt-5.6-luna has no prefix and
     // is a PAID cloud model; labelling it self-hosted misleads about who pays.
-    expect(freeModelLabel({ id: 'gpt-5.6-luna', default: false })).toBe(
-      'gpt-5.6-luna',
-    );
+    expect(freeModelLabel({ id: 'gpt-5.6-luna', default: false })).toBe('gpt-5.6-luna');
   });
 
   it('keeps the vendor free-tier suffix out of the self-hosted label', () => {
-    expect(freeModelLabel({ id: 'poolside/laguna-s-2.1-free', default: false })).toBe(
-      'poolside/laguna-s-2.1-free',
+    expect(freeModelLabel({ id: 'poolside/laguna-s-2.1-free', default: false })).toBe('poolside/laguna-s-2.1-free');
+    expect(freeModelLabel({ id: 'inclusionai/ling-3.0-flash-sante:free', default: false })).toBe(
+      'inclusionai/ling-3.0-flash-sante:free',
     );
-    expect(
-      freeModelLabel({ id: 'inclusionai/ling-3.0-flash-sante:free', default: false }),
-    ).toBe('inclusionai/ling-3.0-flash-sante:free');
   });
 
   it('marks a bare (Ollama-style) non-default id as self-hosted', () => {
-    expect(freeModelLabel({ id: 'qwen3.8:27b', default: false })).toBe(
-      'qwen3.8:27b (self-hosted)',
-    );
+    expect(freeModelLabel({ id: 'qwen3.8:27b', default: false })).toBe('qwen3.8:27b (self-hosted)');
   });
 
   it('leaves a vendor-prefixed non-default id unqualified', () => {
     // Another cloud model the server offers alongside the default: its id
     // already names the vendor, and it is NOT self-hosted, so no qualifier.
-    expect(freeModelLabel({ id: 'poolside/laguna-s-2.1-free', default: false })).toBe(
-      'poolside/laguna-s-2.1-free',
-    );
+    expect(freeModelLabel({ id: 'poolside/laguna-s-2.1-free', default: false })).toBe('poolside/laguna-s-2.1-free');
   });
 });
 
@@ -403,9 +393,12 @@ describe('defaultFreeModelId', () => {
   });
 
   it('falls back to the first entry when nothing is flagged', () => {
-    expect(defaultFreeModelId([{ id: 'a', default: false }, { id: 'b', default: false }])).toBe(
-      'a',
-    );
+    expect(
+      defaultFreeModelId([
+        { id: 'a', default: false },
+        { id: 'b', default: false },
+      ]),
+    ).toBe('a');
   });
 
   it('returns an empty string for an empty list', () => {
@@ -427,29 +420,21 @@ describe('preferredFreeModelId', () => {
     }) as never;
 
   it('gives an ordinary visitor the server default', () => {
-    expect(preferredFreeModelId(tier({ pilot_model: 'gpt-5.6-luna' }), false)).toBe(
-      'meituan/LongCat-2.0:free',
-    );
+    expect(preferredFreeModelId(tier({ pilot_model: 'gpt-5.6-luna' }), false)).toBe('meituan/LongCat-2.0:free');
   });
 
   it('gives a pilot session the server pilot model', () => {
-    expect(preferredFreeModelId(tier({ pilot_model: 'gpt-5.6-luna' }), true)).toBe(
-      'gpt-5.6-luna',
-    );
+    expect(preferredFreeModelId(tier({ pilot_model: 'gpt-5.6-luna' }), true)).toBe('gpt-5.6-luna');
   });
 
   it('falls back to the default when no pilot model is configured', () => {
     expect(preferredFreeModelId(tier(), true)).toBe('meituan/LongCat-2.0:free');
-    expect(preferredFreeModelId(tier({ pilot_model: null }), true)).toBe(
-      'meituan/LongCat-2.0:free',
-    );
+    expect(preferredFreeModelId(tier({ pilot_model: null }), true)).toBe('meituan/LongCat-2.0:free');
   });
 
   it('ignores a pilot model the server no longer advertises', () => {
     // Pre-selecting an id the server would refuse pins the run back to the
     // default with no explanation, so treat it as unset.
-    expect(preferredFreeModelId(tier({ pilot_model: 'retired-model' }), true)).toBe(
-      'meituan/LongCat-2.0:free',
-    );
+    expect(preferredFreeModelId(tier({ pilot_model: 'retired-model' }), true)).toBe('meituan/LongCat-2.0:free');
   });
 });

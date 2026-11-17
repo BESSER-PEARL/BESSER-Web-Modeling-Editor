@@ -178,7 +178,10 @@ describe("component as a container", () => {
       version: "3.0.0",
       type: "ComponentDiagram",
       size: { width: 800, height: 600 },
-      elements: { outer: element("outer", null), inner: element("inner", "outer") },
+      elements: {
+        outer: element("outer", null),
+        inner: element("inner", "outer"),
+      },
       relationships: {},
       interactive: { elements: {}, relationships: {} },
       assessments: {},

@@ -69,7 +69,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       'merge_classes',
       'promote_attribute',
       'add_enum',
-      'add_ocl_constraint'
+      'add_ocl_constraint',
     ].includes(action);
   }
 
@@ -85,7 +85,10 @@ export class ClassDiagramModifier implements DiagramModifier {
       if (!modification.target || typeof modification.target !== 'object') {
         throw new Error(`Modification "${modification.action}" is missing required "target" object`);
       }
-      if (modification.action !== 'remove_element' && (!modification.changes || typeof modification.changes !== 'object')) {
+      if (
+        modification.action !== 'remove_element' &&
+        (!modification.changes || typeof modification.changes !== 'object')
+      ) {
         if (modification.action === 'modify_relationship') {
           console.warn(`[ClassDiagramModifier] Skipping modify_relationship with no changes (no-op)`);
           return model;
@@ -97,21 +100,36 @@ export class ClassDiagramModifier implements DiagramModifier {
     const updatedModel = ModifierHelpers.cloneModel(model);
 
     switch (modification.action) {
-      case 'add_class':         return this.addClass(updatedModel, modification);
-      case 'modify_class':      return this.modifyClass(updatedModel, modification);
-      case 'add_attribute':     return this.addAttribute(updatedModel, modification);
-      case 'modify_attribute':  return this.modifyAttribute(updatedModel, modification);
-      case 'add_method':        return this.addMethod(updatedModel, modification);
-      case 'modify_method':     return this.modifyMethod(updatedModel, modification);
-      case 'add_relationship':  return this.addRelationship(updatedModel, modification);
-      case 'modify_relationship': return this.modifyRelationship(updatedModel, modification);
-      case 'remove_element':    return this.removeElement(updatedModel, modification);
-      case 'extract_class':     return this.extractClass(updatedModel, modification);
-      case 'split_class':       return this.splitClass(updatedModel, modification);
-      case 'merge_classes':     return this.mergeClasses(updatedModel, modification);
-      case 'promote_attribute': return this.promoteAttribute(updatedModel, modification);
-      case 'add_enum':          return this.addEnum(updatedModel, modification);
-      case 'add_ocl_constraint': return this.addOclConstraint(updatedModel, modification);
+      case 'add_class':
+        return this.addClass(updatedModel, modification);
+      case 'modify_class':
+        return this.modifyClass(updatedModel, modification);
+      case 'add_attribute':
+        return this.addAttribute(updatedModel, modification);
+      case 'modify_attribute':
+        return this.modifyAttribute(updatedModel, modification);
+      case 'add_method':
+        return this.addMethod(updatedModel, modification);
+      case 'modify_method':
+        return this.modifyMethod(updatedModel, modification);
+      case 'add_relationship':
+        return this.addRelationship(updatedModel, modification);
+      case 'modify_relationship':
+        return this.modifyRelationship(updatedModel, modification);
+      case 'remove_element':
+        return this.removeElement(updatedModel, modification);
+      case 'extract_class':
+        return this.extractClass(updatedModel, modification);
+      case 'split_class':
+        return this.splitClass(updatedModel, modification);
+      case 'merge_classes':
+        return this.mergeClasses(updatedModel, modification);
+      case 'promote_attribute':
+        return this.promoteAttribute(updatedModel, modification);
+      case 'add_enum':
+        return this.addEnum(updatedModel, modification);
+      case 'add_ocl_constraint':
+        return this.addOclConstraint(updatedModel, modification);
       default:
         throw new Error(`Unsupported action for ClassDiagram: ${modification.action}`);
     }
@@ -216,9 +234,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     const classId = ModifierHelpers.generateUniqueId('class');
 
     let stereotype: string | null = null;
-    if ((modification.changes as any)?.isAbstract ?? (modification as any).isAbstract) stereotype = CLASS_STEREOTYPE.Abstract;
-    else if ((modification.changes as any)?.isInterface ?? (modification as any).isInterface) stereotype = CLASS_STEREOTYPE.Interface;
-    else if ((modification.changes as any)?.isEnumeration ?? (modification as any).isEnumeration) stereotype = CLASS_STEREOTYPE.Enumeration;
+    if ((modification.changes as any)?.isAbstract ?? (modification as any).isAbstract)
+      stereotype = CLASS_STEREOTYPE.Abstract;
+    else if ((modification.changes as any)?.isInterface ?? (modification as any).isInterface)
+      stereotype = CLASS_STEREOTYPE.Interface;
+    else if ((modification.changes as any)?.isEnumeration ?? (modification as any).isEnumeration)
+      stereotype = CLASS_STEREOTYPE.Enumeration;
 
     const node = this.buildClassNode({ id: classId, name: className, stereotype, x: posX, y: posY });
 
@@ -263,10 +284,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const methodRows: ClassifierMember[] = [];
     for (const methodSpec of methods) {
       const methodId = ModifierHelpers.generateUniqueId('method');
-      const paramStr = methodSpec.parameters?.map((p: any) => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
+      const paramStr =
+        methodSpec.parameters?.map((p: any) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)).join(', ') ||
+        '';
       const returnType = normalizeType(methodSpec.returnType || 'any');
-      const visSymbol = methodSpec.visibility === 'private' ? '-' :
-                        methodSpec.visibility === 'protected' ? '#' : '+';
+      const visSymbol = methodSpec.visibility === 'private' ? '-' : methodSpec.visibility === 'protected' ? '#' : '+';
       methodRows.push({
         id: methodId,
         // Return type belongs in the name — the backend parses it from there
@@ -286,8 +308,8 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyClass(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { classId, className } = modification.target;
-    const node = (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) ||
-                 this.findClassNode(model, className!);
+    const node =
+      (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) || this.findClassNode(model, className!);
 
     if (!node) {
       throw new Error(`Class '${className || classId}' not found in the model.`);
@@ -350,9 +372,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (!Array.isArray(data.attributes)) data.attributes = [];
 
     const name = modification.changes.name || 'newAttribute';
-    if ((data.attributes as ClassifierMember[]).some((row) =>
-      row.name === name || (row.name || '').toLowerCase() === name.toLowerCase()
-    )) {
+    if (
+      (data.attributes as ClassifierMember[]).some(
+        (row) => row.name === name || (row.name || '').toLowerCase() === name.toLowerCase(),
+      )
+    ) {
       console.warn(`[ClassDiagramModifier] addAttribute: '${name}' already exists on '${className}', skipping.`);
       return model;
     }
@@ -366,7 +390,10 @@ export class ClassDiagramModifier implements DiagramModifier {
       visibility,
     };
     if ((modification.changes as any).isDerived) row.isDerived = true;
-    if ((modification.changes as any).defaultValue !== undefined && (modification.changes as any).defaultValue !== null) {
+    if (
+      (modification.changes as any).defaultValue !== undefined &&
+      (modification.changes as any).defaultValue !== null
+    ) {
       row.defaultValue = (modification.changes as any).defaultValue;
     }
     if ((modification.changes as any).isOptional) row.isOptional = true;
@@ -393,9 +420,12 @@ export class ClassDiagramModifier implements DiagramModifier {
 
     const name = modification.changes.name || 'newMethod';
     const returnType = normalizeType(modification.changes.returnType || 'any');
-    const paramStr = modification.changes.parameters?.map(p => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
-    const visibilitySymbol = modification.changes.visibility === 'private' ? '-' :
-                             modification.changes.visibility === 'protected' ? '#' : '+';
+    const paramStr =
+      modification.changes.parameters
+        ?.map((p) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name))
+        .join(', ') || '';
+    const visibilitySymbol =
+      modification.changes.visibility === 'private' ? '-' : modification.changes.visibility === 'protected' ? '#' : '+';
 
     // The method's return type MUST live in the name string, not just in
     // attributeType: the backend converter parses return type from the name
@@ -444,14 +474,15 @@ export class ClassDiagramModifier implements DiagramModifier {
       row = rows.find((r) => r.id === attributeId);
     }
     if (!row) {
-      const candidates = [
-        attributeName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
+      const candidates = [attributeName, modification.changes.previousName, modification.changes.name].filter(
+        (v): v is string => Boolean(v),
+      );
       for (const cand of candidates) {
         const found = this.findAttributeRow(node, cand);
-        if (found) { row = found; break; }
+        if (found) {
+          row = found;
+          break;
+        }
       }
     }
 
@@ -469,9 +500,12 @@ export class ClassDiagramModifier implements DiagramModifier {
 
     if (modification.changes.visibility) row.visibility = modification.changes.visibility as any;
     if (modification.changes.type) row.attributeType = normalizeType(modification.changes.type);
-    if (typeof (modification.changes as any).isDerived === 'boolean') row.isDerived = (modification.changes as any).isDerived;
-    if ((modification.changes as any).defaultValue !== undefined) row.defaultValue = (modification.changes as any).defaultValue;
-    if (typeof (modification.changes as any).isOptional === 'boolean') row.isOptional = (modification.changes as any).isOptional;
+    if (typeof (modification.changes as any).isDerived === 'boolean')
+      row.isDerived = (modification.changes as any).isDerived;
+    if ((modification.changes as any).defaultValue !== undefined)
+      row.defaultValue = (modification.changes as any).defaultValue;
+    if (typeof (modification.changes as any).isOptional === 'boolean')
+      row.isOptional = (modification.changes as any).isOptional;
 
     return model;
   }
@@ -496,14 +530,15 @@ export class ClassDiagramModifier implements DiagramModifier {
       row = rows.find((r) => r.id === methodId);
     }
     if (!row) {
-      const candidates = [
-        methodName,
-        modification.changes.previousName,
-        modification.changes.name,
-      ].filter((v): v is string => Boolean(v));
+      const candidates = [methodName, modification.changes.previousName, modification.changes.name].filter(
+        (v): v is string => Boolean(v),
+      );
       for (const cand of candidates) {
         const found = this.findMethodRow(node, cand);
-        if (found) { row = found; break; }
+        if (found) {
+          row = found;
+          break;
+        }
       }
     }
 
@@ -515,12 +550,12 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     const parsed = this.parseMethodLabel(row.name || '');
-    const visibilitySymbol =
-      this.visibilityToSymbol(modification.changes.visibility) || parsed.visibilitySymbol || '+';
+    const visibilitySymbol = this.visibilityToSymbol(modification.changes.visibility) || parsed.visibilitySymbol || '+';
     const name = modification.changes.name || parsed.name || this.normalizeMethodName(row.name || '');
     const returnType = normalizeType(modification.changes.returnType || parsed.returnType || 'any');
     const parameters =
-      modification.changes.parameters?.map(p => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name) || parsed.parameters;
+      modification.changes.parameters?.map((p) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)) ||
+      parsed.parameters;
     const paramStr = parameters.join(', ');
 
     row.name = `${visibilitySymbol} ${name}(${paramStr}): ${returnType}`;
@@ -617,8 +652,8 @@ export class ClassDiagramModifier implements DiagramModifier {
         const src = this.findClassNode(model, sourceClassName);
         const tgt = this.findClassNode(model, targetClassName);
         if (src && tgt) {
-          matchedEdge = edges.find((e) =>
-            (e.source === src.id && e.target === tgt.id) || (e.source === tgt.id && e.target === src.id),
+          matchedEdge = edges.find(
+            (e) => (e.source === src.id && e.target === tgt.id) || (e.source === tgt.id && e.target === src.id),
           );
         }
       }
@@ -670,8 +705,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       } else {
         console.warn(
           `[ClassDiagramModifier] removeElement: no relationship '${endpoints.source} → ` +
-          `${endpoints.target}' found — leaving the model unchanged. A relationship ` +
-          `removal never deletes a class as a fallback.`,
+            `${endpoints.target}' found — leaving the model unchanged. A relationship ` +
+            `removal never deletes a class as a fallback.`,
         );
       }
       return model;
@@ -687,28 +722,43 @@ export class ClassDiagramModifier implements DiagramModifier {
     // to delete the class that happens to share its name.
     const hasRelationshipHint = Boolean(
       (modification.target as Record<string, unknown> | undefined)?.sourceClass ||
-      (modification.target as Record<string, unknown> | undefined)?.targetClass,
+        (modification.target as Record<string, unknown> | undefined)?.targetClass,
     );
     if (hasRelationshipHint && !className && !classId) {
       console.warn(
         '[ClassDiagramModifier] removeElement: target names relationship endpoints but no ' +
-        'relationship matched — leaving the model unchanged.',
+          'relationship matched — leaving the model unchanged.',
       );
       return model;
     }
-    if (!className && !classId && !relationshipId && !relationshipName && !attributeId && !attributeName && !methodId && !methodName) {
+    if (
+      !className &&
+      !classId &&
+      !relationshipId &&
+      !relationshipName &&
+      !attributeId &&
+      !attributeName &&
+      !methodId &&
+      !methodName
+    ) {
       const candidates = Object.values(modification.target || {}).filter(
         (v): v is string => typeof v === 'string' && v.trim().length > 0,
       );
       for (const cand of candidates) {
-        if (this.findClassNode(model, cand)) { className = cand; break; }
+        if (this.findClassNode(model, cand)) {
+          className = cand;
+          break;
+        }
       }
       if (!className && modification.changes) {
         const changeCandidates = Object.values(modification.changes).filter(
           (v): v is string => typeof v === 'string' && v.trim().length > 0,
         );
         for (const cand of changeCandidates) {
-          if (this.findClassNode(model, cand)) { className = cand; break; }
+          if (this.findClassNode(model, cand)) {
+            className = cand;
+            break;
+          }
         }
       }
     }
@@ -732,7 +782,12 @@ export class ClassDiagramModifier implements DiagramModifier {
         const targetName = attributeName || modification.changes.name || '';
         data.attributes = rows.filter((row) => {
           if (attributeId && row.id === attributeId) return false;
-          if (targetName && this.normalizeAttributeName(row.name || '').toLowerCase() === this.normalizeAttributeName(targetName).toLowerCase()) return false;
+          if (
+            targetName &&
+            this.normalizeAttributeName(row.name || '').toLowerCase() ===
+              this.normalizeAttributeName(targetName).toLowerCase()
+          )
+            return false;
           return true;
         });
       }
@@ -748,7 +803,12 @@ export class ClassDiagramModifier implements DiagramModifier {
         const targetName = methodName || modification.changes.name || '';
         data.methods = rows.filter((row) => {
           if (methodId && row.id === methodId) return false;
-          if (targetName && this.normalizeMethodName(row.name || '').toLowerCase() === this.normalizeMethodName(targetName).toLowerCase()) return false;
+          if (
+            targetName &&
+            this.normalizeMethodName(row.name || '').toLowerCase() ===
+              this.normalizeMethodName(targetName).toLowerCase()
+          )
+            return false;
           return true;
         });
       }
@@ -756,15 +816,16 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     // Remove entire class
-    const targetNode = (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) ||
-                       (className ? this.findClassNode(model, className) : undefined);
+    const targetNode =
+      (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) ||
+      (className ? this.findClassNode(model, className) : undefined);
     if (targetNode) {
       return ModifierHelpers.removeNodeWithChildren(model, targetNode.id);
     }
 
     console.warn(
       `[ClassDiagramModifier] removeElement: class '${className || classId}' not found — ` +
-      `treating as already removed (no-op).`,
+        `treating as already removed (no-op).`,
     );
     return model;
   }
@@ -772,7 +833,9 @@ export class ClassDiagramModifier implements DiagramModifier {
   private addOclConstraint(model: BESSERModel, modification: ModelModification): BESSERModel {
     const constraintText = (modification.changes?.constraint || '').trim();
     if (!constraintText) {
-      throw new Error('add_ocl_constraint requires a "constraint" string in changes (full BOCL block: "context X (inv|pre|post) [name]: body").');
+      throw new Error(
+        'add_ocl_constraint requires a "constraint" string in changes (full BOCL block: "context X (inv|pre|post) [name]: body").',
+      );
     }
     const className = modification.target?.className;
     if (!className) {
@@ -904,10 +967,10 @@ export class ClassDiagramModifier implements DiagramModifier {
       }
       if (spec.methods) {
         (node.data as any).methods = spec.methods.map((m) => {
-          const paramStr = m.parameters?.map((p: any) => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
+          const paramStr =
+            m.parameters?.map((p: any) => (p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name)).join(', ') || '';
           const returnType = normalizeType(m.returnType || 'any');
-          const visSymbol = m.visibility === 'private' ? '-' :
-                            m.visibility === 'protected' ? '#' : '+';
+          const visSymbol = m.visibility === 'private' ? '-' : m.visibility === 'protected' ? '#' : '+';
           return {
             id: ModifierHelpers.generateUniqueId('method'),
             // Return type belongs in the name (backend parses it from there).
@@ -954,7 +1017,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       nodes.push(n);
     }
 
-    let sumX = 0, sumY = 0;
+    let sumX = 0,
+      sumY = 0;
     for (const n of nodes) {
       sumX += n.position.x;
       sumY += n.position.y;
@@ -1033,8 +1097,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     const sourceData = sourceNode.data as any;
     const sourceAttrs: ClassifierMember[] = Array.isArray(sourceData.attributes) ? sourceData.attributes : [];
     const normalizedTarget = this.normalizeAttributeName(attributeName).toLowerCase();
-    sourceData.attributes = sourceAttrs.filter((a) =>
-      this.normalizeAttributeName(a.name || '').toLowerCase() !== normalizedTarget,
+    sourceData.attributes = sourceAttrs.filter(
+      (a) => this.normalizeAttributeName(a.name || '').toLowerCase() !== normalizedTarget,
     );
     this.recalculateClassHeight(sourceNode);
 
@@ -1067,7 +1131,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (!enumName) throw new Error('add_enum requires an "enumName" field.');
     if (values.length === 0) throw new Error('add_enum requires a non-empty "values" array.');
 
-    let posX = 0, posY = 0;
+    let posX = 0,
+      posY = 0;
     if (usedBy.length > 0) {
       let count = 0;
       for (const usage of usedBy) {
@@ -1089,7 +1154,13 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     const enumId = ModifierHelpers.generateUniqueId('enum');
-    const node = this.buildClassNode({ id: enumId, name: enumName, stereotype: CLASS_STEREOTYPE.Enumeration, x: posX, y: posY });
+    const node = this.buildClassNode({
+      id: enumId,
+      name: enumName,
+      stereotype: CLASS_STEREOTYPE.Enumeration,
+      x: posX,
+      y: posY,
+    });
     (node.data as any).attributes = values.map((v) => ({
       id: ModifierHelpers.generateUniqueId('literal'),
       name: v,
@@ -1145,18 +1216,16 @@ export class ClassDiagramModifier implements DiagramModifier {
     return edgeId;
   }
 
-  private createMinimalClassNode(
-    model: BESSERModel,
-    className: string,
-    neighbour?: BesserNode,
-  ): BesserNode {
-    let x = 0, y = 0;
+  private createMinimalClassNode(model: BESSERModel, className: string, neighbour?: BesserNode): BesserNode {
+    let x = 0,
+      y = 0;
     if (neighbour) {
       x = neighbour.position.x + (neighbour.width || 250) + 80;
       y = neighbour.position.y;
     } else {
       const next = this.nextClassPosition(model);
-      x = next.x; y = next.y;
+      x = next.x;
+      y = next.y;
     }
     const node = this.buildClassNode({ id: ModifierHelpers.generateUniqueId('class'), name: className, x, y });
     ModifierHelpers.addNode(model, node);
@@ -1201,9 +1270,7 @@ export class ClassDiagramModifier implements DiagramModifier {
    *   - `{ sourceClass: 'Book', targetClass: 'BookCopy' }`  (what the agent sends)
    *   - `{ relationshipName: 'Book → BookCopy' }`           (the rendered label)
    */
-  private relationshipEndpoints(
-    target: Record<string, any>,
-  ): { source: string; target: string } | null {
+  private relationshipEndpoints(target: Record<string, any>): { source: string; target: string } | null {
     const src = target.sourceClass;
     const dst = target.targetClass;
     if (typeof src === 'string' && typeof dst === 'string' && src.trim() && dst.trim()) {
@@ -1227,11 +1294,7 @@ export class ClassDiagramModifier implements DiagramModifier {
    * form ("Book → BookCopy") while the stored name is the role ("copies"), so
    * a name comparison never matches and the caller is left with nothing to do.
    */
-  private findRelationshipIdByEndpoints(
-    model: BESSERModel,
-    sourceName: string,
-    targetName: string,
-  ): string | null {
+  private findRelationshipIdByEndpoints(model: BESSERModel, sourceName: string, targetName: string): string | null {
     const sourceId = this.findClassNode(model, sourceName)?.id;
     const targetId = this.findClassNode(model, targetName)?.id;
     if (!sourceId || !targetId) return null;
@@ -1247,34 +1310,53 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private normalizeAttributeName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#-])\s*/, '').split(':')[0].trim();
+    return label
+      .replace(/^([+#-])\s*/, '')
+      .split(':')[0]
+      .trim();
   }
 
   private normalizeMethodName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#-])\s*/, '').split('(')[0].trim();
+    return label
+      .replace(/^([+#-])\s*/, '')
+      .split('(')[0]
+      .trim();
   }
 
   private parseAttributeLabel(label: string) {
     const trimmed = label || '';
-    const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
-      trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' : '+';
+    const visibilitySymbol = trimmed.trim().startsWith('+')
+      ? '+'
+      : trimmed.trim().startsWith('-')
+        ? '-'
+        : trimmed.trim().startsWith('#')
+          ? '#'
+          : '+';
     const withoutVisibility = trimmed.replace(/^([+#-])\s*/, '');
-    const [namePart, typePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
+    const [namePart, typePart] = withoutVisibility.split(':').map((part) => part?.trim() || '');
     return { visibilitySymbol, name: namePart || '', type: typePart || '' };
   }
 
   private parseMethodLabel(label: string) {
     const trimmed = label || '';
-    const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
-      trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' : '+';
+    const visibilitySymbol = trimmed.trim().startsWith('+')
+      ? '+'
+      : trimmed.trim().startsWith('-')
+        ? '-'
+        : trimmed.trim().startsWith('#')
+          ? '#'
+          : '+';
     const withoutVisibility = trimmed.replace(/^([+#-])\s*/, '');
-    const [signature, returnTypePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
+    const [signature, returnTypePart] = withoutVisibility.split(':').map((part) => part?.trim() || '');
     const [namePart, paramsPart] = signature.split('(');
     const params = paramsPart?.replace(')', '').trim() || '';
-    const parameterList = params ? params.split(',').map(p => p.trim()).filter(Boolean) : [];
+    const parameterList = params
+      ? params
+          .split(',')
+          .map((p) => p.trim())
+          .filter(Boolean)
+      : [];
     return {
       visibilitySymbol,
       name: namePart?.trim() || '',
@@ -1285,10 +1367,14 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private visibilityToSymbol(visibility?: 'public' | 'private' | 'protected'): string {
     switch (visibility) {
-      case 'public': return '+';
-      case 'private': return '-';
-      case 'protected': return '#';
-      default: return '';
+      case 'public':
+        return '+';
+      case 'private':
+        return '-';
+      case 'protected':
+        return '#';
+      default:
+        return '';
     }
   }
 }

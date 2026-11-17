@@ -109,11 +109,7 @@ describe('GeneratorConfigDialogs — Supabase', () => {
 
   it('typing in the input calls onSupabaseUserRootChange with the new value', () => {
     const onSupabaseUserRootChange = vi.fn();
-    render(
-      <GeneratorConfigDialogs
-        {...baseProps({ configDialog: 'supabase', onSupabaseUserRootChange })}
-      />,
-    );
+    render(<GeneratorConfigDialogs {...baseProps({ configDialog: 'supabase', onSupabaseUserRootChange })} />);
 
     fireEvent.change(screen.getByLabelText('User-root class name'), { target: { value: 'Member' } });
     expect(onSupabaseUserRootChange).toHaveBeenCalledWith('Member');
@@ -123,9 +119,7 @@ describe('GeneratorConfigDialogs — Supabase', () => {
     const onSupabaseGenerate = vi.fn();
     const setConfigDialog = vi.fn();
     render(
-      <GeneratorConfigDialogs
-        {...baseProps({ configDialog: 'supabase', onSupabaseGenerate, setConfigDialog })}
-      />,
+      <GeneratorConfigDialogs {...baseProps({ configDialog: 'supabase', onSupabaseGenerate, setConfigDialog })} />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));

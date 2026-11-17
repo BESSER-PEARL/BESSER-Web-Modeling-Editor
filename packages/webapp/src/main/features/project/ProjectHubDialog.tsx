@@ -18,7 +18,14 @@ import {
   Upload,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, dialogDisplayTitleClass } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  dialogDisplayTitleClass,
+} from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -189,15 +196,21 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const canClose = Boolean(currentProject);
 
   // ── Inline validation for the "Create" form ──────────────────────────
-  const createValidators = useMemo(() => ({
-    name: () => validateProjectName(form.name),
-  }), [form.name]);
+  const createValidators = useMemo(
+    () => ({
+      name: () => validateProjectName(form.name),
+    }),
+    [form.name],
+  );
   const createValidation = useFieldValidation(createValidators);
 
   // ── Inline validation for the "Spreadsheet" form ─────────────────────
-  const spreadsheetValidators = useMemo(() => ({
-    name: () => validateProjectName(spreadsheetForm.name),
-  }), [spreadsheetForm.name]);
+  const spreadsheetValidators = useMemo(
+    () => ({
+      name: () => validateProjectName(spreadsheetForm.name),
+    }),
+    [spreadsheetForm.name],
+  );
   const spreadsheetValidation = useFieldValidation(spreadsheetValidators);
 
   const refreshProjects = useCallback(() => {
@@ -258,7 +271,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setGithubError(null);
     createValidation.resetTouched();
     spreadsheetValidation.resetTouched();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, refreshProjects]);
 
   // Back from a GitHub sign-in started on the landing or the create form:
@@ -340,7 +353,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       return {
         title: t('project.hub.github.title', { defaultValue: 'Continue From GitHub' }),
         description: t('project.hub.github.description', {
-          defaultValue: 'Pick a repository to import. A BESSER one opens with its model; for any other, BESSER reads the code and proposes a model. The project stays linked to the repository. If BESSER cannot read its data classes directly, it asks you before sending a short excerpt of the code, with secret files and keys removed, to an AI model to propose one.',
+          defaultValue:
+            'Pick a repository to import. A BESSER one opens with its model; for any other, BESSER reads the code and proposes a model. The project stays linked to the repository. If BESSER cannot read its data classes directly, it asks you before sending a short excerpt of the code, with secret files and keys removed, to an AI model to propose one.',
         }),
         badge: isFirstRun ? t('project.hub.stepBadge', { current: 2, total: 2 }) : null,
       };
@@ -419,10 +433,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   // Runs after the hub has closed: a failure leaves the project created and unlinked.
   const saveCreatedProjectOnGithub = async (session: string, created: BesserProject) => {
     const project = ProjectStorageRepository.loadProject(created.id) ?? created;
-    const toastId = toast.loading(t('project.hub.create.github.toasts.saving', {
-      defaultValue: 'Saving {{name}} on GitHub…',
-      name: project.name,
-    }));
+    const toastId = toast.loading(
+      t('project.hub.create.github.toasts.saving', {
+        defaultValue: 'Saving {{name}} on GitHub…',
+        name: project.name,
+      }),
+    );
     try {
       const link = await saveProjectOnGithub(session, project);
       toast.update(toastId, {
@@ -488,7 +504,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       // on some later, unrelated project load.
       cancelAssistantOpenOnLoad();
       trackFailure('project_creation_failed', error, { via: 'form', reason: 'exception' });
-      reportError(t('project.hub.toasts.createFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
+      reportError(
+        t('project.hub.toasts.createFailed', {
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
     }
@@ -503,7 +524,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       toast.success(t('project.hub.toasts.loaded'));
     } catch (error) {
       trackFailure('project_open_failed', error, { source: 'hub' });
-      reportError(t('project.hub.toasts.loadFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
+      reportError(
+        t('project.hub.toasts.loadFailed', {
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
     }
@@ -528,7 +554,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       toast.success(t('project.hub.toasts.deleted', { name: projectName }));
     } catch (error) {
       trackFailure('project_delete_failed', error, {});
-      reportError(t('project.hub.toasts.deleteFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
+      reportError(
+        t('project.hub.toasts.deleteFailed', {
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
     }
@@ -550,7 +581,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       toast.success(t('project.hub.toasts.imported', { name: importedProject.name }));
     } catch (error) {
       trackFailure('project_creation_failed', error, { via: 'file_import', reason: 'exception' });
-      reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
+      reportError(
+        t('project.hub.toasts.importFailed', {
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
       event.target.value = '';
@@ -581,7 +617,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       toast.success(t('project.hub.toasts.imported', { name: importedProject.name }));
     } catch (error) {
       trackFailure('project_creation_failed', error, { via: 'file_import', reason: 'exception' });
-      reportError(t('project.hub.toasts.importFailed', { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error });
+      reportError(
+        t('project.hub.toasts.importFailed', {
+          error: error instanceof Error ? error.message : t('project.hub.unknownError'),
+        }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
     }
@@ -631,7 +672,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     } catch (error) {
       trackFailure('project_creation_failed', error, { via, reason: stage });
       reportError(
-        t(messages.importFailed, { error: error instanceof Error ? error.message : t('project.hub.unknownError') }), { error },
+        t(messages.importFailed, { error: error instanceof Error ? error.message : t('project.hub.unknownError') }),
+        { error },
       );
     } finally {
       setIsBusy(false);
@@ -693,9 +735,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     // While a stored session is being verified, the step waits for it rather than signing in again.
     if (!isGithubAuthenticated && !isGithubChecking) {
       writeContinueFromGithubIntent();
-      toast.info(t('project.hub.github.toasts.connectToContinue', {
-        defaultValue: 'Connect GitHub to continue from one of your repositories.',
-      }));
+      toast.info(
+        t('project.hub.github.toasts.connectToContinue', {
+          defaultValue: 'Connect GitHub to continue from one of your repositories.',
+        }),
+      );
       githubLogin('project_hub');
       return;
     }
@@ -710,15 +754,27 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     setGithubError(null);
     if (!githubSession) {
       track('project_creation_failed', { via: 'github', reason: 'invalid_input' });
-      setGithubError(t('project.hub.github.errors.noSession', { defaultValue: 'GitHub session not found. Please reconnect.' }));
+      setGithubError(
+        t('project.hub.github.errors.noSession', { defaultValue: 'GitHub session not found. Please reconnect.' }),
+      );
       return;
     }
     try {
       setIsBusy(true);
-      const result = await continueFromGithubRepo({ owner, repo, branch, githubSession, source: 'hub', primeNextRun: false });
+      const result = await continueFromGithubRepo({
+        owner,
+        repo,
+        branch,
+        githubSession,
+        source: 'hub',
+        primeNextRun: false,
+      });
       if (!result.ok || !result.projectId) {
         track('project_creation_failed', { via: 'github', reason: 'request' });
-        setGithubError(result.error ?? t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' }));
+        setGithubError(
+          result.error ??
+            t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' }),
+        );
         return;
       }
       await loadProject(result.projectId);
@@ -730,16 +786,23 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
       refreshProjects();
       closeWithProject();
-      toast.success(t('project.hub.github.toasts.continuing', {
-        defaultValue: 'Continuing from {{repo}}.',
-        repo: `${owner}/${repo}`,
-      }));
+      toast.success(
+        t('project.hub.github.toasts.continuing', {
+          defaultValue: 'Continuing from {{repo}}.',
+          repo: `${owner}/${repo}`,
+        }),
+      );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' });
+        error instanceof Error
+          ? error.message
+          : t('project.hub.github.errors.generic', { defaultValue: 'Could not continue from this repository.' });
       trackFailure('project_creation_failed', error, { via: 'github', reason: 'exception' });
       setGithubError(message);
-      reportError(t('project.hub.github.toasts.failed', { defaultValue: 'Continue from GitHub failed: {{message}}', message }), { error });
+      reportError(
+        t('project.hub.github.toasts.failed', { defaultValue: 'Continue from GitHub failed: {{message}}', message }),
+        { error },
+      );
     } finally {
       setIsBusy(false);
     }
@@ -801,11 +864,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     );
   };
 
-  const renderPerspectivePicker = (
-    selected: string,
-    onSelect: (key: string) => void,
-    idPrefix: string,
-  ) => (
+  const renderPerspectivePicker = (selected: string, onSelect: (key: string) => void, idPrefix: string) => (
     <FormField
       label={t('project.hub.perspective.label')}
       htmlFor={`${idPrefix}-perspective`}
@@ -916,9 +975,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             key={project.id}
             className={cn(
               'group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:shadow-elevation-1 has-[.project-card-open:active]:scale-[0.98] has-[.project-card-open:focus-visible]:ring-2 has-[.project-card-open:focus-visible]:ring-brand/40 [@media(hover:hover)]:hover:-translate-y-0.5',
-              isCurrent
-                ? 'border-brand/40 bg-brand/4 hover:border-brand/50'
-                : 'border-border/60 hover:border-brand/30',
+              isCurrent ? 'border-brand/40 bg-brand/4 hover:border-brand/50' : 'border-border/60 hover:border-brand/30',
               isBusy && 'pointer-events-none opacity-60',
             )}
           >
@@ -959,7 +1016,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground/70">
                 <CalendarDays className="size-3" />
-                {new Date(project.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}
+                {new Date(project.createdAt).toLocaleDateString(undefined, {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-has-[.project-card-open:focus-visible]:opacity-100">
                 {t('project.hub.list.open')}
@@ -1022,7 +1083,11 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
-        className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}
+        className={cn(
+          'max-h-[92vh] overflow-hidden p-0',
+          step === 'welcome' && 'sm:max-w-4xl',
+          !canClose && '[&>button]:hidden',
+        )}
         // Radix would focus the first tabbable control, the header's Language
         // button, whose tooltip opens on focus and swallows the first Escape.
         // Start on the dialog itself; Tab reaches every control as before.
@@ -1044,42 +1109,46 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
           />
         )}
         {step !== 'welcome' && (
-        <>
-        <DialogHeader className={cn('border-b border-border/60 pt-5 pb-4 pl-6', canClose ? 'pr-14' : 'pr-6')}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3.5">
-              {step === 'start' ? (
-                <img src="/images/logo.png" alt="BESSER" width={105} height={28} className="mt-1 h-7 w-auto shrink-0 brightness-0 opacity-80 dark:invert" />
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  aria-label={t('project.hub.back')}
-                  className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/4 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
-                >
-                  <ArrowLeft className="size-4" />
-                </button>
-              )}
-              <div className="min-w-0">
-                {/* The step reads as a kicker above the title, which keeps the right-hand cluster to the language picker. */}
-                {currentStepInfo.badge && <p className="ui-kicker mb-1.5">{currentStepInfo.badge}</p>}
-                <DialogTitle className={dialogDisplayTitleClass}>
-                  {currentStepInfo.title}
-                </DialogTitle>
-                <DialogDescription className="mt-1">{currentStepInfo.description}</DialogDescription>
+          <>
+            <DialogHeader className={cn('border-b border-border/60 pt-5 pb-4 pl-6', canClose ? 'pr-14' : 'pr-6')}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3.5">
+                  {step === 'start' ? (
+                    <img
+                      src="/images/logo.png"
+                      alt="BESSER"
+                      width={105}
+                      height={28}
+                      className="mt-1 h-7 w-auto shrink-0 brightness-0 opacity-80 dark:invert"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      aria-label={t('project.hub.back')}
+                      className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/4 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+                    >
+                      <ArrowLeft className="size-4" />
+                    </button>
+                  )}
+                  <div className="min-w-0">
+                    {/* The step reads as a kicker above the title, which keeps the right-hand cluster to the language picker. */}
+                    {currentStepInfo.badge && <p className="ui-kicker mb-1.5">{currentStepInfo.badge}</p>}
+                    <DialogTitle className={dialogDisplayTitleClass}>{currentStepInfo.title}</DialogTitle>
+                    <DialogDescription className="mt-1">{currentStepInfo.description}</DialogDescription>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {/* The hub renders outside WorkspaceShell, so it supplies the provider LanguageSelector's tooltip needs. */}
+                  {step === 'start' && (
+                    <TooltipProvider delayDuration={400}>
+                      <LanguageSelector outlineButtonClass="h-9" />
+                    </TooltipProvider>
+                  )}
+                </div>
               </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {/* The hub renders outside WorkspaceShell, so it supplies the provider LanguageSelector's tooltip needs. */}
-              {step === 'start' && (
-                <TooltipProvider delayDuration={400}>
-                  <LanguageSelector outlineButtonClass="h-9" />
-                </TooltipProvider>
-              )}
-            </div>
-          </div>
-        </DialogHeader>
-        </>
+            </DialogHeader>
+          </>
         )}
 
         <input
@@ -1099,408 +1168,483 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         />
 
         {step !== 'welcome' && (
-        <div className="max-h-[75vh] overflow-y-auto px-6 py-4">
-          {step === 'start' && (
-            <div className="flex flex-col gap-5">
-              {/* Manual start paths; agentic entry is the landing chooser / assistant. */}
-              <div className="flex flex-col gap-2.5">
-                <div className="grid gap-2.5 md:grid-cols-2">
-                  {startCards.map(({ key, icon: Icon, title, description, onClick }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={onClick}
-                      data-testid={`hub-start-${key}`}
-                      className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-none transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 hover:shadow-elevation-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-0.5"
-                    >
-                      <div className="mb-2.5 inline-flex rounded-lg bg-brand/8 p-2 text-brand ring-1 ring-brand/10">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </div>
-                      <p className="text-sm font-semibold tracking-tight">{title}</p>
-                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Existing projects */}
-              <div className="rounded-xl border border-border/50 bg-muted/15 p-4">
-                <div className="mb-2.5 flex items-center justify-between">
-                  <p className="text-sm font-semibold tracking-tight">{t('project.hub.start.existingProjects')}</p>
-                  <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand">{sortedProjects.length}</Badge>
-                </div>
-                {sortedProjects.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
-                    {sortedProjects.slice(0, 3).map((project) => (
-                      <div
-                        key={project.id}
-                        className="group flex items-center gap-2 rounded-lg border border-border/50 bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-brand/4 hover:shadow-elevation-1"
+          <div className="max-h-[75vh] overflow-y-auto px-6 py-4">
+            {step === 'start' && (
+              <div className="flex flex-col gap-5">
+                {/* Manual start paths; agentic entry is the landing chooser / assistant. */}
+                <div className="flex flex-col gap-2.5">
+                  <div className="grid gap-2.5 md:grid-cols-2">
+                    {startCards.map(({ key, icon: Icon, title, description, onClick }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={onClick}
+                        data-testid={`hub-start-${key}`}
+                        className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-none transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 hover:shadow-elevation-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-0.5"
                       >
-                        <button
-                          type="button"
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                          onClick={() => void handleOpenProject(project.id)}
-                          disabled={isBusy}
-                        >
-                          <FolderOpen className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-brand" />
-                          <span className="truncate text-sm font-medium">{project.name}</span>
-                        </button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
-                          onClick={() => void handleDeleteProject(project.id, project.name)}
-                          disabled={isBusy}
-                          aria-label={t('project.hub.list.deleteAria', { name: project.name })}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
+                        <div className="mb-2.5 inline-flex rounded-lg bg-brand/8 p-2 text-brand ring-1 ring-brand/10">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </div>
+                        <p className="text-sm font-semibold tracking-tight">{title}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
+                      </button>
                     ))}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-brand/4 hover:text-brand"
-                      onClick={() => setStep('open')}
-                    >
-                      {t('project.hub.start.viewAll')}
-                    </Button>
                   </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">{t('project.hub.start.noProjects')}</p>
-                )}
-              </div>
-
-              {!canClose && (
-                <div className="rounded-xl border border-amber-300/50 bg-linear-to-r from-amber-50 to-orange-50/50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-200">
-                  {t('project.hub.start.warningBanner')}
                 </div>
-              )}
-            </div>
-          )}
 
-          {step === 'create' && (
-            <div className="flex flex-col gap-2.5">
-              <Card className="border-border/50 shadow-elevation-1">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base tracking-tight">{t('project.hub.create.detailsTitle')}</CardTitle>
-                  <CardDescription className="text-xs">{t('project.hub.create.detailsDescription')}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form
-                    className="flex flex-col gap-2.5"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (!isBusy && createValidation.isValid) {
-                        void handleCreateProject();
-                      }
-                    }}
-                  >
-                    <FormField label={t('project.field.name')} htmlFor="project-name" required error={createValidation.getError('name')}>
-                      <Input
-                        id="project-name"
-                        name="project-name"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={form.name}
-                        onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
-                        onBlur={() => createValidation.markTouched('name')}
-                        placeholder="My_Modeling_Project…"
-                        className={createValidation.getError('name') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-                      />
-                    </FormField>
-                    <FormField label={t('project.field.owner')} htmlFor="project-owner">
-                      <Input
-                        id="project-owner"
-                        name="project-owner"
-                        autoComplete="name"
-                        value={form.owner}
-                        onChange={(event) => setForm((previous) => ({ ...previous, owner: event.target.value }))}
-                        placeholder="BESSER User…"
-                      />
-                    </FormField>
-                    <FormField label={t('project.field.description')} htmlFor="project-description">
-                      <Textarea
-                        id="project-description"
-                        value={form.description}
-                        onChange={(event) => setForm((previous) => ({ ...previous, description: event.target.value }))}
-                        placeholder={t('project.field.descriptionPlaceholder')}
-                        className="min-h-16"
-                      />
-                    </FormField>
-                    {renderInterfaceModePicker()}
-                    {(pendingPreferredInterface ?? 'model') === 'model' &&
-                      renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
-                    {renderSaveOnGithub()}
-                    <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
-                      <Sparkles className="size-4" />
-                      {t('project.hub.create.submit')}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-
-              {/* The tip points at the perspective picker, shown only on the modeling path. */}
-              {(pendingPreferredInterface ?? 'model') === 'model' && (
-                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Layers3 className="size-3" />
-                  {t('project.hub.create.tip')}
-                </p>
-              )}
-            </div>
-          )}
-
-          {step === 'import' && (
-            <div
-              role="button"
-              tabIndex={isBusy ? -1 : 0}
-              aria-disabled={isBusy}
-              aria-label={t('project.hub.import.dropAria')}
-              className={cn(
-                'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/3 p-8 text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
-                isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-brand/4',
-                isDragging ? 'border-brand/50 bg-brand/6' : 'border-brand/20',
-              )}
-              onClick={() => { if (!isBusy) importFileInputRef.current?.click(); }}
-              onKeyDown={(e) => {
-                if (isBusy) return;
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  importFileInputRef.current?.click();
-                }
-              }}
-              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
-              onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(true); }}
-              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setIsDragging(false); }}
-              onDrop={(e) => void handleImportDrop(e)}
-            >
-              <Upload className={cn('mx-auto mb-3 size-8', isDragging ? 'text-brand/60' : 'text-brand/30')} />
-              <p className="text-sm font-medium text-muted-foreground">{t('project.hub.import.dropPrompt')}</p>
-              <p className="mt-1 text-xs text-muted-foreground/60">{t('project.hub.import.dropHint')}</p>
-            </div>
-          )}
-
-          {step === 'spreadsheet' && (
-            <div className="flex flex-col gap-5">
-              <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-                <Card className="border-border/50 shadow-elevation-1">
-                  <CardHeader>
-                    <CardTitle className="text-lg tracking-tight">{t('project.hub.spreadsheet.cardTitle')}</CardTitle>
-                    <CardDescription>{t('project.hub.spreadsheet.cardDescription')}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-4">
-                    <FormField label={t('project.field.name')} htmlFor="spreadsheet-project-name" required error={spreadsheetValidation.getError('name')}>
-                      <Input
-                        id="spreadsheet-project-name"
-                        name="spreadsheet-project-name"
-                        autoComplete="off"
-                        spellCheck={false}
-                        value={spreadsheetForm.name}
-                        onChange={(event) =>
-                          setSpreadsheetForm((previous) => ({ ...previous, name: event.target.value }))
-                        }
-                        onBlur={() => spreadsheetValidation.markTouched('name')}
-                        placeholder="My_Spreadsheet_Project…"
-                        className={spreadsheetValidation.getError('name') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
-                      />
-                    </FormField>
-                    <FormField label={t('project.field.owner')} htmlFor="spreadsheet-project-owner">
-                      <Input
-                        id="spreadsheet-project-owner"
-                        name="spreadsheet-project-owner"
-                        autoComplete="name"
-                        value={spreadsheetForm.owner}
-                        onChange={(event) =>
-                          setSpreadsheetForm((previous) => ({ ...previous, owner: event.target.value }))
-                        }
-                        placeholder="BESSER User…"
-                      />
-                    </FormField>
-                    <FormField label={t('project.field.description')} htmlFor="spreadsheet-project-description">
-                      <Textarea
-                        id="spreadsheet-project-description"
-                        value={spreadsheetForm.description}
-                        onChange={(event) =>
-                          setSpreadsheetForm((previous) => ({ ...previous, description: event.target.value }))
-                        }
-                        placeholder={t('project.field.descriptionPlaceholder')}
-                        className="min-h-24"
-                      />
-                    </FormField>
-                    {renderPerspectivePicker(spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey, 'spreadsheet')}
-
-                    <FormField label={t('project.hub.spreadsheet.sourceLabel')} htmlFor="data-source">
-                      <div
-                        id="data-source"
-                        role="radiogroup"
-                        aria-label={t('project.hub.spreadsheet.sourceLabel')}
-                        className="grid grid-cols-2 gap-2"
-                      >
-                        {([
-                          { key: 'files' as const, icon: FileSpreadsheet, label: t('project.hub.spreadsheet.sourceTabFiles') },
-                          { key: 'sdmx' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabSdmx') },
-                        ]).map(({ key, icon: Icon, label }) => {
-                          const active = dataSource === key;
-                          return (
-                            <Button
-                              key={key}
-                              type="button"
-                              variant={active ? 'default' : 'outline'}
-                              size="sm"
-                              role="radio"
-                              aria-checked={active}
-                              onClick={() => setDataSource(key)}
-                              disabled={isBusy}
-                              className="gap-2"
-                              data-testid={`data-source-${key}`}
-                            >
-                              <Icon className="size-4" />
-                              {label}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </FormField>
-
-                    {dataSource === 'files' ? (
-                      <>
-                        <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
-                          <div className="mb-3 flex items-center justify-between">
-                            <p className="text-sm font-semibold tracking-tight">{t('project.hub.spreadsheet.sourceFiles')}</p>
-                            <Badge variant="secondary" className="rounded-full font-mono text-[10px]">{spreadsheetFiles.length}</Badge>
-                          </div>
-                          <Button
-                            variant="outline"
-                            className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/4"
-                            onClick={() => spreadsheetFileInputRef.current?.click()}
+                {/* Existing projects */}
+                <div className="rounded-xl border border-border/50 bg-muted/15 p-4">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <p className="text-sm font-semibold tracking-tight">{t('project.hub.start.existingProjects')}</p>
+                    <Badge
+                      variant="secondary"
+                      className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand"
+                    >
+                      {sortedProjects.length}
+                    </Badge>
+                  </div>
+                  {sortedProjects.length > 0 ? (
+                    <div className="flex flex-col gap-1.5">
+                      {sortedProjects.slice(0, 3).map((project) => (
+                        <div
+                          key={project.id}
+                          className="group flex items-center gap-2 rounded-lg border border-border/50 bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-brand/4 hover:shadow-elevation-1"
+                        >
+                          <button
+                            type="button"
+                            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                            onClick={() => void handleOpenProject(project.id)}
                             disabled={isBusy}
                           >
-                            <FileSpreadsheet className="size-4" />
-                            {t('project.hub.spreadsheet.selectFiles')}
-                          </Button>
-                          {spreadsheetFiles.length > 0 && (
-                            <div className="mt-3 flex flex-col gap-1.5">
-                              {spreadsheetFiles.map((file) => (
-                                <div
-                                  key={`${file.name}-${file.size}`}
-                                  className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
-                                >
-                                  <span className="truncate font-medium">{file.name}</span>
-                                  <span className="font-mono text-[10px] text-muted-foreground">{readableFileSize(file.size)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <Button onClick={() => void handleStartFromSpreadsheet()} disabled={isBusy || !spreadsheetValidation.isValid || spreadsheetFiles.length === 0} className="w-full gap-2">
-                          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                          {t('project.hub.spreadsheet.submit')}
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
-                          <SdmxSourceFields
-                            value={sdmxSource}
-                            onChange={setSdmxSource}
-                            providers={sdmxProviders.providers}
-                            customUrlAllowed={sdmxProviders.customUrlAllowed}
-                            loading={sdmxProviders.loading}
-                            failed={sdmxProviders.failed}
+                            <FolderOpen className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-brand" />
+                            <span className="truncate text-sm font-medium">{project.name}</span>
+                          </button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-7 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
+                            onClick={() => void handleDeleteProject(project.id, project.name)}
                             disabled={isBusy}
-                          />
+                            aria-label={t('project.hub.list.deleteAria', { name: project.name })}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
                         </div>
-                        <Button
-                          onClick={() => void handleStartFromSdmx()}
-                          disabled={isBusy || !spreadsheetValidation.isValid || !isSdmxSourceComplete(sdmxSource)}
-                          className="w-full gap-2"
-                        >
-                          {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                          {t('project.hub.spreadsheet.sdmxSubmit')}
-                        </Button>
-                        {/* Always rendered: screen readers announce a live region's changes, not its arrival. */}
-                        <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
-                          {isBusy ? t('project.hub.spreadsheet.sdmxWait') : ''}
-                        </p>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
+                      ))}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-brand/4 hover:text-brand"
+                        onClick={() => setStep('open')}
+                      >
+                        {t('project.hub.start.viewAll')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{t('project.hub.start.noProjects')}</p>
+                  )}
+                </div>
 
+                {!canClose && (
+                  <div className="rounded-xl border border-amber-300/50 bg-linear-to-r from-amber-50 to-orange-50/50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-200">
+                    {t('project.hub.start.warningBanner')}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step === 'create' && (
+              <div className="flex flex-col gap-2.5">
                 <Card className="border-border/50 shadow-elevation-1">
-                  <CardHeader>
-                    <CardTitle className="text-base tracking-tight">{t('project.hub.spreadsheet.howTitle')}</CardTitle>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base tracking-tight">{t('project.hub.create.detailsTitle')}</CardTitle>
+                    <CardDescription className="text-xs">{t('project.hub.create.detailsDescription')}</CardDescription>
                   </CardHeader>
-                  <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
-                    <div className="flex items-start gap-2.5">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">1</span>
-                      <p>{t('project.hub.spreadsheet.step1')}</p>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">2</span>
-                      <p>{t(dataSource === 'sdmx' ? 'project.hub.spreadsheet.sdmxStep2' : 'project.hub.spreadsheet.step2')}</p>
-                    </div>
-                    <div className="flex items-start gap-2.5">
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">3</span>
-                      <p>{t('project.hub.spreadsheet.step3')}</p>
-                    </div>
-                    <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-[10px] tracking-wide">
-                      {t(dataSource === 'sdmx' ? 'project.hub.spreadsheet.sdmxAccepted' : 'project.hub.spreadsheet.accepted')}
-                    </p>
+                  <CardContent>
+                    <form
+                      className="flex flex-col gap-2.5"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!isBusy && createValidation.isValid) {
+                          void handleCreateProject();
+                        }
+                      }}
+                    >
+                      <FormField
+                        label={t('project.field.name')}
+                        htmlFor="project-name"
+                        required
+                        error={createValidation.getError('name')}
+                      >
+                        <Input
+                          id="project-name"
+                          name="project-name"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={form.name}
+                          onChange={(event) => setForm((previous) => ({ ...previous, name: event.target.value }))}
+                          onBlur={() => createValidation.markTouched('name')}
+                          placeholder="My_Modeling_Project…"
+                          className={
+                            createValidation.getError('name')
+                              ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
+                              : ''
+                          }
+                        />
+                      </FormField>
+                      <FormField label={t('project.field.owner')} htmlFor="project-owner">
+                        <Input
+                          id="project-owner"
+                          name="project-owner"
+                          autoComplete="name"
+                          value={form.owner}
+                          onChange={(event) => setForm((previous) => ({ ...previous, owner: event.target.value }))}
+                          placeholder="BESSER User…"
+                        />
+                      </FormField>
+                      <FormField label={t('project.field.description')} htmlFor="project-description">
+                        <Textarea
+                          id="project-description"
+                          value={form.description}
+                          onChange={(event) =>
+                            setForm((previous) => ({ ...previous, description: event.target.value }))
+                          }
+                          placeholder={t('project.field.descriptionPlaceholder')}
+                          className="min-h-16"
+                        />
+                      </FormField>
+                      {renderInterfaceModePicker()}
+                      {(pendingPreferredInterface ?? 'model') === 'model' &&
+                        renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
+                      {renderSaveOnGithub()}
+                      <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
+                        <Sparkles className="size-4" />
+                        {t('project.hub.create.submit')}
+                      </Button>
+                    </form>
                   </CardContent>
                 </Card>
+
+                {/* The tip points at the perspective picker, shown only on the modeling path. */}
+                {(pendingPreferredInterface ?? 'model') === 'model' && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Layers3 className="size-3" />
+                    {t('project.hub.create.tip')}
+                  </p>
+                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {step === 'open' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold tracking-tight">{t('project.hub.open.allProjects')}</p>
-                <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand">
-                  {sortedProjects.length}
-                </Badge>
+            {step === 'import' && (
+              <div
+                role="button"
+                tabIndex={isBusy ? -1 : 0}
+                aria-disabled={isBusy}
+                aria-label={t('project.hub.import.dropAria')}
+                className={cn(
+                  'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/3 p-8 text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
+                  isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-brand/4',
+                  isDragging ? 'border-brand/50 bg-brand/6' : 'border-brand/20',
+                )}
+                onClick={() => {
+                  if (!isBusy) importFileInputRef.current?.click();
+                }}
+                onKeyDown={(e) => {
+                  if (isBusy) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    importFileInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragging(true);
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDragging(false);
+                }}
+                onDrop={(e) => void handleImportDrop(e)}
+              >
+                <Upload className={cn('mx-auto mb-3 size-8', isDragging ? 'text-brand/60' : 'text-brand/30')} />
+                <p className="text-sm font-medium text-muted-foreground">{t('project.hub.import.dropPrompt')}</p>
+                <p className="mt-1 text-xs text-muted-foreground/60">{t('project.hub.import.dropHint')}</p>
               </div>
-              {renderProjectList()}
-            </div>
-          )}
+            )}
 
-          {step === 'github' && isGithubChecking && (
-            <div role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              {t('github.connect.checking', { defaultValue: 'Checking your GitHub connection…' })}
-            </div>
-          )}
+            {step === 'spreadsheet' && (
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+                  <Card className="border-border/50 shadow-elevation-1">
+                    <CardHeader>
+                      <CardTitle className="text-lg tracking-tight">{t('project.hub.spreadsheet.cardTitle')}</CardTitle>
+                      <CardDescription>{t('project.hub.spreadsheet.cardDescription')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-4">
+                      <FormField
+                        label={t('project.field.name')}
+                        htmlFor="spreadsheet-project-name"
+                        required
+                        error={spreadsheetValidation.getError('name')}
+                      >
+                        <Input
+                          id="spreadsheet-project-name"
+                          name="spreadsheet-project-name"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={spreadsheetForm.name}
+                          onChange={(event) =>
+                            setSpreadsheetForm((previous) => ({ ...previous, name: event.target.value }))
+                          }
+                          onBlur={() => spreadsheetValidation.markTouched('name')}
+                          placeholder="My_Spreadsheet_Project…"
+                          className={
+                            spreadsheetValidation.getError('name')
+                              ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
+                              : ''
+                          }
+                        />
+                      </FormField>
+                      <FormField label={t('project.field.owner')} htmlFor="spreadsheet-project-owner">
+                        <Input
+                          id="spreadsheet-project-owner"
+                          name="spreadsheet-project-owner"
+                          autoComplete="name"
+                          value={spreadsheetForm.owner}
+                          onChange={(event) =>
+                            setSpreadsheetForm((previous) => ({ ...previous, owner: event.target.value }))
+                          }
+                          placeholder="BESSER User…"
+                        />
+                      </FormField>
+                      <FormField label={t('project.field.description')} htmlFor="spreadsheet-project-description">
+                        <Textarea
+                          id="spreadsheet-project-description"
+                          value={spreadsheetForm.description}
+                          onChange={(event) =>
+                            setSpreadsheetForm((previous) => ({ ...previous, description: event.target.value }))
+                          }
+                          placeholder={t('project.field.descriptionPlaceholder')}
+                          className="min-h-24"
+                        />
+                      </FormField>
+                      {renderPerspectivePicker(spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey, 'spreadsheet')}
 
-          {step === 'github' && !isGithubAuthenticated && !isGithubChecking && (
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">
-                {t('project.hub.github.connectHint', {
-                  defaultValue: "Connect your GitHub account to pick one of your repositories. You'll come back here once you've signed in.",
+                      <FormField label={t('project.hub.spreadsheet.sourceLabel')} htmlFor="data-source">
+                        <div
+                          id="data-source"
+                          role="radiogroup"
+                          aria-label={t('project.hub.spreadsheet.sourceLabel')}
+                          className="grid grid-cols-2 gap-2"
+                        >
+                          {[
+                            {
+                              key: 'files' as const,
+                              icon: FileSpreadsheet,
+                              label: t('project.hub.spreadsheet.sourceTabFiles'),
+                            },
+                            { key: 'sdmx' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabSdmx') },
+                          ].map(({ key, icon: Icon, label }) => {
+                            const active = dataSource === key;
+                            return (
+                              <Button
+                                key={key}
+                                type="button"
+                                variant={active ? 'default' : 'outline'}
+                                size="sm"
+                                role="radio"
+                                aria-checked={active}
+                                onClick={() => setDataSource(key)}
+                                disabled={isBusy}
+                                className="gap-2"
+                                data-testid={`data-source-${key}`}
+                              >
+                                <Icon className="size-4" />
+                                {label}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      </FormField>
+
+                      {dataSource === 'files' ? (
+                        <>
+                          <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                            <div className="mb-3 flex items-center justify-between">
+                              <p className="text-sm font-semibold tracking-tight">
+                                {t('project.hub.spreadsheet.sourceFiles')}
+                              </p>
+                              <Badge variant="secondary" className="rounded-full font-mono text-[10px]">
+                                {spreadsheetFiles.length}
+                              </Badge>
+                            </div>
+                            <Button
+                              variant="outline"
+                              className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/4"
+                              onClick={() => spreadsheetFileInputRef.current?.click()}
+                              disabled={isBusy}
+                            >
+                              <FileSpreadsheet className="size-4" />
+                              {t('project.hub.spreadsheet.selectFiles')}
+                            </Button>
+                            {spreadsheetFiles.length > 0 && (
+                              <div className="mt-3 flex flex-col gap-1.5">
+                                {spreadsheetFiles.map((file) => (
+                                  <div
+                                    key={`${file.name}-${file.size}`}
+                                    className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
+                                  >
+                                    <span className="truncate font-medium">{file.name}</span>
+                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                      {readableFileSize(file.size)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <Button
+                            onClick={() => void handleStartFromSpreadsheet()}
+                            disabled={isBusy || !spreadsheetValidation.isValid || spreadsheetFiles.length === 0}
+                            className="w-full gap-2"
+                          >
+                            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                            {t('project.hub.spreadsheet.submit')}
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                            <SdmxSourceFields
+                              value={sdmxSource}
+                              onChange={setSdmxSource}
+                              providers={sdmxProviders.providers}
+                              customUrlAllowed={sdmxProviders.customUrlAllowed}
+                              loading={sdmxProviders.loading}
+                              failed={sdmxProviders.failed}
+                              disabled={isBusy}
+                            />
+                          </div>
+                          <Button
+                            onClick={() => void handleStartFromSdmx()}
+                            disabled={isBusy || !spreadsheetValidation.isValid || !isSdmxSourceComplete(sdmxSource)}
+                            className="w-full gap-2"
+                          >
+                            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                            {t('project.hub.spreadsheet.sdmxSubmit')}
+                          </Button>
+                          {/* Always rendered: screen readers announce a live region's changes, not its arrival. */}
+                          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
+                            {isBusy ? t('project.hub.spreadsheet.sdmxWait') : ''}
+                          </p>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card className="border-border/50 shadow-elevation-1">
+                    <CardHeader>
+                      <CardTitle className="text-base tracking-tight">
+                        {t('project.hub.spreadsheet.howTitle')}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
+                      <div className="flex items-start gap-2.5">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                          1
+                        </span>
+                        <p>{t('project.hub.spreadsheet.step1')}</p>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                          2
+                        </span>
+                        <p>
+                          {t(
+                            dataSource === 'sdmx'
+                              ? 'project.hub.spreadsheet.sdmxStep2'
+                              : 'project.hub.spreadsheet.step2',
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                          3
+                        </span>
+                        <p>{t('project.hub.spreadsheet.step3')}</p>
+                      </div>
+                      <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-[10px] tracking-wide">
+                        {t(
+                          dataSource === 'sdmx'
+                            ? 'project.hub.spreadsheet.sdmxAccepted'
+                            : 'project.hub.spreadsheet.accepted',
+                        )}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            )}
+
+            {step === 'open' && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold tracking-tight">{t('project.hub.open.allProjects')}</p>
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand"
+                  >
+                    {sortedProjects.length}
+                  </Badge>
+                </div>
+                {renderProjectList()}
+              </div>
+            )}
+
+            {step === 'github' && isGithubChecking && (
+              <div role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                {t('github.connect.checking', { defaultValue: 'Checking your GitHub connection…' })}
+              </div>
+            )}
+
+            {step === 'github' && !isGithubAuthenticated && !isGithubChecking && (
+              <div className="flex flex-col gap-4">
+                <p className="text-sm text-muted-foreground">
+                  {t('project.hub.github.connectHint', {
+                    defaultValue:
+                      "Connect your GitHub account to pick one of your repositories. You'll come back here once you've signed in.",
+                  })}
+                </p>
+                <Button type="button" onClick={handleOpenGithubStep} className="w-full gap-2">
+                  <Github className="size-4" />
+                  {t('github.connect.button')}
+                </Button>
+              </div>
+            )}
+
+            {step === 'github' && isGithubAuthenticated && githubSession && (
+              <RepoBrowser
+                githubSession={githubSession}
+                actionLabel={t('project.hub.github.continue', { defaultValue: 'Continue' })}
+                onAction={handleContinueGithubRepo}
+                busy={isBusy}
+                error={githubError}
+                allowWithoutModel
+                noModelHint={t('github.repoBrowser.readsCode', {
+                  defaultValue: 'No BESSER model yet. BESSER reads its code and proposes one for you to accept.',
                 })}
-              </p>
-              <Button type="button" onClick={handleOpenGithubStep} className="w-full gap-2">
-                <Github className="size-4" />
-                {t('github.connect.button')}
-              </Button>
-            </div>
-          )}
-
-          {step === 'github' && isGithubAuthenticated && githubSession && (
-            <RepoBrowser
-              githubSession={githubSession}
-              actionLabel={t('project.hub.github.continue', { defaultValue: 'Continue' })}
-              onAction={handleContinueGithubRepo}
-              busy={isBusy}
-              error={githubError}
-              allowWithoutModel
-              noModelHint={t('github.repoBrowser.readsCode', {
-                defaultValue: 'No BESSER model yet. BESSER reads its code and proposes one for you to accept.',
-              })}
-            />
-          )}
-        </div>
+              />
+            )}
+          </div>
         )}
       </DialogContent>
 

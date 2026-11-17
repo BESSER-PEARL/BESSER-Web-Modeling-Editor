@@ -123,9 +123,9 @@ describe("canDropIntoParent – AgentIntent", () => {
     expect(canDropIntoParent("AgentIntentDescription", "AgentIntent")).toBe(
       true
     )
-    expect(
-      canDropIntoParent("AgentIntentObjectComponent", "AgentIntent")
-    ).toBe(true)
+    expect(canDropIntoParent("AgentIntentObjectComponent", "AgentIntent")).toBe(
+      true
+    )
   })
 
   it("rejects unrelated agent types", () => {

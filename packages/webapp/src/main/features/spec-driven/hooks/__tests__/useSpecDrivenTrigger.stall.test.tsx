@@ -30,10 +30,7 @@ import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
 import type { TriggerSpecDrivenPayload } from '../../types';
-import {
-  sessionStorageLlmApiKey,
-  sessionStorageLlmProvider,
-} from '../../../../shared/constants/constant';
+import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '../../../../shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -69,8 +66,7 @@ function deadAfter(frames: string[]): Response {
 const START_FRAME =
   'event: start\ndata: {"event":"start","runId":"9b851145aaaaaaaaaaaaaaaaaaaaaaaa",' +
   '"provider":"free","llmModel":"meituan/LongCat-2.0:free","maxCost":1.0,"maxRuntime":900}\n\n';
-const SELECT_FRAME =
-  'event: phase\ndata: {"event":"phase","phase":"select","message":"Selecting generator"}\n\n';
+const SELECT_FRAME = 'event: phase\ndata: {"event":"phase","phase":"select","message":"Selecting generator"}\n\n';
 
 function makeStore() {
   return configureStore({
@@ -129,7 +125,7 @@ describe('useSpecDrivenTrigger — dead mid-run transport (frozen card regressio
 
   beforeEach(() => {
     window.sessionStorage.clear();
-  window.localStorage?.clear();
+    window.localStorage?.clear();
     window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-test');
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
   });
@@ -146,9 +142,7 @@ describe('useSpecDrivenTrigger — dead mid-run transport (frozen card regressio
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
     });
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(deadAfter([START_FRAME, SELECT_FRAME]));
+    globalThis.fetch = vi.fn().mockResolvedValue(deadAfter([START_FRAME, SELECT_FRAME]));
 
     const store = makeStore();
     const apiRef: { current: HarnessAPI | null } = { current: null };
@@ -192,18 +186,12 @@ describe('useSpecDrivenTrigger — dead mid-run transport (frozen card regressio
     const finalized = apiRef.current!.getMessages().find((m) => m.specDriven);
     expect(finalized.specDriven.liveKey).toBeUndefined();
     expect(finalized.specDriven.status).toBe('error');
-    const notice = finalized.specDriven.warnings.find((w: any) =>
-      /went quiet/.test(w.message),
-    );
+    const notice = finalized.specDriven.warnings.find((w: any) => /went quiet/.test(w.message));
     expect(notice).toBeTruthy();
     expect(notice.severity).toBe('error');
     // …the chat explains the condition (this copy is what a Report-issue
     // log carries, so a future stall self-identifies)…
-    expect(
-      apiRef.current!.getMessages().some(
-        (m) => m.isError && /went quiet/.test(m.content ?? ''),
-      ),
-    ).toBe(true);
+    expect(apiRef.current!.getMessages().some((m) => m.isError && /went quiet/.test(m.content ?? ''))).toBe(true);
     // …the global run slot is released, and the outcome reported once.
     expect(store.getState().specDriven.runStatus).toBe('idle');
     expect(onRunFinished).toHaveBeenCalledTimes(1);

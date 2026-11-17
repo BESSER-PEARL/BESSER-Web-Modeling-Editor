@@ -338,7 +338,12 @@ describe("fitContainerToChildren", () => {
   // Live repro: a parent component resized to 75x80 left its 180x120 child
   // sticking out.
   it("grows a container back around a child it was resized below", () => {
-    const parent = makeNode({ id: "p", type: "component", width: 75, height: 80 })
+    const parent = makeNode({
+      id: "p",
+      type: "component",
+      width: 75,
+      height: 80,
+    })
     const child = makeNode({
       id: "c",
       type: "component",

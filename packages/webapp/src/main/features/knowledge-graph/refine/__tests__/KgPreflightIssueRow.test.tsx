@@ -19,14 +19,7 @@ const _issue = (overrides: Partial<KgIssue> = {}): KgIssue => ({
 
 describe('KgPreflightIssueRow alwaysShowFixInKg', () => {
   it('does not render the header Fix-in-KG button by default', () => {
-    render(
-      <KgPreflightIssueRow
-        issue={_issue()}
-        decision="accept"
-        onDecisionChange={vi.fn()}
-        onFixInKg={vi.fn()}
-      />,
-    );
+    render(<KgPreflightIssueRow issue={_issue()} decision="accept" onDecisionChange={vi.fn()} onFixInKg={vi.fn()} />);
     expect(screen.queryByTestId('kg-issue-fix-in-kg-header')).not.toBeInTheDocument();
   });
 
@@ -71,14 +64,7 @@ describe('KgPreflightIssueRow alwaysShowFixInKg', () => {
 
 describe('KgPreflightIssueRow enableRoutingChoice', () => {
   it('does not render the routing toggle by default', () => {
-    render(
-      <KgPreflightIssueRow
-        issue={_issue()}
-        decision="accept"
-        onDecisionChange={vi.fn()}
-        onFixInKg={vi.fn()}
-      />,
-    );
+    render(<KgPreflightIssueRow issue={_issue()} decision="accept" onDecisionChange={vi.fn()} onFixInKg={vi.fn()} />);
     expect(screen.queryByTestId('kg-issue-routing')).not.toBeInTheDocument();
   });
 
@@ -95,14 +81,8 @@ describe('KgPreflightIssueRow enableRoutingChoice', () => {
       />,
     );
     expect(screen.getByTestId('kg-issue-routing')).toBeInTheDocument();
-    expect(screen.getByTestId('kg-issue-routing-recommended-i1')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(screen.getByTestId('kg-issue-routing-llm-i1')).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
+    expect(screen.getByTestId('kg-issue-routing-recommended-i1')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('kg-issue-routing-llm-i1')).toHaveAttribute('aria-checked', 'false');
 
     // Skipping the row hides the routing toggle.
     rerender(
@@ -168,9 +148,7 @@ describe('KgPreflightIssueRow enableRoutingChoice', () => {
     // The radio is inside a <label>, so the label's text content carries
     // the recommendation text.
     expect(recRadio.closest('label')?.textContent).toContain('Drop 1 orphan node');
-    expect(
-      screen.getByTestId('kg-issue-routing-llm-i1').closest('label')?.textContent,
-    ).toContain('Send to LLM');
+    expect(screen.getByTestId('kg-issue-routing-llm-i1').closest('label')?.textContent).toContain('Send to LLM');
   });
 
   it('no bottom "Fix in KG instead" button when enableRoutingChoice is on (regardless of decision)', () => {

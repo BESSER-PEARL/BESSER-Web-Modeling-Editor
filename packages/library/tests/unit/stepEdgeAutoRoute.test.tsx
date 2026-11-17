@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, renderHook } from "@testing-library/react"
 import * as Y from "yjs"
-import { Position, ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
+import {
+  Position,
+  ReactFlowProvider,
+  type Edge,
+  type Node,
+} from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import type { ReactNode } from "react"
 import {
@@ -48,7 +53,9 @@ const wrapper = ({ children }: { children: ReactNode }) => {
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider initialNodes={nodes} initialEdges={[] as Edge[]}>
               {children}
             </ReactFlowProvider>
@@ -100,7 +107,10 @@ describe("step edge with an auto (not manually laid out) stored route", () => {
       { x: 260, y: 340 },
       { x: 390, y: 340 },
     ]
-    expect(pointsFor({ isManuallyLayouted: true, points: route })[1]).toEqual({ x: 260, y: 40 })
+    expect(pointsFor({ isManuallyLayouted: true, points: route })[1]).toEqual({
+      x: 260,
+      y: 40,
+    })
     expect(pointsFor({ points: route })[1]).toEqual({ x: 260, y: 40 })
   })
 })

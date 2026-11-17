@@ -58,12 +58,12 @@ const Canvas = ({ store }: { store: StoreApi<DiagramStore> }) => {
         return (
           <Component
             key={node.id}
-            {...({
+            {...{
               id: node.id,
               width: node.width,
               height: node.height,
               data: node.data,
-            })}
+            }}
           />
         )
       })}
@@ -215,7 +215,12 @@ describe.each([
     // Redo re-adds B, which remounts and re-runs its sizing effects.
     act(() => store.getState().redo())
     settle(store)
-    expect(store.getState().nodes.map((n) => n.id).sort()).toEqual(["A", "B"])
+    expect(
+      store
+        .getState()
+        .nodes.map((n) => n.id)
+        .sort()
+    ).toEqual(["A", "B"])
     expect(undoManager.redoStack.length).toBe(1)
     expect(store.getState().canRedo).toBe(true)
 
@@ -275,9 +280,11 @@ describe("mount-time measurement writes and the redo stack", () => {
 
   it("a structurally equal node list is a no-op and keeps redo", () => {
     const { store, undoManager } = twoNodes()
-    store.getState().setNodes((prev) =>
-      prev.map((node) => ({ ...node, measured: { ...node.measured } }))
-    )
+    store
+      .getState()
+      .setNodes((prev) =>
+        prev.map((node) => ({ ...node, measured: { ...node.measured } }))
+      )
     expect(undoManager.redoStack.length).toBe(1)
   })
 
@@ -332,7 +339,9 @@ describe("applyNodeSize", () => {
 
   it("fills in a stale `measured` even when width/height already match", () => {
     const unmeasured = { ...node, measured: undefined }
-    expect(applyNodeSize([unmeasured], "n", { width: 100 })[0].measured).toEqual({
+    expect(
+      applyNodeSize([unmeasured], "n", { width: 100 })[0].measured
+    ).toEqual({
       width: 100,
     })
   })

@@ -1,9 +1,4 @@
-import {
-  ALL_DIAGRAM_TYPES,
-  PerspectiveSettings,
-  SupportedDiagramType,
-  isPerspectiveVisible,
-} from './types/project';
+import { ALL_DIAGRAM_TYPES, PerspectiveSettings, SupportedDiagramType, isPerspectiveVisible } from './types/project';
 
 /**
  * A named *preset* (aggregation) of perspectives. Selecting a preset replaces
@@ -111,13 +106,8 @@ export const PERSPECTIVES: PerspectiveDefinition[] = [
  * True when `preset.diagrams` is exactly the set of currently-enabled
  * perspectives (used to mark the matching preset button as pressed).
  */
-export function isPresetActive(
-  preset: PerspectiveDefinition,
-  perspectives: PerspectiveSettings | undefined,
-): boolean {
-  const enabled = new Set(
-    ALL_DIAGRAM_TYPES.filter((t) => isPerspectiveVisible(perspectives, t)),
-  );
+export function isPresetActive(preset: PerspectiveDefinition, perspectives: PerspectiveSettings | undefined): boolean {
+  const enabled = new Set(ALL_DIAGRAM_TYPES.filter((t) => isPerspectiveVisible(perspectives, t)));
   if (enabled.size !== preset.diagrams.length) return false;
   return preset.diagrams.every((t) => enabled.has(t));
 }
@@ -132,9 +122,7 @@ export function isAgenticModeEnabled(perspectives: PerspectiveSettings | undefin
 }
 
 /** Build a `PerspectiveSettings` map enabling exactly the diagrams in `types`. */
-export function perspectivesFromDiagramList(
-  types: SupportedDiagramType[],
-): PerspectiveSettings {
+export function perspectivesFromDiagramList(types: SupportedDiagramType[]): PerspectiveSettings {
   const map = {} as PerspectiveSettings;
   const allowed = new Set(types);
   for (const t of ALL_DIAGRAM_TYPES) {

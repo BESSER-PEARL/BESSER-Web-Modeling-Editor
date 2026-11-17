@@ -141,9 +141,7 @@ function makeRoom(keep: string, incoming: number): void {
   let total = incoming + others.reduce((sum, o) => sum + o.key.length + o.raw.length, 0);
   let count = others.length + 1;
   if (total <= MAX_STORED_CONVERSATION_CHARS && count <= MAX_STORED_CONVERSATIONS) return;
-  const oldestFirst = others
-    .map((o) => ({ ...o, savedAt: savedAtOf(o.raw) }))
-    .sort((a, b) => a.savedAt - b.savedAt);
+  const oldestFirst = others.map((o) => ({ ...o, savedAt: savedAtOf(o.raw) })).sort((a, b) => a.savedAt - b.savedAt);
   for (const o of oldestFirst) {
     if (total <= MAX_STORED_CONVERSATION_CHARS && count <= MAX_STORED_CONVERSATIONS) break;
     localStorage.removeItem(o.key);
@@ -204,14 +202,12 @@ export function takeLegacyTabConversation(): string | null {
 
 /* ---- Session id (sessionStorage) and user id (localStorage); these throw ---- */
 
-export const readAssistantSessionId = (): string | null =>
-  sessionStorage.getItem(sessionStorageAssistantSessionId);
+export const readAssistantSessionId = (): string | null => sessionStorage.getItem(sessionStorageAssistantSessionId);
 
 export const writeAssistantSessionId = (id: string): void =>
   sessionStorage.setItem(sessionStorageAssistantSessionId, id);
 
-export const clearAssistantSessionId = (): void =>
-  sessionStorage.removeItem(sessionStorageAssistantSessionId);
+export const clearAssistantSessionId = (): void => sessionStorage.removeItem(sessionStorageAssistantSessionId);
 
 export const readAssistantUserId = (): string | null => localStorage.getItem(localStorageAssistantUserId);
 
@@ -232,8 +228,7 @@ export function canPersistRateLimiterState(): boolean {
   }
 }
 
-export const readRateLimiterState = (): string | null =>
-  localStorage.getItem(localStorageAssistantRateLimiterState);
+export const readRateLimiterState = (): string | null => localStorage.getItem(localStorageAssistantRateLimiterState);
 
 export const writeRateLimiterState = (serialized: string): void =>
   localStorage.setItem(localStorageAssistantRateLimiterState, serialized);

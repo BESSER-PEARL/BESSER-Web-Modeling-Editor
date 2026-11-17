@@ -19,7 +19,14 @@ import { UMLDiagramType } from "@/types"
 
 afterEach(cleanup)
 
-const pool = (h: number): Node => ({ id: "pool", type: "bpmnPool", position: { x: 0, y: 0 }, width: 600, height: h, data: { name: "P" } })
+const pool = (h: number): Node => ({
+  id: "pool",
+  type: "bpmnPool",
+  position: { x: 0, y: 0 },
+  width: 600,
+  height: h,
+  data: { name: "P" },
+})
 const lane = (id: string, y: number): Node => ({
   id,
   type: "bpmnSwimlane",
@@ -38,7 +45,9 @@ const setup = (nodes: Node[]) => {
   act(() => diagram.getState().setNodes(nodes))
   const wrapper = ({ children }: { children: ReactNode }) => (
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
-      <MetadataStoreContext.Provider value={metadata}>{children}</MetadataStoreContext.Provider>
+      <MetadataStoreContext.Provider value={metadata}>
+        {children}
+      </MetadataStoreContext.Provider>
     </DiagramStoreContext.Provider>
   )
   const deleteVia = (id: string) => {
@@ -51,8 +60,21 @@ const setup = (nodes: Node[]) => {
 
 describe("toolbar Delete on a lane", () => {
   it("merges an occupied lane into its neighbour; the task keeps its place", () => {
-    const task: Node = { id: "task", type: "bpmnTask", parentId: "b", position: { x: 50, y: 30 }, width: 120, height: 60, data: { name: "T" } }
-    const { deleteVia, byId } = setup([pool(240), lane("a", 0), lane("b", 120), task])
+    const task: Node = {
+      id: "task",
+      type: "bpmnTask",
+      parentId: "b",
+      position: { x: 50, y: 30 },
+      width: 120,
+      height: 60,
+      data: { name: "T" },
+    }
+    const { deleteVia, byId } = setup([
+      pool(240),
+      lane("a", 0),
+      lane("b", 120),
+      task,
+    ])
     deleteVia("b")
     expect(byId("b")).toBeUndefined()
     expect(byId("task")?.parentId).toBe("a")
@@ -70,10 +92,40 @@ describe("toolbar Delete on a lane", () => {
 
   // Live: the pool's toolbar Delete left its lanes on the canvas without a parent.
   it("deletes a container with its content, like the Delete key", () => {
-    const task: Node = { id: "task", type: "bpmnTask", parentId: "b", position: { x: 50, y: 30 }, width: 120, height: 60, data: { name: "T" } }
-    const other: Node = { id: "other", type: "bpmnTask", position: { x: 900, y: 0 }, width: 120, height: 60, data: { name: "O" } }
-    const { diagram, deleteVia, byId } = setup([pool(240), lane("a", 0), lane("b", 120), task, other])
-    act(() => diagram.getState().setEdges([{ id: "f", source: "task", target: "other", type: "BPMNSequenceFlow" }]))
+    const task: Node = {
+      id: "task",
+      type: "bpmnTask",
+      parentId: "b",
+      position: { x: 50, y: 30 },
+      width: 120,
+      height: 60,
+      data: { name: "T" },
+    }
+    const other: Node = {
+      id: "other",
+      type: "bpmnTask",
+      position: { x: 900, y: 0 },
+      width: 120,
+      height: 60,
+      data: { name: "O" },
+    }
+    const { diagram, deleteVia, byId } = setup([
+      pool(240),
+      lane("a", 0),
+      lane("b", 120),
+      task,
+      other,
+    ])
+    act(() =>
+      diagram.getState().setEdges([
+        {
+          id: "f",
+          source: "task",
+          target: "other",
+          type: "BPMNSequenceFlow",
+        },
+      ])
+    )
     deleteVia("pool")
     expect(diagram.getState().nodes.map((n) => n.id)).toEqual(["other"])
     expect(diagram.getState().edges).toEqual([])

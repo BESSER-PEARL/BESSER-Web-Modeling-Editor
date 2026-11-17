@@ -109,7 +109,12 @@ describe('buildGithubIssueTitle', () => {
       baseInput({
         messages: [
           msg({ id: 'm1', role: 'user', content: 'Generate the app' }),
-          msg({ id: 'm2', role: 'assistant', content: 'Generation failed: backend unreachable\nDetails follow.', isError: true }),
+          msg({
+            id: 'm2',
+            role: 'assistant',
+            content: 'Generation failed: backend unreachable\nDetails follow.',
+            isError: true,
+          }),
           msg({ id: 'm3', role: 'user', content: 'Why did that fail?' }),
         ],
       }),

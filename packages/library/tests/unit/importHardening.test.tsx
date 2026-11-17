@@ -149,7 +149,10 @@ describe("BesserEditor load path", () => {
     const state = (
       editor as unknown as {
         diagramStore: {
-          getState: () => { nodes: Record<string, unknown>[]; edges: Record<string, unknown>[] }
+          getState: () => {
+            nodes: Record<string, unknown>[]
+            edges: Record<string, unknown>[]
+          }
         }
       }
     ).diagramStore.getState()

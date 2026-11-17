@@ -28,7 +28,9 @@ describe('sameKgContent', () => {
 
   it('does not depend on key order', () => {
     const a = model();
-    const b: KnowledgeGraphData = JSON.parse(JSON.stringify({ edges: a.edges, nodes: a.nodes, version: a.version, type: a.type }));
+    const b: KnowledgeGraphData = JSON.parse(
+      JSON.stringify({ edges: a.edges, nodes: a.nodes, version: a.version, type: a.type }),
+    );
 
     expect(sameKgContent(a, b)).toBe(true);
   });
@@ -99,7 +101,11 @@ describe('reconcileVisibleIds (after undo / redo swaps the model)', () => {
   });
 
   it('stops at the hard limit', () => {
-    expect(reconcileVisibleIds(kg('a'), kg('a', 'b', 'c', 'd'), ['a'], { ...opts, hardLimit: 3 })).toEqual(['a', 'b', 'c']);
+    expect(reconcileVisibleIds(kg('a'), kg('a', 'b', 'c', 'd'), ['a'], { ...opts, hardLimit: 3 })).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   it('never shows vocabulary nodes that are meant to stay off the canvas', () => {

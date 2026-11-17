@@ -29,12 +29,7 @@ export interface AssistantByokDialogProps {
   onKeySaved?: () => void;
 }
 
-export const AssistantByokDialog: React.FC<AssistantByokDialogProps> = ({
-  open,
-  onOpenChange,
-  client,
-  onKeySaved,
-}) => {
+export const AssistantByokDialog: React.FC<AssistantByokDialogProps> = ({ open, onOpenChange, client, onKeySaved }) => {
   const dispatch = useDispatch();
   return (
     <LlmKeyDialog

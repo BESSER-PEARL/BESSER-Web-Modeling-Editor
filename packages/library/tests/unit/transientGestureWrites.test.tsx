@@ -6,10 +6,7 @@ import { createDiagramStore } from "@/store/diagramStore"
 import { getNodesMap, getEdgesMap } from "@/sync/ydoc"
 import { createAlignmentGuidesStore } from "@/store/alignmentGuidesStore"
 import { AlignmentGuidesStoreContext } from "@/store/context"
-import {
-  AlignmentGuides,
-  GUIDE_LINE_SLOTS,
-} from "@/components/AlignmentGuides"
+import { AlignmentGuides, GUIDE_LINE_SLOTS } from "@/components/AlignmentGuides"
 
 /**
  * Upstream Apollon #763 (82942cdd + follow-ups on main): with an
@@ -121,15 +118,23 @@ describe("transient drag frames (UndoManager present)", () => {
       { x: 150 + dx, y: 30 + dx },
     ]
     store.getState().setEdges([
-      { id: "e", source: "a", target: "b", type: "ClassBidirectional", data: { points: route(0) } },
+      {
+        id: "e",
+        source: "a",
+        target: "b",
+        type: "ClassBidirectional",
+        data: { points: route(0) },
+      },
     ])
     const undoManager = store.getState().undoManager!
     undoManager.clear()
     const edgeCounts = spyMapOps(getEdgesMap(doc))
     const shiftRoute = (dx: number) =>
-      store.getState().setEdges((edges) =>
-        edges.map((e) => ({ ...e, data: { ...e.data, points: route(dx) } }))
-      )
+      store
+        .getState()
+        .setEdges((edges) =>
+          edges.map((e) => ({ ...e, data: { ...e.data, points: route(dx) } }))
+        )
 
     store.getState().onNodesChange([dragFrame("a", 5, true)])
     shiftRoute(5)
@@ -225,7 +230,9 @@ describe("runtime flags are never persisted", () => {
   it("selecting a node produces zero Yjs writes", () => {
     const { doc, store } = setup(true, [makeNode("a"), makeNode("b")])
     const counts = spyMapOps(getNodesMap(doc))
-    store.getState().onNodesChange([{ id: "a", type: "select", selected: true }])
+    store
+      .getState()
+      .onNodesChange([{ id: "a", type: "select", selected: true }])
     store
       .getState()
       .setNodes((nodes) =>
@@ -238,9 +245,11 @@ describe("runtime flags are never persisted", () => {
 
   it("strips selected from edges and re-overlays it on read", () => {
     const { doc, store } = setup(true, [makeNode("a"), makeNode("b")])
-    store.getState().setEdges([
-      { id: "e", source: "a", target: "b", selected: true, data: {} },
-    ])
+    store
+      .getState()
+      .setEdges([
+        { id: "e", source: "a", target: "b", selected: true, data: {} },
+      ])
     expect(getEdgesMap(doc).get("e")?.selected).toBeUndefined()
     // A remote write re-reads the edge from Yjs; the local selection sticks.
     doc.transact(() => {

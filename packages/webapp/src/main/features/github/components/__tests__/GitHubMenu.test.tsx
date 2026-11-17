@@ -36,7 +36,13 @@ vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({
 vi.mock('react-toastify', () => ({
   Slide: {},
   toast: Object.assign(vi.fn(), {
-    success: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn(), update: vi.fn(), isActive: vi.fn(() => false),
+    success: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    dismiss: vi.fn(),
+    update: vi.fn(),
+    isActive: vi.fn(() => false),
   }),
 }));
 const createRepoForProject = vi.fn();
@@ -50,7 +56,12 @@ vi.mock('../../../../shared/services/storage/ProjectStorageRepository', () => ({
 }));
 vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildProjectExportEnvelope: () => ({}) }));
 // The browser itself is covered by RepoBrowser.test; here it only hands back a choice.
-const repoChoice = { owner: 'ana', repo: 'shop', branch: 'main', summary: { has_model: true, project_name: 'Shop', head_sha: 'c'.repeat(40) } };
+const repoChoice = {
+  owner: 'ana',
+  repo: 'shop',
+  branch: 'main',
+  summary: { has_model: true, project_name: 'Shop', head_sha: 'c'.repeat(40) },
+};
 vi.mock('../../../../shared/components/github/RepoBrowser', () => ({
   RepoBrowser: ({ onAction }: { onAction: (choice: unknown) => void }) => (
     <button type="button" onClick={() => onAction(repoChoice)}>
@@ -64,7 +75,16 @@ import { OPEN_GITHUB_PANEL_EVENT, OPEN_GITHUB_SAVE_EVENT } from '../../../../sha
 import { resetGitHubAuthForTests } from '../../../../shared/services/github/githubAuth';
 import { getProjectGitHubLink, setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
 
-const commit = { sha: 'b'.repeat(40), message: 'Fix', author: 'Ana', author_login: 'ana', is_merge: false, date: '', html_url: '', origin: null };
+const commit = {
+  sha: 'b'.repeat(40),
+  message: 'Fix',
+  author: 'Ana',
+  author_login: 'ana',
+  is_merge: false,
+  date: '',
+  html_url: '',
+  origin: null,
+};
 const onLogin = vi.fn();
 const onLogout = vi.fn();
 
@@ -85,7 +105,11 @@ const renderMenu = (isAuthenticated = true) =>
 const linkAs = (state: RepoSyncState, behind = 0, hasLocalChanges = false) => {
   sync.link = { owner: 'ana', repo: 'library-app', branch: 'main' };
   sync.state = state;
-  sync.status = { head_sha: 'b'.repeat(40), commits_since: Array.from({ length: behind }, () => commit), in_sync: behind === 0 };
+  sync.status = {
+    head_sha: 'b'.repeat(40),
+    commits_since: Array.from({ length: behind }, () => commit),
+    in_sync: behind === 0,
+  };
   sync.hasLocalChanges = hasLocalChanges;
 };
 
@@ -206,7 +230,10 @@ describe('GitHubMenu', () => {
     try {
       renderMenu();
       openMenu();
-      expect(screen.getByRole('menuitemcheckbox', { name: 'Autosave to GitHub' })).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('menuitemcheckbox', { name: 'Autosave to GitHub' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
     } finally {
       sync.githubSession = session;
     }
@@ -218,7 +245,9 @@ describe('GitHubMenu', () => {
     renderMenu();
 
     openMenu();
-    expect(screen.getByText('Saving merges both versions. Get latest takes the GitHub version instead.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Saving merges both versions. Get latest takes the GitHub version instead.'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Get latest' }));
     await waitFor(() => expect(globalConfirm).toHaveBeenCalledTimes(1));
     expect(sync.pull).not.toHaveBeenCalled();
@@ -258,7 +287,13 @@ describe('GitHubMenu', () => {
 
   it('saves with a default message and offers a pull request on a conflict', async () => {
     linkAs('local-changes', 0, true);
-    sync.save.mockResolvedValueOnce({ success: true, commit_sha: '', message: '', status: 'conflict', conflict_branch: 'besser/save-1' });
+    sync.save.mockResolvedValueOnce({
+      success: true,
+      commit_sha: '',
+      message: '',
+      status: 'conflict',
+      conflict_branch: 'besser/save-1',
+    });
     renderMenu();
 
     openMenu();
@@ -273,7 +308,12 @@ describe('GitHubMenu', () => {
     linkAs('local-changes', 0, true);
     const warning = 'The B-UML sources could not be rebuilt; the generated files on GitHub were kept.';
     sync.save.mockResolvedValueOnce({
-      success: true, commit_sha: 'c'.repeat(40), message: '', status: 'pushed', conflict_branch: null, warnings: [warning],
+      success: true,
+      commit_sha: 'c'.repeat(40),
+      message: '',
+      status: 'pushed',
+      conflict_branch: null,
+      warnings: [warning],
     });
     renderMenu();
 
@@ -321,9 +361,17 @@ describe('GitHubMenu', () => {
     const nameInput = await screen.findByDisplayValue('library');
     fireEvent.submit(nameInput.closest('form') ?? nameInput);
     await waitFor(() => expect(createRepoForProject).toHaveBeenCalledTimes(1));
-    expect(createRepoForProject.mock.calls[0][1]).toMatchObject({ repo_name: 'library', is_private: true, project_data: storedProject });
+    expect(createRepoForProject.mock.calls[0][1]).toMatchObject({
+      repo_name: 'library',
+      is_private: true,
+      project_data: storedProject,
+    });
     await waitFor(() =>
-      expect(sync.markSynced).toHaveBeenCalledWith({ owner: 'ana', repo: 'library', branch: 'main', hasCode: false }, storedProject, 'd'.repeat(40)),
+      expect(sync.markSynced).toHaveBeenCalledWith(
+        { owner: 'ana', repo: 'library', branch: 'main', hasCode: false },
+        storedProject,
+        'd'.repeat(40),
+      ),
     );
   });
 
@@ -335,7 +383,9 @@ describe('GitHubMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Link an existing repository…' }));
     fireEvent.click(await screen.findByRole('button', { name: 'pick ana/shop' }));
     fireEvent.click(screen.getByRole('button', { name: /Load the repository model/ }));
-    await waitFor(() => expect(sync.pullInto).toHaveBeenCalledWith({ owner: 'ana', repo: 'shop', branch: 'main' }, 'p1'));
+    await waitFor(() =>
+      expect(sync.pullInto).toHaveBeenCalledWith({ owner: 'ana', repo: 'shop', branch: 'main' }, 'p1'),
+    );
     expect(sync.linkTo).not.toHaveBeenCalled();
   });
 

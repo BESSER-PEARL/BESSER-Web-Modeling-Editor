@@ -211,7 +211,8 @@ export const buildUserDiagramModel = (
     if (nextOrdinal[className] === undefined) {
       nextOrdinal[className] = existingNodes.reduce((max, n) => {
         const name = (n.data as UserNodeData | undefined)?.name;
-        const m = typeof name === 'string' && name.startsWith(prefix) ? name.slice(prefix.length).match(/^(\d+)$/) : null;
+        const m =
+          typeof name === 'string' && name.startsWith(prefix) ? name.slice(prefix.length).match(/^(\d+)$/) : null;
         return m ? Math.max(max, Number(m[1])) : max;
       }, 0);
     }

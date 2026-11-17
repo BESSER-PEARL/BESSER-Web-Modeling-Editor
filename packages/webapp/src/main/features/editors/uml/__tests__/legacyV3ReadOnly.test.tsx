@@ -15,7 +15,10 @@ vi.mock('@besser/wme', async (importOriginal) => {
   class FakeEditor {
     nextRender = Promise.resolve();
     model: unknown = undefined;
-    constructor(_container: HTMLElement, public options: Record<string, unknown>) {
+    constructor(
+      _container: HTMLElement,
+      public options: Record<string, unknown>,
+    ) {
       created.push(this);
     }
     errorListeners: Array<(e: unknown) => void> = [];

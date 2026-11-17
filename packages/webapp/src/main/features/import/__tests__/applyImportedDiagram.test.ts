@@ -93,7 +93,11 @@ describe('applyImportedDiagramToProject', () => {
     const project = seedProject();
     const untouched = project.diagrams.ClassDiagram[0];
 
-    const { project: updated, diagramType, diagramTitle } = applyImportedDiagramToProject(
+    const {
+      project: updated,
+      diagramType,
+      diagramTitle,
+    } = applyImportedDiagramToProject(
       project,
       { title: 'KG Import', model: importedV4Model() },
       { fallbackTitle: 'kg.ttl', source: 'Knowledge Graph' },

@@ -19,20 +19,7 @@
  */
 
 /** Tags that hold editable text and can be safely coerced to `type: 'text'`. */
-const TEXT_BEARING_TAGS = new Set([
-  'p',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'span',
-  'a',
-  'li',
-  'label',
-  'blockquote',
-]);
+const TEXT_BEARING_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'a', 'li', 'label', 'blockquote']);
 
 /**
  * A child counts as "text only" when it is a raw string, a GrapesJS textnode,
@@ -45,8 +32,7 @@ function childIsTextOnly(child: unknown): boolean {
     const c = child as Record<string, unknown>;
     if (c.type === 'textnode') return true;
     const hasElementShape =
-      typeof c.tagName === 'string' ||
-      (Array.isArray(c.components) && (c.components as unknown[]).length > 0);
+      typeof c.tagName === 'string' || (Array.isArray(c.components) && (c.components as unknown[]).length > 0);
     if (!hasElementShape) return true;
   }
   return false;

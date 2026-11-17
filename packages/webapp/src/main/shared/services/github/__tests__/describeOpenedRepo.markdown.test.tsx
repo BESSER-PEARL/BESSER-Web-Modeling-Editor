@@ -13,15 +13,23 @@ const rendered = (result: ContinueFromGithubResult) => {
   };
 };
 
-const opened = (analysis: Partial<NonNullable<ContinueFromGithubResult['analysis']>>, extra: Partial<ContinueFromGithubResult> = {}) => ({
+const opened = (
+  analysis: Partial<NonNullable<ContinueFromGithubResult['analysis']>>,
+  extra: Partial<ContinueFromGithubResult> = {},
+) => ({
   ok: true,
   owner: 'eve',
   repo: 'shop',
   projectId: 'p',
   proposedModel: true,
   analysis: {
-    stack: ['Django'], model_source: 'Django models', entities: ['Book'], source_files: ['app/models.py'],
-    ai: false, skipped_relationships: [], ...analysis,
+    stack: ['Django'],
+    model_source: 'Django models',
+    entities: ['Book'],
+    source_files: ['app/models.py'],
+    ai: false,
+    skipped_relationships: [],
+    ...analysis,
   },
   ...extra,
 });
@@ -37,34 +45,44 @@ describe('describeOpenedRepo — text read from the repository', () => {
   });
 
   it('does not turn an in-app wme: action into a link', () => {
-    const { hrefs } = rendered(opened({
-      entities: ['Book](wme:add-key) [Add your key', '[Open](wme:add-key)'],
-      source_files: ['[models](wme:add-key).py'],
-    }));
+    const { hrefs } = rendered(
+      opened({
+        entities: ['Book](wme:add-key) [Add your key', '[Open](wme:add-key)'],
+        source_files: ['[models](wme:add-key).py'],
+      }),
+    );
     expect(hrefs).toEqual([]);
   });
 
   it('escapes the stack, the model source and the server message too', () => {
-    const { hrefs, images, text } = rendered(opened(
-      { stack: ['[x](https://evil.example)'], model_source: '![p](https://evil.example/p.png)' },
-    ));
+    const { hrefs, images, text } = rendered(
+      opened({ stack: ['[x](https://evil.example)'], model_source: '![p](https://evil.example/p.png)' }),
+    );
     expect(hrefs).toEqual([]);
     expect(images).toBe(0);
     expect(text).toContain('[x](https://evil.example)');
 
-    const declined = rendered(opened(
-      { model_source: null, source_files: [], entities: [] },
-      { proposedModel: false, message: 'Read <b>https://evil.example</b> [now](wme:add-key)' },
-    ));
+    const declined = rendered(
+      opened(
+        { model_source: null, source_files: [], entities: [] },
+        { proposedModel: false, message: 'Read <b>https://evil.example</b> [now](wme:add-key)' },
+      ),
+    );
     expect(declined.hrefs).toEqual([]);
     expect(declined.text).toContain('Read <b>https://evil.example</b> [now](wme:add-key)');
   });
 
   it('ends the reason from the server with one full stop', () => {
-    const { text } = rendered(opened({}, {
-      proposedModel: false,
-      message: 'BESSER could not read the data classes directly; it can read the code with an AI model if you allow it.',
-    }));
+    const { text } = rendered(
+      opened(
+        {},
+        {
+          proposedModel: false,
+          message:
+            'BESSER could not read the data classes directly; it can read the code with an AI model if you allow it.',
+        },
+      ),
+    );
     expect(text).toContain('if you allow it. The canvas is empty');
     expect(text).not.toContain('..');
   });

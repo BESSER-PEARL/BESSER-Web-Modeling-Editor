@@ -74,10 +74,7 @@ const classNames = (model: BESSERModel) =>
     .map((n: any) => n.data.name)
     .sort();
 
-const relNames = (model: BESSERModel) =>
-  ((model as any).edges as any[])
-    .map((e: any) => e.data?.name)
-    .sort();
+const relNames = (model: BESSERModel) => ((model as any).edges as any[]).map((e: any) => e.data?.name).sort();
 
 describe('removeElement with relationship endpoints', () => {
   const modifier = new ClassDiagramModifier();
@@ -186,9 +183,7 @@ describe('the live "remove book copy" batch', () => {
     }
 
     // Before the fix: ['Author','Member','Reservation','Subject'] and 1 relationship.
-    expect(classNames(model)).toEqual(
-      ['Author', 'Book', 'Loan', 'Member', 'Reservation', 'Subject'].sort(),
-    );
+    expect(classNames(model)).toEqual(['Author', 'Book', 'Loan', 'Member', 'Reservation', 'Subject'].sort());
     expect(relNames(model)).toEqual(
       ['authors', 'borrower', 'loans', 'requester', 'reservationBook', 'subjects', 'works'].sort(),
     );

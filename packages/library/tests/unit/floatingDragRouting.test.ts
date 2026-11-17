@@ -4,10 +4,13 @@ import { computeFloatingLayout } from "@/utils/floatingEdges"
 
 const router = vi.hoisted(() => ({ calls: 0 }))
 vi.mock("@/utils/orthogonalRouter", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/utils/orthogonalRouter")>()
+  const actual =
+    await importOriginal<typeof import("@/utils/orthogonalRouter")>()
   return {
     ...actual,
-    routeOrthogonalEdges: (...args: Parameters<typeof actual.routeOrthogonalEdges>) => {
+    routeOrthogonalEdges: (
+      ...args: Parameters<typeof actual.routeOrthogonalEdges>
+    ) => {
       router.calls += 1
       return actual.routeOrthogonalEdges(...args)
     },
@@ -44,13 +47,21 @@ const crosses = (points: { x: number; y: number }[], r: Node) => {
   return points.slice(1).some((p, i) => {
     const q = points[i]
     if (q.y === p.y) {
-      return q.y > y0 && q.y < y1 && Math.max(q.x, p.x) > x0 && Math.min(q.x, p.x) < x1
+      return (
+        q.y > y0 &&
+        q.y < y1 &&
+        Math.max(q.x, p.x) > x0 &&
+        Math.min(q.x, p.x) < x1
+      )
     }
-    return q.x > x0 && q.x < x1 && Math.max(q.y, p.y) > y0 && Math.min(q.y, p.y) < y1
+    return (
+      q.x > x0 && q.x < x1 && Math.max(q.y, p.y) > y0 && Math.min(q.y, p.y) < y1
+    )
   })
 }
 
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+const median = (xs: number[]) =>
+  [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
 
 describe("floating routes while a node is dragged", () => {
   // Review finding (r3 bench): on 150 scattered classes / 300 associations a
@@ -66,13 +77,19 @@ describe("floating routes while a node is dragged", () => {
     )
     computeFloatingLayout(nodes, edges)
     // Edges of the dragged node re-route; the others keep their routes.
-    const own = edges.filter((e) => e.source === "n50" || e.target === "n50").length
+    const own = edges.filter(
+      (e) => e.source === "n50" || e.target === "n50"
+    ).length
     const frames: number[] = []
     const calls: number[] = []
     for (let f = 1; f <= 6; f++) {
       const moved = nodes.map((n) =>
         n.id === "n50"
-          ? { ...n, dragging: true, position: { x: n.position.x + f * 9, y: n.position.y + f * 3 } }
+          ? {
+              ...n,
+              dragging: true,
+              position: { x: n.position.x + f * 9, y: n.position.y + f * 3 },
+            }
           : n
       )
       router.calls = 0
@@ -94,7 +111,10 @@ describe("floating routes while a node is dragged", () => {
     const before = computeFloatingLayout(nodes, edges).get("AB")!
     const blocker = { ...nodes[2], dragging: true, position: { x: 300, y: 0 } }
     expect(crosses(before.points, blocker)).toBe(true)
-    const during = computeFloatingLayout([nodes[0], nodes[1], blocker], edges).get("AB")!
+    const during = computeFloatingLayout(
+      [nodes[0], nodes[1], blocker],
+      edges
+    ).get("AB")!
     expect(crosses(during.points, blocker)).toBe(false)
   })
 })

@@ -27,7 +27,11 @@ export const previewSpecDrivenRun = (
 ) => apiClient.post<SmartPreviewResponse>('/spec-driven/preview', body, options);
 
 /** `GET /spec-driven/runs/{id}/events.json`: one page of a run's durable event log. */
-export const getSpecDrivenRunEventsPage = (runId: string, afterSequence: number, signal: AbortSignal): Promise<Response> =>
+export const getSpecDrivenRunEventsPage = (
+  runId: string,
+  afterSequence: number,
+  signal: AbortSignal,
+): Promise<Response> =>
   fetch(specDrivenRunEventsJsonUrl(runId, afterSequence), { signal, headers: { Accept: 'application/json' } });
 
 /** `GET /spec-driven/download/{id}`: the run's generated output and its headers (`Content-Type`). */

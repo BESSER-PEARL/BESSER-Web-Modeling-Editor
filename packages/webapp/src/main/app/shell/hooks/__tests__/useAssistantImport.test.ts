@@ -3,7 +3,9 @@ import { act, renderHook } from '@testing-library/react';
 
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const importImage = vi.hoisted(() => vi.fn(async () => ({ message: 'ok' })));
-vi.mock('../../../../features/import/useImportDiagramPicture', () => ({ useImportDiagramPictureFromImage: () => importImage }));
+vi.mock('../../../../features/import/useImportDiagramPicture', () => ({
+  useImportDiagramPictureFromImage: () => importImage,
+}));
 vi.mock('../../../../features/import/useImportDiagramKG', () => ({ useImportDiagramFromKG: () => vi.fn() }));
 
 import { useAssistantImport } from '../useAssistantImport';

@@ -68,7 +68,12 @@ describe('intent rename', () => {
   it('leaves transitions alone when another intent still has the old name', () => {
     const project = seed();
     const diagram = getActiveDiagram(project, 'AgentDiagram')!;
-    (diagram.model as any).components.i3 = { id: 'i3', type: AgentComponentType.AgentIntent, name: 'Greeting', bodies: [] };
+    (diagram.model as any).components.i3 = {
+      id: 'i3',
+      type: AgentComponentType.AgentIntent,
+      name: 'Greeting',
+      bodies: [],
+    };
     ProjectStorageRepository.saveProject(project);
     const { result } = renderHook(() => useAgentComponentsStore());
     act(() => result.current.updateComponent('i1', { name: 'Hello' }));
@@ -81,7 +86,12 @@ describe('intent rename', () => {
 describe('IntentsSection training phrases', () => {
   it('adds and focuses a new phrase row on Enter', () => {
     const bodies: Record<string, any> = { b1: { id: 'b1', type: AgentComponentType.AgentIntentBody, name: 'hi' } };
-    const intent = () => ({ id: 'i1', type: AgentComponentType.AgentIntent, name: 'Greeting', bodies: Object.keys(bodies) });
+    const intent = () => ({
+      id: 'i1',
+      type: AgentComponentType.AgentIntent,
+      name: 'Greeting',
+      bodies: Object.keys(bodies),
+    });
     const store: any = {
       intents: [intent()],
       components: { ...bodies },

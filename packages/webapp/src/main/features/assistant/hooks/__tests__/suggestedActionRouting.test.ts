@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  shouldOpenGuiTab,
-  isReviewSpecAction,
-  REVIEW_SPEC_PROMPT,
-} from '../suggestedActionRouting';
+import { shouldOpenGuiTab, isReviewSpecAction, REVIEW_SPEC_PROMPT } from '../suggestedActionRouting';
 
 describe('shouldOpenGuiTab', () => {
   it('routes "Modify the GUI" to the GUI tab', () => {

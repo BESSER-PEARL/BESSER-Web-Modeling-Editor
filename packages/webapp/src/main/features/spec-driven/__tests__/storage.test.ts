@@ -4,11 +4,7 @@ import {
   localStorageSpecDrivenActiveRunV1,
   localStorageSpecDrivenActiveRunV2Prefix,
 } from '../../../shared/constants/constant';
-import {
-  clearActiveSpecDrivenRun,
-  readActiveSpecDrivenRun,
-  writeActiveSpecDrivenRun,
-} from '../storage';
+import { clearActiveSpecDrivenRun, readActiveSpecDrivenRun, writeActiveSpecDrivenRun } from '../storage';
 
 describe('active durable run storage', () => {
   beforeEach(() => {
@@ -95,9 +91,7 @@ describe('active durable run storage', () => {
     });
 
     expect(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1)).toBeNull();
-    expect(
-      window.localStorage.getItem(`${localStorageSpecDrivenActiveRunV2Prefix}${runId}`),
-    ).not.toBeNull();
+    expect(window.localStorage.getItem(`${localStorageSpecDrivenActiveRunV2Prefix}${runId}`)).not.toBeNull();
     expect(readActiveSpecDrivenRun('legacy-project')?.lastSequence).toBe(3);
   });
 });

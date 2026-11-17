@@ -18,7 +18,11 @@ import {
 import { UMLModel, ACCEPTED_AGENT_LLM_PROVIDERS, isAcceptedAgentLLMProvider } from '@besser/wme';
 import { normalizeUmlModelSnapshot } from './migrate-uml-v3-to-v4';
 import { uuid } from '../../utils/uuid';
-import type { AgentConfigurationPayload, AgentLLMProvider, IntentRecognitionTechnology } from '../../types/agent-config';
+import type {
+  AgentConfigurationPayload,
+  AgentLLMProvider,
+  IntentRecognitionTechnology,
+} from '../../types/agent-config';
 
 export interface AgentRuntimeConfig {
   agentPlatform: string;
@@ -61,10 +65,9 @@ export const normalizeAgentRuntimeConfig = (
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_AGENT_RUNTIME_CONFIG };
   }
-  const provider: AgentLLMProvider =
-    isAcceptedAgentLLMProvider(raw.agentLlmProvider)
-      ? (raw.agentLlmProvider as AgentLLMProvider)
-      : '';
+  const provider: AgentLLMProvider = isAcceptedAgentLLMProvider(raw.agentLlmProvider)
+    ? (raw.agentLlmProvider as AgentLLMProvider)
+    : '';
   const intent: IntentRecognitionTechnology =
     raw.intentRecognitionTechnology === 'llm-based' ? 'llm-based' : 'classical';
   // Migrate legacy 'streamlit' value → 'websocket' + use_streamlit=true
@@ -98,7 +101,7 @@ const safeSetItem = (key: string, value: string): void => {
     if (e instanceof DOMException && e.name === 'QuotaExceededError') {
       console.error(
         `[LocalStorageRepository] localStorage quota exceeded while writing key "${key}". ` +
-        'Consider deleting unused projects or profiles to free space.',
+          'Consider deleting unused projects or profiles to free space.',
       );
       // Don't rethrow — let caller handle gracefully
     } else {
@@ -273,10 +276,7 @@ const parseDeployLinkedRepo = (raw: string | null): DeployLinkedRepo | null => {
         owner: parsed.owner,
         repo: parsed.repo,
         // Back-compat: links written before the ``branch`` field default to 'main'.
-        branch:
-          typeof parsed.branch === 'string' && parsed.branch
-            ? parsed.branch
-            : DEFAULT_LINKED_BRANCH,
+        branch: typeof parsed.branch === 'string' && parsed.branch ? parsed.branch : DEFAULT_LINKED_BRANCH,
       };
     }
     return null;
@@ -337,7 +337,9 @@ const migrateToV4 = (): void => {
     persistAgentConfigurations(
       configs.map((config) => ({
         ...config,
-        baseAgentModel: config.baseAgentModel ? normalizeUmlModelSnapshot(config.baseAgentModel) : config.baseAgentModel,
+        baseAgentModel: config.baseAgentModel
+          ? normalizeUmlModelSnapshot(config.baseAgentModel)
+          : config.baseAgentModel,
         originalAgentModel: config.originalAgentModel
           ? normalizeUmlModelSnapshot(config.originalAgentModel)
           : config.originalAgentModel,
@@ -615,7 +617,9 @@ export const LocalStorageRepository = {
       for (const incoming of data.agentConfigurations) {
         if (!existingIds.has(incoming.id)) {
           const clone = JSON.parse(JSON.stringify(incoming)) as StoredAgentConfiguration;
-          clone.baseAgentModel = clone.baseAgentModel ? normalizeUmlModelSnapshot(clone.baseAgentModel) : clone.baseAgentModel;
+          clone.baseAgentModel = clone.baseAgentModel
+            ? normalizeUmlModelSnapshot(clone.baseAgentModel)
+            : clone.baseAgentModel;
           clone.originalAgentModel = clone.originalAgentModel
             ? normalizeUmlModelSnapshot(clone.originalAgentModel)
             : clone.originalAgentModel;

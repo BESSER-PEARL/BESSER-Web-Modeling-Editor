@@ -53,11 +53,7 @@ import {
   normalizeAgentRuntimeConfig,
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import {
-  validateJavaClassName,
-  validateJavaPackageName,
-  validateProjectName,
-} from '../../shared/utils/validation';
+import { validateJavaClassName, validateJavaPackageName, validateProjectName } from '../../shared/utils/validation';
 import { switchDiagramTypeThunk } from '../../app/store/workspaceSlice';
 import { validateDiagram, type ValidateDiagramResult } from '../../shared/services/validation/validateDiagram';
 import {
@@ -66,10 +62,7 @@ import {
   semanticSearchErrorMessage,
   showSemanticSearchResult,
 } from '../../shared/services/validation/semanticCheck';
-import {
-  ConfigDialog,
-  getConfigDialogForGenerator,
-} from './generator-dialog-config';
+import { ConfigDialog, getConfigDialogForGenerator } from './generator-dialog-config';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
@@ -95,8 +88,7 @@ const toIdentifier = (value: string, fallback: string): string => {
   return normalized;
 };
 
-const validateDjangoName = (name: string): boolean =>
-  /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
+const validateDjangoName = (name: string): boolean => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name);
 
 /**
  * Turns a free-form title into a PascalCase Java identifier.
@@ -118,7 +110,10 @@ const toJavaClassName = (value: string, fallback: string): string => {
 
 /** Lower-cases a title into a single Java package segment. */
 const toPackageSegment = (value: string, fallback: string): string => {
-  const normalized = value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
   if (!normalized) return fallback;
   return /^[0-9]/.test(normalized) ? `p${normalized}` : normalized;
 };
@@ -160,7 +155,16 @@ function didValidationPass(result: any): boolean {
 // ─── Model metrics for analytics ────────────────────────────────────────────
 
 export function getModelMetrics(project: BesserProject | undefined): ModelMetrics {
-  const empty = { elements_count: 0, classes_count: 0, abstract_classes_count: 0, attributes_count: 0, methods_count: 0, enumerations_count: 0, relationships_count: 0, total_size: 0 };
+  const empty = {
+    elements_count: 0,
+    classes_count: 0,
+    abstract_classes_count: 0,
+    attributes_count: 0,
+    methods_count: 0,
+    enumerations_count: 0,
+    relationships_count: 0,
+    total_size: 0,
+  };
   if (!project) return empty;
   const diagram = getActiveDiagram(project, project.currentDiagramType);
   const model = diagram?.model as any;
@@ -291,17 +295,16 @@ function buildWebAppChecklist(project: BesserProject | undefined): WebAppCheckli
     exists: guiDiagramExists,
     hasContent: guiDiagramHasContent,
     required: true,
-    referencedFrom: classDiagramExists
-      ? truncate(classDiagram?.title)
-      : null,
+    referencedFrom: classDiagramExists ? truncate(classDiagram?.title) : null,
   };
 
   // Agent info is now informational -- agents are configured per-component in the GUI
   const agentDiagramInfo: WebAppChecklistDiagramInfo = {
     label: i18n.t('generation.webApp.agentDiagramsLabel'),
-    title: agentDiagramCount > 0
-      ? i18n.t('generation.webApp.agentDiagramsAvailable', { count: agentDiagramCount })
-      : i18n.t('generation.webApp.noneAvailable'),
+    title:
+      agentDiagramCount > 0
+        ? i18n.t('generation.webApp.agentDiagramsAvailable', { count: agentDiagramCount })
+        : i18n.t('generation.webApp.noneAvailable'),
     exists: agentDiagramCount > 0,
     hasContent: agentDiagramCount > 0,
     required: false,
@@ -365,7 +368,7 @@ function triggerAssistantGuiAutoGenerate(timeoutMs = 25000): Promise<{ ok: boole
       const detail = (event as CustomEvent<{ ok?: boolean; error?: string }>).detail || {};
       finish({
         ok: Boolean(detail.ok),
-        error: detail.ok ? undefined : (detail.error || 'Auto-generation failed.'),
+        error: detail.ok ? undefined : detail.error || 'Auto-generation failed.',
       });
     };
 
@@ -402,13 +405,10 @@ function flushGuiForGeneration(timeoutMs = 8000): Promise<{ ok: boolean; error?:
       finish({ ok: Boolean(detail.ok), error: detail.ok ? undefined : detail.error });
     };
 
-    const timeoutId = window.setTimeout(
-      () => {
-        console.warn('[GUI flush] timed out before generation; proceeding with the last-saved GUI model');
-        finish({ ok: true, error: 'flush timed out' });
-      },
-      timeoutMs,
-    );
+    const timeoutId = window.setTimeout(() => {
+      console.warn('[GUI flush] timed out before generation; proceeding with the last-saved GUI model');
+      finish({ ok: true, error: 'flush timed out' });
+    }, timeoutMs);
     window.addEventListener('wme:flush-gui-for-generation-done', onDone as EventListener);
     window.dispatchEvent(new CustomEvent('wme:flush-gui-for-generation'));
   });
@@ -648,17 +648,17 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const generateCode = useGenerateCode();
   const deployLocally = useDeployLocally();
 
-  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext } = getWorkspaceContext(
-    currentProject?.currentDiagramType,
-  );
+  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext } =
+    getWorkspaceContext(currentProject?.currentDiagramType);
 
-  const isLocalEnvironment =
-    !BACKEND_URL || BACKEND_URL.includes('localhost') || BACKEND_URL.includes('127.0.0.1');
+  const isLocalEnvironment = !BACKEND_URL || BACKEND_URL.includes('localhost') || BACKEND_URL.includes('127.0.0.1');
 
   // Track whether the component is still mounted to avoid state updates after unmount
   const mountedRef = useRef(true);
   useEffect(() => {
-    return () => { mountedRef.current = false; };
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const activeDiagram = currentProject
@@ -702,10 +702,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const [webAppSelectedProfileId, setWebAppSelectedProfileId] = useState('');
 
   // ── Web App checklist (computed from current project) ─────────────────────
-  const webAppChecklist = useMemo(
-    () => buildWebAppChecklist(currentProject ?? undefined),
-    [currentProject],
-  );
+  const webAppChecklist = useMemo(() => buildWebAppChecklist(currentProject ?? undefined), [currentProject]);
 
   // Keep the selected profile valid: default to the first variant profile
   // whenever the current selection isn't among the available profiles.
@@ -736,9 +733,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     // A project named e.g. "package" would derive a reserved-word segment and
     // leave the dialog permanently invalid, so fall back to the plain default.
     const derivedPackage = `${DEFAULT_SPRING_PACKAGE_NAME}.${toPackageSegment(currentProject.name || 'app', 'app')}`;
-    setSpringPackageName(
-      validateJavaPackageName(derivedPackage) ? DEFAULT_SPRING_PACKAGE_NAME : derivedPackage,
-    );
+    setSpringPackageName(validateJavaPackageName(derivedPackage) ? DEFAULT_SPRING_PACKAGE_NAME : derivedPackage);
   }, [currentProject?.id, currentProject?.name, activeDiagram?.title]);
 
   // Load agent configurations when dialog opens
@@ -751,7 +746,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
       if (SHOW_FULL_AGENT_CONFIGURATION) {
         const usableConfigs = allSavedConfigurations.filter((entry) =>
-          Boolean(entry.personalizedAgentModel || entry.baseAgentModel)
+          Boolean(entry.personalizedAgentModel || entry.baseAgentModel),
         );
         setStoredAgentConfigurations(usableConfigs);
 
@@ -785,7 +780,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       const variants = readAgentGenerationVariants(activeAgentDiagram);
       setAgentVariantOptions(variants);
 
-      const activeVariantId = (activeAgentDiagram?.config as Record<string, unknown> | undefined)?.activePersonalizedVariantId;
+      const activeVariantId = (activeAgentDiagram?.config as Record<string, unknown> | undefined)
+        ?.activePersonalizedVariantId;
       if (typeof activeVariantId === 'string' && variants.some((variant) => variant.id === activeVariantId)) {
         setSelectedAgentVariantId(activeVariantId);
       } else {
@@ -805,37 +801,37 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   // ── Core execution ─────────────────────────────────────────────────────────
 
-  const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<Extract<GenerationResult, { ok: false }> | null> => {
-      if (!currentProject) {
-        return { ok: false, error: t('generation.toasts.createOrLoadProject') };
-      }
+  const ensureGuiForAssistantWebAppGeneration = useCallback(async (): Promise<Extract<
+    GenerationResult,
+    { ok: false }
+  > | null> => {
+    if (!currentProject) {
+      return { ok: false, error: t('generation.toasts.createOrLoadProject') };
+    }
 
-      try {
-        await dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
-      } catch {
-        return { ok: false, error: t('generation.toasts.couldNotSwitchToGui') };
-      }
+    try {
+      await dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
+    } catch {
+      return { ok: false, error: t('generation.toasts.couldNotSwitchToGui') };
+    }
 
-      if (location.pathname !== '/') {
-        navigate('/');
-      }
+    if (location.pathname !== '/') {
+      navigate('/');
+    }
 
-      const ready = await waitForGuiEditorReady(12000);
-      if (!ready) {
-        return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
-      }
+    const ready = await waitForGuiEditorReady(12000);
+    if (!ready) {
+      return { ok: false, error: t('generation.toasts.guiEditorNotReady') };
+    }
 
-      const autoGenerateResult = await triggerAssistantGuiAutoGenerate(30000);
-      if (!autoGenerateResult.ok) {
-        return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
-      }
+    const autoGenerateResult = await triggerAssistantGuiAutoGenerate(30000);
+    if (!autoGenerateResult.ok) {
+      return { ok: false, error: autoGenerateResult.error || t('generation.toasts.couldNotAutoGenerateGui') };
+    }
 
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return null;
-    },
-    [currentProject, dispatch, location.pathname, navigate, t],
-  );
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return null;
+  }, [currentProject, dispatch, location.pathname, navigate, t]);
 
   const executeGeneratorUntracked = useCallback(
     async (
@@ -872,14 +868,19 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
               }
               // After auto-generation, read from storage as a safety net
               // (the async Redux sync may not have propagated yet)
-              const refreshedProject =
-                ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-              guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as GrapesJSProjectData | undefined;
+              const refreshedProject = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
+              guiModel = getActiveDiagram(refreshedProject, 'GUINoCodeDiagram')?.model as
+                | GrapesJSProjectData
+                | undefined;
             }
 
             if (isGuiModelEmpty(guiModel)) {
               reportError(t('generation.toasts.guiDiagramEmpty'));
-              return { ok: false, error: 'Cannot generate web application: GUI diagram is empty.', reason: 'gui_empty' };
+              return {
+                ok: false,
+                error: 'Cannot generate web application: GUI diagram is empty.',
+                reason: 'gui_empty',
+              };
             }
           }
 
@@ -891,7 +892,11 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         if (generatorType === 'qiskit') {
           if (!isQuantumContext) {
             reportError(t('generation.toasts.openQuantumEditor'));
-            return { ok: false, error: 'Open the Quantum editor before generating Qiskit code.', reason: 'wrong_context' };
+            return {
+              ok: false,
+              error: 'Open the Quantum editor before generating Qiskit code.',
+              reason: 'wrong_context',
+            };
           }
 
           const qiskitResult = await runGen(
@@ -935,14 +940,25 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         // class diagram — so generate from the STORED class diagram instead of
         // bouncing the user with "Switch to a UML diagram".
         const CLASS_MODEL_GENERATORS = [
-          'django', 'backend', 'sql', 'sqlalchemy', 'python', 'java',
-          'pydantic', 'jsonschema', 'smartdata', 'rest_api', 'rdf', 'supabase', 'alloy',
+          'django',
+          'backend',
+          'sql',
+          'sqlalchemy',
+          'python',
+          'java',
+          'pydantic',
+          'jsonschema',
+          'smartdata',
+          'rest_api',
+          'rdf',
+          'supabase',
+          'alloy',
         ];
-        if ((isQuantumContext || isGuiContext || !editor)
-            && CLASS_MODEL_GENERATORS.includes(generatorType)) {
+        if ((isQuantumContext || isGuiContext || !editor) && CLASS_MODEL_GENERATORS.includes(generatorType)) {
           const storedClassDiagram = getActiveDiagram(currentProject, 'ClassDiagram');
           const storedModel = storedClassDiagram?.model as UMLModel | undefined;
-          const hasElements = !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
+          const hasElements =
+            !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
           if (hasElements) {
             // Smart Data Models is the jsonschema generator in smart_data mode
             // (the backend has no 'smartdata' generator), as in the switch below.
@@ -967,7 +983,11 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
         if (!editor) {
           reportError(t('generation.toasts.noUmlEditor'));
-          return { ok: false, error: 'No UML editor instance available. Open a UML diagram first.', reason: 'no_editor' };
+          return {
+            ok: false,
+            error: 'No UML editor instance available. Open a UML diagram first.',
+            reason: 'no_editor',
+          };
         }
 
         let result: GenerationResult = { ok: false, error: 'Generation was not executed.' };
@@ -1046,14 +1066,29 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       }
     },
     [
-      currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, t,
+      currentProject,
+      editor,
+      generateCode,
+      activeDiagram,
+      activeDiagramTitle,
+      isQuantumContext,
+      isGuiContext,
+      isObjectContext,
+      isUserContext,
+      isNNContext,
+      isBpmnContext,
+      ensureGuiForAssistantWebAppGeneration,
+      t,
     ],
   );
 
   /** Runs a generator and reports its outcome once: generator_used or generator_failed. */
   const executeGenerator = useCallback(
-    async (generatorType: GeneratorType, config?: unknown, options?: ExecuteGeneratorOptions): Promise<GenerationResult> => {
+    async (
+      generatorType: GeneratorType,
+      config?: unknown,
+      options?: ExecuteGeneratorOptions,
+    ): Promise<GenerationResult> => {
       const startedAt = performance.now();
       const result = await executeGeneratorUntracked(generatorType, config, options);
       trackGeneration(generatorType, result, {
@@ -1114,7 +1149,11 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     const checked = (result: ValidateDiagramResult): QualityCheckResult => {
       const passed = didValidationPass(result);
       if (result.failure !== undefined) {
-        track('quality_check_failed', { diagram_type: diagramType, reason: 'exception', ...errorProperties(result.failure) });
+        track('quality_check_failed', {
+          diagram_type: diagramType,
+          reason: 'exception',
+          ...errorProperties(result.failure),
+        });
       } else if (result.empty) {
         track('quality_check_failed', { diagram_type: diagramType, reason: 'empty_diagram' });
       } else {
@@ -1141,9 +1180,12 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       track('quality_check_failed', { diagram_type: diagramType, reason: 'no_diagram' });
       return { executed: false, passed: false };
     } catch (error) {
-      reportError(t('generation.toasts.qualityCheckFailed', {
-        error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
-      }), { error });
+      reportError(
+        t('generation.toasts.qualityCheckFailed', {
+          error: error instanceof Error ? error.message : t('generation.toasts.unknownError'),
+        }),
+        { error },
+      );
       track('quality_check_failed', { diagram_type: diagramType, reason: 'exception', ...errorProperties(error) });
       return { executed: true, passed: false };
     }
@@ -1172,7 +1214,12 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       toast.dismiss(toastId);
       showSemanticSearchResult(result);
     } catch (error) {
-      reportError(semanticSearchErrorMessage(error), { error, updateToast: toastId, isLoading: false, autoClose: 5000 });
+      reportError(semanticSearchErrorMessage(error), {
+        error,
+        updateToast: toastId,
+        isLoading: false,
+        autoClose: 5000,
+      });
     }
   }, [currentProject, editor, activeDiagram, activeDiagramTitle, t]);
 
@@ -1262,15 +1309,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       package_name: springPackageName.trim(),
     } as SpringConfig);
     setConfigDialog('none');
-  }, [
-    springProjectName,
-    springAppName,
-    springPackageName,
-    springBootVersion,
-    springJavaVersion,
-    executeGenerator,
-    t,
-  ]);
+  }, [springProjectName, springAppName, springPackageName, springBootVersion, springJavaVersion, executeGenerator, t]);
 
   const handleSqlGenerate = useCallback(async () => {
     await executeGenerator('sql', { dialect: sqlDialect } as SQLConfig);
@@ -1305,22 +1344,28 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       : currentProject;
     const activeAgentDiagram = freshProject ? getActiveDiagram(freshProject, 'AgentDiagram') : undefined;
     const diagramConfig = (activeAgentDiagram?.config ?? null) as Record<string, any> | null;
-    const llmBlock = diagramConfig && typeof diagramConfig.llm === 'object' && diagramConfig.llm !== null
-      ? (diagramConfig.llm as Record<string, any>)
-      : null;
+    const llmBlock =
+      diagramConfig && typeof diagramConfig.llm === 'object' && diagramConfig.llm !== null
+        ? (diagramConfig.llm as Record<string, any>)
+        : null;
     const agentConfig = diagramConfig
       ? normalizeAgentRuntimeConfig({
-        agentPlatform: typeof diagramConfig.agentPlatform === 'string' ? diagramConfig.agentPlatform : undefined,
-        agentPlatformUseStreamlit: typeof diagramConfig.agentPlatformUseStreamlit === 'boolean' ? diagramConfig.agentPlatformUseStreamlit : undefined,
-        intentRecognitionTechnology: diagramConfig.intentRecognitionTechnology,
-        agentLlmProvider: llmBlock?.provider,
-        agentLlmModel: typeof llmBlock?.model === 'string' ? llmBlock.model : undefined,
-        agentCustomLlmModel: undefined,
-        agentLlmName:
-          typeof diagramConfig.agentLlmName === 'string'
-            ? diagramConfig.agentLlmName
-            : (typeof llmBlock?.name === 'string' ? llmBlock.name : undefined),
-      })
+          agentPlatform: typeof diagramConfig.agentPlatform === 'string' ? diagramConfig.agentPlatform : undefined,
+          agentPlatformUseStreamlit:
+            typeof diagramConfig.agentPlatformUseStreamlit === 'boolean'
+              ? diagramConfig.agentPlatformUseStreamlit
+              : undefined,
+          intentRecognitionTechnology: diagramConfig.intentRecognitionTechnology,
+          agentLlmProvider: llmBlock?.provider,
+          agentLlmModel: typeof llmBlock?.model === 'string' ? llmBlock.model : undefined,
+          agentCustomLlmModel: undefined,
+          agentLlmName:
+            typeof diagramConfig.agentLlmName === 'string'
+              ? diagramConfig.agentLlmName
+              : typeof llmBlock?.name === 'string'
+                ? llmBlock.name
+                : undefined,
+        })
       : { ...DEFAULT_AGENT_RUNTIME_CONFIG };
     const resolvedOpenAiModel =
       agentConfig.agentLlmModel === 'other' ? agentConfig.agentCustomLlmModel.trim() : agentConfig.agentLlmModel;
@@ -1387,7 +1432,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
       const configs = LocalStorageRepository.getAgentConfigurations();
       const configById = new Map(configs.map((entry) => [entry.id, entry]));
-      const variantByConfigurationId = new Map(agentVariantOptions.map((variant) => [variant.configurationId, variant]));
+      const variantByConfigurationId = new Map(
+        agentVariantOptions.map((variant) => [variant.configurationId, variant]),
+      );
 
       const mappings = LocalStorageRepository.getAgentProfileConfigurationMappings();
       const personalizationMapping = mappings
@@ -1411,7 +1458,10 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
             // projects) and still carry the legacy flat shape, which the backend
             // collapses to when_no_intent_matched. The shared helper is pure and
             // idempotent, and also attaches the diagram's off-canvas components.
-            agent_model: prepareAgentModelForBackend(agentModel as UMLModel, activeAgentDiagram ?? null) as Record<string, any>,
+            agent_model: prepareAgentModelForBackend(agentModel as UMLModel, activeAgentDiagram ?? null) as Record<
+              string,
+              any
+            >,
           };
         })
         .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
@@ -1433,9 +1483,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // active in the editor would silently become the new "base" each variant
       // is layered onto.
       const baseAgentDiagramId = activeAgentDiagram?.id;
-      const storedBase = baseAgentDiagramId
-        ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId)
-        : null;
+      const storedBase = baseAgentDiagramId ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId) : null;
       if (storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram) {
         agentModelOverride = storedBase;
       } else {
@@ -1505,11 +1553,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
     let config: { webAppVersions?: WebAppVersion[] } | undefined;
     if (guiModel) {
-      const versions = buildAllWebAppVersions(
-        guiModel,
-        webAppVersionMode,
-        webAppSelectedProfileId || null,
-      );
+      const versions = buildAllWebAppVersions(guiModel, webAppVersionMode, webAppSelectedProfileId || null);
       if (versions.length > 0) config = { webAppVersions: versions };
     }
 
@@ -1521,7 +1565,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   const handleStoredAgentConfigToggle = useCallback((id: string) => {
     setSelectedStoredAgentConfigIds((prev) =>
-      prev.includes(id) ? prev.filter((entryId) => entryId !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((entryId) => entryId !== id) : [...prev, id],
     );
   }, []);
 
@@ -1581,17 +1625,39 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onStoredAgentConfigToggle: handleStoredAgentConfigToggle,
     onSelectedAgentVariantIdChange: setSelectedAgentVariantId,
     onAgentGenerationModeChange: setAgentGenerationMode,
-    onDjangoGenerate: () => { handleDjangoGenerate().catch(notifyError(t('generation.context.djangoGeneration'))); },
-    onDjangoDeploy: () => { handleDjangoDeploy().catch(notifyError(t('generation.context.djangoDeployment'))); },
-    onSpringGenerate: () => { handleSpringGenerate().catch(notifyError(t('generation.context.springGeneration'))); },
-    onSqlGenerate: () => { handleSqlGenerate().catch(notifyError(t('generation.context.sqlGeneration'))); },
-    onSupabaseGenerate: () => { handleSupabaseGenerate().catch(notifyError(t('generation.context.supabaseGeneration'))); },
-    onSqlAlchemyGenerate: () => { handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration'))); },
-    onJsonSchemaGenerate: () => { handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration'))); },
-    onAgentGenerate: () => { handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration'))); },
-    onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
-    onForecasterGenerate: () => { handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration'))); },
-    onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
+    onDjangoGenerate: () => {
+      handleDjangoGenerate().catch(notifyError(t('generation.context.djangoGeneration')));
+    },
+    onDjangoDeploy: () => {
+      handleDjangoDeploy().catch(notifyError(t('generation.context.djangoDeployment')));
+    },
+    onSpringGenerate: () => {
+      handleSpringGenerate().catch(notifyError(t('generation.context.springGeneration')));
+    },
+    onSqlGenerate: () => {
+      handleSqlGenerate().catch(notifyError(t('generation.context.sqlGeneration')));
+    },
+    onSupabaseGenerate: () => {
+      handleSupabaseGenerate().catch(notifyError(t('generation.context.supabaseGeneration')));
+    },
+    onSqlAlchemyGenerate: () => {
+      handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration')));
+    },
+    onJsonSchemaGenerate: () => {
+      handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration')));
+    },
+    onAgentGenerate: () => {
+      handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration')));
+    },
+    onQiskitGenerate: () => {
+      handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration')));
+    },
+    onForecasterGenerate: () => {
+      handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration')));
+    },
+    onWebAppGenerate: () => {
+      handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration')));
+    },
   };
 
   return {

@@ -57,12 +57,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="flex min-h-screen w-full items-center justify-center bg-background p-8">
           <div className="w-full max-w-md rounded-lg border border-destructive/30 bg-card p-8 text-center text-card-foreground shadow-elevation-3">
             <AlertTriangle className="mx-auto mb-4 size-12 text-destructive" />
-            <h1 className="mb-2 text-xl font-semibold text-foreground">
-              {i18n.t('shared.appErrorBoundary.title')}
-            </h1>
-            <p className="mb-6 text-sm text-muted-foreground">
-              {i18n.t('shared.appErrorBoundary.description')}
-            </p>
+            <h1 className="mb-2 text-xl font-semibold text-foreground">{i18n.t('shared.appErrorBoundary.title')}</h1>
+            <p className="mb-6 text-sm text-muted-foreground">{i18n.t('shared.appErrorBoundary.description')}</p>
 
             {isDev && this.state.error && (
               <pre className="mb-6 max-h-40 overflow-auto rounded border border-destructive/30 bg-destructive/10 p-3 text-left font-mono text-xs text-foreground">

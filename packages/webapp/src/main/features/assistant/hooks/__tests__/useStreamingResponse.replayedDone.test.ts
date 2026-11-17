@@ -23,7 +23,11 @@ const apply = (
 describe('useStreamingResponse — replayed stream_done', () => {
   it('renders the full text when no chunk of the stream arrived', () => {
     const { result } = renderHook(() => useStreamingResponse());
-    const out = apply(result.current.handleStreamingAction, { action: 'stream_done', streamId: 's1', fullText: 'The model.' }, []);
+    const out = apply(
+      result.current.handleStreamingAction,
+      { action: 'stream_done', streamId: 's1', fullText: 'The model.' },
+      [],
+    );
     const msg = out.find((m) => m.id === 's1');
     expect(msg?.content).toBe('The model.');
     expect(msg?.isStreaming).toBe(false);
@@ -31,8 +35,14 @@ describe('useStreamingResponse — replayed stream_done', () => {
 
   it('completes an existing partial stream in place', () => {
     const { result } = renderHook(() => useStreamingResponse());
-    const partial = [{ id: 's1', role: 'assistant', content: 'The ', isStreaming: true, createdAt: new Date() }] as ChatKitMessage[];
-    const out = apply(result.current.handleStreamingAction, { action: 'stream_done', streamId: 's1', fullText: 'The model.' }, partial);
+    const partial = [
+      { id: 's1', role: 'assistant', content: 'The ', isStreaming: true, createdAt: new Date() },
+    ] as ChatKitMessage[];
+    const out = apply(
+      result.current.handleStreamingAction,
+      { action: 'stream_done', streamId: 's1', fullText: 'The model.' },
+      partial,
+    );
     expect(out.filter((m) => m.id === 's1')).toHaveLength(1);
     expect(out.find((m) => m.id === 's1')?.content).toBe('The model.');
   });

@@ -34,11 +34,13 @@ const parse = (raw: string): HubGithubResume | null => {
     const value = JSON.parse(raw);
     if (value?.step === 'welcome') return { step: 'welcome' };
     if (
-      value?.step === 'create'
-      && (value.entryStep === 'welcome' || value.entryStep === 'start')
-      && isString(value.form?.name) && isString(value.form?.description) && isString(value.form?.owner)
-      && (value.mode === 'model' || value.mode === 'agent' || value.mode === null)
-      && isString(value.perspectiveKey)
+      value?.step === 'create' &&
+      (value.entryStep === 'welcome' || value.entryStep === 'start') &&
+      isString(value.form?.name) &&
+      isString(value.form?.description) &&
+      isString(value.form?.owner) &&
+      (value.mode === 'model' || value.mode === 'agent' || value.mode === null) &&
+      isString(value.perspectiveKey)
     ) {
       return {
         step: 'create',

@@ -20,7 +20,12 @@ import { createMetadataStore } from "@/store/metadataStore"
 import { createPopoverStore } from "@/store/popoverStore"
 import { Class } from "@/nodes/classDiagram/Class"
 
-const attr = (id: string) => ({ id, name: id, visibility: "public", attributeType: "str" })
+const attr = (id: string) => ({
+  id,
+  name: id,
+  visibility: "public",
+  attributeType: "str",
+})
 // Header 40 + 30 per row.
 const fitted = (rows: number) => 40 + 30 * rows
 
@@ -33,7 +38,14 @@ const mount = (height: number, rows: number) => {
     methods: [],
   })
   store.getState().setNodes([
-    { id: "c", type: "class", position: { x: 0, y: 0 }, width: 160, height, data: data(rows) } as Node,
+    {
+      id: "c",
+      type: "class",
+      position: { x: 0, y: 0 },
+      width: 160,
+      height,
+      data: data(rows),
+    } as Node,
   ])
   const ui = (n: number) => {
     const node = store.getState().nodes[0]
@@ -41,12 +53,17 @@ const mount = (height: number, rows: number) => {
       <DiagramStoreContext.Provider value={store}>
         <MetadataStoreContext.Provider value={createMetadataStore(ydoc)}>
           <PopoverStoreContext.Provider value={createPopoverStore()}>
-            <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+            <AssessmentSelectionStoreContext.Provider
+              value={createAssessmentSelectionStore()}
+            >
               <ReactFlowProvider>
                 <Class
-                  {...({ id: "c", width: node.width, height: node.height, data: data(n) } as unknown as ComponentProps<
-                    typeof Class
-                  >)}
+                  {...({
+                    id: "c",
+                    width: node.width,
+                    height: node.height,
+                    data: data(n),
+                  } as unknown as ComponentProps<typeof Class>)}
                 />
               </ReactFlowProvider>
             </AssessmentSelectionStoreContext.Provider>
@@ -67,7 +84,9 @@ describe("class height", () => {
   it("keeps a class the user made taller", () => {
     const c = mount(200, 1)
     expect(c.height()).toBe(200)
-    expect(c.container.querySelector("svg rect")!.getAttribute("height")).toBe("200")
+    expect(c.container.querySelector("svg rect")!.getAttribute("height")).toBe(
+      "200"
+    )
     c.setRows(2)
     expect(c.height()).toBe(200)
   })

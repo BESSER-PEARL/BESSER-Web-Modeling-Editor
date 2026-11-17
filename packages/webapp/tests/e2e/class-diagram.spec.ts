@@ -94,7 +94,10 @@ test.describe('Class Diagram', () => {
     // The generate dropdown/menu should appear with generator options.
     // Class diagrams support generators like Django, Python, Java, SQL, etc.
     // Look for at least one known generator option in the opened menu.
-    const menu = page.getByRole('menu').or(page.locator('[role="menubar"]')).or(page.locator('[data-radix-popper-content-wrapper]'));
+    const menu = page
+      .getByRole('menu')
+      .or(page.locator('[role="menubar"]'))
+      .or(page.locator('[data-radix-popper-content-wrapper]'));
     await expect(menu.first()).toBeVisible({ timeout: 5_000 });
   });
 
@@ -116,9 +119,7 @@ test.describe('Class Diagram', () => {
 
     // Generator menu shows category groups for ClassDiagram.
     const expectedGroups = ['Web', 'Database', 'OOP', 'Schema'];
-    const hasAtLeastOne = expectedGroups.some(
-      (group) => menuText && menuText.includes(group),
-    );
+    const hasAtLeastOne = expectedGroups.some((group) => menuText && menuText.includes(group));
 
     expect(hasAtLeastOne).toBe(true);
   });

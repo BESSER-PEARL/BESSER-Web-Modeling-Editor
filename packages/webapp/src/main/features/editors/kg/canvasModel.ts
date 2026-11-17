@@ -132,16 +132,19 @@ export function modelToElements(model: KnowledgeGraphData): ElementDefinition[] 
  *  These live in the Cytoscape instance but must never reach the model. */
 function isEdgehandlesTemp(el: { hasClass: (c: string) => boolean }): boolean {
   return (
-    el.hasClass('eh-ghost') ||
-    el.hasClass('eh-ghost-node') ||
-    el.hasClass('eh-ghost-edge') ||
-    el.hasClass('eh-preview')
+    el.hasClass('eh-ghost') || el.hasClass('eh-ghost-node') || el.hasClass('eh-ghost-edge') || el.hasClass('eh-preview')
   );
 }
 
 export function cyToModel(cy: Core, previous: KnowledgeGraphData): KnowledgeGraphData {
-  const realNodes = cy.nodes().filter((n) => !isEdgehandlesTemp(n)).nodes();
-  const realEdges = cy.edges().filter((e) => !isEdgehandlesTemp(e)).edges();
+  const realNodes = cy
+    .nodes()
+    .filter((n) => !isEdgehandlesTemp(n))
+    .nodes();
+  const realEdges = cy
+    .edges()
+    .filter((e) => !isEdgehandlesTemp(e))
+    .edges();
   const nodes: KGNodeData[] = realNodes.map((n): KGNodeData => {
     const data = n.data();
     const position = n.position();
@@ -244,7 +247,11 @@ export function mergeWithFullModel(
 function stableStringify(value: unknown): string {
   return JSON.stringify(value, (_key, v) =>
     v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, (v as Record<string, unknown>)[k]]))
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, (v as Record<string, unknown>)[k]]),
+        )
       : v,
   );
 }
@@ -314,13 +321,20 @@ export function syncElementData(
 
 export function defaultLabelFor(nodeType: KGNodeType): string {
   switch (nodeType) {
-    case 'class': return 'Class';
-    case 'individual': return 'individual';
-    case 'property': return 'property';
-    case 'literal': return 'literal';
-    case 'blank': return '_:b';
-    case 'nodeConstraint': return 'NodeConstraint';
-    case 'propertyConstraint': return 'PropertyConstraint';
+    case 'class':
+      return 'Class';
+    case 'individual':
+      return 'individual';
+    case 'property':
+      return 'property';
+    case 'literal':
+      return 'literal';
+    case 'blank':
+      return '_:b';
+    case 'nodeConstraint':
+      return 'NodeConstraint';
+    case 'propertyConstraint':
+      return 'PropertyConstraint';
   }
 }
 

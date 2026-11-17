@@ -27,9 +27,7 @@ describe('GENERATOR_MENU_CONFIG', () => {
   });
 
   it('does not expose Supabase in any non-class mode', () => {
-    const otherModes = (Object.keys(GENERATOR_MENU_CONFIG) as GeneratorMenuMode[]).filter(
-      (mode) => mode !== 'class',
-    );
+    const otherModes = (Object.keys(GENERATOR_MENU_CONFIG) as GeneratorMenuMode[]).filter((mode) => mode !== 'class');
     for (const mode of otherModes) {
       const generators = flattenActions(GENERATOR_MENU_CONFIG[mode]).map((a) => a.generator);
       expect(generators).not.toContain('supabase');

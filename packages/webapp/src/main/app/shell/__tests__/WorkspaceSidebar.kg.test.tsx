@@ -55,7 +55,9 @@ describe('Knowledge Graph entry of the sidebar', () => {
   });
 
   it('keeps the settings link, marked as the current page, while on the settings route', () => {
-    render(<WorkspaceSidebar {...props({ activeDiagramType: 'KnowledgeGraphDiagram', locationPath: '/kg-settings' })} />);
+    render(
+      <WorkspaceSidebar {...props({ activeDiagramType: 'KnowledgeGraphDiagram', locationPath: '/kg-settings' })} />,
+    );
 
     expect(kgSettings()).toHaveAttribute('aria-current', 'page');
     // The editor button itself is no longer the current page.
@@ -105,7 +107,12 @@ describe('Agent sub-items share the same component', () => {
     const onNavigate = vi.fn();
     render(
       <WorkspaceSidebar
-        {...props({ activeUmlType: UMLDiagramType.AgentDiagram, locationPath: '/agent-simulation', onTestAgent: vi.fn(), onNavigate })}
+        {...props({
+          activeUmlType: UMLDiagramType.AgentDiagram,
+          locationPath: '/agent-simulation',
+          onTestAgent: vi.fn(),
+          onNavigate,
+        })}
       />,
     );
 

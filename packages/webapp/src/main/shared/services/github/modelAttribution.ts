@@ -133,7 +133,11 @@ export const classModelIds = (project: BesserProject): string[] => [
 ];
 
 /** A member's bare name: `+ title: str` is `title`, `+ lend(days: int)` is `lend`. */
-export const bareMemberName = (name: string): string => name.replace(/^\s*[-+#~]\s*/, '').split(/[:(]/)[0].trim();
+export const bareMemberName = (name: string): string =>
+  name
+    .replace(/^\s*[-+#~]\s*/, '')
+    .split(/[:(]/)[0]
+    .trim();
 
 /** How an element reads in a list: `Book`, or `Book.title` for a member. */
 export function elementLabel(element: ClassModelElement, elements: Map<string, ClassModelElement>): string {

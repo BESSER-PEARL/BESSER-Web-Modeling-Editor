@@ -226,9 +226,9 @@ describe("resolveObjectHeaderLabel — live `name : ClassName` header", () => {
       ],
       edges: [],
     })
-    expect(
-      resolveObjectHeaderLabel({ name: "rex", classId: "cls-dog" })
-    ).toBe("rex : GoodBoy")
+    expect(resolveObjectHeaderLabel({ name: "rex", classId: "cls-dog" })).toBe(
+      "rex : GoodBoy"
+    )
   })
 
   it("falls back to the cached className when the bridge has no data", () => {

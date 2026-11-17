@@ -31,8 +31,16 @@ import { useIsDarkTheme } from '../../../shared/hooks/useIsDarkTheme';
 let extensionsRegistered = false;
 function registerExtensions() {
   if (extensionsRegistered) return;
-  try { cytoscape.use(edgehandles); } catch { /* already registered */ }
-  try { cytoscape.use(fcose); } catch { /* already registered */ }
+  try {
+    cytoscape.use(edgehandles);
+  } catch {
+    /* already registered */
+  }
+  try {
+    cytoscape.use(fcose);
+  } catch {
+    /* already registered */
+  }
   extensionsRegistered = true;
 }
 
@@ -115,15 +123,18 @@ function fitAll(cy: Core): void {
  *  Some layouts (fcose notably) compute positions over multiple ticks even
  *  with `animate: false`; persisting positions inline after `.run()` would
  *  snapshot the initial (0,0) placement for all nodes. */
-function runCyLayout(
-  cy: Core,
-  algorithm: Exclude<KnowledgeGraphLayout, 'grid'>,
-  onDone: () => void,
-): void {
-  if (cy.nodes().empty()) { onDone(); return; }
+function runCyLayout(cy: Core, algorithm: Exclude<KnowledgeGraphLayout, 'grid'>, onDone: () => void): void {
+  if (cy.nodes().empty()) {
+    onDone();
+    return;
+  }
   const layout = cy.layout(layoutOptions(algorithm));
   let finished = false;
-  const finish = () => { if (finished) return; finished = true; onDone(); };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    onDone();
+  };
   layout.one('layoutstop', finish);
   layout.run();
   // Safety net in case the layout instance never emits `layoutstop`
@@ -370,72 +381,76 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       });
     };
 
-    useImperativeHandle(ref, () => ({
-      fit: () => {
-        const cy = cyRef.current;
-        if (cy) fitAll(cy);
-      },
-      zoomIn: () => zoomAtViewportCenter(ZOOM_STEP),
-      zoomOut: () => zoomAtViewportCenter(1 / ZOOM_STEP),
-      resetZoom: () => {
-        const cy = cyRef.current;
-        if (cy) zoomAtViewportCenter(1 / cy.zoom());
-      },
-      getZoom: () => cyRef.current?.zoom() ?? 1,
-      subscribeZoom: (listener) => {
-        zoomListenersRef.current.add(listener);
-        return () => zoomListenersRef.current.delete(listener);
-      },
-      clearSelection: () => {
-        const cy = cyRef.current;
-        if (!cy) return;
-        cy.$(':selected').unselect();
-      },
-      relayout: () => {
-        const cy = cyRef.current;
-        if (!cy) return;
-        const chosen = layoutRef.current;
-        const persist = () => {
-          fitAll(cy);
-          const canvas = cyToModel(cy, modelRef.current);
-          const visibleSet = new Set(visibleIdsRef.current);
-          const merged = mergeWithFullModel(modelRef.current, canvas, visibleSet);
-          onChangeRef.current(merged);
-        };
-        if (chosen === 'grid') {
-          const visibleList = filterVisible(modelRef.current, visibleIdsRef.current).nodes;
-          const placed = assignGridPositions(visibleList);
-          suppressEventsRef.current = true;
-          try {
-            cy.nodes().forEach((n) => {
-              const found = placed.find((p) => p.id === String(n.data('id')));
-              if (found?.position) n.position({ x: found.position.x, y: found.position.y });
-            });
-          } finally {
-            suppressEventsRef.current = false;
+    useImperativeHandle(
+      ref,
+      () => ({
+        fit: () => {
+          const cy = cyRef.current;
+          if (cy) fitAll(cy);
+        },
+        zoomIn: () => zoomAtViewportCenter(ZOOM_STEP),
+        zoomOut: () => zoomAtViewportCenter(1 / ZOOM_STEP),
+        resetZoom: () => {
+          const cy = cyRef.current;
+          if (cy) zoomAtViewportCenter(1 / cy.zoom());
+        },
+        getZoom: () => cyRef.current?.zoom() ?? 1,
+        subscribeZoom: (listener) => {
+          zoomListenersRef.current.add(listener);
+          return () => zoomListenersRef.current.delete(listener);
+        },
+        clearSelection: () => {
+          const cy = cyRef.current;
+          if (!cy) return;
+          cy.$(':selected').unselect();
+        },
+        relayout: () => {
+          const cy = cyRef.current;
+          if (!cy) return;
+          const chosen = layoutRef.current;
+          const persist = () => {
+            fitAll(cy);
+            const canvas = cyToModel(cy, modelRef.current);
+            const visibleSet = new Set(visibleIdsRef.current);
+            const merged = mergeWithFullModel(modelRef.current, canvas, visibleSet);
+            onChangeRef.current(merged);
+          };
+          if (chosen === 'grid') {
+            const visibleList = filterVisible(modelRef.current, visibleIdsRef.current).nodes;
+            const placed = assignGridPositions(visibleList);
+            suppressEventsRef.current = true;
+            try {
+              cy.nodes().forEach((n) => {
+                const found = placed.find((p) => p.id === String(n.data('id')));
+                if (found?.position) n.position({ x: found.position.x, y: found.position.y });
+              });
+            } finally {
+              suppressEventsRef.current = false;
+            }
+            persist();
+          } else {
+            runCyLayout(cy, chosen, persist);
           }
-          persist();
-        } else {
-          runCyLayout(cy, chosen, persist);
-        }
-      },
-      exportHtml: (title: string, strings: StandaloneHtmlStrings, lang: string) => {
-        const cy = cyRef.current;
-        if (!cy) return null;
-        // 'grid' is editor-only (handled in JS); the standalone viewer falls
-        // back to fcose when positions are missing, which never happens here
-        // since cy.json() always carries positions for rendered nodes.
-        const layoutForFallback = layoutRef.current === 'grid' ? 'fcose' : layoutRef.current;
-        return buildStandaloneHtml({
-          title,
-          cyJson: cy.json() as Record<string, unknown>,
-          stylesheet: kgStylesheet,
-          fallbackLayout: layoutForFallback,
-          strings,
-          lang,
-        });
-      },
-    }), []);
+        },
+        exportHtml: (title: string, strings: StandaloneHtmlStrings, lang: string) => {
+          const cy = cyRef.current;
+          if (!cy) return null;
+          // 'grid' is editor-only (handled in JS); the standalone viewer falls
+          // back to fcose when positions are missing, which never happens here
+          // since cy.json() always carries positions for rendered nodes.
+          const layoutForFallback = layoutRef.current === 'grid' ? 'fcose' : layoutRef.current;
+          return buildStandaloneHtml({
+            title,
+            cyJson: cy.json() as Record<string, unknown>,
+            stylesheet: kgStylesheet,
+            fallbackLayout: layoutForFallback,
+            strings,
+            lang,
+          });
+        },
+      }),
+      [],
+    );
 
     // Initialize the Cytoscape instance once.
     useEffect(() => {
@@ -559,9 +574,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
             onSelectRef.current(null);
           } else if (total === 1) {
             onSelectRef.current(
-              nodeIds.length === 1
-                ? { kind: 'node', id: nodeIds[0] }
-                : { kind: 'edge', id: edgeIds[0] },
+              nodeIds.length === 1 ? { kind: 'node', id: nodeIds[0] } : { kind: 'edge', id: edgeIds[0] },
             );
           } else {
             onSelectRef.current({ kind: 'multi', nodeIds, edgeIds });
@@ -577,13 +590,11 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       // Drag-together: when the user grabs a node that is part of a
       // multi-selection, translate the other selected nodes by the same
       // delta. Stops when the grab is released.
-      let groupDrag:
-        | {
-            anchorId: string;
-            anchorStart: { x: number; y: number };
-            others: Map<string, { x: number; y: number }>;
-          }
-        | null = null;
+      let groupDrag: {
+        anchorId: string;
+        anchorStart: { x: number; y: number };
+        others: Map<string, { x: number; y: number }>;
+      } | null = null;
       cy.on('grab', 'node', (evt) => {
         const grabbed = evt.target;
         const selectedNodes = cy.$('node:selected');
@@ -725,7 +736,11 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
           selectionEmitHandle = null;
         }
         emitAfterDrag.cancel();
-        try { eh.destroy(); } catch { /* ignore */ }
+        try {
+          eh.destroy();
+        } catch {
+          /* ignore */
+        }
         cy.destroy();
         cyRef.current = null;
         ehRef.current = null;
@@ -780,9 +795,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
         // Structure differs — rebuild cy's element set from the model.
         // For 'grid' we pre-seed positions so the very first paint shows
         // nodes in place; concentric / fcose are run by cy after add.
-        const preseed = needsLayout && chosen === 'grid'
-          ? assignGridPositions(visible.nodes)
-          : visible.nodes;
+        const preseed = needsLayout && chosen === 'grid' ? assignGridPositions(visible.nodes) : visible.nodes;
         const visibleToRender: KnowledgeGraphData = { ...visible, nodes: preseed };
         suppressEventsRef.current = true;
         try {
@@ -871,9 +884,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       <div
         ref={containerRef}
         data-testid="kg-canvas"
-        className={`kg-canvas-grid relative h-full w-full${
-          connectMode === 'connect' ? ' cursor-crosshair' : ''
-        }`}
+        className={`kg-canvas-grid relative h-full w-full${connectMode === 'connect' ? ' cursor-crosshair' : ''}`}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes(KG_DRAG_MIME)) {
             e.preventDefault();

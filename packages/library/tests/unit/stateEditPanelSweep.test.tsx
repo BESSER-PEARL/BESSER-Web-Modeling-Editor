@@ -37,10 +37,7 @@ const agentStateNode = (data: Partial<AgentStateNodeProps> = {}): Node => ({
   data: { name: "Greeting", replyType: "text", bodies: [], ...data },
 })
 
-const renderWith = (
-  nodes: Node[],
-  Panel: React.FC<{ elementId: string }>
-) => {
+const renderWith = (nodes: Node[], Panel: React.FC<{ elementId: string }>) => {
   const store = createDiagramStore(new Y.Doc())
   store.getState().setNodes(nodes)
   const utils = render(
@@ -52,8 +49,7 @@ const renderWith = (
 }
 
 const getData = (store: StoreApi<DiagramStore>): StateNodeProps =>
-  store.getState().nodes.find((n) => n.id === "state-1")!
-    .data as StateNodeProps
+  store.getState().nodes.find((n) => n.id === "state-1")!.data as StateNodeProps
 
 describe("StateEditPanel — rapid-entry keyboard flow (A2b)", () => {
   it("Enter in the add-body field appends a row and clears the field", () => {
@@ -150,9 +146,8 @@ describe("AgentStateEditPanel — multi-action ActionCard flow", () => {
 
     fireEvent.click(addButtons[0])
 
-    const data = store
-      .getState()
-      .nodes.find((n) => n.id === "state-1")!.data as AgentStateNodeProps
+    const data = store.getState().nodes.find((n) => n.id === "state-1")!
+      .data as AgentStateNodeProps
     expect(data.bodies).toHaveLength(1)
     expect(data.bodies![0].replyType).toBe("text")
     // The writer stamps the metamodel action class next to replyType.
@@ -178,9 +173,8 @@ describe("AgentStateEditPanel — multi-action ActionCard flow", () => {
     fireEvent.mouseDown(combos[0])
     fireEvent.click(screen.getByRole("option", { name: "Reasoning" }))
 
-    const data = store
-      .getState()
-      .nodes.find((n) => n.id === "state-1")!.data as AgentStateNodeProps
+    const data = store.getState().nodes.find((n) => n.id === "state-1")!
+      .data as AgentStateNodeProps
     expect(data.stateType).toBe("reasoning")
     // Bodies are preserved across the toggle (not deleted).
     expect(data.bodies).toHaveLength(1)

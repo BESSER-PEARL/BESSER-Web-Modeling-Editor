@@ -607,9 +607,7 @@
       "name": "Muscles_intent",
       "owner": null,
       "intent_description": "Question about how to become muscular and which exercises to perform.",
-      "bodies": [
-        "4909d274-5b28-43da-9892-d825605ba87f"
-      ]
+      "bodies": ["4909d274-5b28-43da-9892-d825605ba87f"]
     },
     "74307a3d-cfe5-444e-9116-5eb520ffa503": {
       "id": "74307a3d-cfe5-444e-9116-5eb520ffa503",
@@ -617,9 +615,7 @@
       "name": "Nutrition_intent",
       "owner": null,
       "intent_description": "Question about nutrition in gym.",
-      "bodies": [
-        "f7dad919-77f2-480b-bc4b-30389b8a63a3"
-      ]
+      "bodies": ["f7dad919-77f2-480b-bc4b-30389b8a63a3"]
     },
     "c59db431-0ebb-4f5a-b4ae-dc046d1bbb99": {
       "id": "c59db431-0ebb-4f5a-b4ae-dc046d1bbb99",

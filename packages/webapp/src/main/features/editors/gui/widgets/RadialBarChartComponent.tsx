@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-
 interface SeriesItem {
   name: string;
   color?: string;
@@ -24,7 +23,6 @@ const defaultData = [
   { name: 'Category E', value: 15, fill: '#A569BD' },
 ];
 
-
 export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = ({
   title = 'Radial Bar Chart Title',
   data = defaultData,
@@ -40,7 +38,9 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
     import('recharts').then((mod) => {
       if (!cancelled) setRecharts(mod);
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Memoize chart data derivation to avoid recomputation on every render
@@ -55,7 +55,16 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
 
   if (!Recharts) {
     return (
-      <div style={{ width: '100%', height: 400, display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#888' }}>
+      <div
+        style={{
+          width: '100%',
+          height: 400,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          color: '#888',
+        }}
+      >
         {t('editors.charts.loadingChart')}
       </div>
     );
@@ -79,17 +88,8 @@ export const RadialBarChartComponent: React.FC<RadialBarChartComponentProps> = (
             startAngle={startAngle}
             endAngle={endAngle}
           >
-            <RadialBar
-              label={{ position: 'insideStart', fill: '#fff' }}
-              background
-              dataKey="value"
-            />
-            <Legend
-              iconSize={10}
-              layout="vertical"
-              verticalAlign="middle"
-              align="right"
-            />
+            <RadialBar label={{ position: 'insideStart', fill: '#fff' }} background dataKey="value" />
+            <Legend iconSize={10} layout="vertical" verticalAlign="middle" align="right" />
             <Tooltip />
           </RadialBarChart>
         </ResponsiveContainer>

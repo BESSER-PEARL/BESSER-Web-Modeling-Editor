@@ -113,7 +113,12 @@ export const ModelHistoryDialog: React.FC<ModelHistoryDialogProps> = ({ open, on
                       </p>
                       {/* The latest version is the repo's own: restoring it only undoes unsaved changes. */}
                       {(index > 0 || hasLocalChanges) && (
-                        <Button size="xs" variant="outline" className="shrink-0" onClick={() => setRestoreTarget(entry)}>
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          className="shrink-0"
+                          onClick={() => setRestoreTarget(entry)}
+                        >
                           <RotateCcw aria-hidden="true" />
                           {t('github.menu.restore', { defaultValue: 'Restore' })}
                         </Button>

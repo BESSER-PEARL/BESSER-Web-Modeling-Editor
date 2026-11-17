@@ -22,12 +22,7 @@ import { deleteSelectionFromModel } from './delete-selection';
 import { pruneSelection, reconcileVisibleIds, sameKgContent } from './modelSync';
 import type { CanvasChangeOptions } from './canvasModel';
 import * as kgFocus from '../../../shared/kg/kgFocus';
-import {
-  collectHiddenMetaIds,
-  isMetaVocabNode,
-  rejectHidden,
-  withoutHiddenNodes,
-} from './meta-vocab';
+import { collectHiddenMetaIds, isMetaVocabNode, rejectHidden, withoutHiddenNodes } from './meta-vocab';
 import { kgNodePriority, pickNodeIdsByPriority, sortIdsByPriority } from '../../../shared/kg/node-priority';
 import { useProject } from '../../../app/hooks/useProject';
 import { useUndoRedo } from '../../../shared/hooks/useUndoRedo';
@@ -76,9 +71,7 @@ function seedVisibleIds(
     // Filter out any stale ids (nodes removed from the model), then clamp.
     // An empty array here is intentional ("user hid all nodes") and must be
     // preserved — only a missing/undefined field falls back to the soft seed.
-    return stored
-      .filter((id) => modelIds.has(id) && !hiddenMetaIds.has(id))
-      .slice(0, hardLimit);
+    return stored.filter((id) => modelIds.has(id) && !hiddenMetaIds.has(id)).slice(0, hardLimit);
   }
   const candidates = model.nodes.filter((n) => !hiddenMetaIds.has(n.id));
   return pickNodeIdsByPriority(candidates, Math.min(softLimit, hardLimit));
@@ -127,9 +120,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
   const [selection, setSelection] = useState<KgSelection>(null);
   // Selection the user asked to delete with Delete/Backspace, held until the
   // confirmation dialog is answered. `null` = no prompt open.
-  const [pendingDelete, setPendingDelete] = useState<{ nodeIds: string[]; edgeIds: string[] } | null>(
-    null,
-  );
+  const [pendingDelete, setPendingDelete] = useState<{ nodeIds: string[]; edgeIds: string[] } | null>(null);
   const [connectMode, setConnectMode] = useState<ConnectMode>('off');
   const canvasRef = useRef<CytoscapeCanvasHandle | null>(null);
   const modelRef = useRef(model);
@@ -149,20 +140,14 @@ export const KnowledgeGraphEditor: React.FC = () => {
   // the model for the transformation pipelines. Everything downstream of here
   // treats them as "not visualizable":
   // they are excluded from the visible set, the node list, and the counts.
-  const hiddenMetaIds = useMemo(
-    () => collectHiddenMetaIds(model.nodes, showMetaVocab),
-    [model.nodes, showMetaVocab],
-  );
+  const hiddenMetaIds = useMemo(() => collectHiddenMetaIds(model.nodes, showMetaVocab), [model.nodes, showMetaVocab]);
   const hiddenMetaIdsRef = useRef(hiddenMetaIds);
   hiddenMetaIdsRef.current = hiddenMetaIds;
 
   /** The model as the user sees it: vocabulary nodes and their incident edges
    *  removed. Read-only consumers only — the canvas still gets the full model
    *  (see the note in `meta-vocab.ts`). */
-  const displayModel = useMemo(
-    () => withoutHiddenNodes(model, hiddenMetaIds),
-    [model, hiddenMetaIds],
-  );
+  const displayModel = useMemo(() => withoutHiddenNodes(model, hiddenMetaIds), [model, hiddenMetaIds]);
 
   // The set of node IDs currently visible on the canvas. Sticky: deleting
   // a visible node leaves the remaining visible IDs alone; changing the
@@ -286,69 +271,71 @@ export const KnowledgeGraphEditor: React.FC = () => {
     }, 400);
   }, [currentProject?.id]);
 
-  const handleChange = useCallback((next: KnowledgeGraphData, options?: CanvasChangeOptions) => {
-    // Compute the new visibleIds list and any overflow BEFORE we call setState,
-    // so the toast fires exactly once (React may re-execute setState updaters
-    // in StrictMode, which would double-fire a toast placed inside the setter).
-    const prevVisible = visibleIdsRef.current;
-    const prevVisibleSet = new Set(prevVisible);
-    const nextIds = new Set(next.nodes.map((n) => n.id));
-    const priorIds = new Set(modelRef.current.nodes.map((n) => n.id));
+  const handleChange = useCallback(
+    (next: KnowledgeGraphData, options?: CanvasChangeOptions) => {
+      // Compute the new visibleIds list and any overflow BEFORE we call setState,
+      // so the toast fires exactly once (React may re-execute setState updaters
+      // in StrictMode, which would double-fire a toast placed inside the setter).
+      const prevVisible = visibleIdsRef.current;
+      const prevVisibleSet = new Set(prevVisible);
+      const nextIds = new Set(next.nodes.map((n) => n.id));
+      const priorIds = new Set(modelRef.current.nodes.map((n) => n.id));
 
-    // Drop visible ids that no longer exist in the model (delete path).
-    const pruned = prevVisible.filter((id) => nextIds.has(id));
+      // Drop visible ids that no longer exist in the model (delete path).
+      const pruned = prevVisible.filter((id) => nextIds.has(id));
 
-    // Append ids for nodes that just appeared (palette drop, future batch add).
-    // The filter / query in the node list has no bearing here — newly-created
-    // nodes always attempt to become visible, independent of what's filtered
-    // in the list panel. Vocabulary nodes are the exception: they're tested
-    // against the node itself rather than `hiddenMetaIds`, which was derived
-    // from the *previous* model and so can't know about a node created just now.
-    const showMeta = getKgShowMetaVocab(next.settings);
-    const newlyCreated: string[] = [];
-    for (const n of next.nodes) {
-      if (priorIds.has(n.id) || prevVisibleSet.has(n.id)) continue;
-      if (!showMeta && isMetaVocabNode(n)) continue;
-      newlyCreated.push(n.id);
-    }
-
-    const hardLimit = hardLimitRef.current;
-    const room = Math.max(0, hardLimit - pruned.length);
-    // When more nodes arrive at once than the hard limit can take (a batch
-    // paste / import), the ones that get a seat are chosen by display
-    // priority rather than by their order in the incoming model.
-    const fitting =
-      newlyCreated.length <= room
-        ? newlyCreated
-        : sortIdsByPriority(newlyCreated, new Map(next.nodes.map((n) => [n.id, n]))).slice(0, room);
-    const notShown = newlyCreated.length - fitting.length;
-
-    if (notShown > 0) {
-      track('editor_action', { editor: 'kg', action: 'node_cap_reached', nodes_count: next.nodes.length });
-      if (newlyCreated.length === 1) {
-        reportError(i18n.t('editors.kg.editor.toasts.createdButCapped', { limit: hardLimit }));
-      } else {
-        reportError(
-          i18n.t('editors.kg.editor.toasts.createdSomeCapped', {
-            created: newlyCreated.length,
-            notShown,
-            limit: hardLimit,
-          }),
-        );
+      // Append ids for nodes that just appeared (palette drop, future batch add).
+      // The filter / query in the node list has no bearing here — newly-created
+      // nodes always attempt to become visible, independent of what's filtered
+      // in the list panel. Vocabulary nodes are the exception: they're tested
+      // against the node itself rather than `hiddenMetaIds`, which was derived
+      // from the *previous* model and so can't know about a node created just now.
+      const showMeta = getKgShowMetaVocab(next.settings);
+      const newlyCreated: string[] = [];
+      for (const n of next.nodes) {
+        if (priorIds.has(n.id) || prevVisibleSet.has(n.id)) continue;
+        if (!showMeta && isMetaVocabNode(n)) continue;
+        newlyCreated.push(n.id);
       }
-    }
 
-    const nextVisibleIds = fitting.length > 0 ? [...pruned, ...fitting] : pruned;
-    // Only emit a new reference if contents actually changed, to avoid an
-    // unnecessary canvas resync when only node positions moved.
-    const sameVisible =
-      nextVisibleIds.length === prevVisible.length &&
-      nextVisibleIds.every((id, i) => id === prevVisible[i]);
-    if (!sameVisible) setVisibleIds(nextVisibleIds);
-    // What the user did is an undo step; an automatic layout is not.
-    setModelState(next, { record: options?.undoable !== false });
-    scheduleSave();
-  }, [scheduleSave, setModelState]);
+      const hardLimit = hardLimitRef.current;
+      const room = Math.max(0, hardLimit - pruned.length);
+      // When more nodes arrive at once than the hard limit can take (a batch
+      // paste / import), the ones that get a seat are chosen by display
+      // priority rather than by their order in the incoming model.
+      const fitting =
+        newlyCreated.length <= room
+          ? newlyCreated
+          : sortIdsByPriority(newlyCreated, new Map(next.nodes.map((n) => [n.id, n]))).slice(0, room);
+      const notShown = newlyCreated.length - fitting.length;
+
+      if (notShown > 0) {
+        track('editor_action', { editor: 'kg', action: 'node_cap_reached', nodes_count: next.nodes.length });
+        if (newlyCreated.length === 1) {
+          reportError(i18n.t('editors.kg.editor.toasts.createdButCapped', { limit: hardLimit }));
+        } else {
+          reportError(
+            i18n.t('editors.kg.editor.toasts.createdSomeCapped', {
+              created: newlyCreated.length,
+              notShown,
+              limit: hardLimit,
+            }),
+          );
+        }
+      }
+
+      const nextVisibleIds = fitting.length > 0 ? [...pruned, ...fitting] : pruned;
+      // Only emit a new reference if contents actually changed, to avoid an
+      // unnecessary canvas resync when only node positions moved.
+      const sameVisible =
+        nextVisibleIds.length === prevVisible.length && nextVisibleIds.every((id, i) => id === prevVisible[i]);
+      if (!sameVisible) setVisibleIds(nextVisibleIds);
+      // What the user did is an undo step; an automatic layout is not.
+      setModelState(next, { record: options?.undoable !== false });
+      scheduleSave();
+    },
+    [scheduleSave, setModelState],
+  );
 
   // Undo / redo swap the whole model. Visibility is not part of the history, so
   // once the swapped model is in, the visible set and the selection are brought
@@ -390,9 +377,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
 
   const confirmDelete = useCallback(() => {
     if (!pendingDelete) return;
-    handleChange(
-      deleteSelectionFromModel(modelRef.current, pendingDelete.nodeIds, pendingDelete.edgeIds),
-    );
+    handleChange(deleteSelectionFromModel(modelRef.current, pendingDelete.nodeIds, pendingDelete.edgeIds));
     setPendingDelete(null);
     clearSelection();
   }, [pendingDelete, handleChange, clearSelection]);
@@ -412,70 +397,59 @@ export const KnowledgeGraphEditor: React.FC = () => {
     };
   }, []);
 
-  const toggleNodeVisibility = useCallback(
-    (id: string, shouldBeVisible: boolean) => {
-      setVisibleIds((prev) => {
-        const has = prev.includes(id);
-        // Vocabulary nodes are never visualizable; hiding one is still fine.
-        if (shouldBeVisible && hiddenMetaIdsRef.current.has(id)) return prev;
-        if (shouldBeVisible && !has) {
-          if (prev.length >= hardLimitRef.current) {
-            reportError(
-              i18n.t('editors.kg.editor.toasts.visibleCapReached', { limit: hardLimitRef.current }),
-            );
-            return prev;
-          }
-          return [...prev, id];
+  const toggleNodeVisibility = useCallback((id: string, shouldBeVisible: boolean) => {
+    setVisibleIds((prev) => {
+      const has = prev.includes(id);
+      // Vocabulary nodes are never visualizable; hiding one is still fine.
+      if (shouldBeVisible && hiddenMetaIdsRef.current.has(id)) return prev;
+      if (shouldBeVisible && !has) {
+        if (prev.length >= hardLimitRef.current) {
+          reportError(i18n.t('editors.kg.editor.toasts.visibleCapReached', { limit: hardLimitRef.current }));
+          return prev;
         }
-        if (!shouldBeVisible && has) {
-          return prev.filter((x) => x !== id);
-        }
-        return prev;
-      });
-    },
-    [],
-  );
+        return [...prev, id];
+      }
+      if (!shouldBeVisible && has) {
+        return prev.filter((x) => x !== id);
+      }
+      return prev;
+    });
+  }, []);
 
-  const bulkToggleVisibility = useCallback(
-    (ids: string[], shouldBeVisible: boolean) => {
-      setVisibleIds((prev) => {
-        const prevSet = new Set(prev);
-        if (!shouldBeVisible) {
-          const drop = new Set(ids);
-          return prev.filter((id) => !drop.has(id));
-        }
-        // Adding in bulk: only add ids that aren't already visible, and stop
-        // at the hard limit. If we can't fit them all, toast once. Vocabulary
-        // nodes are dropped silently — the canvas's "reveal neighbours"
-        // action routes through here and would otherwise pull `owl:Class`
-        // and friends back onto the canvas.
-        const toAdd = rejectHidden(ids, hiddenMetaIdsRef.current).filter((id) => !prevSet.has(id));
-        if (toAdd.length === 0) return prev;
-        const room = Math.max(0, hardLimitRef.current - prev.length);
-        if (toAdd.length > room) {
-          // Only `room` of them fit, so spend that budget on the most
-          // informative kinds first (classes before literals).
-          const nodesById = new Map(modelRef.current.nodes.map((n) => [n.id, n]));
-          const ranked = sortIdsByPriority(toAdd, nodesById);
-          reportError(
-            i18n.t('editors.kg.editor.toasts.visibleCapPartial', {
-              limit: hardLimitRef.current,
-              added: room,
-              selected: toAdd.length,
-            }),
-          );
-          return [...prev, ...ranked.slice(0, room)];
-        }
-        return [...prev, ...toAdd];
-      });
-    },
-    [],
-  );
+  const bulkToggleVisibility = useCallback((ids: string[], shouldBeVisible: boolean) => {
+    setVisibleIds((prev) => {
+      const prevSet = new Set(prev);
+      if (!shouldBeVisible) {
+        const drop = new Set(ids);
+        return prev.filter((id) => !drop.has(id));
+      }
+      // Adding in bulk: only add ids that aren't already visible, and stop
+      // at the hard limit. If we can't fit them all, toast once. Vocabulary
+      // nodes are dropped silently — the canvas's "reveal neighbours"
+      // action routes through here and would otherwise pull `owl:Class`
+      // and friends back onto the canvas.
+      const toAdd = rejectHidden(ids, hiddenMetaIdsRef.current).filter((id) => !prevSet.has(id));
+      if (toAdd.length === 0) return prev;
+      const room = Math.max(0, hardLimitRef.current - prev.length);
+      if (toAdd.length > room) {
+        // Only `room` of them fit, so spend that budget on the most
+        // informative kinds first (classes before literals).
+        const nodesById = new Map(modelRef.current.nodes.map((n) => [n.id, n]));
+        const ranked = sortIdsByPriority(toAdd, nodesById);
+        reportError(
+          i18n.t('editors.kg.editor.toasts.visibleCapPartial', {
+            limit: hardLimitRef.current,
+            added: room,
+            selected: toAdd.length,
+          }),
+        );
+        return [...prev, ...ranked.slice(0, room)];
+      }
+      return [...prev, ...toAdd];
+    });
+  }, []);
 
-  const emptyState = useMemo(
-    () => displayModel.nodes.length === 0 && displayModel.edges.length === 0,
-    [displayModel],
-  );
+  const emptyState = useMemo(() => displayModel.nodes.length === 0 && displayModel.edges.length === 0, [displayModel]);
   const handleOpenSettings = () => navigate('/kg-settings');
 
   // ── KG focus mode ─────────────────────────────────────────────────────
@@ -486,55 +460,52 @@ export const KnowledgeGraphEditor: React.FC = () => {
   const [focusedTargetIds, setFocusedTargetIds] = useState<string[] | null>(null);
   const priorVisibleRef = useRef<string[] | null>(null);
 
-  const handleFocusOnNodes = useCallback(
-    (targetIds: string[], opts: { maxNeighbors: number }) => {
-      const fullModel = modelRef.current;
-      const hiddenMeta = hiddenMetaIdsRef.current;
-      const idSet = new Set(fullModel.nodes.map((n) => n.id));
-      const targets = targetIds.filter((id) => idSet.has(id) && !hiddenMeta.has(id));
-      if (targets.length === 0) {
-        toast.warn(i18n.t('editors.kg.editor.toasts.focusNotInGraph'));
-        return;
-      }
+  const handleFocusOnNodes = useCallback((targetIds: string[], opts: { maxNeighbors: number }) => {
+    const fullModel = modelRef.current;
+    const hiddenMeta = hiddenMetaIdsRef.current;
+    const idSet = new Set(fullModel.nodes.map((n) => n.id));
+    const targets = targetIds.filter((id) => idSet.has(id) && !hiddenMeta.has(id));
+    if (targets.length === 0) {
+      toast.warn(i18n.t('editors.kg.editor.toasts.focusNotInGraph'));
+      return;
+    }
 
-      // Collect first-degree neighbours of the target set, skipping the
-      // vocabulary nodes — they're the highest-degree nodes in any imported
-      // ontology and would otherwise fill the whole neighbour budget.
-      const targetSet = new Set(targets);
-      const neighborIds = new Set<string>();
-      for (const edge of fullModel.edges) {
-        if (targetSet.has(edge.source) && !targetSet.has(edge.target) && !hiddenMeta.has(edge.target)) {
-          neighborIds.add(edge.target);
-        }
-        if (targetSet.has(edge.target) && !targetSet.has(edge.source) && !hiddenMeta.has(edge.source)) {
-          neighborIds.add(edge.source);
-        }
+    // Collect first-degree neighbours of the target set, skipping the
+    // vocabulary nodes — they're the highest-degree nodes in any imported
+    // ontology and would otherwise fill the whole neighbour budget.
+    const targetSet = new Set(targets);
+    const neighborIds = new Set<string>();
+    for (const edge of fullModel.edges) {
+      if (targetSet.has(edge.source) && !targetSet.has(edge.target) && !hiddenMeta.has(edge.target)) {
+        neighborIds.add(edge.target);
       }
-
-      // Rank neighbours by node-type priority, then by id for stability.
-      const nodesById = new Map(fullModel.nodes.map((n) => [n.id, n]));
-      const rankedNeighbors = [...neighborIds]
-        .map((id) => {
-          const n = nodesById.get(id);
-          return { id, prio: kgNodePriority(n?.nodeType), label: n?.label ?? id };
-        })
-        .sort((a, b) => (a.prio - b.prio) || a.id.localeCompare(b.id))
-        .slice(0, opts.maxNeighbors)
-        .map((entry) => entry.id);
-
-      // Stash the previous visibleIds the FIRST time we enter focus mode
-      // (so a re-focus from the modal still restores the original set).
-      if (priorVisibleRef.current === null) {
-        priorVisibleRef.current = visibleIdsRef.current.slice();
+      if (targetSet.has(edge.target) && !targetSet.has(edge.source) && !hiddenMeta.has(edge.source)) {
+        neighborIds.add(edge.source);
       }
-      const nextVisible = [...new Set([...targets, ...rankedNeighbors])];
-      setFocusedTargetIds(targets);
-      setVisibleIds(nextVisible);
-      // Fit on the next tick once the canvas has rendered the new set.
-      setTimeout(() => canvasRef.current?.fit(), 50);
-    },
-    [],
-  );
+    }
+
+    // Rank neighbours by node-type priority, then by id for stability.
+    const nodesById = new Map(fullModel.nodes.map((n) => [n.id, n]));
+    const rankedNeighbors = [...neighborIds]
+      .map((id) => {
+        const n = nodesById.get(id);
+        return { id, prio: kgNodePriority(n?.nodeType), label: n?.label ?? id };
+      })
+      .sort((a, b) => a.prio - b.prio || a.id.localeCompare(b.id))
+      .slice(0, opts.maxNeighbors)
+      .map((entry) => entry.id);
+
+    // Stash the previous visibleIds the FIRST time we enter focus mode
+    // (so a re-focus from the modal still restores the original set).
+    if (priorVisibleRef.current === null) {
+      priorVisibleRef.current = visibleIdsRef.current.slice();
+    }
+    const nextVisible = [...new Set([...targets, ...rankedNeighbors])];
+    setFocusedTargetIds(targets);
+    setVisibleIds(nextVisible);
+    // Fit on the next tick once the canvas has rendered the new set.
+    setTimeout(() => canvasRef.current?.fit(), 50);
+  }, []);
 
   const handleShowAll = useCallback(() => {
     const restored = priorVisibleRef.current;
@@ -593,9 +564,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
               data-testid="kg-focus-banner"
               className="pointer-events-auto rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900 shadow-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
             >
-              <span className="mr-2">
-                {t('editors.kg.editor.focusBanner', { count: focusedTargetIds.length })}
-              </span>
+              <span className="mr-2">{t('editors.kg.editor.focusBanner', { count: focusedTargetIds.length })}</span>
               <button
                 type="button"
                 className="font-medium underline underline-offset-2 hover:opacity-80"

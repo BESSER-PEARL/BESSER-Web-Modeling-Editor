@@ -107,9 +107,7 @@ describe('mode B — the run start must be retried', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     await consumer;
 
-    const keys = spy.mock.calls.map(
-      (call) => (call[2]?.headers ?? {})['Idempotency-Key'],
-    );
+    const keys = spy.mock.calls.map((call) => (call[2]?.headers ?? {})['Idempotency-Key']);
     expect(keys.length).toBeGreaterThan(1);
     expect(keys.every((k) => typeof k === 'string' && k.length > 0)).toBe(true);
     // One key for all attempts — that is what makes the retry safe: the
@@ -124,9 +122,7 @@ describe('mode B — the run start must be retried', () => {
     await drain(startSpecDrivenRun(startParams() as any).events);
     await drain(startSpecDrivenRun(startParams() as any).events);
 
-    const keys = spy.mock.calls.map(
-      (call) => (call[2]?.headers ?? {})['Idempotency-Key'],
-    );
+    const keys = spy.mock.calls.map((call) => (call[2]?.headers ?? {})['Idempotency-Key']);
     expect(new Set(keys).size).toBe(2);
   });
 });
@@ -141,9 +137,7 @@ describe('structural cure — fall back to polling', () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        events: [
-          { sequence: 30, event: 'done', data: { event: 'done', fileCount: 2 } },
-        ],
+        events: [{ sequence: 30, event: 'done', data: { event: 'done', fileCount: 2 } }],
         cursor: 30,
         hasMore: false,
         status: 'completed',
@@ -167,9 +161,7 @@ describe('structural cure — fall back to polling', () => {
   it('keeps streaming while the stream is healthy', async () => {
     vi.useFakeTimers();
     const streamSpy = vi.spyOn(sse, 'streamSse');
-    streamSpy.mockImplementation(
-      () => streamOf([{ event: 'done', sequence: 40 }]) as any,
-    );
+    streamSpy.mockImplementation(() => streamOf([{ event: 'done', sequence: 40 }]) as any);
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock as any);
 
@@ -204,9 +196,7 @@ describe('reattach and polling requests are bounded too', () => {
       calls += 1;
       if (calls === 1) {
         return new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () =>
-            reject(new DOMException('aborted', 'AbortError')),
-          );
+          init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
         });
       }
       return Promise.resolve({

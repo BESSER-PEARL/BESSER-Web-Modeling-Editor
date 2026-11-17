@@ -40,7 +40,11 @@ describe('bundled templates are canonical v4', () => {
     const orphanTypes = new Set(['AgentStateBody', 'AgentStateFallbackBody', 'StateBody', 'StateFallbackBody']);
     expect(allNodes(model).filter((n) => orphanTypes.has(n.type))).toEqual([]);
     // OCL nodes use the registered (PascalCase) type.
-    expect(allNodes(model).filter((n) => String(n.type).toLowerCase() === 'classoclconstraint' && n.type !== 'ClassOCLConstraint')).toEqual([]);
+    expect(
+      allNodes(model).filter(
+        (n) => String(n.type).toLowerCase() === 'classoclconstraint' && n.type !== 'ClassOCLConstraint',
+      ),
+    ).toEqual([]);
   });
 
   it('Library_Complete keeps its OCL invariant inv1', () => {
@@ -57,7 +61,15 @@ describe('bundled templates are canonical v4', () => {
   });
 
   it('plain BPMN lanes, tasks and gateways carry no agentic keys', () => {
-    const agenticKeys = ['isAgentic', 'role', 'trustScore', 'multiplicity', 'reflectionMode', 'gatewayRole', 'governanceDsl'];
+    const agenticKeys = [
+      'isAgentic',
+      'role',
+      'trustScore',
+      'multiplicity',
+      'reflectionMode',
+      'gatewayRole',
+      'governanceDsl',
+    ];
     const leaks = umlModels().flatMap(([label, model]) =>
       allNodes(model)
         .filter((n) => ['bpmnSwimlane', 'bpmnTask', 'bpmnGateway'].includes(n.type) && n.data.isAgentic !== true)
@@ -111,7 +123,13 @@ describe('TemplateFactory canonicalizes on instantiation', () => {
       interactive: { elements: {}, relationships: {} },
       elements: {
         s1: { id: 's1', name: 'Red', type: 'State', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 } },
-        b1: { id: 'b1', name: 'print(1)', type: 'StateBody', owner: 's1', bounds: { x: 0, y: 30, width: 160, height: 30 } },
+        b1: {
+          id: 'b1',
+          name: 'print(1)',
+          type: 'StateBody',
+          owner: 's1',
+          bounds: { x: 0, y: 30, width: 160, height: 30 },
+        },
       },
       relationships: {},
       assessments: {},

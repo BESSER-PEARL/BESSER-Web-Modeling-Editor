@@ -126,9 +126,9 @@ describe("AgentReasoningState legacy fold + primitives v3 → v4", () => {
     expect(data.system_prompt).toBe("Be concise.")
     expect(data.fallback_message).toBe("Loop failed.")
     // No v4 node of the retired type survives.
-    expect(v4.nodes.some((n) => (n.type as string) === "AgentReasoningState")).toBe(
-      false
-    )
+    expect(
+      v4.nodes.some((n) => (n.type as string) === "AgentReasoningState")
+    ).toBe(false)
   })
 
   // smart-gen Components page: tools / skills / workspaces are off-canvas
@@ -222,8 +222,9 @@ describe("Reasoning state + primitives v4 → v3 inverse", () => {
     expect(rs.fallback_message).toBe("Loop failed.")
   })
 
-  const v3Components = (v3 as { components?: Record<string, Record<string, unknown>> })
-    .components!
+  const v3Components = (
+    v3 as { components?: Record<string, Record<string, unknown>> }
+  ).components!
 
   it("re-emits AgentTool / AgentSkill / AgentWorkspace in components", () => {
     const tool = v3Components["tool-1"]
@@ -355,11 +356,7 @@ describe("resolveAgentEdgeType — AgentState (covers reasoning)", () => {
 
   it("AgentState ↔ AgentState falls back to the default transition", () => {
     expect(
-      resolveAgentEdgeType(
-        "AgentState",
-        "AgentState",
-        "AgentStateTransition"
-      )
+      resolveAgentEdgeType("AgentState", "AgentState", "AgentStateTransition")
     ).toBe("AgentStateTransition")
   })
 
@@ -383,7 +380,9 @@ describe("AgentDiagram palette — smart-gen composeBotPreview parity", () => {
       "AgentState",
     ])
     expect(palette[0].sectionLabel).toBe("Flow")
-    expect(palette[0].sectionLabelKey).toBe("packages.AgentDiagram.palette.flow")
+    expect(palette[0].sectionLabelKey).toBe(
+      "packages.AgentDiagram.palette.flow"
+    )
     expect(palette[1].sectionLabel).toBeUndefined()
   })
 

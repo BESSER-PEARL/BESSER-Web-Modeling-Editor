@@ -2,7 +2,15 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
 import { TableConfig } from '../configs/tableConfig';
-import { getAttributeOptionsByClassId, getDisplayAttribute, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
+import {
+  getAttributeOptionsByClassId,
+  getDisplayAttribute,
+  getEndsByClassId,
+  getClassOptions,
+  getClassMetadata,
+  getInheritedAttributeOptionsByClassId,
+  getInheritedEndsByClassId,
+} from '../diagram-helpers';
 import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
@@ -33,11 +41,11 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig): any =
 
   const classId = attrs['data-source'];
   const classMetadata = typeof classId === 'string' && classId ? getClassMetadata(classId) : undefined;
-  
+
   // Priority 1: Use columns from the columns trait if available
   let columns: Array<{ field: string; label: string; type?: string }> = [];
   const columnsAttr = attrs['columns'];
-  
+
   // Handle both array (new format) and string (legacy format)
   if (Array.isArray(columnsAttr)) {
     // Create a deep copy to ensure React detects the change
@@ -49,20 +57,20 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig): any =
       console.error('Failed to parse columns:', e);
     }
   }
-  
+
   // Priority 2: If no columns defined in trait, auto-generate from class metadata
   if (columns.length === 0 && classMetadata?.attributes?.length) {
-    columns = classMetadata.attributes.map(attr => ({
+    columns = classMetadata.attributes.map((attr) => ({
       field: attr.name,
       label: attr.name.replace(/_/g, ' ') || attr.name,
       type: attr.type || 'string',
     }));
   }
-  
+
   if (columns.length > 0) {
     props.columns = columns;
   }
-  
+
   props.dataBinding = {
     entity: classMetadata?.name || attrs['data-source'] || '',
   };
@@ -79,7 +87,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
   // Build trait values inside the attributes object
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   let traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
-  
+
   // Add the trait for action buttons
   traitsList.push({
     type: 'checkbox',
@@ -88,7 +96,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
     value: true,
     changeProp: 1,
   });
-  
+
   // Add the trait for filter
   //traitsList.push({
   //  type: 'text',
@@ -97,7 +105,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
   //  value: '',
   //  changeProp: 1,
   //});
-  
+
   // Add the columns-manager trait at the end
   traitsList.push({
     type: 'columns-manager',
@@ -106,7 +114,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
     changeProp: 1,
   });
 
-  traitsList.forEach(trait => {
+  traitsList.forEach((trait) => {
     traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
   });
 
@@ -127,11 +135,11 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
       init(this: any) {
         const traits = this.get('traits');
         traits.reset(traitsList);
-        
+
         // Ensure all trait values are set in attributes if not already present
         const attrs = this.get('attributes') || {};
         let changed = false;
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           if (attrs[trait.name] === undefined) {
             attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
             changed = true;
@@ -140,14 +148,14 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
         if (changed) this.set('attributes', attrs);
 
         // On init, copy all values from attributes to top-level for traits (so sidebar shows correct values)
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           if (attrs[trait.name] !== undefined) {
             this.set(trait.name, attrs[trait.name]);
           }
         });
 
         // Synchronize trait property changes to attributes (do not remove top-level property)
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           this.on(`change:${trait.name}`, () => {
             const attrs = { ...(this.get('attributes') || {}) };
             attrs[trait.name] = this.get(trait.name);
@@ -182,34 +190,34 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
         this.on('change:data-source', () => {
           const newClassId = this.get('data-source');
           if (!newClassId) return;
-          
+
           const classMetadata = getClassMetadata(newClassId);
           const classEnds = getEndsByClassId(newClassId);
-          
+
           const autoColumns: any[] = [];
-          
+
           // Add Field columns from class attributes
           if (classMetadata?.attributes?.length) {
-            classMetadata.attributes.forEach(attr => {
+            classMetadata.attributes.forEach((attr) => {
               autoColumns.push({
                 field: attr.name,
-                label: attr.name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                label: attr.name.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
                 columnType: 'field',
                 _expanded: false,
               });
             });
           }
-          
+
           // Add Lookup columns from class relationship ends
           if (classEnds?.length) {
-            classEnds.forEach(end => {
+            classEnds.forEach((end) => {
               // Get the target class metadata to find the first attribute
               const targetClassMetadata = getClassMetadata(end.value);
               const firstAttribute = getDisplayAttribute(targetClassMetadata);
-              
+
               autoColumns.push({
                 field: end.label || end.value,
-                label: (end.label || end.value).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                label: (end.label || end.value).replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
                 columnType: 'lookup',
                 lookupEntity: end.value,
                 lookupField: firstAttribute?.name || '',
@@ -217,40 +225,42 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
               });
             });
           }
-          
+
           // Update the columns attribute (store as array, not string)
           this.addAttributes({ columns: autoColumns });
           this.set('columns', autoColumns);
-          
+
           // Force the trait to re-render by removing and re-adding it at the same position
           const columnsTrait = traits.where({ name: 'columns' })[0];
           if (columnsTrait) {
             // Get the current index before removing
             const traitIndex = traits.indexOf(columnsTrait);
-            
+
             const traitConfig = {
               type: 'columns-manager',
               label: i18n.t('editors.gui.traits.columns'),
               name: 'columns',
               value: autoColumns,
-              changeProp: 1
+              changeProp: 1,
             };
-            
+
             // Remove the trait
             traits.remove(columnsTrait);
-            
+
             // Re-add at the same position
             traits.add(traitConfig, { at: traitIndex });
-            
+
             // Force the component to trigger a re-selection to refresh the UI
             setTimeout(() => {
               this.trigger('change:traits');
               this.em.trigger('component:toggled');
             }, 0);
           }
-          
+
           const totalColumns = (classMetadata?.attributes?.length || 0) + (classEnds?.length || 0);
-          console.log(`[Table] Auto-generated ${totalColumns} columns (${classMetadata?.attributes?.length || 0} fields, ${classEnds?.length || 0} lookups) for class: ${classMetadata?.name || newClassId}`);
+          console.log(
+            `[Table] Auto-generated ${totalColumns} columns (${classMetadata?.attributes?.length || 0} fields, ${classEnds?.length || 0} lookups) for class: ${classMetadata?.name || newClassId}`,
+          );
         });
       },
       renderReactTable(this: any) {
@@ -258,13 +268,13 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
         const view = this.getView();
         if (view && view.el) {
           const container = view.el;
-          
+
           // Don't clear innerHTML if we're reusing the root
           if (!view.__reactRoot) {
             container.innerHTML = '';
             view.__reactRoot = ReactDOM.createRoot(container);
           }
-          
+
           const props = buildTableProps(attrs, config);
           view.__reactRoot.render(React.createElement(config.component, props));
         }

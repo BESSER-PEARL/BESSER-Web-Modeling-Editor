@@ -68,7 +68,12 @@ describe("NN unique naming", () => {
                 {(["a", "b"] as const).map((id) => (
                   <Linear
                     key={id}
-                    {...({ id, width: 90, height: 100, data: { name: "fc" } } as unknown as ComponentProps<typeof Linear>)}
+                    {...({
+                      id,
+                      width: 90,
+                      height: 100,
+                      data: { name: "fc" },
+                    } as unknown as ComponentProps<typeof Linear>)}
                   />
                 ))}
               </ReactFlowProvider>
@@ -82,29 +87,33 @@ describe("NN unique naming", () => {
 
   it("a dropped layer is deduped among its siblings only", () => {
     const existing = [layer("a", "fc", "main"), layer("b", "fc", "sub")]
-    expect(names([finalizeNewNode(layer("n", "fc", "main"), existing)])).toEqual([
-      "fc2",
-    ])
-    expect(names([finalizeNewNode(layer("n", "fc", "other"), existing)])).toEqual([
-      "fc",
-    ])
+    expect(
+      names([finalizeNewNode(layer("n", "fc", "main"), existing)])
+    ).toEqual(["fc2"])
+    expect(
+      names([finalizeNewNode(layer("n", "fc", "other"), existing)])
+    ).toEqual(["fc"])
     const renamed = finalizeNewNode(layer("n", "fc", "main"), existing)
-    expect((renamed.data as { attributes: { name: string } }).attributes.name).toBe(
-      "fc2"
-    )
+    expect(
+      (renamed.data as { attributes: { name: string } }).attributes.name
+    ).toBe("fc2")
   })
 
   it("a dropped container is deduped against other containers", () => {
     expect(
-      names([finalizeNewNode(container("n", "Neural_Network"), [container("c", "Neural_Network")])])
+      names([
+        finalizeNewNode(container("n", "Neural_Network"), [
+          container("c", "Neural_Network"),
+        ]),
+      ])
     ).toEqual(["Neural_Network2"])
   })
 
   it("a pasted layer is deduped among its new siblings", () => {
     const existing = [container("main", "main"), layer("a", "fc", "main")]
-    expect(names(withUniqueCopyNames([layer("n", "fc", "main")], existing))).toEqual([
-      "fc2",
-    ])
+    expect(
+      names(withUniqueCopyNames([layer("n", "fc", "main")], existing))
+    ).toEqual(["fc2"])
     // Pasted together with a fresh container: no sibling collides.
     expect(
       names(

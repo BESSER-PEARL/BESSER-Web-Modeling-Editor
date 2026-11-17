@@ -110,10 +110,7 @@ export class GUIDiagramModifier implements DiagramModifier {
   private findComponentByName(model: BESSERModel, name: string): string | null {
     if (!name) return null;
     for (const [id, element] of Object.entries<any>(asElementRecordModel(model).elements)) {
-      if (
-        element.name === name &&
-        (typeof element.type === 'string' && element.type.startsWith('GUI'))
-      ) {
+      if (element.name === name && typeof element.type === 'string' && element.type.startsWith('GUI')) {
         return id;
       }
     }

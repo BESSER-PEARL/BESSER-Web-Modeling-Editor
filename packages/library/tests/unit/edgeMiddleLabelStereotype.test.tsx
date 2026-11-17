@@ -30,12 +30,18 @@ const draw = (props: Partial<React.ComponentProps<typeof EdgeMiddleLabels>>) =>
     </ReactFlowProvider>
   ).container
 
-const stereotypeOf = (c: HTMLElement) => c.querySelector<SVGTextElement>('[data-testid="edge-stereotype-label"]')
-const nameOf = (c: HTMLElement) => c.querySelector<SVGTextElement>('[data-testid="edge-middle-label"]')
+const stereotypeOf = (c: HTMLElement) =>
+  c.querySelector<SVGTextElement>('[data-testid="edge-stereotype-label"]')
+const nameOf = (c: HTMLElement) =>
+  c.querySelector<SVGTextElement>('[data-testid="edge-middle-label"]')
 
 describe("EdgeMiddleLabels stereotype", () => {
   it("draws «stereotype» one line above the name", () => {
-    const c = draw({ label: "kv-store-conn", showRelationshipLabels: true, stereotype: "HTTPS" })
+    const c = draw({
+      label: "kv-store-conn",
+      showRelationshipLabels: true,
+      stereotype: "HTTPS",
+    })
     const s = stereotypeOf(c)!
     const n = nameOf(c)!
     expect(s.textContent).toBe("«HTTPS»")

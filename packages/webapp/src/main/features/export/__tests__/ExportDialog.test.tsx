@@ -13,7 +13,10 @@ const project = {
 
 let resolveExport: (outcome?: ExportOutcome) => void = () => {};
 const exportProjectAsSingleBUMLFile = vi.fn(
-  () => new Promise<ExportOutcome>((resolve) => { resolveExport = (outcome = { ok: true }) => resolve(outcome); }),
+  () =>
+    new Promise<ExportOutcome>((resolve) => {
+      resolveExport = (outcome = { ok: true }) => resolve(outcome);
+    }),
 );
 const captureEvent = vi.hoisted(() => vi.fn());
 vi.mock('../../../shared/services/analytics/lazy-analytics', () => ({ captureEvent }));
@@ -75,7 +78,14 @@ describe('ExportDialog — analytics', () => {
     expect(exportEvents()).toEqual([
       [
         'diagram_export_failed',
-        { format: 'BUML', reason: 'request', source: 'dialog', error_type: 'ApiError', http_status: 500, network_error: false },
+        {
+          format: 'BUML',
+          reason: 'request',
+          source: 'dialog',
+          error_type: 'ApiError',
+          http_status: 500,
+          network_error: false,
+        },
       ],
     ]);
   });

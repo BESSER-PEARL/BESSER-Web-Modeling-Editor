@@ -5,7 +5,12 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { act, cleanup, render } from "@testing-library/react"
 import * as Y from "yjs"
-import { Position, ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
+import {
+  Position,
+  ReactFlowProvider,
+  type Edge,
+  type Node,
+} from "@xyflow/react"
 import type { StoreApi } from "zustand"
 import {
   AssessmentSelectionStoreContext,
@@ -21,7 +26,13 @@ import { AgentDiagramEdge } from "@/edges/edgeTypes/AgentDiagramEdge"
 import { labelClearOfEnds } from "@/edges/curvedPath"
 import * as edgeUtils from "@/utils/edgeUtils"
 
-const node = (id: string, x: number, y: number, width = 160, height = 80): Node => ({
+const node = (
+  id: string,
+  x: number,
+  y: number,
+  width = 160,
+  height = 80
+): Node => ({
   id,
   type: "AgentState",
   position: { x, y },
@@ -32,7 +43,13 @@ const node = (id: string, x: number, y: number, width = 160, height = 80): Node 
 })
 
 const renderAgentEdge = (data: Record<string, unknown>, nodes: Node[]) => {
-  const edge: Edge = { id: "t", type: "AgentStateTransition", source: "a", target: "b", data }
+  const edge: Edge = {
+    id: "t",
+    type: "AgentStateTransition",
+    source: "a",
+    target: "b",
+    data,
+  }
   const ydoc = new Y.Doc()
   const diagram = createDiagramStore(ydoc)
   act(() => {
@@ -43,7 +60,9 @@ const renderAgentEdge = (data: Record<string, unknown>, nodes: Node[]) => {
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={createMetadataStore(ydoc)}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider initialNodes={nodes} initialEdges={[edge]}>
               <svg>
                 <AgentDiagramEdge
@@ -68,7 +87,8 @@ const renderAgentEdge = (data: Record<string, unknown>, nodes: Node[]) => {
   )
 }
 
-const labelOf = (container: HTMLElement) => container.querySelector('[data-testid="edge-middle-label"]')
+const labelOf = (container: HTMLElement) =>
+  container.querySelector('[data-testid="edge-middle-label"]')
 
 describe("agent transition labels", () => {
   afterEach(() => cleanup())
@@ -77,7 +97,10 @@ describe("agent transition labels", () => {
   // Before (FAQ RAG agent): "ReceiveTextEvent + 0 cond." on the canvas.
   it("shows the event name alone when the transition has no condition", () => {
     const { container } = renderAgentEdge(
-      { transitionType: "custom", custom: { event: "ReceiveTextEvent", condition: [] } },
+      {
+        transitionType: "custom",
+        custom: { event: "ReceiveTextEvent", condition: [] },
+      },
       far
     )
     expect(labelOf(container)?.textContent).toBe("ReceiveTextEvent")
@@ -85,7 +108,10 @@ describe("agent transition labels", () => {
 
   it("adds the condition count when there are conditions", () => {
     const { container } = renderAgentEdge(
-      { transitionType: "custom", custom: { event: "ReceiveTextEvent", condition: ["a", "b"] } },
+      {
+        transitionType: "custom",
+        custom: { event: "ReceiveTextEvent", condition: ["a", "b"] },
+      },
       far
     )
     expect(labelOf(container)?.textContent).toBe("ReceiveTextEvent + 2 cond.")
@@ -105,7 +131,13 @@ describe("agent transition labels", () => {
   })
 
   it("keeps the label centred on a long transition", () => {
-    const p = labelClearOfEnds({ x: 80, y: 190 }, { x: 80, y: 80 }, { x: 80, y: 300 }, 40, 14)
+    const p = labelClearOfEnds(
+      { x: 80, y: 190 },
+      { x: 80, y: 80 },
+      { x: 80, y: 300 },
+      40,
+      14
+    )
     expect(p).toEqual({ x: 80, y: 190 })
   })
 })
@@ -114,8 +146,14 @@ describe("edge toolbar placement", () => {
   const W = 66
   const H = 36
 
-  const overlaps = (p: { x: number; y: number }, r: { x: number; y: number; width: number; height: number }) =>
-    p.x < r.x + r.width && p.x + W > r.x && p.y < r.y + r.height && p.y + H > r.y
+  const overlaps = (
+    p: { x: number; y: number },
+    r: { x: number; y: number; width: number; height: number }
+  ) =>
+    p.x < r.x + r.width &&
+    p.x + W > r.x &&
+    p.y < r.y + r.height &&
+    p.y + H > r.y
 
   // Before (CustomEdgeToolBar): always +16 / +16 from the midpoint, so near a
   // corner it covered the next segment or a node header.
@@ -125,7 +163,9 @@ describe("edge toolbar placement", () => {
       { x: 300, y: 100 },
     ]
     const header = { x: 160, y: 112, width: 160, height: 60 }
-    const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, route, [header])
+    const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, route, [
+      header,
+    ])
     expect(overlaps(p, header)).toBe(false)
     // Clear of the line too.
     expect(p.y >= 100 || p.y + H <= 100).toBe(true)
@@ -138,12 +178,22 @@ describe("edge toolbar placement", () => {
       { x: 160, y: 300 },
     ]
     const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, route, [])
-    const crossesVertical = p.x < 160 && p.x + W > 160 && p.y < 300 && p.y + H > 100
+    const crossesVertical =
+      p.x < 160 && p.x + W > 160 && p.y < 300 && p.y + H > 100
     expect(crossesVertical).toBe(false)
   })
 
   it("keeps below-right when it is clear", () => {
-    const p = edgeUtils.placeEdgeToolbar({ x: 150, y: 100 }, W, H, [{ x: 0, y: 100 }, { x: 300, y: 100 }], [])
+    const p = edgeUtils.placeEdgeToolbar(
+      { x: 150, y: 100 },
+      W,
+      H,
+      [
+        { x: 0, y: 100 },
+        { x: 300, y: 100 },
+      ],
+      []
+    )
     expect(p).toEqual({ x: 166, y: 116 })
   })
 })

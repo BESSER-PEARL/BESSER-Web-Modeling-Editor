@@ -40,9 +40,38 @@ const sized = (n: Omit<Node, "measured">, w: number, h: number): Node => ({
 })
 
 const nodes: Node[] = [
-  sized({ id: "pool", type: "bpmnPool", position: { x: 0, y: 0 }, data: { name: "Pool" } }, 600, 300),
-  sized({ id: "gw", type: "bpmnGateway", parentId: "pool", position: { x: 100, y: 100 }, data: { gatewayType: "exclusive" } }, 40, 40),
-  sized({ id: "task", type: "bpmnTask", parentId: "pool", position: { x: 300, y: 90 }, data: { name: "T" } }, 120, 60),
+  sized(
+    {
+      id: "pool",
+      type: "bpmnPool",
+      position: { x: 0, y: 0 },
+      data: { name: "Pool" },
+    },
+    600,
+    300
+  ),
+  sized(
+    {
+      id: "gw",
+      type: "bpmnGateway",
+      parentId: "pool",
+      position: { x: 100, y: 100 },
+      data: { gatewayType: "exclusive" },
+    },
+    40,
+    40
+  ),
+  sized(
+    {
+      id: "task",
+      type: "bpmnTask",
+      parentId: "pool",
+      position: { x: 300, y: 90 },
+      data: { name: "T" },
+    },
+    120,
+    60
+  ),
 ]
 
 const setup = () => {
@@ -60,7 +89,9 @@ const setup = () => {
     <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
       <MetadataStoreContext.Provider value={metadata}>
         <PopoverStoreContext.Provider value={createPopoverStore()}>
-          <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+          <AssessmentSelectionStoreContext.Provider
+            value={createAssessmentSelectionStore()}
+          >
             <ReactFlowProvider initialNodes={nodes}>
               <div className="react-flow">
                 <Host />
@@ -74,11 +105,17 @@ const setup = () => {
   /** Press on `gw`'s port band and release at (x, y) (flow = screen coords here). */
   const pressRelease = (moves: Array<[number, number]>) => {
     act(() => {
-      api!.onConnectStart(new MouseEvent("mousedown") as never, { nodeId: "gw", handleId: "port", handleType: "source" })
+      api!.onConnectStart(new MouseEvent("mousedown") as never, {
+        nodeId: "gw",
+        handleId: "port",
+        handleType: "source",
+      })
     })
     for (const [x, y] of moves) {
       act(() => {
-        document.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y }))
+        document.dispatchEvent(
+          new PointerEvent("pointermove", { clientX: x, clientY: y })
+        )
       })
     }
     const [x, y] = moves[moves.length - 1]
@@ -93,7 +130,8 @@ const setup = () => {
   return { diagram, pressRelease }
 }
 
-const notice = () => document.querySelector(".besser-connection-notice")?.textContent ?? null
+const notice = () =>
+  document.querySelector(".besser-connection-notice")?.textContent ?? null
 
 describe("a click on the port band of a node inside a container", () => {
   it("connects nothing and shows no refusal", () => {
@@ -105,9 +143,12 @@ describe("a click on the port band of a node inside a container", () => {
 
   it("a real drag to a sibling still connects", () => {
     const { diagram, pressRelease } = setup()
-    pressRelease([[200, 120], [360, 120]])
-    expect(diagram.getState().edges.map((e) => [e.source, e.target, e.type])).toEqual([
-      ["gw", "task", "BPMNSequenceFlow"],
+    pressRelease([
+      [200, 120],
+      [360, 120],
     ])
+    expect(
+      diagram.getState().edges.map((e) => [e.source, e.target, e.type])
+    ).toEqual([["gw", "task", "BPMNSequenceFlow"]])
   })
 })

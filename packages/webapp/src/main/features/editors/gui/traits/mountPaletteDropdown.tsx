@@ -10,15 +10,8 @@ interface MountPaletteDropdownArgs {
   onChange: (paletteIndex: number) => void;
 }
 
-export function mountPaletteDropdown({
-  container,
-  palettes,
-  value,
-  onChange,
-}: MountPaletteDropdownArgs) {
+export function mountPaletteDropdown({ container, palettes, value, onChange }: MountPaletteDropdownArgs) {
   const root = createRoot(container);
-  root.render(
-    <PaletteDropdown palettes={palettes} value={value} onChange={onChange} />
-  );
+  root.render(<PaletteDropdown palettes={palettes} value={value} onChange={onChange} />);
   return root;
 }

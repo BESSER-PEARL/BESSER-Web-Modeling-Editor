@@ -4,7 +4,16 @@ import { ApiError } from '../../../../shared/api/api-client';
 import { deriveRepoSyncState, syncCheckError } from '../useRepoSync';
 
 const link = { owner: 'me', repo: 'app', branch: 'main', baseCommitSha: 'a'.repeat(40) };
-const commit = { sha: 'b'.repeat(40), message: 'Fix', author: 'Ana', author_login: 'ana', is_merge: false, date: '', html_url: '', origin: null };
+const commit = {
+  sha: 'b'.repeat(40),
+  message: 'Fix',
+  author: 'Ana',
+  author_login: 'ana',
+  is_merge: false,
+  date: '',
+  html_url: '',
+  origin: null,
+};
 const status = (behind: number) => ({
   head_sha: 'b'.repeat(40),
   commits_since: Array.from({ length: behind }, () => commit),
@@ -13,7 +22,14 @@ const status = (behind: number) => ({
 });
 
 const state = (over: Partial<Parameters<typeof deriveRepoSyncState>[0]>) =>
-  deriveRepoSyncState({ isAuthenticated: true, link, status: status(0), isChecking: false, hasLocalChanges: false, ...over });
+  deriveRepoSyncState({
+    isAuthenticated: true,
+    link,
+    status: status(0),
+    isChecking: false,
+    hasLocalChanges: false,
+    ...over,
+  });
 
 describe('deriveRepoSyncState', () => {
   it('says "not connected in this tab", not "reconnect", for a tab without a session', () => {

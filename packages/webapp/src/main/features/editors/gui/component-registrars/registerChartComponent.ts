@@ -3,7 +3,14 @@ import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
 import { ChartConfig } from '../configs/chartConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
-import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
+import {
+  getAttributeOptionsByClassId,
+  getEndsByClassId,
+  getClassOptions,
+  getClassMetadata,
+  getInheritedAttributeOptionsByClassId,
+  getInheritedEndsByClassId,
+} from '../diagram-helpers';
 
 import registerSeriesManagerTrait from '../traits/registerSeriesManagerTrait';
 import { unmountReactRootLater } from './unmountReactRootLater';
@@ -17,32 +24,35 @@ const buildChartProps = (attrs: Record<string, any>, config: ChartConfig): any =
     title: attrs['chart-title'] || config.defaultTitle,
     color: attrs['chart-color'] || config.defaultColor,
     showGrid: attrs['show-grid'] !== undefined ? attrs['show-grid'] === true || attrs['show-grid'] === 'true' : true,
-    showLegend: attrs['show-legend'] !== undefined ? attrs['show-legend'] === true || attrs['show-legend'] === 'true' : true,
+    showLegend:
+      attrs['show-legend'] !== undefined ? attrs['show-legend'] === true || attrs['show-legend'] === 'true' : true,
   };
 
   // Chart-specific props
   if (config.id === 'line-chart') {
-    props.showTooltip = attrs['show-tooltip'] !== undefined ? attrs['show-tooltip'] === true || attrs['show-tooltip'] === 'true' : true;
+    props.showTooltip =
+      attrs['show-tooltip'] !== undefined ? attrs['show-tooltip'] === true || attrs['show-tooltip'] === 'true' : true;
     props.lineWidth = attrs['line-width'] !== undefined ? Number(attrs['line-width']) : 2;
     props.curveType = attrs['curve-type'] || 'monotone';
     props.animate = attrs['animate'] !== undefined ? attrs['animate'] === true || attrs['animate'] === 'true' : true;
-  } 
-  else if (config.id === 'bar-chart') {
+  } else if (config.id === 'bar-chart') {
     props.barWidth = attrs['bar-width'] !== undefined ? Number(attrs['bar-width']) : 30;
     props.orientation = attrs['orientation'] || 'vertical';
     props.stacked = attrs['stacked'] !== undefined ? attrs['stacked'] === true || attrs['stacked'] === 'true' : false;
-  }
-  else if (config.id === 'pie-chart') {
+  } else if (config.id === 'pie-chart') {
     props.legendPosition = attrs['legend-position'] || 'right';
-    props.showLabels = attrs['show-labels'] !== undefined ? attrs['show-labels'] === true || attrs['show-labels'] === 'true' : true;
+    props.showLabels =
+      attrs['show-labels'] !== undefined ? attrs['show-labels'] === true || attrs['show-labels'] === 'true' : true;
     props.labelPosition = attrs['label-position'] || 'inside';
     props.paddingAngle = attrs['padding-angle'] !== undefined ? Number(attrs['padding-angle']) : 0;
-  }
-  else if (config.id === 'radar-chart') {
-    props.showTooltip = attrs['show-tooltip'] !== undefined ? attrs['show-tooltip'] === true || attrs['show-tooltip'] === 'true' : true;
-    props.showRadiusAxis = attrs['show-radius-axis'] !== undefined ? attrs['show-radius-axis'] === true || attrs['show-radius-axis'] === 'true' : true;
-  }
-  else if (config.id === 'radial-bar-chart') {
+  } else if (config.id === 'radar-chart') {
+    props.showTooltip =
+      attrs['show-tooltip'] !== undefined ? attrs['show-tooltip'] === true || attrs['show-tooltip'] === 'true' : true;
+    props.showRadiusAxis =
+      attrs['show-radius-axis'] !== undefined
+        ? attrs['show-radius-axis'] === true || attrs['show-radius-axis'] === 'true'
+        : true;
+  } else if (config.id === 'radial-bar-chart') {
     props.startAngle = attrs['start-angle'] !== undefined ? Number(attrs['start-angle']) : 90;
     props.endAngle = attrs['end-angle'] !== undefined ? Number(attrs['end-angle']) : 450;
   }
@@ -62,31 +72,29 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
   // Add the series-manager trait for all charts (including PieChart and RadialBarChart)
   if (!config.traits) config.traits = [];
-  if (!config.traits.some(t => t.name === 'series')) {
+  if (!config.traits.some((t) => t.name === 'series')) {
     config.traits.push({
       type: 'series-manager',
       name: 'series',
       label: i18n.t('editors.gui.traits.series'),
       value: '',
-      changeProp: 1
+      changeProp: 1,
     });
   }
 
   // Remove Data Source, Data Field, Label Field traits for charts with series-manager
   if (['line-chart', 'bar-chart', 'radar-chart'].includes(config.id)) {
-    config.traits = config.traits.filter(
-      t => !['data-source', 'label-field', 'data-field'].includes(t.name)
-    );
+    config.traits = config.traits.filter((t) => !['data-source', 'label-field', 'data-field'].includes(t.name));
   }
 
   if (Array.isArray(config.traits)) {
-    config.traits.forEach(trait => {
+    config.traits.forEach((trait) => {
       traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
     });
   }
   let traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
 
-  traitsList.forEach(trait => {
+  traitsList.forEach((trait) => {
     traitAttributes[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
   });
   const baseDefaults = {
@@ -108,7 +116,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         // Ensure all trait values are set in attributes if not already present
         const attrs = this.get('attributes') || {};
         let changed = false;
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           if (attrs[trait.name] === undefined) {
             attrs[trait.name] = trait.value !== undefined && trait.value !== null ? trait.value : '';
             changed = true;
@@ -117,14 +125,14 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
         if (changed) this.set('attributes', attrs);
 
         // On init, copy all values from attributes to top-level for traits (so sidebar shows correct values)
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           if (attrs[trait.name] !== undefined) {
             this.set(trait.name, attrs[trait.name]);
           }
         });
 
         // Synchronize trait property changes to attributes (do not remove top-level property)
-        traitsList.forEach(trait => {
+        traitsList.forEach((trait) => {
           this.on(`change:${trait.name}`, () => {
             const attrs = { ...(this.get('attributes') || {}) };
             attrs[trait.name] = this.get(trait.name);
@@ -206,7 +214,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
   const getChartProps = (attrs: Record<string, any>, config: ChartConfig) => {
     const props = buildChartProps(attrs, config);
     // For all charts with series-manager, always use the real series, or empty array
-    if (config.traits && config.traits.some(t => t.name === 'series')) {
+    if (config.traits && config.traits.some((t) => t.name === 'series')) {
       let series: any[] = [];
       try {
         series = JSON.parse(attrs['series'] || '[]');
@@ -263,9 +271,7 @@ export const registerChartComponent = (editor: any, config: ChartConfig) => {
           },
         ];
       } else {
-        defaultSeries = [
-          { name: 'Series 1', color: '#4CAF50', data: [] }
-        ];
+        defaultSeries = [{ name: 'Series 1', color: '#4CAF50', data: [] }];
       }
       traitAttributes['series'] = JSON.stringify(defaultSeries);
     }

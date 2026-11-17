@@ -4,7 +4,16 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { useTranslation } from 'react-i18next';
-import { Download, FolderKanban, KeyRound, Layers3, Monitor, Settings, SlidersHorizontal, Sparkles } from 'lucide-react';
+import {
+  Download,
+  FolderKanban,
+  KeyRound,
+  Layers3,
+  Monitor,
+  Settings,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
 import { useProject } from '../../app/hooks/useProject';
 import {
   ALL_DIAGRAM_TYPES,
@@ -80,7 +89,9 @@ export const ProjectSettingsPanel: React.FC = () => {
         .then(() => track('settings_changed', { area: 'perspective', setting: type, value: enabled }))
         .catch((err: unknown) => {
           trackFailure('settings_change_failed', err, { area: 'perspective', setting: type });
-          reportError(err instanceof Error ? err.message : t('project.settings.toasts.updatePerspectiveFailed'), { error: err });
+          reportError(err instanceof Error ? err.message : t('project.settings.toasts.updatePerspectiveFailed'), {
+            error: err,
+          });
         });
     },
     [dispatch, t],
@@ -93,7 +104,9 @@ export const ProjectSettingsPanel: React.FC = () => {
         .then(() => track('settings_changed', { area: 'perspective', setting: 'preset', value: preset.key }))
         .catch((err: unknown) => {
           trackFailure('settings_change_failed', err, { area: 'perspective', setting: 'preset' });
-          reportError(err instanceof Error ? err.message : t('project.settings.toasts.applyPresetFailed'), { error: err });
+          reportError(err instanceof Error ? err.message : t('project.settings.toasts.applyPresetFailed'), {
+            error: err,
+          });
         });
     },
     [dispatch, t],
@@ -120,23 +133,31 @@ export const ProjectSettingsPanel: React.FC = () => {
     );
   }, [currentProject]);
 
-  const settingsValidators = useMemo(() => ({
-    name: () => validateProjectName(currentProject?.name ?? ''),
-  }), [currentProject?.name]);
+  const settingsValidators = useMemo(
+    () => ({
+      name: () => validateProjectName(currentProject?.name ?? ''),
+    }),
+    [currentProject?.name],
+  );
   const settingsValidation = useFieldValidation(settingsValidators);
 
   // Fields save on every keystroke: report each field once per visit, never its value.
   const editedFieldsRef = useRef(new Set<string>());
-  const handleProjectField = useCallback((field: 'name' | 'description' | 'owner', value: string) => {
-    if (!currentProject) return;
-    updateProject({ [field]: value });
-    if (!editedFieldsRef.current.has(field)) {
-      editedFieldsRef.current.add(field);
-      track('settings_changed', { area: 'project', setting: field });
-    }
-  }, [currentProject, updateProject]);
+  const handleProjectField = useCallback(
+    (field: 'name' | 'description' | 'owner', value: string) => {
+      if (!currentProject) return;
+      updateProject({ [field]: value });
+      if (!editedFieldsRef.current.has(field)) {
+        editedFieldsRef.current.add(field);
+        track('settings_changed', { area: 'project', setting: field });
+      }
+    },
+    [currentProject, updateProject],
+  );
 
-  const updateDisplaySetting = <K extends 'showInstancedObjects' | 'showAssociationNames' | 'usePropertiesPanel' | 'classNotation'>(
+  const updateDisplaySetting = <
+    K extends 'showInstancedObjects' | 'showAssociationNames' | 'usePropertiesPanel' | 'classNotation',
+  >(
     setting: K,
     value: K extends 'classNotation' ? ClassNotation : boolean,
   ) => {
@@ -165,8 +186,17 @@ export const ProjectSettingsPanel: React.FC = () => {
       track('diagram_exported', { format: 'project_json', source: 'settings' });
       toast.success(t('project.settings.toasts.exported'));
     } catch (exportError) {
-      trackFailure('diagram_export_failed', exportError, { format: 'project_json', reason: 'exception', source: 'settings' });
-      reportError(t('project.settings.toasts.exportFailed', { error: exportError instanceof Error ? exportError.message : t('project.settings.unknownError') }), { error: exportError });
+      trackFailure('diagram_export_failed', exportError, {
+        format: 'project_json',
+        reason: 'exception',
+        source: 'settings',
+      });
+      reportError(
+        t('project.settings.toasts.exportFailed', {
+          error: exportError instanceof Error ? exportError.message : t('project.settings.unknownError'),
+        }),
+        { error: exportError },
+      );
     } finally {
       setIsExporting(false);
     }
@@ -220,7 +250,6 @@ export const ProjectSettingsPanel: React.FC = () => {
       {/* Page body — two-column layout */}
       <div className="px-6 py-8 sm:px-10">
         <div className="grid gap-6 lg:grid-cols-2">
-
           {/* Left column */}
           <div className="flex flex-col gap-6">
             {/* General */}
@@ -233,7 +262,12 @@ export const ProjectSettingsPanel: React.FC = () => {
                 <CardDescription>{t('project.settings.general.description')}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                <FormField label={t('project.settings.general.projectName')} htmlFor="settings-name" required error={settingsValidation.getError('name')}>
+                <FormField
+                  label={t('project.settings.general.projectName')}
+                  htmlFor="settings-name"
+                  required
+                  error={settingsValidation.getError('name')}
+                >
                   <Input
                     id="settings-name"
                     name="settings-name"
@@ -242,11 +276,21 @@ export const ProjectSettingsPanel: React.FC = () => {
                     value={currentProject.name}
                     onChange={(event) => handleProjectField('name', event.target.value)}
                     onBlur={() => settingsValidation.markTouched('name')}
-                    className={settingsValidation.getError('name') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
+                    className={
+                      settingsValidation.getError('name')
+                        ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
+                        : ''
+                    }
                   />
                 </FormField>
                 <FormField label={t('project.field.owner')} htmlFor="settings-owner">
-                  <Input id="settings-owner" name="settings-owner" autoComplete="name" value={currentProject.owner} onChange={(event) => handleProjectField('owner', event.target.value)} />
+                  <Input
+                    id="settings-owner"
+                    name="settings-owner"
+                    autoComplete="name"
+                    value={currentProject.owner}
+                    onChange={(event) => handleProjectField('owner', event.target.value)}
+                  />
                 </FormField>
                 <FormField label={t('project.field.description')} htmlFor="settings-description">
                   <Textarea
@@ -262,7 +306,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                     <p className="mt-1 text-sm">{new Date(currentProject.createdAt).toLocaleString()}</p>
                   </div>
                   <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
-                    <p className="text-xs font-medium text-muted-foreground">{t('project.settings.general.activeEditor')}</p>
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {t('project.settings.general.activeEditor')}
+                    </p>
                     <p className="mt-1 text-sm">{diagramLabel(currentProject.currentDiagramType)}</p>
                   </div>
                 </div>
@@ -282,7 +328,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                 <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg px-1 py-3 transition-colors hover:bg-muted/30">
                   <div>
                     <p className="text-sm font-medium">{t('project.settings.display.showInstancedObjects')}</p>
-                    <p className="text-xs text-muted-foreground">{t('project.settings.display.showInstancedObjectsDesc')}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('project.settings.display.showInstancedObjectsDesc')}
+                    </p>
                   </div>
                   <Checkbox
                     checked={showInstancedObjects}
@@ -313,7 +361,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                 <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg px-1 py-3 transition-colors hover:bg-muted/30">
                   <div>
                     <p className="text-sm font-medium">{t('project.settings.display.showAssociationNames')}</p>
-                    <p className="text-xs text-muted-foreground">{t('project.settings.display.showAssociationNamesDesc')}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t('project.settings.display.showAssociationNamesDesc')}
+                    </p>
                   </div>
                   <Checkbox
                     checked={showAssociationNames}
@@ -341,9 +391,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                 <div className="flex items-center justify-between gap-4 rounded-lg px-1 py-3">
                   <div>
                     <p className="text-sm font-medium">{t('project.settings.display.classNotation')}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {t('project.settings.display.classNotationDesc')}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{t('project.settings.display.classNotationDesc')}</p>
                   </div>
                   <RadioGroup
                     aria-label={t('project.settings.display.classNotation')}
@@ -355,11 +403,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                     }}
                   >
                     {(['UML', 'ER'] as const).map((value) => (
-                      <RadioGroupItem
-                        key={value}
-                        value={value}
-                        data-testid={`class-notation-${value.toLowerCase()}`}
-                      >
+                      <RadioGroupItem key={value} value={value} data-testid={`class-notation-${value.toLowerCase()}`}>
                         {value}
                       </RadioGroupItem>
                     ))}
@@ -374,7 +418,9 @@ export const ProjectSettingsPanel: React.FC = () => {
               <CardHeader className="pb-4">
                 <div className="flex items-center gap-2">
                   <KeyRound className="size-4 text-brand" />
-                  <CardTitle className="text-base">{t('project.settings.apiKey.title', { defaultValue: 'AI / LLM API Key' })}</CardTitle>
+                  <CardTitle className="text-base">
+                    {t('project.settings.apiKey.title', { defaultValue: 'AI / LLM API Key' })}
+                  </CardTitle>
                 </div>
                 <CardDescription>
                   {t('project.settings.apiKey.description', {
@@ -389,11 +435,16 @@ export const ProjectSettingsPanel: React.FC = () => {
                     {llmKeyInfo ? (
                       <>
                         <p className="truncate text-sm font-medium">
-                          {t('project.settings.apiKey.keySet', { defaultValue: 'Key set · {{provider}}', provider: llmKeyInfo.provider })}
+                          {t('project.settings.apiKey.keySet', {
+                            defaultValue: 'Key set · {{provider}}',
+                            provider: llmKeyInfo.provider,
+                          })}
                           {llmKeyInfo.model ? ` · ${llmKeyInfo.model}` : ''}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {t('project.settings.apiKey.keySetHint', { defaultValue: 'Applies to the assistant and generator' })}
+                          {t('project.settings.apiKey.keySetHint', {
+                            defaultValue: 'Applies to the assistant and generator',
+                          })}
                         </p>
                       </>
                     ) : (
@@ -402,7 +453,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                           {t('project.settings.apiKey.noKey', { defaultValue: 'No key set' })}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {t('project.settings.apiKey.noKeyHint', { defaultValue: 'Using the shared server key + rate limits' })}
+                          {t('project.settings.apiKey.noKeyHint', {
+                            defaultValue: 'Using the shared server key + rate limits',
+                          })}
                         </p>
                       </>
                     )}
@@ -438,16 +491,25 @@ export const ProjectSettingsPanel: React.FC = () => {
               <CardContent>
                 <div className="flex flex-col gap-2">
                   {diagrams.map(({ type, diagram, index }) => (
-                    <div key={`${type}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3 transition-colors hover:bg-muted/30">
+                    <div
+                      key={`${type}-${index}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3 transition-colors hover:bg-muted/30"
+                    >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{diagram.title}</p>
-                        <p className="text-xs text-muted-foreground">{t('project.settings.diagrams.updated', { date: new Date(diagram.lastUpdate).toLocaleString() })}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('project.settings.diagrams.updated', {
+                            date: new Date(diagram.lastUpdate).toLocaleString(),
+                          })}
+                        </p>
                       </div>
                       <Badge className={DIAGRAM_TYPE_BADGE[type]}>{diagramLabel(type)}</Badge>
                     </div>
                   ))}
                   {diagrams.length === 0 && (
-                    <p className="py-6 text-center text-sm text-muted-foreground">{t('project.settings.diagrams.empty')}</p>
+                    <p className="py-6 text-center text-sm text-muted-foreground">
+                      {t('project.settings.diagrams.empty')}
+                    </p>
                   )}
                 </div>
               </CardContent>
@@ -460,9 +522,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                   <SlidersHorizontal className="size-4 text-brand" />
                   <CardTitle className="text-base">{t('project.settings.perspectives.title')}</CardTitle>
                 </div>
-                <CardDescription>
-                  {t('project.settings.perspectives.description')}
-                </CardDescription>
+                <CardDescription>{t('project.settings.perspectives.description')}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 {/* Preset row */}
@@ -513,9 +573,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <p className="text-sm font-medium">{t(`diagramTypes.${type}`)}</p>
-                              <Badge className={DIAGRAM_TYPE_BADGE[type]}>
-                                {diagramLabel(type)}
-                              </Badge>
+                              <Badge className={DIAGRAM_TYPE_BADGE[type]}>{diagramLabel(type)}</Badge>
                             </div>
                             <p className="text-xs text-muted-foreground">
                               {t(`project.settings.perspectives.diagrams.${type}`)}
@@ -525,7 +583,9 @@ export const ProjectSettingsPanel: React.FC = () => {
                             id={labelId}
                             checked={checked}
                             disabled={isLastEnabled}
-                            aria-label={t('project.settings.perspectives.toggleAria', { label: t(`diagramTypes.${type}`) })}
+                            aria-label={t('project.settings.perspectives.toggleAria', {
+                              label: t(`diagramTypes.${type}`),
+                            })}
                             data-testid={`perspective-toggle-${type}`}
                             onCheckedChange={(next) => handlePerspectiveToggle(type, next)}
                           />
@@ -537,7 +597,6 @@ export const ProjectSettingsPanel: React.FC = () => {
               </CardContent>
             </Card>
           </div>
-
         </div>
       </div>
 

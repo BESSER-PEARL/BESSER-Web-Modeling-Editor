@@ -32,10 +32,7 @@ export class StateMachineConverter implements DiagramConverter {
     return 'StateMachineDiagram' as const;
   }
 
-  convertSingleElement(
-    spec: any,
-    position?: { x: number; y: number },
-  ): { nodes: BesserNode[]; edges: BesserEdge[] } {
+  convertSingleElement(spec: any, position?: { x: number; y: number }): { nodes: BesserNode[]; edges: BesserEdge[] } {
     const pos = position || this.positionGenerator.getNextPosition();
     const stateId = generateUniqueId('state');
 
@@ -44,15 +41,17 @@ export class StateMachineConverter implements DiagramConverter {
     // StateInitialNode and StateFinalNode are simple circles
     if (stateType === 'StateInitialNode' || stateType === 'StateFinalNode') {
       return {
-        nodes: [{
-          id: stateId,
-          type: stateType as any,
-          position: { x: pos.x, y: pos.y },
-          width: 45,
-          height: 45,
-          measured: { width: 45, height: 45 },
-          data: { name: '' },
-        }],
+        nodes: [
+          {
+            id: stateId,
+            type: stateType as any,
+            position: { x: pos.x, y: pos.y },
+            width: 45,
+            height: 45,
+            measured: { width: 45, height: 45 },
+            data: { name: '' },
+          },
+        ],
         edges: [],
       };
     }
@@ -77,19 +76,21 @@ export class StateMachineConverter implements DiagramConverter {
     const totalHeight = Math.max(100, 41 + (bodies.length + fallbackBodies.length) * 30);
 
     return {
-      nodes: [{
-        id: stateId,
-        type: 'State' as any,
-        position: { x: pos.x, y: pos.y },
-        width: 160,
-        height: totalHeight,
-        measured: { width: 160, height: totalHeight },
-        data: {
-          name: spec.stateName || '',
-          bodies,
-          fallbackBodies,
+      nodes: [
+        {
+          id: stateId,
+          type: 'State' as any,
+          position: { x: pos.x, y: pos.y },
+          width: 160,
+          height: totalHeight,
+          measured: { width: 160, height: totalHeight },
+          data: {
+            name: spec.stateName || '',
+            bodies,
+            fallbackBodies,
+          },
         },
-      }],
+      ],
       edges: [],
     };
   }

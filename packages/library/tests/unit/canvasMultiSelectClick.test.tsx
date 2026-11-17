@@ -52,7 +52,11 @@ const mount = async () => {
     await new Promise((r) => setTimeout(r, 50))
   })
   const store = (editor as unknown as Internals).diagramStore
-  act(() => store.getState().setNodes(store.getState().nodes.map((n) => ({ ...n, selected: true }))))
+  act(() =>
+    store
+      .getState()
+      .setNodes(store.getState().nodes.map((n) => ({ ...n, selected: true })))
+  )
   await act(async () => {
     await new Promise((r) => setTimeout(r, 20))
   })
@@ -60,7 +64,10 @@ const mount = async () => {
 }
 
 const selectedIds = (store: Internals["diagramStore"]) =>
-  store.getState().nodes.filter((n) => n.selected).map((n) => n.id)
+  store
+    .getState()
+    .nodes.filter((n) => n.selected)
+    .map((n) => n.id)
 
 describe("a click inside a multi-selection", () => {
   it("selects only the clicked node", async () => {
@@ -75,7 +82,9 @@ describe("a click inside a multi-selection", () => {
   it("toggles with Shift", async () => {
     const { el, store } = await mount()
     act(() => {
-      fireEvent.click(el.querySelector('.react-flow__node[data-id="B"]')!, { shiftKey: true })
+      fireEvent.click(el.querySelector('.react-flow__node[data-id="B"]')!, {
+        shiftKey: true,
+      })
     })
     expect(selectedIds(store)).toContain("A")
     expect(selectedIds(store)).toContain("C")

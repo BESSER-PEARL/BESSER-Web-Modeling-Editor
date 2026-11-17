@@ -110,7 +110,18 @@ function buildModel(): UMLModel {
       { x: 20, y: 30 },
     ]),
     // Default outgoing flow from an exclusive gateway (BPMN 2.0.2 § 8.3.13).
-    edge('Seq_3', 'Gw_1', 'End_1', 'BPMNSequenceFlow', 'yes', [{ x: 40, y: 50 }, { x: 200, y: 50 }], true),
+    edge(
+      'Seq_3',
+      'Gw_1',
+      'End_1',
+      'BPMNSequenceFlow',
+      'yes',
+      [
+        { x: 40, y: 50 },
+        { x: 200, y: 50 },
+      ],
+      true,
+    ),
     edge('Seq_4', 'Gw_1', 'Task_service', 'BPMNSequenceFlow', 'no', [
       { x: 20, y: 70 },
       { x: -50, y: 50 },

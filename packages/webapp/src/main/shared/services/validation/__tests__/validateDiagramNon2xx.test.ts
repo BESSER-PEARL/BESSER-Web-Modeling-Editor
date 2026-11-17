@@ -39,7 +39,9 @@ describe('validateDiagram on a non-2xx response', () => {
   it('a 422 request error is a failed check', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: false, status: 422, json: async () => ({ detail: [{ msg: 'field required' }] }) }),
+      vi
+        .fn()
+        .mockResolvedValue({ ok: false, status: 422, json: async () => ({ detail: [{ msg: 'field required' }] }) }),
     );
     const result: any = await validateDiagram(null, 'P', { ...model });
     expect(result.checkFailed).toBe(true);

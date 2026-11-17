@@ -56,12 +56,10 @@ let kgConfigPromise: Promise<KgConfig> | null = null;
  */
 export function getKgConfig(): Promise<KgConfig> {
   if (!kgConfigPromise) {
-    kgConfigPromise = apiClient
-      .get<KgConfig>('/kg/config')
-      .catch((error: unknown) => {
-        kgConfigPromise = null;
-        throw new KgConfigUnavailableError(error);
-      });
+    kgConfigPromise = apiClient.get<KgConfig>('/kg/config').catch((error: unknown) => {
+      kgConfigPromise = null;
+      throw new KgConfigUnavailableError(error);
+    });
   }
   return kgConfigPromise;
 }
@@ -168,12 +166,7 @@ export const applyKgRefinement = ({
 /** Providers the KG LLM endpoints accept a user key for (the backend's `KGLLMProvider`).
  *  A key for any other (PIA, a local endpoint) needs a custom base URL, which the
  *  server refuses to open on a user's behalf. */
-export const KG_LLM_PROVIDERS = [
-  'anthropic',
-  'openai',
-  'mistral',
-  'nebius',
-] as const satisfies readonly KeyProvider[];
+export const KG_LLM_PROVIDERS = ['anthropic', 'openai', 'mistral', 'nebius'] as const satisfies readonly KeyProvider[];
 export type KgLlmProvider = (typeof KG_LLM_PROVIDERS)[number];
 
 export const isKgLlmProvider = (provider: string): provider is KgLlmProvider =>

@@ -39,7 +39,10 @@ const validWith = (warnings: string[]) =>
 describe('useGenerateCode with validation warnings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(generateFromDiagram).mockResolvedValue({ blob: new Blob(['CREATE TABLE shop;']), headers: new Headers() } as never);
+    vi.mocked(generateFromDiagram).mockResolvedValue({
+      blob: new Blob(['CREATE TABLE shop;']),
+      headers: new Headers(),
+    } as never);
   });
 
   it('does not generate when the user chooses to fix the warnings first', async () => {

@@ -12,15 +12,42 @@ vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => ({ curren
 afterEach(cleanup);
 
 const handlerNames = [
-  'setConfigDialog', 'onDjangoProjectNameChange', 'onDjangoAppNameChange', 'onUseDockerChange',
-  'onSpringProjectNameChange', 'onSpringAppNameChange', 'onSpringPackageNameChange', 'onSpringBootVersionChange',
-  'onSpringJavaVersionChange', 'onSqlDialectChange', 'onSupabaseUserRootChange', 'onSqlAlchemyDbmsChange',
-  'onJsonSchemaModeChange', 'onSourceLanguageChange', 'onPendingAgentLanguageChange', 'onSelectedAgentLanguagesChange',
-  'onQiskitBackendChange', 'onQiskitShotsChange', 'onAgentModeChange', 'onStoredAgentConfigToggle',
-  'onSelectedAgentVariantIdChange', 'onAgentGenerationModeChange', 'onWebAppVersionModeChange',
-  'onWebAppSelectedProfileIdChange', 'onDjangoGenerate', 'onDjangoDeploy', 'onSpringGenerate', 'onSqlGenerate',
-  'onSupabaseGenerate', 'onSqlAlchemyGenerate', 'onJsonSchemaGenerate', 'onAgentGenerate', 'onQiskitGenerate',
-  'onWebAppGenerate', 'onForecasterConfigChange', 'onForecasterGenerate',
+  'setConfigDialog',
+  'onDjangoProjectNameChange',
+  'onDjangoAppNameChange',
+  'onUseDockerChange',
+  'onSpringProjectNameChange',
+  'onSpringAppNameChange',
+  'onSpringPackageNameChange',
+  'onSpringBootVersionChange',
+  'onSpringJavaVersionChange',
+  'onSqlDialectChange',
+  'onSupabaseUserRootChange',
+  'onSqlAlchemyDbmsChange',
+  'onJsonSchemaModeChange',
+  'onSourceLanguageChange',
+  'onPendingAgentLanguageChange',
+  'onSelectedAgentLanguagesChange',
+  'onQiskitBackendChange',
+  'onQiskitShotsChange',
+  'onAgentModeChange',
+  'onStoredAgentConfigToggle',
+  'onSelectedAgentVariantIdChange',
+  'onAgentGenerationModeChange',
+  'onWebAppVersionModeChange',
+  'onWebAppSelectedProfileIdChange',
+  'onDjangoGenerate',
+  'onDjangoDeploy',
+  'onSpringGenerate',
+  'onSqlGenerate',
+  'onSupabaseGenerate',
+  'onSqlAlchemyGenerate',
+  'onJsonSchemaGenerate',
+  'onAgentGenerate',
+  'onQiskitGenerate',
+  'onWebAppGenerate',
+  'onForecasterConfigChange',
+  'onForecasterGenerate',
 ] as const;
 
 const renderDialogs = (overrides: Record<string, unknown> = {}) => {
@@ -32,15 +59,32 @@ const renderDialogs = (overrides: Record<string, unknown> = {}) => {
     djangoProjectName: 'my_project',
     djangoAppName: 'my_app',
     useDocker: false,
-    springProjectName: 'p', springAppName: 'App', springPackageName: 'com.example',
-    springBootVersion: '3.4.5', springJavaVersion: '21',
-    sqlDialect: 'sqlite', supabaseUserRoot: 'User', sqlAlchemyDbms: 'sqlite', jsonSchemaMode: 'regular',
-    sourceLanguage: 'none', pendingAgentLanguage: 'none', selectedAgentLanguages: [],
-    hasSavedAgentConfiguration: true, agentMode: 'original', storedAgentConfigurations: [], storedAgentMappings: [],
-    selectedStoredAgentConfigIds: [], agentVariantOptions: [], selectedAgentVariantId: '', agentGenerationMode: 'none',
-    qiskitBackend: 'aer_simulator', qiskitShots: 1024,
+    springProjectName: 'p',
+    springAppName: 'App',
+    springPackageName: 'com.example',
+    springBootVersion: '3.4.5',
+    springJavaVersion: '21',
+    sqlDialect: 'sqlite',
+    supabaseUserRoot: 'User',
+    sqlAlchemyDbms: 'sqlite',
+    jsonSchemaMode: 'regular',
+    sourceLanguage: 'none',
+    pendingAgentLanguage: 'none',
+    selectedAgentLanguages: [],
+    hasSavedAgentConfiguration: true,
+    agentMode: 'original',
+    storedAgentConfigurations: [],
+    storedAgentMappings: [],
+    selectedStoredAgentConfigIds: [],
+    agentVariantOptions: [],
+    selectedAgentVariantId: '',
+    agentGenerationMode: 'none',
+    qiskitBackend: 'aer_simulator',
+    qiskitShots: 1024,
     forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG },
-    webAppChecklist: null, webAppVersionMode: 'base', webAppSelectedProfileId: '',
+    webAppChecklist: null,
+    webAppVersionMode: 'base',
+    webAppSelectedProfileId: '',
     ...overrides,
   };
   render(
@@ -57,7 +101,11 @@ describe('GeneratorConfigDialogs — Django', () => {
     const dialog = screen.getByRole('dialog');
     const footerButtons = within(dialog)
       .getAllByRole('button')
-      .filter((b) => [i18n.t('common.cancel'), i18n.t('generation.deploy'), i18n.t('generation.generate')].includes(b.textContent ?? ''));
+      .filter((b) =>
+        [i18n.t('common.cancel'), i18n.t('generation.deploy'), i18n.t('generation.generate')].includes(
+          b.textContent ?? '',
+        ),
+      );
     expect(footerButtons.map((b) => b.textContent)).toEqual([
       i18n.t('common.cancel'),
       i18n.t('generation.deploy'),
@@ -96,8 +144,9 @@ describe('GeneratorConfigDialogs — Forecaster', () => {
     expect(field('window')).toHaveValue(24);
     expect(field('horizon')).toHaveValue(12);
     expect(field('season')).toHaveValue(12);
-    expect(screen.getByRole('combobox', { name: new RegExp(`^${i18n.t('generation.forecaster.difference')}`) }))
-      .toHaveTextContent(i18n.t('generation.forecaster.differenceSeasonal'));
+    expect(
+      screen.getByRole('combobox', { name: new RegExp(`^${i18n.t('generation.forecaster.difference')}`) }),
+    ).toHaveTextContent(i18n.t('generation.forecaster.differenceSeasonal'));
     expect(screen.getByRole('checkbox', { name: i18n.t('generation.forecaster.log') })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: i18n.t('generation.forecaster.channelLast') })).not.toBeChecked();
     fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
@@ -113,19 +162,28 @@ describe('GeneratorConfigDialogs — Forecaster', () => {
   });
 
   it('does not generate while a setting is out of range', () => {
-    const handlers = renderDialogs({ configDialog: 'forecaster', forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 0 } });
+    const handlers = renderDialogs({
+      configDialog: 'forecaster',
+      forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 0 },
+    });
     expect(screen.getByRole('button', { name: i18n.t('generation.generate') })).toBeDisabled();
     fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
     expect(handlers.onForecasterGenerate).not.toHaveBeenCalled();
   });
 
   it('accepts the large values the backend accepts', () => {
-    renderDialogs({ configDialog: 'forecaster', forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 5000, season: 52 } });
+    renderDialogs({
+      configDialog: 'forecaster',
+      forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 5000, season: 52 },
+    });
     expect(screen.getByRole('button', { name: i18n.t('generation.generate') })).toBeEnabled();
   });
 
   it('clears the shown errors on Cancel', () => {
-    const handlers = renderDialogs({ configDialog: 'forecaster', forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 0 } });
+    const handlers = renderDialogs({
+      configDialog: 'forecaster',
+      forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG, window: 0 },
+    });
     fireEvent.blur(field('window'));
     expect(screen.getByRole('alert')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: i18n.t('common.cancel') }));

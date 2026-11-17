@@ -23,7 +23,8 @@
   /* Native controls (selects, scrollbars, date pickers) follow the theme. */
   color-scheme: light;
   /* Fonts: --font-ui for text, --font-heading for display titles, --font-code for code. */
-  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
   --font-heading: 'Instrument Serif', Georgia, serif;
   --font-code: 'IBM Plex Mono', monospace;
   --radius: 0.625rem;
@@ -231,28 +232,20 @@
   --animate-typing-dot-bounce: typing-dot-bounce 1.25s ease-out infinite;
   --animate-fade-up: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-slide-in-left: slide-in-left 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-slide-in-down: slide-in-down 0.35s cubic-bezier(0.16, 1, 0.3, 1)
-    both;
+  --animate-slide-in-down: slide-in-down 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 
   --font-sans: var(--font-ui);
   --font-display: var(--font-heading);
   --font-mono: var(--font-code);
 
   --shadow-glow: 0 20px 60px -25px rgba(15, 23, 42, 0.35);
-  --shadow-elevation-1:
-    0 1px 3px 0 color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 4%), transparent),
-    0 1px 2px -1px
-      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
-  --shadow-elevation-2:
-    0 4px 12px -2px
-      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent),
-    0 2px 6px -2px
-      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 4%), transparent);
-  --shadow-elevation-3:
-    0 12px 32px -8px
-      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
-    0 4px 12px -4px
-      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
+  --shadow-elevation-1: 0 1px 3px 0
+      color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 4%), transparent),
+    0 1px 2px -1px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
+  --shadow-elevation-2: 0 4px 12px -2px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 4%), transparent);
+  --shadow-elevation-3: 0 12px 32px -8px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
+    0 4px 12px -4px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
   --shadow-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
 
   @keyframes accordion-down {
@@ -343,7 +336,6 @@
 }
 
 @layer utilities {
-
   /* Neutral/info toast progress bars use the brand colour instead of react-toastify's rainbow/purple defaults. */
   html:root {
     --toastify-color-progress-light: var(--brand);
@@ -356,7 +348,6 @@
     --toastify-color-light: hsl(222 26% 11%);
     --toastify-text-color-light: hsl(210 20% 92%);
   }
-
 
   * {
     box-sizing: border-box;
@@ -372,26 +363,14 @@
   body {
     font-family: var(--font-ui);
     color: var(--foreground);
-    background:
-      radial-gradient(
-        140% 110% at 0% 0%,
-        #d7eee4 0%,
-        #f6f7f1 48%,
-        #f7fbff 100%
-      ),
+    background: radial-gradient(140% 110% at 0% 0%, #d7eee4 0%, #f6f7f1 48%, #f7fbff 100%),
       linear-gradient(140deg, #f9fafb 0%, #f6f9ff 100%);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   [data-theme='dark'] body {
-    background:
-      radial-gradient(
-        100% 100% at 0% 0%,
-        #0c1929 0%,
-        #0d1117 50%,
-        #09101a 100%
-      ),
+    background: radial-gradient(100% 100% at 0% 0%, #0c1929 0%, #0d1117 50%, #09101a 100%),
       linear-gradient(140deg, #0b1120 0%, #0d1117 100%);
   }
 
@@ -480,30 +459,20 @@
     --kg-grid-minor: calc(10px * var(--kg-grid-zoom, 1));
     --kg-grid-major: calc(50px * var(--kg-grid-zoom, 1));
     background-color: var(--besser-background, var(--background));
-    background-image:
-      radial-gradient(
+    background-image: radial-gradient(
         circle at center,
         var(--besser-grid-minor, rgba(0, 0, 0, 0.2)) 0.5px,
         transparent 1px
       ),
-      linear-gradient(
-        to right,
-        var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        to bottom,
-        var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px,
-        transparent 1px
-      );
+      linear-gradient(to right, var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px, transparent 1px);
     background-size:
       var(--kg-grid-minor) var(--kg-grid-minor),
       var(--kg-grid-major) var(--kg-grid-major),
       var(--kg-grid-major) var(--kg-grid-major);
     /* Dots are drawn mid-tile, so their layer is shifted half a tile onto the line crossings. */
     background-position:
-      calc(var(--kg-grid-x, 0px) - var(--kg-grid-minor) / 2)
-        calc(var(--kg-grid-y, 0px) - var(--kg-grid-minor) / 2),
+      calc(var(--kg-grid-x, 0px) - var(--kg-grid-minor) / 2) calc(var(--kg-grid-y, 0px) - var(--kg-grid-minor) / 2),
       var(--kg-grid-x, 0px) var(--kg-grid-y, 0px),
       var(--kg-grid-x, 0px) var(--kg-grid-y, 0px);
   }
@@ -618,10 +587,8 @@
     background: var(--card);
     color: var(--card-foreground);
     box-shadow:
-      0 12px 32px -8px
-        color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
-      0 4px 12px -4px
-        color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
+      0 12px 32px -8px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
+      0 4px 12px -4px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
   }
 
   .Toastify .Toastify__close-button {

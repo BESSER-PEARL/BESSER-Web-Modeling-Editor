@@ -34,7 +34,13 @@ export function pluralize(name: string): string {
  * (see FirstRunLanding.tsx): end state is the default, motion only when the
  * user allows it, replay on hover of the main card.
  */
-export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerate, onOpenBlocks, onDescribe, onAddClasses }) => {
+export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({
+  classes,
+  onGenerate,
+  onOpenBlocks,
+  onDescribe,
+  onAddClasses,
+}) => {
   const { t } = useTranslation();
   const [playKey, setPlayKey] = useState(0);
   const [lastPlay, setLastPlay] = useState(0);
@@ -50,7 +56,11 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
   const others = classes.filter((c) => c !== picked).slice(0, 2);
   const columns = (picked?.attributes ?? []).slice(0, 3);
   const pageTitle = picked ? clip(pluralize(picked.name), 14) : '';
-  const names = classes.slice(0, 3).map((c) => c.name).join(', ') + (classes.length > 3 ? ', …' : '');
+  const names =
+    classes
+      .slice(0, 3)
+      .map((c) => c.name)
+      .join(', ') + (classes.length > 3 ? ', …' : '');
 
   return (
     <div
@@ -86,7 +96,9 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-20 size-80 rounded-full opacity-70 blur-xl"
-          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--brand) 14%, transparent), transparent 65%)' }}
+          style={{
+            background: 'radial-gradient(circle, color-mix(in srgb, var(--brand) 14%, transparent), transparent 65%)',
+          }}
         />
 
         {/* Signature: your classes become a screen */}
@@ -97,66 +109,178 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
               <>
                 {others[0] && (
                   <g className="a-rise ges-d1 opacity-55">
-                    <rect className="fill-card stroke-border" strokeWidth={1.3} x="8" y="6" width="104" height="52" rx="6" />
+                    <rect
+                      className="fill-card stroke-border"
+                      strokeWidth={1.3}
+                      x="8"
+                      y="6"
+                      width="104"
+                      height="52"
+                      rx="6"
+                    />
                     <path className="fill-muted" d="M8 12a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v10H8z" />
-                    <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="18" y="18">{clip(others[0].name, 14)}</text>
-                    {others[0].attributes[0] && <text className="fill-muted-foreground" style={{ fontSize: 9 }} x="18" y="38">{clip(others[0].attributes[0], 14)}</text>}
+                    <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="18" y="18">
+                      {clip(others[0].name, 14)}
+                    </text>
+                    {others[0].attributes[0] && (
+                      <text className="fill-muted-foreground" style={{ fontSize: 9 }} x="18" y="38">
+                        {clip(others[0].attributes[0], 14)}
+                      </text>
+                    )}
                   </g>
                 )}
                 {others[1] && (
                   <g className="a-rise ges-d3 opacity-55">
-                    <rect className="fill-card stroke-border" strokeWidth={1.3} x="22" y="172" width="104" height="52" rx="6" />
+                    <rect
+                      className="fill-card stroke-border"
+                      strokeWidth={1.3}
+                      x="22"
+                      y="172"
+                      width="104"
+                      height="52"
+                      rx="6"
+                    />
                     <path className="fill-muted" d="M22 178a6 6 0 0 1 6-6h92a6 6 0 0 1 6 6v10H22z" />
-                    <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="32" y="184">{clip(others[1].name, 14)}</text>
-                    {others[1].attributes[0] && <text className="fill-muted-foreground" style={{ fontSize: 9 }} x="32" y="204">{clip(others[1].attributes[0], 14)}</text>}
+                    <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="32" y="184">
+                      {clip(others[1].name, 14)}
+                    </text>
+                    {others[1].attributes[0] && (
+                      <text className="fill-muted-foreground" style={{ fontSize: 9 }} x="32" y="204">
+                        {clip(others[1].attributes[0], 14)}
+                      </text>
+                    )}
                   </g>
                 )}
                 <g className="a-rise a-pick ges-d2">
-                  <rect className="f-box fill-card stroke-brand" strokeWidth={1.6} x="48" y="66" width="140" height="98" rx="7" />
+                  <rect
+                    className="f-box fill-card stroke-brand"
+                    strokeWidth={1.6}
+                    x="48"
+                    y="66"
+                    width="140"
+                    height="98"
+                    rx="7"
+                  />
                   <path className="fill-brand/15" d="M48 73a7 7 0 0 1 7-7h126a7 7 0 0 1 7 7v13H48z" />
-                  <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="60" y="80">{clip(picked.name, 18)}</text>
+                  <text className="fill-foreground" style={{ fontSize: 10, fontWeight: 600 }} x="60" y="80">
+                    {clip(picked.name, 18)}
+                  </text>
                   <line className="stroke-border" x1="48" y1="86" x2="188" y2="86" />
                   {columns.map((attr, i) => (
-                    <text key={attr + i} className="fill-muted-foreground" style={{ fontSize: 9 }} x="60" y={104 + i * 18}>{clip(attr, 18)}</text>
+                    <text
+                      key={attr + i}
+                      className="fill-muted-foreground"
+                      style={{ fontSize: 9 }}
+                      x="60"
+                      y={104 + i * 18}
+                    >
+                      {clip(attr, 18)}
+                    </text>
                   ))}
                 </g>
               </>
             ) : (
               <g className="a-rise ges-d2">
-                <rect className="fill-none stroke-border" strokeWidth={1.3} strokeDasharray="4 4" x="48" y="66" width="140" height="98" rx="7" />
-                <text className="fill-muted-foreground" style={{ fontSize: 9.5, fontWeight: 500 }} x="118" y="112" textAnchor="middle">{t('editors.gui.emptyState.noClassesTitle')}</text>
-                <text className="fill-muted-foreground" style={{ fontSize: 7.5 }} x="118" y="128" textAnchor="middle">{t('editors.gui.emptyState.noClassesHint')}</text>
+                <rect
+                  className="fill-none stroke-border"
+                  strokeWidth={1.3}
+                  strokeDasharray="4 4"
+                  x="48"
+                  y="66"
+                  width="140"
+                  height="98"
+                  rx="7"
+                />
+                <text
+                  className="fill-muted-foreground"
+                  style={{ fontSize: 9.5, fontWeight: 500 }}
+                  x="118"
+                  y="112"
+                  textAnchor="middle"
+                >
+                  {t('editors.gui.emptyState.noClassesTitle')}
+                </text>
+                <text className="fill-muted-foreground" style={{ fontSize: 7.5 }} x="118" y="128" textAnchor="middle">
+                  {t('editors.gui.emptyState.noClassesHint')}
+                </text>
               </g>
             )}
 
-            <path className="a-edge fill-none stroke-brand" strokeWidth={1.6} strokeLinecap="round" strokeDasharray={hasClasses ? undefined : '4 5'} d="M190 115 C 222 115, 230 115, 262 115" />
+            <path
+              className="a-edge fill-none stroke-brand"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeDasharray={hasClasses ? undefined : '4 5'}
+              d="M190 115 C 222 115, 230 115, 262 115"
+            />
             <path className="a-fade fill-brand" d="M262 110 l8 5 -8 5z" />
-            {hasClasses && <text className="a-fade fill-brand" style={{ fontSize: 8.5, fontWeight: 500, letterSpacing: '0.14em' }} x="200" y="104">{t('editors.gui.emptyState.figureTag')}</text>}
+            {hasClasses && (
+              <text
+                className="a-fade fill-brand"
+                style={{ fontSize: 8.5, fontWeight: 500, letterSpacing: '0.14em' }}
+                x="200"
+                y="104"
+              >
+                {t('editors.gui.emptyState.figureTag')}
+              </text>
+            )}
 
             <g className="a-screen">
-              <rect className="fill-card stroke-border" strokeWidth={1.3} x="276" y="12" width="276" height="206" rx="10" />
+              <rect
+                className="fill-card stroke-border"
+                strokeWidth={1.3}
+                x="276"
+                y="12"
+                width="276"
+                height="206"
+                rx="10"
+              />
               <path className="fill-muted" d="M276 22a10 10 0 0 1 10-10h256a10 10 0 0 1 10 10v8H276z" />
               <circle className="fill-border" cx="288" cy="21" r="2.6" />
               <circle className="fill-border" cx="297" cy="21" r="2.6" />
               <circle className="fill-border" cx="306" cy="21" r="2.6" />
               {hasClasses && picked ? (
                 <>
-                  <text className="a-pop ges-w1 f-title fill-foreground" style={{ fontSize: 17 }} x="292" y="58">{pageTitle}</text>
+                  <text className="a-pop ges-w1 f-title fill-foreground" style={{ fontSize: 17 }} x="292" y="58">
+                    {pageTitle}
+                  </text>
                   <g className="a-pop ges-w2">
                     <rect className="fill-brand" x="462" y="44" width="76" height="20" rx="10" />
-                    <text className="f-btn-t fill-background" style={{ fontSize: 8.5, fontWeight: 600 }} x="500" y="57" textAnchor="middle">
+                    <text
+                      className="f-btn-t fill-background"
+                      style={{ fontSize: 8.5, fontWeight: 600 }}
+                      x="500"
+                      y="57"
+                      textAnchor="middle"
+                    >
                       {clip(t('editors.gui.emptyState.newItem', { name: picked.name.toLowerCase() }), 16)}
                     </text>
                   </g>
                   {columns.map((attr, i) => (
-                    <text key={attr + i} className={`a-pop fill-muted-foreground ges-w${3 + i}`} style={{ fontSize: 8.5, fontWeight: 500 }} x={292 + i * 90} y="88">{clip(attr, 12)}</text>
+                    <text
+                      key={attr + i}
+                      className={`a-pop fill-muted-foreground ges-w${3 + i}`}
+                      style={{ fontSize: 8.5, fontWeight: 500 }}
+                      x={292 + i * 90}
+                      y="88"
+                    >
+                      {clip(attr, 12)}
+                    </text>
                   ))}
                   <line className="a-pop ges-w5 stroke-border" x1="292" y1="96" x2="538" y2="96" />
                   <g className="a-pop ges-w6">
                     {[108, 138, 168].map((y, row) => (
                       <g key={y}>
                         {columns.map((_, i) => (
-                          <rect key={i} className="fill-muted" x={292 + i * 90} y={y} width={[78, 62, 40][(i + row) % 3]} height="7" rx="3.5" />
+                          <rect
+                            key={i}
+                            className="fill-muted"
+                            x={292 + i * 90}
+                            y={y}
+                            width={[78, 62, 40][(i + row) % 3]}
+                            height="7"
+                            rx="3.5"
+                          />
                         ))}
                         {row < 2 && <line className="stroke-border" x1="292" y1={y + 18} x2="538" y2={y + 18} />}
                       </g>
@@ -177,8 +301,13 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
         </div>
 
         <div>
-          <p className="a-rise ges-d3 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brand">{t('editors.gui.emptyState.eyebrow')}</p>
-          <h2 className="a-rise ges-d4 mt-1.5 font-display text-[2.4rem] leading-[1.05] tracking-tight text-foreground" style={{ textWrap: 'balance' }}>
+          <p className="a-rise ges-d3 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brand">
+            {t('editors.gui.emptyState.eyebrow')}
+          </p>
+          <h2
+            className="a-rise ges-d4 mt-1.5 font-display text-[2.4rem] leading-[1.05] tracking-tight text-foreground"
+            style={{ textWrap: 'balance' }}
+          >
             {t('editors.gui.emptyState.title')}
           </h2>
           <p className="a-rise ges-d5 mx-auto mt-2 max-w-[50ch] text-sm text-muted-foreground">
@@ -254,7 +383,11 @@ const PathCard: React.FC<{
     >
       {icon}
     </span>
-    <span className={['text-sm font-semibold', primary ? 'text-brand-dark dark:text-brand' : 'text-foreground'].join(' ')}>{title}</span>
+    <span
+      className={['text-sm font-semibold', primary ? 'text-brand-dark dark:text-brand' : 'text-foreground'].join(' ')}
+    >
+      {title}
+    </span>
     <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>
   </button>
 );

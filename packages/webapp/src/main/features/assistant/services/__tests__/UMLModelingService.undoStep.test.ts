@@ -16,7 +16,11 @@ const model = (names: string[]): any => ({
   title: '',
   type: 'ClassDiagram',
   nodes: names.map((name, i) => ({
-    id: name, type: 'class', position: { x: i * 300, y: 0 }, width: 220, height: 90,
+    id: name,
+    type: 'class',
+    position: { x: i * 300, y: 0 },
+    width: 220,
+    height: 90,
     data: { name, attributes: [], methods: [] },
   })),
   edges: [],

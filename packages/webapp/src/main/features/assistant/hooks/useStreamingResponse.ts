@@ -42,8 +42,7 @@ export const stopTimer = (key: string): string | null => {
   if (!timer) return null;
   pendingTimers.delete(key);
   const elapsed = performance.now() - timer.start;
-  const formatted =
-    elapsed < 1000 ? `${Math.round(elapsed)}ms` : `${(elapsed / 1000).toFixed(2)}s`;
+  const formatted = elapsed < 1000 ? `${Math.round(elapsed)}ms` : `${(elapsed / 1000).toFixed(2)}s`;
   const msg = `\u23f1 ${timer.label}: ${formatted}`;
   console.log(`[AssistantTiming] ${msg}`);
   return msg;
@@ -64,10 +63,7 @@ const toKitMessage = (
   role: 'user' | 'assistant',
   content: string,
   extras?: Partial<
-    Pick<
-      ChatKitMessage,
-      'isProgress' | 'progressStep' | 'progressTotal' | 'isError' | 'isStreaming' | 'injectionType'
-    >
+    Pick<ChatKitMessage, 'isProgress' | 'progressStep' | 'progressTotal' | 'isError' | 'isStreaming' | 'injectionType'>
   >,
 ): ChatKitMessage => ({
   id: createMessageId(),
@@ -80,10 +76,7 @@ const toKitMessage = (
 type SetMessages = React.Dispatch<React.SetStateAction<ChatKitMessage[]>>;
 
 /** Append buffered chunks to their streaming messages (one state update). */
-export const applyStreamChunks = (
-  prev: ChatKitMessage[],
-  pending: Map<string, string>,
-): ChatKitMessage[] => {
+export const applyStreamChunks = (prev: ChatKitMessage[], pending: Map<string, string>): ChatKitMessage[] => {
   let next = prev;
   pending.forEach((text, streamId) => {
     const last = next[next.length - 1];
@@ -140,9 +133,7 @@ export interface UseStreamingResponseReturn {
    * unsubscribe so a surface can detach just its own typing handler on unmount
    * without tearing down the shared client's other subscribers.
    */
-  registerTypingHandler: (
-    assistantClient: { onTyping: (cb: (typing: boolean) => void) => () => void },
-  ) => () => void;
+  registerTypingHandler: (assistantClient: { onTyping: (cb: (typing: boolean) => void) => () => void }) => () => void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -210,9 +201,9 @@ export function useStreamingResponse(): UseStreamingResponseReturn {
 
   /* ---- handler registration ---- */
 
-  const registerTypingHandler = (
-    assistantClient: { onTyping: (cb: (typing: boolean) => void) => () => void },
-  ): (() => void) => {
+  const registerTypingHandler = (assistantClient: {
+    onTyping: (cb: (typing: boolean) => void) => () => void;
+  }): (() => void) => {
     return assistantClient.onTyping((typing) => {
       setIsGenerating((prev) => (prev === typing ? prev : typing));
     });
@@ -254,7 +245,16 @@ export function useStreamingResponse(): UseStreamingResponseReturn {
         // A stream_done replayed after a reconnect may be all that arrived.
         if (!prev.some((msg) => msg.id === streamId)) {
           return typeof fullText === 'string' && fullText
-            ? [...prev, { id: streamId, role: 'assistant' as const, content: fullText, isStreaming: false, createdAt: new Date() }]
+            ? [
+                ...prev,
+                {
+                  id: streamId,
+                  role: 'assistant' as const,
+                  content: fullText,
+                  isStreaming: false,
+                  createdAt: new Date(),
+                },
+              ]
             : prev;
         }
         return prev.map((msg) =>
@@ -275,22 +275,15 @@ export function useStreamingResponse(): UseStreamingResponseReturn {
       const totalTiming = stopTimer('total');
       if (streamTiming || totalTiming) {
         const timingText = [streamTiming, totalTiming].filter(Boolean).join(' \u00b7 ');
-        setMessages((prev) => [
-          ...prev,
-          toKitMessage('assistant', timingText, { isProgress: true }),
-        ]);
+        setMessages((prev) => [...prev, toKitMessage('assistant', timingText, { isProgress: true })]);
       }
       return true;
     }
 
     if (payload.action === 'progress') {
       const progressMsg = typeof payload.message === 'string' ? payload.message : '';
-      const step =
-        typeof (payload as any).step === 'number' ? ((payload as any).step as number) : undefined;
-      const total =
-        typeof (payload as any).total === 'number'
-          ? ((payload as any).total as number)
-          : undefined;
+      const step = typeof (payload as any).step === 'number' ? ((payload as any).step as number) : undefined;
+      const total = typeof (payload as any).total === 'number' ? ((payload as any).total as number) : undefined;
       const label = step && total ? `[${step}/${total}] ${progressMsg}` : progressMsg;
       setProgressMessage(label);
       return true;

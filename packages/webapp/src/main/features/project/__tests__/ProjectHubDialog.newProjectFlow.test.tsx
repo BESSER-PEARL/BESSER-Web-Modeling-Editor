@@ -31,8 +31,12 @@ vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn() }));
 vi.mock('../FirstRunLanding', () => ({
   FirstRunLanding: ({ onChoose }: { onChoose: (mode: 'model' | 'agent', remember: boolean) => void }) => (
     <div data-testid="interface-chooser">
-      <button type="button" onClick={() => onChoose('model', false)}>Model it</button>
-      <button type="button" onClick={() => onChoose('agent', false)}>Describe it</button>
+      <button type="button" onClick={() => onChoose('model', false)}>
+        Model it
+      </button>
+      <button type="button" onClick={() => onChoose('agent', false)}>
+        Describe it
+      </button>
     </div>
   ),
 }));
@@ -54,7 +58,9 @@ describe('New project flow', () => {
 
     fireEvent.click(screen.getByText('Describe it'));
     expect(mockCapture).toHaveBeenCalledWith('interface_chosen', {
-      interface: 'agent', source: 'new_project', remembered: false,
+      interface: 'agent',
+      source: 'new_project',
+      remembered: false,
     });
     expect(screen.queryByTestId('interface-chooser')).toBeNull();
     expect(screen.getByTestId('create-interface-agent').getAttribute('aria-checked')).toBe('true');
@@ -78,7 +84,9 @@ describe('New project flow', () => {
     fireEvent.click(screen.getByTestId('create-interface-agent'));
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
     await waitFor(() => expect(mockCreateProject).toHaveBeenCalled());
-    await waitFor(() => expect(mockCapture).toHaveBeenCalledWith('project_created', { interface: 'agent', via: 'form' }));
+    await waitFor(() =>
+      expect(mockCapture).toHaveBeenCalledWith('project_created', { interface: 'agent', via: 'form' }),
+    );
   });
 
   it('submits the create form on Enter in the name field', async () => {

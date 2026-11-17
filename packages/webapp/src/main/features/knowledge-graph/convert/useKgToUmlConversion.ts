@@ -16,11 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { checkKgConsistency, kgApiErrorMessage, kgToClassDiagram } from '../../../shared/api/knowledgeGraph';
 import { reportKgWarnings } from '../../../shared/kg/reportKgWarnings';
 import { useAppDispatch } from '../../../app/store/hooks';
-import {
-  addDiagramThunk,
-  switchDiagramIndexThunk,
-  switchDiagramTypeThunk,
-} from '../../../app/store/workspaceSlice';
+import { addDiagramThunk, switchDiagramIndexThunk, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { displayError } from '../../../app/store/errorManagementSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { isKnowledgeGraphData, type ConsistencyReport, type SupportedDiagramType } from '../../../shared/types/project';
@@ -74,7 +70,11 @@ export const useKgToUmlConversion = () => {
           if (consistencyReport.issueCount > 0) {
             const decision = await options.onConsistencyIssues(consistencyReport);
             if (decision === 'cancel') {
-              track('editor_action', { editor: 'kg', action: 'conversion_cancelled', issue_count: consistencyReport.issueCount });
+              track('editor_action', {
+                editor: 'kg',
+                action: 'conversion_cancelled',
+                issue_count: consistencyReport.issueCount,
+              });
               return;
             }
           }

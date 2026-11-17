@@ -46,7 +46,12 @@ const ORPHAN_ISSUE = {
   recommendedAction: { key: 'drop_node', parameters: {}, label: 'Drop 3 orphan nodes' },
   skipAction: { key: 'defer_orphan_to_llm', parameters: {}, label: 'Send 3 nodes to the LLM' },
 };
-const report = (issues: unknown[]) => ({ kgSignature: 'sig', diagramType: 'ClassDiagram', issueCount: issues.length, issues });
+const report = (issues: unknown[]) => ({
+  kgSignature: 'sig',
+  diagramType: 'ClassDiagram',
+  issueCount: issues.length,
+  issues,
+});
 
 /** The dialog as the app hosts it: closing it sets `open` to false. */
 let setOpen: (open: boolean) => void = () => {};

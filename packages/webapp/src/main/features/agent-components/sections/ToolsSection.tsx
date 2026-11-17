@@ -33,21 +33,25 @@ export function ToolsSection({ store, expandedId, toggle, expand }: SectionProps
             id={`tool-name-${el.id}`}
             label={t('agentComponents.tools.name')}
             value={el.name || ''}
-            onChange={v => updateComponent(el.id, { name: v })}
+            onChange={(v) => updateComponent(el.id, { name: v })}
             placeholder={t('agentComponents.tools.namePlaceholder')}
           />
           <TextField
             id={`tool-desc-${el.id}`}
             label={t('agentComponents.tools.toolDescription')}
             value={el.description || ''}
-            onChange={v => updateComponent(el.id, { description: v })}
+            onChange={(v) => updateComponent(el.id, { description: v })}
             placeholder={t('agentComponents.tools.toolDescriptionPlaceholder')}
             multiline
           />
-          <Field id={`tool-code-${el.id}`} label={t('agentComponents.tools.code')} description={t('agentComponents.tools.codeDescription')}>
+          <Field
+            id={`tool-code-${el.id}`}
+            label={t('agentComponents.tools.code')}
+            description={t('agentComponents.tools.codeDescription')}
+          >
             <PythonCodeEditor
               value={el.code || DEFAULT_TOOL_CODE}
-              onChange={v => updateComponent(el.id, { code: v })}
+              onChange={(v) => updateComponent(el.id, { code: v })}
             />
           </Field>
         </ItemRow>

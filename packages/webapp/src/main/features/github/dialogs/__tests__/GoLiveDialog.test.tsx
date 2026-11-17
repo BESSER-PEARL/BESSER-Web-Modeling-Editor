@@ -43,8 +43,14 @@ afterEach(() => {
 
 describe('GoLiveDialog — the link after Go live', () => {
   const ready = {
-    commit_sha: 'c'.repeat(40), changed: true, render_deploy_url: 'r', backend_url: 'https://b.onrender.com',
-    frontend_url: null, backend_dir: 'backend', frontend_dir: null, warnings: [],
+    commit_sha: 'c'.repeat(40),
+    changed: true,
+    render_deploy_url: 'r',
+    backend_url: 'https://b.onrender.com',
+    frontend_url: null,
+    backend_dir: 'backend',
+    frontend_dir: null,
+    warnings: [],
   };
 
   it('moves the base to the deploy commit when the project was at the branch head (review repro)', async () => {
@@ -55,12 +61,19 @@ describe('GoLiveDialog — the link after Go live', () => {
     renderDialog();
     await prepare();
 
-    expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40), liveUrl: 'https://b.onrender.com' });
+    expect(getProjectGitHubLink('p1')).toMatchObject({
+      baseCommitSha: 'c'.repeat(40),
+      liveUrl: 'https://b.onrender.com',
+    });
   });
 
   it('keeps the base when the branch had newer commits, so they still show', async () => {
     setProjectGitHubLink('p1', link);
-    getSyncStatus.mockResolvedValue({ head_sha: 'b'.repeat(40), commits_since: [{ sha: 'b'.repeat(40) }], in_sync: false });
+    getSyncStatus.mockResolvedValue({
+      head_sha: 'b'.repeat(40),
+      commits_since: [{ sha: 'b'.repeat(40) }],
+      in_sync: false,
+    });
     goLive.mockResolvedValue(ready);
     renderDialog();
     await prepare();

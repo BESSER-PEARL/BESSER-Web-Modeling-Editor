@@ -120,11 +120,17 @@ describe("lock persistence", () => {
     const seen: (boolean | undefined)[] = []
     editor.subscribeToModelChange((model) => seen.push(model.locked))
     const discrete: (boolean | undefined)[] = []
-    editor.subscribeToModelDiscreteChange((model) => discrete.push(model.locked))
+    editor.subscribeToModelDiscreteChange((model) =>
+      discrete.push(model.locked)
+    )
     act(() => {
-      ;(editor as unknown as {
-        diagramStore: { getState: () => { setDiagramLocked: (l: boolean) => void } }
-      }).diagramStore
+      ;(
+        editor as unknown as {
+          diagramStore: {
+            getState: () => { setDiagramLocked: (l: boolean) => void }
+          }
+        }
+      ).diagramStore
         .getState()
         .setDiagramLocked(true)
     })
@@ -141,6 +147,8 @@ describe("lock persistence", () => {
     delete next.locked
     act(() => editor.applyModel(next))
     expect(editor.model.locked).toBe(true)
-    expect(editor.model.nodes.find((n) => n.id === "A")?.data.name).toBe("Renamed")
+    expect(editor.model.nodes.find((n) => n.id === "A")?.data.name).toBe(
+      "Renamed"
+    )
   })
 })

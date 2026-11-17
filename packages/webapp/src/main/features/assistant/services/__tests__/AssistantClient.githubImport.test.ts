@@ -58,12 +58,8 @@ describe('AssistantClient — trigger_github_import action recognition', () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const source = fs.readFileSync(path.resolve(__dirname, '..', 'AssistantClient.ts'), 'utf-8');
-    expect(source).toMatch(
-      /KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_github_import'[\s\S]*?\] as const/,
-    );
-    expect(source).toMatch(
-      /SIDE_EFFECT_ACTIONS\s*=\s*new Set\(\[[\s\S]*?'trigger_github_import'[\s\S]*?\]\)/,
-    );
+    expect(source).toMatch(/KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_github_import'[\s\S]*?\] as const/);
+    expect(source).toMatch(/SIDE_EFFECT_ACTIONS\s*=\s*new Set\(\[[\s\S]*?'trigger_github_import'[\s\S]*?\]\)/);
   });
 
   it('trigger_github_import is an action of the agent protocol schema (AssistantActionName derives from it)', async () => {

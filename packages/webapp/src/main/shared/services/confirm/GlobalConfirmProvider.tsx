@@ -27,33 +27,36 @@ export const GlobalConfirmProvider: React.FC = () => {
   const [state, setState] = useState<DialogState>(defaultState);
   const resolveRef = useRef<((value: boolean) => void) | null>(null);
 
-  const handleRequest = useCallback((options: GlobalConfirmOptions): Promise<boolean> => {
-    return new Promise<boolean>((resolve) => {
-      // One dialog at a time: a newer request cancels the open one instead of
-      // leaving its caller waiting forever.
-      resolveRef.current?.(false);
-      resolveRef.current = resolve;
-      if (options.signal) {
-        const cancel = () => {
-          if (resolveRef.current !== resolve) return;
-          resolveRef.current = null;
-          setState(defaultState);
-          resolve(false);
-        };
-        if (options.signal.aborted) return cancel();
-        options.signal.addEventListener('abort', cancel, { once: true });
-      }
-      setState({
-        open: true,
-        title: options.title,
-        description: options.description,
-        confirmLabel: options.confirmLabel ?? t(options.alert ? 'common.ok' : 'common.confirm'),
-        cancelLabel: options.cancelLabel ?? t('common.cancel'),
-        variant: options.variant ?? 'default',
-        alert: options.alert ?? false,
+  const handleRequest = useCallback(
+    (options: GlobalConfirmOptions): Promise<boolean> => {
+      return new Promise<boolean>((resolve) => {
+        // One dialog at a time: a newer request cancels the open one instead of
+        // leaving its caller waiting forever.
+        resolveRef.current?.(false);
+        resolveRef.current = resolve;
+        if (options.signal) {
+          const cancel = () => {
+            if (resolveRef.current !== resolve) return;
+            resolveRef.current = null;
+            setState(defaultState);
+            resolve(false);
+          };
+          if (options.signal.aborted) return cancel();
+          options.signal.addEventListener('abort', cancel, { once: true });
+        }
+        setState({
+          open: true,
+          title: options.title,
+          description: options.description,
+          confirmLabel: options.confirmLabel ?? t(options.alert ? 'common.ok' : 'common.confirm'),
+          cancelLabel: options.cancelLabel ?? t('common.cancel'),
+          variant: options.variant ?? 'default',
+          alert: options.alert ?? false,
+        });
       });
-    });
-  }, [t]);
+    },
+    [t],
+  );
 
   useEffect(() => {
     setGlobalConfirmHandler(handleRequest);

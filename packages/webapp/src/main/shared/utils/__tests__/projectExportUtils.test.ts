@@ -26,10 +26,7 @@ import {
 // ────────────────────────────────────────────────────────────────────────────
 
 /** Create a UML diagram that has at least one node (i.e. non-empty, v4 shape). */
-const createNonEmptyUMLDiagram = (
-  title: string,
-  type: UMLDiagramType,
-): ProjectDiagram => {
+const createNonEmptyUMLDiagram = (title: string, type: UMLDiagramType): ProjectDiagram => {
   const diagram = createEmptyDiagram(title, type);
   const model = diagram.model as any;
   model.nodes = [
@@ -50,9 +47,7 @@ const createNonEmptyUMLDiagram = (
 const createNonEmptyGUIDiagram = (title: string): ProjectDiagram => {
   const diagram = createEmptyDiagram(title, null, 'gui');
   const model = diagram.model as GrapesJSProjectData;
-  model.pages[0].frames[0].component.components = [
-    { type: 'text', content: 'Hello' },
-  ];
+  model.pages[0].frames[0].component.components = [{ type: 'text', content: 'Hello' }];
   return diagram;
 };
 
@@ -83,7 +78,15 @@ describe('diagramHasContent', () => {
     const diagram = createEmptyDiagram('Class Diagram', UMLDiagramType.ClassDiagram);
     const model = diagram.model as any;
     model.edges = [
-      { id: 'rel-1', type: 'ClassBidirectional', source: 'a', target: 'b', sourceHandle: '', targetHandle: '', data: { points: [] } },
+      {
+        id: 'rel-1',
+        type: 'ClassBidirectional',
+        source: 'a',
+        target: 'b',
+        sourceHandle: '',
+        targetHandle: '',
+        data: { points: [] },
+      },
     ];
     expect(diagramHasContent(diagram)).toBe(true);
   });
@@ -193,9 +196,7 @@ describe('buildExportableProjectPayload', () => {
     const project = createDefaultProject('Test Project', 'desc', 'owner');
 
     // Add a non-empty class diagram
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('My Class Diagram', UMLDiagramType.ClassDiagram),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('My Class Diagram', UMLDiagramType.ClassDiagram)];
 
     const payload = buildExportableProjectPayload(project);
 
@@ -230,12 +231,8 @@ describe('buildExportableProjectPayload', () => {
     const project = createDefaultProject('Test Project', 'desc', 'owner');
 
     // Make both ClassDiagram and StateMachineDiagram non-empty
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram),
-    ];
-    project.diagrams.StateMachineDiagram = [
-      createNonEmptyUMLDiagram('SM', UMLDiagramType.StateMachineDiagram),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram)];
+    project.diagrams.StateMachineDiagram = [createNonEmptyUMLDiagram('SM', UMLDiagramType.StateMachineDiagram)];
 
     // Only select ClassDiagram
     const payload = buildExportableProjectPayload(project, ['ClassDiagram']);
@@ -284,9 +281,7 @@ describe('buildExportableProjectPayload', () => {
 
   it('does not mutate the original project', () => {
     const project = createDefaultProject('Original', 'desc', 'owner');
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram)];
 
     const originalDiagramCount = Object.keys(project.diagrams).length;
     buildExportableProjectPayload(project);
@@ -299,15 +294,9 @@ describe('buildExportableProjectPayload', () => {
   it('handles multiple non-empty diagram types', () => {
     const project = createDefaultProject('Multi', 'desc', 'owner');
 
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram),
-    ];
-    project.diagrams.GUINoCodeDiagram = [
-      createNonEmptyGUIDiagram('GUI'),
-    ];
-    project.diagrams.QuantumCircuitDiagram = [
-      createNonEmptyQuantumDiagram('Quantum'),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram)];
+    project.diagrams.GUINoCodeDiagram = [createNonEmptyGUIDiagram('GUI')];
+    project.diagrams.QuantumCircuitDiagram = [createNonEmptyQuantumDiagram('Quantum')];
 
     const payload = buildExportableProjectPayload(project);
 
@@ -328,17 +317,19 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
   // was missing the Knowledge Graph type.
   const reimport = (project: BesserProject): Promise<BesserProject> =>
     importProjectFromJson(
-      new File([JSON.stringify(buildProjectExportEnvelope(project, undefined, { includePersonalization: false }))], 'project.json', {
-        type: 'application/json',
-      }),
+      new File(
+        [JSON.stringify(buildProjectExportEnvelope(project, undefined, { includePersonalization: false }))],
+        'project.json',
+        {
+          type: 'application/json',
+        },
+      ),
     );
 
   it('export excludes empty diagrams, import restores all types', async () => {
     // 1. Create a project with only ClassDiagram having content
     const project = createDefaultProject('Round Trip', 'test', 'owner');
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('My Class', UMLDiagramType.ClassDiagram),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('My Class', UMLDiagramType.ClassDiagram)];
 
     // 2. Export: empty diagram types should be filtered out
     const exported = buildExportableProjectPayload(project);
@@ -384,7 +375,11 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
 
     expect(restored.diagrams.GUINoCodeDiagram[0].model).toHaveProperty('pages');
     expect(restored.diagrams.QuantumCircuitDiagram[0].model).toHaveProperty('cols');
-    expect(restored.diagrams.KnowledgeGraphDiagram[0].model).toMatchObject({ type: 'KnowledgeGraphDiagram', nodes: [], edges: [] });
+    expect(restored.diagrams.KnowledgeGraphDiagram[0].model).toMatchObject({
+      type: 'KnowledgeGraphDiagram',
+      nodes: [],
+      edges: [],
+    });
   });
 });
 
@@ -517,12 +512,8 @@ describe('buildProjectExportEnvelope', () => {
 
   it('forwards (project, diagramTypes) to buildExportableProjectPayload', () => {
     const project = createDefaultProject('Envelope Forwarding', 'desc', 'owner');
-    project.diagrams.ClassDiagram = [
-      createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram),
-    ];
-    project.diagrams.StateMachineDiagram = [
-      createNonEmptyUMLDiagram('SM', UMLDiagramType.StateMachineDiagram),
-    ];
+    project.diagrams.ClassDiagram = [createNonEmptyUMLDiagram('Class', UMLDiagramType.ClassDiagram)];
+    project.diagrams.StateMachineDiagram = [createNonEmptyUMLDiagram('SM', UMLDiagramType.StateMachineDiagram)];
 
     const diagramTypes: SupportedDiagramType[] = ['ClassDiagram'];
 

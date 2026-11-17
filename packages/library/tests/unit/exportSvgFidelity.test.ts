@@ -145,7 +145,11 @@ describe("export palette", () => {
     // Token-based values follow the flipped theme flags.
     expect(palette["--besser-background"]).toBe("var(--card)")
     expect(root.style.getPropertyValue("--besser-secondary")).toBe("#888")
-    for (const v of ["--besser-secondary", "--besser-background-inverse", "--besser-background"]) {
+    for (const v of [
+      "--besser-secondary",
+      "--besser-background-inverse",
+      "--besser-background",
+    ]) {
       root.style.removeProperty(v)
     }
     root.removeAttribute("data-theme")

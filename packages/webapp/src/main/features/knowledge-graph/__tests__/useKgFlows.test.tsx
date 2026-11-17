@@ -34,7 +34,13 @@ import { useKgFlows } from '../useKgFlows';
 const useFlows = () => useKgFlows();
 
 const REPORT = (issueCount: number) => ({ kgSignature: 'sig-1', diagramType: 'ClassDiagram', issueCount, issues: [] });
-const CONSISTENCY_REPORT = { issues: [], issueCount: 2, severityCounts: {}, kgSignature: 'sig-1', inferenceUsed: 'rdfs' } as any;
+const CONSISTENCY_REPORT = {
+  issues: [],
+  issueCount: 2,
+  severityCounts: {},
+  kgSignature: 'sig-1',
+  inferenceUsed: 'rdfs',
+} as any;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -90,14 +96,23 @@ describe('convertToClassDiagram', () => {
 
   it('reports itself as busy only while it runs', async () => {
     let finish: () => void = () => {};
-    mocks.runPreflight.mockReturnValue(new Promise((resolve) => { finish = () => resolve(REPORT(0)); }));
+    mocks.runPreflight.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve(REPORT(0));
+      }),
+    );
     const { result } = renderHook(() => useFlows());
 
     let pending: Promise<void> = Promise.resolve();
-    act(() => { pending = result.current.convertToClassDiagram(); });
+    act(() => {
+      pending = result.current.convertToClassDiagram();
+    });
     expect(result.current.isConverting).toBe(true);
 
-    await act(async () => { finish(); await pending; });
+    await act(async () => {
+      finish();
+      await pending;
+    });
     expect(result.current.isConverting).toBe(false);
   });
 
@@ -106,7 +121,9 @@ describe('convertToClassDiagram', () => {
     mocks.runConversion.mockRejectedValue(new Error('boom'));
     const { result } = renderHook(() => useFlows());
 
-    await act(async () => { await result.current.convertToClassDiagram().catch(() => {}); });
+    await act(async () => {
+      await result.current.convertToClassDiagram().catch(() => {});
+    });
 
     expect(result.current.isConverting).toBe(false);
   });
@@ -122,7 +139,9 @@ describe('the consistency gate', () => {
       await decision;
     });
     let flow: Promise<void> = Promise.resolve();
-    await act(async () => { flow = result.current.convertToClassDiagram(); });
+    await act(async () => {
+      flow = result.current.convertToClassDiagram();
+    });
     return { decision: () => decision, flow };
   };
 
@@ -191,8 +210,13 @@ describe('openRefine', () => {
   it('closing Refine resets the mode and the tab', async () => {
     mocks.runPreflight.mockResolvedValue(REPORT(0));
     const { result } = renderHook(() => useFlows());
-    mocks.runConversion.mockImplementation(({ onConsistencyIssues }) => { void onConsistencyIssues(CONSISTENCY_REPORT); return new Promise(() => {}); });
-    await act(async () => { void result.current.convertToClassDiagram(); });
+    mocks.runConversion.mockImplementation(({ onConsistencyIssues }) => {
+      void onConsistencyIssues(CONSISTENCY_REPORT);
+      return new Promise(() => {});
+    });
+    await act(async () => {
+      void result.current.convertToClassDiagram();
+    });
     await act(async () => result.current.consistencyConfirmModalProps.onOpenRefine());
     expect(result.current.refineModalProps.initialTab).toBe('consistency');
 

@@ -15,7 +15,11 @@ export interface RuntimeSettingsSectionProps {
 }
 
 /** Platform, intent recognition and intent-recognition LLM of the agent runtime. */
-export function RuntimeSettingsSection({ agentRuntimeConfig, updateAgentRuntimeConfig, agentLLMElements }: RuntimeSettingsSectionProps) {
+export function RuntimeSettingsSection({
+  agentRuntimeConfig,
+  updateAgentRuntimeConfig,
+  agentLLMElements,
+}: RuntimeSettingsSectionProps) {
   const { t } = useTranslation();
   return (
     <>
@@ -31,10 +35,12 @@ export function RuntimeSettingsSection({ agentRuntimeConfig, updateAgentRuntimeC
               id="arp-platform"
               className={SELECT_CLASS}
               value={agentRuntimeConfig.agentPlatform}
-              onValueChange={v => updateAgentRuntimeConfig({
-                agentPlatform: v,
-                agentPlatformUseStreamlit: v !== 'websocket' ? false : agentRuntimeConfig.agentPlatformUseStreamlit,
-              })}
+              onValueChange={(v) =>
+                updateAgentRuntimeConfig({
+                  agentPlatform: v,
+                  agentPlatformUseStreamlit: v !== 'websocket' ? false : agentRuntimeConfig.agentPlatformUseStreamlit,
+                })
+              }
               options={[
                 { value: 'websocket', label: t('agentConfig.runtime.platformWebSocket') },
                 { value: 'telegram', label: t('agentConfig.runtime.platformTelegram') },
@@ -44,7 +50,7 @@ export function RuntimeSettingsSection({ agentRuntimeConfig, updateAgentRuntimeC
               <label className="flex items-center gap-2 text-sm cursor-pointer pt-1">
                 <Checkbox
                   checked={agentRuntimeConfig.agentPlatformUseStreamlit ?? false}
-                  onCheckedChange={checked => updateAgentRuntimeConfig({ agentPlatformUseStreamlit: checked })}
+                  onCheckedChange={(checked) => updateAgentRuntimeConfig({ agentPlatformUseStreamlit: checked })}
                 />
                 {t('agentConfig.runtime.useStreamlitUi')}
               </label>
@@ -57,9 +63,11 @@ export function RuntimeSettingsSection({ agentRuntimeConfig, updateAgentRuntimeC
               id="arp-intent"
               className={SELECT_CLASS}
               value={agentRuntimeConfig.intentRecognitionTechnology}
-              onValueChange={v => updateAgentRuntimeConfig({
-                intentRecognitionTechnology: v as IntentRecognitionTechnology,
-              })}
+              onValueChange={(v) =>
+                updateAgentRuntimeConfig({
+                  intentRecognitionTechnology: v as IntentRecognitionTechnology,
+                })
+              }
               options={[
                 { value: 'classical', label: t('agentConfig.runtime.intentClassical') },
                 { value: 'llm-based', label: t('agentConfig.runtime.intentLlmBased') },
@@ -74,10 +82,10 @@ export function RuntimeSettingsSection({ agentRuntimeConfig, updateAgentRuntimeC
                 id="arp-llm"
                 className={SELECT_CLASS}
                 value={agentRuntimeConfig.agentLlmName}
-                onValueChange={v => updateAgentRuntimeConfig({ agentLlmName: v })}
+                onValueChange={(v) => updateAgentRuntimeConfig({ agentLlmName: v })}
                 options={[
                   { value: '', label: t('agentConfig.runtime.useDefault') },
-                  ...agentLLMElements.map(entry => ({
+                  ...agentLLMElements.map((entry) => ({
                     value: entry.name,
                     label: entry.name || t('agentConfig.row.unnamedLlm'),
                   })),

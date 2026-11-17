@@ -95,10 +95,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
   const optionId = (actionId: string) => `${idPrefix}-option-${actionId}`;
 
   // Filter actions by query
-  const filtered = useMemo(
-    () => actions.filter((a) => fuzzyMatch(query, a.label)),
-    [query, actions],
-  );
+  const filtered = useMemo(() => actions.filter((a) => fuzzyMatch(query, a.label)), [query, actions]);
 
   // Group by category, preserving category order
   const grouped = useMemo(() => {
@@ -251,26 +248,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                           aria-selected={isActive}
                           data-active={isActive}
                           className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                            isActive
-                              ? 'bg-accent text-accent-foreground'
-                              : 'text-popover-foreground hover:bg-accent/60'
+                            isActive ? 'bg-accent text-accent-foreground' : 'text-popover-foreground hover:bg-accent/60'
                           }`}
                           onClick={() => handleSelect(action)}
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
                         >
                           <span
                             className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${
-                              isActive
-                                ? 'bg-brand/15 text-brand'
-                                : 'bg-muted text-muted-foreground'
+                              isActive ? 'bg-brand/15 text-brand' : 'bg-muted text-muted-foreground'
                             }`}
                           >
                             {action.icon}
                           </span>
                           <span className="flex-1 truncate">{action.label}</span>
-                          {action.shortcut && (
-                            <Kbd className="ml-auto shrink-0">{action.shortcut}</Kbd>
-                          )}
+                          {action.shortcut && <Kbd className="ml-auto shrink-0">{action.shortcut}</Kbd>}
                         </div>
                       );
                     })}
@@ -297,7 +288,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
               {modKey}+K
             </span>
           </div>
-          </DialogPrimitive.Content>
+        </DialogPrimitive.Content>
       </DialogPortal>
     </Dialog>
   );
@@ -411,9 +402,7 @@ export function buildDefaultActions(opts: BuildActionsOptions): CommandAction[] 
     },
   ];
 
-  const editorActions = candidateEditorActions
-    .filter(({ type }) => allowDiagram(type))
-    .map(({ action }) => action);
+  const editorActions = candidateEditorActions.filter(({ type }) => allowDiagram(type)).map(({ action }) => action);
 
   return [
     ...editorActions,

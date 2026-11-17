@@ -100,15 +100,12 @@ export const extractSpecDrivenRunId = (downloadUrl: string): string | null => {
  * cache, `cache_read_tokens` is context served from cache, `output_tokens` is
  * the real produced work. Undefined when the recipe carries no usable usage.
  */
-export function extractTokenUsage(
-  recipe: unknown,
-): SpecDrivenMessageState['tokenUsage'] {
+export function extractTokenUsage(recipe: unknown): SpecDrivenMessageState['tokenUsage'] {
   if (!recipe || typeof recipe !== 'object') return undefined;
   const usage = (recipe as Record<string, unknown>).usage;
   if (!usage || typeof usage !== 'object') return undefined;
   const u = usage as Record<string, unknown>;
-  const num = (v: unknown): number =>
-    typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0;
+  const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
   const input = num(u.input_tokens);
   const output = num(u.output_tokens);
   const cacheRead = num(u.cache_read_tokens);
@@ -120,12 +117,7 @@ export function extractTokenUsage(
   return { input, output, cacheRead, total };
 }
 
-const VERIFICATION_KINDS: ReadonlySet<string> = new Set([
-  'requirement',
-  'ocl_constraint',
-  'api_workflow',
-  'check',
-]);
+const VERIFICATION_KINDS: ReadonlySet<string> = new Set(['requirement', 'ocl_constraint', 'api_workflow', 'check']);
 
 const readVerificationItems = (raw: unknown): SpecDrivenVerificationItem[] => {
   if (!Array.isArray(raw)) return [];
@@ -162,24 +154,16 @@ const readVerificationItems = (raw: unknown): SpecDrivenVerificationItem[] => {
  * backends, interrupted runs): the card then falls back to its existing
  * blocker-count summary instead of rendering an empty shell.
  */
-export function extractVerification(
-  raw: unknown,
-): SpecDrivenMessageState['verification'] {
+export function extractVerification(raw: unknown): SpecDrivenMessageState['verification'] {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
   const verified = readVerificationItems(r.verified);
   const notVerified = readVerificationItems(r.notVerified);
   const shippedUnenforced = readVerificationItems(r.shippedUnenforced);
-  const rawCounts =
-    r.counts && typeof r.counts === 'object'
-      ? (r.counts as Record<string, unknown>)
-      : {};
+  const rawCounts = r.counts && typeof r.counts === 'object' ? (r.counts as Record<string, unknown>) : {};
   const count = (key: string, listed: number): number => {
     const value = rawCounts[key];
-    const n =
-      typeof value === 'number' && Number.isFinite(value) && value >= 0
-        ? Math.round(value)
-        : 0;
+    const n = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? Math.round(value) : 0;
     return Math.max(n, listed);
   };
   const counts = {
@@ -187,20 +171,13 @@ export function extractVerification(
     notVerified: count('notVerified', notVerified.length),
     shippedUnenforced: count('shippedUnenforced', shippedUnenforced.length),
   };
-  if (
-    counts.verified === 0 &&
-    counts.notVerified === 0 &&
-    counts.shippedUnenforced === 0
-  ) {
+  if (counts.verified === 0 && counts.notVerified === 0 && counts.shippedUnenforced === 0) {
     return undefined;
   }
   return { verified, notVerified, shippedUnenforced, counts };
 }
 
-export function applySpecDrivenEvent(
-  card: SpecDrivenMessageState,
-  event: SpecDrivenEvent,
-): SpecDrivenMessageState {
+export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDrivenEvent): SpecDrivenMessageState {
   switch (event.event) {
     case 'start': {
       return {
@@ -214,9 +191,7 @@ export function applySpecDrivenEvent(
     }
     case 'phase': {
       const valid = isValidSpecDrivenPhase(event.phase);
-      const defaultLabel = valid
-        ? SPEC_DRIVEN_PHASE_LABELS[event.phase]
-        : String(event.phase);
+      const defaultLabel = valid ? SPEC_DRIVEN_PHASE_LABELS[event.phase] : String(event.phase);
       // A seeded modify/fix run reuses the `select` phase key but sends a
       // truthful message ("Loading your app") because it selects no
       // generator. Prefer that message as the row label so the card never
@@ -224,10 +199,7 @@ export function applySpecDrivenEvent(
       // First-generation runs send message === the default label, so this
       // is a no-op for them (and the `— message` suffix stays suppressed).
       const label =
-        valid &&
-        event.phase === 'select' &&
-        typeof event.message === 'string' &&
-        event.message.length > 0
+        valid && event.phase === 'select' && typeof event.message === 'string' && event.message.length > 0
           ? event.message
           : defaultLabel;
       return {
@@ -250,10 +222,7 @@ export function applySpecDrivenEvent(
           phases[i] = {
             ...phases[i],
             details: event.details,
-            message:
-              typeof event.message === 'string' && event.message.length > 0
-                ? event.message
-                : phases[i].message,
+            message: typeof event.message === 'string' && event.message.length > 0 ? event.message : phases[i].message,
           };
           break;
         }
@@ -279,18 +248,16 @@ export function applySpecDrivenEvent(
       return { ...card, text: card.text + event.delta };
     }
     case 'model_update': {
-      const note = event.reason === 'quota_exhausted'
-        ? 'The free daily quota was exhausted, so the run continued on the fallback model.'
-        : event.reason === 'primary_unavailable'
-          ? 'The primary model was unavailable.'
-          : 'The serving model changed mid-run.';
+      const note =
+        event.reason === 'quota_exhausted'
+          ? 'The free daily quota was exhausted, so the run continued on the fallback model.'
+          : event.reason === 'primary_unavailable'
+            ? 'The primary model was unavailable.'
+            : 'The serving model changed mid-run.';
       return {
         ...card,
         model: event.model,
-        phases: [
-          ...card.phases,
-          { phase: 'model', label: `Switched to ${event.model}`, message: note, toolCalls: [] },
-        ],
+        phases: [...card.phases, { phase: 'model', label: `Switched to ${event.model}`, message: note, toolCalls: [] }],
       };
     }
     case 'cost': {
@@ -306,23 +273,15 @@ export function applySpecDrivenEvent(
         // The backend's flag is authoritative: blockerCount also counts
         // unverified findings, which do not make a run incomplete. Derive
         // only when an older backend omitted the flag.
-        incomplete: event.incomplete ?? ((event.blockerCount ?? 0) > 0 || card.warnings.some(
-          (warning) => warning.code === 'INCOMPLETE' && warning.severity !== 'info',
-        )),
+        incomplete:
+          event.incomplete ??
+          ((event.blockerCount ?? 0) > 0 ||
+            card.warnings.some((warning) => warning.code === 'INCOMPLETE' && warning.severity !== 'info')),
         incompleteReason: event.incompleteReason ?? undefined,
         blockerCount: event.blockerCount,
-        generatorUsed:
-          typeof event.recipe?.generator_used === 'string'
-            ? event.recipe.generator_used
-            : undefined,
-        fileCount:
-          typeof event.fileCount === 'number' && event.fileCount > 0
-            ? event.fileCount
-            : undefined,
-        tokensUsed:
-          typeof event.tokensUsed === 'number' && event.tokensUsed > 0
-            ? event.tokensUsed
-            : undefined,
+        generatorUsed: typeof event.recipe?.generator_used === 'string' ? event.recipe.generator_used : undefined,
+        fileCount: typeof event.fileCount === 'number' && event.fileCount > 0 ? event.fileCount : undefined,
+        tokensUsed: typeof event.tokensUsed === 'number' && event.tokensUsed > 0 ? event.tokensUsed : undefined,
         // File provenance, not requirements coverage or token savings.
         // Only trust the split when the backend reported a non-empty
         // total (older backends omit fileSplit entirely).
@@ -374,9 +333,7 @@ export function applySpecDrivenEvent(
               code: event.code,
               message: event.message,
               severity:
-                event.code === 'INCOMPLETE' && card.phases.length === 0
-                  ? ('info' as const)
-                  : ('warning' as const),
+                event.code === 'INCOMPLETE' && card.phases.length === 0 ? ('info' as const) : ('warning' as const),
             },
           ],
         };
@@ -384,10 +341,7 @@ export function applySpecDrivenEvent(
       return {
         ...card,
         status: 'error',
-        warnings: [
-          ...card.warnings,
-          { code: event.code, message: event.message, severity: 'error' as const },
-        ],
+        warnings: [...card.warnings, { code: event.code, message: event.message, severity: 'error' as const }],
       };
     }
     default:
@@ -467,10 +421,7 @@ const specDrivenSlice = createSlice({
   name: 'specDriven',
   initialState,
   reducers: {
-    openByokDialog(
-      state,
-      action: PayloadAction<TriggerSpecDrivenPayload | null>,
-    ) {
+    openByokDialog(state, action: PayloadAction<TriggerSpecDrivenPayload | null>) {
       state.byokDialogOpen = true;
       // A null payload opens the dialog in settings mode (e.g. the chat's
       // "use your own API key" link) WITHOUT discarding a trigger that is
@@ -486,10 +437,7 @@ const specDrivenSlice = createSlice({
       // their key. Cancel paths must dispatch clearPendingTrigger explicitly.
       state.byokDialogOpen = false;
     },
-    approvePendingTrigger(
-      state,
-      action: PayloadAction<TriggerSpecDrivenPayload>,
-    ) {
+    approvePendingTrigger(state, action: PayloadAction<TriggerSpecDrivenPayload>) {
       state.pendingTrigger = action.payload;
       state.byokDialogOpen = false;
     },
@@ -550,10 +498,7 @@ const specDrivenSlice = createSlice({
      * `runStatus` immediately (the trigger hook's `finally` releases it
      * again — idempotent) while non-terminal warnings keep it claimed.
      */
-    liveRunEvent(
-      state,
-      action: PayloadAction<{ key: string; event: SpecDrivenEvent }>,
-    ) {
+    liveRunEvent(state, action: PayloadAction<{ key: string; event: SpecDrivenEvent }>) {
       const { key, event } = action.payload;
       const card = state.runs[key];
       if (card) {
@@ -561,10 +506,7 @@ const specDrivenSlice = createSlice({
       }
       if (event.event === 'done') {
         state.runStatus = 'idle';
-      } else if (
-        event.event === 'error' &&
-        !NON_TERMINAL_ERROR_CODES.has(event.code)
-      ) {
+      } else if (event.event === 'error' && !NON_TERMINAL_ERROR_CODES.has(event.code)) {
         state.runStatus = 'idle';
       }
     },
@@ -590,10 +532,7 @@ const specDrivenSlice = createSlice({
      * modify). Dispatched from `useSpecDrivenTrigger`'s `done` handler
      * alongside the localStorage mirror. Ignores empty ids defensively.
      */
-    setLastRunForProject(
-      state,
-      action: PayloadAction<{ projectId: string; runId: string; at: number }>,
-    ) {
+    setLastRunForProject(state, action: PayloadAction<{ projectId: string; runId: string; at: number }>) {
       const { projectId, runId, at } = action.payload;
       if (!projectId || !runId) return;
       state.lastRunByProject[projectId] = { runId, at };
@@ -646,10 +585,7 @@ type SpecDrivenSliceState = { specDriven: SpecDrivenState };
  * for the double-paid-run race.
  */
 export function consumePendingTrigger() {
-  return (
-    dispatch: Dispatch,
-    getState: () => SpecDrivenSliceState,
-  ): TriggerSpecDrivenPayload | null => {
+  return (dispatch: Dispatch, getState: () => SpecDrivenSliceState): TriggerSpecDrivenPayload | null => {
     const s = getState().specDriven;
     if (!s.pendingTrigger || s.runStatus !== 'idle') return null;
     const trigger = s.pendingTrigger;
@@ -687,10 +623,8 @@ export function isSpecDrivenRunActive() {
  * chat message, and as the "is this run still live?" gate.
  */
 export function readLiveSpecDrivenRun(key: string) {
-  return (
-    _dispatch: Dispatch,
-    getState: () => SpecDrivenSliceState,
-  ): SpecDrivenMessageState | null => getState().specDriven.runs[key] ?? null;
+  return (_dispatch: Dispatch, getState: () => SpecDrivenSliceState): SpecDrivenMessageState | null =>
+    getState().specDriven.runs[key] ?? null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -702,10 +636,8 @@ export function readLiveSpecDrivenRun(key: string) {
  * subscribes with this — every SSE event dispatched via `liveRunEvent`
  * re-renders the card by construction, whatever surface it lives in.
  */
-export const selectLiveSpecDrivenRun = (
-  state: SpecDrivenSliceState,
-  key: string,
-): SpecDrivenMessageState | undefined => state.specDriven.runs[key];
+export const selectLiveSpecDrivenRun = (state: SpecDrivenSliceState, key: string): SpecDrivenMessageState | undefined =>
+  state.specDriven.runs[key];
 
 /**
  * Whether ANY spec-driven run is currently live. The assistant surfaces

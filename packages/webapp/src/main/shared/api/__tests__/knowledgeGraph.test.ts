@@ -75,12 +75,25 @@ describe('JSON calls', () => {
 
     const [endpoint, body] = client.post.mock.calls[0];
     expect(endpoint).toBe('/kg/apply-refinement');
-    expect(body).toMatchObject({ id: 'd1', source: 'static', kgSignature: 'sig', resolutions: [{ issueId: 'i1', decision: 'accept' }] });
+    expect(body).toMatchObject({
+      id: 'd1',
+      source: 'static',
+      kgSignature: 'sig',
+      resolutions: [{ issueId: 'i1', decision: 'accept' }],
+    });
     expect(body).not.toHaveProperty('llmIssues');
   });
 
   it('applyKgRefinement sends the LLM issues back, since the backend keeps none', async () => {
-    const issue = { id: 'i1', code: 'X', description: '', affectedNodeIds: [], affectedEdgeIds: [], recommendedAction: null, skipAction: null };
+    const issue = {
+      id: 'i1',
+      code: 'X',
+      description: '',
+      affectedNodeIds: [],
+      affectedEdgeIds: [],
+      recommendedAction: null,
+      skipAction: null,
+    };
 
     await applyKgRefinement({ diagram, source: 'llm', kgSignature: 's', resolutions: [], llmIssues: [issue] });
 
@@ -99,7 +112,10 @@ describe('JSON calls', () => {
   it('kgToClassDiagram passes the decisions and signature when there are some', async () => {
     await kgToClassDiagram({ diagram, resolutions: [{ issueId: 'i', decision: 'skip' }], kgSignature: 'sig' });
 
-    expect(client.post.mock.calls[0][1]).toMatchObject({ resolutions: [{ issueId: 'i', decision: 'skip' }], kgSignature: 'sig' });
+    expect(client.post.mock.calls[0][1]).toMatchObject({
+      resolutions: [{ issueId: 'i', decision: 'skip' }],
+      kgSignature: 'sig',
+    });
   });
 });
 
@@ -124,11 +140,14 @@ describe('LLM calls', () => {
     expect(options.timeout).toBeLessThanOrEqual(230_000);
   });
 
-  it.each(['anthropic', 'openai', 'mistral', 'nebius'] as const)('sends the %s provider along with its key', async (provider) => {
-    await llmCleanKg({ diagram, credentials: { provider, apiKey: KEY } });
+  it.each(['anthropic', 'openai', 'mistral', 'nebius'] as const)(
+    'sends the %s provider along with its key',
+    async (provider) => {
+      await llmCleanKg({ diagram, credentials: { provider, apiKey: KEY } });
 
-    expect(client.post.mock.calls[0][1]).toMatchObject({ provider, api_key: KEY });
-  });
+      expect(client.post.mock.calls[0][1]).toMatchObject({ provider, api_key: KEY });
+    },
+  );
 
   it('sends the model only when the user chose one, and a blank description not at all', async () => {
     await llmCleanKg({ diagram, description: '   ', credentials: { ...credentials, model: 'claude-haiku-4-5' } });

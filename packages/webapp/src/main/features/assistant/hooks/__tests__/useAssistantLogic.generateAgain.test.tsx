@@ -26,23 +26,45 @@ vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
   const noopUnsub = () => {};
   class FakeAssistantClient {
-    onMessage() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
-    onAction() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
+    onAction() {
+      return noopUnsub;
+    }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
     resetSession() {}
     setContextProvider() {}
     setHistoryProvider() {}
     sendMessage = fake.sendMessage;
-    sendVoiceMessage() { return 'sent' as const; }
-    sendFrontendEvent() { return 'sent' as const; }
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
-    get turnId() { return null; }
+    sendVoiceMessage() {
+      return 'sent' as const;
+    }
+    sendFrontendEvent() {
+      return 'sent' as const;
+    }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
+    get turnId() {
+      return null;
+    }
   }
   const sharedFake = new FakeAssistantClient();
   return { ...actual, AssistantClient: FakeAssistantClient, getSharedAssistantClient: () => sharedFake };
@@ -143,10 +165,16 @@ describe('Generate again', () => {
 
   it("names the conversation's latest run as the one that offers it", async () => {
     const card = (id: string, runId: string) => ({
-      id, role: 'assistant', content: '',
+      id,
+      role: 'assistant',
+      content: '',
       specDriven: { runId, phases: [], warnings: [], text: '', status: 'done' as const },
     });
-    conversationStore.setMessages([card('m1', 'a'.repeat(32)), { id: 'm2', role: 'user', content: 'more' }, card('m3', 'b'.repeat(32))]);
+    conversationStore.setMessages([
+      card('m1', 'a'.repeat(32)),
+      { id: 'm2', role: 'user', content: 'more' },
+      card('m3', 'b'.repeat(32)),
+    ]);
     const apiRef = renderHarness();
     await waitFor(() => expect(apiRef.current).not.toBeNull());
     expect(apiRef.current!.latestRunId).toBe('b'.repeat(32));

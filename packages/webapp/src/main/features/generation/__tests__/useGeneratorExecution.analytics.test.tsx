@@ -29,7 +29,11 @@ vi.mock('../../../shared/services/analytics/events', async (importOriginal) => (
 }));
 
 const editor = { model: { type: 'ClassDiagram', elements: {}, relationships: {} } } as never;
-const sent = (event: string) => vi.mocked(track).mock.calls.filter(([name]) => name === event).map(([, props]) => props);
+const sent = (event: string) =>
+  vi
+    .mocked(track)
+    .mock.calls.filter(([name]) => name === event)
+    .map(([, props]) => props);
 
 describe('useGeneratorExecution analytics', () => {
   beforeEach(() => {
@@ -47,13 +51,23 @@ describe('useGeneratorExecution analytics', () => {
     });
 
     expect(sent('generator_used')).toEqual([
-      expect.objectContaining({ generator_type: 'python', source: 'menu', diagram_type: 'ClassDiagram', duration_ms: expect.any(Number) }),
+      expect.objectContaining({
+        generator_type: 'python',
+        source: 'menu',
+        diagram_type: 'ClassDiagram',
+        duration_ms: expect.any(Number),
+      }),
     ]);
     expect(sent('generator_failed')).toHaveLength(0);
   });
 
   it('reports an assistant generation that the backend rejected as generator_failed with its status', async () => {
-    generateCode.mockResolvedValue({ ok: false, error: 'Acme detail', reason: 'request', cause: new ApiError(500, 'Acme') });
+    generateCode.mockResolvedValue({
+      ok: false,
+      error: 'Acme detail',
+      reason: 'request',
+      cause: new ApiError(500, 'Acme'),
+    });
     const { result } = renderHook(() => useGeneratorExecution(editor));
 
     await act(async () => {
@@ -61,7 +75,13 @@ describe('useGeneratorExecution analytics', () => {
     });
 
     expect(sent('generator_failed')).toEqual([
-      expect.objectContaining({ generator_type: 'python', source: 'assistant', reason: 'request', error_type: 'ApiError', http_status: 500 }),
+      expect.objectContaining({
+        generator_type: 'python',
+        source: 'assistant',
+        reason: 'request',
+        error_type: 'ApiError',
+        http_status: 500,
+      }),
     ]);
     expect(sent('generator_used')).toHaveLength(0);
     expect(JSON.stringify(vi.mocked(track).mock.calls)).not.toMatch(/acme/i);

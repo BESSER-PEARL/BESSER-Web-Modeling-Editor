@@ -74,10 +74,7 @@ export interface ActiveSpecDrivenRunV2 {
 
 export type ActiveSpecDrivenRun = ActiveSpecDrivenRunV1 | ActiveSpecDrivenRunV2;
 
-function _parseActiveSpecDrivenRun(
-  raw: string | null,
-  expectedVersion: 1 | 2,
-): ActiveSpecDrivenRun | null {
+function _parseActiveSpecDrivenRun(raw: string | null, expectedVersion: 1 | 2): ActiveSpecDrivenRun | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<ActiveSpecDrivenRun> | null;
@@ -109,19 +106,14 @@ function _parseActiveSpecDrivenRun(
   }
 }
 
-export function readActiveSpecDrivenRun(
-  projectId?: string,
-): ActiveSpecDrivenRun | null {
+export function readActiveSpecDrivenRun(projectId?: string): ActiveSpecDrivenRun | null {
   if (!_hasLocalStorage()) return null;
   try {
     const candidates: ActiveSpecDrivenRun[] = [];
     for (let index = 0; index < window.localStorage.length; index += 1) {
       const key = window.localStorage.key(index);
       if (!key?.startsWith(localStorageSpecDrivenActiveRunV2Prefix)) continue;
-      const record = _parseActiveSpecDrivenRun(
-        window.localStorage.getItem(key),
-        2,
-      );
+      const record = _parseActiveSpecDrivenRun(window.localStorage.getItem(key), 2);
       if (record && (!projectId || record.projectId === projectId)) {
         candidates.push(record);
       }
@@ -131,10 +123,7 @@ export function readActiveSpecDrivenRun(
     }
 
     // Backward-compatible one-release migration path for v1 pointers.
-    const legacy = _parseActiveSpecDrivenRun(
-      window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
-      1,
-    );
+    const legacy = _parseActiveSpecDrivenRun(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1), 1);
     return legacy && (!projectId || legacy.projectId === projectId) ? legacy : null;
   } catch {
     return null;
@@ -142,9 +131,7 @@ export function readActiveSpecDrivenRun(
 }
 
 /** Persist only the cursor required to reattach; never persist the request/key. */
-export function writeActiveSpecDrivenRun(
-  record: Omit<ActiveSpecDrivenRunV2, 'version'>,
-): void {
+export function writeActiveSpecDrivenRun(record: Omit<ActiveSpecDrivenRunV2, 'version'>): void {
   if (
     !_hasLocalStorage() ||
     !isValidRunId(record.runId) ||
@@ -165,10 +152,7 @@ export function writeActiveSpecDrivenRun(
         startedAt: record.startedAt,
       } satisfies ActiveSpecDrivenRunV2),
     );
-    const legacy = _parseActiveSpecDrivenRun(
-      window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
-      1,
-    );
+    const legacy = _parseActiveSpecDrivenRun(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1), 1);
     if (legacy?.runId === record.runId) {
       window.localStorage.removeItem(localStorageSpecDrivenActiveRunV1);
     }
@@ -183,13 +167,8 @@ export function clearActiveSpecDrivenRun(expectedRunId?: string): void {
   // wiping every pointer would drop other tabs' live runs.
   if (!expectedRunId || !_hasLocalStorage()) return;
   try {
-    window.localStorage.removeItem(
-      `${localStorageSpecDrivenActiveRunV2Prefix}${expectedRunId}`,
-    );
-    const legacy = _parseActiveSpecDrivenRun(
-      window.localStorage.getItem(localStorageSpecDrivenActiveRunV1),
-      1,
-    );
+    window.localStorage.removeItem(`${localStorageSpecDrivenActiveRunV2Prefix}${expectedRunId}`);
+    const legacy = _parseActiveSpecDrivenRun(window.localStorage.getItem(localStorageSpecDrivenActiveRunV1), 1);
     if (legacy?.runId === expectedRunId) {
       window.localStorage.removeItem(localStorageSpecDrivenActiveRunV1);
     }

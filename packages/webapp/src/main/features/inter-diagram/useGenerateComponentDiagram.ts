@@ -43,10 +43,12 @@ export function useGenerateComponentDiagram(): () => Promise<DerivationResult> {
     for (const d of project?.diagrams.AgentDiagram ?? []) {
       const model = normalizeStoredAgentModel(d);
       if (model) agentDiagramsById.set(d.id, model);
-      const config = d.agentConfigForm as {
-        db?: { sqlDatabases?: unknown };
-        default_llm_name?: unknown;
-      } | undefined;
+      const config = d.agentConfigForm as
+        | {
+            db?: { sqlDatabases?: unknown };
+            default_llm_name?: unknown;
+          }
+        | undefined;
       const databases = config?.db?.sqlDatabases;
       if (Array.isArray(databases)) sqlDatabasesByAgentId.set(d.id, databases);
       const defaultName = config?.default_llm_name;

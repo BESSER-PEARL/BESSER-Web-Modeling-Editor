@@ -29,7 +29,11 @@ vi.mock("@/utils/autoLayout", async (importOriginal) => ({
             ...n,
             position: { x: n.position.x + 1000, y: n.position.y },
           })),
-          edges: edges.map((e) => ({ ...e, sourceHandle: "laid", targetHandle: "laid" })),
+          edges: edges.map((e) => ({
+            ...e,
+            sourceHandle: "laid",
+            targetHandle: "laid",
+          })),
         })
       )
     ),
@@ -60,7 +64,9 @@ const editDuringLayout = (store: StoreApi<DiagramStore>) => {
     [
       ...nodes
         .filter((n) => n.id !== "C")
-        .map((n) => (n.id === "A" ? { ...n, data: { ...n.data, name: "Renamed" } } : n)),
+        .map((n) =>
+          n.id === "A" ? { ...n, data: { ...n.data, name: "Renamed" } } : n
+        ),
       cls("D", 50),
     ],
     edges.filter((e) => e.id !== "BC")
@@ -101,8 +107,9 @@ describe("auto-layout result is merged into the current diagram", () => {
         assessments: {},
       } as unknown as UMLModel
     })
-    const store = (editor as unknown as { diagramStore: StoreApi<DiagramStore> })
-      .diagramStore
+    const store = (
+      editor as unknown as { diagramStore: StoreApi<DiagramStore> }
+    ).diagramStore
     const done = editor.autoLayout()
     act(() => editDuringLayout(store))
     pending.forEach((resolve) => resolve())

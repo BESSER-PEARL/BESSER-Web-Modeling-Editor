@@ -799,9 +799,7 @@
                   "isComponentHeaderShown": true,
                   "stereotype": "solution",
                   "realizes": [],
-                  "processModelRefs": [
-                    "aa49c785-b4bb-4c3f-8daa-8cd53785a832"
-                  ],
+                  "processModelRefs": ["aa49c785-b4bb-4c3f-8daa-8cd53785a832"],
                   "agentModelRef": "beb4543d-4e7d-48db-a0aa-f3bb3305a139"
                 },
                 "parentId": "gen-j59wsodtz"
@@ -824,9 +822,7 @@
                   "isComponentHeaderShown": true,
                   "stereotype": "supervision",
                   "realizes": [],
-                  "processModelRefs": [
-                    "aa49c785-b4bb-4c3f-8daa-8cd53785a832"
-                  ],
+                  "processModelRefs": ["aa49c785-b4bb-4c3f-8daa-8cd53785a832"],
                   "agentModelRef": "aaa4c0f6-23f7-43ed-b2f5-5a00bc3d1ea8"
                 },
                 "parentId": "gen-j59wsodtz"
@@ -1295,9 +1291,7 @@
                 },
                 "data": {
                   "name": "AgentCoder [2]",
-                  "manifests": [
-                    "gen-95xlz20a9"
-                  ],
+                  "manifests": ["gen-95xlz20a9"],
                   "agentModelRef": "beb4543d-4e7d-48db-a0aa-f3bb3305a139"
                 },
                 "parentId": "gen-mf8gn0k48"
@@ -1337,9 +1331,7 @@
                 },
                 "data": {
                   "name": "AgentReviewer",
-                  "manifests": [
-                    "gen-x2jpd60ft"
-                  ],
+                  "manifests": ["gen-x2jpd60ft"],
                   "agentModelRef": "aaa4c0f6-23f7-43ed-b2f5-5a00bc3d1ea8"
                 },
                 "parentId": "gen-0t593sirh"

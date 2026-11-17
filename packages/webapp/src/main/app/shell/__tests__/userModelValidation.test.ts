@@ -14,7 +14,17 @@ import {
 const model = (name: string, x = 0) => ({
   version: '4.0.0',
   type: 'UserDiagram',
-  nodes: [{ id: 'u1', type: 'objectName', position: { x, y: 0 }, width: 160, height: 80, measured: { width: 160, height: 80 }, data: { name } }],
+  nodes: [
+    {
+      id: 'u1',
+      type: 'objectName',
+      position: { x, y: 0 },
+      width: 160,
+      height: 80,
+      measured: { width: 160, height: 80 },
+      data: { name },
+    },
+  ],
   edges: [{ id: 'e1', type: 'ObjectLink', source: 'u1', target: 'u1', data: { name: 'knows', points: [{ x, y: 1 }] } }],
 });
 
@@ -47,7 +57,11 @@ describe('user model validation records', () => {
   });
 
   it('reports valid / stale / not validated for the sidebar badges', () => {
-    const valid: UserModelValidationRecord = { validatedAt: 'now', outcome: 'valid', fingerprint: semanticModelFingerprint(model('A')) };
+    const valid: UserModelValidationRecord = {
+      validatedAt: 'now',
+      outcome: 'valid',
+      fingerprint: semanticModelFingerprint(model('A')),
+    };
     expect(userModelValidationStatus(valid, model('A', 99))).toBe('valid');
     expect(userModelValidationStatus(valid, model('B'))).toBe('stale');
     expect(userModelValidationStatus(baseline(model('A')), model('A'))).toBe('not_validated');
