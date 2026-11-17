@@ -8,7 +8,8 @@ export default defineConfig({
   // copy of dist, not at the host origin's /assets/.
   base: "./",
   // entryRoot pins the .d.ts layout to lib/: the translation bundles are
-  // imported from ../i18n, which would otherwise widen the computed root.
+  // imported from @besser/i18n (packages/i18n, bundled into dist), which
+  // would otherwise widen the computed root.
   plugins: [react(), dts({ include: ["lib"], entryRoot: "lib" })],
   build: {
     copyPublicDir: false,

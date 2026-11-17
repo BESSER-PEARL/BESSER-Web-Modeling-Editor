@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import en from '../../../../../../i18n/en/webapp.json';
+import en from '@besser/i18n/en/webapp.json';
 import { ALL_DIAGRAM_TYPES } from '../../types/project';
 
 /**

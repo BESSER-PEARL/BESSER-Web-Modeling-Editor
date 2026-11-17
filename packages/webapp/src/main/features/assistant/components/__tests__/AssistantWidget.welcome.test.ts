@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import en from '../../../../../../../i18n/en/webapp.json';
+import en from '@besser/i18n/en/webapp.json';
 
 vi.mock('../../hooks/useAssistantLogic', () => ({ useAssistantLogic: () => ({}) }));
 

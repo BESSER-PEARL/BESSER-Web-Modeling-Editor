@@ -1,4 +1,4 @@
-import en from "../../../../i18n/en/editor.json"
+import en from "@besser/i18n/en/editor.json"
 import { translate, hasTranslation } from "@/i18n"
 import { Locale } from "@/typings"
 

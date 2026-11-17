@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Locale } from '@besser/wme';
 
-import deWebapp from '../../../../../../i18n/de/webapp.json';
-import frWebapp from '../../../../../../i18n/fr/webapp.json';
-import enEditor from '../../../../../../i18n/en/editor.json';
-import deEditor from '../../../../../../i18n/de/editor.json';
+import deWebapp from '@besser/i18n/de/webapp.json';
+import frWebapp from '@besser/i18n/fr/webapp.json';
+import enEditor from '@besser/i18n/en/editor.json';
+import deEditor from '@besser/i18n/de/editor.json';
 import { translate } from '../../../../../../library/lib/i18n';
 
 import i18n from '../index';
@@ -46,5 +46,15 @@ describe('webapp i18n lazy language loading', () => {
 
     expect(fresh.default.language).toBe('fr');
     expect(fresh.default.t(SHELL_KEY)).toBe(frWebapp.menu.file.importProject);
+  });
+});
+
+describe('webapp translation chunks', () => {
+  it('has a loader for every supported language, each a @besser/i18n bundle', async () => {
+    const { WEBAPP_BUNDLES } = await import('../index');
+    const { SUPPORTED_LANGUAGE_CODES } = await import('../languages');
+    expect(Object.keys(WEBAPP_BUNDLES).sort()).toEqual([...SUPPORTED_LANGUAGE_CODES].sort());
+    const de = (await WEBAPP_BUNDLES.de()) as { default: typeof deWebapp };
+    expect(de.default).toEqual(deWebapp);
   });
 });

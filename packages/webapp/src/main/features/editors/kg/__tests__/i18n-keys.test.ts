@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import en from '../../../../../../../i18n/en/webapp.json';
+import en from '@besser/i18n/en/webapp.json';
 
 import { CONSTRAINT_CATALOG, CATEGORY_LABELS, CONSTRAINT_TEMPLATES } from '../../../../shared/kg/constraint-catalog';
 import { KG_EDGE_RULES } from '../edge-rules';

@@ -7,12 +7,12 @@ import {
   reportDerivationWarnings,
   type AnyDerivationWarning,
 } from '../derivation-warnings';
-import enWebapp from '../../../../../../i18n/en/webapp.json';
-import caWebapp from '../../../../../../i18n/ca/webapp.json';
-import deWebapp from '../../../../../../i18n/de/webapp.json';
-import esWebapp from '../../../../../../i18n/es/webapp.json';
-import frWebapp from '../../../../../../i18n/fr/webapp.json';
-import lbWebapp from '../../../../../../i18n/lb/webapp.json';
+import enWebapp from '@besser/i18n/en/webapp.json';
+import caWebapp from '@besser/i18n/ca/webapp.json';
+import deWebapp from '@besser/i18n/de/webapp.json';
+import esWebapp from '@besser/i18n/es/webapp.json';
+import frWebapp from '@besser/i18n/fr/webapp.json';
+import lbWebapp from '@besser/i18n/lb/webapp.json';
 
 vi.mock('react-toastify', () => ({ toast: { warning: vi.fn() } }));
 

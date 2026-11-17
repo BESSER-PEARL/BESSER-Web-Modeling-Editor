@@ -15,7 +15,8 @@
   "workspaces": [
     "packages/server",
     "packages/webapp",
-    "packages/library"
+    "packages/library",
+    "packages/i18n"
   ],
   "scripts": {
     "dev": "npm run start --workspace=webapp",

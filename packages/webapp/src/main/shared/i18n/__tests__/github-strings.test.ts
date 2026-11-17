@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import en from '../../../../../../i18n/en/webapp.json';
-import lb from '../../../../../../i18n/lb/webapp.json';
-import de from '../../../../../../i18n/de/webapp.json';
-import fr from '../../../../../../i18n/fr/webapp.json';
-import es from '../../../../../../i18n/es/webapp.json';
-import ca from '../../../../../../i18n/ca/webapp.json';
+import en from '@besser/i18n/en/webapp.json';
+import lb from '@besser/i18n/lb/webapp.json';
+import de from '@besser/i18n/de/webapp.json';
+import fr from '@besser/i18n/fr/webapp.json';
+import es from '@besser/i18n/es/webapp.json';
+import ca from '@besser/i18n/ca/webapp.json';
 
 const locales: Record<string, unknown> = { en, lb, de, fr, es, ca };
 

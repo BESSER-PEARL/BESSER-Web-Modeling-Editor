@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act } from "@testing-library/react"
 import { Locale } from "@/typings"
 import { UMLDiagramType } from "@/types"
-import en from "../../../i18n/en/editor.json"
-import de from "../../../i18n/de/editor.json"
+import en from "@besser/i18n/en/editor.json"
+import de from "@besser/i18n/de/editor.json"
 
 // The behaviour under test is store-level; skip mounting the React Flow canvas.
 vi.mock("@/App", () => ({ AppWithProvider: () => null }))

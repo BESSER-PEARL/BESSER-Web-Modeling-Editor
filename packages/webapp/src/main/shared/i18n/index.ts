@@ -7,7 +7,20 @@ import { loadLocale } from '@besser/wme';
 import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGE_CODES, toEditorLocale } from './languages';
 import { localStorageLanguage } from '../constants/constant';
 
-import en from '../../../../../i18n/en/webapp.json';
+import en from '@besser/i18n/en/webapp.json';
+
+/**
+ * One chunk per language (a bare package path cannot be a dynamic import
+ * template). Keep in step with SUPPORTED_LANGUAGES; a test checks it.
+ */
+export const WEBAPP_BUNDLES: Record<string, () => Promise<unknown>> = {
+  en: () => import('@besser/i18n/en/webapp.json'),
+  lb: () => import('@besser/i18n/lb/webapp.json'),
+  de: () => import('@besser/i18n/de/webapp.json'),
+  fr: () => import('@besser/i18n/fr/webapp.json'),
+  es: () => import('@besser/i18n/es/webapp.json'),
+  ca: () => import('@besser/i18n/ca/webapp.json'),
+};
 
 /**
  * react-i18next initialisation for the webapp shell (everything outside the
@@ -25,10 +38,9 @@ import en from '../../../../../i18n/en/webapp.json';
 export const i18nReady = i18n
   .use(
     resourcesToBackend(async (language: string) => {
-      const [webapp] = await Promise.all([
-        import(`../../../../../i18n/${language}/webapp.json`),
-        loadLocale(toEditorLocale(language)),
-      ]);
+      const loadWebapp = WEBAPP_BUNDLES[language];
+      if (!loadWebapp) throw new Error(`No webapp translations for "${language}"`);
+      const [webapp] = await Promise.all([loadWebapp(), loadLocale(toEditorLocale(language))]);
       return webapp;
     }),
   )

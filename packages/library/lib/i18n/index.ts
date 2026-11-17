@@ -1,6 +1,6 @@
 import { useCallback, useContext } from "react"
 import { StoreApi, useStore } from "zustand"
-import en from "../../../i18n/en/editor.json"
+import en from "@besser/i18n/en/editor.json"
 import { MetadataStoreContext } from "@/store/context"
 import { Locale } from "@/typings"
 
@@ -20,11 +20,11 @@ type Bundle = Record<string, unknown>
 const dictionary: Partial<Record<Locale, Bundle>> = { [Locale.en]: en }
 
 const loaders: Record<Exclude<Locale, Locale.en>, () => Promise<{ default: Bundle }>> = {
-  [Locale.lb]: () => import("../../../i18n/lb/editor.json"),
-  [Locale.de]: () => import("../../../i18n/de/editor.json"),
-  [Locale.fr]: () => import("../../../i18n/fr/editor.json"),
-  [Locale.es]: () => import("../../../i18n/es/editor.json"),
-  [Locale.ca]: () => import("../../../i18n/ca/editor.json"),
+  [Locale.lb]: () => import("@besser/i18n/lb/editor.json"),
+  [Locale.de]: () => import("@besser/i18n/de/editor.json"),
+  [Locale.fr]: () => import("@besser/i18n/fr/editor.json"),
+  [Locale.es]: () => import("@besser/i18n/es/editor.json"),
+  [Locale.ca]: () => import("@besser/i18n/ca/editor.json"),
 }
 
 export const isLocaleLoaded = (locale: Locale): boolean => dictionary[locale] !== undefined

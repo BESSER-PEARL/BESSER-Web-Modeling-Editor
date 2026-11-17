@@ -1,0 +1,15 @@
+{
+  "name": "@besser/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Translation bundles of the BESSER Web Modeling Editor: <locale>/webapp.json (the app shell) and <locale>/editor.json (the diagram library). English is the source of truth.",
+  "license": "MIT",
+  "exports": {
+    "./*.json": "./*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*/webapp.json",
+    "*/editor.json"
+  ]
+}

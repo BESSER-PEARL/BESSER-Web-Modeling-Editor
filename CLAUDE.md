@@ -19,14 +19,14 @@ It talks to the BESSER Python/FastAPI backend for generation, validation, GitHub
 
 ## Monorepo
 
-npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `packages/library`.
+npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `packages/library`, `packages/i18n`.
 
 | Package | npm name | Purpose |
 |---------|----------|---------|
 | `packages/webapp` | `webapp` | Main React SPA (Vite + React 18 + Tailwind + Radix UI) |
 | `packages/library` | `@besser/wme` | Core diagramming engine (React Flow + Zustand), also published to npm |
 | `packages/server` | `server` | Express server: serves the built webapp + two small endpoints |
-| `packages/i18n` | — | Translation bundles. **Not a workspace**; imported by relative path |
+| `packages/i18n` | `@besser/i18n` | Translation bundles (private); imported as `@besser/i18n/<locale>/<bundle>.json` |
 
 > `--workspace=library` does NOT resolve (the package is named `@besser/wme`). Use `--workspace=@besser/wme`.
 
