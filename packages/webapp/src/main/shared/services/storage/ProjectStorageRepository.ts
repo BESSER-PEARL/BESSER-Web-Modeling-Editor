@@ -30,6 +30,7 @@ import i18n from '../../i18n';
 import { reportError } from '../errors/reportError';
 import { clearStoredConversation, clearStoredConversations } from './assistantStorage';
 import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
+import { clearProjectRunRecords } from './specDrivenRunRecords';
 import {
   LOCAL_STORAGE_WARNING_CHARS,
   checkLocalStorageQuota,
@@ -547,6 +548,7 @@ export class ProjectStorageRepository {
       // Clean up GitHub-related metadata for this project
       this.cleanupGitHubMetadata(projectId);
       clearStoredConversation(projectId);
+      clearProjectRunRecords(projectId);
 
       // Notify listeners (Redux sync, etc.)
       this.notifyChange();

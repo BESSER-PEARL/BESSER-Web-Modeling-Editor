@@ -905,6 +905,58 @@ export class BesserEditor {
   }
 
   /**
+   * Scroll the canvas, at its current zoom, so an element is in the middle of
+   * the view. `id` names a node, an edge, or a member row a node holds (an
+   * attribute, a method, a row constraint), which shows that node. Returns
+   * the id of the node or edge shown, or `null` when `id` is unknown or the
+   * canvas has not mounted yet.
+   */
+  public scrollToElement(id: string): string | null {
+    const instance = this.reactFlowInstance
+    if (!instance) return null
+    const { nodes, edges } = this.diagramStore.getState()
+    let shownId: string | null = null
+    let nodeIds: string[] = []
+    if (nodes.some((node) => node.id === id)) {
+      shownId = id
+      nodeIds = [id]
+    } else {
+      const edge = edges.find((candidate) => candidate.id === id)
+      if (edge) {
+        shownId = id
+        nodeIds = [edge.source, edge.target]
+      } else {
+        const owner = nodes.find((node) => {
+          const data = (node.data ?? {}) as Record<string, unknown>
+          return ["attributes", "methods", "oclConstraints"].some(
+            (key) =>
+              Array.isArray(data[key]) &&
+              (data[key] as { id?: unknown }[]).some((row) => row?.id === id)
+          )
+        })
+        if (owner) {
+          shownId = owner.id
+          nodeIds = [owner.id]
+        }
+      }
+    }
+    if (!shownId) return null
+    const shown = nodeIds
+      .map((nodeId) => instance.getNode(nodeId))
+      .filter((node): node is Node => !!node)
+    if (shown.length === 0) return shownId
+    this.moveViewport(() => {
+      const bounds = instance.getNodesBounds(shown)
+      void instance.setCenter(
+        bounds.x + bounds.width / 2,
+        bounds.y + bounds.height / 2,
+        { zoom: instance.getZoom(), duration: 300 }
+      )
+    })
+    return shownId
+  }
+
+  /**
    * Replace the canvas selection. Mirrors the v3
    * `editor.select(ids)` API. Filters to known node/edge ids so callers
    * can pass a stale id set without surprising behaviour.

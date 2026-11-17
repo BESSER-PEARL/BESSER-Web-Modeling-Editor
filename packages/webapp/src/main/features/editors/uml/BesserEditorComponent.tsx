@@ -17,6 +17,7 @@ import {
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { isUMLModel, isV3UMLModel, SupportedDiagramType } from '../../../shared/types/project';
 import type { RootState } from '../../../app/store/store';
+import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../shared/utils/elementFocusSignal';
 import {
   updateDiagramModelThunk,
   selectActiveDiagram,
@@ -391,6 +392,17 @@ export const BesserEditorComponent: React.FC = () => {
       // If a lineage click-through requested a source-element
       // selection, apply it now that the new editor is mounted and the
       // model is loaded.
+      // A "Your model" click raises the same kind of request from outside.
+      const focusId = consumeElementFocusRequest();
+      if (focusId) {
+        setTimeout(() => {
+          try {
+            focusElementOnCanvas(nextEditor, focusId);
+          } catch (error) {
+            console.warn('[model overview] focusing the element failed:', error);
+          }
+        }, 50);
+      }
       const elementId = takePendingLineageSelection(currentDiagram?.id);
       if (elementId) {
         // Small delay so the editor's internal model state has fully

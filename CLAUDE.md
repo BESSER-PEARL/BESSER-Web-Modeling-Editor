@@ -59,9 +59,10 @@ npm run i18n:check                         # translation coverage (warnings only
 npm run i18n:validate                      # strict translation check
 ```
 
-**CI** (`.github/workflows/ci.yml`) runs lint, the OpenAPI types check, the unit tests, the type check and the
-build for the webapp, the server and the library on every PR and push to `develop`/`main`; `i18n.yml` runs the
-translation checks. The parent BESSER repo's `ci.yml` does not build the frontend. Playwright is not run in CI.
+**CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`) runs `npm run lint`, the library's lint,
+the OpenAPI types check, the webapp, server and library tests, `npm run typecheck` (error-count ratchet, baseline in
+`scripts/typecheck.mjs`), `npm run build`, the library build and `npm run i18n:check`; `docs.yml` builds the Sphinx
+docs. Not in CI: Prettier and the Playwright e2e tests. The parent BESSER repo's `ci.yml` does not build the frontend.
 
 ## Where Things Live
 
