@@ -24,8 +24,8 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
             <div
                 className={cn(
                     'p-3 relative z-10',
-                    'border-b border-[var(--quantum-editor-border,#d5dde8)]',
-                    'bg-[var(--quantum-editor-surface,#f8fafc)]'
+                    'border-b border-(--quantum-editor-border,#d5dde8)',
+                    'bg-(--quantum-editor-surface,#f8fafc)'
                 )}
             >
                 {/* Toolbox Select */}
@@ -37,16 +37,16 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
                         onChange={(e) => setSelectedToolbox(e.target.value)}
                         className={cn(
                             'w-full flex h-10 rounded-md pr-8 px-3 py-2 text-sm font-medium cursor-pointer appearance-none',
-                            'border border-[var(--quantum-editor-border,#d5dde8)]',
-                            'bg-[var(--quantum-editor-bg,#ffffff)]',
-                            'text-[var(--quantum-editor-text,#0f172a)]',
+                            'border border-(--quantum-editor-border,#d5dde8)',
+                            'bg-(--quantum-editor-bg,#ffffff)',
+                            'text-(--quantum-editor-text,#0f172a)',
                             'transition-colors duration-150 ease-out',
-                            'hover:border-[var(--quantum-editor-muted-text,#64748b)]',
-                            'hover:bg-[var(--quantum-editor-surface,#f8fafc)]',
-                            'focus:outline-none focus:border-[var(--quantum-editor-primary,#0284c7)]',
+                            'hover:border-(--quantum-editor-muted-text,#64748b)',
+                            'hover:bg-(--quantum-editor-surface,#f8fafc)',
+                            'focus:outline-hidden focus:border-(--quantum-editor-primary,#0284c7)',
                             'focus:shadow-[0_0_0_3px_var(--quantum-editor-primary-soft,rgba(2,132,199,0.16))]',
                             'disabled:cursor-not-allowed disabled:opacity-50',
-                            'disabled:bg-[var(--quantum-editor-muted-surface,#f1f5f9)]'
+                            'disabled:bg-(--quantum-editor-muted-surface,#f1f5f9)'
                         )}
                     >
                         <option value="Toolbox">{t('editors.quantum.toolbox1')}</option>
@@ -54,7 +54,7 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
                     </select>
                 </div>
                 {armedGate && (
-                    <p role="status" className="mt-2 text-xs text-[var(--quantum-editor-muted-text,#64748b)]">
+                    <p role="status" className="mt-2 text-xs text-(--quantum-editor-muted-text,#64748b)">
                         {t('editors.quantum.armedHint', { gate: getGate(armedGate)?.label || armedGate })}
                     </p>
                 )}
@@ -72,7 +72,7 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
                         <div
                             className={cn(
                                 'text-xs uppercase font-bold mb-[5px]',
-                                'text-[var(--quantum-editor-muted-text,#64748b)]'
+                                'text-(--quantum-editor-muted-text,#64748b)'
                             )}
                         >
                             {group.name}
@@ -90,8 +90,8 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
                                         aria-pressed={isArmed}
                                         onClick={() => onArmGate?.(isArmed ? null : gate.type)}
                                         className={cn(
-                                            'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--quantum-editor-primary,#0284c7)] focus-visible:ring-offset-1',
-                                            isArmed && 'ring-2 ring-[var(--quantum-editor-primary,#0284c7)] ring-offset-1',
+                                            'rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--quantum-editor-primary,#0284c7) focus-visible:ring-offset-1',
+                                            isArmed && 'ring-2 ring-(--quantum-editor-primary,#0284c7) ring-offset-1',
                                         )}
                                     >
                                         <Gate

@@ -41,7 +41,7 @@ export function TextField({ id, label, description, value, onChange, placeholder
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           rows={3}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-hidden focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
         />
       ) : secret ? (
         <SecretInput
@@ -163,7 +163,7 @@ export function JsonField({ id, label, description, value, onChange }: FieldBase
         onChange={handleChange}
         rows={5}
         className={cn(
-          'w-full rounded-md border bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-none focus:ring-1 focus:ring-ring',
+          'w-full rounded-md border bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-hidden focus:ring-1 focus:ring-ring',
           error ? 'border-destructive' : 'border-input',
         )}
         placeholder="{}"

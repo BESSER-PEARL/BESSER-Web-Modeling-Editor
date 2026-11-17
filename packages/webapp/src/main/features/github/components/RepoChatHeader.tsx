@@ -48,7 +48,7 @@ export const RepoChatHeader: React.FC<{ className?: string }> = ({ className }) 
       type="button"
       onClick={() => window.dispatchEvent(new CustomEvent(OPEN_GITHUB_PANEL_EVENT))}
       className={cn(
-        'mx-auto flex w-full max-w-4xl items-center gap-2 rounded-lg border border-border/60 bg-card/70 px-3 py-1.5 text-left text-xs backdrop-blur-sm transition-colors hover:bg-muted/60',
+        'mx-auto flex w-full max-w-4xl items-center gap-2 rounded-lg border border-border/60 bg-card/70 px-3 py-1.5 text-left text-xs backdrop-blur-xs transition-colors hover:bg-muted/60',
         className,
       )}
       aria-label={t('github.chatHeader.openMenu', {

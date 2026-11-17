@@ -209,7 +209,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-gradient-to-b from-muted/30 to-background p-4 shadow-elevation-1">
+          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/30 to-background p-4 shadow-elevation-1">
             <h3 className="mb-1.5 flex items-center gap-2 text-sm font-semibold tracking-tight">
               <FileJson2 className="size-4 text-primary" />
               {t('export.dialog.multipleTitle')}
@@ -274,7 +274,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
             )}
           </section>
 
-          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-gradient-to-b from-muted/30 to-background p-4 shadow-elevation-1">
+          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/30 to-background p-4 shadow-elevation-1">
             <h3 className="mb-1.5 flex items-center gap-2 text-sm font-semibold tracking-tight">
               <FileImage className="size-4 text-violet-600 dark:text-violet-400" />
               {t('export.dialog.currentTitle')}

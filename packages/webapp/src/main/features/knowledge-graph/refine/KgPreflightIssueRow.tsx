@@ -92,7 +92,7 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
           <div className="text-xs font-mono uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {issue.code}
           </div>
-          <div className="mt-1 break-words text-sm text-gray-900 dark:text-gray-100">
+          <div className="mt-1 wrap-break-word text-sm text-gray-900 dark:text-gray-100">
             {issue.description}
           </div>
           {!!issue.affectedNodeIds?.length && (
@@ -122,7 +122,7 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
             }
             className="h-4 w-4 cursor-pointer"
           />
-          <span className="break-words">
+          <span className="wrap-break-word">
             {enableRoutingChoice ? (
               <span className="font-medium">{t('knowledgeGraph.preflight.fixAutomatically')}</span>
             ) : (

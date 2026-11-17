@@ -136,14 +136,14 @@ describe("export palette", () => {
     root.classList.add("dark")
     root.style.setProperty("--besser-secondary", "#888")
     root.style.setProperty("--besser-background-inverse", "#ffffff")
-    root.style.setProperty("--besser-background", "hsl(var(--card))")
+    root.style.setProperty("--besser-background", "var(--card)")
 
     const palette = snapshotLightPalette()
 
     expect(palette["--besser-secondary"]).toBe("#6c757d")
     expect(palette["--besser-background-inverse"]).toBe("#000000")
     // Token-based values follow the flipped theme flags.
-    expect(palette["--besser-background"]).toBe("hsl(var(--card))")
+    expect(palette["--besser-background"]).toBe("var(--card)")
     expect(root.style.getPropertyValue("--besser-secondary")).toBe("#888")
     for (const v of ["--besser-secondary", "--besser-background-inverse", "--besser-background"]) {
       root.style.removeProperty(v)

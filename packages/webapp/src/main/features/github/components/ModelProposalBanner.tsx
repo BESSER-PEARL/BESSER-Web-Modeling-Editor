@@ -61,7 +61,7 @@ export const ModelProposalBanner: React.FC<{ className?: string }> = ({ classNam
       role="region"
       aria-label={t('github.proposal.label', { defaultValue: 'Proposed model' })}
       className={cn(
-        'pointer-events-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-xl border border-brand/30 bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur',
+        'pointer-events-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-xl border border-brand/30 bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur-sm',
         className,
       )}
     >

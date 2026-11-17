@@ -68,8 +68,8 @@ export const EditorContainer = React.forwardRef<
     ref,
     className: cn(
       'flex flex-col h-full w-full font-sans',
-      'bg-[var(--quantum-editor-bg,#ffffff)]',
-      'text-[var(--quantum-editor-text,#0f172a)]',
+      'bg-(--quantum-editor-bg,#ffffff)',
+      'text-(--quantum-editor-text,#0f172a)',
       className,
     ),
     ...props,
@@ -85,8 +85,8 @@ export const Toolbar = React.forwardRef<
     ref,
     className: cn(
       'flex items-center gap-2.5 p-2.5',
-      'bg-[var(--quantum-editor-surface,#f8fafc)]',
-      'border-b border-[var(--quantum-editor-border,#d5dde8)]',
+      'bg-(--quantum-editor-surface,#f8fafc)',
+      'border-b border-(--quantum-editor-border,#d5dde8)',
       className,
     ),
     ...props,
@@ -114,8 +114,8 @@ export const PaletteContainer = React.forwardRef<
     ref,
     className: cn(
       'w-[250px] overflow-y-auto p-2.5',
-      'bg-[var(--quantum-editor-surface,#f8fafc)]',
-      'border-r border-[var(--quantum-editor-border,#d5dde8)]',
+      'bg-(--quantum-editor-surface,#f8fafc)',
+      'border-r border-(--quantum-editor-border,#d5dde8)',
       className,
     ),
     ...props,
@@ -131,7 +131,7 @@ export const CircuitContainer = React.forwardRef<
     ref,
     className: cn(
       'flex-1 overflow-auto p-5 relative',
-      'bg-[var(--quantum-editor-bg,#ffffff)]',
+      'bg-(--quantum-editor-bg,#ffffff)',
       className,
     ),
     ...props,
@@ -178,9 +178,9 @@ export const UndoRedoButton = React.forwardRef<HTMLButtonElement, UndoRedoButton
       ref,
       className: cn(
         'px-2.5 py-[5px] rounded',
-        'bg-[var(--quantum-editor-bg,#ffffff)]',
-        'text-[var(--quantum-editor-text,#0f172a)]',
-        'border border-[var(--quantum-editor-border,#d5dde8)]',
+        'bg-(--quantum-editor-bg,#ffffff)',
+        'text-(--quantum-editor-text,#0f172a)',
+        'border border-(--quantum-editor-border,#d5dde8)',
         className,
       ),
       style: {
@@ -253,9 +253,9 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
       ref,
       className: cn(
         'absolute top-full left-0 min-w-[280px] max-h-[400px] overflow-y-auto rounded mt-1 z-10',
-        'bg-[var(--quantum-editor-bg,#ffffff)]',
-        'border border-[var(--quantum-editor-border,#d5dde8)]',
-        'shadow-[var(--quantum-editor-tooltip-shadow,0_12px_28px_rgba(2,6,23,0.18))]',
+        'bg-(--quantum-editor-bg,#ffffff)',
+        'border border-(--quantum-editor-border,#d5dde8)',
+        'shadow-(--quantum-editor-tooltip-shadow,0_12px_28px_rgba(2,6,23,0.18))',
         $isOpen ? 'block' : 'hidden',
         className,
       ),
@@ -272,9 +272,9 @@ export const DropdownCategory = React.forwardRef<
     ref,
     className: cn(
       'px-3 py-2 text-[11px] font-bold uppercase tracking-[0.5px]',
-      'text-[var(--quantum-editor-muted-text,#64748b)]',
-      'bg-[var(--quantum-editor-surface,#f8fafc)]',
-      'border-b border-[var(--quantum-editor-border,#d5dde8)]',
+      'text-(--quantum-editor-muted-text,#64748b)',
+      'bg-(--quantum-editor-surface,#f8fafc)',
+      'border-b border-(--quantum-editor-border,#d5dde8)',
       className,
     ),
     ...props,
@@ -291,9 +291,9 @@ export const DropdownItem = React.forwardRef<
     className: cn(
       'w-full px-4 py-2.5 border-none bg-transparent text-left cursor-pointer',
       'flex flex-col gap-0.5',
-      'border-b border-[var(--quantum-editor-border,#d5dde8)] last:border-b-0',
-      'text-[var(--quantum-editor-text,#0f172a)]',
-      'hover:bg-[var(--quantum-editor-hover,rgba(56,189,248,0.16))]',
+      'border-b border-(--quantum-editor-border,#d5dde8) last:border-b-0',
+      'text-(--quantum-editor-text,#0f172a)',
+      'hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16))',
       className,
     ),
     ...props,
@@ -309,7 +309,7 @@ export const DropdownItemTitle = React.forwardRef<
     ref,
     className: cn(
       'font-semibold text-sm',
-      'text-[var(--quantum-editor-text,#0f172a)]',
+      'text-(--quantum-editor-text,#0f172a)',
       className,
     ),
     ...props,
@@ -325,7 +325,7 @@ export const DropdownItemDescription = React.forwardRef<
     ref,
     className: cn(
       'text-[11px]',
-      'text-[var(--quantum-editor-muted-text,#64748b)]',
+      'text-(--quantum-editor-muted-text,#64748b)',
       className,
     ),
     ...props,
@@ -338,7 +338,7 @@ export const DropdownOverlay = React.forwardRef<HTMLDivElement, DropdownOverlayP
     React.createElement('div', {
       ref,
       className: cn(
-        'fixed inset-0 z-[9]',
+        'fixed inset-0 z-9',
         $isOpen ? 'block' : 'hidden',
         className,
       ),

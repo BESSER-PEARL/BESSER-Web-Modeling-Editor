@@ -229,7 +229,7 @@ export function MessageInput({
     // overflow-hidden keeps the recording / interrupt prompts inside the box; the 3px
     // padding (offset by the negative margin) leaves room for the focus halo.
     <div
-      className="relative -m-[3px] flex w-[calc(100%+6px)] overflow-hidden p-[3px]"
+      className="relative m-[-3px] flex w-[calc(100%+6px)] overflow-hidden p-[3px]"
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -256,7 +256,7 @@ export function MessageInput({
             onPaste={onPaste}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-32 text-sm ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:shadow-[0_0_0_3px_hsl(var(--brand)/0.15)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+              "relative z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-32 text-sm ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_15%,transparent)] focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
               showFileList && "pb-16",
               className
             )}
@@ -266,8 +266,8 @@ export function MessageInput({
           />
 
           {showFileList && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-0 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-              <div className="flex space-x-3 [&>*]:pointer-events-auto">
+            <div className="pointer-events-none absolute inset-x-3 bottom-0 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
+              <div className="flex space-x-3 *:pointer-events-auto">
                 <AnimatePresence mode="popLayout">
                   {props.files?.map((file) => {
                     return (
@@ -413,7 +413,7 @@ function TranscribingOverlay() {
   const { t } = useTranslation()
   return (
     <motion.div
-      className="flex h-full w-full flex-col items-center justify-center rounded-xl bg-background/80 backdrop-blur-sm"
+      className="flex h-full w-full flex-col items-center justify-center rounded-xl bg-background/80 backdrop-blur-xs"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -497,7 +497,7 @@ function RecordingControls({
   if (isRecording) {
     return (
       <div
-        className="absolute inset-[1px] z-50 overflow-hidden rounded-xl"
+        className="absolute inset-px z-50 overflow-hidden rounded-xl"
         style={{ height: textAreaHeight - 2 }}
       >
         <AudioVisualizer
@@ -509,7 +509,7 @@ function RecordingControls({
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-2">
           <button
             type="button"
-            className="pointer-events-auto inline-flex items-center rounded-full border border-primary/40 bg-background/95 px-3 py-1 text-xs font-medium text-foreground shadow-sm"
+            className="pointer-events-auto inline-flex items-center rounded-full border border-primary/40 bg-background/95 px-3 py-1 text-xs font-medium text-foreground shadow-xs"
             onClick={onStopRecording}
           >
             {t("assistant.chatKit.stopSendVoiceTimer", { time: formatRecordingTime(secondsLeft) })}
@@ -522,7 +522,7 @@ function RecordingControls({
   if (isTranscribing) {
     return (
       <div
-        className="absolute inset-[1px] z-50 overflow-hidden rounded-xl"
+        className="absolute inset-px z-50 overflow-hidden rounded-xl"
         style={{ height: textAreaHeight - 2 }}
       >
         <TranscribingOverlay />

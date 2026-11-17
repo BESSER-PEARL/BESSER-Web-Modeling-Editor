@@ -894,7 +894,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 {freeModels.map((m) => (
                   <label
                     key={m.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground has-[:checked]:border-brand"
+                    className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground has-checked:border-brand"
                   >
                     <input
                       type="radio"

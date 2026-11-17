@@ -241,7 +241,7 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; count: num
 );
 
 // Rows that open the element on the canvas.
-const FOCUSABLE_ROW = 'w-full cursor-pointer text-left transition-colors hover:bg-brand/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
+const FOCUSABLE_ROW = 'w-full cursor-pointer text-left transition-colors hover:bg-brand/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40';
 
 export const ModelOverviewPanel: React.FC<{
   onClose: () => void;
@@ -276,7 +276,7 @@ export const ModelOverviewPanel: React.FC<{
   const empty = classes.length === 0 && screens.length === 0;
 
   return (
-    <div className="absolute inset-y-0 right-0 z-20 flex w-[380px] max-w-[92vw] flex-col border-l border-border/50 bg-background/97 shadow-[-8px_0_24px_-12px_hsl(var(--shadow-color)/calc(var(--shadow-strength)*0.18))] backdrop-blur-md animate-in slide-in-from-right-4 fade-in-0 duration-200">
+    <div className="absolute inset-y-0 right-0 z-20 flex w-[380px] max-w-[92vw] flex-col border-l border-border/50 bg-background/97 shadow-[-8px_0_24px_-12px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*18%),transparent)] backdrop-blur-md animate-in slide-in-from-right-4 fade-in-0 duration-200">
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-border/40 px-4 py-3">
         <div className="flex items-center gap-2">

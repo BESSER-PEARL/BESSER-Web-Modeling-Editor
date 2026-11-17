@@ -510,7 +510,7 @@ export const BesserEditorComponent: React.FC = () => {
           <div
             role="status"
             data-testid="legacy-diagram-notice"
-            className="pointer-events-auto max-w-md rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 shadow-sm dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-100"
+            className="pointer-events-auto max-w-md rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900 shadow-xs dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-100"
           >
             <p className="flex items-center gap-2 font-semibold">
               <Lock className="size-4 shrink-0" aria-hidden />

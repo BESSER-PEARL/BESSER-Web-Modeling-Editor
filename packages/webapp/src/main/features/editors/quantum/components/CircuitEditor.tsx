@@ -111,7 +111,7 @@ export function CircuitEditor({
         <TooltipProvider>
             <DndProvider backend={HTML5Backend}>
                 <div
-                    className="flex flex-col h-full w-full bg-[var(--quantum-editor-bg,#ffffff)] text-[var(--quantum-editor-text,#0f172a)]"
+                    className="flex flex-col h-full w-full bg-(--quantum-editor-bg,#ffffff) text-(--quantum-editor-text,#0f172a)"
                     style={style}
                     onMouseMove={handleMouseMove}
                     onMouseUp={editor.handleMouseUp}
@@ -119,11 +119,11 @@ export function CircuitEditor({
                 >
                     <div className="flex flex-1 overflow-hidden">
                         <div
-                            className={`${compactPalette ? 'w-[220px] min-w-[200px]' : 'w-[280px] min-w-[250px]'} border-r border-[var(--quantum-editor-border,#d5dde8)] overflow-y-auto p-4 bg-[var(--quantum-editor-surface,#f8fafc)]`}
+                            className={`${compactPalette ? 'w-[220px] min-w-[200px]' : 'w-[280px] min-w-[250px]'} border-r border-(--quantum-editor-border,#d5dde8) overflow-y-auto p-4 bg-(--quantum-editor-surface,#f8fafc)`}
                         >
                             <GatePalette onDragStart={editor.handleDragStart} armedGate={armedGate} onArmGate={setArmedGate} />
                         </div>
-                        <div className="flex-1 overflow-auto p-5 relative bg-[var(--quantum-editor-bg,#ffffff)]">
+                        <div className="flex-1 overflow-auto p-5 relative bg-(--quantum-editor-bg,#ffffff)">
                             <CircuitGrid
                                 ref={circuitGridRef}
                                 circuit={editor.circuit}

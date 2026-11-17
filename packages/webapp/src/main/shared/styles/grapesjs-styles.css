@@ -6,12 +6,12 @@
 .gjs-two-bg,
 .gjs-three-bg,
 .gjs-four-bg {
-  background-color: hsl(var(--card)) !important;
+  background-color: var(--card) !important;
 }
 
 .gjs-pn-panel {
-  background-color: hsl(var(--card)) !important;
-  border-right: 1px solid hsl(var(--border)) !important;
+  background-color: var(--card) !important;
+  border-right: 1px solid var(--border) !important;
 }
 
 .gjs-blocks-c,
@@ -19,21 +19,21 @@
 .gjs-clm-tags,
 .gjs-layers,
 .gjs-trt-traits {
-  background-color: hsl(var(--card)) !important;
+  background-color: var(--card) !important;
 }
 
 .gjs-two-color,
 .gjs-four-color,
 .gjs-four-color-h:hover {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-three-color {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-block-label {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
 }
 
 /* Make blocks with SVG media smaller to match Font Awesome icon blocks */
@@ -75,7 +75,7 @@
 }
 
 #pages-dropdown:hover svg path {
-  fill: hsl(var(--foreground));
+  fill: var(--foreground);
 }
 
 .pages-select-minimal {
@@ -94,8 +94,8 @@
 }
 
 .pages-select-minimal option {
-  background: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
+  background: var(--popover);
+  color: var(--popover-foreground);
   padding: 8px;
   font-size: 14px;
 }
@@ -103,10 +103,10 @@
 /* Old pages select styling (kept for compatibility) */
 .pages-select {
   padding: 6px 12px;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
+  background: var(--card);
+  color: var(--foreground);
   font-size: 13px;
   cursor: pointer;
   outline: none;
@@ -116,16 +116,16 @@
 }
 
 .pages-select:hover {
-  background: hsl(var(--muted));
+  background: var(--muted);
 }
 
 .pages-select:focus {
-  border-color: hsl(var(--ring));
+  border-color: var(--ring);
 }
 
 .pages-select option {
-  background: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
+  background: var(--popover);
+  color: var(--popover-foreground);
   padding: 8px;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .gs-studio-panel {
-  border-color: hsl(var(--border));
+  border-color: var(--border);
 }
 
 .gs-panel-pages .gs-block-manager {
@@ -206,17 +206,17 @@
 }
 
 .gs-panel-pages .gs-cmp-accordion-handler:hover {
-  background-color: hsl(var(--muted));
+  background-color: var(--muted);
 }
 
 .gs-page-item {
-  color: hsl(var(--foreground));
+  color: var(--foreground);
   transition: transform 150ms ease-out, box-shadow 150ms ease-out;
 }
 
 .gs-page-item:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 4px hsl(var(--foreground) / 0.12);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 .gs-page-item svg path {
@@ -228,8 +228,8 @@
 }
 
 .delete-page-btn:hover {
-  background: hsl(var(--destructive)) !important;
-  color: hsl(var(--destructive-foreground)) !important;
+  background: var(--destructive) !important;
+  color: var(--destructive-foreground) !important;
 }
 
 #add-page-btn {
@@ -261,26 +261,26 @@
 .gjs-pn-views-container,
 .gjs-pn-options,
 .gjs-pn-commands {
-  border-right: 1px solid hsl(var(--border)) !important;
-  background-color: hsl(var(--card)) !important;
+  border-right: 1px solid var(--border) !important;
+  background-color: var(--card) !important;
 }
 
 /* Panel buttons */
 .gjs-pn-btn {
   background-color: transparent !important;
   border: none !important;
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
   transition: background-color 150ms ease-out, color 150ms ease-out;
 }
 
 .gjs-pn-btn:hover {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-pn-btn.gjs-pn-active {
-  background-color: hsl(var(--accent)) !important;
-  color: hsl(var(--brand)) !important;
+  background-color: var(--accent) !important;
+  color: var(--brand) !important;
 }
 
 /* Sidebar hover labels */
@@ -301,9 +301,9 @@
   left: calc(100% + 8px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
-  background: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
-  border: 1px solid hsl(var(--border));
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
   font-size: 11px;
   line-height: 1;
   padding: 6px 8px;
@@ -311,7 +311,7 @@
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  box-shadow: 0 4px 10px hsl(var(--foreground) / 0.12);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--foreground) 12%, transparent);
   transition: opacity 0.15s ease, transform 0.15s ease;
   z-index: 10;
 }
@@ -340,9 +340,9 @@
 .gjs-trt-trait select,
 .gjs-trt-trait textarea,
 .gjs-clm-select {
-  background-color: hsl(var(--background)) !important;
-  border: 1px solid hsl(var(--input)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--background) !important;
+  border: 1px solid var(--input) !important;
+  color: var(--foreground) !important;
   border-radius: 4px !important;
 }
 
@@ -353,51 +353,51 @@
 .gjs-trt-trait input:focus,
 .gjs-trt-trait select:focus,
 .gjs-trt-trait textarea:focus {
-  border-color: hsl(var(--ring)) !important;
+  border-color: var(--ring) !important;
   outline: none !important;
 }
 
 .gjs-sm-property input::placeholder,
 .gjs-field input::placeholder,
 .gjs-trt-trait input::placeholder {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-field {
-  background-color: hsl(var(--background)) !important;
-  border: 1px solid hsl(var(--input)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--background) !important;
+  border: 1px solid var(--input) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-field-arrows {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-field-color-picker {
-  background-color: hsl(var(--background)) !important;
+  background-color: var(--background) !important;
 }
 
 /* Blocks */
 .gjs-block {
-  background-color: hsl(var(--card)) !important;
-  border: 1px solid hsl(var(--border)) !important;
+  background-color: var(--card) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 4px !important;
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
   transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out !important;
 }
 
 .gjs-block:hover {
-  background-color: hsl(var(--muted)) !important;
-  border-color: hsl(var(--brand)) !important;
-  box-shadow: 0 2px 8px hsl(var(--brand) / 0.15) !important;
+  background-color: var(--muted) !important;
+  border-color: var(--brand) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 15%, transparent) !important;
 }
 
 .gjs-block__media svg {
-  fill: hsl(var(--muted-foreground)) !important;
+  fill: var(--muted-foreground) !important;
 }
 
 .gjs-block:hover .gjs-block__media svg {
-  fill: hsl(var(--foreground)) !important;
+  fill: var(--foreground) !important;
 }
 
 /* Category / sector headers */
@@ -405,227 +405,227 @@
 .gjs-sm-sector .gjs-sm-sector-title,
 .gjs-clm-tags .gjs-sm-sector-title,
 .gjs-layer-title {
-  background-color: hsl(var(--muted)) !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
 }
 
 /* Style manager */
 .gjs-sm-sector {
-  border-bottom: 1px solid hsl(var(--border)) !important;
+  border-bottom: 1px solid var(--border) !important;
 }
 
 .gjs-sm-label,
 .gjs-trt-trait .gjs-label {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-sm-property,
 .gjs-trt-trait {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-trt-trait {
-  border-bottom: 1px solid hsl(var(--border)) !important;
+  border-bottom: 1px solid var(--border) !important;
 }
 
 .gjs-sm-composite .gjs-sm-property {
-  border-left: 1px solid hsl(var(--border)) !important;
+  border-left: 1px solid var(--border) !important;
 }
 
 .gjs-sm-btn {
-  background-color: hsl(var(--background)) !important;
-  border: 1px solid hsl(var(--input)) !important;
-  color: hsl(var(--muted-foreground)) !important;
+  background-color: var(--background) !important;
+  border: 1px solid var(--input) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-sm-btn:hover {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-sm-btn.gjs-sm-active {
-  background-color: hsl(var(--accent)) !important;
-  color: hsl(var(--brand)) !important;
-  border-color: hsl(var(--brand)) !important;
+  background-color: var(--accent) !important;
+  color: var(--brand) !important;
+  border-color: var(--brand) !important;
 }
 
 /* Selector manager / class tags */
 .gjs-clm-tag {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-clm-tag-close {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-clm-tag-close:hover {
-  color: hsl(var(--destructive)) !important;
+  color: var(--destructive) !important;
 }
 
 .gjs-clm-tags .gjs-clm-sels-ctn,
 .gjs-clm-tags .gjs-clm-header {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
 }
 
 /* Layers */
 .gjs-layer {
-  background-color: hsl(var(--card)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--card) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-layer:hover {
-  background-color: hsl(var(--muted)) !important;
+  background-color: var(--muted) !important;
 }
 
 .gjs-layer-title-inn {
-  color: hsl(var(--foreground)) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-layer.gjs-selected .gjs-layer-title {
-  background-color: hsl(var(--accent)) !important;
+  background-color: var(--accent) !important;
 }
 
 .gjs-layer-vis {
-  color: hsl(var(--muted-foreground)) !important;
-  border-left: 1px solid hsl(var(--border)) !important;
+  color: var(--muted-foreground) !important;
+  border-left: 1px solid var(--border) !important;
 }
 
 .gjs-layer-caret {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-layer-count {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
 }
 
 /* Canvas and frame */
 .gjs-cv-canvas,
 .gjs-cv-canvas__frames {
-  background-color: hsl(var(--background)) !important;
+  background-color: var(--background) !important;
 }
 
 /* The frame is the user's page: it stays white in both themes. */
 .gjs-frame {
   background-color: #ffffff !important;
-  box-shadow: 0 0 0 1px hsl(var(--border)) !important;
+  box-shadow: 0 0 0 1px var(--border) !important;
 }
 
 /* Modal */
 .gjs-mdl-dialog {
-  background-color: hsl(var(--card)) !important;
-  color: hsl(var(--card-foreground)) !important;
-  border: 1px solid hsl(var(--border)) !important;
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 8px !important;
-  box-shadow: 0 4px 20px hsl(var(--foreground) / 0.15) !important;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--foreground) 15%, transparent) !important;
 }
 
 .gjs-mdl-header {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
-  border-bottom: 1px solid hsl(var(--border)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
+  border-bottom: 1px solid var(--border) !important;
   padding: 16px 20px !important;
   font-weight: 600 !important;
 }
 
 .gjs-mdl-content {
-  background-color: hsl(var(--card)) !important;
-  color: hsl(var(--card-foreground)) !important;
+  background-color: var(--card) !important;
+  color: var(--card-foreground) !important;
   padding: 20px !important;
 }
 
 .gjs-mdl-btn-close {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
   transition: color 150ms ease-out !important;
 }
 
 .gjs-mdl-btn-close:hover {
-  color: hsl(var(--destructive)) !important;
+  color: var(--destructive) !important;
 }
 
 /* Selected / hovered component outlines */
 .gjs-selected {
-  outline: 2px solid hsl(var(--brand)) !important;
+  outline: 2px solid var(--brand) !important;
   outline-offset: 2px !important;
 }
 
 .gjs-hovered {
-  outline: 2px dashed hsl(var(--brand)) !important;
+  outline: 2px dashed var(--brand) !important;
   outline-offset: 2px !important;
   opacity: 0.8 !important;
 }
 
 /* Floating toolbar on the selected component */
 .gjs-toolbar {
-  background: hsl(var(--popover)) !important;
-  border: 1px solid hsl(var(--border)) !important;
+  background: var(--popover) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 4px !important;
-  box-shadow: 0 2px 8px hsl(var(--foreground) / 0.12) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 12%, transparent) !important;
   padding: 4px !important;
 }
 
 .gjs-toolbar-item {
-  color: hsl(var(--muted-foreground)) !important;
+  color: var(--muted-foreground) !important;
   border-radius: 2px !important;
   transition: background-color 150ms ease-out, color 150ms ease-out !important;
 }
 
 .gjs-toolbar-item:hover {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
 }
 
 /* Component type badge and resize handles */
 .gjs-badge {
-  background-color: hsl(var(--brand)) !important;
-  color: hsl(var(--brand-foreground)) !important;
+  background-color: var(--brand) !important;
+  color: var(--brand-foreground) !important;
 }
 
 .gjs-resizer-h {
-  border: 2px solid hsl(var(--brand)) !important;
+  border: 2px solid var(--brand) !important;
 }
 
 /* Rich text editor toolbar */
 .gjs-rte-toolbar {
-  background-color: hsl(var(--popover)) !important;
-  border: 1px solid hsl(var(--border)) !important;
-  box-shadow: 0 2px 8px hsl(var(--foreground) / 0.12) !important;
+  background-color: var(--popover) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 12%, transparent) !important;
 }
 
 .gjs-rte-actionbar {
-  background-color: hsl(var(--popover)) !important;
+  background-color: var(--popover) !important;
 }
 
 .gjs-rte-action {
-  color: hsl(var(--muted-foreground)) !important;
-  border-right: 1px solid hsl(var(--border)) !important;
+  color: var(--muted-foreground) !important;
+  border-right: 1px solid var(--border) !important;
 }
 
 .gjs-rte-action:hover {
-  background-color: hsl(var(--muted)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--muted) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-rte-action.gjs-rte-active {
-  background-color: hsl(var(--accent)) !important;
-  color: hsl(var(--brand)) !important;
+  background-color: var(--accent) !important;
+  color: var(--brand) !important;
 }
 
 /* Color picker */
 .gjs-sm-colorp-c {
-  border: 1px solid hsl(var(--border)) !important;
+  border: 1px solid var(--border) !important;
 }
 
 .sp-container {
-  background-color: hsl(var(--popover)) !important;
-  border-color: hsl(var(--border)) !important;
+  background-color: var(--popover) !important;
+  border-color: var(--border) !important;
 }
 
 .sp-input {
-  background-color: hsl(var(--background)) !important;
-  border-color: hsl(var(--input)) !important;
-  color: hsl(var(--foreground)) !important;
+  background-color: var(--background) !important;
+  border-color: var(--input) !important;
+  color: var(--foreground) !important;
 }
 
 .gjs-trt-trait__wrp-series .gjs-label-wrp {
@@ -637,7 +637,7 @@
 .dark .gjs-cm-editor,
 .dark .gjs-cm-editor#gjs-cm-htmlmixed .CodeMirror,
 .dark .gjs-cm-editor#gjs-cm-css .CodeMirror {
-  background-color: hsl(var(--background)) !important;
+  background-color: var(--background) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

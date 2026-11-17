@@ -24,5 +24,5 @@
 .baf-chat .gui-renderer__tab-badge,
 .baf-chat .gui-form-btn--submit,
 .baf-chat .gui-form-btn--fab {
-  color: hsl(var(--brand-foreground));
+  color: var(--brand-foreground);
 }

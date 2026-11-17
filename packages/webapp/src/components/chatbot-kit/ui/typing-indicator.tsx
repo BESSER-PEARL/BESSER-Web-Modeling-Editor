@@ -11,7 +11,7 @@ export function TypingIndicator({ label = "Thinking…" }: { label?: string }) {
         </div>
         {/* Shimmering status label — a light sweep travels across the text
             while the agent works, so the wait reads as activity, not silence. */}
-        <span className="animate-text-shimmer motion-reduce:animate-none bg-gradient-to-r from-muted-foreground/60 via-foreground to-muted-foreground/60 bg-[length:200%_100%] bg-clip-text text-xs font-medium text-transparent">
+        <span className="animate-text-shimmer motion-reduce:animate-none bg-linear-to-r from-muted-foreground/60 via-foreground to-muted-foreground/60 bg-size-[200%_100%] bg-clip-text text-xs font-medium text-transparent">
           {label}
         </span>
       </div>

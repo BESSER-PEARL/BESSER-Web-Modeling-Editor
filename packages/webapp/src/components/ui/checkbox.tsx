@@ -16,7 +16,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(({ className,
       className={cn(
         'peer size-full shrink-0 cursor-pointer appearance-none rounded-[4px] border border-muted-foreground/60 bg-background ring-offset-background transition-colors',
         'hover:border-brand/50 checked:border-brand checked:bg-brand',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-50',
       )}
       onChange={(e) => onCheckedChange?.(e.target.checked)}

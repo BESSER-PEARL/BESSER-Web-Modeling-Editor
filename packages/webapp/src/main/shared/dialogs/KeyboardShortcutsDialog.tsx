@@ -120,7 +120,7 @@ export const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = (
           </DialogDescription>
         </DialogHeader>
 
-        <div ref={listRef} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4 focus:outline-none">
+        <div ref={listRef} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4 focus:outline-hidden">
           <div className="flex flex-col gap-5">
             {SHORTCUT_CATEGORIES.map((category) => (
               <div key={category.label}>

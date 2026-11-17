@@ -283,7 +283,7 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
     >
       <span
         className={cn(
-          'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0 transition-transform duration-200',
+          'pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200',
           value ? 'translate-x-4' : 'translate-x-0',
         )}
       />
@@ -505,7 +505,7 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
             className={cn(
               'px-3 py-1 text-xs rounded-sm transition-colors',
               activeTab === tab
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >

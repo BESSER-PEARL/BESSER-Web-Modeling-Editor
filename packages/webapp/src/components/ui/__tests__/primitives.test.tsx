@@ -56,7 +56,7 @@ describe('Checkbox', () => {
 
 describe('Input', () => {
   it('styles aria-invalid from the shared base', () => {
-    expect(inputBaseClass).toContain('aria-[invalid=true]:border-destructive');
+    expect(inputBaseClass).toContain('aria-invalid:border-destructive');
     render(<Input aria-label="Name" />);
     expect(screen.getByLabelText('Name').className).toContain('placeholder:text-muted-foreground ');
   });

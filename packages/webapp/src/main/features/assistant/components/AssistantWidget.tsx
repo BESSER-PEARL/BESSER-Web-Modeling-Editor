@@ -305,7 +305,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-2.5">
-              <GenerationKeyChip onClick={() => setByokOpen(true)} className="max-w-[10rem]" />
+              <GenerationKeyChip onClick={() => setByokOpen(true)} className="max-w-40" />
               <Button
                 type="button"
                 variant="ghost"
@@ -354,7 +354,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
+          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 p-4">
             {messages.length === 0 && !isGenerating ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
@@ -437,7 +437,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
               type="button"
               aria-label="Scroll to bottom"
               onClick={scrollMessagesToBottom}
-              className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+              className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
             >
               <ArrowDown className="size-4" />
             </button>

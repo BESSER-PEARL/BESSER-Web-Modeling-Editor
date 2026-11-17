@@ -382,7 +382,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
       aria-pressed={section.id === activeSection}
       onClick={() => setActiveSection(section.id)}
       className={cn(
-        'flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:w-full md:whitespace-normal md:rounded-md md:py-2',
+        'flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[background-color,border-color,color] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:w-full md:whitespace-normal md:rounded-md md:py-2',
         section.id === activeSection
           ? 'border-brand/30 bg-brand/10 font-semibold text-foreground'
           : 'border-border/70 bg-background text-muted-foreground hover:border-brand/30 hover:text-foreground',
@@ -394,7 +394,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!flex !gap-0 h-[92vh] w-[96vw] max-w-[1500px] flex-col overflow-hidden p-0">
+      <DialogContent className="flex! gap-0! h-[92vh] w-[96vw] max-w-[1500px] flex-col overflow-hidden p-0">
         <DialogHeader className="border-b border-border/70 px-6 pb-4 pt-6">
           <DialogTitle className="flex items-center gap-2">
             <BookOpen className="size-5 text-brand" />

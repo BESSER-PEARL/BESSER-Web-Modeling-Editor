@@ -341,7 +341,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 {busy || autosaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
                 {link ? (
                   <>
-                    <span className="hidden max-w-[10rem] truncate xl:inline">{link.repo}</span>
+                    <span className="hidden max-w-40 truncate xl:inline">{link.repo}</span>
                     <span aria-hidden="true" data-testid="repo-state-dot" className={cn('size-2 shrink-0 rounded-full', REPO_STATE_DOT[state])} />
                   </>
                 ) : (
@@ -366,7 +366,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                   <p className="min-w-0 truncate text-sm font-semibold" title={repoFullName}>
                     {repoFullName}
                   </p>
-                  <span className="ml-auto max-w-[7rem] shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground" title={link.branch}>
+                  <span className="ml-auto max-w-28 shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground" title={link.branch}>
                     {link.branch}
                   </span>
                 </div>

@@ -452,18 +452,18 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const headerBackgroundClass = 'border-b border-brand/10 bg-background/60 dark:border-border/70';
   // Header triggers use variant="ghost"; this keeps their quiet tint and shows the open state.
   const outlineButtonClass =
-    'text-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground data-[state=open]:bg-foreground/[0.06] data-[state=open]:text-foreground dark:hover:bg-white/[0.06] dark:data-[state=open]:bg-white/[0.08] max-md:h-8 max-md:px-2';
+    'text-foreground/80 hover:bg-foreground/5 hover:text-foreground data-[state=open]:bg-foreground/6 data-[state=open]:text-foreground dark:hover:bg-white/6 dark:data-[state=open]:bg-white/8 max-md:h-8 max-md:px-2';
   const primaryGenerateClass = `gap-2 ${outlineButtonClass}`;
   const sidebarBaseClass =
     'hidden shrink-0 border-r border-border/50 bg-card p-2.5 md:flex md:flex-col md:gap-0.5 dark:border-border/70';
   const sidebarTitleClass = 'px-2.5 pb-1.5 pt-1 text-xs font-medium text-muted-foreground';
   const sidebarDividerClass = 'my-2 border-t border-border/60';
   const sidebarToggleClass =
-    'mt-auto flex items-center rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 dark:hover:bg-white/[0.06]';
+    'mt-auto flex items-center rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 dark:hover:bg-white/6';
   const sidebarToggleTextClass = 'truncate';
 
   // Mobile drawer sidebar: same item styles, always visible, fills the drawer panel.
-  const mobileSidebarBaseClass = 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2.5 !w-full';
+  const mobileSidebarBaseClass = 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2.5 w-full!';
 
   const mobileNavTriggerRef = useRef<HTMLButtonElement>(null);
   const openMobileDrawer = useCallback(() => setIsMobileDrawerOpen(true), []);
@@ -1139,7 +1139,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     <div className={`flex h-screen flex-col overflow-hidden ${shellBackgroundClass}`}>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-ring"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-60 focus:rounded-lg focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-lg focus:outline-hidden focus:ring-2 focus:ring-ring"
       >
         {t('shell.skipToEditor', { defaultValue: 'Skip to Editor' })}
       </a>
@@ -1210,18 +1210,18 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       {/* Mobile navigation drawer (below md): a left-side Radix dialog */}
       <Dialog open={isMobileDrawerOpen} onOpenChange={setIsMobileDrawerOpen}>
         <DialogPortal>
-          <DialogOverlay className="duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:duration-[180ms] md:hidden" />
+          <DialogOverlay className="duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=closed]:duration-180 md:hidden" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               mobileNavTriggerRef.current?.focus();
             }}
-            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border/60 bg-card shadow-xl duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left data-[state=closed]:duration-[180ms] focus:outline-none md:hidden"
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border/60 bg-card shadow-xl duration-240 ease-[cubic-bezier(0.32,0.72,0,1)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left data-[state=closed]:duration-180 focus:outline-hidden md:hidden"
           >
             <DialogTitle className="sr-only">{t('shell.nav.title')}</DialogTitle>
             <DialogPrimitive.Close
-              className="absolute right-2.5 top-2.5 z-10 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/[0.05] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-2.5 top-2.5 z-10 inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={t('shell.nav.close')}
             >
               <X className="size-4" aria-hidden="true" />
@@ -1269,7 +1269,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           onTestAgent={testAgent}
         />
 
-        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
+        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-hidden">
           <HiddenPerspectivesBanner />
           {location.pathname === '/' && (
             <DiagramTabs

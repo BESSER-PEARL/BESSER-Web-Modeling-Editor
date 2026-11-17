@@ -88,7 +88,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
             ref={ref}
             onClick={handleGridClick}
             className={cn(
-                'relative min-w-full min-h-full bg-[var(--quantum-editor-bg,#ffffff)] text-[var(--quantum-editor-text,#0f172a)]',
+                'relative min-w-full min-h-full bg-(--quantum-editor-bg,#ffffff) text-(--quantum-editor-text,#0f172a)',
                 armedGate && 'cursor-crosshair',
             )}
         >
@@ -96,7 +96,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
             {qubitWires.map(row => (
                 <div
                     key={`qname-${row}`}
-                    className="absolute left-[5px] z-[2] select-none px-1 py-0.5 font-mono text-xs text-[var(--quantum-editor-muted-text,#64748b)]"
+                    className="absolute left-[5px] z-2 select-none px-1 py-0.5 font-mono text-xs text-(--quantum-editor-muted-text,#64748b)"
                     style={{ top: TOP_MARGIN + row * WIRE_SPACING + GATE_SIZE / 2 - 10 }}
                 >
                     q{row}
@@ -108,7 +108,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
                 <button
                     key={`label-${row}`}
                     type="button"
-                    className="absolute left-[28px] z-[2] cursor-pointer select-none rounded-[3px] px-1 py-0.5 font-sans text-sm text-[var(--quantum-editor-text,#0f172a)] transition-colors duration-150 ease-linear hover:bg-[var(--quantum-editor-hover,rgba(56,189,248,0.16))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--quantum-editor-primary,#0284c7)] active:bg-[var(--quantum-editor-primary-soft,rgba(2,132,199,0.16))]"
+                    className="absolute left-[28px] z-2 cursor-pointer select-none rounded-[3px] px-1 py-0.5 font-sans text-sm text-(--quantum-editor-text,#0f172a) transition-colors duration-150 ease-linear hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16)) focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-(--quantum-editor-primary,#0284c7) active:bg-(--quantum-editor-primary-soft,rgba(2,132,199,0.16))"
                     style={{ top: TOP_MARGIN + row * WIRE_SPACING + GATE_SIZE / 2 - 10 }}
                     onClick={(e) => {
                         e.stopPropagation();
@@ -125,7 +125,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
             {qubitWires.map(row => (
                 <div
                     key={`qubit-${row}`}
-                    className="absolute right-0 z-0 h-px bg-[var(--quantum-editor-wire,#1f2937)]"
+                    className="absolute right-0 z-0 h-px bg-(--quantum-editor-wire,#1f2937)"
                     style={{
                         left: LEFT_MARGIN,
                         top: TOP_MARGIN + row * WIRE_SPACING + GATE_SIZE / 2,
@@ -136,7 +136,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
             {/* Add qubit button - positioned at bottom left */}
             {onAddQubit && (
                 <button
-                    className="absolute bottom-2.5 left-[5px] z-[2] flex h-6 w-[60px] cursor-pointer items-center justify-center rounded-[3px] border border-dashed border-[var(--quantum-editor-border,#d5dde8)] bg-[var(--quantum-editor-surface,#f8fafc)] font-sans text-xs text-[var(--quantum-editor-muted-text,#64748b)] transition-colors duration-150 ease-linear hover:border-[var(--quantum-editor-primary,#0284c7)] hover:bg-[var(--quantum-editor-hover,rgba(56,189,248,0.16))] hover:text-[var(--quantum-editor-primary,#0284c7)]"
+                    className="absolute bottom-2.5 left-[5px] z-2 flex h-6 w-[60px] cursor-pointer items-center justify-center rounded-[3px] border border-dashed border-(--quantum-editor-border,#d5dde8) bg-(--quantum-editor-surface,#f8fafc) font-sans text-xs text-(--quantum-editor-muted-text,#64748b) transition-colors duration-150 ease-linear hover:border-(--quantum-editor-primary,#0284c7) hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16)) hover:text-(--quantum-editor-primary,#0284c7)"
                     onClick={(e) => {
                         e.stopPropagation();
                         onAddQubit();
@@ -164,7 +164,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
             {classicalWires.map(idx => (
                 <div
                     key={`c-label-${idx}`}
-                    className="absolute left-[5px] z-[2] select-none rounded-[3px] px-1 py-0.5 font-sans text-sm text-[var(--quantum-editor-muted-text,#64748b)]"
+                    className="absolute left-[5px] z-2 select-none rounded-[3px] px-1 py-0.5 font-sans text-sm text-(--quantum-editor-muted-text,#64748b)"
                     style={{ top: TOP_MARGIN + (circuit.qubitCount + idx) * WIRE_SPACING + GATE_SIZE / 2 - 10 }}
                     title={t('quantum.circuitGrid.measurementOutput')}
                 >
@@ -178,7 +178,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
                 return (
                     <div
                         key={`c-wire-${idx}`}
-                        className="classical-wire-divider absolute right-0 z-0 h-0 border-t border-b border-[var(--quantum-editor-wire,#1f2937)] py-0.5"
+                        className="classical-wire-divider absolute right-0 z-0 h-0 border-t border-b border-(--quantum-editor-wire,#1f2937) py-0.5"
                         style={{
                             left: LEFT_MARGIN,
                             top: TOP_MARGIN + row * WIRE_SPACING + GATE_SIZE / 2 - 2,
@@ -193,7 +193,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
                 return controlWires.map((wire, wireIndex) => (
                     <div
                         key={`control-${colIndex}-${wireIndex}`}
-                        className="absolute z-0 w-px bg-[var(--quantum-editor-wire,#1f2937)]"
+                        className="absolute z-0 w-px bg-(--quantum-editor-wire,#1f2937)"
                         style={{
                             left: LEFT_MARGIN + colIndex * WIRE_SPACING + GATE_SIZE / 2,
                             top: TOP_MARGIN + wire.startRow * WIRE_SPACING + GATE_SIZE / 2,
@@ -214,7 +214,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
                                 key={`${colIndex}-${rowIndex}`}
                                 className={cn(
                                     'absolute',
-                                    isSelected ? 'z-[2] gate-selected-ring' : 'z-[1]',
+                                    isSelected ? 'z-2 gate-selected-ring' : 'z-1',
                                 )}
                                 style={{
                                     left: LEFT_MARGIN + colIndex * WIRE_SPACING,
@@ -248,23 +248,23 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(({ circu
                 const gateHeight = getGateHeight(draggedGate.gate);
                 return (
                     <div
-                        className="quantum-drop-pulse absolute z-[5] rounded pointer-events-none border-2 border-dashed"
+                        className="quantum-drop-pulse absolute z-5 rounded pointer-events-none border-2 border-dashed"
                         style={{
                             left: LEFT_MARGIN + previewPosition.col * WIRE_SPACING,
                             top: TOP_MARGIN + previewPosition.row * WIRE_SPACING,
                             width: GATE_SIZE,
                             height: GATE_SIZE + (gateHeight - 1) * WIRE_SPACING,
-                            borderColor: isValid ? 'hsl(var(--brand))' : 'hsl(var(--destructive))',
-                            backgroundColor: isValid ? 'hsl(var(--brand) / 0.2)' : 'hsl(var(--destructive) / 0.2)',
+                            borderColor: isValid ? 'var(--brand)' : 'var(--destructive)',
+                            backgroundColor: isValid ? 'color-mix(in srgb, var(--brand) 20%, transparent)' : 'color-mix(in srgb, var(--destructive) 20%, transparent)',
                             boxShadow: isValid
-                                ? '0 0 10px hsl(var(--brand) / 0.4)'
-                                : '0 0 10px hsl(var(--destructive) / 0.4)',
+                                ? '0 0 10px color-mix(in srgb, var(--brand) 40%, transparent)'
+                                : '0 0 10px color-mix(in srgb, var(--destructive) 40%, transparent)',
                         }}
                     >
                         <div
                             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-bold"
                             style={{
-                                color: isValid ? 'hsl(var(--brand))' : 'hsl(var(--destructive))',
+                                color: isValid ? 'var(--brand)' : 'var(--destructive)',
                                 textShadow: '0 0 3px var(--quantum-editor-bg, #ffffff)',
                             }}
                         >

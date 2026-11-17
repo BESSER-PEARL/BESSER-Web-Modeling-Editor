@@ -120,7 +120,7 @@ export const OfflineBanner: React.FC = () => {
         <button
           type="button"
           onClick={handleDismiss}
-          className="ml-2 rounded p-0.5 transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50"
+          className="ml-2 rounded p-0.5 transition-colors hover:bg-white/20 focus:outline-hidden focus:ring-2 focus:ring-white/50"
           aria-label={t('shared.offline.dismiss')}
         >
           <X className="size-4" />

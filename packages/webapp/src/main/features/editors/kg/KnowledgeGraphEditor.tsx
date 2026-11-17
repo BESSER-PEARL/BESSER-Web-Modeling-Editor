@@ -576,7 +576,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
   return (
     <div className="flex h-full w-full overflow-hidden">
       {/* Styled like the React Flow editors' palette column. */}
-      <div className="besser-sidebar__palette flex h-full w-64 shrink-0 flex-col overflow-hidden bg-[var(--besser-background,white)]">
+      <div className="besser-sidebar__palette flex h-full w-64 shrink-0 flex-col overflow-hidden bg-(--besser-background,white)">
         <KnowledgeGraphPalette />
         <KnowledgeGraphNodeList
           model={displayModel}
@@ -591,7 +591,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
           {focusedTargetIds && (
             <div
               data-testid="kg-focus-banner"
-              className="pointer-events-auto rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900 shadow-sm dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+              className="pointer-events-auto rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900 shadow-xs dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
             >
               <span className="mr-2">
                 {t('editors.kg.editor.focusBanner', { count: focusedTargetIds.length })}
@@ -607,7 +607,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
             </div>
           )}
           {connectMode === 'connect' && (
-            <div className="max-w-md rounded-lg border border-border bg-background/95 px-3 py-1.5 text-center text-xs text-muted-foreground shadow-sm">
+            <div className="max-w-md rounded-lg border border-border bg-background/95 px-3 py-1.5 text-center text-xs text-muted-foreground shadow-xs">
               {t('editors.kg.toolbar.connectHint')}
             </div>
           )}
@@ -641,7 +641,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
         {emptyState && (
           // Right padding keeps the hint clear of the controls bar on the canvas's right edge.
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 pr-20">
-            <div className="rounded-lg border border-dashed border-border/60 bg-background/70 px-4 py-3 text-sm text-muted-foreground backdrop-blur">
+            <div className="rounded-lg border border-dashed border-border/60 bg-background/70 px-4 py-3 text-sm text-muted-foreground backdrop-blur-sm">
               {/* The two menu labels are interpolated from their own keys so
                * the hint always names the menu items as they actually read
                * in the user's language. */}
@@ -653,7 +653,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
           </div>
         )}
         {!emptyState && hiddenCount > 0 && (
-          <div className="absolute left-3 top-3 z-20 rounded-md border border-amber-400/60 bg-amber-50 px-2 py-1 text-xs text-amber-900 shadow-sm dark:bg-amber-900/30 dark:text-amber-100">
+          <div className="absolute left-3 top-3 z-20 rounded-md border border-amber-400/60 bg-amber-50 px-2 py-1 text-xs text-amber-900 shadow-xs dark:bg-amber-900/30 dark:text-amber-100">
             {t('editors.kg.editor.showingCap', {
               visible: visibleNodeCount,
               total: displayModel.nodes.length,

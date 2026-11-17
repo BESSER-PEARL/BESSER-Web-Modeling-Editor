@@ -88,7 +88,7 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             type="button"
             onClick={() => onOpenProjectHub()}
             aria-label={t('topbar.openProjectHub')}
-            className="group flex shrink-0 items-center rounded-md p-0 text-left transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2"
+            className="group flex shrink-0 items-center rounded-md p-0 text-left transition-opacity duration-150 hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2"
           >
             <img
               src="/images/logo.png"
@@ -112,7 +112,7 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
                   event.currentTarget.blur();
                 }
               }}
-              className="h-7 w-40 min-w-0 rounded-md border-none bg-transparent px-1.5 py-0 text-sm font-medium shadow-none transition-colors duration-150 hover:bg-foreground/[0.05] focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-0"
+              className="h-7 w-40 min-w-0 rounded-md border-none bg-transparent px-1.5 py-0 text-sm font-medium shadow-none transition-colors duration-150 hover:bg-foreground/5 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-0"
               placeholder={t('topbar.projectName')}
             />
           </div>

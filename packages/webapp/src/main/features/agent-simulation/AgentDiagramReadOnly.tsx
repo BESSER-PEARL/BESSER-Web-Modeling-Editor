@@ -229,7 +229,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
           )}
           {transitionHistory.length > 0 && (
             <button
-              className="ml-1 flex items-center gap-1 rounded-md border border-border/50 bg-card px-2 py-0.5 text-xs text-muted-foreground shadow-sm transition-colors hover:border-border hover:text-foreground"
+              className="ml-1 flex items-center gap-1 rounded-md border border-border/50 bg-card px-2 py-0.5 text-xs text-muted-foreground shadow-xs transition-colors hover:border-border hover:text-foreground"
               onClick={() => setShowHistory((v) => !v)}
               aria-expanded={showHistory}
             >
@@ -244,7 +244,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
       {/* Transition history panel */}
       {showHistory && transitionHistory.length > 0 && (
         <div
-          className="shrink-0 overflow-y-auto rounded-lg border border-border/50 bg-card p-2 shadow-sm"
+          className="shrink-0 overflow-y-auto rounded-lg border border-border/50 bg-card p-2 shadow-xs"
           style={{ maxHeight: '50%' }}
         >
           <div className="flex flex-wrap items-center gap-1">
@@ -282,7 +282,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
                     backgroundColor: entry.to === currentState ? `${ACTIVE_STATE_FILL}22` : undefined,
                     border: entry.to === currentState
                       ? `1px solid ${ACTIVE_STATE_FILL}55`
-                      : '1px solid hsl(var(--border))',
+                      : '1px solid var(--border)',
                   }}
                 >
                   {entry.to}
@@ -294,7 +294,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
       )}
 
       {/* Diagram canvas */}
-      <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 shadow-sm">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 shadow-xs">
         {!hasModel && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
             <Bot className="size-10 text-muted-foreground/25" />

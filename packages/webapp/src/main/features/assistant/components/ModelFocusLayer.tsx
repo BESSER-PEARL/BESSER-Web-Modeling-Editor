@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ElementMark, RelationshipMark, relationshipLine, useElementBoxes } from '../../github';
 import { subscribeToElementFocus } from '../../../shared/utils/elementFocusSignal';
 
-const BRAND = 'hsl(var(--brand))';
+const BRAND = 'var(--brand)';
 
 export const ModelFocusLayer: React.FC = () => {
   const [focused, setFocused] = useState<string | null>(null);

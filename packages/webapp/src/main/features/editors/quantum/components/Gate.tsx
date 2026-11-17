@@ -39,7 +39,7 @@ function GateContainer({
       className={cn(
         'relative flex items-center justify-center cursor-pointer select-none font-sans text-sm font-bold text-black transition-colors duration-100',
         isControl ? 'rounded-full' : 'rounded-sm',
-        !isTransparent && 'border border-[var(--quantum-editor-stroke,black)] hover:bg-[var(--quantum-editor-highlighted-gate-fill,#FB7)]',
+        !isTransparent && 'border border-(--quantum-editor-stroke,black) hover:bg-(--quantum-editor-highlighted-gate-fill,#FB7)',
         isTransparent && 'border-none bg-transparent hover:bg-transparent',
       )}
       style={{
@@ -66,8 +66,8 @@ function ControlDot({ isAntiControl }: { isAntiControl: boolean }) {
       className={cn(
         'size-3 rounded-full',
         isAntiControl
-          ? 'bg-[var(--quantum-editor-bg,#ffffff)] border-2 border-[var(--quantum-editor-wire,#1f2937)]'
-          : 'bg-[var(--quantum-editor-wire,#1f2937)] border-none',
+          ? 'bg-(--quantum-editor-bg,#ffffff) border-2 border-(--quantum-editor-wire,#1f2937)'
+          : 'bg-(--quantum-editor-wire,#1f2937) border-none',
       )}
     />
   );
@@ -84,9 +84,9 @@ function ResizeTab({
     <div
       className={cn(
         'absolute -bottom-0.5 -right-0.5 size-4 rounded-sm cursor-ns-resize items-center justify-center text-[10px] z-10',
-        'bg-[var(--quantum-editor-highlighted-gate-fill,#FB7)] border border-[var(--quantum-editor-stroke,black)]',
+        'bg-(--quantum-editor-highlighted-gate-fill,#FB7) border border-(--quantum-editor-stroke,black)',
         'hover:bg-[#ffcc7a]',
-        "after:content-['⇕'] after:text-[var(--quantum-editor-text,#0f172a)]",
+        "after:content-['⇕'] after:text-(--quantum-editor-text,#0f172a)",
         show ? 'flex' : 'hidden',
       )}
       onMouseDown={onMouseDown}
@@ -98,7 +98,7 @@ function NestedIndicator() {
   const { t } = useTranslation();
   return (
     <div
-      className="absolute top-0.5 right-0.5 size-2 rounded-full bg-brand border border-[var(--quantum-editor-bg,#ffffff)] z-10"
+      className="absolute top-0.5 right-0.5 size-2 rounded-full bg-brand border border-(--quantum-editor-bg,#ffffff) z-10"
       title={t('editors.quantum.nestedCircuitConfigured', { defaultValue: 'Nested circuit configured' })}
     />
   );

@@ -83,8 +83,8 @@ export function useTeammateChangeNotice({
         icon: false,
         role: 'status',
         transition: Slide,
-        className: '!min-h-0 !p-0',
-        bodyClassName: '!m-0 !block !p-0',
+        className: 'min-h-0! p-0!',
+        bodyClassName: 'm-0! block! p-0!',
       });
     }
     announced.current = head;

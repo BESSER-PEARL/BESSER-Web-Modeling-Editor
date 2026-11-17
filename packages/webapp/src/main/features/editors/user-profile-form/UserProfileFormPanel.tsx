@@ -33,13 +33,13 @@ interface UserProfileFormPanelProps {
 }
 
 const fieldSelectClass =
-  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-[13px] font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-brand/20 focus-visible:ring-offset-0';
+  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-[13px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-brand/20 focus-visible:ring-offset-0';
 
 // Radix Select forbids an empty-string item value; the "—" (no value) option uses this instead.
 const EMPTY_VALUE = '__empty__';
 
 const valueInputClass =
-  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-[13px] ring-offset-background transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/20';
+  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-[13px] ring-offset-background transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring/20';
 
 /* ------------------------------------------------------------------ */
 /*  Small helpers                                                      */
@@ -237,7 +237,7 @@ const PartSection: React.FC<{
           </label>
         ) : (
           <button
-            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 hover:bg-brand/[0.04]"
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-brand/4"
             onClick={() => cb.addChild(parent.key, childRef.className)}
             title={`Add ${childRef.className}`}
           >
@@ -393,7 +393,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
               </div>
             )}
             {/* Fixed User root — cannot be removed */}
-            <div className="rounded-lg border border-brand/25 bg-brand/[0.04] p-2.5">
+            <div className="rounded-lg border border-brand/25 bg-brand/4 p-2.5">
               <div className="flex items-center gap-2">
                 <MetaIcon svg={rootMeta.icon} className="h-5 w-5" />
                 <span className="text-[14px] font-bold text-brand-dark">{rootMeta.className}</span>

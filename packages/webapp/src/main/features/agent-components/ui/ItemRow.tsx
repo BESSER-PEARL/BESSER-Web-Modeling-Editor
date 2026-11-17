@@ -23,7 +23,7 @@ export function ItemRow({ name, badge, extraBadge, expanded, onToggle, onDelete,
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="flex flex-1 items-center gap-2 min-w-0 rounded-md py-2.5 pl-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          className="flex flex-1 items-center gap-2 min-w-0 rounded-md py-2.5 pl-3 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         >
           {expanded ? (
             <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />

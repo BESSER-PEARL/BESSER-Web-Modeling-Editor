@@ -59,7 +59,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
         @keyframes frlRise{to{opacity:1;translate:none}}
         .frl-edge{stroke-dasharray:150;stroke-dashoffset:150;animation:frlDraw 1.1s .5s cubic-bezier(.6,0,.2,1) forwards}
         @keyframes frlDraw{to{stroke-dashoffset:0}}
-        .frl-typed{white-space:nowrap;overflow:hidden;border-right:2px solid hsl(var(--brand));width:calc(var(--frl-typed-len)*1ch);max-width:100%;
+        .frl-typed{white-space:nowrap;overflow:hidden;border-right:2px solid var(--brand);width:calc(var(--frl-typed-len)*1ch);max-width:100%;
           animation:frlType 1.9s .5s steps(var(--frl-typed-len)) both, frlCaret .8s steps(1) 5 .5s}
         @keyframes frlType{from{width:0}to{width:calc(var(--frl-typed-len)*1ch)}}
         @keyframes frlCaret{50%{border-color:transparent}}
@@ -85,11 +85,11 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
       <div
         aria-hidden
         className="pointer-events-none absolute -right-16 -top-24 size-80 rounded-full opacity-50 blur-2xl"
-        style={{ background: 'radial-gradient(circle at center, hsl(var(--brand)/0.22), transparent 62%)' }}
+        style={{ background: 'radial-gradient(circle at center, color-mix(in srgb, var(--brand) 22%, transparent), transparent 62%)' }}
       />
       <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-40" />
 
-      <div className="relative z-[1] px-6 py-7 sm:px-9 sm:py-9">
+      <div className="relative z-1 px-6 py-7 sm:px-9 sm:py-9">
         <p className="frl-rise frl-d1 font-mono text-[0.7rem] uppercase tracking-[0.28em] text-brand">
           {t('project.landing.eyebrow')}
         </p>
@@ -109,14 +109,14 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           <button
             type="button"
             onClick={() => onChoose('model', remember)}
-            className="frl-card-model frl-rise frl-d4 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-model frl-rise frl-d4 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 opacity-60"
               style={{
                 backgroundImage:
-                  'linear-gradient(hsl(var(--brand)/0.10) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--brand)/0.10) 1px, transparent 1px)',
+                  'linear-gradient(color-mix(in srgb, var(--brand) 10%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--brand) 10%, transparent) 1px, transparent 1px)',
                 backgroundSize: '26px 26px',
                 maskImage: 'linear-gradient(180deg,#000,transparent 78%)',
                 WebkitMaskImage: 'linear-gradient(180deg,#000,transparent 78%)',
@@ -168,13 +168,13 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           <button
             type="button"
             onClick={() => onChoose('agent', remember)}
-            className="frl-card-agent frl-rise frl-d5 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-agent frl-rise frl-d5 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0 opacity-70"
               style={{
-                backgroundImage: 'radial-gradient(hsl(var(--brand)/0.22) 1.4px, transparent 1.6px)',
+                backgroundImage: 'radial-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 1.4px, transparent 1.6px)',
                 backgroundSize: '20px 20px',
                 backgroundPosition: '6px 6px',
                 maskImage: 'radial-gradient(130% 90% at 90% 12%,#000,transparent 72%)',
@@ -188,7 +188,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
               <div className="flex min-h-[40px] items-center gap-2.5 rounded-xl border border-border bg-muted px-3.5 py-2.5 font-mono text-[0.8rem] text-foreground">
                 <span
                   className="size-[7px] shrink-0 rounded-full bg-brand"
-                  style={{ boxShadow: '0 0 0 4px hsl(var(--brand)/0.2)' }}
+                  style={{ boxShadow: '0 0 0 4px color-mix(in srgb, var(--brand) 20%, transparent)' }}
                 />
                 <span className="frl-typed">{samplePrompt}</span>
               </div>

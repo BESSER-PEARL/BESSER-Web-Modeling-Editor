@@ -59,7 +59,7 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
       style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
     >
       <style>{`
-        .ges-grid{background-image:linear-gradient(hsl(var(--brand)/.12) 1px,transparent 1px),linear-gradient(90deg,hsl(var(--brand)/.12) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+        .ges-grid{background-image:linear-gradient(color-mix(in srgb, var(--brand) 12%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--brand) 12%, transparent) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
         .ges svg text{font-family:'IBM Plex Mono',ui-monospace,monospace}
         .ges .f-title{font-family:'Instrument Serif',Georgia,serif}
         .ges .f-btn-t{font-family:'Sora',system-ui,sans-serif}
@@ -76,7 +76,7 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
           .ges-w4{animation-delay:1.58s!important}.ges-w5{animation-delay:1.7s!important}.ges-w6{animation-delay:1.85s!important}
         }
         @keyframes gesRise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
-        @keyframes gesPick{from{stroke:hsl(var(--border));stroke-width:1.3}to{stroke:hsl(var(--brand));stroke-width:1.6}}
+        @keyframes gesPick{from{stroke:var(--border);stroke-width:1.3}to{stroke:var(--brand);stroke-width:1.6}}
         @keyframes gesDraw{from{stroke-dashoffset:120}to{stroke-dashoffset:0}}
         @keyframes gesFade{from{opacity:0}to{opacity:1}}
         @keyframes gesPop{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
@@ -86,7 +86,7 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-10 -top-20 size-80 rounded-full opacity-70 blur-xl"
-          style={{ background: 'radial-gradient(circle, hsl(var(--brand)/0.14), transparent 65%)' }}
+          style={{ background: 'radial-gradient(circle, color-mix(in srgb, var(--brand) 14%, transparent), transparent 65%)' }}
         />
 
         {/* Signature: your classes become a screen */}

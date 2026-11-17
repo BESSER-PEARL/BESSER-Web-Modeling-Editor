@@ -46,7 +46,7 @@ export const TooltipProvider: React.FC<{ children: ReactNode }> = ({ children })
             {children}
             {tooltip.visible && (
                 <div
-                    className="fixed p-2 rounded-md border border-[var(--quantum-editor-border,#d5dde8)] bg-[var(--quantum-editor-surface,#f8fafc)] text-[var(--quantum-editor-text,#0f172a)] pointer-events-none max-w-[300px]"
+                    className="fixed p-2 rounded-md border border-(--quantum-editor-border,#d5dde8) bg-(--quantum-editor-surface,#f8fafc) text-(--quantum-editor-text,#0f172a) pointer-events-none max-w-[300px]"
                     style={{
                         zIndex: Z_INDEX.DROPDOWN,
                         left: tooltip.x + 15,
@@ -55,7 +55,7 @@ export const TooltipProvider: React.FC<{ children: ReactNode }> = ({ children })
                     }}
                 >
                     <div className="font-bold mb-1">{tooltip.title}</div>
-                    <div className="text-xs text-[var(--quantum-editor-muted-text,#64748b)]">{tooltip.description}</div>
+                    <div className="text-xs text-(--quantum-editor-muted-text,#64748b)">{tooltip.description}</div>
                 </div>
             )}
         </TooltipContext.Provider>

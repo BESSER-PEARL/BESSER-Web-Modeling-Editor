@@ -190,7 +190,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             {/* Right side: Reset button + status badges */}
             <div className="ml-auto flex items-center gap-2 py-1">
               {lastTransition && (
-                <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1 shadow-sm">
+                <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1 shadow-xs">
                   <span className="text-xs text-muted-foreground">{t('agentSimulation.panel.lastTransition')}</span>
                   <span className="text-xs font-medium">{lastTransition}</span>
                 </div>
@@ -240,7 +240,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
           aria-valuemin={MIN_RIGHT_WIDTH}
           aria-valuemax={MAX_RIGHT_WIDTH}
           tabIndex={0}
-          className="group relative flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-border/30 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none active:bg-primary/60"
+          className="group relative flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-border/30 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-hidden active:bg-primary/60"
           onMouseDown={handleDragStart}
           onKeyDown={handleResizeKeyDown}
           title={t('agentSimulation.panel.dragToResize')}

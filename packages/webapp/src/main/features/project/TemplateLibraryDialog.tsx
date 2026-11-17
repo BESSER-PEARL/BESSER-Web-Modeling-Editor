@@ -362,10 +362,10 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                   aria-pressed={isActive}
                   onClick={() => setSelectedCategory(category)}
                   className={cn(
-                    'flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[transform,border-color,background-color,color] duration-200 ease-out active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 md:w-full md:whitespace-normal md:rounded-lg md:py-2',
+                    'flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[transform,border-color,background-color,color] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 md:w-full md:whitespace-normal md:rounded-lg md:py-2',
                     isActive
                       ? 'border-brand/30 bg-brand/10 font-medium text-foreground'
-                      : 'border-border/70 text-muted-foreground hover:bg-brand/[0.04] hover:text-foreground md:border-transparent',
+                      : 'border-border/70 text-muted-foreground hover:bg-brand/4 hover:text-foreground md:border-transparent',
                   )}
                 >
                   <span className="min-w-0 flex-1 text-left leading-snug">
@@ -399,10 +399,10 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
                     className={cn(
-                      'cursor-pointer border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+                      'cursor-pointer border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
                       selected
-                        ? 'border-brand/30 bg-brand/[0.05] shadow-sm'
-                        : 'hover:border-border/90 hover:bg-brand/[0.04]',
+                        ? 'border-brand/30 bg-brand/5 shadow-xs'
+                        : 'hover:border-border/90 hover:bg-brand/4',
                     )}
                     onClick={() => setSelectedTemplateType(template.type)}
                     onKeyDown={(e) => {

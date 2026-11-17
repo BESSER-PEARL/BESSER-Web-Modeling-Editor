@@ -27,7 +27,7 @@ import { useRepoSync, type RepoSyncState } from '../hooks/useRepoSync';
 import { AuthorLine, Chip, RelationshipMark, authorColor, joinNames, useElementBoxes } from './ModelAttributionLayer';
 
 const REMOVED_COLOR = '#be123c';
-const NO_AUTHOR_COLOR = 'hsl(var(--brand))';
+const NO_AUTHOR_COLOR = 'var(--brand)';
 
 // States in which nothing is left to preview. A check still running, or one that failed, is not one of them.
 const NOTHING_TO_PREVIEW = new Set<RepoSyncState>(['in-sync', 'local-changes', 'unlinked', 'signed-out', 'reconnect', 'missing', 'not-in-tab']);
@@ -57,7 +57,7 @@ const IncomingDrawing: React.FC<{
     ))}
     <div
       data-testid="incoming-drawing"
-      className="absolute origin-top-left [&_svg]:overflow-visible [&>svg]:block [&_text]:fill-[#212529] [&_text]:[font-family:'Helvetica_Neue',Helvetica,Arial,sans-serif] [&_text]:text-[16px] dark:[&_svg]:fill-[rgb(15,23,42)] dark:[&_text]:fill-white"
+      className="absolute origin-top-left [&_svg]:overflow-visible [&>svg]:block [&_text]:fill-[#212529] [&_text]:font-['Helvetica_Neue',Helvetica,Arial,sans-serif] [&_text]:text-[16px] dark:[&_svg]:fill-[rgb(15,23,42)] dark:[&_text]:fill-white"
       style={{
         ...toScreen(drawing.clip.x, drawing.clip.y),
         width: drawing.clip.width,
@@ -305,7 +305,7 @@ export const RepoChangePreview: React.FC = () => {
         <div
           role="region"
           aria-label={t('github.preview.title', { defaultValue: "Preview of what's new on GitHub" })}
-          className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+          className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur-sm duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
         >
           {preview ? (
             <Eye className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />

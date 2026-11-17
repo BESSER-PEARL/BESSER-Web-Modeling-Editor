@@ -289,7 +289,7 @@ export const CookieConsentBanner: React.FC = () => {
         !dialogOpen &&
         createPortal(
           <div className="pointer-events-none fixed inset-x-0 bottom-3 flex justify-center px-3" style={{ zIndex: Z_INDEX.OVERLAY }}>
-            <Card className="pointer-events-auto w-full max-w-[470px] border-border/80 bg-background/95 shadow-elevation-3 backdrop-blur">
+            <Card className="pointer-events-auto w-full max-w-[470px] border-border/80 bg-background/95 shadow-elevation-3 backdrop-blur-sm">
               <div className="flex flex-col gap-2.5 p-3.5">
                 <div className="flex items-start gap-2.5">
                   <span className="rounded-md bg-primary/10 p-1.5 text-primary">

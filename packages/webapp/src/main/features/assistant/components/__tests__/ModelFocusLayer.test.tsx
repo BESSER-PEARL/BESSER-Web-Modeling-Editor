@@ -21,7 +21,7 @@ describe('ModelFocusLayer', () => {
     expect(screen.queryByTestId('focused-element')).toBeNull();
     act(() => focusElementOnCanvas(editor, 'c1'));
     const mark = await screen.findByTestId('focused-element');
-    expect(mark.style.boxShadow).toContain('hsl(var(--brand))');
+    expect(mark.style.boxShadow).toContain('var(--brand)');
 
     fireEvent.pointerDown(document.body);
     expect(screen.queryByTestId('focused-element')).toBeNull();

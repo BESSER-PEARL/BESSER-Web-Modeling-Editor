@@ -917,7 +917,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             className={cn(
               'group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:shadow-elevation-1 has-[.project-card-open:active]:scale-[0.98] has-[.project-card-open:focus-visible]:ring-2 has-[.project-card-open:focus-visible]:ring-brand/40 [@media(hover:hover)]:hover:-translate-y-0.5',
               isCurrent
-                ? 'border-brand/40 bg-brand/[0.04] hover:border-brand/50'
+                ? 'border-brand/40 bg-brand/4 hover:border-brand/50'
                 : 'border-border/60 hover:border-brand/30',
               isBusy && 'pointer-events-none opacity-60',
             )}
@@ -928,7 +928,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                   'mt-0.5 inline-flex shrink-0 rounded-lg p-2 ring-1 transition-colors',
                   isCurrent
                     ? 'bg-brand/10 text-brand ring-brand/15'
-                    : 'bg-brand/[0.06] text-brand/70 ring-brand/10 group-hover:bg-brand/10 group-hover:text-brand',
+                    : 'bg-brand/6 text-brand/70 ring-brand/10 group-hover:bg-brand/10 group-hover:text-brand',
                 )}
               >
                 <FolderOpen className="size-4" />
@@ -938,7 +938,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                   {/* Stretched over the whole card via ::after; delete stays a sibling. */}
                   <button
                     type="button"
-                    className="project-card-open truncate text-left text-sm font-semibold tracking-tight after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+                    className="project-card-open truncate text-left text-sm font-semibold tracking-tight after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden"
                     onClick={() => void handleOpenProject(project.id)}
                     disabled={isBusy}
                   >
@@ -1055,7 +1055,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                   type="button"
                   onClick={handleBack}
                   aria-label={t('project.hub.back')}
-                  className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/[0.04] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                  className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/4 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
                 >
                   <ArrowLeft className="size-4" />
                 </button>
@@ -1111,9 +1111,9 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                       type="button"
                       onClick={onClick}
                       data-testid={`hub-start-${key}`}
-                      className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-none transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 hover:shadow-elevation-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-0.5"
+                      className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-none transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 hover:shadow-elevation-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-0.5"
                     >
-                      <div className="mb-2.5 inline-flex rounded-lg bg-brand/[0.08] p-2 text-brand ring-1 ring-brand/10">
+                      <div className="mb-2.5 inline-flex rounded-lg bg-brand/8 p-2 text-brand ring-1 ring-brand/10">
                         <Icon className="size-4" aria-hidden="true" />
                       </div>
                       <p className="text-sm font-semibold tracking-tight">{title}</p>
@@ -1127,14 +1127,14 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               <div className="rounded-xl border border-border/50 bg-muted/15 p-4">
                 <div className="mb-2.5 flex items-center justify-between">
                   <p className="text-sm font-semibold tracking-tight">{t('project.hub.start.existingProjects')}</p>
-                  <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/[0.06] font-mono text-[10px] text-brand">{sortedProjects.length}</Badge>
+                  <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand">{sortedProjects.length}</Badge>
                 </div>
                 {sortedProjects.length > 0 ? (
                   <div className="flex flex-col gap-1.5">
                     {sortedProjects.slice(0, 3).map((project) => (
                       <div
                         key={project.id}
-                        className="group flex items-center gap-2 rounded-lg border border-border/50 bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-brand/[0.04] hover:shadow-elevation-1"
+                        className="group flex items-center gap-2 rounded-lg border border-border/50 bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-brand/4 hover:shadow-elevation-1"
                       >
                         <button
                           type="button"
@@ -1160,7 +1160,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-brand/[0.04] hover:text-brand"
+                      className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-brand/4 hover:text-brand"
                       onClick={() => setStep('open')}
                     >
                       {t('project.hub.start.viewAll')}
@@ -1172,7 +1172,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               </div>
 
               {!canClose && (
-                <div className="rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-50 to-orange-50/50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-200">
+                <div className="rounded-xl border border-amber-300/50 bg-linear-to-r from-amber-50 to-orange-50/50 px-4 py-2.5 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:from-amber-950/30 dark:to-orange-950/20 dark:text-amber-200">
                   {t('project.hub.start.warningBanner')}
                 </div>
               )}
@@ -1257,9 +1257,9 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               aria-disabled={isBusy}
               aria-label={t('project.hub.import.dropAria')}
               className={cn(
-                'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/[0.03] p-8 text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
-                isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-brand/[0.04]',
-                isDragging ? 'border-brand/50 bg-brand/[0.06]' : 'border-brand/20',
+                'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/3 p-8 text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
+                isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-brand/4',
+                isDragging ? 'border-brand/50 bg-brand/6' : 'border-brand/20',
               )}
               onClick={() => { if (!isBusy) importFileInputRef.current?.click(); }}
               onKeyDown={(e) => {
@@ -1371,7 +1371,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                           </div>
                           <Button
                             variant="outline"
-                            className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/[0.04]"
+                            className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/4"
                             onClick={() => spreadsheetFileInputRef.current?.click()}
                             disabled={isBusy}
                           >
@@ -1458,7 +1458,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold tracking-tight">{t('project.hub.open.allProjects')}</p>
-                <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/[0.06] font-mono text-[10px] text-brand">
+                <Badge variant="secondary" className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand">
                   {sortedProjects.length}
                 </Badge>
               </div>

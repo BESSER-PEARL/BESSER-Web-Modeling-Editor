@@ -150,15 +150,15 @@ export function navButtonClass(isActive: boolean, expanded: boolean, isDark: boo
     `group flex w-auto items-center rounded-lg px-2.5 py-2 text-left text-sm transition-[background-color,color,transform] duration-150 ease-out md:w-full ${
       expanded ? 'justify-start gap-2.5' : 'justify-center'
     }`,
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 active:scale-[0.98]',
+    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 active:scale-[0.98]',
     // Active = brand tint + weight; hover = neutral tint, so the two never look alike.
     isActive
       ? isDark
         ? 'bg-brand/15 font-medium text-brand'
         : 'bg-brand/10 font-medium text-brand-dark'
       : isDark
-        ? 'text-muted-foreground hover:bg-white/[0.06] hover:text-foreground'
-        : 'text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground',
+        ? 'text-muted-foreground hover:bg-white/6 hover:text-foreground'
+        : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
   ].join(' ');
 }
 

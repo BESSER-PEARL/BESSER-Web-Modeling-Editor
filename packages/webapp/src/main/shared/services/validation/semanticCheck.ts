@@ -77,7 +77,7 @@ export function generateObjectDiagram(
 }
 
 /** Long, multi-line toasts for lists of errors and warnings. */
-const LIST_TOAST_CLASS = 'max-h-[600px] overflow-auto whitespace-pre-line break-words';
+const LIST_TOAST_CLASS = 'max-h-[600px] overflow-auto whitespace-pre-line wrap-break-word';
 
 /** Shows the result of a semantic search, its `message` with its errors and warnings. */
 export function showSemanticSearchResult(event: SemanticSearchEvent): void {

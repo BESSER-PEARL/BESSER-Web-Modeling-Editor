@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import svgr from 'vite-plugin-svgr';
 import { conditionalAtAlias } from './atAlias';
 
@@ -12,9 +13,9 @@ export default defineConfig(({ mode }) => {
   const editorVersion: string = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8')).version;
 
   return {
-    // vite-plugin-svgr is hoisted to the root node_modules, where it resolves
-    // vite 8's Plugin type; this package builds with its own vite 7.
-    plugins: [react(), svgr() as Plugin],
+    // vite-plugin-svgr and @tailwindcss/vite are hoisted to the root node_modules, where they resolve
+    // another vite's Plugin type; this package builds with its own vite 7.
+    plugins: [react(), tailwindcss() as Plugin[], svgr() as Plugin],
     publicDir: 'assets',
     resolve: {
       alias: [

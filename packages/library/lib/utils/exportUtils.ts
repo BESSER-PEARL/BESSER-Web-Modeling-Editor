@@ -94,7 +94,7 @@ export function snapshotLightPalette(
   }
   // A host that themes by writing the palette inline on the root (the
   // webapp's theme switcher) keeps its dark literals through the flip; use
-  // the light defaults for those. Token-based values (`hsl(var(--x))`)
+  // the light defaults for those. Token-based values (`var(--x)`)
   // already follow the flipped flags.
   if (isDark) {
     for (const cssVar of Object.keys(palette)) {

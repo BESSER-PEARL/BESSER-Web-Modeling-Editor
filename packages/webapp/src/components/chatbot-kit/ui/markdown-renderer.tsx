@@ -148,7 +148,7 @@ const CodeBlock = ({
       : childrenTakeAllStringContents(children)
 
   const preClass = cn(
-    "code-surface overflow-x-scroll rounded-md p-4 font-mono text-xs leading-5 [scrollbar-width:none]",
+    "code-surface overflow-x-scroll rounded-md p-4 font-mono text-xs leading-5 scrollbar-none",
     className
   )
 
@@ -158,7 +158,7 @@ const CodeBlock = ({
         {code}
       </HighlightedPre>
 
-      <div className="absolute right-2 top-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 shadow-sm opacity-0 transition-opacity duration-200 group-focus-within/code:opacity-100 group-hover/code:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 shadow-xs opacity-0 transition-opacity duration-200 group-focus-within/code:opacity-100 group-hover/code:opacity-100 [@media(hover:none)]:opacity-100">
         <CopyButton content={code} copyMessage="Copied code to clipboard" />
       </div>
     </div>
@@ -203,7 +203,7 @@ const COMPONENTS = {
         <a
           href="#"
           role="button"
-          className="cursor-pointer font-medium text-primary underline underline-offset-2 group-data-[user]/message:text-inherit"
+          className="cursor-pointer font-medium text-primary underline underline-offset-2 group-data-user/message:text-inherit"
           // stopPropagation: this link lives inside the assistant drawer, a
           // drag-to-close bottom sheet. Without it the click/pointer bubbles to
           // the sheet's drag+close handlers, which closed the drawer (and reset
@@ -225,7 +225,7 @@ const COMPONENTS = {
     return (
       <a
         href={href}
-        className="text-primary underline underline-offset-2 group-data-[user]/message:text-inherit"
+        className="text-primary underline underline-offset-2 group-data-user/message:text-inherit"
         {...props}
       >
         {children}
@@ -242,9 +242,9 @@ const COMPONENTS = {
     ) : (
       <code
         className={cn(
-          "font-mono [:not(pre)>&]:rounded-md [:not(pre)>&]:bg-primary/[0.06] [:not(pre)>&]:px-1 [:not(pre)>&]:py-0.5 [:not(pre)>&]:text-foreground",
+          "font-mono [:not(pre)>&]:rounded-md [:not(pre)>&]:bg-primary/6 [:not(pre)>&]:px-1 [:not(pre)>&]:py-0.5 [:not(pre)>&]:text-foreground",
           // In the user's own (brand) bubble: tint with the bubble's text colour.
-          "group-data-[user]/message:bg-brand-foreground/15 group-data-[user]/message:text-inherit"
+          "group-data-user/message:bg-brand-foreground/15 group-data-user/message:text-inherit"
         )}
         {...rest}
       >
@@ -262,11 +262,11 @@ const COMPONENTS = {
   ),
   th: withClass(
     "th",
-    "border border-foreground/20 px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right"
+    "border border-foreground/20 px-4 py-2 text-left font-bold [[align=center]]:text-center [[align=right]]:text-right"
   ),
   td: withClass(
     "td",
-    "border border-foreground/20 px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right"
+    "border border-foreground/20 px-4 py-2 text-left [[align=center]]:text-center [[align=right]]:text-right"
   ),
   tr: withClass("tr", "m-0 border-t p-0 even:bg-muted"),
   p: withClass("p", "whitespace-pre-wrap"),

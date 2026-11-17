@@ -73,7 +73,7 @@ export const inspectorTheme: Theme = createTheme({
           borderRadius: 6,
           fontSize: "0.8125rem",
           backgroundColor: "var(--besser-background, #ffffff)",
-          // Match webapp `border-input` (1px solid hsl(var(--input))).
+          // Match webapp `border-input` (1px solid var(--input)).
           "& .MuiOutlinedInput-notchedOutline": {
             borderColor: "var(--besser-gray, #e9ecef)",
             borderWidth: "1px",

@@ -70,7 +70,7 @@ import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-action
 import { track } from "@/main/shared/services/analytics/events"
 
 const chatBubbleVariants = cva(
-  "group/message relative break-words rounded-lg p-3 text-sm motion-reduce:animate-none sm:max-w-[70%]",
+  "group/message relative wrap-break-word rounded-lg p-3 text-sm motion-reduce:animate-none sm:max-w-[70%]",
   {
     variants: {
       isUser: {
@@ -410,7 +410,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
               <MarkdownRenderer>{part.text}</MarkdownRenderer>
               {isStreaming && isLastTextPart && <StreamingCursor />}
               {actions ? (
-                <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-sm opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+                <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
                   {actions}
                 </div>
               ) : null}
@@ -525,7 +525,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
         <MarkdownRenderer>{content}</MarkdownRenderer>
         {isStreaming && <StreamingCursor />}
         {actions ? (
-          <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-sm opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+          <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
             {actions}
           </div>
         ) : null}
@@ -748,7 +748,7 @@ function SpecDrivenNoticeList({
             className={cn("flex items-start gap-2 px-3 py-2 text-xs", styles)}
           >
             <IconComponent className="mt-0.5 h-3 w-3 shrink-0" />
-            <span className="break-words">{w.message}</span>
+            <span className="wrap-break-word">{w.message}</span>
           </div>
         )
       })}
@@ -821,17 +821,17 @@ function VerificationItemRow({
           <span className="font-mono text-[11px] opacity-70">{item.id}</span>
         ) : null}
       </div>
-      <p className="mt-1 whitespace-pre-wrap break-words text-xs font-medium leading-snug">
+      <p className="mt-1 whitespace-pre-wrap wrap-break-word text-xs font-medium leading-snug">
         {item.what}
       </p>
       {item.why ? (
-        <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-snug opacity-90">
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-[11px] leading-snug opacity-90">
           <span className="font-semibold">Why: </span>
           {item.why}
         </p>
       ) : null}
       {item.how ? (
-        <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-snug opacity-90">
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-[11px] leading-snug opacity-90">
           <span className="font-semibold">Checked by: </span>
           {item.how}
         </p>

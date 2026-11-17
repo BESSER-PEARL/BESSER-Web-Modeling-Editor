@@ -938,7 +938,7 @@ const AgentLLMRow: React.FC<AgentLLMRowProps> = ({
             <Label htmlFor={`agent-llm-parameters-${element.id}`}>{t('agentConfig.row.parameters')}</Label>
             <textarea
               id={`agent-llm-parameters-${element.id}`}
-              className="min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/20"
+              className="min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand/20"
               spellCheck={false}
               placeholder={'{\n  "temperature": 0.7\n}'}
               value={parametersText}
@@ -951,7 +951,7 @@ const AgentLLMRow: React.FC<AgentLLMRowProps> = ({
             <Label htmlFor={`agent-llm-global-context-${element.id}`}>{t('agentConfig.row.globalContext')}</Label>
             <textarea
               id={`agent-llm-global-context-${element.id}`}
-              className="min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/20"
+              className="min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand/20"
               placeholder={t('agentConfig.row.globalContextPlaceholder')}
               value={element.global_context ?? ''}
               onChange={(event) => onChange(element.id, { global_context: event.target.value })}
@@ -2281,7 +2281,7 @@ export const AgentConfigurationPanel: React.FC = () => {
             onClick={() => setActiveTab('runtime')}
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'runtime'
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -2294,7 +2294,7 @@ export const AgentConfigurationPanel: React.FC = () => {
             onClick={() => setActiveTab('personalization')}
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
               activeTab === 'personalization'
-                ? 'bg-background text-foreground shadow-sm'
+                ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -2316,7 +2316,7 @@ export const AgentConfigurationPanel: React.FC = () => {
             )}
             <OptionSelect
               aria-label={t('agentConfig.selectAriaLabel')}
-              className="h-9 w-auto min-w-[12rem] gap-2 px-2 py-1 transition-colors hover:border-brand/30"
+              className="h-9 w-auto min-w-48 gap-2 px-2 py-1 transition-colors hover:border-brand/30"
               value={selectedConfigId}
               onValueChange={setSelectedConfigId}
               disabled={savedConfigs.length === 0}

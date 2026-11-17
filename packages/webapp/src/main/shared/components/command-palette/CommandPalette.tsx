@@ -185,7 +185,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
 
         {/* Palette card */}
         <DialogPrimitive.Content
-          className="fixed left-1/2 top-[15vh] flex w-full max-w-[540px] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-elevation-3 focus:outline-none"
+          className="fixed left-1/2 top-[15vh] flex w-full max-w-[540px] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-elevation-3 focus:outline-hidden"
           style={{ zIndex: Z_INDEX.OVERLAY }}
           aria-modal="true"
           aria-describedby={undefined}
@@ -208,7 +208,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 setSelectedIndex(0);
               }}
               placeholder={t('shared.commandPalette.placeholder')}
-              className="flex-1 bg-transparent text-sm text-popover-foreground outline-none placeholder:text-muted-foreground"
+              className="flex-1 bg-transparent text-sm text-popover-foreground outline-hidden placeholder:text-muted-foreground"
               role="combobox"
               aria-label={t('shared.commandPalette.searchLabel')}
               aria-autocomplete="list"

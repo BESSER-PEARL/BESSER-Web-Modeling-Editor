@@ -134,7 +134,7 @@ const DiagramNavGroup: React.FC<{ expanded: boolean; button: React.ReactNode; ch
   button,
   children,
 }) => (
-  <div className={expanded ? 'rounded-xl bg-foreground/[0.03] p-1 dark:bg-white/[0.03]' : ''}>
+  <div className={expanded ? 'rounded-xl bg-foreground/3 p-1 dark:bg-white/3' : ''}>
     {button}
     {expanded && (
       <div className="duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-top-1">

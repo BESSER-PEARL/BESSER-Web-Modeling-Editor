@@ -25,7 +25,7 @@ export const AboutDialog: React.FC<AboutDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ref={contentRef}
-        className="focus:outline-none sm:max-w-xl"
+        className="focus:outline-hidden sm:max-w-xl"
         // Auto-focusing the first link button paints its ring on a mouse open; focus the dialog itself.
         onOpenAutoFocus={(event) => {
           event.preventDefault();
