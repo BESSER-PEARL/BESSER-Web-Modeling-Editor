@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "La porta d'unió governada «{{gateway}}» no té cap flux d'entrada, per això el seu estat de decisió no té cap transició d'entrada. Afegiu-ne una manualment.",
       "mergeNoSuccessors": "La porta d'unió governada «{{gateway}}» no porta a cap tasca d'aquest carril, per això el seu estat de decisió no té cap transició de sortida. Afegiu-ne una manualment."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "S’està fent servir el backend de BESSER allotjat",
+      "openSettings": "Obre la configuració per executar BESSER en local"
+    },
+    "toasts": {
+      "opened": "Projecte «{{name}}» obert.",
+      "openFailed": "No s’ha pogut obrir el fitxer del projecte: {{error}}",
+      "noProject": "Obre primer un projecte.",
+      "saved": "Projecte desat a {{path}}",
+      "saveFailed": "No s’ha pogut desar el projecte: {{error}}"
+    }
   }
 }

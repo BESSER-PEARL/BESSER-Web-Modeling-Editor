@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "La compuerta de unión gobernada «{{gateway}}» no tiene ningún flujo de entrada, por lo que su estado de decisión no tiene transición de entrada. Añádala a mano.",
       "mergeNoSuccessors": "La compuerta de unión gobernada «{{gateway}}» no lleva a ninguna tarea de este carril, por lo que su estado de decisión no tiene transición de salida. Añádala a mano."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "Usando el backend de BESSER alojado",
+      "openSettings": "Abrir la configuración para ejecutar BESSER en local"
+    },
+    "toasts": {
+      "opened": "Proyecto «{{name}}» abierto.",
+      "openFailed": "No se pudo abrir el archivo del proyecto: {{error}}",
+      "noProject": "Abre primero un proyecto.",
+      "saved": "Proyecto guardado en {{path}}",
+      "saveFailed": "No se pudo guardar el proyecto: {{error}}"
+    }
   }
 }

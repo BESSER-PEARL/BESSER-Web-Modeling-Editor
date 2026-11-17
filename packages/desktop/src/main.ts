@@ -1,0 +1,580 @@
+/**
+ * Main process of the BESSER desktop app.
+ *
+ *   Electron main ──spawns──▶ python -m besser…backend.cli (127.0.0.1:<port>, /health)
+ *        │  app:// protocol (webapp build + desktop pages, with CSP)
+ *        ▼
+ *   BrowserWindow (sandboxed) ── preload: window.besserDesktop ──▶ webapp
+ *
+ * See packages/desktop/README.md for the full picture.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  session,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+} from 'electron';
+
+import { BackendManager } from './backend/BackendManager';
+import { resolveRuntime } from './backend/urls';
+import {
+  addRecentFile,
+  needsBackendRestart,
+  normalizeSettings,
+  SettingsStore,
+  DEFAULT_SETTINGS,
+} from './settings/settings';
+import { RotatingLog } from './logging/RotatingLog';
+import { registerAppScheme, handleAppProtocol } from './protocol/appProtocol';
+import { bridgeTargetsFor, installCorsBridge } from './protocol/corsBridge';
+import { buildMenuTemplate } from './menu/appMenu';
+import {
+  PROJECT_FILE_FILTERS,
+  projectFilesFromArgv,
+  readProjectFile,
+  suggestedFileName,
+  withProjectExtension,
+  writeProjectFile,
+} from './files/projectFiles';
+import { createUpdater, type Updater } from './updates/updates';
+import {
+  allowedMainOrigins,
+  buildWebappCsp,
+  DESKTOP_PAGES_CSP,
+  isInternalUrl,
+  isSafeExternalUrl,
+  originOf,
+} from './window/security';
+import { createMainWindow, createPageWindow, type WindowPaths } from './window/windows';
+import {
+  APP_ORIGIN,
+  DESKTOP_PAGES_ORIGIN,
+  IPC,
+  type BackendStatus,
+  type DesktopRuntime,
+  type DesktopSettings,
+  type MenuCommand,
+  type OpenedProjectFile,
+  type RuntimeInfo,
+  type SaveProjectRequest,
+} from './shared/contract';
+import { DOCS_URL, EDITOR_DOCS_URL, HOSTED_EDITOR_ORIGIN, ISSUES_URL, REPO_URL } from './shared/defaults';
+
+const PRODUCT_NAME = 'BESSER';
+const devServerUrl = process.env.BESSER_DESKTOP_DEV_SERVER_URL?.trim() || undefined;
+const isDev = !app.isPackaged && !!devServerUrl;
+
+// Keep dev and packaged data apart, and allow an override for tests/screenshots.
+if (process.env.BESSER_DESKTOP_USER_DATA) app.setPath('userData', path.resolve(process.env.BESSER_DESKTOP_USER_DATA));
+else if (isDev) app.setPath('userData', path.join(app.getPath('appData'), `${PRODUCT_NAME}-dev`));
+
+app.setName(PRODUCT_NAME);
+if (process.platform === 'win32') app.setAppUserModelId('org.besser-pearl.wme');
+
+registerAppScheme();
+
+// Files the OS asked us to open before the editor could take them.
+const pendingFiles: string[] = [];
+app.on('open-file', (event, filePath) => {
+  event.preventDefault();
+  if (appState) appState.openFile(filePath);
+  else pendingFiles.push(filePath);
+});
+
+let appState: DesktopApp | null = null;
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  pendingFiles.push(...projectFilesFromArgv(process.argv.slice(1)));
+  app.on('second-instance', (_event, argv, workingDirectory) => {
+    appState?.focus();
+    for (const file of projectFilesFromArgv(argv.slice(1), workingDirectory)) appState?.openFile(file);
+  });
+  app
+    .whenReady()
+    .then(() => {
+      appState = new DesktopApp();
+      return appState.start(pendingFiles.splice(0));
+    })
+    .catch((error) => {
+      dialog.showErrorBox(
+        'BESSER failed to start',
+        error instanceof Error ? (error.stack ?? error.message) : String(error),
+      );
+      app.exit(1);
+    });
+}
+
+class DesktopApp {
+  private readonly userData = app.getPath('userData');
+  readonly logsDir = path.join(this.userData, 'logs');
+  private readonly settings = new SettingsStore(path.join(this.userData, 'settings.json'));
+  private readonly mainLog = new RotatingLog(path.join(this.logsDir, 'main.log'));
+  private readonly backendLog = new RotatingLog(path.join(this.logsDir, 'backend.log'));
+  private readonly appRoot = app.getAppPath();
+  private readonly paths: WindowPaths = {
+    preload: path.join(__dirname, 'preload.cjs'),
+    pagesPreload: path.join(__dirname, 'pagesPreload.cjs'),
+    icon: path.join(this.appRoot, 'build-resources', 'icons', '512x512.png'),
+  };
+  private readonly webappRoot = process.env.BESSER_DESKTOP_WEBAPP_DIR || path.join(this.appRoot, 'dist-webapp');
+  private readonly pagesRoot = path.join(this.appRoot, 'static');
+
+  private mainWindow: BrowserWindow | null = null;
+  private settingsWindow: BrowserWindow | null = null;
+  private aboutWindow: BrowserWindow | null = null;
+  private runtime: DesktopRuntime = resolveRuntime({ mode: 'hosted' });
+  private rendererReady = false;
+  private readonly fileQueue: string[] = [];
+  /** Paths this session opened or saved; the only ones `revealInFolder` will show. */
+  private readonly knownPaths = new Set<string>();
+  private readonly savedPathByProject = new Map<string, string>();
+  private lastOpenedPath: string | undefined;
+  private quitting = false;
+  private updater!: Updater;
+  private corsBridge!: ReturnType<typeof installCorsBridge>;
+
+  private readonly backend = new BackendManager({
+    getConfig: () => {
+      const s = this.settings.get();
+      return {
+        mode: s.backendMode,
+        pythonPath: s.pythonPath,
+        besserCheckoutPath: s.besserCheckoutPath,
+        agentWsUrl: s.agentWsUrl,
+      };
+    },
+    log: this.backendLog,
+    workDir: path.join(this.userData, 'backend'),
+    devServerUrl,
+    preferredPorts: [19000, 19001, 19002],
+  });
+
+  log(message: string): void {
+    this.mainLog.log('main', message);
+  }
+
+  async start(initialFiles: string[]): Promise<void> {
+    this.log(
+      `Starting ${PRODUCT_NAME} ${app.getVersion()} (electron ${process.versions.electron}, ${isDev ? 'dev' : app.isPackaged ? 'packaged' : 'unpackaged'})`,
+    );
+    for (const file of this.settings.get().recentFiles) this.knownPaths.add(file);
+    this.fileQueue.push(...initialFiles);
+
+    handleAppProtocol(session.defaultSession, {
+      webappRoot: this.webappRoot,
+      pagesRoot: this.pagesRoot,
+      webappCsp: () => buildWebappCsp(this.runtime),
+      pagesCsp: DESKTOP_PAGES_CSP,
+    });
+    this.corsBridge = installCorsBridge(session.defaultSession);
+    // The editor needs no device permissions beyond the clipboard and the assistant's microphone.
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
+      const origin = originOf(contents.getURL());
+      const trusted = origin !== null && allowedMainOrigins(devServerUrl).includes(origin);
+      callback(trusted && ['clipboard-sanitized-write', 'clipboard-read', 'media', 'fullscreen'].includes(permission));
+    });
+
+    this.updater = createUpdater(
+      {
+        isPackaged: app.isPackaged,
+        isDev,
+        env: process.env,
+        platform: process.platform,
+        linuxPackageType: readPackageType(),
+      },
+      (m) => this.mainLog.log('updater', m),
+    );
+
+    this.registerIpc();
+    this.backend.on('status', (status) => this.broadcastStatus(status));
+    this.backend.on('gave-up', (reason) => void this.fallBackToHosted(reason));
+    this.buildMenu();
+
+    if (!devServerUrl && !fs.existsSync(path.join(this.webappRoot, 'index.html'))) {
+      dialog.showErrorBox(
+        'Webapp build missing',
+        `No webapp build at ${this.webappRoot}.\nRun "npm run build:desktop" at the repository root first.`,
+      );
+    }
+
+    this.openMainWindow();
+    await this.loadEditor(true);
+
+    app.on('activate', () => {
+      if (!this.mainWindow) {
+        this.openMainWindow();
+        void this.loadEditor(false);
+      }
+    });
+    app.on('window-all-closed', () => {
+      if (process.platform !== 'darwin') app.quit();
+    });
+    app.on('before-quit', (event) => {
+      if (this.quitting) return;
+      this.quitting = true;
+      event.preventDefault();
+      const timeout = new Promise((resolve) => setTimeout(resolve, 7_000));
+      void Promise.race([this.backend.stop(), timeout]).finally(() => app.quit());
+    });
+
+    if (this.settings.get().checkForUpdatesOnStart) {
+      setTimeout(() => void this.updater.check(false), 15_000);
+    }
+  }
+
+  focus(): void {
+    if (!this.mainWindow) return;
+    if (this.mainWindow.isMinimized()) this.mainWindow.restore();
+    this.mainWindow.focus();
+  }
+
+  openFile(filePath: string): void {
+    this.fileQueue.push(filePath);
+    this.flushFiles();
+    this.focus();
+  }
+
+  // --- windows -----------------------------------------------------------------------------
+
+  private openMainWindow(): void {
+    const win = createMainWindow(
+      this.paths,
+      path.join(this.userData, 'window-state.json'),
+      () => [...allowedMainOrigins(devServerUrl), DESKTOP_PAGES_ORIGIN],
+      (m) => this.log(m),
+    );
+    win.webContents.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) this.rendererReady = false;
+    });
+    win.on('closed', () => {
+      if (this.mainWindow === win) this.mainWindow = null;
+    });
+    this.mainWindow = win;
+  }
+
+  /** Decide the backend, show the splash while a local one starts, then load the editor. */
+  private async loadEditor(prepare: boolean): Promise<void> {
+    const win = this.mainWindow;
+    if (!win) return;
+    if (prepare) {
+      void win.loadURL(`${DESKTOP_PAGES_ORIGIN}/splash.html`);
+      this.applyRuntime(await this.backend.prepare());
+      if (this.runtime.activeBackend === 'local') {
+        const ready = await this.backend.waitUntilReady(90_000);
+        if (!ready) this.log('Loading the editor before the local backend is ready.');
+      }
+    }
+    if (win.isDestroyed()) return;
+    const target = devServerUrl ?? `${APP_ORIGIN}/`;
+    this.log(`Loading ${target} (backend ${this.runtime.activeBackend}: ${this.runtime.backendUrl})`);
+    await win.loadURL(target).catch((error) => this.log(`Load failed: ${String(error)}`));
+  }
+
+  private applyRuntime(runtime: DesktopRuntime): void {
+    this.runtime = runtime;
+    // The hosted backend and agent do not accept app://besser as an origin; bridge them.
+    this.corsBridge.setTargets(bridgeTargetsFor([runtime.backendUrl, runtime.agentWsUrl], HOSTED_EDITOR_ORIGIN));
+  }
+
+  private async fallBackToHosted(reason: string): Promise<void> {
+    if (this.settings.get().backendMode === 'hosted') return;
+    this.log(`Falling back to the hosted backend: ${reason}`);
+    this.applyRuntime(
+      resolveRuntime({ mode: 'auto', localUnavailableReason: reason, agentWsSetting: this.settings.get().agentWsUrl }),
+    );
+    await this.loadEditor(false);
+  }
+
+  private async restartBackend(): Promise<void> {
+    this.log('Restarting the backend.');
+    await this.backend.stop();
+    await this.loadEditor(true);
+  }
+
+  private openSettings(): void {
+    if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
+      this.settingsWindow.focus();
+      return;
+    }
+    this.settingsWindow = createPageWindow(
+      'settings.html',
+      this.paths,
+      this.mainWindow,
+      (m) => this.log(m),
+      { width: 640, height: 720 },
+      'Settings',
+    );
+    this.settingsWindow.on('closed', () => (this.settingsWindow = null));
+  }
+
+  private showAbout(): void {
+    if (this.aboutWindow && !this.aboutWindow.isDestroyed()) {
+      this.aboutWindow.focus();
+      return;
+    }
+    this.aboutWindow = createPageWindow(
+      'about.html',
+      this.paths,
+      this.mainWindow,
+      (m) => this.log(m),
+      { width: 440, height: 460 },
+      `About ${PRODUCT_NAME}`,
+    );
+    this.aboutWindow.on('closed', () => (this.aboutWindow = null));
+  }
+
+  private buildMenu(): void {
+    const template = buildMenuTemplate(
+      {
+        appName: PRODUCT_NAME,
+        platform: process.platform,
+        isDev: isDev || !app.isPackaged,
+        recentFiles: this.settings.get().recentFiles,
+      },
+      {
+        sendCommand: (command) => this.sendMenuCommand(command),
+        openProject: () => void this.openProjectDialog().then((file) => file && this.deliverFile(file)),
+        openRecent: (file) => this.openFile(file),
+        clearRecent: () => {
+          this.settings.update({ recentFiles: [] });
+          app.clearRecentDocuments();
+          this.buildMenu();
+        },
+        openSettings: () => this.openSettings(),
+        showAbout: () => this.showAbout(),
+        openLogsFolder: () => void shell.openPath(this.logsDir),
+        openExternal: (url) => {
+          if (isSafeExternalUrl(url)) void shell.openExternal(url);
+        },
+        checkForUpdates: () => void this.checkForUpdatesInteractive(),
+        restartBackend: () => void this.restartBackend(),
+      },
+      { docs: DOCS_URL, editorDocs: EDITOR_DOCS_URL, issues: ISSUES_URL, repo: REPO_URL },
+    );
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  }
+
+  private sendMenuCommand(command: MenuCommand): void {
+    const win = this.mainWindow;
+    if (!win) return;
+    win.webContents.send(IPC.menuCommand, command);
+  }
+
+  private async checkForUpdatesInteractive(): Promise<void> {
+    const result = await this.updater.check(true);
+    const message =
+      result.status === 'disabled'
+        ? result.reason
+        : result.status === 'available'
+          ? `Version ${result.version} is available and will be installed when you quit.`
+          : result.status === 'up-to-date'
+            ? `You are on the latest version (${app.getVersion()}).`
+            : `The update check failed: ${result.message}`;
+    const options = { type: 'info' as const, title: 'Check for Updates', message, buttons: ['OK'] };
+    if (this.mainWindow) await dialog.showMessageBox(this.mainWindow, options);
+    else await dialog.showMessageBox(options);
+  }
+
+  // --- project files -----------------------------------------------------------------------
+
+  private flushFiles(): void {
+    if (!this.rendererReady || !this.mainWindow) return;
+    while (this.fileQueue.length > 0) {
+      const filePath = this.fileQueue.shift()!;
+      try {
+        this.deliverFile(readProjectFile(filePath));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.log(`Could not open ${filePath}: ${message}`);
+        void dialog.showMessageBox(this.mainWindow, {
+          type: 'error',
+          message: 'Could not open the project file',
+          detail: `${filePath}\n\n${message}`,
+        });
+      }
+    }
+  }
+
+  private deliverFile(file: OpenedProjectFile): void {
+    this.rememberPath(file.filePath);
+    this.lastOpenedPath = file.filePath;
+    this.mainWindow?.webContents.send(IPC.projectFileOpened, file);
+  }
+
+  private rememberPath(filePath: string): void {
+    this.knownPaths.add(filePath);
+    this.settings.update({ recentFiles: addRecentFile(this.settings.get().recentFiles, filePath) });
+    if (process.platform !== 'linux') app.addRecentDocument(filePath);
+    this.buildMenu();
+  }
+
+  private async openProjectDialog(): Promise<OpenedProjectFile | null> {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Open Project',
+      properties: ['openFile'],
+      filters: PROJECT_FILE_FILTERS,
+      defaultPath: this.lastOpenedPath ? path.dirname(this.lastOpenedPath) : undefined,
+    };
+    const result = this.mainWindow
+      ? await dialog.showOpenDialog(this.mainWindow, options)
+      : await dialog.showOpenDialog(options);
+    if (result.canceled || result.filePaths.length === 0) return null;
+    try {
+      return readProjectFile(result.filePaths[0]);
+    } catch (error) {
+      await dialog.showMessageBox({
+        type: 'error',
+        message: 'Could not open the project file',
+        detail: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }
+  }
+
+  private async saveProject(request: SaveProjectRequest): Promise<{ filePath: string } | null> {
+    let filePath = !request.saveAs && request.projectId ? this.savedPathByProject.get(request.projectId) : undefined;
+    if (!filePath) {
+      const defaultDir = this.lastOpenedPath ? path.dirname(this.lastOpenedPath) : app.getPath('documents');
+      const options: Electron.SaveDialogOptions = {
+        title: 'Save Project',
+        defaultPath: path.join(defaultDir, suggestedFileName(request.suggestedName)),
+        filters: PROJECT_FILE_FILTERS,
+      };
+      const result = this.mainWindow
+        ? await dialog.showSaveDialog(this.mainWindow, options)
+        : await dialog.showSaveDialog(options);
+      if (result.canceled || !result.filePath) return null;
+      filePath = withProjectExtension(result.filePath);
+    }
+    writeProjectFile(filePath, request.content);
+    if (request.projectId) this.savedPathByProject.set(request.projectId, filePath);
+    this.rememberPath(filePath);
+    this.mainWindow?.setRepresentedFilename(filePath);
+    this.log(`Saved project to ${filePath}`);
+    return { filePath };
+  }
+
+  // --- IPC ---------------------------------------------------------------------------------
+
+  private runtimeInfo(): RuntimeInfo {
+    return {
+      ...this.runtime,
+      appVersion: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      electronVersion: process.versions.electron,
+      chromeVersion: process.versions.chrome,
+      isPackaged: app.isPackaged,
+      backendMode: this.settings.get().backendMode,
+      logsDir: this.logsDir,
+    };
+  }
+
+  private broadcastStatus(status: BackendStatus): void {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(IPC.backendStatus, status);
+    }
+  }
+
+  private registerIpc(): void {
+    const editorOrigins = () => allowedMainOrigins(devServerUrl);
+    const fromEditor = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+      isInternalUrl(event.senderFrame?.url ?? '', editorOrigins());
+    const fromPages = (event: IpcMainEvent | IpcMainInvokeEvent) =>
+      isInternalUrl(event.senderFrame?.url ?? '', [DESKTOP_PAGES_ORIGIN]);
+    const fromAny = (event: IpcMainEvent | IpcMainInvokeEvent) => fromEditor(event) || fromPages(event);
+
+    const handle = <A extends unknown[], R>(
+      channel: string,
+      allowed: (event: IpcMainInvokeEvent) => boolean,
+      fn: (...args: A) => R | Promise<R>,
+    ) =>
+      ipcMain.handle(channel, (event, ...args) => {
+        if (!allowed(event)) throw new Error(`Blocked ${channel} from ${event.senderFrame?.url}`);
+        return fn(...(args as A));
+      });
+
+    ipcMain.on(IPC.runtimeSync, (event) => {
+      event.returnValue = fromAny(event) ? this.runtime : null;
+    });
+    ipcMain.on(IPC.rendererReady, (event) => {
+      if (!fromEditor(event) || event.sender !== this.mainWindow?.webContents) return;
+      this.rendererReady = true;
+      this.flushFiles();
+    });
+    ipcMain.on(IPC.openSettings, (event) => {
+      if (fromAny(event)) this.openSettings();
+    });
+
+    handle(IPC.getRuntimeInfo, fromAny, () => this.runtimeInfo());
+    handle(IPC.getAppVersion, fromAny, () => app.getVersion());
+    handle(IPC.getBackendStatus, fromAny, () => this.backend.getStatus());
+    handle(IPC.checkForUpdates, fromAny, () => this.updater.check(true));
+    handle(IPC.openProjectFile, fromEditor, async () => {
+      const file = await this.openProjectDialog();
+      if (file) {
+        this.rememberPath(file.filePath);
+        this.lastOpenedPath = file.filePath;
+      }
+      return file;
+    });
+    handle(IPC.saveProjectFile, fromEditor, (request: SaveProjectRequest) => this.saveProject(request));
+    handle(IPC.revealInFolder, fromEditor, (filePath: string) => {
+      if (typeof filePath !== 'string' || !this.knownPaths.has(filePath) || !fs.existsSync(filePath)) return false;
+      shell.showItemInFolder(filePath);
+      return true;
+    });
+
+    handle(IPC.settingsGet, fromPages, () => ({
+      settings: this.settings.get(),
+      status: this.backend.getStatus(),
+      logsDir: this.logsDir,
+      defaults: normalizeSettings({}, DEFAULT_SETTINGS),
+    }));
+    handle(IPC.settingsSave, fromPages, async (patch: Partial<DesktopSettings>) => {
+      const before = this.settings.get();
+      // recentFiles is managed by the app, not the Settings window.
+      const { recentFiles: _ignored, ...rest } = (
+        patch && typeof patch === 'object' ? patch : {}
+      ) as Partial<DesktopSettings>;
+      const after = this.settings.update(rest);
+      if (needsBackendRestart(before, after)) void this.restartBackend();
+      return after;
+    });
+    handle(IPC.settingsPickPython, fromPages, async () => {
+      const result = await dialog.showOpenDialog({
+        title: 'Choose a Python interpreter with BESSER installed',
+        properties: ['openFile', 'showHiddenFiles'],
+      });
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    });
+    handle(IPC.settingsPickCheckout, fromPages, async () => {
+      const result = await dialog.showOpenDialog({
+        title: 'Choose your BESSER checkout',
+        properties: ['openDirectory', 'showHiddenFiles'],
+      });
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    });
+    handle(IPC.settingsRestartBackend, fromPages, () => this.restartBackend());
+    handle(IPC.settingsOpenLogs, fromPages, async () => {
+      await shell.openPath(this.logsDir);
+    });
+  }
+}
+
+function readPackageType(): string | undefined {
+  try {
+    return fs.readFileSync(path.join(process.resourcesPath, 'package-type'), 'utf8');
+  } catch {
+    return undefined;
+  }
+}

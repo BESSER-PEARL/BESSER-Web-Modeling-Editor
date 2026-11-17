@@ -14,6 +14,7 @@ import type { ProjectHubOpenStep } from '../features/project/ProjectHubDialog';
 import { WorkspaceShell } from './shell/WorkspaceShell';
 import { useProjectBootstrap } from './hooks/useProjectBootstrap';
 import { useStorageSync } from './hooks/useStorageSync';
+import { useDesktopBridge } from './hooks/useDesktopBridge';
 import { getWorkspaceContext } from '../shared/utils/workspaceContext';
 import { useGeneratorExecution } from '../features/generation/useGeneratorExecution';
 import { useKgFlows } from '../features/knowledge-graph';
@@ -143,6 +144,9 @@ function AppContentInner() {
     },
     [setShowProjectHub],
   );
+  const openExportDialog = useCallback(() => setShowExportDialog(true), []);
+  // Desktop app only (packages/desktop): File menu commands and OS-opened project files.
+  useDesktopBridge({ openProjectHub, openExportDialog });
   const { generatorMenuMode, isKgContext } = getWorkspaceContext(currentDiagramType);
 
   // All generator config state, execution handlers, and quality-check logic

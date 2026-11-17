@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "De gesteierte Fusiouns-Gateway „{{gateway}}“ huet keen erakommende Floss, dofir huet säin Decisiounszoustand keen erakommenden Iwwergang. Setzt en mat der Hand derbäi.",
       "mergeNoSuccessors": "De gesteierte Fusiouns-Gateway „{{gateway}}“ féiert op keng Aufgab vun dëser Bunn, dofir huet säin Decisiounszoustand keen erausgoenden Iwwergang. Setzt en mat der Hand derbäi."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "Den gehosten BESSER-Backend gëtt benotzt",
+      "openSettings": "Astellungen opmaachen, fir BESSER lokal auszeféieren"
+    },
+    "toasts": {
+      "opened": "Projet „{{name}}“ opgemaach.",
+      "openFailed": "D’Projetsdatei konnt net opgemaach ginn: {{error}}",
+      "noProject": "Maach fir d’éischt e Projet op.",
+      "saved": "Projet gespäichert ënner {{path}}",
+      "saveFailed": "De Projet konnt net gespäichert ginn: {{error}}"
+    }
   }
 }

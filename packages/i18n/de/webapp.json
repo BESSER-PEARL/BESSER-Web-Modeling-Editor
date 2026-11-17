@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "Das gesteuerte Zusammenführungs-Gateway „{{gateway}}“ hat keinen eingehenden Fluss, daher hat sein Entscheidungszustand keinen eingehenden Übergang. Fügen Sie ihn von Hand hinzu.",
       "mergeNoSuccessors": "Das gesteuerte Zusammenführungs-Gateway „{{gateway}}“ führt zu keiner Aufgabe dieser Bahn, daher hat sein Entscheidungszustand keinen ausgehenden Übergang. Fügen Sie ihn von Hand hinzu."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "Gehostetes BESSER-Backend wird verwendet",
+      "openSettings": "Einstellungen öffnen, um BESSER lokal auszuführen"
+    },
+    "toasts": {
+      "opened": "Projekt „{{name}}“ geöffnet.",
+      "openFailed": "Die Projektdatei konnte nicht geöffnet werden: {{error}}",
+      "noProject": "Öffne zuerst ein Projekt.",
+      "saved": "Projekt gespeichert unter {{path}}",
+      "saveFailed": "Das Projekt konnte nicht gespeichert werden: {{error}}"
+    }
   }
 }

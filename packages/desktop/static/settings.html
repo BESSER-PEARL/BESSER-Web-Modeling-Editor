@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings</title>
+    <link rel="stylesheet" href="pages.css" />
+    <script src="settings.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Settings</h1>
+      <p class="muted">The BESSER desktop app runs the editor against a backend for generation, validation and the Spec-Driven Agent.</p>
+
+      <section class="card" aria-labelledby="status-title">
+        <h2 id="status-title">Backend status</h2>
+        <div class="status">
+          <span id="status-dot" class="dot"></span>
+          <div>
+            <div id="status-text">…</div>
+            <div id="status-detail" class="hint mono"></div>
+          </div>
+        </div>
+        <div id="fallback" class="banner" hidden>
+          <strong>Running on the hosted backend.</strong>
+          <p id="fallback-reason"></p>
+          <p class="hint">To work locally: install BESSER with its backend dependencies
+            (<code>pip install besser</code> and
+            <code>pip install -r besser/utilities/web_modeling_editor/backend/requirements.txt</code>),
+            then point to that Python or BESSER checkout below and restart the backend.</p>
+        </div>
+        <div class="actions footer">
+          <button id="open-logs" type="button">Open logs folder</button>
+          <button id="restart" type="button">Restart backend</button>
+        </div>
+      </section>
+
+      <form id="form" class="card" aria-labelledby="backend-title">
+        <h2 id="backend-title">Backend</h2>
+        <label class="radio"><input type="radio" name="backendMode" value="auto" />
+          <span><strong>Automatic</strong> <span class="muted">— run BESSER locally when a Python with BESSER is found, otherwise use the hosted backend</span></span></label>
+        <label class="radio"><input type="radio" name="backendMode" value="local" />
+          <span><strong>Local only</strong> <span class="muted">— always try the local backend (falls back with a warning)</span></span></label>
+        <label class="radio"><input type="radio" name="backendMode" value="hosted" />
+          <span><strong>Hosted</strong> <span class="muted">— use editor.besser-pearl.org; your models are sent to that server</span></span></label>
+
+        <label for="pythonPath">Python interpreter</label>
+        <div class="row">
+          <input id="pythonPath" name="pythonPath" type="text" placeholder="Discover automatically" spellcheck="false" />
+          <button id="pick-python" type="button">Browse…</button>
+        </div>
+        <div class="hint">Order tried: this path, <code>BESSER_PYTHON</code>, the checkout's <code>.venv</code>, then <code>python3</code>/<code>python</code> on PATH.</div>
+
+        <label for="besserCheckoutPath">BESSER checkout</label>
+        <div class="row">
+          <input id="besserCheckoutPath" name="besserCheckoutPath" type="text" placeholder="Optional: a clone of BESSER-PEARL/BESSER with a .venv" spellcheck="false" />
+          <button id="pick-checkout" type="button">Browse…</button>
+        </div>
+
+        <h2 class="section">Modeling assistant</h2>
+        <label for="agentWsUrl">Agent WebSocket URL</label>
+        <input id="agentWsUrl" name="agentWsUrl" type="text" placeholder="wss://editor.besser-pearl.org/agent" spellcheck="false" />
+        <div class="hint">Leave empty for the hosted modeling agent. Use <code>ws://localhost:8765</code> for a local one.</div>
+
+        <h2 class="section">Updates</h2>
+        <label class="radio"><input id="checkForUpdatesOnStart" name="checkForUpdatesOnStart" type="checkbox" />
+          <span>Check for updates on start</span></label>
+
+        <div class="actions footer">
+          <span id="saved" class="saved" role="status"></span>
+          <button class="primary" type="submit">Save</button>
+        </div>
+      </form>
+    </main>
+  </body>
+</html>

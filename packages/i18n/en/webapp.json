@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "The governed merge gateway “{{gateway}}” has no incoming flow, so its decision state has no inbound transition. Add one by hand.",
       "mergeNoSuccessors": "The governed merge gateway “{{gateway}}” leads to no task in this lane, so its decision state has no outgoing transition. Add one by hand."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "Using the hosted BESSER backend",
+      "openSettings": "Open settings to run BESSER locally"
+    },
+    "toasts": {
+      "opened": "Project \"{{name}}\" opened.",
+      "openFailed": "Could not open the project file: {{error}}",
+      "noProject": "Open a project first.",
+      "saved": "Project saved to {{path}}",
+      "saveFailed": "Could not save the project: {{error}}"
+    }
   }
 }

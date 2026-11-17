@@ -4522,5 +4522,18 @@
       "mergeNoProducers": "La passerelle de fusion gouvernée « {{gateway}} » n'a aucun flux entrant ; son état de décision n'a donc pas de transition entrante. Ajoutez-en une manuellement.",
       "mergeNoSuccessors": "La passerelle de fusion gouvernée « {{gateway}} » ne mène à aucune tâche de ce couloir ; son état de décision n'a donc pas de transition sortante. Ajoutez-en une manuellement."
     }
+  },
+  "desktop": {
+    "fallback": {
+      "title": "Utilisation du backend BESSER hébergé",
+      "openSettings": "Ouvrir les paramètres pour exécuter BESSER en local"
+    },
+    "toasts": {
+      "opened": "Projet « {{name}} » ouvert.",
+      "openFailed": "Impossible d’ouvrir le fichier de projet : {{error}}",
+      "noProject": "Ouvrez d’abord un projet.",
+      "saved": "Projet enregistré dans {{path}}",
+      "saveFailed": "Impossible d’enregistrer le projet : {{error}}"
+    }
   }
 }
