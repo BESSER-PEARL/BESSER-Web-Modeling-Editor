@@ -435,8 +435,8 @@ Full reference: `docs/source/reference/environment.rst`.
 
 ## Known Rough Edges
 Documented so they are not rediscovered as bugs:
-- Root `package.json` `name`/`repository` still reference the old `BESSER/BESSER_WME_standalone`; the real remote
-  is `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
+- Root `package.json` `name` is still the old `besser_wme_standalone`; the real remote (its `repository`) is
+  `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
 - `entrypoint.sh` is stale (`/var/besser/build/server`, `server.js`); the Dockerfile uses
   `/opt/besser/build/server` and `bundle.js` and does not invoke it.
 - `selectProjectFile()` advertises `.zip`, but `importProject()` has no zip branch.

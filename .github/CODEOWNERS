@@ -1,0 +1,33 @@
+# Code owners: GitHub requests a review from the owners of the paths a pull
+# request touches. Template only: every rule below is commented out until the
+# maintainers fill in real GitHub handles or teams (replace each TODO, e.g.
+# @BESSER-PEARL/<team> or @<user>) and uncomment it.
+# Syntax: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+# The last matching pattern wins, so keep the catch-all first.
+
+# Everything not matched below
+# *                                               @TODO-maintainers
+
+# Diagram engine (React Flow library, published as @besser/wme)
+# /packages/library/                              @TODO-library-owners
+
+# Web app shell, features and UI primitives
+# /packages/webapp/                               @TODO-webapp-owners
+# /packages/webapp/src/components/ui/             @TODO-design-system-owners
+
+# AI assistant and its wire protocol with the modeling agent
+# /packages/webapp/src/main/features/assistant/   @TODO-assistant-owners
+
+# Spec-Driven Agent, BYOK and API keys (security-sensitive)
+# /packages/webapp/src/main/features/spec-driven/ @TODO-spec-driven-owners
+# /packages/webapp/src/main/shared/services/llmKeyStorage.ts @TODO-security-owners
+
+# Express server and its Content-Security-Policy (security-sensitive)
+# /packages/server/                               @TODO-security-owners
+
+# Translations
+# /packages/i18n/                                 @TODO-i18n-owners
+
+# CI, Docker and repository settings
+# /.github/                                       @TODO-maintainers
+# /Dockerfile                                     @TODO-maintainers

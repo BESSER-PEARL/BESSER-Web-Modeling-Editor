@@ -2,7 +2,10 @@
   "name": "besser_wme_standalone",
   "version": "8.9.4",
   "private": true,
-  "repository": "git@github.com:BESSER/BESSER_WME_standalone.git",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BESSER-PEARL/BESSER-Web-Modeling-Editor"
+  },
   "license": "MIT",
   "author": {
     "name": "Armen",
