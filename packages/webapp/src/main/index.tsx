@@ -16,6 +16,8 @@ import { hasUserConsented } from './shared/components/cookie-consent/CookieConse
 // Initialise i18next (language detection + resource bundles) before first render.
 import { i18nReady } from './shared/i18n';
 
+// Self-hosted UI font (served from this origin; --font-ui in styles.css).
+import '@fontsource-variable/inter';
 import './styles.css';
 
 // Run localStorage schema migrations before anything else reads stored data

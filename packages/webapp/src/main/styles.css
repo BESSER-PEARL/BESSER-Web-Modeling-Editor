@@ -23,7 +23,7 @@
   /* Native controls (selects, scrollbars, date pickers) follow the theme. */
   color-scheme: light;
   /* Fonts: --font-ui for text, --font-heading for display titles, --font-code for code. */
-  --font-ui: 'Sora', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-heading: 'Instrument Serif', Georgia, serif;
   --font-code: 'IBM Plex Mono', monospace;
   --radius: 0.625rem;

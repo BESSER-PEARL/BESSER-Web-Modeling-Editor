@@ -274,7 +274,7 @@ export const PropertiesPanel: React.FC = () => {
               position: "relative",
               fontSize: "0.8125rem",
               fontFamily:
-                'var(--font-ui, "Sora"), ui-sans-serif, system-ui, sans-serif',
+                'var(--font-ui, "Inter Variable"), ui-sans-serif, system-ui, sans-serif',
               color: "var(--bp-fg)",
               overscrollBehavior: "contain",
             }}

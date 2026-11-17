@@ -59,7 +59,7 @@ export { nextUniqueNNLayerName } from "@/utils/elementNaming"
 
 const NN_LABEL_MIN_FONT_SIZE = 11
 
-// Canvas text inherits the app font (Sora in the webapp); measure with it.
+// Canvas text inherits the app font (Inter in the webapp); measure with it.
 let labelFontFamily: string | undefined
 const getLabelFontFamily = (): string => {
   if (!labelFontFamily && typeof document !== "undefined" && document.body) {

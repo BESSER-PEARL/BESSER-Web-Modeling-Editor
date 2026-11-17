@@ -56,13 +56,13 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({ classes, onGenerat
     <div
       className="ges pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-auto bg-background p-6 text-foreground"
       // The GrapesJS canvas sets its own font; use the app's.
-      style={{ fontFamily: "'Sora', system-ui, sans-serif" }}
+      style={{ fontFamily: 'var(--font-ui)' }}
     >
       <style>{`
         .ges-grid{background-image:linear-gradient(color-mix(in srgb, var(--brand) 12%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, var(--brand) 12%, transparent) 1px,transparent 1px);background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
-        .ges svg text{font-family:'IBM Plex Mono',ui-monospace,monospace}
-        .ges .f-title{font-family:'Instrument Serif',Georgia,serif}
-        .ges .f-btn-t{font-family:'Sora',system-ui,sans-serif}
+        .ges svg text{font-family:var(--font-code)}
+        .ges .f-title{font-family:var(--font-heading)}
+        .ges .f-btn-t{font-family:var(--font-ui)}
         @media (prefers-reduced-motion:no-preference){
           .ges-play .a-rise{animation:gesRise .55s cubic-bezier(.2,.7,.2,1) both}
           .ges-play .a-pick rect.f-box{animation:gesPick .5s .55s ease-out both}
