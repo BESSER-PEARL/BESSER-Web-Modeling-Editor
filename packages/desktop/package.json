@@ -1,0 +1,46 @@
+{
+  "name": "@besser/desktop",
+  "version": "8.9.4",
+  "private": true,
+  "description": "BESSER Web Modeling Editor desktop app (Electron)",
+  "license": "MIT",
+  "author": {
+    "name": "BESSER-PEARL",
+    "email": "info@besser-pearl.org",
+    "url": "https://besser-pearl.org"
+  },
+  "homepage": "https://github.com/BESSER-PEARL/BESSER-Web-Modeling-Editor",
+  "repository": "github:BESSER-PEARL/BESSER-Web-Modeling-Editor",
+  "main": "dist-electron/main.cjs",
+  "desktopName": "besser.desktop",
+  "scripts": {
+    "clean": "rimraf dist-electron dist-webapp release",
+    "build": "node scripts/build.mjs",
+    "build:webapp": "npm run build:desktop --workspace=webapp",
+    "build:all": "npm run build:webapp && npm run build",
+    "dev": "node scripts/dev.mjs",
+    "start": "npm run build && electron .",
+    "dist": "npm run build:all && electron-builder --config electron-builder.yml --publish never",
+    "dist:dir": "npm run build:all && electron-builder --config electron-builder.yml --dir --publish never",
+    "icons": "bash scripts/generate-icons.sh",
+    "lint": "eslint -c eslint.config.cjs \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.mjs\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.8",
+    "electron": "45.3.4",
+    "electron-builder": "26.18.0",
+    "rimraf": "^6.0.1",
+    "typescript": "5.6.3",
+    "vite": "^7.1.5",
+    "vitest": "^4.0.18"
+  }
+}

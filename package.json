@@ -19,11 +19,13 @@
     "packages/server",
     "packages/webapp",
     "packages/library",
-    "packages/i18n"
+    "packages/i18n",
+    "packages/desktop"
   ],
   "scripts": {
     "dev": "npm run start --workspace=webapp",
     "dev:editor": "npm run dev --workspace=@besser/wme",
+    "dev:desktop": "concurrently -k -n webapp,desktop \"npm run dev --workspace=webapp\" \"npm run dev --workspace=@besser/desktop\"",
     "start": "concurrently \"npm run start:webapp\" \"npm run start:server\"",
     "start:webapp": "npm run start --workspace=webapp",
     "start:server": "npm run start --workspace=server",
@@ -31,6 +33,8 @@
     "build:local": "concurrently \"npm run build:webapp:local\" \"npm run build:server\"",
     "build:webapp": "npm run build --workspace=webapp",
     "build:webapp:local": "npm run build:local --workspace=webapp",
+    "build:desktop": "npm run build:all --workspace=@besser/desktop",
+    "dist:desktop": "npm run dist --workspace=@besser/desktop",
     "build:server": "npm run build --workspace=server",
     "test": "npm test --workspace=webapp && npm test --workspace=server && npm test --workspace=@besser/wme",
     "test:e2e": "npm run test:e2e --workspace=webapp",

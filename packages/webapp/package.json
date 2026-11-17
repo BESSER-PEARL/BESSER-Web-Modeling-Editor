@@ -10,6 +10,7 @@
     "lint:ts": "eslint -c .eslintrc.js \"src/main\"",
     "build": "npm run clean && vite build --outDir ../../build/webapp",
     "build:local": "npm run clean && vite build --mode local --outDir ../../build/webapp",
+    "build:desktop": "vite build --mode desktop --outDir ../desktop/dist-webapp --emptyOutDir",
     "preview": "vite preview --host 0.0.0.0 --port 8081",
     "test": "vitest run",
     "test:watch": "vitest",

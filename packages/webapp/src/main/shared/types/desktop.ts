@@ -1,0 +1,52 @@
+/**
+ * The part of the desktop app's preload API (`window.besserDesktop`) the webapp uses. The full
+ * contract lives in `packages/desktop/src/shared/contract.ts`; change both together. In a
+ * browser `window.besserDesktop` is undefined and every desktop code path is skipped.
+ */
+export interface DesktopRuntime {
+  backendUrl: string;
+  agentWsUrl: string;
+  activeBackend: 'local' | 'hosted' | 'custom';
+  fallbackReason?: string;
+}
+
+export interface DesktopBackendStatus {
+  state: string;
+  activeBackend: 'local' | 'hosted' | 'custom';
+  backendUrl: string;
+  message?: string;
+  fallbackReason?: string;
+}
+
+export interface DesktopProjectFile {
+  filePath: string;
+  name: string;
+  content: string;
+}
+
+export type DesktopMenuCommand =
+  | 'new-project'
+  | 'open-project-hub'
+  | 'save-project'
+  | 'save-project-as'
+  | 'export-project';
+
+export interface BesserDesktopApi {
+  readonly isDesktop: true;
+  readonly runtime: DesktopRuntime;
+  getBackendStatus(): Promise<DesktopBackendStatus>;
+  onBackendStatus(listener: (status: DesktopBackendStatus) => void): () => void;
+  saveProjectFile(request: {
+    projectId?: string;
+    suggestedName: string;
+    content: string;
+    saveAs?: boolean;
+  }): Promise<{ filePath: string } | null>;
+  onOpenProjectFile(listener: (file: DesktopProjectFile) => void): () => void;
+  onMenuCommand(listener: (command: DesktopMenuCommand) => void): () => void;
+  openSettings(): void;
+}
+
+/** The desktop API when running inside the BESSER desktop app, else undefined. */
+export const getDesktopApi = (): BesserDesktopApi | undefined =>
+  typeof window === 'undefined' ? undefined : (window as unknown as { besserDesktop?: BesserDesktopApi }).besserDesktop;
