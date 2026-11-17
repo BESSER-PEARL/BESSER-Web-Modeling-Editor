@@ -38,7 +38,6 @@ const ALLOWLIST = {
   'packages/library/tests/round-trip/nnDiagram.test.ts': 1082,
   'packages/library/tests/unit/edgeUtils.test.ts': 1633,
   'packages/library/tests/unit/versionConverter.test.ts': 1463,
-  'packages/webapp/src/components/chatbot-kit/ui/chat-message.tsx': 2161,
   'packages/webapp/src/main/app/shell/WorkspaceShell.tsx': 1536,
   'packages/webapp/src/main/app/store/workspaceSlice.ts': 1212,
   'packages/webapp/src/main/features/agent-config/AgentConfigurationPanel.tsx': 3102,
