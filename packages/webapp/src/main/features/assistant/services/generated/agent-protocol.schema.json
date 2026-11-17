@@ -1,0 +1,2339 @@
+{
+  "$defs": {
+    "AgentError": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "agent_error",
+          "title": "Action",
+          "type": "string"
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "retryable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retryable"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "suggestedRecovery": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedrecovery"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "AgentError",
+      "type": "object"
+    },
+    "AssistantMessage": {
+      "additionalProperties": true,
+      "description": "A text reply; with ``error`` set, a structured error.",
+      "properties": {
+        "action": {
+          "const": "assistant_message",
+          "title": "Action",
+          "type": "string"
+        },
+        "diagramType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramtype"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "errorCode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "retryable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retryable"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "suggestedRecovery": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedrecovery"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "AssistantMessage",
+      "type": "object"
+    },
+    "AutoGenerateGui": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "auto_generate_gui",
+          "title": "Action",
+          "type": "string"
+        },
+        "diagramType": {
+          "anyOf": [
+            {
+              "enum": [
+                "ClassDiagram",
+                "ObjectDiagram",
+                "StateMachineDiagram",
+                "AgentDiagram",
+                "GUINoCodeDiagram",
+                "QuantumCircuitDiagram",
+                "BPMN",
+                "UserDiagram",
+                "ComponentDiagram",
+                "DeploymentDiagram"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramtype"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "AutoGenerateGui",
+      "type": "object"
+    },
+    "CreateDiagramTab": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "create_diagram_tab",
+          "title": "Action",
+          "type": "string"
+        },
+        "diagramType": {
+          "enum": [
+            "ClassDiagram",
+            "ObjectDiagram",
+            "StateMachineDiagram",
+            "AgentDiagram",
+            "GUINoCodeDiagram",
+            "QuantumCircuitDiagram",
+            "BPMN",
+            "UserDiagram",
+            "ComponentDiagram",
+            "DeploymentDiagram"
+          ],
+          "title": "Diagramtype",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "diagramType"
+      ],
+      "title": "CreateDiagramTab",
+      "type": "object"
+    },
+    "DiagramSummary": {
+      "properties": {
+        "diagramId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramid"
+        },
+        "diagramType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramtype"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "title": "DiagramSummary",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "description": "Error taxonomy for the modeling agent.",
+      "enum": [
+        "generation_error",
+        "parse_error",
+        "llm_failure",
+        "validation_error",
+        "timeout",
+        "rate_limit",
+        "auth_error",
+        "context_error",
+        "schema_error",
+        "unsupported",
+        "prerequisite_missing",
+        "handler_missing",
+        "generation_handler_error",
+        "model_refusal",
+        "unknown"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "FileAttachmentPayload": {
+      "properties": {
+        "content": {
+          "description": "Base64 file content.",
+          "title": "Content",
+          "type": "string"
+        },
+        "filename": {
+          "default": "unknown",
+          "title": "Filename",
+          "type": "string"
+        },
+        "mimeType": {
+          "default": "",
+          "title": "Mimetype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "FileAttachmentPayload",
+      "type": "object"
+    },
+    "GenerationKey": {
+      "description": "What the next Spec-Driven run would use; never the key itself.",
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "tier": {
+          "enum": [
+            "own",
+            "free",
+            "none"
+          ],
+          "title": "Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tier"
+      ],
+      "title": "GenerationKey",
+      "type": "object"
+    },
+    "GitHubRepo": {
+      "description": "The GitHub repo the project is linked to.",
+      "properties": {
+        "fullName": {
+          "description": "owner/repo, validated against GitHub's name rules.",
+          "title": "Fullname",
+          "type": "string"
+        },
+        "hasCode": {
+          "default": false,
+          "description": "The repo holds an app a run continues from.",
+          "title": "Hascode",
+          "type": "boolean"
+        },
+        "recap": {
+          "default": "",
+          "description": "Where that app stands, in chat markdown (read up to 4,000 characters).",
+          "title": "Recap",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fullName"
+      ],
+      "title": "GitHubRepo",
+      "type": "object"
+    },
+    "HistoryTurn": {
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "content"
+      ],
+      "title": "HistoryTurn",
+      "type": "object"
+    },
+    "InboundEnvelope": {
+      "description": "BAF's frame around every inbound message.",
+      "properties": {
+        "action": {
+          "enum": [
+            "user_message",
+            "user_voice",
+            "user_set_variable"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "History"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          ],
+          "description": "user_message: the JSON string of a UserMessagePayload. user_voice: base64 audio. user_set_variable: an object of session variables ({__heartbeat}, _voice_context, BYOK keys).",
+          "title": "Message"
+        }
+      },
+      "required": [
+        "action",
+        "message"
+      ],
+      "title": "InboundEnvelope",
+      "type": "object"
+    },
+    "InjectCompleteSystem": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "inject_complete_system",
+          "title": "Action",
+          "type": "string"
+        },
+        "createNewTab": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Createnewtab"
+        },
+        "diagramId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramid"
+        },
+        "diagramType": {
+          "enum": [
+            "ClassDiagram",
+            "ObjectDiagram",
+            "StateMachineDiagram",
+            "AgentDiagram",
+            "GUINoCodeDiagram",
+            "QuantumCircuitDiagram",
+            "BPMN",
+            "UserDiagram",
+            "ComponentDiagram",
+            "DeploymentDiagram"
+          ],
+          "title": "Diagramtype",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Quantum Circuit / GUI: the editor model itself.",
+          "title": "Model"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replaceExisting": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replaceexisting"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "systemSpec": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The handler's simple format, per diagram type.",
+          "title": "Systemspec"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "diagramType"
+      ],
+      "title": "InjectCompleteSystem",
+      "type": "object"
+    },
+    "InjectElement": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "inject_element",
+          "title": "Action",
+          "type": "string"
+        },
+        "diagramId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramid"
+        },
+        "diagramType": {
+          "enum": [
+            "ClassDiagram",
+            "ObjectDiagram",
+            "StateMachineDiagram",
+            "AgentDiagram",
+            "GUINoCodeDiagram",
+            "QuantumCircuitDiagram",
+            "BPMN",
+            "UserDiagram",
+            "ComponentDiagram",
+            "DeploymentDiagram"
+          ],
+          "title": "Diagramtype",
+          "type": "string"
+        },
+        "element": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Element"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Quantum Circuit / GUI: the editor model itself.",
+          "title": "Model"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "diagramType"
+      ],
+      "title": "InjectElement",
+      "type": "object"
+    },
+    "LastGeneration": {
+      "description": "The editor's last Spec-Driven run of this project.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        },
+        "expired": {
+          "default": false,
+          "title": "Expired",
+          "type": "boolean"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The text the run was started with (read up to 4,000 characters).",
+          "title": "Request"
+        },
+        "runId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runid"
+        }
+      },
+      "title": "LastGeneration",
+      "type": "object"
+    },
+    "ModifyModel": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "modify_model",
+          "title": "Action",
+          "type": "string"
+        },
+        "diagramId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramid"
+        },
+        "diagramType": {
+          "enum": [
+            "ClassDiagram",
+            "ObjectDiagram",
+            "StateMachineDiagram",
+            "AgentDiagram",
+            "GUINoCodeDiagram",
+            "QuantumCircuitDiagram",
+            "BPMN",
+            "UserDiagram",
+            "ComponentDiagram",
+            "DeploymentDiagram"
+          ],
+          "title": "Diagramtype",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Quantum Circuit / GUI: the editor model itself.",
+          "title": "Model"
+        },
+        "modification": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modification"
+        },
+        "modifications": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modifications"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "diagramType"
+      ],
+      "title": "ModifyModel",
+      "type": "object"
+    },
+    "OutboundEnvelope": {
+      "description": "BAF's frame around every outbound reply.",
+      "properties": {
+        "action": {
+          "const": "agent_reply_str",
+          "title": "Action",
+          "type": "string"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "History"
+        },
+        "message": {
+          "description": "The JSON string of an OutboundMessage.",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "message"
+      ],
+      "title": "OutboundEnvelope",
+      "type": "object"
+    },
+    "OutboundMessage": {
+      "description": "A reply frame, after unwrapping its OutboundEnvelope.",
+      "discriminator": {
+        "mapping": {
+          "agent_error": "#/$defs/AgentError",
+          "assistant_message": "#/$defs/AssistantMessage",
+          "auto_generate_gui": "#/$defs/AutoGenerateGui",
+          "create_diagram_tab": "#/$defs/CreateDiagramTab",
+          "inject_complete_system": "#/$defs/InjectCompleteSystem",
+          "inject_element": "#/$defs/InjectElement",
+          "modify_model": "#/$defs/ModifyModel",
+          "progress": "#/$defs/Progress",
+          "stream_chunk": "#/$defs/StreamChunk",
+          "stream_done": "#/$defs/StreamDone",
+          "stream_start": "#/$defs/StreamStart",
+          "trigger_deploy": "#/$defs/TriggerDeploy",
+          "trigger_export": "#/$defs/TriggerExport",
+          "trigger_generator": "#/$defs/TriggerGenerator",
+          "trigger_github_import": "#/$defs/TriggerGithubImport",
+          "trigger_smart_generator": "#/$defs/TriggerSmartGenerator"
+        },
+        "propertyName": "action"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AssistantMessage"
+        },
+        {
+          "$ref": "#/$defs/AgentError"
+        },
+        {
+          "$ref": "#/$defs/InjectElement"
+        },
+        {
+          "$ref": "#/$defs/InjectCompleteSystem"
+        },
+        {
+          "$ref": "#/$defs/ModifyModel"
+        },
+        {
+          "$ref": "#/$defs/CreateDiagramTab"
+        },
+        {
+          "$ref": "#/$defs/TriggerGenerator"
+        },
+        {
+          "$ref": "#/$defs/TriggerSmartGenerator"
+        },
+        {
+          "$ref": "#/$defs/TriggerGithubImport"
+        },
+        {
+          "$ref": "#/$defs/TriggerExport"
+        },
+        {
+          "$ref": "#/$defs/TriggerDeploy"
+        },
+        {
+          "$ref": "#/$defs/AutoGenerateGui"
+        },
+        {
+          "$ref": "#/$defs/Progress"
+        },
+        {
+          "$ref": "#/$defs/StreamStart"
+        },
+        {
+          "$ref": "#/$defs/StreamChunk"
+        },
+        {
+          "$ref": "#/$defs/StreamDone"
+        }
+      ],
+      "title": "Outbound Message"
+    },
+    "Progress": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "progress",
+          "title": "Action",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "step": {
+          "default": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "total": {
+          "default": 0,
+          "title": "Total",
+          "type": "integer"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "Progress",
+      "type": "object"
+    },
+    "StreamChunk": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "stream_chunk",
+          "title": "Action",
+          "type": "string"
+        },
+        "chunk": {
+          "title": "Chunk",
+          "type": "string"
+        },
+        "done": {
+          "default": false,
+          "title": "Done",
+          "type": "boolean"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "streamId": {
+          "title": "Streamid",
+          "type": "string"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "streamId",
+        "chunk"
+      ],
+      "title": "StreamChunk",
+      "type": "object"
+    },
+    "StreamDone": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "stream_done",
+          "title": "Action",
+          "type": "string"
+        },
+        "done": {
+          "default": true,
+          "title": "Done",
+          "type": "boolean"
+        },
+        "fullText": {
+          "default": "",
+          "title": "Fulltext",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "streamId": {
+          "title": "Streamid",
+          "type": "string"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "streamId"
+      ],
+      "title": "StreamDone",
+      "type": "object"
+    },
+    "StreamStart": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "stream_start",
+          "title": "Action",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "streamId": {
+          "title": "Streamid",
+          "type": "string"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "streamId"
+      ],
+      "title": "StreamStart",
+      "type": "object"
+    },
+    "SuggestedAction": {
+      "description": "A quick-reply chip: clicking it sends ``prompt`` as the next message.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "prompt": {
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "prompt"
+      ],
+      "title": "SuggestedAction",
+      "type": "object"
+    },
+    "TriggerDeploy": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "trigger_deploy",
+          "title": "Action",
+          "type": "string"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Platform"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "TriggerDeploy",
+      "type": "object"
+    },
+    "TriggerExport": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "trigger_export",
+          "title": "Action",
+          "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Format"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "TriggerExport",
+      "type": "object"
+    },
+    "TriggerGenerator": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "trigger_generator",
+          "title": "Action",
+          "type": "string"
+        },
+        "config": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Config"
+        },
+        "generatorType": {
+          "title": "Generatortype",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "generatorType"
+      ],
+      "title": "TriggerGenerator",
+      "type": "object"
+    },
+    "TriggerGithubImport": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "trigger_github_import",
+          "title": "Action",
+          "type": "string"
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Branch"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "repo": {
+          "title": "Repo",
+          "type": "string"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "owner",
+        "repo"
+      ],
+      "title": "TriggerGithubImport",
+      "type": "object"
+    },
+    "TriggerSmartGenerator": {
+      "additionalProperties": true,
+      "properties": {
+        "action": {
+          "const": "trigger_smart_generator",
+          "title": "Action",
+          "type": "string"
+        },
+        "instructions": {
+          "description": "Required non-empty: the editor aborts on an empty value.",
+          "title": "Instructions",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "const": "generate",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "provider": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action",
+        "instructions"
+      ],
+      "title": "TriggerSmartGenerator",
+      "type": "object"
+    },
+    "UserMessagePayload": {
+      "description": "The v2 payload, JSON-stringified into a ``user_message`` envelope's ``message``.",
+      "properties": {
+        "action": {
+          "default": "user_message",
+          "enum": [
+            "user_message",
+            "frontend_event",
+            "replay_last_response"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "appliedSeqs": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "replay_last_response: the replySeq values of turnId the client already applied.",
+          "title": "Appliedseqs"
+        },
+        "attachments": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/FileAttachmentPayload"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attachments"
+        },
+        "clientMode": {
+          "default": "workspace",
+          "enum": [
+            "widget",
+            "workspace"
+          ],
+          "title": "Clientmode",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorkspaceContext"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "eventType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "frontend_event: e.g. generator_result.",
+          "title": "Eventtype"
+        },
+        "message": {
+          "default": "",
+          "description": "The user's message (at most 12,000 characters).",
+          "title": "Message",
+          "type": "string"
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "frontend_event: the action's result details.",
+          "title": "Metadata"
+        },
+        "ok": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "frontend_event: the action succeeded.",
+          "title": "Ok"
+        },
+        "protocolVersion": {
+          "default": "2.0",
+          "description": "The envelope generation the client speaks; any 2.x.",
+          "title": "Protocolversion",
+          "type": "string"
+        },
+        "recentHistory": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HistoryTurn"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sent on the first message after a (re)connect; at most 20 turns of 4,000 characters.",
+          "title": "Recenthistory"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sessionid"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turnid"
+        }
+      },
+      "title": "UserMessagePayload",
+      "type": "object"
+    },
+    "WorkspaceContext": {
+      "description": "``context`` of a ``user_message``: the editor's workspace.",
+      "properties": {
+        "activeDiagramId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Activediagramid"
+        },
+        "activeDiagramType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Active tab's diagram type; one outside DiagramType is read as ClassDiagram.",
+          "title": "Activediagramtype"
+        },
+        "activeModel": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Deprecated and ignored; the model is read from projectSnapshot.",
+          "title": "Activemodel"
+        },
+        "currentDiagramIndices": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currentdiagramindices"
+        },
+        "diagramSummaries": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/DiagramSummary"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramsummaries"
+        },
+        "generationKey": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GenerationKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "githubRepo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GitHubRepo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lastGeneration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LastGeneration"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pilotParticipant": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,16}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pilotparticipant"
+        },
+        "projectSnapshot": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Full project: diagrams maps each diagram type to an array of tabs {id, title, model}; a model may be v3 {elements, relationships} or v4 {nodes, edges}.",
+          "title": "Projectsnapshot"
+        },
+        "sessionId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Legacy place of the payload's sessionId.",
+          "title": "Sessionid"
+        }
+      },
+      "title": "WorkspaceContext",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/BESSER-PEARL/modeling-agent/schemas/agent-protocol.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/InboundEnvelope"
+    },
+    {
+      "$ref": "#/$defs/UserMessagePayload"
+    },
+    {
+      "$ref": "#/$defs/OutboundEnvelope"
+    },
+    {
+      "$ref": "#/$defs/OutboundMessage"
+    }
+  ],
+  "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
+  "protocolVersion": "2.1",
+  "title": "AgentProtocol"
+}

@@ -59,17 +59,20 @@ describe('AssistantClient — trigger_github_import action recognition', () => {
     const path = await import('node:path');
     const source = fs.readFileSync(path.resolve(__dirname, '..', 'AssistantClient.ts'), 'utf-8');
     expect(source).toMatch(
-      /KNOWN_ACTIONS\s*=\s*new Set\(\[[\s\S]*?'trigger_github_import'[\s\S]*?\]\)/,
+      /KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_github_import'[\s\S]*?\] as const/,
     );
     expect(source).toMatch(
       /SIDE_EFFECT_ACTIONS\s*=\s*new Set\(\[[\s\S]*?'trigger_github_import'[\s\S]*?\]\)/,
     );
   });
 
-  it('trigger_github_import is present in the AssistantActionName union', async () => {
+  it('trigger_github_import is an action of the agent protocol schema (AssistantActionName derives from it)', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const source = fs.readFileSync(path.resolve(__dirname, '..', 'assistant-types.ts'), 'utf-8');
-    expect(source).toMatch(/AssistantActionName[\s\S]*?'trigger_github_import'/);
+    const schema = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '..', 'generated', 'agent-protocol.schema.json'), 'utf-8'),
+    );
+    const actions = Object.values(schema.$defs).map((definition: any) => definition.properties?.action?.const);
+    expect(actions).toContain('trigger_github_import');
   });
 });

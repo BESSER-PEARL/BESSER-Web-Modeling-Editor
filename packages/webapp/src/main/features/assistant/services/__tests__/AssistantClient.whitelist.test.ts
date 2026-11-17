@@ -35,21 +35,17 @@ describe('AssistantClient whitelist — trigger_smart_generator regression', () 
     );
     const source = fs.readFileSync(sourcePath, 'utf-8');
     expect(source).toMatch(
-      /KNOWN_ACTIONS\s*=\s*new Set\(\[[\s\S]*?'trigger_smart_generator'[\s\S]*?\]\)/,
+      /KNOWN_ACTION_NAMES\s*=\s*\[[\s\S]*?'trigger_smart_generator'[\s\S]*?\] as const/,
     );
   });
 
-  it('trigger_smart_generator is present in the AssistantActionName union', async () => {
+  it('trigger_smart_generator is an action of the agent protocol schema (AssistantActionName derives from it)', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const sourcePath = path.resolve(
-      __dirname,
-      '..',
-      'assistant-types.ts',
+    const schema = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '..', 'generated', 'agent-protocol.schema.json'), 'utf-8'),
     );
-    const source = fs.readFileSync(sourcePath, 'utf-8');
-    expect(source).toMatch(
-      /AssistantActionName[\s\S]*?'trigger_smart_generator'/,
-    );
+    const actions = Object.values(schema.$defs).map((definition: any) => definition.properties?.action?.const);
+    expect(actions).toContain('trigger_smart_generator');
   });
 });

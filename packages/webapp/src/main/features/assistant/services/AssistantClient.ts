@@ -1,6 +1,7 @@
 import type {
   ActionHandler,
   AgentResponse,
+  AssistantActionName,
   AssistantActionPayload,
   AssistantClientMode,
   AssistantClientOptions,
@@ -8,6 +9,7 @@ import type {
   ChatMessage,
   ConnectionHandler,
   DiagramSummary,
+  FileAttachmentPayload as WireFileAttachmentPayload,
   InjectionCommand,
   InjectionHandler,
   MessageHandler,
@@ -15,7 +17,9 @@ import type {
   SendStatus,
   TypingHandler,
 } from './assistant-types';
+import { AGENT_PROTOCOL_VERSION } from './generated/agent-protocol-version';
 import { ProtocolError } from './errors';
+import { getSentry } from '../../../shared/services/analytics/lazy-analytics';
 import { track } from '../../../shared/services/analytics/events';
 import {
   isAssistantKeyProvider,
@@ -30,11 +34,8 @@ import {
   writeAssistantUserId,
 } from '../../../shared/services/storage/assistantStorage';
 
-interface FileAttachmentPayload {
-  filename: string;
-  content: string; // base64-encoded
-  mimeType: string;
-}
+/** An attachment as the editor sends it: always named and typed (`content` is base64). */
+type FileAttachmentPayload = Required<WireFileAttachmentPayload>;
 
 type QueuedMessage =
   {
@@ -140,7 +141,7 @@ export const RESPONSE_STILL_RUNNING_MESSAGE =
 const isObject = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const KNOWN_ACTIONS = new Set([
+const KNOWN_ACTION_NAMES = [
   'assistant_message',
   'inject_element',
   'inject_complete_system',
@@ -158,7 +159,12 @@ const KNOWN_ACTIONS = new Set([
   'stream_start',
   'stream_chunk',
   'stream_done',
-]);
+] as const satisfies readonly AssistantActionName[];
+// Every action in the agent's schema is known here: an action a regenerated
+// schema adds fails the type check until it is handled.
+type AssertNever<T extends never> = T;
+export type _EveryAgentActionKnown = AssertNever<Exclude<AssistantActionName, (typeof KNOWN_ACTION_NAMES)[number]>>;
+const KNOWN_ACTIONS = new Set<string>(KNOWN_ACTION_NAMES);
 
 // Actions with real side effects: they mutate the user's model or start a
 // (possibly paid, BYOK-billed) backend run. They must only be honoured when
@@ -263,7 +269,7 @@ const stripRedundantProjectMetadata = (projectSnapshot: unknown): any | undefine
 // --- Diagram summary helpers ---
 
 const buildDiagramSummary = (diagram: any, diagramType: string, diagramId?: string): DiagramSummary => {
-  if (!diagram?.model) return { type: diagramType, diagramId, empty: true };
+  if (!diagram?.model) return { diagramType, diagramId, title: diagram?.title, empty: true };
 
   const model = diagram.model;
 
@@ -282,8 +288,9 @@ const buildDiagramSummary = (diagram: any, diagramType: string, diagramId?: stri
     }
 
     const summary: DiagramSummary = {
-      type: diagramType,
+      diagramType,
       diagramId,
+      title: diagram.title,
       elementCount: nodes.length,
       relationshipCount: edges.length,
       elementsByType,
@@ -302,7 +309,7 @@ const buildDiagramSummary = (diagram: any, diagramType: string, diagramId?: stri
     return summary;
   }
 
-  return { type: diagramType, diagramId, elementCount: 0 };
+  return { diagramType, diagramId, title: diagram.title, elementCount: 0 };
 };
 
 const buildDiagramSummaries = (projectSnapshot: unknown): DiagramSummary[] => {
@@ -381,6 +388,8 @@ export class AssistantClient {
   /** Failed reconnects reported to analytics; later ones repeat the same fact. */
   private readonly trackedReconnectFailures = 8;
   private messageQueue: QueuedMessage[] = [];
+  /** Agent protocol versions already reported as different from AGENT_PROTOCOL_VERSION. */
+  private readonly reportedProtocolVersions = new Set<string>();
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private _drainAborted = false;
   private _drainRunning = false;
@@ -656,7 +665,7 @@ export class AssistantClient {
     try {
       const actionPayload = {
         action: 'frontend_event',
-        protocolVersion: '2.0',
+        protocolVersion: AGENT_PROTOCOL_VERSION,
         clientMode: this.clientMode,
         sessionId: this.sessionId,
         eventType,
@@ -774,7 +783,7 @@ export class AssistantClient {
     try {
       this.sendPayload({
         action: 'replay_last_response',
-        protocolVersion: '2.0',
+        protocolVersion: AGENT_PROTOCOL_VERSION,
         clientMode: this.clientMode,
         sessionId: this.sessionId,
         // Scope the replay to the awaited turn, minus what already arrived.
@@ -902,7 +911,7 @@ export class AssistantClient {
     }
     const payload: Record<string, any> = {
       action: 'user_message',
-      protocolVersion: '2.0',
+      protocolVersion: AGENT_PROTOCOL_VERSION,
       // The surface that sent this message: the agent offers generation first only in the drawer.
       clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
@@ -998,7 +1007,7 @@ export class AssistantClient {
     }
     return {
       action: 'user_voice',
-      protocolVersion: '2.0',
+      protocolVersion: AGENT_PROTOCOL_VERSION,
       clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
       message: audioBase64,
@@ -1031,6 +1040,25 @@ export class AssistantClient {
     return true;
   }
 
+  /**
+   * The agent announces its protocol version on the first frame of a turn. A
+   * different one than the editor's generated types describe means the two have
+   * drifted (`npm run api:agent-types` after updating the schema copy): said once
+   * per version in the console, and as a Sentry breadcrumb when Sentry runs.
+   */
+  private checkProtocolVersion(serverVersion: string): void {
+    if (serverVersion === AGENT_PROTOCOL_VERSION || this.reportedProtocolVersions.has(serverVersion)) return;
+    this.reportedProtocolVersions.add(serverVersion);
+    console.warn(
+      `[assistant] The modeling agent speaks protocol ${serverVersion}; this editor's types are for ${AGENT_PROTOCOL_VERSION}.`,
+    );
+    getSentry()?.addBreadcrumb({
+      category: 'assistant.protocol',
+      level: 'warning',
+      message: `agent protocol ${serverVersion}, editor ${AGENT_PROTOCOL_VERSION}`,
+    });
+  }
+
   private handleMessage(event: MessageEvent): void {
     try {
       const payload = JSON.parse(event.data) as AgentResponse;
@@ -1039,6 +1067,9 @@ export class AssistantClient {
       // still in flight.
       if (directAction && !this.acceptTurnFrame(directAction)) {
         return;
+      }
+      if (typeof directAction?.protocolVersion === 'string') {
+        this.checkProtocolVersion(directAction.protocolVersion);
       }
       // A late frame for an earlier turn is still delivered, but must not touch
       // the awaited turn's timeout net or thinking indicator.

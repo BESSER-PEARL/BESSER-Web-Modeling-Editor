@@ -1,13 +1,46 @@
-import type { GenerationKey, LastGeneration } from '../../spec-driven';
+import type { GenerationKey } from '../../spec-driven';
+import type {
+  DiagramSummary as WireDiagramSummary,
+  GitHubRepo as WireGitHubRepo,
+  InjectCompleteSystem,
+  InjectElement,
+  LastGeneration as WireLastGeneration,
+  ModifyModel,
+  OutboundMessage,
+  UserMessagePayload,
+  WorkspaceContext as WireWorkspaceContext,
+} from './generated/agent-protocol';
 
-export type AssistantClientMode = 'widget' | 'workspace';
+/*
+ * The editor's side of the modeling agent's WebSocket protocol. The wire types
+ * are generated from the agent's JSON Schema (`generated/agent-protocol.d.ts`,
+ * `npm run api:agent-types`); the types here derive from them where the editor
+ * sends or reads exactly that, and say where they add to it.
+ */
+export type {
+  AgentError,
+  AssistantMessage as WireAssistantMessage,
+  ErrorCode as AgentErrorCode,
+  FileAttachmentPayload,
+  HistoryTurn,
+  OutboundMessage,
+  SuggestedAction,
+  UserMessagePayload,
+} from './generated/agent-protocol';
+export { AGENT_PROTOCOL_VERSION } from './generated/agent-protocol-version';
 
+export type AssistantClientMode = NonNullable<UserMessagePayload['clientMode']>;
 
+/** A field of a wire type as the editor holds it: absent rather than null. */
+type Present<T> = { [K in keyof T]?: Exclude<T[K], null> };
 
-export interface DiagramSummary {
-  type: string;
-  diagramId?: string;
-  title?: string;
+/**
+ * One diagram tab of the project, for the agent's overview. `diagramType`,
+ * `diagramId` and `title` are the wire fields the agent reads; the counts and
+ * names are editor extras the agent ignores (its DiagramSummary is open).
+ */
+export interface DiagramSummary extends Present<WireDiagramSummary> {
+  diagramType: string;
   empty?: boolean;
   elementCount?: number;
   relationshipCount?: number;
@@ -15,26 +48,34 @@ export interface DiagramSummary {
   classNames?: string[];
 }
 
+/** Editor extra the agent ignores (not in its WorkspaceContext). */
 export interface ProjectMetadata {
   totalDiagrams: number;
   diagramTypes: string[];
 }
 
-export interface AssistantWorkspaceContext {
+/** The GitHub repo the project is linked to; the editor always sends every field. */
+export type AssistantGitHubRepo = Required<WireGitHubRepo>;
+
+/** The project's last Spec-Driven run, as sent: `at` is an ISO 8601 time. */
+export type AssistantLastGeneration = Present<WireLastGeneration>;
+
+export interface AssistantWorkspaceContext
+  extends Omit<
+    Present<WireWorkspaceContext>,
+    'activeDiagramType' | 'diagramSummaries' | 'githubRepo' | 'generationKey' | 'lastGeneration' | 'projectSnapshot'
+  > {
   activeDiagramType: string;
-  activeDiagramId?: string;
   /**
    * The active diagram's live model (UMLModel / GrapesJSProjectData /
    * QuantumCircuitData depending on diagram type), read straight from the
    * editor/modeling service when available so it never lags a render behind
-   * a just-applied change. Consumers narrow by diagram type before use.
+   * a just-applied change. Consumers narrow by diagram type before use. The
+   * agent reads the model from projectSnapshot and ignores this field.
    */
   activeModel?: unknown;
   projectSnapshot?: any;
-  projectName?: string;
   diagramSummaries?: DiagramSummary[];
-  projectMetadata?: ProjectMetadata;
-  currentDiagramIndices?: Record<string, number>;
   /**
    * Research-telemetry participant label, present only when the tab was
    * opened with a `?pilot=<label>` link. The modeling agent
@@ -46,15 +87,10 @@ export interface AssistantWorkspaceContext {
   /** What the next Spec-Driven run would use; never the key. */
   generationKey?: GenerationKey;
   /** The project's last Spec-Driven run known to this browser. */
-  lastGeneration?: LastGeneration;
-}
-
-export interface AssistantGitHubRepo {
-  fullName: string;
-  /** The repo holds an app a run continues from, not only a saved model. */
-  hasCode: boolean;
-  /** Where that app stands, in the chat's markdown, already escaped. Empty when unknown. */
-  recap: string;
+  lastGeneration?: AssistantLastGeneration;
+  /** Editor extras the agent ignores. */
+  projectName?: string;
+  projectMetadata?: ProjectMetadata;
 }
 
 export interface AssistantClientOptions {
@@ -63,24 +99,11 @@ export interface AssistantClientOptions {
   contextProvider?: () => AssistantWorkspaceContext | undefined;
 }
 
-export type AssistantActionName =
-  | 'assistant_message'
-  | 'inject_element'
-  | 'inject_complete_system'
-  | 'modify_model'
-  | 'switch_diagram'
-  | 'create_diagram_tab'
-  | 'trigger_generator'
-  | 'trigger_smart_generator'
-  | 'trigger_github_import'
-  | 'trigger_export'
-  | 'trigger_deploy'
-  | 'auto_generate_gui'
-  | 'agent_error'
-  | 'progress'
-  | 'stream_start'
-  | 'stream_chunk'
-  | 'stream_done';
+/**
+ * Every action the agent sends, plus `switch_diagram`, which no agent version
+ * in the schema emits any more but the editor still honours.
+ */
+export type AssistantActionName = OutboundMessage['action'] | 'switch_diagram';
 
 export interface AssistantActionPayload {
   action: AssistantActionName | string;
@@ -111,7 +134,7 @@ export interface AgentResponse {
 }
 
 export interface InjectionCommand {
-  action: 'inject_element' | 'inject_complete_system' | 'modify_model';
+  action: (InjectElement | InjectCompleteSystem | ModifyModel)['action'];
   element?: any;
   systemSpec?: any;
   modification?: any;
@@ -132,3 +155,13 @@ export type InjectionHandler = (command: InjectionCommand) => void;
 export type ActionHandler = (payload: AssistantActionPayload) => void;
 
 export type SendStatus = 'sent' | 'queued' | 'error';
+
+/*
+ * Compile-time drift checks: what the editor sends must fit the agent's
+ * schema. A regenerated schema that drops or retypes a field the editor sets
+ * fails the type check here.
+ */
+type Fits<T extends U, U> = T;
+export type _ContextFitsWire = Fits<AssistantWorkspaceContext, WireWorkspaceContext>;
+export type _SummaryFitsWire = Fits<DiagramSummary, WireDiagramSummary>;
+export type _ClientModeFitsWire = Fits<AssistantClientMode, NonNullable<UserMessagePayload['clientMode']>>;

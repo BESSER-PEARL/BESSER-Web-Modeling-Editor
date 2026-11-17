@@ -74,6 +74,7 @@ import {
   type RateLimitStatus,
   type ChatMessage,
   type InjectionCommand,
+  type AssistantWorkspaceContext,
   formatErrorForUser,
 } from '../services';
 import { isUMLModel, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
@@ -111,6 +112,20 @@ import {
 /* ------------------------------------------------------------------ */
 /*  Types  (re-exported so consumers keep importing from here)         */
 /* ------------------------------------------------------------------ */
+
+
+/** The generation context as the agent's protocol types it: `lastGeneration.at` is an ISO time. */
+function toWireGenerationContext({
+  generationKey,
+  lastGeneration,
+}: ReturnType<typeof readGenerationContext>): Pick<AssistantWorkspaceContext, 'generationKey' | 'lastGeneration'> {
+  if (!lastGeneration) return { generationKey };
+  const { at, ...rest } = lastGeneration;
+  return {
+    generationKey,
+    lastGeneration: { ...rest, ...(typeof at === 'number' ? { at: new Date(at).toISOString() } : {}) },
+  };
+}
 
 export type { ConnectionStatus } from './useWebSocketConnection';
 
@@ -778,7 +793,7 @@ export function useAssistantLogic({
       ? Object.entries(project.diagrams).flatMap(([diagramType, diagramArr]) => {
           if (!Array.isArray(diagramArr)) return [];
           return (diagramArr as ProjectDiagram[]).map((d) => ({
-            type: diagramType,
+            diagramType,
             diagramId: d.id,
             title: d.title,
           }));
@@ -804,7 +819,7 @@ export function useAssistantLogic({
       projectMetadata,
       currentDiagramIndices: project?.currentDiagramIndices,
       githubRepo: githubRepoContext(project?.id),
-      ...readGenerationContext(project?.id),
+      ...toWireGenerationContext(readGenerationContext(project?.id)),
     };
   }
 

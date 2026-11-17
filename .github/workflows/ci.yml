@@ -35,6 +35,23 @@ jobs:
           npm run api:types --workspace=webapp
           git diff --exit-code -- packages/webapp/src/main/shared/api/generated/ \
             || { echo "::error::besser-openapi.d.ts is stale: run 'npm run api:types --workspace=webapp' and commit it."; exit 1; }
+      - name: Agent protocol types match the committed schema
+        run: |
+          npm run api:agent-types --workspace=webapp
+          git diff --exit-code -- packages/webapp/src/main/features/assistant/services/generated/ \
+            || { echo "::error::agent-protocol.d.ts is stale: run 'npm run api:agent-types --workspace=webapp' and commit it."; exit 1; }
+      # A warning, not a failure: the modeling agent ships separately, so its
+      # schema may move ahead of this repo's copy between releases.
+      - name: Agent protocol schema copy matches the modeling agent's
+        continue-on-error: true
+        run: |
+          url=https://raw.githubusercontent.com/BESSER-PEARL/modeling-agent/main/schemas/agent-protocol.schema.json
+          if curl -fsSL "$url" -o /tmp/agent-protocol.schema.json; then
+            cmp -s /tmp/agent-protocol.schema.json packages/webapp/src/main/features/assistant/services/generated/agent-protocol.schema.json \
+              || echo "::warning::The modeling agent's agent-protocol.schema.json differs from this repo's copy: copy it into packages/webapp/src/main/features/assistant/services/generated/ and run 'npm run api:agent-types --workspace=webapp'."
+          else
+            echo "::warning::Could not fetch the modeling agent's agent-protocol.schema.json."
+          fi
 
   # The webapp suite is ~300 test files, each in its own jsdom environment, so
   # it is split by file across three runners. `test` reports the combined result

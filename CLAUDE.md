@@ -158,6 +158,11 @@ First-class part of the app, with two independent backends.
 - The project snapshot sent as context carries **v4** diagram models; the modeling agent normalizes them to its
   internal shape at its protocol boundary. Agent replies are format-agnostic specs that the converters turn into
   v4 nodes/edges (`services/shared/v4Builders.ts`).
+- The wire types come from the agent's JSON Schema: `services/generated/agent-protocol.schema.json` is a copy of the
+  modeling-agent's `schemas/agent-protocol.schema.json`; `npm run api:agent-types --workspace=webapp` regenerates
+  `agent-protocol.d.ts` and `agent-protocol-version.ts` from it (CI fails when they are stale), and
+  `assistant-types.ts` derives from them. The client sends that `protocolVersion` and warns (console, Sentry
+  breadcrumb) when the agent announces another one.
 - Incoming payloads are filtered by `KNOWN_ACTIONS`. `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
   structured reply, never scraped out of prose (prompt-injection guard; see
   `services/__tests__/AssistantClient.injection.test.ts`).
@@ -431,8 +436,6 @@ Documented so they are not rediscovered as bugs:
   is `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
 - `entrypoint.sh` is stale (`/var/besser/build/server`, `server.js`); the Dockerfile uses
   `/opt/besser/build/server` and `bundle.js` and does not invoke it.
-- `create_diagram_tab` is in `KNOWN_ACTIONS` but missing from the `AssistantActionName` union in
-  `features/assistant/services/assistant-types.ts`.
 - `selectProjectFile()` advertises `.zip`, but `importProject()` has no zip branch.
 - `DIAGRAM_GENERATOR_MAP` in `workspace-navigation.tsx` is out of sync with `generator-menu-config.ts`, which is
   the source of truth for what users see.
