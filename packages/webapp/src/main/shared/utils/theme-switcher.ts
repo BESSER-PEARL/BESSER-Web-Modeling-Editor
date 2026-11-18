@@ -19,7 +19,7 @@ export const setTheme = (theming: string) => {
   // Browser chrome (mobile address bar) follows the app background.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theming === 'dark' ? '#0d1017' : '#f9f9f5');
+    ?.setAttribute('content', theming === 'dark' ? '#0a0a0a' : '#ffffff');
 };
 
 export const toggleTheme = () => {

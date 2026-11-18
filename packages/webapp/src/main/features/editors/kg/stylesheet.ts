@@ -40,7 +40,7 @@ const LIGHT: ThemePalette = {
 
 const DARK: ThemePalette = {
   edgeText: '#e5e7eb',
-  edgeLabelBackground: '#0d1017', // the dark app background (theme-color in theme-switcher.ts)
+  edgeLabelBackground: '#0a0a0a', // the dark app background (theme-color in theme-switcher.ts)
   edgeLine: '#9ca3af',
   selectedBorder: '#ffffff',
   selectedLine: '#f9fafb',

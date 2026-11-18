@@ -22,46 +22,66 @@
 :root {
   /* Native controls (selects, scrollbars, date pickers) follow the theme. */
   color-scheme: light;
-  /* Fonts: --font-ui for text, --font-heading for display titles, --font-code for code. */
-  --font-ui: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol', 'Noto Color Emoji';
-  --font-heading: 'Instrument Serif', Georgia, serif;
-  --font-code: 'IBM Plex Mono', monospace;
-  --radius: 0.625rem;
-  --background: hsl(48 30% 97%);
-  --foreground: hsl(220 25% 10%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(220 25% 10%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(220 25% 10%);
-  --primary: hsl(192 80% 20%);
-  --primary-foreground: hsl(0 0% 100%);
-  --secondary: hsl(160 18% 92%);
-  --secondary-foreground: hsl(220 28% 14%);
-  --muted: hsl(210 22% 94%);
-  --muted-foreground: hsl(215 12% 44%);
-  --accent: hsl(196 42% 93%);
-  --accent-foreground: hsl(196 45% 30%);
-  --destructive: hsl(4 76% 50%);
-  --destructive-foreground: hsl(0 0% 100%);
+  /* Fonts: --font-ui for text, --font-heading for titles, --font-code for code. The system
+     stack comes first, so each platform's own UI font renders the chrome; Inter (self-hosted)
+     is the fallback everywhere else. Titles use the same face, tighter. */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', system-ui, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-heading: var(--font-ui);
+  --font-code: ui-monospace, 'SF Mono', 'SFMono-Regular', Menlo, Consolas, 'IBM Plex Mono', monospace;
+  /* Geometry: 0.5rem controls (rounded-lg), 0.75rem panels and dialogs (rounded-xl). */
+  --radius: 0.5rem;
+  --control-radius: 0.5rem;
+  /* Neutrals are zinc; BESSER teal is the one accent (primary button, focus ring, active row). */
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #1d6b7a;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #27272a;
+  --muted: #f4f4f5;
+  /* zinc-500 is 4.4:1 on the muted fill; one step darker keeps AA on every neutral surface. */
+  --muted-foreground: #67676f;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: hsl(0 72% 46%);
+  --destructive-foreground: #ffffff;
   /* Status tones: readable as text on the page and on their own /10 tint; -foreground sits on the solid tone. */
   --warning: hsl(30 92% 30%);
-  --warning-foreground: hsl(0 0% 100%);
+  --warning-foreground: #ffffff;
   --success: hsl(161 84% 23%);
-  --success-foreground: hsl(0 0% 100%);
+  --success-foreground: #ffffff;
   --info: hsl(201 90% 31%);
-  --info-foreground: hsl(0 0% 100%);
-  --border: hsl(210 18% 86%);
-  --input: hsl(210 22% 89%);
-  --ring: hsl(192 82% 32%);
-  --brand: hsl(193 45% 38%);
-  --brand-light: hsl(193 45% 50%);
-  --brand-dark: hsl(193 45% 30%);
-  --brand-foreground: hsl(0 0% 100%);
+  --info-foreground: #ffffff;
+  /* 1px low-contrast hairlines. */
+  --border: #e7e7ea;
+  --input: #dcdce0;
+  --ring: #1d6b7a;
+  --brand: #1d6b7a;
+  --brand-light: #2a8a9b;
+  --brand-dark: #175966;
+  --brand-foreground: #ffffff;
+  /* Navigation rail: a faint gray panel beside the white canvas. */
+  --sidebar: #fafafa;
+  --sidebar-foreground: #3f3f46;
+  --sidebar-row-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --sidebar-row-active: color-mix(in srgb, var(--foreground) 7%, transparent);
+  /* Glass for chrome floating over the canvas (top bar, canvas controls, command palette). */
+  --glass-blur: 12px;
+  --glass-opacity: 80%;
+  --glass-saturation: 1.14;
+  /* Inset highlight on raised controls (primary button, toolbar). */
+  --control-highlight: inset 0 1px 0 rgb(255 255 255 / 16%);
+  --scrollbar-thumb: rgb(0 0 0 / 16%);
+  --scrollbar-thumb-hover: rgb(0 0 0 / 28%);
   /* Elevation shadows: color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * alpha), transparent). */
-  --shadow-color: hsl(220 30% 10%);
+  --shadow-color: hsl(240 6% 10%);
   --shadow-strength: 1;
-  --app-shell-topbar-height: 64px;
+  --app-shell-topbar-height: 44px;
 
   --quantum-editor-bg: #ffffff;
   --quantum-editor-surface: #f8fafc;
@@ -83,7 +103,7 @@
   --besser-alert-warning-yellow: #ffc107;
   --besser-alert-warning-background: #fff3cd;
   --besser-alert-warning-border: #ffeeba;
-  --besser-background: var(--card);
+  --besser-background: var(--background);
   --besser-background-inverse: #000000;
   --besser-background-variant: var(--muted);
   --besser-gray: var(--border);
@@ -101,36 +121,46 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --background: hsl(222 30% 7%);
-  --foreground: hsl(210 20% 92%);
-  --card: hsl(222 28% 10%);
-  --card-foreground: hsl(210 20% 92%);
-  --popover: hsl(222 28% 10%);
-  --popover-foreground: hsl(210 20% 92%);
-  --primary: hsl(192 80% 42%);
-  --primary-foreground: hsl(222 30% 7%);
-  --secondary: hsl(220 20% 18%);
-  --secondary-foreground: hsl(210 20% 90%);
-  --muted: hsl(220 20% 16%);
-  --muted-foreground: hsl(215 12% 58%);
-  --accent: hsl(196 40% 18%);
-  --accent-foreground: hsl(196 55% 60%);
+  /* Near-black canvas; raised surfaces lift by a few percent of white, borders separate. */
+  --background: #0a0a0a;
+  --foreground: #f4f4f5;
+  --card: #111112;
+  --card-foreground: #f4f4f5;
+  --popover: #141415;
+  --popover-foreground: #f4f4f5;
+  --primary: #4fb3c4;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1a1a1c;
+  --secondary-foreground: #e4e4e7;
+  --muted: #161618;
+  --muted-foreground: #a1a1aa;
+  --accent: #1c1c1f;
+  --accent-foreground: #f4f4f5;
   --warning: hsl(43 96% 58%);
-  --warning-foreground: hsl(222 30% 7%);
-  /* Light red: the light-theme value is ~3.9:1 as text on the dark card. */
-  --destructive: hsl(4 86% 66%);
-  --destructive-foreground: hsl(222 30% 7%);
+  --warning-foreground: #0a0a0a;
+  /* Light red: a saturated red is under 4.5:1 as text on the near-black card. */
+  --destructive: hsl(0 86% 68%);
+  --destructive-foreground: #0a0a0a;
   --success: hsl(156 62% 52%);
-  --success-foreground: hsl(222 30% 7%);
+  --success-foreground: #0a0a0a;
   --info: hsl(198 88% 62%);
-  --info-foreground: hsl(222 30% 7%);
-  --border: hsl(220 16% 22%);
-  --input: hsl(220 18% 20%);
-  --ring: hsl(192 82% 42%);
-  --brand: hsl(195 52% 64%);
-  --brand-light: hsl(195 55% 72%);
-  --brand-dark: hsl(195 50% 54%);
-  --brand-foreground: hsl(222 30% 7%);
+  --info-foreground: #0a0a0a;
+  --border: #232326;
+  --input: #2c2c30;
+  --ring: #4fb3c4;
+  --brand: #4fb3c4;
+  --brand-light: #74c6d4;
+  --brand-dark: #6cc3d1;
+  --brand-foreground: #0a0a0a;
+  --sidebar: #0d0d0e;
+  --sidebar-foreground: #d4d4d8;
+  --sidebar-row-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --sidebar-row-active: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --glass-blur: 16px;
+  --glass-saturation: 1.08;
+  --control-highlight: inset 0 1px 0 rgb(255 255 255 / 10%);
+  --scrollbar-thumb: rgb(255 255 255 / 18%);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 30%);
   /* Near-black page: shadows need pure black at ~4x the light-mode alpha to read. */
   --shadow-color: hsl(0 0% 0%);
   --shadow-strength: 4;
@@ -204,6 +234,11 @@
   --color-brand-dark: var(--brand-dark);
   --color-brand-foreground: var(--brand-foreground);
 
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-row-hover: var(--sidebar-row-hover);
+  --color-sidebar-row-active: var(--sidebar-row-active);
+
   --color-shiki-light: var(--shiki-light);
   --color-shiki-light-bg: var(--shiki-light-bg);
   --color-shiki-dark: var(--shiki-dark);
@@ -211,6 +246,12 @@
 
   /* Tailwind 3's fixed line heights: v4's unitless ratios are inherited as ratios,
      so a smaller child (a badge in a text-sm row) would get a shorter line box. */
+  /* Dense UI steps below text-xs (12px): metadata, badges, counters, key hints. 2xs is 11px,
+     3xs is 10px. Registered with tailwind-merge in lib/utils.ts so cn() treats them as sizes. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.25rem;
   --text-base--line-height: 1.5rem;
@@ -225,6 +266,10 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
+  --radius-control: var(--control-radius);
+
+  /* Motion: the decelerating curve for surfaces that slide or pop in. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -247,6 +292,10 @@
   --shadow-elevation-3: 0 12px 32px -8px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
     0 4px 12px -4px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
   --shadow-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  /* Menus, popovers, dialogs: a soft drop under a 1px border. */
+  --shadow-popover: 0 16px 40px -18px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 22%), transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
+  --inset-shadow-control: var(--control-highlight);
 
   @keyframes accordion-down {
     from {
@@ -332,7 +381,38 @@
 }
 
 @utility ui-kicker {
-  @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground;
+  @apply text-2xs font-medium text-muted-foreground;
+}
+
+/* Translucent chrome over the canvas: the top bar, canvas controls. */
+@utility surface-glass {
+  background: color-mix(in srgb, var(--background) var(--glass-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+
+  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    background: var(--background);
+  }
+}
+
+/* Elevated popups (menus, popovers, the command palette): glass over a 1px border and soft drop. */
+@utility dropdown-glass {
+  background: color-mix(in srgb, var(--popover) 92%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-popover);
+
+  @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    background: var(--popover);
+  }
+}
+
+/* Dialog scrim: a light dim with a little blur, like the rest of the chrome. */
+@utility dialog-backdrop {
+  background: color-mix(in srgb, var(--background) 55%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 @layer utilities {
@@ -345,8 +425,8 @@
 
   /* react-toastify's default (light) toasts follow the dark palette; html[] outranks its :root defaults. */
   html[data-theme='dark'] {
-    --toastify-color-light: hsl(222 26% 11%);
-    --toastify-text-color-light: hsl(210 20% 92%);
+    --toastify-color-light: var(--popover);
+    --toastify-text-color-light: var(--popover-foreground);
   }
 
   * {
@@ -363,16 +443,13 @@
   body {
     font-family: var(--font-ui);
     color: var(--foreground);
-    background: radial-gradient(140% 110% at 0% 0%, #d7eee4 0%, #f6f7f1 48%, #f7fbff 100%),
-      linear-gradient(140deg, #f9fafb 0%, #f6f9ff 100%);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    background: var(--background);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  [data-theme='dark'] body {
-    background: radial-gradient(100% 100% at 0% 0%, #0c1929 0%, #0d1117 50%, #09101a 100%),
-      linear-gradient(140deg, #0b1120 0%, #0d1117 100%);
-  }
 
   button,
   input,
@@ -406,15 +483,10 @@
 
   /* ---- Glass card utility ---- */
   .glass-card {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-  }
-
-  [data-theme='dark'] .glass-card {
-    background: rgba(15, 23, 42, 0.65);
-    border-color: rgba(148, 163, 184, 0.1);
+    background: color-mix(in srgb, var(--popover) var(--glass-opacity), transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+    border: 1px solid var(--border);
   }
 
   /* ---- Floating side cards ---- */
@@ -578,17 +650,19 @@
   }
 
   .Toastify__toast {
-    border-radius: 12px;
+    min-height: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
   }
 
   .Toastify .Toastify__toast-theme--light,
   .Toastify .Toastify__toast-theme--dark {
     border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--card-foreground);
-    box-shadow:
-      0 12px 32px -8px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 10%), transparent),
-      0 4px 12px -4px color-mix(in srgb, var(--shadow-color) calc(var(--shadow-strength) * 6%), transparent);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-popover);
   }
 
   .Toastify .Toastify__close-button {
@@ -612,20 +686,24 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--muted-foreground) 18%, transparent);
+    background: var(--scrollbar-thumb);
     border-radius: 100px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--muted-foreground) 32%, transparent);
+    background: var(--scrollbar-thumb-hover);
   }
 
-  [data-theme='dark'] ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.15);
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
-  [data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.28);
+  /* Firefox: the same thin thumb. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
   }
 
   /* ---- Offline banner slide-down animation ---- */

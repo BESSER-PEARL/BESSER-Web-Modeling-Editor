@@ -83,6 +83,10 @@ html.dark .besser-editor {
 .besser-editor {
   background-color: var(--besser-background, #ffffff);
   color: var(--besser-primary-contrast, #000000);
+  /* Diagram text keeps its own face and size whatever the host's UI type is: node
+     layout measures text in Inter at the browser's 16px default. */
+  font-family: "Inter Variable", Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-size: 16px;
 }
 .react-flow__panel {
   background-color: var(--panel-background);
