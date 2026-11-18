@@ -38,7 +38,12 @@ describe('GitHub sign-in in the desktop app', () => {
     await settle();
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(window.location.href).toBe(href);
-    expect(getGitHubAuthState()).toMatchObject({ status: 'signed-in', session: SESSION, username: 'octocat', redirecting: false });
+    expect(getGitHubAuthState()).toMatchObject({
+      status: 'signed-in',
+      session: SESSION,
+      username: 'octocat',
+      redirecting: false,
+    });
   });
 
   it('a closed auth window just ends the attempt', async () => {

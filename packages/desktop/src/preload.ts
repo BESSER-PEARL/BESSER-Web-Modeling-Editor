@@ -15,7 +15,10 @@ import {
   type DesktopRuntime,
   type MenuCommand,
   type OpenedProjectFile,
+  type ProjectFileAssociation,
   type SaveProjectRequest,
+  type UnsavedProject,
+  type UnsavedQuery,
 } from './shared/contract';
 
 const runtime = ipcRenderer.sendSync(IPC.runtimeSync) as DesktopRuntime;
@@ -44,7 +47,29 @@ const api: BesserDesktopApi = {
       suggestedName: String(request?.suggestedName ?? 'project'),
       content: String(request?.content ?? ''),
       saveAs: request?.saveAs === true,
+      fingerprint: typeof request?.fingerprint === 'string' ? request.fingerprint : undefined,
     }),
+  associateProjectFile: (association: ProjectFileAssociation) =>
+    ipcRenderer.invoke(IPC.associateProjectFile, {
+      projectId: String(association?.projectId ?? ''),
+      filePath: String(association?.filePath ?? ''),
+      fingerprint: typeof association?.fingerprint === 'string' ? association.fingerprint : undefined,
+    }),
+  onUnsavedQuery: (handler: (query: UnsavedQuery) => Promise<UnsavedProject[]> | UnsavedProject[]) => {
+    const wrapped = async (_event: IpcRendererEvent, requestId: number, query: UnsavedQuery) => {
+      let answer: UnsavedProject[] = [];
+      try {
+        answer = await handler(query);
+      } catch {
+        answer = [];
+      }
+      ipcRenderer.send(IPC.unsavedReply, requestId, answer);
+    };
+    ipcRenderer.on(IPC.unsavedQuery, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC.unsavedQuery, wrapped);
+    };
+  },
   revealInFolder: (filePath: string) => ipcRenderer.invoke(IPC.revealInFolder, String(filePath)),
   onOpenProjectFile: (listener: (file: OpenedProjectFile) => void) => {
     const unsubscribe = subscribe(IPC.projectFileOpened, listener);

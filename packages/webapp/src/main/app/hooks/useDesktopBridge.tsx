@@ -6,6 +6,7 @@ import { getDesktopApi, type DesktopBackendStatus } from '../../shared/types/des
 import { importProjectFromJson } from '../../shared/services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
+import { projectFingerprint } from '../../shared/utils/projectFingerprint';
 import { loadBesserVersion } from '../../shared/services/besserVersion';
 import { reportError } from '../../shared/services/errors/reportError';
 import type { ProjectHubOpenStep } from '../../features/project/ProjectHubDialog';
@@ -99,6 +100,15 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
         const result = await dispatch(loadProjectThunk(imported.id));
         if (!loadProjectThunk.fulfilled.match(result))
           throw new Error(result.error?.message || 'Failed to load project');
+        // Save now writes back to this file, also after a restart.
+        const loaded = ProjectStorageRepository.loadProject(imported.id);
+        void desktop
+          .associateProjectFile?.({
+            projectId: imported.id,
+            filePath: file.filePath,
+            fingerprint: loaded ? projectFingerprint(loaded) : undefined,
+          })
+          .catch(() => undefined);
         toast.success(tr('desktop.toasts.opened', { name: imported.name }));
       } catch (error) {
         reportError(
@@ -124,6 +134,7 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
           suggestedName: fresh.name,
           content: JSON.stringify(envelope, null, 2),
           saveAs,
+          fingerprint: projectFingerprint(fresh),
         });
         if (saved) toast.success(tr('desktop.toasts.saved', { path: saved.filePath }));
       } catch (error) {
@@ -155,7 +166,27 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
       }
     });
 
+    // Before the app quits: the projects whose file is out of date, with the file to write.
+    const offUnsaved = desktop.onUnsavedQuery?.(async (query) => {
+      const unsaved = [];
+      for (const { projectId, savedFingerprint } of query.projects) {
+        const stored = ProjectStorageRepository.loadProject(projectId);
+        if (!stored) continue;
+        const fingerprint = projectFingerprint(stored);
+        if (fingerprint === savedFingerprint) continue;
+        await loadBesserVersion();
+        unsaved.push({
+          projectId,
+          name: stored.name,
+          fingerprint,
+          content: JSON.stringify(buildProjectExportEnvelope(stored), null, 2),
+        });
+      }
+      return unsaved;
+    });
+
     return () => {
+      offUnsaved?.();
       offStatus();
       offFile();
       offMenu();

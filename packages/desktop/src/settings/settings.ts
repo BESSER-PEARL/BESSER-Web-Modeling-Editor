@@ -10,10 +10,12 @@ import {
   type BackendMode,
   type DesktopSettings,
   type LlmKeyProvider,
+  type ProjectFileRecord,
 } from '../shared/contract';
 import { normalizeWsUrl } from '../backend/urls';
 
 export const MAX_RECENT_FILES = 10;
+export const MAX_PROJECT_FILES = 50;
 
 export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   backendMode: 'auto',
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   claudeCodeModel: '',
   codexModel: '',
   recentFiles: [],
+  projectFiles: {},
   checkForUpdatesOnStart: true,
 }) as DesktopSettings;
 
@@ -78,11 +81,43 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
     claudeCodeModel: has('claudeCodeModel') ? modelName(input.claudeCodeModel, base.claudeCodeModel) : base.claudeCodeModel,
     codexModel: has('codexModel') ? modelName(input.codexModel, base.codexModel) : base.codexModel,
     recentFiles,
+    projectFiles: has('projectFiles') ? normalizeProjectFiles(input.projectFiles) : { ...base.projectFiles },
     checkForUpdatesOnStart:
       has('checkForUpdatesOnStart') && typeof input.checkForUpdatesOnStart === 'boolean'
         ? input.checkForUpdatesOnStart
         : base.checkForUpdatesOnStart,
   };
+}
+
+const PROJECT_ID_RE = /^[\w.:-]{1,200}$/;
+const FINGERPRINT_RE = /^[0-9a-f]{8,128}$/;
+
+/** Valid entries only (id → absolute path + optional fingerprint), at most MAX_PROJECT_FILES. */
+export function normalizeProjectFiles(raw: unknown): Record<string, ProjectFileRecord> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, ProjectFileRecord> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (Object.keys(out).length >= MAX_PROJECT_FILES) break;
+    if (!PROJECT_ID_RE.test(id) || !value || typeof value !== 'object') continue;
+    const record = value as Record<string, unknown>;
+    const filePath = str(record.path);
+    if (!filePath || !path.isAbsolute(filePath)) continue;
+    const fingerprint = typeof record.savedFingerprint === 'string' && FINGERPRINT_RE.test(record.savedFingerprint)
+      ? record.savedFingerprint
+      : undefined;
+    out[id] = fingerprint ? { path: filePath, savedFingerprint: fingerprint } : { path: filePath };
+  }
+  return out;
+}
+
+/** Put `projectId`'s record first (the list is capped, oldest dropped). */
+export function setProjectFile(
+  files: Record<string, ProjectFileRecord>,
+  projectId: string,
+  record: ProjectFileRecord,
+): Record<string, ProjectFileRecord> {
+  const rest = Object.entries(files).filter(([id]) => id !== projectId);
+  return normalizeProjectFiles(Object.fromEntries([[projectId, record], ...rest]));
 }
 
 function modelName(value: unknown, fallback: string): string {
@@ -123,7 +158,7 @@ export class SettingsStore {
   }
 
   get(): DesktopSettings {
-    return { ...this.current, recentFiles: [...this.current.recentFiles] };
+    return { ...this.current, recentFiles: [...this.current.recentFiles], projectFiles: { ...this.current.projectFiles } };
   }
 
   update(patch: Partial<DesktopSettings>): DesktopSettings {

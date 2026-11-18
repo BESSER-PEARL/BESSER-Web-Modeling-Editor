@@ -376,8 +376,18 @@ auth window blocked). The local-backend variant is unit-tested only (it needs a 
 exactly the webapp's JSON project export, so it opens in the web editor's _Import_ too, and
 File › Open accepts `.json` exports. Files arrive from `open-file` (macOS), the command line
 and `second-instance` (Windows/Linux), File › Open and Open Recent; they are queued until the
-editor has subscribed (`onOpenProjectFile`), then imported as a new project. Save remembers the
-path per project for the session; recent files live in `settings.json`.
+editor has subscribed (`onOpenProjectFile`), then imported as a new project, which the editor ties
+to its file (`associateProjectFile`, accepted only for a path the app opened). Save writes to a
+project's file without asking, also after a restart: `settings.json` keeps `projectFiles`
+(project id → path and the content fingerprint saved, the 50 most recent) next to `recentFiles`
+(File › Open Recent). A remembered file whose folder is gone makes Save ask again.
+
+**Save before quit.** Projects always survive a quit (the editor keeps them in its own storage);
+what can go stale is the file. Before quitting, or closing the editor window, the main process
+asks the editor which projects with a file differ from it (`projectFingerprint`: name,
+description, diagrams and settings; not timestamps or which diagram is open). If any do, it asks
+*Save / Don't Save / Cancel*; Save writes the files it was handed, Cancel keeps the app open. An
+editor that does not answer within 3 s does not hold the quit.
 
 ## Security
 
@@ -469,5 +479,3 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
 - The Express server's assistant rate limiter (`/api/uml-agent/rate-limit/check`) does not
   exist in the app; the assistant falls back to its client-side limiter.
 - Code signing/notarization certificates; Apple Silicon/Intel universal build if wanted.
-- Save tracks the file path per project only for the session; persisting it (e.g. in the
-  project's settings) would make Save after a restart write to the same file.

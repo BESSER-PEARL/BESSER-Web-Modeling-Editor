@@ -42,9 +42,11 @@ import {
   addRecentFile,
   needsBackendRestart,
   normalizeSettings,
+  setProjectFile,
   SettingsStore,
   DEFAULT_SETTINGS,
 } from './settings/settings';
+import { buildUnsavedQuery, choiceOf, unsavedDialog, validUnsaved } from './files/unsavedChanges';
 import { RotatingLog } from './logging/RotatingLog';
 import { registerAppScheme, handleAppProtocol } from './protocol/appProtocol';
 import { bridgeTargetsFor, installCorsBridge } from './protocol/corsBridge';
@@ -76,6 +78,7 @@ import {
   type DesktopSettings,
   type MenuCommand,
   type OpenedProjectFile,
+  type ProjectFileAssociation,
   type RuntimeInfo,
   type SaveProjectRequest,
 } from './shared/contract';
@@ -161,7 +164,9 @@ class DesktopApp {
   private readonly fileQueue: string[] = [];
   /** Paths this session opened or saved; the only ones `revealInFolder` will show. */
   private readonly knownPaths = new Set<string>();
-  private readonly savedPathByProject = new Map<string, string>();
+  /** Set once the unsaved-files question was answered for this quit (or close of the window). */
+  private unsavedChecked = false;
+  private unsavedRequestId = 0;
   private lastOpenedPath: string | undefined;
   private quitting = false;
   private updater!: Updater;
@@ -229,6 +234,7 @@ class DesktopApp {
     const ignored = ignoredDevEnv(process.env, app.isPackaged);
     if (ignored.length) this.log(`Ignoring development-only ${ignored.join(', ')} in a packaged app.`);
     for (const file of this.settings.get().recentFiles) this.knownPaths.add(file);
+    for (const record of Object.values(this.settings.get().projectFiles)) this.knownPaths.add(record.path);
     this.fileQueue.push(...initialFiles);
 
     handleAppProtocol(session.defaultSession, {
@@ -292,10 +298,13 @@ class DesktopApp {
     });
     app.on('before-quit', (event) => {
       if (this.quitting) return;
-      this.quitting = true;
       event.preventDefault();
-      const timeout = new Promise((resolve) => setTimeout(resolve, 7_000));
-      void Promise.race([this.backend.stop(), timeout]).finally(() => app.quit());
+      void this.confirmUnsavedFiles().then((proceed) => {
+        if (!proceed) return;
+        this.quitting = true;
+        const timeout = new Promise((resolve) => setTimeout(resolve, 7_000));
+        void Promise.race([this.backend.stop(), timeout]).finally(() => app.quit());
+      });
     });
 
     if (this.settings.get().checkForUpdatesOnStart) {
@@ -318,6 +327,7 @@ class DesktopApp {
   // --- windows -----------------------------------------------------------------------------
 
   private openMainWindow(): void {
+    this.unsavedChecked = false;
     const win = createMainWindow(
       this.paths,
       path.join(this.userData, 'window-state.json'),
@@ -326,6 +336,14 @@ class DesktopApp {
     );
     win.webContents.on('did-start-navigation', (details) => {
       if (details.isMainFrame && !details.isSameDocument) this.rendererReady = false;
+    });
+    win.on('close', (event) => {
+      // Closing the editor window (which quits on Windows/Linux) asks about project files first.
+      if (this.unsavedChecked || this.quitting) return;
+      event.preventDefault();
+      void this.confirmUnsavedFiles().then((proceed) => {
+        if (proceed && !win.isDestroyed()) win.close();
+      });
     });
     win.on('closed', () => {
       if (this.mainWindow === win) this.mainWindow = null;
@@ -550,8 +568,95 @@ class DesktopApp {
     }
   }
 
+  /**
+   * Before quitting (or closing the editor window): projects whose `.besser` file is out of date
+   * get a Save / Don't Save / Cancel question. Resolves true to go on. Asked once per quit.
+   */
+  private async confirmUnsavedFiles(): Promise<boolean> {
+    if (this.unsavedChecked) return true;
+    const projectFiles = this.settings.get().projectFiles;
+    const win = this.mainWindow;
+    if (!win || win.isDestroyed() || !this.rendererReady || Object.keys(projectFiles).length === 0) {
+      this.unsavedChecked = true;
+      return true;
+    }
+    const unsaved = validUnsaved(await this.askEditorForUnsaved(win, buildUnsavedQuery(projectFiles)), projectFiles);
+    if (unsaved.length === 0) {
+      this.unsavedChecked = true;
+      return true;
+    }
+    const text = unsavedDialog(unsaved, projectFiles);
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: text.message,
+      detail: text.detail,
+      buttons: text.buttons,
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    const choice = choiceOf(response);
+    if (choice === 'cancel') return false;
+    if (choice === 'save') {
+      for (const project of unsaved) {
+        const record = projectFiles[project.projectId];
+        try {
+          writeProjectFile(record.path, project.content);
+          this.settings.update({
+            projectFiles: setProjectFile(this.settings.get().projectFiles, project.projectId, {
+              path: record.path,
+              savedFingerprint: project.fingerprint,
+            }),
+          });
+          this.log(`Saved project to ${record.path} before quitting.`);
+        } catch (error) {
+          this.log(`Could not save ${record.path}: ${String(error)}`);
+          await dialog.showMessageBox(win, {
+            type: 'error',
+            message: 'Could not save the project file',
+            detail: `${record.path}\n\n${error instanceof Error ? error.message : String(error)}`,
+          });
+          return false;
+        }
+      }
+    }
+    this.unsavedChecked = true;
+    return true;
+  }
+
+  /** The editor's list of projects that differ from their file; [] if it does not answer in time. */
+  private askEditorForUnsaved(win: BrowserWindow, query: ReturnType<typeof buildUnsavedQuery>): Promise<unknown> {
+    const requestId = ++this.unsavedRequestId;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => done([]), 3_000);
+      const onReply = (event: IpcMainEvent, id: unknown, answer: unknown) => {
+        if (id !== requestId || event.sender !== win.webContents) return;
+        done(answer);
+      };
+      const done = (answer: unknown) => {
+        clearTimeout(timer);
+        ipcMain.removeListener(IPC.unsavedReply, onReply);
+        resolve(answer);
+      };
+      ipcMain.on(IPC.unsavedReply, onReply);
+      win.webContents.send(IPC.unsavedQuery, requestId, query);
+    });
+  }
+
+  private rememberProjectFile(projectId: string, filePath: string, fingerprint?: string): void {
+    this.settings.update({
+      projectFiles: setProjectFile(this.settings.get().projectFiles, projectId, {
+        path: filePath,
+        ...(fingerprint ? { savedFingerprint: fingerprint } : {}),
+      }),
+    });
+  }
+
   private async saveProject(request: SaveProjectRequest): Promise<{ filePath: string } | null> {
-    let filePath = !request.saveAs && request.projectId ? this.savedPathByProject.get(request.projectId) : undefined;
+    let filePath =
+      !request.saveAs && request.projectId ? this.settings.get().projectFiles[request.projectId]?.path : undefined;
+    // A remembered file whose folder is gone (moved drive, deleted folder): ask again.
+    if (filePath && !fs.existsSync(path.dirname(filePath))) filePath = undefined;
     if (!filePath) {
       const defaultDir = this.lastOpenedPath ? path.dirname(this.lastOpenedPath) : app.getPath('documents');
       const options: Electron.SaveDialogOptions = {
@@ -566,7 +671,7 @@ class DesktopApp {
       filePath = withProjectExtension(result.filePath);
     }
     writeProjectFile(filePath, request.content);
-    if (request.projectId) this.savedPathByProject.set(request.projectId, filePath);
+    if (request.projectId) this.rememberProjectFile(request.projectId, filePath, request.fingerprint);
     this.rememberPath(filePath);
     this.mainWindow?.setRepresentedFilename(filePath);
     this.log(`Saved project to ${filePath}`);
@@ -656,6 +761,20 @@ class DesktopApp {
       this.focus();
       return result;
     });
+    handle(IPC.associateProjectFile, fromEditor, (association: ProjectFileAssociation) => {
+      // Only a file this app opened or saved, for a project id of a sane shape.
+      if (
+        !association ||
+        typeof association.projectId !== 'string' ||
+        !/^[\w.:-]{1,200}$/.test(association.projectId) ||
+        typeof association.filePath !== 'string' ||
+        !this.knownPaths.has(association.filePath)
+      ) {
+        return false;
+      }
+      this.rememberProjectFile(association.projectId, association.filePath, association.fingerprint);
+      return true;
+    });
     handle(IPC.saveProjectFile, fromEditor, (request: SaveProjectRequest) => this.saveProject(request));
     handle(IPC.revealInFolder, fromEditor, (filePath: string) => {
       if (typeof filePath !== 'string' || !this.knownPaths.has(filePath) || !fs.existsSync(filePath)) return false;
@@ -696,8 +815,8 @@ class DesktopApp {
     });
     handle(IPC.settingsSave, fromPages, async (patch: Partial<DesktopSettings>) => {
       const before = this.settings.get();
-      // recentFiles is managed by the app, not the Settings window.
-      const { recentFiles: _ignored, ...rest } = (
+      // recentFiles and projectFiles are managed by the app, not the Settings window.
+      const { recentFiles: _ignored, projectFiles: _files, ...rest } = (
         patch && typeof patch === 'object' ? patch : {}
       ) as Partial<DesktopSettings>;
       const after = this.settings.update(rest);

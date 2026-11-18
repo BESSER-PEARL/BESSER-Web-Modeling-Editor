@@ -170,6 +170,34 @@ export interface SaveProjectRequest {
   content: string;
   /** Always ask for a path, even if this project was saved before. */
   saveAs?: boolean;
+  /** The project's content fingerprint (webapp `projectFingerprint`), to tell later edits apart. */
+  fingerprint?: string;
+}
+
+/** A project the editor imported from a file the app opened: later Saves go to that file. */
+export interface ProjectFileAssociation {
+  projectId: string;
+  filePath: string;
+  fingerprint?: string;
+}
+
+/** What the app asks the editor before it quits: the projects it has files for. */
+export interface UnsavedQuery {
+  projects: Array<{ projectId: string; savedFingerprint?: string }>;
+}
+
+/** A project whose content differs from its file; `content` is the file to write on Save. */
+export interface UnsavedProject {
+  projectId: string;
+  name: string;
+  fingerprint: string;
+  content: string;
+}
+
+/** Where a project's file is and what was in it when saved or opened. */
+export interface ProjectFileRecord {
+  path: string;
+  savedFingerprint?: string;
 }
 
 export interface SaveProjectResult {
@@ -218,6 +246,10 @@ export interface BesserDesktopApi {
   openSettings(): void;
   /** Switch the assistant to the hosted modeling agent (the window reloads). */
   useHostedAssistant(): void;
+  /** Remember that `projectId` came from `filePath` (a file the app opened): Save writes there. */
+  associateProjectFile(association: ProjectFileAssociation): Promise<boolean>;
+  /** Answer the app's question, before it quits, about projects with changes not in their file. */
+  onUnsavedQuery(handler: (query: UnsavedQuery) => Promise<UnsavedProject[]> | UnsavedProject[]): Unsubscribe;
   /** Sign in to GitHub against the active backend in the app's auth window. */
   signInWithGitHub(): Promise<GitHubSignInResult>;
 }
@@ -243,6 +275,8 @@ export interface DesktopSettings {
   codexModel: string;
   /** Most recent first. */
   recentFiles: string[];
+  /** The `.besser` file of each project saved or opened in the app (most recent first, capped). */
+  projectFiles: Record<string, ProjectFileRecord>;
   checkForUpdatesOnStart: boolean;
 }
 
@@ -307,6 +341,9 @@ export const IPC = {
   openSettings: 'besser:open-settings',
   useHostedAssistant: 'besser:use-hosted-assistant',
   githubSignIn: 'besser:github-sign-in',
+  associateProjectFile: 'besser:associate-project-file',
+  unsavedQuery: 'besser:unsaved-query',
+  unsavedReply: 'besser:unsaved-reply',
   settingsSetLlmKey: 'besser:settings-set-llm-key',
   settingsClearLlmKey: 'besser:settings-clear-llm-key',
   settingsGet: 'besser:settings-get',

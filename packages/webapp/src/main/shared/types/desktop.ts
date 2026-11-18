@@ -43,6 +43,18 @@ export type DesktopMenuCommand =
   | 'save-project-as'
   | 'export-project';
 
+export interface DesktopUnsavedQuery {
+  projects: Array<{ projectId: string; savedFingerprint?: string }>;
+}
+
+export interface DesktopUnsavedProject {
+  projectId: string;
+  name: string;
+  fingerprint: string;
+  /** The project file to write if the user chooses Save. */
+  content: string;
+}
+
 /** `GitHubSignInResult` of the desktop contract. */
 export type DesktopGitHubSignInResult =
   | { status: 'signed-in'; session: string; username?: string }
@@ -60,7 +72,13 @@ export interface BesserDesktopApi {
     suggestedName: string;
     content: string;
     saveAs?: boolean;
+    /** `projectFingerprint` of what is written, so the app can tell later edits apart. */
+    fingerprint?: string;
   }): Promise<{ filePath: string } | null>;
+  /** Later Saves of this project go to the file it was opened from (absent in older builds). */
+  associateProjectFile?(association: { projectId: string; filePath: string; fingerprint?: string }): Promise<boolean>;
+  /** Before quitting, the app asks which projects differ from their file (absent in older builds). */
+  onUnsavedQuery?(handler: (query: DesktopUnsavedQuery) => Promise<DesktopUnsavedProject[]>): () => void;
   onOpenProjectFile(listener: (file: DesktopProjectFile) => void): () => void;
   onMenuCommand(listener: (command: DesktopMenuCommand) => void): () => void;
   openSettings(): void;
