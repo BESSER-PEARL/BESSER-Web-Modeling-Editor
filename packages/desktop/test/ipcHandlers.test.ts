@@ -34,7 +34,7 @@ const runtime: DesktopRuntime = {
 };
 
 function makeHost(): IpcHost & { settingsData: Record<string, unknown> } {
-  const settingsData: Record<string, unknown> = { language: '' };
+  const settingsData: Record<string, unknown> = { language: '', theme: 'system' };
   return {
     settingsData,
     devServerUrl: undefined,
@@ -58,6 +58,7 @@ function makeHost(): IpcHost & { settingsData: Record<string, unknown> } {
     mainWindow: () => null,
     language: () => 'en',
     editorReady: vi.fn(),
+    applyTheme: vi.fn(),
     restartBackend: vi.fn(async () => undefined),
     useHostedAssistant: vi.fn(async () => undefined),
     focus: vi.fn(),
@@ -112,9 +113,25 @@ describe('registerIpc', () => {
     expect(host.pages.reloadAll).toHaveBeenCalledTimes(1);
   });
 
+  it("follows the editor's theme toggle, from the editor only, and remembers it", () => {
+    listeners.get(IPC.setTheme)!(PAGES, 'dark');
+    listeners.get(IPC.setTheme)!(EDITOR, 'system');
+    listeners.get(IPC.setTheme)!(EDITOR, 'purple');
+    expect(host.applyTheme).not.toHaveBeenCalled();
+    expect(host.settingsData.theme).toBe('system');
+    listeners.get(IPC.setTheme)!(EDITOR, 'dark');
+    expect(host.applyTheme).toHaveBeenCalledWith('dark');
+    expect(host.settingsData.theme).toBe('dark');
+  });
+
   it('keeps the app-managed settings out of a Settings save', async () => {
-    await handlers.get(IPC.settingsSave)!(PAGES, { language: 'de', recentFiles: ['/x'], checkForUpdatesOnStart: false });
-    expect(host.settingsData).toMatchObject({ language: '', checkForUpdatesOnStart: false });
+    await handlers.get(IPC.settingsSave)!(PAGES, {
+      language: 'de',
+      theme: 'dark',
+      recentFiles: ['/x'],
+      checkForUpdatesOnStart: false,
+    });
+    expect(host.settingsData).toMatchObject({ language: '', theme: 'system', checkForUpdatesOnStart: false });
     expect(host.settingsData.recentFiles).toBeUndefined();
   });
 });

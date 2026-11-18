@@ -35,6 +35,14 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ backendMode: 'cloud' }).backendMode).toBe('auto');
   });
 
+  it('theme: the system scheme until the editor says light or dark', () => {
+    expect(DEFAULT_SETTINGS.theme).toBe('system');
+    expect(normalizeSettings({ theme: 'dark' }).theme).toBe('dark');
+    expect(normalizeSettings({ theme: 'light' }).theme).toBe('light');
+    expect(normalizeSettings({ theme: 'sepia' }).theme).toBe('system');
+    expect(normalizeSettings({ language: 'fr' }, { ...DEFAULT_SETTINGS, theme: 'dark' }).theme).toBe('dark');
+  });
+
   it('accepts a valid agent URL and empty to reset', () => {
     expect(normalizeSettings({ agentWsUrl: 'ws://localhost:8765' }).agentWsUrl).toBe('ws://localhost:8765');
     expect(normalizeSettings({ agentWsUrl: '' }, { ...DEFAULT_SETTINGS, agentWsUrl: 'ws://x' }).agentWsUrl).toBe('');

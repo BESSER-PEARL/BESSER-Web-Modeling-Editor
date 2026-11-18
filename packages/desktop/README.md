@@ -368,6 +368,15 @@ and status lines (`engines.*`, `EngineStatus.text`, shown by Settings), and the 
 (the `settings.status.*` state texts). Not translated: the native menu bar and diagnostic details
 (the fallback reason, a failed sidecar's error, which stay as the process reported them).
 
+## Theme
+
+The Settings, About and splash pages (`static/pages.css`) follow `prefers-color-scheme`, which the
+main process drives with `nativeTheme.themeSource`. It is `system` (the OS's scheme) until the user
+toggles the editor's theme: the editor then sends `setTheme('light' | 'dark')` (from its toggle,
+and at start when a choice is stored), the app keeps it as `theme` in `settings.json` and applies it
+before any window opens on the next start. The editor itself keys on its own `data-theme`, so the
+OS scheme does not change it.
+
 ## Webapp integration
 
 The webapp change is small and inert in a browser:

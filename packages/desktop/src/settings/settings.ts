@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  APP_THEMES,
   ASSISTANT_ENGINES,
   LLM_KEY_PROVIDERS,
+  type AppTheme,
   type AssistantEngine,
   type AssistantMode,
   type BackendMode,
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   claudeConfigDir: '',
   codexHome: '',
   language: '',
+  theme: 'system',
   recentFiles: [],
   projectFiles: {},
   checkForUpdatesOnStart: true,
@@ -87,6 +90,7 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
     claudeConfigDir: has('claudeConfigDir') ? configDir(input.claudeConfigDir, base.claudeConfigDir) : base.claudeConfigDir,
     codexHome: has('codexHome') ? configDir(input.codexHome, base.codexHome) : base.codexHome,
     language: has('language') && isDesktopLanguage(input.language) ? input.language : has('language') ? '' : base.language,
+    theme: has('theme') && isAppTheme(input.theme) ? input.theme : base.theme,
     recentFiles,
     projectFiles: has('projectFiles') ? normalizeProjectFiles(input.projectFiles) : { ...base.projectFiles },
     checkForUpdatesOnStart:
@@ -95,6 +99,9 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
         : base.checkForUpdatesOnStart,
   };
 }
+
+export const isAppTheme = (value: unknown): value is AppTheme =>
+  typeof value === 'string' && (APP_THEMES as readonly string[]).includes(value);
 
 const PROJECT_ID_RE = /^[\w.:-]{1,200}$/;
 const FINGERPRINT_RE = /^[0-9a-f]{8,128}$/;

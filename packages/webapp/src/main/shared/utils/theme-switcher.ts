@@ -1,4 +1,5 @@
 import { LocalStorageRepository } from '../services/storage/local-storage-repository';
+import { getDesktopApi } from '../types/desktop';
 
 const THEMES = new Set(['light', 'dark']);
 
@@ -22,6 +23,17 @@ export const setTheme = (theming: string) => {
     ?.setAttribute('content', theming === 'dark' ? '#000000' : '#ffffff');
 };
 
+/**
+ * The desktop app's own windows (Settings, About, splash) follow the theme the user chose here;
+ * until they choose one, those windows keep the OS's scheme. Nothing in a browser.
+ */
+export const tellDesktopTheme = (theming: string | null | undefined) => {
+  if (theming === 'light' || theming === 'dark') getDesktopApi()?.setTheme?.(theming);
+};
+
+/** At start: the theme the user chose earlier, if any (the app also remembers it itself). */
+export const syncDesktopTheme = () => tellDesktopTheme(LocalStorageRepository.getUserThemePreference());
+
 export const toggleTheme = () => {
   let themePreference = LocalStorageRepository.getUserThemePreference();
   // if (!themePreference) themePreference = LocalStorageRepository.getSystemThemePreference();
@@ -31,11 +43,13 @@ export const toggleTheme = () => {
     case 'dark':
       setTheme('light');
       LocalStorageRepository.setUserThemePreference('light');
+      tellDesktopTheme('light');
       break;
 
     default:
       setTheme('dark');
       LocalStorageRepository.setUserThemePreference('dark');
+      tellDesktopTheme('dark');
       break;
   }
 };

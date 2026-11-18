@@ -8,6 +8,7 @@ import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtil
 import { projectFingerprint } from '../../shared/utils/projectFingerprint';
 import { loadBesserVersion } from '../../shared/services/besserVersion';
 import { reportError } from '../../shared/services/errors/reportError';
+import { syncDesktopTheme } from '../../shared/utils/theme-switcher';
 import type { ProjectHubOpenStep } from '../../features/project/ProjectHubDialog';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { selectProject } from '../store/workspaceSlice';
@@ -50,6 +51,8 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
   useEffect(() => {
     const desktop = getDesktopApi();
     if (!desktop) return undefined;
+    // The app's own windows in the theme the user chose here (the OS's until they choose one).
+    syncDesktopTheme();
 
     const showFallback = (status: Pick<DesktopBackendStatus, 'fallbackReason'>) => {
       const { t: tr } = optionsRef.current;

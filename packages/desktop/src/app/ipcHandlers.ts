@@ -20,6 +20,7 @@ import { allowedMainOrigins, isInternalUrl } from '../window/security';
 import {
   DESKTOP_PAGES_ORIGIN,
   IPC,
+  type AppTheme,
   type DesktopRuntime,
   type DesktopSettings,
   type ProjectFileAssociation,
@@ -48,6 +49,8 @@ export interface IpcHost {
   runtimeInfo(): RuntimeInfo;
   mainWindow(): BrowserWindow | null;
   language(): DesktopLanguage;
+  /** Make the app's own windows use this colour scheme (`nativeTheme.themeSource`). */
+  applyTheme(theme: AppTheme): void;
   /** The editor window's page listens for opened files now. */
   editorReady(): void;
   restartBackend(): Promise<void>;
@@ -93,6 +96,12 @@ export function registerIpc(host: IpcHost): void {
     host.settings.update({ language });
     // The desktop's own windows re-render in the new language.
     host.pages.reloadAll();
+  });
+  ipcMain.on(IPC.setTheme, (event, theme: unknown) => {
+    // Only light/dark from the editor's toggle; `system` is the default until then.
+    if (!fromEditor(event) || (theme !== 'light' && theme !== 'dark')) return;
+    if (theme !== host.settings.get().theme) host.settings.update({ theme });
+    host.applyTheme(theme);
   });
   ipcMain.on(IPC.useHostedAssistant, (event) => {
     if (fromAny(event)) void host.useHostedAssistant();
@@ -167,11 +176,12 @@ export function registerIpc(host: IpcHost): void {
   });
   handle(IPC.settingsSave, fromPages, async (patch: Partial<DesktopSettings>) => {
     const before = host.settings.get();
-    // recentFiles and projectFiles are managed by the app, the language by the editor.
+    // recentFiles and projectFiles are managed by the app, the language and theme by the editor.
     const {
       recentFiles: _ignored,
       projectFiles: _files,
       language: _language,
+      theme: _theme,
       ...rest
     } = (patch && typeof patch === 'object' ? patch : {}) as Partial<DesktopSettings>;
     const after = host.settings.update(rest);

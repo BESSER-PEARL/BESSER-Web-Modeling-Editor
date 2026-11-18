@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, BrowserWindow, dialog, session, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, session, safeStorage } from 'electron';
 
 import { SidecarManager } from './backend/SidecarManager';
 import { findBundledRuntime, launcherPath, type BundledRuntime } from './backend/bundledRuntime';
@@ -39,7 +39,15 @@ import { projectFilesFromArgv } from './files/projectFiles';
 import { createUpdater, type Updater } from './updates/updates';
 import { allowedMainOrigins, buildWebappCsp, DESKTOP_PAGES_CSP, originOf } from './window/security';
 import { createMainWindow, type WindowPaths } from './window/windows';
-import { APP_ORIGIN, DESKTOP_PAGES_ORIGIN, IPC, type BackendStatus, type DesktopRuntime, type RuntimeInfo } from './shared/contract';
+import {
+  APP_ORIGIN,
+  DESKTOP_PAGES_ORIGIN,
+  IPC,
+  type AppTheme,
+  type BackendStatus,
+  type DesktopRuntime,
+  type RuntimeInfo,
+} from './shared/contract';
 import { HOSTED_BACKEND_URL, HOSTED_EDITOR_ORIGIN } from './shared/defaults';
 import { registerIpc, type IpcHost } from './app/ipcHandlers';
 import { MenuController } from './app/menuController';
@@ -222,6 +230,12 @@ class DesktopApp implements IpcHost {
     return this.window;
   }
 
+  applyTheme(theme: AppTheme): void {
+    // Chromium's prefers-color-scheme in every window (the pages' CSS follows it, live) and the
+    // native dialogs. The editor itself keys on its own data-theme, so it is not affected.
+    if (nativeTheme.themeSource !== theme) nativeTheme.themeSource = theme;
+  }
+
   editorReady(): void {
     this.rendererReady = true;
     this.files.flush();
@@ -238,6 +252,8 @@ class DesktopApp implements IpcHost {
     const ignored = ignoredDevEnv(process.env, app.isPackaged);
     if (ignored.length) this.log(`Ignoring development-only ${ignored.join(', ')} in a packaged app.`);
     this.files.enqueue(...initialFiles);
+    // Before any window: the splash, Settings and About in the editor's theme from last time.
+    this.applyTheme(this.settings.get().theme);
 
     handleAppProtocol(session.defaultSession, {
       webappRoot: this.webappRoot,

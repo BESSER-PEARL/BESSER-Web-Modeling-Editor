@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { setTheme } from '../theme-switcher';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setTheme, syncDesktopTheme, toggleTheme } from '../theme-switcher';
 
 const root = document.documentElement;
 
@@ -26,6 +26,40 @@ describe('setTheme', () => {
   it('ignores an unknown theme', () => {
     setTheme('sepia');
     expect(root.hasAttribute('data-theme')).toBe(false);
+  });
+});
+
+describe('the desktop app follows the theme the user chose', () => {
+  const desktop = () => {
+    const api = { setTheme: vi.fn() };
+    (window as unknown as { besserDesktop?: unknown }).besserDesktop = api;
+    return api;
+  };
+  afterEach(() => {
+    delete (window as unknown as { besserDesktop?: unknown }).besserDesktop;
+    window.localStorage.clear();
+  });
+
+  it('tells the app on every toggle', () => {
+    const api = desktop();
+    toggleTheme();
+    expect(api.setTheme).toHaveBeenLastCalledWith('dark');
+    toggleTheme();
+    expect(api.setTheme).toHaveBeenLastCalledWith('light');
+  });
+
+  it('leaves the app on the OS scheme until the user has chosen', () => {
+    const api = desktop();
+    syncDesktopTheme();
+    expect(api.setTheme).not.toHaveBeenCalled();
+    toggleTheme();
+    api.setTheme.mockClear();
+    syncDesktopTheme();
+    expect(api.setTheme).toHaveBeenCalledWith('dark');
+  });
+
+  it('does nothing in a browser', () => {
+    expect(() => toggleTheme()).not.toThrow();
   });
 });
 

@@ -27,6 +27,13 @@ export type LocalRuntime = 'bundled' | 'python';
 /** The modeling agent the running window talks to. */
 export type ActiveAgent = 'local' | 'hosted' | 'custom';
 
+/**
+ * The colour scheme of the desktop's own windows (Settings, About, splash, dialogs): the OS's
+ * (`system`, until the user toggles the editor's theme), or the editor's light / dark theme.
+ */
+export const APP_THEMES = ['system', 'light', 'dark'] as const;
+export type AppTheme = (typeof APP_THEMES)[number];
+
 /** LLM providers the modeling agent accepts a key for (its `llm/byok.py` SUPPORTED_PROVIDERS). */
 export const LLM_KEY_PROVIDERS = ['openai', 'anthropic', 'mistral', 'nebius'] as const;
 export type LlmKeyProvider = (typeof LLM_KEY_PROVIDERS)[number];
@@ -289,6 +296,8 @@ export interface BesserDesktopApi {
   signInWithGitHub(): Promise<GitHubSignInResult>;
   /** The editor's language changed: the app's own windows and dialogs follow it. */
   setLanguage(language: string): void;
+  /** The user switched the editor's theme: the app's own windows follow it (kept across restarts). */
+  setTheme(theme: 'light' | 'dark'): void;
   /** The splash page's strings (only answered for the desktop's own pages). */
   pageStrings(): Promise<PageStrings>;
 }
@@ -322,6 +331,8 @@ export interface DesktopSettings {
   codexHome: string;
   /** The editor's language (it tells the app); empty = the system's. Drives the app's own windows. */
   language: string;
+  /** The editor's theme once the user toggled it (it tells the app); `system` until then. */
+  theme: AppTheme;
   /** Most recent first. */
   recentFiles: string[];
   /** The `.besser` file of each project saved or opened in the app (most recent first, capped). */
@@ -393,6 +404,7 @@ export const IPC = {
   useHostedAssistant: 'besser:use-hosted-assistant',
   githubSignIn: 'besser:github-sign-in',
   setLanguage: 'besser:set-language',
+  setTheme: 'besser:set-theme',
   pageStrings: 'besser:page-strings',
   associateProjectFile: 'besser:associate-project-file',
   unsavedQuery: 'besser:unsaved-query',

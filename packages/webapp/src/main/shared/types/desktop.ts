@@ -90,6 +90,8 @@ export interface BesserDesktopApi {
   getRuntimeInfo?(): Promise<Pick<DesktopRuntime, 'assistantNotice'>>;
   /** The editor's language, which the app's own windows follow (absent in older desktop builds). */
   setLanguage?(language: string): void;
+  /** The user switched the editor's theme: the app's own windows follow it (absent in older builds). */
+  setTheme?(theme: 'light' | 'dark'): void;
   /** Sign in to GitHub in the app's auth window (absent in older desktop builds). */
   signInWithGitHub?(): Promise<DesktopGitHubSignInResult>;
 }
