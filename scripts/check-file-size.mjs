@@ -40,7 +40,7 @@ const ALLOWLIST = {
   'packages/library/tests/unit/versionConverter.test.ts': 1463,
   'packages/webapp/src/main/app/shell/WorkspaceShell.tsx': 1182,
   'packages/webapp/src/main/app/store/workspaceSlice.ts': 1212,
-  'packages/webapp/src/main/features/agent-config/AgentConfigurationPanel.tsx': 3102,
+  'packages/webapp/src/main/features/agent-config/AgentConfigurationPanel.tsx': 1703,
   'packages/webapp/src/main/features/agent-config/AgentConfigYamlEditor.tsx': 1113,
   'packages/webapp/src/main/features/assistant/components/AssistantWorkspaceDrawer.tsx': 1301,
   'packages/webapp/src/main/features/assistant/hooks/useAssistantLogic.ts': 1951,
