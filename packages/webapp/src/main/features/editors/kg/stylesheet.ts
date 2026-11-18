@@ -39,11 +39,11 @@ const LIGHT: ThemePalette = {
 };
 
 const DARK: ThemePalette = {
-  edgeText: '#e5e7eb',
-  edgeLabelBackground: '#0a0a0a', // the dark app background (theme-color in theme-switcher.ts)
-  edgeLine: '#9ca3af',
+  edgeText: '#e5e5e5', // neutral-200
+  edgeLabelBackground: '#000000', // the dark app background (theme-color in theme-switcher.ts)
+  edgeLine: '#a1a1a1', // neutral-400
   selectedBorder: '#ffffff',
-  selectedLine: '#f9fafb',
+  selectedLine: '#fafafa', // neutral-50
   constraintEdge: '#c084fc',
 };
 

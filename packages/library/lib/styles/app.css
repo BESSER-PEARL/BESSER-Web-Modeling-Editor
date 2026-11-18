@@ -23,9 +23,9 @@
 html.dark,
 :root[data-theme="dark"] {
   --besser-text: #ffffff;
-  --besser-text-muted: #94a3b8;
+  --besser-text-muted: #a1a1a1;
   --besser-warning-yellow: #fbbf24;
-  --besser-gray-700: #cbd5e1;
+  --besser-gray-700: #d4d4d4;
   --besser-sticky-fill: #3f3a20;
   --besser-sticky-stroke: #bda21f;
   --besser-sticky-text: #fef3c7;

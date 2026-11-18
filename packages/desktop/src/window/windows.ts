@@ -6,7 +6,7 @@ import { isInternalUrl, isSafeExternalUrl } from './security';
 import { MIN_SIZE, readWindowState, restoreBounds, writeWindowState, type WindowState } from './windowState';
 
 /** The window colour before the page paints: the webapp's light / dark page background. */
-const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff');
+const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#000000' : '#ffffff');
 
 export interface WindowPaths {
   preload: string;

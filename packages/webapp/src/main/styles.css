@@ -121,63 +121,78 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  /* Near-black canvas; raised surfaces lift by a few percent of white, borders separate. */
-  --background: #0a0a0a;
-  --foreground: #f4f4f5;
-  --card: #111112;
-  --card-foreground: #f4f4f5;
-  --popover: #141415;
-  --popover-foreground: #f4f4f5;
+  /* The dark theme, Tailwind v4 neutral (pure gray) resolved to sRGB: a true-black canvas;
+     cards and popovers keep the tone they had over neutral-950 so they still lift; hover, muted
+     and border fills are translucent white, so they read the same on every surface.
+       neutral-100 oklch(97% 0 0) = #f5f5f5, neutral-400 oklch(70.8% 0 0) = #a1a1a1,
+       neutral-950 oklch(14.5% 0 0) = #0a0a0a; card = color-mix(in srgb, neutral-950 97%, white) = #111111.
+     Opaque equivalents of the translucent fills (where something must hide what is under it):
+       on #000: white 3% = #080808, 4% = #0a0a0a, 8% = #141414, 11% = #1c1c1c;
+       on #111: white 3% = #191919, 4% = #1b1b1b, 8% = #242424, 11% = #2c2c2c. */
+  --background: #000000;
+  --foreground: #f5f5f5;
+  --card: #111111;
+  --card-foreground: #f5f5f5;
+  --popover: #111111;
+  --popover-foreground: #f5f5f5;
+  /* BESSER teal stays the one accent: 8.6:1 on #000, 7.7:1 on #111 (as text and focus ring). */
   --primary: #4fb3c4;
   --primary-foreground: #0a0a0a;
-  --secondary: #1a1a1c;
-  --secondary-foreground: #e4e4e7;
-  --muted: #161618;
-  --muted-foreground: #a1a1aa;
-  --accent: #1c1c1f;
-  --accent-foreground: #f4f4f5;
+  --secondary: rgb(255 255 255 / 3%);
+  --secondary-foreground: #f5f5f5;
+  --muted: rgb(255 255 255 / 3%);
+  --muted-foreground: #a1a1a1;
+  --accent: rgb(255 255 255 / 4%);
+  --accent-foreground: #f5f5f5;
   --warning: hsl(43 96% 58%);
   --warning-foreground: #0a0a0a;
-  /* Light red: a saturated red is under 4.5:1 as text on the near-black card. */
+  /* Light red: a saturated red is under 4.5:1 as text on the dark card. */
   --destructive: hsl(0 86% 68%);
   --destructive-foreground: #0a0a0a;
   --success: hsl(156 62% 52%);
   --success-foreground: #0a0a0a;
   --info: hsl(198 88% 62%);
   --info-foreground: #0a0a0a;
-  --border: #232326;
-  --input: #2c2c30;
+  --border: rgb(255 255 255 / 8%);
+  --input: rgb(255 255 255 / 11%);
   --ring: #4fb3c4;
   --brand: #4fb3c4;
   --brand-light: #74c6d4;
   --brand-dark: #6cc3d1;
   --brand-foreground: #0a0a0a;
-  --sidebar: #0d0d0e;
-  --sidebar-foreground: #d4d4d8;
-  --sidebar-row-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --sidebar-row-active: color-mix(in srgb, var(--foreground) 9%, transparent);
+  /* The rail is the card tone; rows hover and stay active on the accent fill. */
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-row-hover: var(--accent);
+  --sidebar-row-active: var(--accent);
   --glass-blur: 16px;
   --glass-saturation: 1.08;
   --control-highlight: inset 0 1px 0 rgb(255 255 255 / 10%);
-  --scrollbar-thumb: rgb(255 255 255 / 18%);
-  --scrollbar-thumb-hover: rgb(255 255 255 / 30%);
-  /* Near-black page: shadows need pure black at ~4x the light-mode alpha to read. */
+  /* 36% keeps the idle thumb above 3:1 on #000 (WCAG 1.4.11). */
+  --scrollbar-thumb: rgb(255 255 255 / 36%);
+  --scrollbar-thumb-hover: rgb(255 255 255 / 45%);
+  /* Black page: shadows need pure black at ~4x the light-mode alpha to read. */
   --shadow-color: hsl(0 0% 0%);
   --shadow-strength: 4;
 
-  --quantum-editor-bg: #0f172a;
-  --quantum-editor-surface: #1e293b;
-  --quantum-editor-muted-surface: #334155;
-  --quantum-editor-border: #475569;
-  --quantum-editor-text: #e2e8f0;
-  --quantum-editor-muted-text: #94a3b8;
-  --quantum-editor-wire: #cbd5e1;
+  /* Neutral, opaque (the circuit grid paints over them): the page, the card, accent on the
+     card, border on the card; neutral-100 / -400 / -300 for text and wires. */
+  --quantum-editor-bg: #000000;
+  --quantum-editor-surface: #111111;
+  --quantum-editor-muted-surface: #1b1b1b;
+  --quantum-editor-border: #2c2c2c;
+  --quantum-editor-text: #f5f5f5;
+  --quantum-editor-muted-text: #a1a1a1;
+  --quantum-editor-wire: #d4d4d4;
   --quantum-editor-hover: rgba(56, 189, 248, 0.24);
   --quantum-editor-primary: #38bdf8;
   --quantum-editor-primary-soft: rgba(56, 189, 248, 0.2);
-  --quantum-editor-tooltip-shadow: 0 14px 30px rgba(2, 6, 23, 0.45);
+  --quantum-editor-tooltip-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
 
-  /* Diagram library tokens: only the ones that differ from the light mapping. */
+  /* Diagram library tokens: only the ones that differ from the light mapping. The library
+     paints its popovers on --besser-background-variant, so it gets the opaque popover tone
+     (the translucent --muted would let the canvas show through). */
+  --besser-background-variant: var(--popover);
   --besser-secondary: #888;
   --besser-alert-warning-yellow: #ffffff;
   --besser-alert-warning-background: #f39c12;
@@ -186,8 +201,8 @@
   --besser-alert-danger-color: #ef8b80;
   --besser-alert-danger-background: #370b07;
   --besser-alert-danger-border: #e43725;
-  --besser-switch-box-border-color: #3d423d;
-  --besser-list-group-color: #303130;
+  --besser-switch-box-border-color: #404040;
+  --besser-list-group-color: #262626;
   --besser-btn-outline-secondary-color: #b8c0c5;
   --besser-modal-bottom-border: #979797;
 }
@@ -412,8 +427,20 @@
   border: 1px solid var(--border);
   box-shadow: var(--shadow-popover);
 
+  /* The dark recipe: the opaque popover tone at ~84% (18% of it over itself at the glass
+     opacity) behind a white 10% hairline. */
+  @variant dark {
+    background: color-mix(
+      in srgb,
+      var(--popover) 18%,
+      color-mix(in srgb, var(--popover) var(--glass-opacity), transparent)
+    );
+    border-color: rgb(255 255 255 / 10%);
+  }
+
+  /* Without a blur the popup is opaque; !important outranks the dark recipe above. */
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    background: var(--popover);
+    background: var(--popover) !important;
   }
 }
 
@@ -422,6 +449,13 @@
   background: color-mix(in srgb, var(--background) 55%, transparent);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
+
+  /* The dark scrim: black at 64% with a 4px blur. */
+  @variant dark {
+    background: color-mix(in srgb, var(--background) 64%, transparent);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
 }
 
 @layer utilities {
