@@ -179,7 +179,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
   const { t } = useTranslation()
   if (message.isProgress) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-3xs font-medium text-blue-600 dark:text-blue-400">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-500 motion-reduce:animate-none" />
         {t("assistant.chatKit.badge.inProgress")}
       </span>
@@ -187,7 +187,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
   }
   if (message.isError) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-3xs font-medium text-red-600 dark:text-red-400">
         {t("assistant.chatKit.badge.error")}
       </span>
     )
@@ -199,7 +199,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
       modify_model: t("assistant.chatKit.badge.modified"),
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-3xs font-medium text-emerald-600 dark:text-emerald-400">
         <svg
           className="h-2.5 w-2.5"
           viewBox="0 0 12 12"
@@ -219,7 +219,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
   }
   if (message.isStreaming) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-medium text-brand">
+      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-3xs font-medium text-brand">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
         {t("assistant.chatKit.badge.typing")}
       </span>
@@ -396,7 +396,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
           <span className="h-3 w-3 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
           {content}
           {typeof progressTotal === "number" && progressTotal > 0 && (
-            <span className="ml-auto text-[10px] opacity-60">
+            <span className="ml-auto text-3xs opacity-60">
               {progressStep}/{progressTotal}
             </span>
           )}

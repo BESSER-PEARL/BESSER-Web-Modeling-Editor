@@ -23,7 +23,7 @@ export function Field({ id, label, description, children }: FieldBaseProps & { c
         {label}
       </Label>
       {children}
-      {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
+      {description && <p className="text-2xs text-muted-foreground">{description}</p>}
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function CheckboxField({
         <Label htmlFor={id} className="text-xs font-medium cursor-pointer">
           {label}
         </Label>
-        {description && <p className="text-[11px] text-muted-foreground">{description}</p>}
+        {description && <p className="text-2xs text-muted-foreground">{description}</p>}
       </div>
     </div>
   );
@@ -215,7 +215,7 @@ export function JsonField({
         )}
         placeholder="{}"
       />
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {error && <p className="text-2xs text-destructive">{error}</p>}
     </Field>
   );
 }

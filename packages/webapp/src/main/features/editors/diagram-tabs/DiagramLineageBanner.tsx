@@ -66,7 +66,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
       <div className="flex items-center gap-2 border-t border-border/40 bg-muted/30 px-3 py-1.5">
         <button
           type="button"
-          className="text-[11px] font-medium text-brand hover:underline"
+          className="text-2xs font-medium text-brand hover:underline"
           onClick={() => void openSource('BPMN', agentLaneRef.diagramIndex)}
         >
           <Trans
@@ -86,7 +86,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
   if (!source.diagram) {
     return (
       <div className="border-t border-border/40 bg-muted/30 px-3 py-1.5">
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-2xs text-muted-foreground">
           {t('editors.diagramTabs.lineage.sourceDeleted', { type: typeLabel })}
         </span>
       </div>
@@ -102,7 +102,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
     >
       <button
         type="button"
-        className="text-[11px] font-medium text-brand hover:underline"
+        className="text-2xs font-medium text-brand hover:underline"
         onClick={() => void openSource(lineage.sourceDiagramType, source.index)}
       >
         <Trans
@@ -112,7 +112,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
         />
       </button>
       {source.stale && (
-        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-3xs font-semibold text-amber-700 dark:text-amber-300">
           {t('editors.diagramTabs.lineage.sourceChanged')}
         </span>
       )}

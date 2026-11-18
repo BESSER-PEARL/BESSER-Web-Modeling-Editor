@@ -17,7 +17,7 @@ export const PilotSessionNotice: React.FC<{ className?: string }> = ({ className
     return null;
   }
   return (
-    <p role="note" className={cn('text-center text-[11px] leading-relaxed text-muted-foreground', className)}>
+    <p role="note" className={cn('text-center text-2xs leading-relaxed text-muted-foreground', className)}>
       {t('assistant.pilotNotice')}
     </p>
   );

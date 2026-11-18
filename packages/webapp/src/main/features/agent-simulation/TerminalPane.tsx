@@ -40,7 +40,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isCollapsed, onToggl
           <Terminal className="size-3.5 text-brand" />
           <span className="text-xs font-medium">{t('agentSimulation.terminal.header')}</span>
           {isCollapsed && lines.length > 0 && (
-            <span className="rounded-full bg-border px-1.5 py-0.5 text-[10px] font-medium text-foreground">
+            <span className="rounded-full bg-border px-1.5 py-0.5 text-3xs font-medium text-foreground">
               {lines.length}
             </span>
           )}
@@ -52,14 +52,14 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isCollapsed, onToggl
       {!isCollapsed && (
         <div ref={bodyRef} className="h-48 overflow-y-auto bg-background p-2 font-mono">
           {displayedLines.length === 0 ? (
-            <p className="text-[11px] italic text-muted-foreground">{t('agentSimulation.terminal.empty')}</p>
+            <p className="text-2xs italic text-muted-foreground">{t('agentSimulation.terminal.empty')}</p>
           ) : (
             displayedLines.map((line, index) => {
               const isError = /error|exception|traceback|critical/i.test(line);
               return (
                 <div
                   key={index}
-                  className={`whitespace-pre-wrap break-all text-[11px] leading-snug ${
+                  className={`whitespace-pre-wrap break-all text-2xs leading-snug ${
                     isError ? 'text-destructive' : 'text-brand'
                   }`}
                 >

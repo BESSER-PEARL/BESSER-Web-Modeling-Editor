@@ -736,12 +736,12 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
                                 {issue.constraintLabel ? (
                                   <>
                                     <div className="font-medium">{issue.constraintLabel}</div>
-                                    <div className="mt-0.5 text-[11px] text-muted-foreground">{issue.message}</div>
+                                    <div className="mt-0.5 text-2xs text-muted-foreground">{issue.message}</div>
                                   </>
                                 ) : (
                                   <div className="font-medium">{issue.message}</div>
                                 )}
-                                <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                                <div className="mt-1 flex flex-wrap items-center gap-1 text-2xs text-muted-foreground">
                                   <span className="rounded bg-muted px-1.5 py-0.5 uppercase tracking-wide">
                                     {issue.severity}
                                   </span>

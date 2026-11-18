@@ -288,7 +288,7 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(
                 }}
               >
                 <div
-                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[11px] font-bold"
+                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-2xs font-bold"
                   style={{
                     color: isValid ? 'var(--brand)' : 'var(--destructive)',
                     textShadow: '0 0 3px var(--quantum-editor-bg, #ffffff)',

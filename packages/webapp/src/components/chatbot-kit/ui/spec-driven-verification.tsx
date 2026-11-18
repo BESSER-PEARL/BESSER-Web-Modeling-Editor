@@ -73,27 +73,27 @@ function VerificationItemRow({
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
           className={cn(
-            "rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider",
+            "rounded px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider",
             styles.chip
           )}
         >
           {VERIFICATION_KIND_LABELS[item.kind]}
         </span>
         {item.id ? (
-          <span className="font-mono text-[11px] opacity-70">{item.id}</span>
+          <span className="font-mono text-2xs opacity-70">{item.id}</span>
         ) : null}
       </div>
       <p className="mt-1 whitespace-pre-wrap wrap-break-word text-xs font-medium leading-snug">
         {item.what}
       </p>
       {item.why ? (
-        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-[11px] leading-snug opacity-90">
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-2xs leading-snug opacity-90">
           <span className="font-semibold">Why: </span>
           {item.why}
         </p>
       ) : null}
       {item.how ? (
-        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-[11px] leading-snug opacity-90">
+        <p className="mt-1 whitespace-pre-wrap wrap-break-word text-2xs leading-snug opacity-90">
           <span className="font-semibold">Checked by: </span>
           {item.how}
         </p>
@@ -114,7 +114,7 @@ function VerificationCapNote({
 }) {
   if (total <= shown) return null
   return (
-    <p className={cn("px-3 py-1.5 text-[11px] opacity-80", className)}>
+    <p className={cn("px-3 py-1.5 text-2xs opacity-80", className)}>
       Showing {shown} of {total}. The full list is in the run report inside the
       downloaded project.
     </p>
@@ -170,13 +170,13 @@ function VerificationSection({
         <span className="font-medium text-foreground">{label}</span>
         <span
           className={cn(
-            "rounded-full px-1.5 py-0.5 font-mono text-[11px] font-semibold",
+            "rounded-full px-1.5 py-0.5 font-mono text-2xs font-semibold",
             isEmpty ? "bg-muted text-muted-foreground" : styles.chip
           )}
         >
           {count}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
           {isEmpty ? emptyNote : blurb}
         </span>
         {isEmpty ? null : (
@@ -203,7 +203,7 @@ function VerificationSection({
         </div>
       ) : null}
       {expanded && items.length === 0 ? (
-        <p className="border-t border-border/40 px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="border-t border-border/40 px-3 py-2 text-2xs text-muted-foreground">
           The run counted {count} of these but sent no detail for them.
         </p>
       ) : null}
@@ -233,7 +233,7 @@ export function RunChangesSummary({
   return (
     <section
       aria-label={title}
-      className="space-y-1.5 border-t border-border/60 px-3 py-2 text-[11px]"
+      className="space-y-1.5 border-t border-border/60 px-3 py-2 text-2xs"
     >
       <p className="font-medium text-foreground">{title}</p>
       <div className="flex gap-2">
@@ -335,10 +335,10 @@ export function SpecDrivenVerificationPanel({
           className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/50"
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <span className="text-[11px] font-medium text-foreground">
+          <span className="text-2xs font-medium text-foreground">
             Verification
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
             <span className={counts.verified > 0 ? "text-foreground" : undefined}>
               {counts.verified} verified
             </span>
@@ -363,7 +363,7 @@ export function SpecDrivenVerificationPanel({
           className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-muted/50"
         >
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <span className="text-[11px] font-medium text-foreground">
+          <span className="text-2xs font-medium text-foreground">
             Verification
           </span>
           <ChevronRight className="ml-auto h-3 w-3 shrink-0 rotate-90 text-muted-foreground" />
@@ -381,7 +381,7 @@ export function SpecDrivenVerificationPanel({
                   : "rules you asked for are"}{" "}
                 not enforced
               </p>
-              <p className="mt-0.5 text-[11px] leading-snug opacity-90">
+              <p className="mt-0.5 text-2xs leading-snug opacity-90">
                 The application was generated and can be downloaded. Nothing in
                 the delivered code enforces the following, so any behaviour
                 that depends on {unenforced === 1 ? "it" : "them"} is
@@ -436,7 +436,7 @@ export function SpecDrivenVerificationPanel({
         emptyNote="Nothing was confirmed working in this run."
       />
 
-      <p className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+      <p className="border-t border-border/40 px-3 py-1.5 text-2xs text-muted-foreground">
         Verified means we ran or re-checked it against the delivered code.
         Could not verify means there is no evidence either way — it is not a
         pass.

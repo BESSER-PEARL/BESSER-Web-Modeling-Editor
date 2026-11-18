@@ -338,7 +338,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <p className="text-sm font-semibold leading-none tracking-tight text-foreground">
                   {t('assistant.modelingAssistant')}
                 </p>
-                <p className="mt-1 text-[11px] font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
+                <p className="mt-1 text-2xs font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-2.5">
@@ -424,7 +424,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                     ))}
                   </div>
                   {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-2xs text-muted-foreground">
                     {t('assistant.welcome.freeTier')}{' '}
                     <button
                       type="button"
@@ -491,7 +491,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           {/* Input + status */}
           <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 py-3 backdrop-blur-md">
             <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                 <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                 <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
               </div>
@@ -620,7 +620,7 @@ const MessageBadge: React.FC<{ badge: NonNullable<MessageMeta['badge']>; label?:
   const style = BADGE_STYLES[badge];
   if (!style) return null;
   return (
-    <Badge variant="outline" className={cn('gap-1 text-[10px] font-medium', style.className)}>
+    <Badge variant="outline" className={cn('gap-1 text-3xs font-medium', style.className)}>
       {style.icon}
       {label || badge}
     </Badge>

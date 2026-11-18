@@ -52,7 +52,7 @@ export function renderRunCost(costUsd?: number) {
   if (typeof costUsd !== "number" || !Number.isFinite(costUsd)) return null
   if (costUsd <= 0) {
     return (
-      <div className="text-[11px] text-muted-foreground/80">
+      <div className="text-2xs text-muted-foreground/80">
         No cost — this run used the free tier.
       </div>
     )
@@ -61,7 +61,7 @@ export function renderRunCost(costUsd?: number) {
   const shown = costUsd < 0.01 ? costUsd.toFixed(4) : costUsd.toFixed(2)
   return (
     <div
-      className="text-[11px] text-muted-foreground/80"
+      className="text-2xs text-muted-foreground/80"
       title="Estimated from token counts at list prices. Approximate — not a bill."
     >
       ~<span className="font-mono">${shown}</span> estimated cost
@@ -79,7 +79,7 @@ export function RunNotifyControl() {
   const [offered, setOffered] = useState(canOfferRunNotification)
   if (on) {
     return (
-      <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+      <span className="ml-auto inline-flex items-center gap-1 text-2xs text-muted-foreground">
         <BellRing className="h-3 w-3" />
         {t("assistant.runCard.notifyOn")}
       </span>
@@ -91,7 +91,7 @@ export function RunNotifyControl() {
       type="button"
       size="xs"
       variant="ghost"
-      className="ml-auto text-[11px] text-muted-foreground"
+      className="ml-auto text-2xs text-muted-foreground"
       onClick={() => {
         void turnOnRunNotification().then((granted) => {
           setOn(granted)

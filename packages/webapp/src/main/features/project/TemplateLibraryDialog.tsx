@@ -386,7 +386,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                   </span>
                   <Badge
                     className={cn(
-                      'shrink-0 border-transparent px-2 font-mono text-[10px] tabular-nums transition-colors',
+                      'shrink-0 border-transparent px-2 font-mono text-3xs tabular-nums transition-colors',
                       isActive ? 'bg-brand/15 text-brand' : 'bg-muted text-muted-foreground',
                     )}
                   >

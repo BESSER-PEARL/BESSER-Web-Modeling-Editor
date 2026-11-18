@@ -227,7 +227,7 @@ function FileTree({
             <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "bg-brand" : "bg-border")} />
             <span className="truncate">{name}</span>
             {ext ? (
-              <span className="ml-auto pl-2 font-mono text-[10px] text-muted-foreground/70">{ext}</span>
+              <span className="ml-auto pl-2 font-mono text-3xs text-muted-foreground/70">{ext}</span>
             ) : null}
           </button>
         )
@@ -258,7 +258,7 @@ function CodeView({ file }: { file: GeneratedFile }) {
           <FileText className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{file.path}</span>
         </span>
-        <span className="code-surface-muted ml-auto shrink-0 font-mono text-[11px]">
+        <span className="code-surface-muted ml-auto shrink-0 font-mono text-2xs">
           {file.text === null
             ? formatSize(file.size)
             : t("assistant.generatedFiles.fileMeta", {

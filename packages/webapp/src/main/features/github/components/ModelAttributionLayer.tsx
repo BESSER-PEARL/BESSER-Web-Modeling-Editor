@@ -174,7 +174,7 @@ export const Chip: React.FC<{ label: string; color: string; style: React.CSSProp
   style,
 }) => (
   <span
-    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white shadow-elevation-1"
+    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-elevation-1"
     style={{ backgroundColor: color, ...style }}
   >
     {label}

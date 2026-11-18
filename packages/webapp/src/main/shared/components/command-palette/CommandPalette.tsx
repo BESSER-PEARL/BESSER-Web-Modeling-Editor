@@ -233,7 +233,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                     <div
                       id={headingId}
                       role="presentation"
-                      className="mb-1 mt-2 px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground first:mt-0"
+                      className="mb-1 mt-2 px-2 text-3xs font-semibold uppercase tracking-[0.12em] text-muted-foreground first:mt-0"
                     >
                       {t(`shared.commandPalette.categories.${category.toLowerCase()}`)}
                     </div>
@@ -274,16 +274,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
 
           {/* Footer hint */}
           <div className="flex items-center gap-4 border-t border-border px-4 py-2">
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <Kbd>&uarr;</Kbd>
               <Kbd>&darr;</Kbd>
               {t('shared.commandPalette.navigate')}
             </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <Kbd>&crarr;</Kbd>
               {t('shared.commandPalette.select')}
             </span>
-            <span className="ml-auto flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
               <Command className="size-3" />
               {modKey}+K
             </span>

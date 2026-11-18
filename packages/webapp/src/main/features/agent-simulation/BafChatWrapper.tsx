@@ -292,7 +292,7 @@ export const BafChatWrapper: React.FC<BafChatWrapperProps> = () => {
       <div className="shrink-0 border-t border-border/30">
         <div className="flex items-start gap-2 bg-amber-50/70 px-3 py-2 dark:bg-amber-950/20">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <p className="text-[10px] leading-snug text-amber-700 dark:text-amber-300">
+          <p className="text-3xs leading-snug text-amber-700 dark:text-amber-300">
             {t('agentSimulation.chat.sensitivityWarning')}
           </p>
         </div>

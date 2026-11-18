@@ -421,7 +421,7 @@ function Field({ id, label, description, children }: FieldProps) {
         {label}
       </Label>
       {children}
-      {description && <p className="text-[11px] leading-snug text-muted-foreground/70">{description}</p>}
+      {description && <p className="text-2xs leading-snug text-muted-foreground/70">{description}</p>}
     </div>
   );
 }
@@ -1080,7 +1080,7 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
             <Label className="text-xs font-medium text-muted-foreground">
               {t('agentConfig.yamlEditor.customLabel')}
             </Label>
-            <p className="text-[11px] text-muted-foreground/70">{t('agentConfig.yamlEditor.customDescription')}</p>
+            <p className="text-2xs text-muted-foreground/70">{t('agentConfig.yamlEditor.customDescription')}</p>
             <div className="overflow-hidden rounded-md border border-input text-sm font-mono [&_.cm-editor]:min-h-[80px]">
               <CodeMirror
                 value={customYaml}
@@ -1096,7 +1096,7 @@ export function AgentConfigYamlEditor({ currentProject }: AgentConfigYamlEditorP
       {/* ── RAW YAML TAB ─────────────────────────────── */}
       {activeTab === 'raw' && (
         <div className="space-y-1.5">
-          <p className="text-[11px] text-muted-foreground/70">{t('agentConfig.yamlEditor.rawDescription')}</p>
+          <p className="text-2xs text-muted-foreground/70">{t('agentConfig.yamlEditor.rawDescription')}</p>
           <div className="overflow-hidden rounded-md border border-input bg-muted/30 text-sm font-mono [&_.cm-editor]:min-h-[400px]">
             <CodeMirror
               value={generatedYaml}

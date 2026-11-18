@@ -36,7 +36,7 @@ export const GenerationKeyChip: React.FC<{ onClick: () => void; className?: stri
       title={t('assistant.generationKey.title', { label })}
       aria-label={t('assistant.generationKey.title', { label })}
       className={cn(
-        'inline-flex min-w-0 max-w-56 items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/5 hover:text-foreground',
+        'inline-flex min-w-0 max-w-56 items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2 py-0.5 text-2xs font-medium text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/5 hover:text-foreground',
         className,
       )}
     >

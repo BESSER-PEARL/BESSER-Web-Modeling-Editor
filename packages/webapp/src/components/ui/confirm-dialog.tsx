@@ -29,13 +29,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   hideCancel = false,
 }) => {
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onCancel();
+      }}
+    >
       <DialogPrimitive.Portal>
         <DialogOverlay />
-        <DialogPrimitive.Content
-          className={cn(dialogContentBaseClass, 'max-w-md')}
-          onEscapeKeyDown={onCancel}
-        >
+        <DialogPrimitive.Content className={cn(dialogContentBaseClass, 'max-w-md')} onEscapeKeyDown={onCancel}>
           <div className="flex flex-col gap-2">
             <DialogPrimitive.Title className="text-lg font-semibold leading-none tracking-tight">
               {title}
@@ -51,10 +53,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 {cancelLabel}
               </Button>
             )}
-            <Button
-              variant={variant === 'danger' ? 'destructive' : 'default'}
-              onClick={onConfirm}
-            >
+            <Button variant={variant === 'danger' ? 'destructive' : 'default'} onClick={onConfirm}>
               {confirmLabel}
             </Button>
           </DialogFooter>

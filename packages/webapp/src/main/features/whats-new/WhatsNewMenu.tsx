@@ -92,7 +92,7 @@ export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ outlineButtonClass, 
                 <span aria-hidden="true">·</span>
                 <time dateTime={entry.date}>{dateFormat.format(new Date(`${entry.date}T12:00:00`))}</time>
                 {index < highlighted && (
-                  <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                  <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-3xs font-semibold uppercase tracking-wide text-brand">
                     {t('whatsNew.new')}
                   </span>
                 )}

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 const Kbd = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
   <kbd
     className={cn(
-      'inline-flex h-5 min-w-5 items-center justify-center rounded border border-border border-b-2 bg-muted/60 px-1.5 font-mono text-[10px] font-medium leading-none text-muted-foreground',
+      'pointer-events-none inline-flex h-5 min-w-5 select-none items-center justify-center gap-0.5 rounded bg-foreground/[0.07] px-1 font-sans text-2xs font-medium leading-none text-muted-foreground',
       className,
     )}
     {...props}

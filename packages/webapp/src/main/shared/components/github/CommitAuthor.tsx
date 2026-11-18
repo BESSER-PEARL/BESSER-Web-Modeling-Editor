@@ -35,7 +35,7 @@ export const CommitAuthor: React.FC<{ commit: RepoCommit; className?: string }> 
         : { icon: User, label: t('github.origin.person', { defaultValue: 'Person' }) };
   const Icon = origin.icon;
   return (
-    <span className={cn('flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground', className)}>
+    <span className={cn('flex flex-wrap items-center gap-1.5 text-2xs text-muted-foreground', className)}>
       <span className="inline-flex items-center gap-1 rounded bg-background px-1.5 py-px font-medium text-foreground/80 ring-1 ring-border/70">
         <Icon className="size-3" aria-hidden />
         {origin.label}

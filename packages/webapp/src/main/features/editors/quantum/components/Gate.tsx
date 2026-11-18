@@ -76,7 +76,7 @@ function ResizeTab({ show, onMouseDown }: { show: boolean; onMouseDown: (e: Reac
   return (
     <div
       className={cn(
-        'absolute -bottom-0.5 -right-0.5 size-4 rounded-sm cursor-ns-resize items-center justify-center text-[10px] z-10',
+        'absolute -bottom-0.5 -right-0.5 size-4 rounded-sm cursor-ns-resize items-center justify-center text-3xs z-10',
         'bg-(--quantum-editor-highlighted-gate-fill,#FB7) border border-(--quantum-editor-stroke,black)',
         'hover:bg-[#ffcc7a]',
         "after:content-['⇕'] after:text-(--quantum-editor-text,#0f172a)",

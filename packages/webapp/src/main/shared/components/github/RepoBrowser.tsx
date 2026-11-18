@@ -134,7 +134,7 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
               <span className="block truncate text-xs text-muted-foreground">{repo.description}</span>
             )}
           </span>
-          <span className="shrink-0 text-[11px] text-muted-foreground">
+          <span className="shrink-0 text-2xs text-muted-foreground">
             {formatWhen(repo.updated_at, i18n.language)}
           </span>
         </button>
@@ -198,7 +198,7 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
           <section aria-labelledby="repo-browser-besser">
             <h4
               id="repo-browser-besser"
-              className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+              className="px-1 pb-1.5 text-2xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
             >
               {t('github.repoBrowser.besserRepos', { defaultValue: 'BESSER projects' })}
             </h4>
@@ -221,7 +221,7 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
                 <>
                   <h4
                     id="repo-browser-others"
-                    className="px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+                    className="px-1 pb-1.5 text-2xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
                   >
                     {t('github.repoBrowser.otherRepos', { defaultValue: 'Other repositories' })}
                   </h4>

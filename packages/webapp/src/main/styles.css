@@ -25,8 +25,8 @@
   /* Fonts: --font-ui for text, --font-heading for titles, --font-code for code. The system
      stack comes first, so each platform's own UI font renders the chrome; Inter (self-hosted)
      is the fallback everywhere else. Titles use the same face, tighter. */
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Inter Variable', 'Segoe UI', system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-heading: var(--font-ui);
   --font-code: ui-monospace, 'SF Mono', 'SFMono-Regular', Menlo, Consolas, 'IBM Plex Mono', monospace;
   /* Geometry: 0.5rem controls (rounded-lg), 0.75rem panels and dialogs (rounded-xl). */
@@ -252,14 +252,23 @@
   --text-2xs--line-height: 1rem;
   --text-3xs: 0.625rem;
   --text-3xs--line-height: 0.875rem;
+  /* The UI scale is one step denser than Tailwind's: 13px body (text-sm), 12px secondary
+     (text-xs), 14px emphasis (text-base), and tighter headings. */
   --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
-  --text-base--line-height: 1.5rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl--line-height: 2rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl--line-height: 2.5rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.125rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-3xl: 1.5rem;
+  --text-3xl--line-height: 2rem;
+  --text-4xl: 1.875rem;
+  --text-4xl--line-height: 2.25rem;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -449,7 +458,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
-
 
   button,
   input,

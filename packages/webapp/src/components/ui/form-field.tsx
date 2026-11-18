@@ -84,15 +84,8 @@ const FormField = React.forwardRef<HTMLDivElement, FormFieldProps>(
 
     return (
       <FormFieldContext.Provider value={context}>
-        <div
-          ref={ref}
-          className={cn('group/field space-y-1.5', className)}
-          data-invalid={hasError || undefined}
-        >
-          <Label
-            htmlFor={controlId}
-            className="text-xs font-medium text-muted-foreground"
-          >
+        <div ref={ref} className={cn('group/field space-y-1.5', className)} data-invalid={hasError || undefined}>
+          <Label htmlFor={controlId} className="text-xs font-medium text-muted-foreground">
             {label}
             {required && <span className="ml-0.5 text-destructive">*</span>}
           </Label>
@@ -111,7 +104,7 @@ const FormField = React.forwardRef<HTMLDivElement, FormFieldProps>(
                   {error}
                 </p>
               ) : helperText ? (
-                <p id={context.helperId} className="pt-0.5 text-[11px] leading-snug text-muted-foreground">
+                <p id={context.helperId} className="pt-0.5 text-2xs leading-snug text-muted-foreground">
                   {helperText}
                 </p>
               ) : null}

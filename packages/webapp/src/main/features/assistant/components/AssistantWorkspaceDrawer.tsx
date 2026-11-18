@@ -852,7 +852,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
                         <Layers className="size-3 text-brand" />
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">Class Diagram</span>
+                      <span className="text-2xs font-semibold text-foreground/60">Class Diagram</span>
                     </div>
                     <div className="mt-2 flex flex-col gap-1">
                       <div className="h-1.5 w-20 rounded-full bg-brand/10" />
@@ -883,7 +883,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                           <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
                         </svg>
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">State Machine</span>
+                      <span className="text-2xs font-semibold text-foreground/60">State Machine</span>
                     </div>
                     <div className="mt-2 flex gap-1.5">
                       <div className="size-4 rounded-full border border-brand/15 bg-brand/5" />
@@ -906,7 +906,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
                         <Code2 className="size-3 text-brand" />
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">Django</span>
+                      <span className="text-2xs font-semibold text-foreground/60">Django</span>
                     </div>
                     <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
                       <div>class Model:</div>
@@ -929,7 +929,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
                         <Palette className="size-3 text-brand" />
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">GUI Design</span>
+                      <span className="text-2xs font-semibold text-foreground/60">GUI Design</span>
                     </div>
                     <div className="mt-2 flex gap-1">
                       <div className="h-6 w-10 rounded border border-brand/12 bg-brand/5" />
@@ -960,7 +960,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                           <path d="M3 9h18M9 21V9" />
                         </svg>
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">Object Diagram</span>
+                      <span className="text-2xs font-semibold text-foreground/60">Object Diagram</span>
                     </div>
                     <div className="mt-2 space-y-1">
                       <div className="h-1.5 w-16 rounded-full bg-brand/10" />
@@ -982,7 +982,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <div className="flex size-6 items-center justify-center rounded-md bg-brand/12">
                         <Sparkles className="size-3 text-brand" />
                       </div>
-                      <span className="text-[11px] font-semibold text-foreground/60">React App</span>
+                      <span className="text-2xs font-semibold text-foreground/60">React App</span>
                     </div>
                     <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
                       <div>{'<Dashboard />'}</div>
@@ -1100,7 +1100,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                         <p className="mt-2.5 text-xs font-medium text-muted-foreground">
                           {t('assistant.capabilities.systemDesign.title')}
                         </p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                        <p className="mt-1 text-3xs leading-relaxed text-muted-foreground/60">
                           {t('assistant.capabilities.systemDesign.body')}
                         </p>
                       </CardContent>
@@ -1120,7 +1120,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                         <p className="mt-2.5 text-xs font-medium text-muted-foreground">
                           {t('assistant.capabilities.visualInterfaces.title')}
                         </p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                        <p className="mt-1 text-3xs leading-relaxed text-muted-foreground/60">
                           {t('assistant.capabilities.visualInterfaces.body')}
                         </p>
                       </CardContent>
@@ -1140,7 +1140,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                         <p className="mt-2.5 text-xs font-medium text-muted-foreground">
                           {t('assistant.capabilities.codeGeneration.title')}
                         </p>
-                        <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
+                        <p className="mt-1 text-3xs leading-relaxed text-muted-foreground/60">
                           {t('assistant.capabilities.codeGeneration.body')}
                         </p>
                       </CardContent>
@@ -1156,7 +1156,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               {/* Keyboard hint: hidden on touch screens, which have no Esc key. */}
               <p
                 key={`entrance-hint-${entranceKey}`}
-                className="animate-fade-up pb-4 text-center text-[11px] text-muted-foreground pointer-coarse:hidden"
+                className="animate-fade-up pb-4 text-center text-2xs text-muted-foreground pointer-coarse:hidden"
                 style={entrance(5)}
               >
                 {t('assistant.welcome.pressEscPre')} <Kbd>Esc</Kbd> {t('assistant.welcome.pressEscPost')}
@@ -1229,7 +1229,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 pb-14 pt-3 backdrop-blur-md sm:px-8">
                 <div className="mx-auto w-full max-w-4xl">
                   <div className="mb-2 flex items-center justify-between">
-                    <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+                    <div className="flex min-w-0 items-center gap-2 text-2xs text-muted-foreground">
                       <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                       <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
                       <GenerationKeyChip onClick={() => setByokOpen(true)} />

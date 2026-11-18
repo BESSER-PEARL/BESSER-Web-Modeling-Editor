@@ -472,7 +472,7 @@ export const GraphicalUIEditor: React.FC = () => {
           so it never blocks canvas interaction. */}
       <div
         aria-live="polite"
-        className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-[11px] font-medium shadow-xs backdrop-blur-xs"
+        className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-2xs font-medium shadow-xs backdrop-blur-xs"
       >
         {saveStatus === 'saving' && (
           <>
@@ -486,7 +486,7 @@ export const GraphicalUIEditor: React.FC = () => {
             <span className="text-muted-foreground">
               {i18n.t('editors.gui.statusSaved')}
               {lastSavedAt && (
-                <span className="font-mono text-[10px] text-muted-foreground/70">
+                <span className="font-mono text-3xs text-muted-foreground/70">
                   {' · '}
                   {lastSavedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                 </span>

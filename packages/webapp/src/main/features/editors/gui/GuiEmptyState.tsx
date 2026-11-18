@@ -301,7 +301,7 @@ export const GuiEmptyState: React.FC<GuiEmptyStateProps> = ({
         </div>
 
         <div>
-          <p className="a-rise ges-d3 font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-brand">
+          <p className="a-rise ges-d3 font-mono text-2xs font-medium uppercase tracking-[0.22em] text-brand">
             {t('editors.gui.emptyState.eyebrow')}
           </p>
           <h2

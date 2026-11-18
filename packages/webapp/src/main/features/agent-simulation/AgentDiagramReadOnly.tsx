@@ -270,7 +270,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
                 {/* Arrow + event label */}
                 <div className="flex shrink-0 items-center gap-1">
                   <div className="h-px w-3 bg-border" />
-                  <span className="max-w-[100px] truncate rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="max-w-[100px] truncate rounded bg-muted px-1.5 py-0.5 text-3xs text-muted-foreground">
                     {entry.event}
                   </span>
                   <div className="h-px w-1 bg-border" />

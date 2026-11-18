@@ -94,7 +94,7 @@ const NavLabel: React.FC<{ label: string; count?: number }> = ({ label, count = 
   <>
     <span className="min-w-0 truncate">{label}</span>
     {count > 1 && (
-      <span className="ml-auto pl-2 text-[11px] font-normal tabular-nums text-muted-foreground" aria-hidden="true">
+      <span className="ml-auto pl-2 text-2xs font-normal tabular-nums text-muted-foreground" aria-hidden="true">
         {count}
       </span>
     )}

@@ -404,7 +404,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                     {repoFullName}
                   </p>
                   <span
-                    className="ml-auto max-w-28 shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground"
+                    className="ml-auto max-w-28 shrink-0 truncate rounded bg-muted px-1.5 py-px font-mono text-2xs text-muted-foreground"
                     title={link.branch}
                   >
                     {link.branch}

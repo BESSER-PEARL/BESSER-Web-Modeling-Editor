@@ -29,7 +29,7 @@ export function StreamingCursor() {
 export function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["status"] }) {
   if (status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
+      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">
         <Loader2 className="h-2.5 w-2.5 animate-spin" />
         Running
       </span>
@@ -37,14 +37,14 @@ export function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageStat
   }
   if (status === "done") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-2xs font-medium text-emerald-600 dark:text-emerald-400">
         <CheckCircle2 className="h-2.5 w-2.5" />
         Done
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-2xs font-medium text-red-600 dark:text-red-400">
       <XCircle className="h-2.5 w-2.5" />
       Error
     </span>
@@ -73,7 +73,7 @@ export function SpecDrivenPhaseRow({
   return (
     <li className="border-b border-border/40 last:border-b-0">
       <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
           {phase.phase}
         </span>
         <span className="text-xs font-medium text-foreground">
@@ -93,7 +93,7 @@ export function SpecDrivenPhaseRow({
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-label={expanded ? "Hide details" : "Show details"}
-            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <span>{toggleLabel}</span>
             <ChevronRight
@@ -108,7 +108,7 @@ export function SpecDrivenPhaseRow({
         </div>
       ) : null}
       {expanded && hasTools ? (
-        <ul className="flex flex-col px-3 pb-2 pl-6 font-mono text-[11px] leading-[1.75]">
+        <ul className="flex flex-col px-3 pb-2 pl-6 font-mono text-2xs leading-[1.75]">
           {phase.toolCalls.map((tc, j) => {
             const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
             return (

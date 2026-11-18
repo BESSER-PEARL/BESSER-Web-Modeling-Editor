@@ -6,7 +6,11 @@ const RadioGroup = React.forwardRef<
   React.ElementRef<typeof RadioGroupPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <RadioGroupPrimitive.Root ref={ref} className={cn('inline-flex overflow-hidden rounded-md border border-border/60', className)} {...props} />
+  <RadioGroupPrimitive.Root
+    ref={ref}
+    className={cn('inline-flex overflow-hidden rounded-md border border-border/60', className)}
+    {...props}
+  />
 ));
 RadioGroup.displayName = RadioGroupPrimitive.Root.displayName;
 

@@ -229,7 +229,7 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; count: num
       {icon}
     </span>
     <span className="text-xs font-medium text-muted-foreground">{title}</span>
-    <span className="ml-auto rounded-full bg-muted/60 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+    <span className="ml-auto rounded-full bg-muted/60 px-2 py-0.5 font-mono text-3xs text-muted-foreground">
       {count}
     </span>
   </div>
@@ -333,7 +333,7 @@ export const ModelOverviewPanel: React.FC<{
                           title={`Show ${a.name} in the diagram`}
                           className={cn(
                             FOCUSABLE_ROW,
-                            'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground',
+                            'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-3xs text-muted-foreground',
                           )}
                         >
                           {a.name}
@@ -351,12 +351,12 @@ export const ModelOverviewPanel: React.FC<{
                                 onClick={() => onFocusElement(a.id)}
                                 title={`Show ${cls.name}.${a.name} in the diagram`}
                                 className={cn(
-                                  'flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-[11px]',
+                                  'flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-2xs',
                                   FOCUSABLE_ROW,
                                 )}
                               >
                                 <span className="min-w-0 truncate text-foreground/85">{a.name}</span>
-                                <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">
+                                <span className="shrink-0 font-mono text-3xs text-muted-foreground/80">
                                   {a.type}
                                 </span>
                               </button>
@@ -365,7 +365,7 @@ export const ModelOverviewPanel: React.FC<{
                         </ul>
                       )}
                       {cls.methods.length > 0 && (
-                        <p className="mt-1 truncate px-1.5 font-mono text-[10px] text-muted-foreground/60">
+                        <p className="mt-1 truncate px-1.5 font-mono text-3xs text-muted-foreground/60">
                           {cls.methods.join(' · ')}
                         </p>
                       )}
@@ -392,7 +392,7 @@ export const ModelOverviewPanel: React.FC<{
                     type="button"
                     onClick={() => onFocusElement(rel.id)}
                     className={cn(
-                      'flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-[11px]',
+                      'flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-2xs',
                       FOCUSABLE_ROW,
                     )}
                   >
@@ -431,7 +431,7 @@ export const ModelOverviewPanel: React.FC<{
                   {screen.sections.length > 0 && (
                     <ul className="mt-1 space-y-0.5">
                       {screen.sections.map((s, i) => (
-                        <li key={i} className="truncate text-[11px] text-muted-foreground">
+                        <li key={i} className="truncate text-2xs text-muted-foreground">
                           • {s}
                         </li>
                       ))}
@@ -458,7 +458,7 @@ export const ModelOverviewPanel: React.FC<{
                     type="button"
                     onClick={() => onFocusElement(c.id)}
                     className={cn(
-                      'rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground',
+                      'rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-3xs leading-relaxed text-muted-foreground',
                       FOCUSABLE_ROW,
                     )}
                   >

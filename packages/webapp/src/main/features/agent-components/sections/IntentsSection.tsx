@@ -68,7 +68,7 @@ export function IntentsSection({ store, expandedId, toggle, expand }: SectionPro
                 </Button>
               </div>
               {bodies.length === 0 && (
-                <p className="text-[11px] text-muted-foreground italic">{t('agentComponents.intents.noSentences')}</p>
+                <p className="text-2xs text-muted-foreground italic">{t('agentComponents.intents.noSentences')}</p>
               )}
               {bodies.map((body) => (
                 <div key={body.id} className="flex items-center gap-2">

@@ -126,7 +126,7 @@ export const ModelHistoryDialog: React.FC<ModelHistoryDialogProps> = ({ open, on
                     </div>
                     <CommitAuthor commit={entry} />
                     {entry.changes.length > 0 && (
-                      <ul className="flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+                      <ul className="flex flex-col gap-0.5 text-2xs text-muted-foreground">
                         {entry.changes.slice(0, HISTORY_CHANGE_LINES).map((change) => (
                           <li key={change} className="truncate font-mono" title={change}>
                             {change}

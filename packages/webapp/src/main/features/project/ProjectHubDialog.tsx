@@ -949,7 +949,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               i18nKey="project.hub.create.github.privateRepo"
               defaults="A private repository named <repo>{{repo}}</repo> keeps your model and code."
               values={{ repo: repoSlug(normalizeProjectName(form.name)) }}
-              components={{ repo: <code className="break-all font-mono text-[11px] text-foreground" /> }}
+              components={{ repo: <code className="break-all font-mono text-2xs text-foreground" /> }}
             />
           </span>
         </span>
@@ -1002,19 +1002,19 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     {project.name}
                   </button>
                   {isCurrent && (
-                    <Badge className="shrink-0 rounded-full border-brand/20 bg-brand/10 px-2 py-0 text-[10px] font-medium text-brand">
+                    <Badge className="shrink-0 rounded-full border-brand/20 bg-brand/10 px-2 py-0 text-3xs font-medium text-brand">
                       {t('project.hub.list.active')}
                     </Badge>
                   )}
                 </div>
-                <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-0.5 line-clamp-2 text-2xs leading-relaxed text-muted-foreground">
                   {project.description || t('project.hub.list.noDescription')}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-wide text-muted-foreground/70">
+              <span className="flex items-center gap-1.5 font-mono text-3xs tracking-wide text-muted-foreground/70">
                 <CalendarDays className="size-3" />
                 {new Date(project.createdAt).toLocaleDateString(undefined, {
                   day: 'numeric',
@@ -1198,7 +1198,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     <p className="text-sm font-semibold tracking-tight">{t('project.hub.start.existingProjects')}</p>
                     <Badge
                       variant="secondary"
-                      className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand"
+                      className="rounded-full border-brand/15 bg-brand/6 font-mono text-3xs text-brand"
                     >
                       {sortedProjects.length}
                     </Badge>
@@ -1481,7 +1481,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                               <p className="text-sm font-semibold tracking-tight">
                                 {t('project.hub.spreadsheet.sourceFiles')}
                               </p>
-                              <Badge variant="secondary" className="rounded-full font-mono text-[10px]">
+                              <Badge variant="secondary" className="rounded-full font-mono text-3xs">
                                 {spreadsheetFiles.length}
                               </Badge>
                             </div>
@@ -1502,7 +1502,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                                     className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
                                   >
                                     <span className="truncate font-medium">{file.name}</span>
-                                    <span className="font-mono text-[10px] text-muted-foreground">
+                                    <span className="font-mono text-3xs text-muted-foreground">
                                       {readableFileSize(file.size)}
                                     </span>
                                   </div>
@@ -1558,13 +1558,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
                       <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
                           1
                         </span>
                         <p>{t('project.hub.spreadsheet.step1')}</p>
                       </div>
                       <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
                           2
                         </span>
                         <p>
@@ -1576,12 +1576,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         </p>
                       </div>
                       <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[10px] font-bold text-brand">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
                           3
                         </span>
                         <p>{t('project.hub.spreadsheet.step3')}</p>
                       </div>
-                      <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-[10px] tracking-wide">
+                      <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-3xs tracking-wide">
                         {t(
                           dataSource === 'sdmx'
                             ? 'project.hub.spreadsheet.sdmxAccepted'
@@ -1600,7 +1600,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                   <p className="text-sm font-semibold tracking-tight">{t('project.hub.open.allProjects')}</p>
                   <Badge
                     variant="secondary"
-                    className="rounded-full border-brand/15 bg-brand/6 font-mono text-[10px] text-brand"
+                    className="rounded-full border-brand/15 bg-brand/6 font-mono text-3xs text-brand"
                   >
                     {sortedProjects.length}
                   </Badge>

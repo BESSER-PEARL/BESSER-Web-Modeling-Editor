@@ -272,28 +272,28 @@ export function SpecDrivenCard({
                   : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
-            <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
+            <span className="text-2xs font-semibold text-red-700 dark:text-red-400">
               · {unenforcedCount} rule{unenforcedCount === 1 ? "" : "s"} not
               enforced
             </span>
           ) : null}
           {isIncomplete && (blockerCount ?? 0) > 0 ? (
-            <span className="text-[11px] text-amber-700 dark:text-amber-400">
+            <span className="text-2xs text-amber-700 dark:text-amber-400">
               · {blockerCount} unresolved blocker{blockerCount === 1 ? "" : "s"}
             </span>
           ) : null}
           {!isIncomplete && (blockerCount ?? 0) > 0 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               · {blockerCount} could not be verified
             </span>
           ) : null}
           {generatorUsed ? (
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-2xs text-muted-foreground">
               · {generatorUsed}
             </span>
           ) : null}
           {typeof fileCount === "number" && fileCount > 0 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               · {fileCount} file{fileCount === 1 ? "" : "s"}
             </span>
           ) : null}
@@ -304,7 +304,7 @@ export function SpecDrivenCard({
               type="button"
               onClick={() => setShowSplit((v) => !v)}
               aria-expanded={showSplit}
-              className={cn(badgeVariants({ variant: "outline", size: "sm" }), "gap-1 border-border font-mono text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}
+              className={cn(badgeVariants({ variant: "outline", size: "sm" }), "gap-1 border-border font-mono text-2xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground")}
               title="File provenance for this run, not requirements coverage or correctness. Click for details."
             >
               {typeof detPct === "number" && detPct > 0
@@ -317,7 +317,7 @@ export function SpecDrivenCard({
           ) : null}
           {deterministic ? (
             <span
-              className={cn(badgeVariants({ variant: "soft", size: "sm" }), "gap-1 font-mono text-[11px]")}
+              className={cn(badgeVariants({ variant: "soft", size: "sm" }), "gap-1 font-mono text-2xs")}
               title="Built by BESSER's deterministic generator — no LLM, no tokens, exact output."
             >
               0 tokens
@@ -328,7 +328,7 @@ export function SpecDrivenCard({
             // free tier, so it reads 5x the real work. Cached context is in the
             // breakdown, one click away.
             <span
-              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground"
+              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-2xs font-medium text-muted-foreground"
               title="Fresh input + output — the tokens this run actually paid for. Re-sent context is counted separately in the breakdown."
             >
               {formatTokens(tokenUsage.input + tokenUsage.output)} tokens
@@ -350,7 +350,7 @@ export function SpecDrivenCard({
             </button>
           ) : null}
           {canRedownload && expiresAt !== undefined && pushEndsAt !== undefined ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               {!onPushToGithub || pushExpired
                 ? t("assistant.runCard.downloadUntil", { time: formatExpiry(expiresAt) })
                 : pushEndsAt >= expiresAt
@@ -363,7 +363,7 @@ export function SpecDrivenCard({
           ) : null}
           <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {redownloadState === "failed" && !resultExpired ? (
-              <span className="text-[11px] text-red-600 dark:text-red-400">
+              <span className="text-2xs text-red-600 dark:text-red-400">
                 Retry failed
               </span>
             ) : null}
@@ -445,7 +445,7 @@ export function SpecDrivenCard({
 
         {/* File-count provenance for this run, not a readiness/coverage score. */}
         {showSplit && !deterministic && typeof detPct === "number" ? (
-          <div className="border-t border-border/40 bg-background/40 px-3 py-2 text-[11px] text-muted-foreground">
+          <div className="border-t border-border/40 bg-background/40 px-3 py-2 text-2xs text-muted-foreground">
             <div className="mb-1.5 font-medium text-foreground">
               How this was built
             </div>
@@ -486,7 +486,7 @@ export function SpecDrivenCard({
                 </li>
               ) : null}
             </ul>
-            <p className="mt-1 text-[11px]">
+            <p className="mt-1 text-2xs">
               File counts, not requirements coverage or correctness. Earlier-run edits may be included in the scaffold.
             </p>
             {/* Honest token accounting. Lead with ACTIVE = fresh input +
@@ -508,7 +508,7 @@ export function SpecDrivenCard({
                   </span>
                 </div>
                 {tokenUsage.cacheRead > 0 ? (
-                  <div className="text-[11px] text-muted-foreground/80">
+                  <div className="text-2xs text-muted-foreground/80">
                     {formatTokens(tokenUsage.cacheRead)} cached context (re-read,
                     not new work
                     {tokenUsage.input + tokenUsage.cacheRead > 0
@@ -524,7 +524,7 @@ export function SpecDrivenCard({
                 {renderRunCost(costUsd)}
               </div>
             ) : (
-              <div className="mt-1 text-[11px] italic text-muted-foreground/80">
+              <div className="mt-1 text-2xs italic text-muted-foreground/80">
                 File provenance does not measure token savings; unchanged files may still have been read by the agent.
               </div>
             )}
@@ -592,7 +592,7 @@ export function SpecDrivenCard({
         <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium text-foreground">Spec-Driven Agent</span>
         {runId ? (
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-2xs text-muted-foreground">
             {runId.slice(0, 8)}…
           </span>
         ) : null}
@@ -640,14 +640,14 @@ export function SpecDrivenCard({
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
           <span className="font-medium text-foreground">Working…</span>
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-2xs text-muted-foreground">
               Big steps can take a few minutes — the timer keeps moving while
               it's running.
             </span>
           ) : null}
           <RunNotifyControl />
           {lastAction ? (
-            <span className="flex w-full min-w-0 gap-2 font-mono text-[11px] text-muted-foreground">
+            <span className="flex w-full min-w-0 gap-2 font-mono text-2xs text-muted-foreground">
               <span className="shrink-0 font-medium text-brand">{lastAction.verb}</span>
               <span className="truncate">{lastAction.target}</span>
             </span>
@@ -679,7 +679,7 @@ export function SpecDrivenCard({
           ) : null}
           <span className="ml-auto flex items-center gap-2">
             {redownloadState === "failed" ? (
-              <span className="text-[11px] text-red-600 dark:text-red-400">
+              <span className="text-2xs text-red-600 dark:text-red-400">
                 Retry failed
               </span>
             ) : null}

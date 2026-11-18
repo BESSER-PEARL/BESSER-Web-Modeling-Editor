@@ -130,7 +130,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
             selectedInFiltered > 0 ? t('editors.kg.nodeList.unselectAllTitle') : t('editors.kg.nodeList.selectAllTitle')
           }
         />
-        <span className="flex-1 truncate text-[11px] text-muted-foreground">
+        <span className="flex-1 truncate text-2xs text-muted-foreground">
           {filtered.length === 0
             ? t('editors.kg.nodeList.noNodesToShow')
             : t('editors.kg.nodeList.selectedSummary', {
@@ -142,7 +142,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
           <button
             type="button"
             onClick={toggleAll}
-            className="text-[11px] text-brand-dark underline-offset-2 hover:underline dark:text-brand"
+            className="text-2xs text-brand-dark underline-offset-2 hover:underline dark:text-brand"
           >
             {selectedInFiltered > 0 ? t('editors.kg.nodeList.unselectAll') : t('editors.kg.nodeList.selectAll')}
           </button>
@@ -151,7 +151,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
 
       <div className="flex-1 overflow-y-auto rounded-md border border-border/50 bg-background">
         {filtered.length === 0 && (
-          <div className="p-2 text-[11px] text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
+          <div className="p-2 text-2xs text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
         )}
         {filtered.map((n) => {
           const checked = visibleSet.has(n.id);
@@ -179,7 +179,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
       {metaVocabCount > 0 && (
         <p
           data-testid="kg-meta-vocab-note"
-          className="text-[10px] leading-snug text-muted-foreground"
+          className="text-3xs leading-snug text-muted-foreground"
           /* The vocabulary terms are passed in as a value so they stay verbatim
            * in every language -- only the surrounding prose is translated. */
           title={t('editors.kg.nodeList.metaVocabTooltip', {
@@ -209,7 +209,7 @@ const TypeChip: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+    className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-3xs transition-colors ${
       active
         ? 'border-brand bg-brand/15 text-brand-dark dark:text-brand'
         : 'border-border/50 text-muted-foreground hover:bg-muted'

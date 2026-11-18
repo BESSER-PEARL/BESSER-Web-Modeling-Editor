@@ -774,7 +774,7 @@ const AttachedConstraints: React.FC<{
                 </span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <DropdownMenuLabel className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {t('editors.kg.inspector.attachedConstraints.constrainAProperty')}
               </DropdownMenuLabel>
               {propertiesOfClass.length === 0 && (
@@ -800,7 +800,7 @@ const AttachedConstraints: React.FC<{
           {attached.map((c) => (
             <li
               key={c.id}
-              className="rounded-full border border-purple-300 bg-purple-50 px-2 py-0.5 text-[11px] text-purple-900 dark:border-purple-700 dark:bg-purple-900/40 dark:text-purple-100"
+              className="rounded-full border border-purple-300 bg-purple-50 px-2 py-0.5 text-2xs text-purple-900 dark:border-purple-700 dark:bg-purple-900/40 dark:text-purple-100"
               title={c.id}
             >
               {/* Display-only fallback for an empty persisted label -- safe to
@@ -930,17 +930,17 @@ const ConnectionRow: React.FC<{
         <div className="truncate font-medium" title={predicate}>
           {predicate}
         </div>
-        <div className="truncate text-[11px] text-muted-foreground" title={otherLabel}>
+        <div className="truncate text-2xs text-muted-foreground" title={otherLabel}>
           {otherLabel}
         </div>
       </div>
       {isNew && (
-        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100">
+        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-3xs font-medium uppercase text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100">
           {t('editors.kg.inspector.connections.new')}
         </span>
       )}
       {isMarkedForDelete && (
-        <span className="text-[10px] italic text-muted-foreground">
+        <span className="text-3xs italic text-muted-foreground">
           {t('editors.kg.inspector.connections.removing')}
         </span>
       )}
@@ -1220,7 +1220,7 @@ const AddConnectionForm: React.FC<{
             </SelectContent>
           </Select>
           {selectedOption && (
-            <p className="text-[11px] italic text-muted-foreground">
+            <p className="text-2xs italic text-muted-foreground">
               {t(selectedOption.descriptionKey, { defaultValue: selectedOption.description })}
             </p>
           )}
@@ -1252,7 +1252,7 @@ const AddConnectionForm: React.FC<{
             : t('editors.kg.inspector.addConnection.sourceNode')}
         </Label>
         {noTargetsReason ? (
-          <div className="rounded-md border border-amber-300/60 bg-amber-50/70 p-2 text-[11px] italic text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+          <div className="rounded-md border border-amber-300/60 bg-amber-50/70 p-2 text-2xs italic text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
             {noTargetsReason}
           </div>
         ) : (
@@ -1284,12 +1284,12 @@ const AddConnectionForm: React.FC<{
             </div>
             <div className="max-h-40 overflow-y-auto rounded-md border border-border/50 bg-background">
               {candidateNodes.length === 0 && (
-                <div className="p-2 text-[11px] text-muted-foreground">
+                <div className="p-2 text-2xs text-muted-foreground">
                   {t('editors.kg.inspector.addConnection.noOtherNodes')}
                 </div>
               )}
               {candidateNodes.length > 0 && filteredNodes.length === 0 && (
-                <div className="p-2 text-[11px] text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
+                <div className="p-2 text-2xs text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
               )}
               {filteredNodes.map((n) => {
                 const selected = n.id === targetId;
@@ -1349,7 +1349,7 @@ const NodePickerChip: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+    className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-3xs transition-colors ${
       active
         ? 'border-brand bg-brand/15 text-brand-dark dark:text-brand'
         : 'border-border/50 text-muted-foreground hover:bg-muted'
@@ -1410,7 +1410,7 @@ const ReadOnlyBadge: React.FC<{ label: string; iri?: string }> = ({ label, iri }
   <div className="rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-sm">
     <div className="font-medium">{label}</div>
     {iri && iri !== label && (
-      <div className="truncate text-[11px] text-muted-foreground" title={iri}>
+      <div className="truncate text-2xs text-muted-foreground" title={iri}>
         {iri}
       </div>
     )}

@@ -221,7 +221,7 @@ export const DropdownButton = React.forwardRef<HTMLButtonElement, DropdownButton
         'span',
         {
           className: cn(
-            'text-[10px] inline-block transition-transform duration-200',
+            'text-3xs inline-block transition-transform duration-200',
             $isOpen ? 'rotate-180' : 'rotate-0',
           ),
           'aria-hidden': true,
@@ -254,7 +254,7 @@ export const DropdownCategory = React.forwardRef<HTMLDivElement, React.HTMLAttri
     React.createElement('div', {
       ref,
       className: cn(
-        'px-3 py-2 text-[11px] font-bold uppercase tracking-[0.5px]',
+        'px-3 py-2 text-2xs font-bold uppercase tracking-[0.5px]',
         'text-(--quantum-editor-muted-text,#64748b)',
         'bg-(--quantum-editor-surface,#f8fafc)',
         'border-b border-(--quantum-editor-border,#d5dde8)',
@@ -296,7 +296,7 @@ export const DropdownItemDescription = React.forwardRef<HTMLSpanElement, React.H
   ({ className, ...props }, ref) =>
     React.createElement('span', {
       ref,
-      className: cn('text-[11px]', 'text-(--quantum-editor-muted-text,#64748b)', className),
+      className: cn('text-2xs', 'text-(--quantum-editor-muted-text,#64748b)', className),
       ...props,
     }),
 );

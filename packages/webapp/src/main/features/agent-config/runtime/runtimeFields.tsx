@@ -103,7 +103,7 @@ export function Field({
         {label}
       </Label>
       {children}
-      {description && <p className="text-[11px] leading-snug text-muted-foreground/70">{description}</p>}
+      {description && <p className="text-2xs leading-snug text-muted-foreground/70">{description}</p>}
     </div>
   );
 }

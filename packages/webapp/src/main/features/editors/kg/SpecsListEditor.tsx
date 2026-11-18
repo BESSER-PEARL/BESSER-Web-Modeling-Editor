@@ -330,7 +330,7 @@ const SpecRow: React.FC<{
         </button>
         {vocabChip && (
           <span
-            className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-purple-800 dark:bg-purple-900/40 dark:text-purple-200"
+            className="rounded bg-purple-100 px-1.5 py-0.5 text-3xs font-semibold tracking-wide text-purple-800 dark:bg-purple-900/40 dark:text-purple-200"
             title={`${entry?.owlTerm ?? ''} ${entry?.shaclTerm ?? ''}`.trim()}
           >
             {vocabChip}
@@ -820,7 +820,7 @@ const ConstraintPicker: React.FC<{
             if (entries.length === 0) return null;
             return (
               <DropdownMenuGroup key={cat} className="py-1">
-                <DropdownMenuLabel className="px-2 py-0 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <DropdownMenuLabel className="px-2 py-0 text-3xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {categoryLabel(t, cat, CATEGORY_LABELS[cat])}
                 </DropdownMenuLabel>
                 {entries.map((entry) => (
@@ -941,12 +941,12 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
       className="space-y-2 rounded-md border-l-4 border-purple-300/70 bg-purple-50/30 p-2 dark:bg-purple-950/15"
       style={{ marginLeft: Math.min(depth * 4, 24) }}
     >
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-purple-800 dark:text-purple-200">
+      <div className="text-2xs font-semibold uppercase tracking-wide text-purple-800 dark:text-purple-200">
         {intro}
       </div>
 
       {depth >= 3 && (
-        <p className="text-[11px] italic text-amber-700 dark:text-amber-400">
+        <p className="text-2xs italic text-amber-700 dark:text-amber-400">
           {t('editors.kg.constraints.nested.deeplyNested')}
         </p>
       )}
@@ -1026,7 +1026,7 @@ const NestedSlot: React.FC<NestedSlotProps> = ({
   return (
     <li className="rounded-md border border-purple-200/70 bg-white/40 p-2 dark:bg-purple-950/20">
       <div className="mb-1 flex items-center gap-1">
-        <div className="flex gap-0.5 rounded-md bg-muted p-0.5 text-[10px]">
+        <div className="flex gap-0.5 rounded-md bg-muted p-0.5 text-3xs">
           <button
             type="button"
             onClick={switchToInline}
@@ -1109,7 +1109,7 @@ const RefPicker: React.FC<{
 
   return (
     <div className="space-y-1">
-      <Label className="text-[11px] text-muted-foreground">
+      <Label className="text-2xs text-muted-foreground">
         {/* The SHACL type name is interpolated, never translated. */}
         {t('editors.kg.constraints.nested.pickExisting', {
           type: nodeType === 'nodeConstraint' ? 'NodeConstraint' : 'PropertyConstraint',
@@ -1130,12 +1130,12 @@ const RefPicker: React.FC<{
         ))}
       </datalist>
       {selected && (
-        <p className="text-[11px] italic text-muted-foreground">
+        <p className="text-2xs italic text-muted-foreground">
           → <span className="font-medium not-italic">{selected.label || selected.id}</span>
         </p>
       )}
       {value && !selected && (
-        <p className="text-[11px] italic text-destructive">
+        <p className="text-2xs italic text-destructive">
           {t('editors.kg.constraints.nested.noneWithId', {
             type: nodeType === 'nodeConstraint' ? 'NodeConstraint' : 'PropertyConstraint',
           })}
@@ -1159,7 +1159,7 @@ const InlineSpecs: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="space-y-2">
-      <p className="text-[11px] italic text-muted-foreground">{describeSpecList(t, specs)}</p>
+      <p className="text-2xs italic text-muted-foreground">{describeSpecList(t, specs)}</p>
       <SpecsListEditor
         specs={specs}
         onChange={onChange}

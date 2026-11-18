@@ -29,7 +29,7 @@ export const KnowledgeGraphPalette: React.FC = () => {
           <span className="font-medium">{nodeTypeLabel(t, item)}</span>
         </div>
       ))}
-      <div className="mt-2 text-[11px] leading-snug text-muted-foreground">
+      <div className="mt-2 text-2xs leading-snug text-muted-foreground">
         <Trans
           i18nKey="editors.kg.palette.hint"
           values={{ addRelation: t('editors.kg.toolbar.addRelation') }}

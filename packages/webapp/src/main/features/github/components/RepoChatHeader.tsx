@@ -62,7 +62,7 @@ export const RepoChatHeader: React.FC<{ className?: string }> = ({ className }) 
       <span className="truncate font-medium text-foreground">
         {link.owner}/{link.repo}
       </span>
-      <span className="shrink-0 rounded bg-muted px-1.5 py-px font-mono text-[11px] text-muted-foreground">
+      <span className="shrink-0 rounded bg-muted px-1.5 py-px font-mono text-2xs text-muted-foreground">
         {link.branch}
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-1.5 text-muted-foreground">
