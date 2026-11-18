@@ -8,6 +8,41 @@
           "title": "Action",
           "type": "string"
         },
+        "engine": {
+          "anyOf": [
+            {
+              "enum": [
+                "claude-code",
+                "codex"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The engine engineStatus is about.",
+          "title": "Engine"
+        },
+        "engineStatus": {
+          "anyOf": [
+            {
+              "enum": [
+                "not-installed",
+                "needs-sign-in",
+                "rate-limited"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set when the assistant engine (the user's installed AI CLI) needs the user: show the engine's own action (install it, sign it in, wait for its limit), not \"Add your API key\". errorCode stays auth_error / rate_limit for older editors.",
+          "title": "Enginestatus"
+        },
         "errorCode": {
           "anyOf": [
             {
@@ -1314,6 +1349,40 @@
       "title": "Progress",
       "type": "object"
     },
+    "ProjectMetadata": {
+      "description": "Counts the editor derives from the project; the agent ignores them.",
+      "properties": {
+        "diagramTypes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Diagramtypes"
+        },
+        "totalDiagrams": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Totaldiagrams"
+        }
+      },
+      "title": "ProjectMetadata",
+      "type": "object"
+    },
     "StreamChunk": {
       "additionalProperties": true,
       "properties": {
@@ -2206,7 +2275,7 @@
             }
           ],
           "default": null,
-          "description": "Deprecated and ignored; the model is read from projectSnapshot.",
+          "description": "Deprecated and ignored; the model is read from projectSnapshot. Editors should stop sending it (it repeats the active model).",
           "title": "Activemodel"
         },
         "currentDiagramIndices": {
@@ -2285,6 +2354,31 @@
           "default": null,
           "title": "Pilotparticipant"
         },
+        "projectMetadata": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ignored; derived from projectSnapshot."
+        },
+        "projectName": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ignored; the agent reads projectSnapshot.name.",
+          "title": "Projectname"
+        },
         "projectSnapshot": {
           "anyOf": [
             {
@@ -2334,6 +2428,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.1",
+  "protocolVersion": "2.2",
   "title": "AgentProtocol"
 }

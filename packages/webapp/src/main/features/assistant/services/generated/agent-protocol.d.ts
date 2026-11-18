@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.1.
+ * The modeling agent's WebSocket protocol, version 2.2.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -131,6 +131,14 @@ export interface WorkspaceContext {
   lastGeneration?: LastGeneration | null;
   pilotParticipant?: string | null;
   /**
+   * Ignored; derived from projectSnapshot.
+   */
+  projectMetadata?: ProjectMetadata | null;
+  /**
+   * Ignored; the agent reads projectSnapshot.name.
+   */
+  projectName?: string | null;
+  /**
    * Full project: diagrams maps each diagram type to an array of tabs {id, title, model}; a model may be v3 {elements, relationships} or v4 {nodes, edges}.
    */
   projectSnapshot?: {
@@ -183,6 +191,13 @@ export interface LastGeneration {
   request?: string | null;
   runId?: string | null;
 }
+/**
+ * Counts the editor derives from the project; the agent ignores them.
+ */
+export interface ProjectMetadata {
+  diagramTypes?: string[] | null;
+  totalDiagrams?: number | null;
+}
 export interface HistoryTurn {
   content: string;
   role: 'user' | 'assistant';
@@ -233,6 +248,14 @@ export interface SuggestedAction {
 }
 export interface AgentError {
   action: 'agent_error';
+  /**
+   * The engine engineStatus is about.
+   */
+  engine?: ('claude-code' | 'codex') | null;
+  /**
+   * Set when the assistant engine (the user's installed AI CLI) needs the user: show the engine's own action (install it, sign it in, wait for its limit), not "Add your API key". errorCode stays auth_error / rate_limit for older editors.
+   */
+  engineStatus?: ('not-installed' | 'needs-sign-in' | 'rate-limited') | null;
   errorCode?: ErrorCode | null;
   message?: string;
   /**

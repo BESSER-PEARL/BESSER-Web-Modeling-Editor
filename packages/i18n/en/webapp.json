@@ -1280,6 +1280,9 @@
         "title": "Describe it",
         "description": "Say what you want in plain words. BESSER builds the model and the code — you refine by chatting.",
         "badge": "Free · hosted model",
+        "badgeLocal": "On this computer · your API key",
+        "badgeLocalClaudeCode": "On this computer · your Claude Code",
+        "badgeLocalCodex": "On this computer · your Codex",
         "cta": "Start describing"
       },
       "remember": "Remember my choice and skip this next time",

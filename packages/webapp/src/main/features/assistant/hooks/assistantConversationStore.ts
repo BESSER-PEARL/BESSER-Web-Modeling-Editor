@@ -24,6 +24,7 @@
  * lands before a navigation. A tab open on the same project picks up another
  * tab's write from the `storage` event (`adoptStoredConversation`).
  */
+import { isEngineAction } from '../services/engineErrorAction';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import type { ChatMessage, InjectionCommand, AssistantActionPayload } from '../services';
@@ -185,6 +186,8 @@ const reviveMeta = (value: unknown): MessageMeta | undefined => {
   if (value.badge === 'injection' || value.badge === 'error' || value.badge === 'generation') meta.badge = value.badge;
   if (isString(value.badgeLabel)) meta.badgeLabel = value.badgeLabel as string;
   if (typeof value.needsApiKey === 'boolean') meta.needsApiKey = value.needsApiKey;
+  if (isEngineAction(value.engineAction)) meta.engineAction = value.engineAction;
+  if (value.engine === 'claude-code' || value.engine === 'codex') meta.engine = value.engine;
   return Object.keys(meta).length > 0 ? meta : undefined;
 };
 

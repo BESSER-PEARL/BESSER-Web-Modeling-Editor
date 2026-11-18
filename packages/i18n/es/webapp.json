@@ -1280,6 +1280,9 @@
         "title": "Descríbelo",
         "description": "Di lo que quieres con palabras sencillas. BESSER crea el modelo y el código — tú lo refinas conversando.",
         "badge": "Gratis · modelo alojado",
+        "badgeLocal": "En este ordenador · tu clave de API",
+        "badgeLocalClaudeCode": "En este ordenador · tu Claude Code",
+        "badgeLocalCodex": "En este ordenador · tu Codex",
         "cta": "Empezar a describir"
       },
       "remember": "Recordar mi elección y omitir esto la próxima vez",

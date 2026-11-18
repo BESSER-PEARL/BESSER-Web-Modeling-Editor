@@ -59,6 +59,7 @@ import {
   wireConversationDispatchers,
 } from './assistantConversationStore';
 import { UML_BOT_WS_URL, bugReportRepo } from '../../../shared/constants/constant';
+import { engineActionFor, type EngineAction, type EngineName } from '../services/engineErrorAction';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { RootState } from '../../../app/store/store';
 import {
@@ -177,6 +178,12 @@ export interface MessageMeta {
    * "Add your API key" button that opens the AssistantByokDialog.
    */
   needsApiKey?: boolean;
+  /**
+   * The desktop app's AI CLI engine needs the user (not installed, not signed in, at its usage
+   * limit): the surface offers the engine's Settings instead of "Add your API key".
+   */
+  engineAction?: EngineAction;
+  engine?: EngineName;
 }
 
 export interface UseAssistantLogicOptions {
@@ -1183,10 +1190,15 @@ export function useAssistantLogic({
         badge: 'error',
         badgeLabel: errorCode ? t('assistant.errors.errorWithCode', { code: errorCode }) : t('assistant.errors.error'),
       };
-      // A rate-limit or auth error is recoverable by the user supplying their
-      // own API key — flag it so the surface shows an inline "Add your API
-      // key" button that opens the AssistantByokDialog.
-      if (errorCode === 'rate_limit' || errorCode === 'auth_error') {
+      // An engine fault (the desktop app's own AI CLI) is fixed in that engine, not with a key.
+      const engineFault = engineActionFor(payload as Record<string, unknown>);
+      if (engineFault) {
+        meta.engineAction = engineFault.action;
+        if (engineFault.engine) meta.engine = engineFault.engine;
+      } else if (errorCode === 'rate_limit' || errorCode === 'auth_error') {
+        // A rate-limit or auth error is recoverable by the user supplying their
+        // own API key — flag it so the surface shows an inline "Add your API
+        // key" button that opens the AssistantByokDialog.
         meta.needsApiKey = true;
       }
       if (retryable && suggestedRecovery) {

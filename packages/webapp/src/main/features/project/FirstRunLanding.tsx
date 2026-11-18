@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { InterfaceMode } from '../../shared/types/project';
+import { landingAgentBadgeKey } from '../../shared/types/desktop';
 
 export interface FirstRunLandingGithub {
   connected: boolean;
@@ -232,7 +233,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
             </p>
             <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
               <span className="whitespace-nowrap rounded-md border border-border bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
-                {t('project.landing.agent.badge')}
+                {t(landingAgentBadgeKey())}
               </span>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-primary">
                 {t('project.landing.agent.cta')}

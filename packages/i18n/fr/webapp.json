@@ -1280,6 +1280,9 @@
         "title": "Décrivez-le",
         "description": "Dites ce que vous voulez avec des mots simples. BESSER construit le modèle et le code — vous affinez en discutant.",
         "badge": "Gratuit · modèle hébergé",
+        "badgeLocal": "Sur cet ordinateur · votre clé d’API",
+        "badgeLocalClaudeCode": "Sur cet ordinateur · votre Claude Code",
+        "badgeLocalCodex": "Sur cet ordinateur · votre Codex",
         "cta": "Commencer à décrire"
       },
       "remember": "Mémoriser mon choix et passer cet écran la prochaine fois",

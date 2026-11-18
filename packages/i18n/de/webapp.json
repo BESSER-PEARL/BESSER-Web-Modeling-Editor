@@ -1280,6 +1280,9 @@
         "title": "Beschreiben Sie es",
         "description": "Sagen Sie in einfachen Worten, was Sie wollen. BESSER erstellt das Modell und den Code — Sie verfeinern es im Chat.",
         "badge": "Kostenlos · gehostetes Modell",
+        "badgeLocal": "Auf diesem Computer · dein API-Schlüssel",
+        "badgeLocalClaudeCode": "Auf diesem Computer · dein Claude Code",
+        "badgeLocalCodex": "Auf diesem Computer · dein Codex",
         "cta": "Mit dem Beschreiben beginnen"
       },
       "remember": "Meine Auswahl merken und dies beim nächsten Mal überspringen",

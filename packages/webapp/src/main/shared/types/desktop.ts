@@ -103,6 +103,18 @@ const LOCAL_ENGINE_KEYS = {
   codex: 'assistant.welcome.localCodex',
 } as const;
 
+const LANDING_BADGE_KEYS = {
+  'api-key': 'project.landing.agent.badgeLocal',
+  'claude-code': 'project.landing.agent.badgeLocalClaudeCode',
+  codex: 'project.landing.agent.badgeLocalCodex',
+} as const;
+
+/** The first-run "Describe it" card's badge: the hosted free tier, or where the bundled agent runs. */
+export const landingAgentBadgeKey = (): string => {
+  if (!isBundledDesktopAssistant()) return 'project.landing.agent.badge';
+  return LANDING_BADGE_KEYS[getDesktopApi()?.runtime.assistantEngine ?? 'api-key'] ?? LANDING_BADGE_KEYS['api-key'];
+};
+
 /**
  * The assistant's welcome footer: the hosted free tier, or the bundled agent with the engine
  * that answers it (the user's own API key, Claude Code or Codex).

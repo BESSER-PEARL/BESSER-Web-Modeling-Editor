@@ -56,6 +56,7 @@ import {
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessionNotice';
 import { assistantTierKey } from '../../../shared/types/desktop';
+import { AssistantRecoveryAction } from './AssistantRecoveryAction';
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
@@ -1188,20 +1189,12 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <QuickActions actions={lastMeta.suggestedActions} onAction={handleQuickAction} />
                     )}
 
-                    {/* Limit reached / auth error → offer the user their own key */}
-                    {lastMeta?.needsApiKey && (
-                      <div className="mt-3 flex justify-start">
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="h-8 gap-1.5 rounded-lg bg-brand text-brand-foreground hover:bg-brand-dark"
-                          onClick={() => setByokOpen(true)}
-                        >
-                          <KeyRound className="size-3.5" />
-                          {t('assistant.chat.addApiKey', 'Add your API key')}
-                        </Button>
-                      </div>
-                    )}
+                    {/* Limit reached / auth error → the user's own key, or the desktop engine's Settings */}
+                    <AssistantRecoveryAction
+                      meta={lastMeta}
+                      onAddKey={() => setByokOpen(true)}
+                      className="mt-3 flex justify-start"
+                    />
                   </div>
                 </div>
                 {/* "Your model" blueprint — Mentor-style recap of the data

@@ -1280,6 +1280,9 @@
         "title": "Descriu-ho",
         "description": "Digues el que vols amb paraules senzilles. BESSER crea el model i el codi — tu el refines conversant.",
         "badge": "Gratuït · model allotjat",
+        "badgeLocal": "En aquest ordinador · la teva clau d’API",
+        "badgeLocalClaudeCode": "En aquest ordinador · el teu Claude Code",
+        "badgeLocalCodex": "En aquest ordinador · el teu Codex",
         "cta": "Comença a descriure"
       },
       "remember": "Recorda la meva elecció i omet això la propera vegada",

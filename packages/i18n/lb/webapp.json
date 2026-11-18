@@ -1280,6 +1280,9 @@
         "title": "Beschreift et",
         "description": "Sot a schlichte Wierder, wat Dir wëllt. BESSER erstellt de Modell an de Code — Dir verfeinert en am Chat.",
         "badge": "Gratis · gehoste Modell",
+        "badgeLocal": "Op dësem Computer · däin API-Schlëssel",
+        "badgeLocalClaudeCode": "Op dësem Computer · däin Claude Code",
+        "badgeLocalCodex": "Op dësem Computer · däin Codex",
         "cta": "Mam Beschreiwen ufänken"
       },
       "remember": "Meng Wiel verhalen an dëst déi nächste Kéier iwwersprangen",

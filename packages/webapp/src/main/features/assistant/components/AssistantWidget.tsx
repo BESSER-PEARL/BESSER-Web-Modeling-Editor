@@ -44,6 +44,7 @@ import { Z_INDEX } from '../../../shared/constants/z-index';
 import { readAssistantDrawerOpen } from '../../../shared/services/storage/assistantStorage';
 import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessionNotice';
 import { assistantTierKey } from '../../../shared/types/desktop';
+import { AssistantRecoveryAction } from './AssistantRecoveryAction';
 
 /* ------------------------------------------------------------------ */
 /*  Constants & helpers                                                */
@@ -457,20 +458,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <QuickActions actions={lastMeta.suggestedActions} onAction={handleSuggestedAction} />
               )}
 
-              {/* Limit reached / auth error → offer the user their own key */}
-              {lastMeta?.needsApiKey && (
-                <div className="mt-2 flex justify-start">
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8 gap-1.5 rounded-lg bg-brand text-brand-foreground hover:bg-brand-dark"
-                    onClick={() => setByokOpen(true)}
-                  >
-                    <KeyRound className="size-3.5" />
-                    Add your API key
-                  </Button>
-                </div>
-              )}
+              {/* Limit reached / auth error → the user's own key, or the desktop engine's Settings */}
+              <AssistantRecoveryAction meta={lastMeta} onAddKey={() => setByokOpen(true)} />
             </div>
             {/* Scroll-to-bottom — shown while the user has scrolled up;
               streaming no longer force-follows their position */}
