@@ -30,6 +30,12 @@ remain as fallbacks.
    └───────────────────────────────────────────────────────────────────────┘   └─────────────────────┘
 ```
 
+`src/main.ts` is the lifecycle (single instance, start, the editor window, backend restarts, quit)
+and owns the app's state; its seams live in `src/app/`: `ipcHandlers.ts` (every IPC handler and its
+sender check), `projectFileController.ts` (open/save/reveal, the open queue, "save before
+quitting?"), `menuController.ts` (the menu and the update dialog), `pageWindows.ts` (Settings,
+About) and `requestLog.ts`. The pure, unit-tested logic sits in the other folders.
+
 ## Commands
 
 Run from the repository root.

@@ -18,8 +18,6 @@ const MAX_LINES = 800;
 
 // path (from the repository root) -> its line count when it was listed.
 const ALLOWLIST = {
-  // Grew with the local token, GitHub sign-in, project files and language wiring; split it along those seams.
-  'packages/desktop/src/main.ts': 883,
   'packages/library/lib/besser-editor.tsx': 1168,
   'packages/library/lib/components/inspectors/agentDiagram/AgentActionEditor.tsx': 1159,
   'packages/library/lib/components/inspectors/classDiagram/ClassEditPanel.tsx': 2041,
