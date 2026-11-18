@@ -1,10 +1,11 @@
-/* Shared code surface: the dark navy editor panel (both themes) and its
-   highlight.js token palette. Used by every read-only code viewer in the app
-   ("View files", the JSON / B-UML viewer, agent code, chat code blocks). */
+/* Shared code surface: a dark editor panel in both themes and its highlight.js
+   token palette. Used by every read-only code viewer in the app ("View files",
+   the JSON / B-UML viewer, agent code, chat code blocks). The panel colours are
+   theme tokens (styles.css: --code-surface*); the fallbacks are the light values. */
 
 .code-surface {
-  background: #151718;
-  color: #d5dce2;
+  background: var(--code-surface, #151718);
+  color: var(--code-surface-foreground, #d5dce2);
 }
 
 .code-surface code {
@@ -12,9 +13,9 @@
   color: inherit;
 }
 
-/* Secondary text on the surface (meta, carets, ellipses): 5:1 on #151718. */
+/* Secondary text on the surface (meta, carets, ellipses): 5:1 on #151718, 5.8:1 on #0b0b0b. */
 .code-surface-muted {
-  color: #7d8892;
+  color: var(--code-surface-muted, #7d8892);
 }
 
 .code-surface .hljs-comment,

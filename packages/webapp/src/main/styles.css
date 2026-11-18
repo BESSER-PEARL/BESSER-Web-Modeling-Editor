@@ -84,6 +84,11 @@
   --app-shell-topbar-height: 44px;
 
   --quantum-editor-bg: #ffffff;
+  /* Read-only code viewers (code-surface.css): a dark panel in both themes; light keeps its
+     cool navy-grey, dark a neutral near-black that sits under the #111 cards. */
+  --code-surface: #151718;
+  --code-surface-foreground: #d5dce2;
+  --code-surface-muted: #7d8892;
   --quantum-editor-surface: #f8fafc;
   --quantum-editor-muted-surface: #f1f5f9;
   --quantum-editor-border: #d5dde8;
@@ -178,6 +183,9 @@
   /* Neutral, opaque (the circuit grid paints over them): the page, the card, accent on the
      card, border on the card; neutral-100 / -400 / -300 for text and wires. */
   --quantum-editor-bg: #000000;
+  --code-surface: #0b0b0b;
+  --code-surface-foreground: #d4d4d4;
+  --code-surface-muted: #8c8c8c;
   --quantum-editor-surface: #111111;
   --quantum-editor-muted-surface: #1b1b1b;
   --quantum-editor-border: #2c2c2c;
