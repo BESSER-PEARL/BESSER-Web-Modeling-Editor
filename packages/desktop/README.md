@@ -193,7 +193,13 @@ SIGTERM on their process group, then SIGKILL after 4 s (`taskkill /T [/F]` on Wi
 dies, even by SIGKILL, the pipe closes; the launcher sees end-of-file, SIGTERMs its process
 group (uvicorn, the Spec-Driven Agent's subprocesses…), then SIGKILLs it after 3 s. A second
 thread polls the parent pid (POSIX). Windows has no process groups: the launcher exits, but
-grandchildren it started may outlive it (a Job object would fix that).
+grandchildren used to outlive it. Now the launcher first puts itself in a **kill-on-close Job
+object** (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, through `ctypes`): every process it starts joins
+the job, and when the launcher exits for any reason (a normal quit, `taskkill`, the app dying and
+closing its stdin) its job handle closes and Windows kills the whole tree. If Windows refuses the
+job (an old Windows that forbids nested jobs), the launcher logs it and runs as before. The calls
+and the structure are unit-tested against a fake `kernel32` (`test/windowsJob.test.ts`); **this
+was not run on Windows**.
 
 ## The assistant's API key
 
@@ -483,9 +489,10 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
 
 - **Bundled runtime, untested here**: the macOS (arm64, and x64 cross-installed on arm64) and
   Windows runtimes are only built by `desktop-release.yml`; their first run needs checking. On
-  macOS, notarization signs every Mach-O file in `resources/runtime` (hardened runtime: Python
-  may need `com.apple.security.cs.disable-library-validation` if a wheel's libraries are
-  rejected). TensorFlow has no `tensorflow-cpu` wheel for macOS, so `--with-tensorflow` there
+  macOS, notarization signs every Mach-O file in `resources/runtime` under the hardened runtime
+  with `build-resources/entitlements.mac.plist` (JIT, unsigned executable memory, library
+  validation off for the wheels' native modules, microphone); **untested** without an Apple
+  identity: drop an entitlement the first notarized build proves unnecessary. TensorFlow has no `tensorflow-cpu` wheel for macOS, so `--with-tensorflow` there
   needs the requirement swapped for `tensorflow`.
 - **Installer and update size**: the runtime adds several hundred MB, and electron-updater
   downloads the whole installer for each update (no differential updates for AppImage/NSIS

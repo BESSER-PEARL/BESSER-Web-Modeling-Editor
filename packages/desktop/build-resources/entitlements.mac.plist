@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements of the BESSER desktop app (electron-builder `mac.entitlements` and
+  `mac.entitlementsInherit`). UNTESTED: no Apple signing identity was available; check them on the
+  first notarized build (README, "Releases and signing").
+
+  - allow-jit: V8 in Electron's renderers and the main process.
+  - allow-unsigned-executable-memory: Electron, and CPython extension modules that use writable
+    executable memory (ctypes callbacks, some numpy / onnxruntime builds of the bundled runtime).
+  - disable-library-validation: the bundled CPython loads hundreds of native extension modules
+    (.so / .dylib from wheels) from resources/runtime. electron-builder re-signs them with the
+    app's identity, but a wheel that loads a library signed by its own vendor would be refused.
+  - device.audio-input: the assistant's voice input (getUserMedia); without it the hardened runtime
+    blocks the microphone silently (the Info.plist usage string is in electron-builder.yml).
+  No App Sandbox: the app runs Python sidecars and user-chosen interpreters.
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+  </dict>
+</plist>

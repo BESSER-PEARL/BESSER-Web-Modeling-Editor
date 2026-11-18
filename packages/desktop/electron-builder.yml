@@ -68,6 +68,11 @@ mac:
     - target: zip
       arch: [arm64, x64]
   hardenedRuntime: true
+  # The bundled Python under the hardened runtime: see the comments in the plist (untested).
+  entitlements: build-resources/entitlements.mac.plist
+  entitlementsInherit: build-resources/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: The modeling assistant uses the microphone only for voice input you start.
   gatekeeperAssess: false
   # Notarization runs only when APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID are set.
   notarize: false

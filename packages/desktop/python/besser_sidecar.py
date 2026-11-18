@@ -14,7 +14,10 @@ It only uses the standard library, and it:
 * exits when the app goes away. The app keeps this process's stdin open and never writes to
   it: end of file means the app died (even a SIGKILL closes the pipe). A second check polls the
   parent pid. On POSIX the sidecar leads its own process group, so the whole group is
-  terminated (uvicorn, the Spec-Driven Agent's subprocesses, ...);
+  terminated (uvicorn, the Spec-Driven Agent's subprocesses, ...). Windows has no process
+  groups: there the launcher puts itself in a Job object that kills every process in it when
+  its last handle closes, i.e. when this launcher exits for any reason (a normal quit, the
+  app's taskkill, or the app dying), so no grandchild outlives it;
 * for the agent, reads the LLM key the app passes in ``BESSER_DESKTOP_LLM_KEY`` and
   ``BESSER_DESKTOP_LLM_PROVIDER``, removes them from the environment (child processes never
   see them), and hands the key to the agent: an OpenAI key becomes the agent's server key
@@ -37,6 +40,83 @@ import time
 
 PARENT_POLL_SECONDS = 1.0
 GRACE_SECONDS = 3.0
+
+
+# --- Windows: a kill-on-close Job object ---------------------------------------------------
+
+JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9  # JobObjectExtendedLimitInformation
+JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+
+_job_handle = None  # kept for the life of the process: closing it is what kills the tree
+
+
+def _job_limit_structure():
+    """JOBOBJECT_EXTENDED_LIMIT_INFORMATION with only KILL_ON_JOB_CLOSE set (ctypes, no wintypes)."""
+    import ctypes
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_uint64) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+    class BasicLimit(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", ctypes.c_uint32),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", ctypes.c_uint32),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", ctypes.c_uint32),
+            ("SchedulingClass", ctypes.c_uint32),
+        ]
+
+    class ExtendedLimit(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", BasicLimit),
+            ("IoInfo", IoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    info = ExtendedLimit()
+    info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    return info
+
+
+def assign_kill_on_close_job(kernel32=None):
+    """Put this process (and so every process it starts) in a Job object that is killed when
+    its last handle closes. Windows only; returns the job handle, or None when it could not be
+    set up (an old Windows that forbids nested jobs, or a job that forbids it): then the
+    launcher still exits with the app, as before, but grandchildren may survive it."""
+    global _job_handle
+    import ctypes
+
+    if kernel32 is None:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    kernel32.CreateJobObjectW.restype = ctypes.c_void_p
+    kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    kernel32.SetInformationJobObject.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32]
+    kernel32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        return None
+    info = _job_limit_structure()
+    if not kernel32.SetInformationJobObject(
+        job, JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS, ctypes.byref(info), ctypes.sizeof(info)
+    ):
+        kernel32.CloseHandle(job)
+        return None
+    if not kernel32.AssignProcessToJobObject(job, kernel32.GetCurrentProcess()):
+        kernel32.CloseHandle(job)
+        return None
+    _job_handle = job
+    return job
 
 
 def _terminate_group(code: int = 0) -> None:
@@ -213,6 +293,12 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
 
 def main(argv: list[str] | None = None) -> None:
     args, rest = parse_args(sys.argv[1:] if argv is None else argv)
+    if os.name == "nt":
+        try:
+            if assign_kill_on_close_job() is None:
+                sys.stderr.write("[besser-sidecar] no kill-on-close job: child processes may outlive the app\n")
+        except Exception as exc:  # never keep the sidecar from starting
+            sys.stderr.write(f"[besser-sidecar] no kill-on-close job ({exc})\n")
     if not args.no_watchdog:
         start_watchdogs()
     # This file's directory (besser_lexical_ic), then the site and source directories.
