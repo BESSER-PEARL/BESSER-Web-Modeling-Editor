@@ -6,7 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, inputBaseClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { useProject } from '../../app/hooks/useProject';
@@ -46,7 +47,7 @@ const OWNED_SETTINGS: ReadonlySet<string> = new Set<OwnedSetting>([
 /** Inline `<code>` wrapper for the RDF vocabulary tokens spliced into the
  *  meta-vocabulary help text via `<Trans>`. */
 const VocabCode: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
-  <code className="rounded bg-muted px-1 py-0.5">{children}</code>
+  <code className="rounded bg-muted px-1 py-0.5 font-mono text-2xs">{children}</code>
 );
 
 export const KnowledgeGraphSettingsPanel: React.FC = () => {
@@ -247,7 +248,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
                 id="kg-layout"
                 value={layoutInput}
                 onChange={(e) => setLayoutInput(e.target.value as KnowledgeGraphLayout)}
-                className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                className={cn(inputBaseClass, 'h-8 w-auto cursor-pointer')}
               >
                 {/* `value` is the persisted setting -- never translated. The
                  * algorithm names stay too; only the descriptions change. */}
@@ -267,7 +268,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
                 type="checkbox"
                 checked={showMetaInput}
                 onChange={(e) => setShowMetaInput(e.target.checked)}
-                className="mt-0.5 size-4"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-brand"
               />
               {/* Self-closing component slots keep the vocabulary tokens out of
                * webapp.json entirely, so no translator can localise
@@ -296,7 +297,7 @@ export const KnowledgeGraphSettingsPanel: React.FC = () => {
             {t('editors.kg.settings.summaryNodes', { count: totalNodes })} ·{' '}
             {t('editors.kg.settings.summarySoft', { value: appliedSoft })} ·{' '}
             {t('editors.kg.settings.summaryHard', { value: appliedHard })} · {t('editors.kg.settings.summaryLayout')}{' '}
-            <code className="rounded bg-muted px-1 py-0.5">{appliedStoredLayout}</code>.
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-2xs">{appliedStoredLayout}</code>.
           </p>
 
           <Separator />

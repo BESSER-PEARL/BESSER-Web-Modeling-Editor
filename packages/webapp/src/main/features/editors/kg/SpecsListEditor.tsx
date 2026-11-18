@@ -330,7 +330,7 @@ const SpecRow: React.FC<{
         </button>
         {vocabChip && (
           <span
-            className="rounded bg-purple-100 px-1.5 py-0.5 text-3xs font-semibold tracking-wide text-purple-800 dark:bg-purple-900/40 dark:text-purple-200"
+            className="rounded bg-muted px-1.5 py-0.5 font-mono text-3xs font-medium text-muted-foreground"
             title={`${entry?.owlTerm ?? ''} ${entry?.shaclTerm ?? ''}`.trim()}
           >
             {vocabChip}
@@ -831,7 +831,7 @@ const ConstraintPicker: React.FC<{
                     onSelect={() => onPick(entry)}
                   >
                     <span className="flex-1">{catalogLabel(t, entry)}</span>
-                    <span className="rounded bg-purple-100 px-1 py-0.5 text-[9px] font-semibold tracking-wide text-purple-800 dark:bg-purple-900/40 dark:text-purple-200">
+                    <span className="rounded bg-muted px-1 py-0.5 font-mono text-3xs font-medium text-muted-foreground">
                       {entry.vocab.join('+').toUpperCase()}
                     </span>
                   </DropdownMenuItem>
@@ -938,16 +938,12 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
 
   return (
     <div
-      className="space-y-2 rounded-md border-l-4 border-purple-300/70 bg-purple-50/30 p-2 dark:bg-purple-950/15"
+      className="space-y-2 rounded-lg border-l-2 border-border bg-muted/50 p-2"
       style={{ marginLeft: Math.min(depth * 4, 24) }}
     >
-      <div className="text-2xs font-semibold uppercase tracking-wide text-purple-800 dark:text-purple-200">{intro}</div>
+      <div className="text-2xs font-medium text-muted-foreground">{intro}</div>
 
-      {depth >= 3 && (
-        <p className="text-2xs italic text-amber-700 dark:text-amber-400">
-          {t('editors.kg.constraints.nested.deeplyNested')}
-        </p>
-      )}
+      {depth >= 3 && <p className="text-2xs italic text-warning">{t('editors.kg.constraints.nested.deeplyNested')}</p>}
 
       <ul className="space-y-2">
         {slots.map((slot, i) => (
@@ -1022,7 +1018,7 @@ const NestedSlot: React.FC<NestedSlotProps> = ({
   };
 
   return (
-    <li className="rounded-md border border-purple-200/70 bg-white/40 p-2 dark:bg-purple-950/20">
+    <li className="rounded-lg border border-border bg-background p-2">
       <div className="mb-1 flex items-center gap-1">
         <div className="flex gap-0.5 rounded-md bg-muted p-0.5 text-3xs">
           <button
@@ -1031,7 +1027,7 @@ const NestedSlot: React.FC<NestedSlotProps> = ({
             className={
               'rounded px-1.5 py-0.5 ' +
               (mode === 'inline'
-                ? 'bg-purple-200 font-medium text-purple-900 dark:bg-purple-800 dark:text-purple-100'
+                ? 'bg-background font-medium text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground')
             }
           >
@@ -1043,7 +1039,7 @@ const NestedSlot: React.FC<NestedSlotProps> = ({
             className={
               'rounded px-1.5 py-0.5 ' +
               (mode === 'ref'
-                ? 'bg-purple-200 font-medium text-purple-900 dark:bg-purple-800 dark:text-purple-100'
+                ? 'bg-background font-medium text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground')
             }
           >

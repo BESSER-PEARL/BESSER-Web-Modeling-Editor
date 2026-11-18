@@ -357,7 +357,6 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
         width: PANEL_WIDTH,
         borderLeft: '1px solid var(--bp-border)',
         background: 'var(--bp-surface)',
-        boxShadow: '-8px 0 24px -12px rgba(15, 23, 42, 0.12)',
         color: 'var(--bp-fg)',
       }}
     >
@@ -389,7 +388,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3 text-[0.8125rem]">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3 text-sm">
         {isMulti && <MultiSelectionSummary model={model} nodeIds={multiNodes} edgeIds={multiEdges} />}
         {draft?.kind === 'node' && (
           <NodeFields
@@ -456,7 +455,12 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
               {t('editors.kg.inspector.footer.bulkHide', { count: multiNodes.length })}
             </Button>
           )}
-          <Button variant="destructive" size="sm" className="w-full gap-2" onClick={() => setDeleteOpen(true)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
             <Trash2 className="size-4" />
             {t('editors.kg.inspector.footer.deleteSelection')}
           </Button>
@@ -465,30 +469,37 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
 
       {draft && (
         <footer className="space-y-2 border-t border-border p-3">
-          {draft.kind === 'node' && (
+          <div className="flex gap-2">
+            {draft.kind === 'node' && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 gap-2"
+                onClick={() => {
+                  onHideNode(draft.originalId);
+                  if (!dirty) {
+                    setDraft(null);
+                    syncedSigRef.current = null;
+                    onClearSelection();
+                  }
+                }}
+                title={t('editors.kg.inspector.footer.hideTooltip')}
+              >
+                <EyeOff className="size-4" />
+                {t('editors.kg.inspector.footer.hide')}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
-              className="w-full gap-2"
-              onClick={() => {
-                onHideNode(draft.originalId);
-                if (!dirty) {
-                  setDraft(null);
-                  syncedSigRef.current = null;
-                  onClearSelection();
-                }
-              }}
-              title={t('editors.kg.inspector.footer.hideTooltip')}
+              className="flex-1 gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setDeleteOpen(true)}
             >
-              <EyeOff className="size-4" />
-              {t('editors.kg.inspector.footer.hide')}
+              <Trash2 className="size-4" />
+              {t('editors.kg.inspector.footer.delete')}
             </Button>
-          )}
-          <Button variant="destructive" size="sm" className="w-full gap-2" onClick={() => setDeleteOpen(true)}>
-            <Trash2 className="size-4" />
-            {t('editors.kg.inspector.footer.delete')}
-          </Button>
-          <div className="flex gap-2 pt-1">
+          </div>
+          <div className="flex gap-2">
             <Button variant="outline" size="sm" className="flex-1" disabled={!dirty} onClick={discard}>
               {t('editors.kg.inspector.footer.discard')}
             </Button>
@@ -675,7 +686,7 @@ const NodeFields: React.FC<{
 
       <div className="pt-1 text-xs text-muted-foreground">
         {t('editors.kg.inspector.fields.idLabel')}{' '}
-        <code className="rounded bg-muted px-1 py-0.5">{draft.originalId}</code>
+        <code className="break-all rounded bg-muted px-1 py-0.5 font-mono text-2xs">{draft.originalId}</code>
       </div>
 
       {(draft.fields.nodeType === 'nodeConstraint' || draft.fields.nodeType === 'propertyConstraint') && (
@@ -800,7 +811,7 @@ const AttachedConstraints: React.FC<{
           {attached.map((c) => (
             <li
               key={c.id}
-              className="rounded-full border border-purple-300 bg-purple-50 px-2 py-0.5 text-2xs text-purple-900 dark:border-purple-700 dark:bg-purple-900/40 dark:text-purple-100"
+              className="rounded-full border border-border bg-muted px-2 py-0.5 text-2xs text-foreground"
               title={c.id}
             >
               {/* Display-only fallback for an empty persisted label -- safe to
@@ -935,7 +946,7 @@ const ConnectionRow: React.FC<{
         </div>
       </div>
       {isNew && (
-        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-3xs font-medium uppercase text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100">
+        <span className="rounded-full bg-success/10 px-1.5 py-0.5 text-3xs font-medium text-success">
           {t('editors.kg.inspector.connections.new')}
         </span>
       )}
@@ -1398,7 +1409,7 @@ const EdgeFields: React.FC<{
       </div>
       <div className="pt-1 text-xs text-muted-foreground">
         {t('editors.kg.inspector.fields.idLabel')}{' '}
-        <code className="rounded bg-muted px-1 py-0.5">{draft.originalId}</code>
+        <code className="break-all rounded bg-muted px-1 py-0.5 font-mono text-2xs">{draft.originalId}</code>
       </div>
     </div>
   );
