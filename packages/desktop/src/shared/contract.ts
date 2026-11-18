@@ -210,6 +210,8 @@ export type UpdateCheckResult =
   | { status: 'disabled'; reason: string }
   | { status: 'up-to-date'; version: string }
   | { status: 'available'; version: string }
+  /** The update source has no desktop release yet (no `latest*.yml`): nothing to update to. */
+  | { status: 'no-release'; version: string }
   | { status: 'error'; message: string };
 
 /**

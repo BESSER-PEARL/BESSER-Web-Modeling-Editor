@@ -140,6 +140,13 @@
     "save": "Desa",
     "dontSave": "No desis",
     "cancel": "Cancel·la",
-    "saveFailed": "No s’ha pogut desar el fitxer de projecte"
+    "saveFailed": "No s’ha pogut desar el fitxer de projecte",
+    "updates": {
+      "title": "Cerca actualitzacions",
+      "available": "La versió {{version}} està disponible i s’instal·larà en sortir.",
+      "upToDate": "Tens la darrera versió ({{version}}).",
+      "noRelease": "Encara no s’ha publicat cap versió d’escriptori, així que no hi ha res a actualitzar. Tens la versió {{version}}.",
+      "failed": "La cerca d’actualitzacions ha fallat: {{error}}"
+    }
   }
 }

@@ -140,6 +140,13 @@
     "save": "Späicheren",
     "dontSave": "Net späicheren",
     "cancel": "Ofbriechen",
-    "saveFailed": "D’Projetsdatei konnt net gespäichert ginn"
+    "saveFailed": "D’Projetsdatei konnt net gespäichert ginn",
+    "updates": {
+      "title": "No Updates sichen",
+      "available": "D’Versioun {{version}} ass disponibel a gëtt beim Zoumaachen installéiert.",
+      "upToDate": "Du hues déi lescht Versioun ({{version}}).",
+      "noRelease": "Et gouf nach keng Desktop-Versioun publizéiert, also gëtt et näischt ze aktualiséieren. Du hues d’Versioun {{version}}.",
+      "failed": "D’Update-Préifung ass feelgeschloen: {{error}}"
+    }
   }
 }

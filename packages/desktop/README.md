@@ -446,9 +446,23 @@ check 15 s after start (setting _Check for updates on start_) and from Help › 
 Updates…; downloads install on quit.
 
 electron-updater reads the **latest published release** of the repository and expects its
-`latest*.yml` files there. The repository's existing releases do not carry them, so until the
-first desktop release is published, the check reports an error (harmless). Every later editor
-release must carry the desktop installers, or installed apps will not find updates.
+`latest*.yml` files there. Until a release carries them (no desktop release yet, or a release
+without the desktop files), the check is quiet: one log line, no error, and Help › Check for
+Updates… says that no desktop release has been published yet (`no-release`). Other failures
+(offline, a checksum mismatch) are still reported.
+
+**Release checklist** (a release is what installed apps update to):
+1. Pin the bundled sources: `runtime-sources.json` with the reviewed BESSER and modeling-agent
+   commits (both must carry `requirements-desktop.lock`); `node scripts/bundle-python.mjs --release --check-sources`.
+2. Set `packages/desktop/package.json`'s `version` to the tag's version (electron-updater compares it).
+3. Push the `v<version>` tag: `desktop-release.yml` builds the three OSes and uploads the installers
+   **and** `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (+ `.blockmap`s) to a draft release.
+4. Check the draft has all of them, then publish it (a draft is invisible to the updater). Every
+   later `v*` release of this repository must carry them too: a release without them becomes the
+   "latest" one and stops updates until the next one that has them (or publish desktop builds from
+   a separate repository/channel and point `publish` there).
+5. Optional secrets: signing (below) and `DESKTOP_GITHUB_CLIENT_ID`/`_SECRET` (GitHub sign-in with the
+   bundled backend).
 
 ## Releases and signing
 

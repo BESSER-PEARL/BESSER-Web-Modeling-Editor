@@ -33,3 +33,48 @@ describe('updatesDisabledReason', () => {
     });
   });
 });
+
+describe('before the first desktop release', () => {
+  const fakeUpdater = (error: Error) => {
+    const autoUpdater = {
+      autoDownload: false,
+      autoInstallOnAppQuit: false,
+      logger: null as unknown,
+      currentVersion: { version: '8.9.4' },
+      checkForUpdates: async () => {
+        (autoUpdater.logger as { error: (m: unknown) => void }).error(error);
+        throw error;
+      },
+      checkForUpdatesAndNotify: async () => autoUpdater.checkForUpdates(),
+    };
+    return () => ({ autoUpdater }) as never;
+  };
+
+  it('recognises a missing latest*.yml or an empty release list', async () => {
+    const { isNoDesktopReleaseError } = await import('../src/updates/updates');
+    expect(isNoDesktopReleaseError('Error: Cannot find latest-linux.yml in the latest release artifacts (https://…): HttpError: 404')).toBe(true);
+    expect(isNoDesktopReleaseError('Cannot find latest-mac.yml in the latest release artifacts')).toBe(true);
+    expect(isNoDesktopReleaseError('No published versions on GitHub')).toBe(true);
+    expect(isNoDesktopReleaseError('net::ERR_INTERNET_DISCONNECTED')).toBe(false);
+    expect(isNoDesktopReleaseError('sha512 checksum mismatch')).toBe(false);
+  });
+
+  it('says so quietly (once, no error line) and reports no-release, not an error', async () => {
+    const lines: string[] = [];
+    const updater = createUpdater(
+      base,
+      (m) => lines.push(m),
+      fakeUpdater(new Error('Cannot find latest-mac.yml in the latest release artifacts (https://github.com/…): HttpError: 404')),
+    );
+    await expect(updater.check(false)).resolves.toEqual({ status: 'no-release', version: '8.9.4' });
+    await expect(updater.check(true)).resolves.toEqual({ status: 'no-release', version: '8.9.4' });
+    expect(lines).toEqual(['No desktop release with update metadata is published yet; nothing to update to.']);
+  });
+
+  it('still reports a real failure', async () => {
+    const lines: string[] = [];
+    const updater = createUpdater(base, (m) => lines.push(m), fakeUpdater(new Error('net::ERR_INTERNET_DISCONNECTED\nstack')));
+    await expect(updater.check(true)).resolves.toEqual({ status: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' });
+    expect(lines.some((l) => l.startsWith('error:'))).toBe(true);
+  });
+});

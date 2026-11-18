@@ -34,23 +34,44 @@ export function updatesDisabledReason(input: UpdateEnvironment): string | null {
 
 type Logger = (message: string) => void;
 
+/**
+ * True when the check failed because the GitHub releases carry no desktop update metadata (no
+ * `latest.yml` / `latest-mac.yml` / `latest-linux.yml`, or no published release at all): the
+ * state of a repository before its first desktop release, not an error the user can act on.
+ */
+export function isNoDesktopReleaseError(message: string): boolean {
+  return /Cannot find (?:latest[\w.-]*\.yml|channel)|No published versions on GitHub|Unable to find latest version on GitHub|latest[\w.-]*\.yml[\s\S]*\b404\b|\b404\b[\s\S]*latest[\w.-]*\.yml/i.test(
+    message,
+  );
+}
+
 export interface Updater {
   check(interactive: boolean): Promise<UpdateCheckResult>;
 }
 
 /** Create the updater; electron-updater is only loaded when updates are enabled. */
-export function createUpdater(environment: UpdateEnvironment, log: Logger): Updater {
+export function createUpdater(
+  environment: UpdateEnvironment,
+  log: Logger,
+  loadUpdater: () => Pick<typeof import('electron-updater'), 'autoUpdater'> = () =>
+    require('electron-updater') as typeof import('electron-updater'),
+): Updater {
   const disabled = updatesDisabledReason(environment);
   if (disabled) {
     return { check: async () => ({ status: 'disabled', reason: disabled }) };
   }
-  const { autoUpdater } = require('electron-updater') as typeof import('electron-updater');
+  const { autoUpdater } = loadUpdater();
+  let saidNoRelease = false;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.logger = {
     info: (m: unknown) => log(String(m)),
     warn: (m: unknown) => log(`warn: ${String(m)}`),
-    error: (m: unknown) => log(`error: ${String(m)}`),
+    // Before the first desktop release every check fails with "Cannot find latest*.yml": the
+    // check below says so once; electron-updater's own error line would repeat it at every start.
+    error: (m: unknown) => {
+      if (!isNoDesktopReleaseError(String(m))) log(`error: ${String(m)}`);
+    },
     debug: () => undefined,
   };
   return {
@@ -62,6 +83,12 @@ export function createUpdater(environment: UpdateEnvironment, log: Logger): Upda
         return { status: 'up-to-date', version: version ?? autoUpdater.currentVersion.version };
       } catch (error) {
         const full = error instanceof Error ? error.message : String(error);
+        if (isNoDesktopReleaseError(full)) {
+          // Expected until a release carries the desktop installers: one quiet line, no error.
+          if (!saidNoRelease) log('No desktop release with update metadata is published yet; nothing to update to.');
+          saidNoRelease = true;
+          return { status: 'no-release', version: autoUpdater.currentVersion.version };
+        }
         log(`update check failed: ${full}`);
         // electron-updater appends headers and a stack; the first line is the useful part.
         return { status: 'error', message: full.split('\n')[0] };

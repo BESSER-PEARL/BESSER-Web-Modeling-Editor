@@ -140,6 +140,13 @@
     "save": "Enregistrer",
     "dontSave": "Ne pas enregistrer",
     "cancel": "Annuler",
-    "saveFailed": "Impossible d’enregistrer le fichier de projet"
+    "saveFailed": "Impossible d’enregistrer le fichier de projet",
+    "updates": {
+      "title": "Rechercher des mises à jour",
+      "available": "La version {{version}} est disponible et sera installée à la fermeture.",
+      "upToDate": "Vous avez la dernière version ({{version}}).",
+      "noRelease": "Aucune version de bureau n’a encore été publiée : il n’y a rien à mettre à jour. Vous avez la version {{version}}.",
+      "failed": "La recherche de mises à jour a échoué : {{error}}"
+    }
   }
 }

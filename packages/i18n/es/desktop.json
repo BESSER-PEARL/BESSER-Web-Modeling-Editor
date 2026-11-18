@@ -140,6 +140,13 @@
     "save": "Guardar",
     "dontSave": "No guardar",
     "cancel": "Cancelar",
-    "saveFailed": "No se pudo guardar el archivo de proyecto"
+    "saveFailed": "No se pudo guardar el archivo de proyecto",
+    "updates": {
+      "title": "Buscar actualizaciones",
+      "available": "La versión {{version}} está disponible y se instalará al salir.",
+      "upToDate": "Tienes la última versión ({{version}}).",
+      "noRelease": "Todavía no se ha publicado ninguna versión de escritorio, así que no hay nada que actualizar. Tienes la versión {{version}}.",
+      "failed": "La búsqueda de actualizaciones falló: {{error}}"
+    }
   }
 }

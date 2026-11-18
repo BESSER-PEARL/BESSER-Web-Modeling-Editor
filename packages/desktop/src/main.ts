@@ -514,11 +514,13 @@ class DesktopApp {
       result.status === 'disabled'
         ? result.reason
         : result.status === 'available'
-          ? `Version ${result.version} is available and will be installed when you quit.`
+          ? this.t('dialogs.updates.available', { version: result.version })
           : result.status === 'up-to-date'
-            ? `You are on the latest version (${app.getVersion()}).`
-            : `The update check failed: ${result.message}`;
-    const options = { type: 'info' as const, title: 'Check for Updates', message, buttons: ['OK'] };
+            ? this.t('dialogs.updates.upToDate', { version: app.getVersion() })
+            : result.status === 'no-release'
+              ? this.t('dialogs.updates.noRelease', { version: app.getVersion() })
+              : this.t('dialogs.updates.failed', { error: result.message });
+    const options = { type: 'info' as const, title: this.t('dialogs.updates.title'), message, buttons: ['OK'] };
     if (this.mainWindow) await dialog.showMessageBox(this.mainWindow, options);
     else await dialog.showMessageBox(options);
   }

@@ -140,6 +140,13 @@
     "save": "Speichern",
     "dontSave": "Nicht speichern",
     "cancel": "Abbrechen",
-    "saveFailed": "Die Projektdatei konnte nicht gespeichert werden"
+    "saveFailed": "Die Projektdatei konnte nicht gespeichert werden",
+    "updates": {
+      "title": "Nach Updates suchen",
+      "available": "Version {{version}} ist verfügbar und wird beim Beenden installiert.",
+      "upToDate": "Du hast die neueste Version ({{version}}).",
+      "noRelease": "Es wurde noch keine Desktop-Version veröffentlicht, also gibt es nichts zu aktualisieren. Du hast Version {{version}}.",
+      "failed": "Die Update-Prüfung ist fehlgeschlagen: {{error}}"
+    }
   }
 }

@@ -140,6 +140,13 @@
     "save": "Save",
     "dontSave": "Don't Save",
     "cancel": "Cancel",
-    "saveFailed": "Could not save the project file"
+    "saveFailed": "Could not save the project file",
+    "updates": {
+      "title": "Check for Updates",
+      "available": "Version {{version}} is available and will be installed when you quit.",
+      "upToDate": "You are on the latest version ({{version}}).",
+      "noRelease": "No desktop release has been published yet, so there is nothing to update to. You are on version {{version}}.",
+      "failed": "The update check failed: {{error}}"
+    }
   }
 }
