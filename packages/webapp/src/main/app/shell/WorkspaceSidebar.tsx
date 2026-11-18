@@ -49,9 +49,7 @@ const SidebarTooltip: React.FC<{ label: string; collapsed: boolean; children: Re
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="right" className="text-xs">
-        {label}
-      </TooltipContent>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   );
 };
@@ -70,9 +68,7 @@ const SidebarSubItem: React.FC<{
   <SidebarTooltip label={label} collapsed={isCollapsed}>
     <button
       type="button"
-      className={`${navButtonClass(active, isSidebarExpanded, isDarkTheme)} ${
-        isSidebarExpanded ? 'mt-1 pl-7 text-xs' : 'mt-1'
-      }`}
+      className={`${navButtonClass(active, isSidebarExpanded, isDarkTheme)} ${isSidebarExpanded ? 'h-7 text-xs' : ''}`}
       onClick={onClick}
       title={isSidebarExpanded ? label : undefined}
       aria-label={label}
@@ -140,10 +136,10 @@ const DiagramNavGroup: React.FC<{ expanded: boolean; button: React.ReactNode; ch
   button,
   children,
 }) => (
-  <div className={expanded ? 'rounded-xl bg-foreground/3 p-1 dark:bg-white/3' : ''}>
+  <div>
     {button}
     {expanded && (
-      <div className="duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-top-1">
+      <div className="ml-4 mt-px flex flex-col gap-px border-l border-border pl-1.5 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] animate-in fade-in-0 slide-in-from-top-1 in-[[data-collapsed]]:ml-0 in-[[data-collapsed]]:border-l-0 in-[[data-collapsed]]:pl-0">
         {children}
       </div>
     )}
@@ -243,10 +239,11 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
     <TooltipProvider delayDuration={300}>
       <aside
         aria-label={t('nav.workspace')}
-        className={`${sidebarBaseClass} ${isSidebarExpanded ? 'w-48' : 'w-[72px]'}`}
+        className={`${sidebarBaseClass} ${isSidebarExpanded ? 'w-48' : 'w-12'}`}
+        data-collapsed={isCollapsed || undefined}
       >
         {isSidebarExpanded && <p className={sidebarTitleClass}>{t('nav.editors')}</p>}
-        <nav aria-label={t('nav.editors')} className="flex flex-col gap-0.5">
+        <nav aria-label={t('nav.editors')} className="flex flex-col gap-px">
           {visibleUmlItems.map((item) => {
             const active = locationPath === '/' && !isNonUmlActive && activeUmlType === item.type;
             return withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (
@@ -279,7 +276,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
             ));
           })}
 
-          <Separator className="my-1" />
+          <Separator className="my-2" />
 
           {ROUTE_ITEMS.map((item) => {
             const active = locationPath === item.path;
@@ -323,11 +320,11 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
             <button
               type="button"
               onClick={onToggleExpanded}
-              className={`${sidebarToggleClass} ${isSidebarExpanded ? 'justify-start gap-2.5' : 'justify-center'}`}
+              className={`${sidebarToggleClass} ${isSidebarExpanded ? 'justify-start gap-2' : 'justify-center px-0'}`}
               aria-label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
             >
               <span className="inline-flex">
-                <SidebarToggleIcon expanded={isSidebarExpanded} size={18} />
+                <SidebarToggleIcon expanded={isSidebarExpanded} size={16} />
               </span>
               {isSidebarExpanded && <span className={sidebarToggleTextClass}>{t('nav.collapseSidebar')}</span>}
             </button>

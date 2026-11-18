@@ -73,7 +73,7 @@ test.describe('Navigation and sidebar', () => {
 
     // Collapse it: icons only, no section title or item labels.
     await sidebar.getByRole('button', { name: /collapse sidebar/i }).click();
-    await expect(sidebar).toHaveClass(/w-\[72px\]/, { timeout: 5_000 });
+    await expect(sidebar).toHaveClass(/\bw-12\b/, { timeout: 5_000 });
     await expect(sidebar.getByText('Editors', { exact: true })).toHaveCount(0);
     await expect(sidebar.getByText('Object', { exact: true })).toHaveCount(0);
     // The items stay reachable by their accessible names.
@@ -90,7 +90,7 @@ test.describe('Navigation and sidebar', () => {
 
     // Collapse then expand, so the labels are shown by the toggle, not just the default.
     await sidebar.getByRole('button', { name: /collapse sidebar/i }).click();
-    await expect(sidebar).toHaveClass(/w-\[72px\]/, { timeout: 5_000 });
+    await expect(sidebar).toHaveClass(/\bw-12\b/, { timeout: 5_000 });
     await sidebar.getByRole('button', { name: /expand sidebar/i }).click();
     await expect(sidebar).toHaveClass(/w-48/, { timeout: 5_000 });
 

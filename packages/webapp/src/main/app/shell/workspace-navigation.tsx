@@ -222,20 +222,16 @@ export const ROUTE_ITEMS = [
   },
 ] as const;
 
-export function navButtonClass(isActive: boolean, expanded: boolean, isDark: boolean) {
+export function navButtonClass(isActive: boolean, expanded: boolean, _isDark?: boolean) {
   return [
-    `group flex w-auto items-center rounded-lg px-2.5 py-2 text-left text-sm transition-[background-color,color,transform] duration-150 ease-out md:w-full ${
-      expanded ? 'justify-start gap-2.5' : 'justify-center'
+    `group relative flex h-8 shrink-0 items-center rounded-lg text-left text-sm transition-[background-color,color] duration-150 ease-out md:w-full ${
+      expanded ? 'w-auto justify-start gap-2 px-2' : 'w-8 justify-center px-0'
     }`,
-    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 active:scale-[0.98]',
-    // Active = brand tint + weight; hover = neutral tint, so the two never look alike.
+    'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 [&_svg:not([class*=size-])]:size-4 [&_svg]:shrink-0',
+    // Active = neutral row + teal rail and icon; hover = a fainter neutral row.
     isActive
-      ? isDark
-        ? 'bg-brand/15 font-medium text-brand'
-        : 'bg-brand/10 font-medium text-brand-dark'
-      : isDark
-        ? 'text-muted-foreground hover:bg-white/6 hover:text-foreground'
-        : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
+      ? 'bg-sidebar-row-active font-medium text-foreground before:absolute before:inset-y-2 before:-left-2 before:w-0.5 before:rounded-full before:bg-brand [&_svg]:text-brand'
+      : 'text-sidebar-foreground hover:bg-sidebar-row-hover hover:text-foreground [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground',
   ].join(' ');
 }
 

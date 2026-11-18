@@ -481,15 +481,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     'px-2 text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground';
   const primaryGenerateClass = `gap-2 ${outlineButtonClass}`;
   const sidebarBaseClass =
-    'hidden shrink-0 border-r border-border/50 bg-card p-2.5 md:flex md:flex-col md:gap-0.5 dark:border-border/70';
-  const sidebarTitleClass = 'px-2.5 pb-1.5 pt-1 text-xs font-medium text-muted-foreground';
-  const sidebarDividerClass = 'my-2 border-t border-border/60';
+    'hidden shrink-0 overflow-y-auto overflow-x-hidden border-r border-border bg-sidebar p-2 transition-[width] duration-200 ease-drawer md:flex md:flex-col md:gap-px';
+  const sidebarTitleClass = 'px-2 pb-1 pt-0.5 text-2xs font-medium text-muted-foreground';
+  const sidebarDividerClass = 'my-2 border-t border-border';
   const sidebarToggleClass =
-    'mt-auto flex items-center rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-foreground/5 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 dark:hover:bg-white/6';
+    'mt-auto flex h-8 shrink-0 items-center rounded-lg px-2 text-sm text-muted-foreground transition-[background-color,color] duration-150 ease-out hover:bg-sidebar-row-hover hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70';
   const sidebarToggleTextClass = 'truncate';
 
   // Mobile drawer sidebar: same item styles, always visible, fills the drawer panel.
-  const mobileSidebarBaseClass = 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2.5 w-full!';
+  const mobileSidebarBaseClass = 'flex min-h-0 flex-1 flex-col gap-px overflow-y-auto bg-sidebar p-2 w-full!';
 
   const mobileNavTriggerRef = useRef<HTMLButtonElement>(null);
   const openMobileDrawer = useCallback(() => setIsMobileDrawerOpen(true), []);
