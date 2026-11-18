@@ -6,6 +6,8 @@
  * - packages/webapp/tsconfig.json also type-checks the library's sources it
  *   imports, under the webapp's settings.
  * - packages/library/tsconfig.test.json type-checks the library with its tests.
+ * - packages/server/tsconfig.typecheck.json type-checks the server (its build config compiles
+ *   the library's browser code under `lib: es2022`, ~800 errors that said nothing).
  *
  * Both are at 0: the last webapp error (vitest.config.ts) went away when the
  * library moved to the webapp's vite 7, so one vite is installed. A count may
@@ -18,6 +20,10 @@ import { dirname, join } from 'node:path';
 const PROJECTS = [
   { project: 'packages/webapp/tsconfig.json', baseline: 0 },
   { project: 'packages/library/tsconfig.test.json', baseline: 0 },
+  // The server's sources (and the library code they import, with the DOM lib it is written
+  // for). The one error: autoLayout.ts's `new URL(..., import.meta.url)` ELK worker, which a
+  // CommonJS target cannot type; webpack bundles it, and the server never lays out a diagram.
+  { project: 'packages/server/tsconfig.typecheck.json', baseline: 1 },
 ];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');

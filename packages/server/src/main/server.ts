@@ -60,6 +60,6 @@ app.get('/*', (req, res) => {
   res.sendFile(indexHtml);
 });
 
-const server = app.listen(port, () => {
+app.listen(port, () => {
   console.log('BESSER Standalone Server listening at http://localhost:%s', port);
 });

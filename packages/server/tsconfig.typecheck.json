@@ -1,0 +1,16 @@
+{
+  // The server's own type check (scripts/typecheck.mjs). tsconfig.json includes the library's
+  // sources for tsx and webpack, and its `lib: es2022` cannot type the library's browser code
+  // (~800 errors that said nothing about the server). Here: the server's sources only; the
+  // library code they import is typed with the DOM lib it is written for (the library has its
+  // own check, packages/library/tsconfig.test.json).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    // The library is held to its own (stricter-for-browsers) settings in its own check.
+    "noImplicitReturns": false
+  },
+  "include": ["src"]
+}

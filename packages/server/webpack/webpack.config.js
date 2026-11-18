@@ -70,6 +70,9 @@ module.exports = {
   },
   externals: {
     'utf-8-validate': 'utf-8-validate',
+    // jsdom's optional dependency: it tries require('canvas') and works without it. Left to a
+    // runtime require (which fails and is caught, as unbundled) instead of a "Can't resolve" warning.
+    canvas: 'commonjs canvas',
   },
   plugins: [
     // Build-time values, as in the webapp bundle: the Content-Security-Policy must allow what it was built with.
