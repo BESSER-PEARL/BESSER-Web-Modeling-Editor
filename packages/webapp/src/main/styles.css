@@ -659,58 +659,6 @@
     pointer-events: none;
   }
 
-  /* ---- Toasts ---- */
-  /* Callers pass theme 'light' or 'dark'; both render on the editor's card surface. */
-  .Toastify {
-    --toastify-font-family: inherit;
-    --toastify-color-info: var(--info);
-    --toastify-color-success: var(--success);
-    --toastify-color-warning: var(--warning);
-    --toastify-color-error: var(--destructive);
-    --toastify-color-progress-light: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
-    --toastify-color-progress-dark: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
-    --toastify-spinner-color: var(--muted-foreground);
-    --toastify-spinner-color-empty-area: var(--border);
-  }
-
-  .Toastify__toast-container {
-    width: min(420px, 90vw);
-  }
-
-  /* Top toasts start below the workspace top bar so they never cover its actions. */
-  :root .Toastify__toast-container--top-right,
-  :root .Toastify__toast-container--top-center,
-  :root .Toastify__toast-container--top-left {
-    top: calc(var(--app-shell-topbar-height) + 8px);
-  }
-
-  /* Toastify pins phone toasts to the left edge; centre them in the container's 90vw. */
-  @media only screen and (max-width: 480px) {
-    .Toastify .Toastify__toast-container--top-right {
-      left: 5vw;
-    }
-  }
-
-  .Toastify__toast {
-    min-height: 0;
-    padding: 10px 12px;
-    border-radius: 10px;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  .Toastify .Toastify__toast-theme--light,
-  .Toastify .Toastify__toast-theme--dark {
-    border: 1px solid var(--border);
-    background: var(--popover);
-    color: var(--popover-foreground);
-    box-shadow: var(--shadow-popover);
-  }
-
-  .Toastify .Toastify__close-button {
-    color: var(--muted-foreground);
-  }
-
   /* ---- Improved focus rings ---- */
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -862,4 +810,59 @@
   }
 
   /* The one small uppercase label (kicker, section label). In the components layer so a colour utility can recolour it. */
+}
+
+/* ---- Toasts ----
+   Outside any cascade layer on purpose: react-toastify's stylesheet is unlayered, and an unlayered
+   rule beats every layered one whatever its specificity. Inside @layer utilities these overrides
+   lost, so top toasts sat 1em from the top, over the workspace top bar and its menus. */
+/* Callers pass theme 'light' or 'dark'; both render on the editor's card surface. */
+.Toastify {
+  --toastify-font-family: inherit;
+  --toastify-color-info: var(--info);
+  --toastify-color-success: var(--success);
+  --toastify-color-warning: var(--warning);
+  --toastify-color-error: var(--destructive);
+  --toastify-color-progress-light: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+  --toastify-color-progress-dark: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+  --toastify-spinner-color: var(--muted-foreground);
+  --toastify-spinner-color-empty-area: var(--border);
+}
+
+.Toastify__toast-container {
+  width: min(420px, 90vw);
+}
+
+/* Top toasts start below the workspace top bar so they never cover its actions. */
+:root .Toastify__toast-container--top-right,
+:root .Toastify__toast-container--top-center,
+:root .Toastify__toast-container--top-left {
+  top: calc(var(--app-shell-topbar-height) + 8px);
+}
+
+/* Toastify pins phone toasts to the left edge; centre them in the container's 90vw. */
+@media only screen and (max-width: 480px) {
+  .Toastify .Toastify__toast-container--top-right {
+    left: 5vw;
+  }
+}
+
+.Toastify__toast {
+  min-height: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.Toastify .Toastify__toast-theme--light,
+.Toastify .Toastify__toast-theme--dark {
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-popover);
+}
+
+.Toastify .Toastify__close-button {
+  color: var(--muted-foreground);
 }

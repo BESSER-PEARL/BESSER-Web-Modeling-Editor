@@ -45,10 +45,7 @@ const FREE_CONFIG = {
 // The free tier is the default: an unauthorised trigger runs on it directly,
 // with no BYOK popup. Assert the run starts straight through and the dialog
 // never appears.
-// Quarantined (test.fixme) when Playwright joined CI: written for the pre-React-Flow editor or an
-// older UI and failing on this branch since before CI ran it. Un-fixme once updated.
-// Fails: the stubbed trigger never reaches POST /spec-driven/generate.
-test.fixme('keyless free tier: an unauthorised trigger runs on free directly — no BYOK popup', async ({ page }) => {
+test('keyless free tier: an unauthorised trigger runs on free directly — no BYOK popup', async ({ page }) => {
   // Capture the POST body the frontend sends for the free run.
   let smartGenBody: Record<string, unknown> | null = null;
 

@@ -144,10 +144,7 @@ test.describe('GitHub deploy: projectExport envelope', () => {
   });
 });
 
-// Quarantined (test.fixme) when Playwright joined CI: written for the pre-React-Flow editor or an
-// older UI and failing on this branch since before CI ran it. Un-fixme once updated.
-// Fails: the "assistant unreachable" toast (no agent in the test) covers the repository button.
-test.describe.fixme('GitHub: save a new project in its own repository', () => {
+test.describe('GitHub: save a new project in its own repository', () => {
   test('creating a project with "Save it on GitHub" makes a private repo and links it', async ({ page }) => {
     let createBody: any = null;
     await signInToGitHub(page);
