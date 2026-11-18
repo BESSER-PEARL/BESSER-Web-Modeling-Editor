@@ -28,13 +28,19 @@ interface DesktopBridgeOptions {
  * cannot work (no API key). Does nothing in a browser.
  */
 export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBridgeOptions): void {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage ?? i18n?.language;
   const dispatch = useAppDispatch();
   const project = useAppSelector(selectProject);
   const projectRef = useRef(project);
   projectRef.current = project;
   const optionsRef = useRef({ openProjectHub, openExportDialog, t });
   optionsRef.current = { openProjectHub, openExportDialog, t };
+
+  // The desktop app's own windows (Settings, About, splash, dialogs) follow the editor's language.
+  useEffect(() => {
+    if (language) getDesktopApi()?.setLanguage?.(language.split('-')[0]);
+  }, [language]);
 
   useEffect(() => {
     const desktop = getDesktopApi();

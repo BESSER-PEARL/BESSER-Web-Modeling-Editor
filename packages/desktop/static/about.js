@@ -2,20 +2,17 @@
 (function () {
   const api = window.besserSettings;
   if (!api) return;
-  const labels = {
-    local: 'Local (Python sidecar on this machine)',
-    hosted: 'Hosted (editor.besser-pearl.org)',
-    custom: 'Custom (BESSER_DESKTOP_BACKEND_URL)',
-  };
-  api.getRuntimeInfo().then((info) => {
-    document.getElementById('version').textContent = `Version ${info.appVersion}`;
+  const t = window.besserI18n.t;
+  const modes = { local: 'about.modeLocal', hosted: 'about.modeHosted', custom: 'about.modeCustom' };
+  Promise.all([api.getRuntimeInfo(), window.besserI18n.ready]).then(([info]) => {
+    document.getElementById('version').textContent = t('about.version', { version: info.appVersion });
     const rows = [
-      ['Backend', labels[info.activeBackend] || info.activeBackend],
-      ['Backend URL', info.backendUrl],
-      ['Agent', info.agentWsUrl],
+      [t('about.backend'), modes[info.activeBackend] ? t(modes[info.activeBackend]) : info.activeBackend],
+      [t('about.backendUrl'), info.backendUrl],
+      [t('about.agent'), info.agentWsUrl],
       ['Electron', info.electronVersion],
       ['Chromium', info.chromeVersion],
-      ['Platform', `${info.platform} ${info.arch}`],
+      [t('about.platform'), `${info.platform} ${info.arch}`],
     ];
     const dl = document.getElementById('details');
     for (const [term, value] of rows) {

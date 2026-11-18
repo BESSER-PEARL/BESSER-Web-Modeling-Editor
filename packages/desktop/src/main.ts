@@ -36,6 +36,7 @@ import { createLocalToken, withLocalToken, withoutLocalToken } from './backend/l
 import { GitHubSignInWindow } from './github/githubSignInWindow';
 import { signInAvailability } from './github/githubAuthFlow';
 import { localOAuthApp } from './github/oauthApp';
+import { desktopStrings, isDesktopLanguage, resolveLanguage, translate } from './i18n/desktopI18n';
 import { devOnlyEnv, ignoredDevEnv } from './shared/devEnv';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
@@ -189,6 +190,7 @@ class DesktopApp {
   private readonly engines = new EngineDetector({
     features: FEATURES,
     detect: { platform: process.platform, env: process.env, home: homeDir() },
+    configDirs: () => this.settings.get(),
     log: (message) => this.log(`Assistant engine check: ${message}`),
   });
 
@@ -218,6 +220,15 @@ class DesktopApp {
     preferredAgentPorts: [19010, 19011, 19012],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
+
+  /** The app's language: the editor's (Settings › language in the webapp), else the system's. */
+  private language() {
+    return resolveLanguage(this.settings.get().language, app.getLocale());
+  }
+
+  private t(key: string, vars?: Record<string, string | number>): string {
+    return translate(this.language(), key, vars);
+  }
 
   log(message: string): void {
     this.mainLog.log('main', message);
@@ -585,7 +596,7 @@ class DesktopApp {
       this.unsavedChecked = true;
       return true;
     }
-    const text = unsavedDialog(unsaved, projectFiles);
+    const text = unsavedDialog(unsaved, projectFiles, (key, vars) => this.t(key, vars));
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
       message: text.message,
@@ -613,7 +624,7 @@ class DesktopApp {
           this.log(`Could not save ${record.path}: ${String(error)}`);
           await dialog.showMessageBox(win, {
             type: 'error',
-            message: 'Could not save the project file',
+            message: this.t('dialogs.saveFailed'),
             detail: `${record.path}\n\n${error instanceof Error ? error.message : String(error)}`,
           });
           return false;
@@ -730,11 +741,19 @@ class DesktopApp {
     ipcMain.on(IPC.openSettings, (event) => {
       if (fromAny(event)) this.openSettings();
     });
+    ipcMain.on(IPC.setLanguage, (event, language: unknown) => {
+      if (!fromEditor(event) || !isDesktopLanguage(language) || language === this.settings.get().language) return;
+      this.settings.update({ language });
+      // The desktop's own windows re-render in the new language.
+      for (const win of [this.settingsWindow, this.aboutWindow]) if (win && !win.isDestroyed()) win.webContents.reload();
+    });
     ipcMain.on(IPC.useHostedAssistant, (event) => {
       if (fromAny(event)) void this.useHostedAssistant();
     });
 
     handle(IPC.getRuntimeInfo, fromAny, () => this.runtimeInfo());
+    // The splash (editor preload, app://desktop page) and the Settings/About pages.
+    handle(IPC.pageStrings, fromPages, () => ({ language: this.language(), strings: desktopStrings(this.language()) }));
     handle(IPC.getAppVersion, fromAny, () => app.getVersion());
     handle(IPC.getBackendStatus, fromAny, () => this.backend.getStatus());
     handle(IPC.checkForUpdates, fromAny, () => this.updater.check(true));
@@ -816,7 +835,7 @@ class DesktopApp {
     handle(IPC.settingsSave, fromPages, async (patch: Partial<DesktopSettings>) => {
       const before = this.settings.get();
       // recentFiles and projectFiles are managed by the app, not the Settings window.
-      const { recentFiles: _ignored, projectFiles: _files, ...rest } = (
+      const { recentFiles: _ignored, projectFiles: _files, language: _language, ...rest } = (
         patch && typeof patch === 'object' ? patch : {}
       ) as Partial<DesktopSettings>;
       const after = this.settings.update(rest);

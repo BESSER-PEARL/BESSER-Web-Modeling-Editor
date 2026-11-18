@@ -28,7 +28,24 @@ export interface EngineChoice {
   status?: EngineStatus;
   /** The user's model for that CLI; empty = its default. */
   model?: string;
+  /** The CLI's configuration directory from Settings (CLAUDE_CONFIG_DIR / CODEX_HOME); empty = its own. */
+  configDir?: string;
 }
+
+/** The variable each CLI reads its configuration directory from. */
+export const CONFIG_DIR_VARIABLE: Record<CliEngine, string> = {
+  'claude-code': 'CLAUDE_CONFIG_DIR',
+  codex: 'CODEX_HOME',
+};
+
+export const engineConfigDir = (
+  settings: Partial<Pick<DesktopSettings, 'claudeConfigDir' | 'codexHome'>>,
+  engine: CliEngine,
+): string => ((engine === 'claude-code' ? settings.claudeConfigDir : settings.codexHome) ?? '').trim();
+
+/** `{CLAUDE_CONFIG_DIR: dir}` / `{CODEX_HOME: dir}`, or nothing for an empty setting. */
+export const configDirEnv = (engine: CliEngine, dir: string | undefined): Record<string, string> =>
+  dir ? { [CONFIG_DIR_VARIABLE[engine]]: dir } : {};
 
 /** The engine the settings ask for, if this build allows it; otherwise the API key. */
 export function requestedEngine(settings: Pick<DesktopSettings, 'assistantEngine'>, features: FeatureFlags): AssistantEngine {
@@ -86,6 +103,9 @@ export function applyEngineEnv(
   for (const name of info.forwardedKeys) {
     if (base[name]) env[`BESSER_CLI_ENV_${name}`] = base[name];
   }
+  // The configuration directory from Settings reaches the CLI only (the agent forwards
+  // BESSER_CLI_ENV_<NAME> to the CLI as <NAME>); the agent's own environment is unchanged.
+  for (const [name, value] of Object.entries(configDirEnv(engine, choice.configDir))) env[`BESSER_CLI_ENV_${name}`] = value;
   // The agent's caches are redirected into the app's data folder; the CLI keeps the user's.
   if (base.XDG_CACHE_HOME) env.BESSER_CLI_ENV_XDG_CACHE_HOME = base.XDG_CACHE_HOME;
   else if (platform === 'linux' && base.HOME) env.BESSER_CLI_ENV_XDG_CACHE_HOME = path.posix.join(base.HOME, '.cache');
@@ -93,6 +113,8 @@ export function applyEngineEnv(
 
 export interface EngineDetectorOptions {
   features: FeatureFlags;
+  /** Settings' configuration directories, read at every detection (the status command needs them). */
+  configDirs?: () => Pick<DesktopSettings, 'claudeConfigDir' | 'codexHome'>;
   detect: Omit<DetectOptions, 'enabled'>;
   /** Replaces `detectEngine` (tests). */
   detectEngine?: typeof detectEngine;
@@ -107,7 +129,9 @@ export class EngineDetector {
 
   private async detectOne(engine: CliEngine): Promise<EngineStatus> {
     const detect = this.options.detectEngine ?? detectEngine;
-    const status = await detect(engine, { ...this.options.detect, enabled: engineAllowed(engine, this.options.features) });
+    const dirs = this.options.configDirs?.();
+    const env = dirs ? { ...this.options.detect.env, ...configDirEnv(engine, engineConfigDir(dirs, engine)) } : this.options.detect.env;
+    const status = await detect(engine, { ...this.options.detect, env, enabled: engineAllowed(engine, this.options.features) });
     this.last.set(engine, status);
     if (status.state !== 'disabled') {
       this.options.log?.(`${status.label}: ${status.state}${status.path ? ` (${status.path})` : ''}${status.version ? ` ${status.version}` : ''}`);
@@ -128,9 +152,18 @@ export class EngineDetector {
   }
 
   /** The engine for the next agent start, with the CLI detected afresh. */
-  async choose(settings: Pick<DesktopSettings, 'assistantEngine' | 'claudeCodeModel' | 'codexModel'>): Promise<EngineChoice> {
+  async choose(
+    settings: Pick<DesktopSettings, 'assistantEngine' | 'claudeCodeModel' | 'codexModel'> &
+      Partial<Pick<DesktopSettings, 'claudeConfigDir' | 'codexHome'>>,
+  ): Promise<EngineChoice> {
     const engine = requestedEngine(settings, this.options.features);
     if (!isCliEngine(engine)) return { engine };
-    return { engine, status: await this.detectOne(engine), model: engineModel(settings, engine) };
+    const configDir = engineConfigDir(settings, engine);
+    return {
+      engine,
+      status: await this.detectOne(engine),
+      model: engineModel(settings, engine),
+      ...(configDir ? { configDir } : {}),
+    };
   }
 }

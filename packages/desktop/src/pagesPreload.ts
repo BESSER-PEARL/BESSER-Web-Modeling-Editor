@@ -15,6 +15,7 @@ import {
 
 const api: BesserSettingsApi & { getRuntimeInfo(): Promise<RuntimeInfo> } = {
   get: () => ipcRenderer.invoke(IPC.settingsGet),
+  strings: () => ipcRenderer.invoke(IPC.pageStrings),
   save: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke(IPC.settingsSave, patch),
   setLlmKey: (provider: LlmKeyProvider, key: string) => ipcRenderer.invoke(IPC.settingsSetLlmKey, provider, key),
   clearLlmKey: () => ipcRenderer.invoke(IPC.settingsClearLlmKey),

@@ -13,6 +13,7 @@ import {
   type ProjectFileRecord,
 } from '../shared/contract';
 import { normalizeWsUrl } from '../backend/urls';
+import { isDesktopLanguage } from '../i18n/desktopI18n';
 
 export const MAX_RECENT_FILES = 10;
 export const MAX_PROJECT_FILES = 50;
@@ -27,6 +28,9 @@ export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   assistantEngine: 'api-key',
   claudeCodeModel: '',
   codexModel: '',
+  claudeConfigDir: '',
+  codexHome: '',
+  language: '',
   recentFiles: [],
   projectFiles: {},
   checkForUpdatesOnStart: true,
@@ -80,6 +84,9 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
     // A model name is the user's own text for their CLI's --model; no spaces, a sane length.
     claudeCodeModel: has('claudeCodeModel') ? modelName(input.claudeCodeModel, base.claudeCodeModel) : base.claudeCodeModel,
     codexModel: has('codexModel') ? modelName(input.codexModel, base.codexModel) : base.codexModel,
+    claudeConfigDir: has('claudeConfigDir') ? configDir(input.claudeConfigDir, base.claudeConfigDir) : base.claudeConfigDir,
+    codexHome: has('codexHome') ? configDir(input.codexHome, base.codexHome) : base.codexHome,
+    language: has('language') && isDesktopLanguage(input.language) ? input.language : has('language') ? '' : base.language,
     recentFiles,
     projectFiles: has('projectFiles') ? normalizeProjectFiles(input.projectFiles) : { ...base.projectFiles },
     checkForUpdatesOnStart:
@@ -120,6 +127,15 @@ export function setProjectFile(
   return normalizeProjectFiles(Object.fromEntries([[projectId, record], ...rest]));
 }
 
+/** An absolute directory path (no NUL, sane length), or empty; anything else keeps the old value. */
+function configDir(value: unknown, fallback: string): string {
+  const text = str(value);
+  if (text === '') return '';
+  return text.length <= 1024 && !text.includes('\0') && (path.isAbsolute(text) || path.win32.isAbsolute(text))
+    ? text
+    : fallback;
+}
+
 function modelName(value: unknown, fallback: string): string {
   const text = str(value);
   if (text === '') return '';
@@ -145,7 +161,9 @@ export function needsBackendRestart(before: DesktopSettings, after: DesktopSetti
     before.assistantMode !== after.assistantMode ||
     before.assistantEngine !== after.assistantEngine ||
     before.claudeCodeModel !== after.claudeCodeModel ||
-    before.codexModel !== after.codexModel
+    before.codexModel !== after.codexModel ||
+    before.claudeConfigDir !== after.claudeConfigDir ||
+    before.codexHome !== after.codexHome
   );
 }
 

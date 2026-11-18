@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BESSER</title>
     <link rel="stylesheet" href="pages.css" />
+    <script src="i18n.js" defer></script>
     <script src="splash.js" defer></script>
   </head>
   <body>
@@ -12,10 +13,16 @@
       <img class="logo" src="icon.png" alt="" />
       <h1>BESSER Web Modeling Editor</h1>
       <div class="spinner" aria-hidden="true"></div>
-      <p id="message" class="muted" role="status">Starting…</p>
+      <p id="message" class="muted" role="status" data-i18n="splash.starting">Starting…</p>
       <ul class="steps" aria-live="polite">
-        <li id="step-backend" hidden><span class="dot busy"></span><div><div class="label">Backend</div><div class="hint" id="step-backend-text"></div></div></li>
-        <li id="step-agent" hidden><span class="dot busy"></span><div><div class="label">Modeling assistant</div><div class="hint" id="step-agent-text"></div></div></li>
+        <li id="step-backend" hidden>
+          <span class="dot busy"></span>
+          <div><div class="label" data-i18n="splash.backend"></div><div class="hint" id="step-backend-text"></div></div>
+        </li>
+        <li id="step-agent" hidden>
+          <span class="dot busy"></span>
+          <div><div class="label" data-i18n="splash.assistant"></div><div class="hint" id="step-agent-text"></div></div>
+        </li>
       </ul>
     </main>
   </body>

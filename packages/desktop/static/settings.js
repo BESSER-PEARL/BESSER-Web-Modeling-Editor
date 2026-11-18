@@ -4,45 +4,34 @@
 (function () {
   const api = window.besserSettings;
   if (!api) return;
+  const i18n = window.besserI18n;
+  const t = (key, vars) => i18n.t(key, vars);
   const form = document.getElementById('form');
   const keyForm = document.getElementById('key-form');
   const $ = (id) => document.getElementById(id);
 
   const PROVIDERS = { openai: 'OpenAI', anthropic: 'Anthropic', mistral: 'Mistral', nebius: 'Nebius' };
 
-  const STATE_TEXT = {
-    idle: 'Not started',
-    discovering: 'Looking for Python with BESSER…',
-    starting: 'Starting the local backend…',
-    restarting: 'Restarting the local backend…',
-    ready: 'Local backend running',
-    stopped: 'Local backend stopped',
-    failed: 'Local backend failed',
-    hosted: 'Using a remote backend',
-  };
-  const AGENT_TEXT = {
-    idle: 'Local assistant not started',
-    starting: 'Starting the local assistant…',
-    restarting: 'Restarting the local assistant…',
-    ready: 'Local assistant running',
-    stopped: 'Local assistant stopped',
-    failed: 'Local assistant failed',
-  };
+  const BACKEND_STATES = ['idle', 'discovering', 'starting', 'restarting', 'ready', 'stopped', 'failed', 'hosted'];
+  const AGENT_STATES = ['idle', 'starting', 'restarting', 'ready', 'stopped', 'failed'];
+  const stateText = (state) => (BACKEND_STATES.includes(state) ? t('settings.status.backend.' + state) : state);
+  const agentText = (state) => (AGENT_STATES.includes(state) ? t('settings.status.agent.' + state) : state);
 
   const dotClass = (state) =>
     'dot ' + (state === 'ready' ? 'ready' : state === 'failed' ? 'failed' : state === 'hosted' ? 'hosted' : '');
 
   function renderStatus(status) {
     $('status-dot').className = dotClass(status.state);
-    let text = STATE_TEXT[status.state] || status.state;
-    if (status.state === 'ready' && status.runtime) text += status.runtime === 'bundled' ? ' (bundled runtime)' : ' (your Python)';
+    let text = stateText(status.state);
+    if (status.state === 'ready' && status.runtime)
+      text += ' ' + (status.runtime === 'bundled' ? t('settings.status.runtimeBundled') : t('settings.status.runtimePython'));
     $('status-text').textContent = text;
     const details = [];
     if (status.backendUrl) details.push(status.backendUrl);
     if (status.besserVersion) details.push(status.runtime === 'bundled' ? status.besserVersion : 'BESSER ' + status.besserVersion);
-    if (status.pythonPath && status.runtime !== 'bundled') details.push('Python: ' + status.pythonPath);
-    if (status.pid) details.push('pid ' + status.pid);
-    if (status.restarts) details.push(status.restarts + ' restart(s)');
+    if (status.pythonPath && status.runtime !== 'bundled') details.push(t('settings.status.python', { path: status.pythonPath }));
+    if (status.pid) details.push(t('settings.status.pid', { pid: status.pid }));
+    if (status.restarts) details.push(t('settings.status.restarts', { count: status.restarts }));
     $('status-detail').textContent = details.join(' · ');
     const fallback = status.fallbackReason;
     $('fallback').hidden = !fallback;
@@ -53,16 +42,22 @@
       if (agent.activeAgent === 'local') {
         const sidecar = agent.sidecar || { state: 'idle' };
         $('agent-dot').className = dotClass(sidecar.state);
-        $('agent-text').textContent = AGENT_TEXT[sidecar.state] || sidecar.state;
+        $('agent-text').textContent = agentText(sidecar.state);
         const d = [agent.wsUrl];
-        if (sidecar.pid) d.push('pid ' + sidecar.pid);
-        if (agent.engine === 'claude-code') d.push('engine: Claude Code (your installed CLI)');
-        else if (agent.engine === 'codex') d.push('engine: Codex (your installed CLI)');
-        else d.push(agent.keyConfigured ? 'key: ' + (PROVIDERS[agent.keyProvider] || agent.keyProvider) : 'no API key');
+        if (sidecar.pid) d.push(t('settings.status.pid', { pid: sidecar.pid }));
+        if (agent.engine === 'claude-code') d.push(t('settings.status.engineClaudeCode'));
+        else if (agent.engine === 'codex') d.push(t('settings.status.engineCodex'));
+        else
+          d.push(
+            agent.keyConfigured
+              ? t('settings.status.key', { provider: PROVIDERS[agent.keyProvider] || agent.keyProvider })
+              : t('settings.status.noKey'),
+          );
         $('agent-detail').textContent = d.join(' · ');
       } else {
         $('agent-dot').className = 'dot hosted';
-        $('agent-text').textContent = agent.activeAgent === 'custom' ? 'Assistant at a custom URL' : 'Hosted assistant';
+        $('agent-text').textContent =
+          agent.activeAgent === 'custom' ? t('settings.status.agent.custom') : t('settings.status.agent.hosted');
         $('agent-detail').textContent = agent.wsUrl;
       }
       $('agent-notice').hidden = !agent.notice;
@@ -72,11 +67,10 @@
 
   function renderKey(info) {
     $('key-dot').className = 'dot ' + (info.configured ? 'ready' : '');
+    const provider = PROVIDERS[info.provider] || info.provider;
     $('key-state-text').textContent = info.configured
-      ? (PROVIDERS[info.provider] || info.provider) +
-        ' key set' +
-        (info.storage === 'encrypted' ? ', stored encrypted' : ', kept for this session only')
-      : 'No key set';
+      ? t(info.storage === 'encrypted' ? 'settings.key.setEncrypted' : 'settings.key.setSession', { provider })
+      : t('settings.key.none');
     $('key-warning').hidden = !info.storageWarning;
     $('key-warning').textContent = info.storageWarning || '';
     $('clear-key').disabled = !info.configured;
@@ -95,23 +89,16 @@
 
   // --- Assistant engine -------------------------------------------------------------------
   const ENGINE_MODEL_FIELD = { 'claude-code': 'claudeCodeModel', codex: 'codexModel' };
+  const ENGINE_DIR_FIELD = { 'claude-code': 'claudeConfigDir', codex: 'codexHome' };
+  const ENGINE_DIR_TEXT = {
+    'claude-code': ['settings.engine.configDirClaude', 'settings.engine.configDirHintClaude'],
+    codex: ['settings.engine.configDirCodex', 'settings.engine.configDirHintCodex'],
+  };
   const ENGINE_DOT = { ready: 'ready', unknown: 'warn', 'needs-sign-in': 'warn', 'not-installed': 'failed' };
   let currentSettings = null;
 
   // Text with `command` spans rendered as <code>, built with text nodes only (no HTML parsing).
-  function richText(parent, text) {
-    String(text)
-      .split(/(`[^`]+`)/)
-      .forEach((part) => {
-        if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
-          const code = document.createElement('code');
-          code.textContent = part.slice(1, -1);
-          parent.appendChild(code);
-        } else if (part) {
-          parent.appendChild(document.createTextNode(part));
-        }
-      });
-  }
+  const richText = (parent, text) => i18n.rich(parent, text);
 
   function el(tag, attrs, children) {
     const node = document.createElement(tag);
@@ -141,12 +128,21 @@
         message,
       ]);
       const field = ENGINE_MODEL_FIELD[engine.engine];
-      const model = el('input', { id: field, type: 'text', placeholder: 'The CLI\'s default', spellcheck: 'false' });
+      const model = el('input', { id: field, type: 'text', placeholder: t('settings.engine.modelPlaceholder'), spellcheck: 'false' });
       model.value = (settings && settings[field]) || '';
+      const dirField = ENGINE_DIR_FIELD[engine.engine];
+      const [dirLabel, dirHint] = ENGINE_DIR_TEXT[engine.engine];
+      const dir = el('input', { id: dirField, type: 'text', placeholder: t('settings.engine.configDirPlaceholder'), spellcheck: 'false' });
+      dir.value = (settings && settings[dirField]) || '';
+      const dirHintEl = el('div', { className: 'hint' });
+      richText(dirHintEl, t(dirHint));
       const extra = el('div', { className: 'extra' }, [
-        el('label', { for: field, text: 'Model (optional)' }),
+        el('label', { for: field, text: t('settings.engine.model') }),
         model,
-        el('div', { className: 'hint', text: 'Passed to the tool as --model; usage counts against the plan or key you signed in with.' }),
+        el('div', { className: 'hint', text: t('settings.engine.modelHint') }),
+        el('label', { for: dirField, text: t(dirLabel) }),
+        dir,
+        dirHintEl,
       ]);
       box.appendChild(el('div', { className: 'engine', 'data-engine': engine.engine }, [label, state, extra]));
     }
@@ -164,12 +160,12 @@
     event.preventDefault();
     const picked = document.querySelector('input[name=assistantEngine]:checked');
     const patch = { assistantEngine: picked ? picked.value : 'api-key' };
-    for (const field of Object.values(ENGINE_MODEL_FIELD)) {
+    for (const field of [...Object.values(ENGINE_MODEL_FIELD), ...Object.values(ENGINE_DIR_FIELD)]) {
       const input = $(field);
       if (input) patch[field] = input.value;
     }
     currentSettings = await api.save(patch);
-    flash('engine-saved', 'Saved; restarting the assistant');
+    flash('engine-saved', t('settings.engine.saved'));
   });
 
   const check = $('check-engines');
@@ -177,7 +173,7 @@
     check.disabled = true;
     try {
       renderEngines(await api.checkEngines(), currentSettings);
-      flash('engine-saved', 'Checked');
+      flash('engine-saved', t('settings.engine.checked'));
     } finally {
       check.disabled = false;
     }
@@ -185,8 +181,10 @@
 
   function renderBundled(bundled) {
     $('bundled-info').textContent = bundled.available
-      ? '(Python ' + bundled.pythonVersion + (bundled.hasAgent ? ', with the assistant' : '') + ')'
-      : '(not included in this build)';
+      ? t(bundled.hasAgent ? 'settings.backend.bundledInfoAgent' : 'settings.backend.bundledInfo', {
+          version: bundled.pythonVersion,
+        })
+      : t('settings.backend.bundledMissing');
   }
 
   function refresh() {
@@ -199,8 +197,10 @@
       renderBundled(bundled);
     });
   }
-  refresh();
-  api.onBackendStatus(renderStatus);
+  i18n.ready.then(() => {
+    refresh();
+    api.onBackendStatus(renderStatus);
+  });
 
   const flash = (id, text) => {
     $(id).textContent = text;
@@ -220,7 +220,7 @@
       checkForUpdatesOnStart: $('checkForUpdatesOnStart').checked,
     });
     fill(saved);
-    flash('saved', 'Saved');
+    flash('saved', t('settings.saved'));
   });
 
   keyForm.addEventListener('submit', async (event) => {
@@ -230,14 +230,19 @@
       const info = await api.setLlmKey($('llmProvider').value, field.value);
       field.value = '';
       renderKey(info);
-      flash('key-saved', info.configured ? 'Key saved; restarting the assistant' : 'Key removed');
+      flash('key-saved', info.configured ? t('settings.key.saved') : t('settings.key.removed'));
     } catch (error) {
-      flash('key-saved', 'Not saved: ' + (error && error.message ? error.message.replace(/^Error invoking remote method [^:]+: (Error: )?/, '') : 'error'));
+      flash(
+        'key-saved',
+        t('settings.key.notSaved', {
+          error: error && error.message ? error.message.replace(/^Error invoking remote method [^:]+: (Error: )?/, '') : 'error',
+        }),
+      );
     }
   });
   $('clear-key').addEventListener('click', async () => {
     renderKey(await api.clearLlmKey());
-    flash('key-saved', 'Key removed');
+    flash('key-saved', t('settings.key.removed'));
   });
 
   $('pick-python').addEventListener('click', async () => {

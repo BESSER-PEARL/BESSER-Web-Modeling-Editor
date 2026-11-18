@@ -21,7 +21,7 @@ vi.mock('../../store/workspaceSlice', () => ({
   loadProjectThunk: Object.assign(() => ({}), { fulfilled: { match: () => true } }),
 }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), warn: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'de' } }) }));
 
 import { useDesktopBridge } from '../useDesktopBridge';
 import { projectFingerprint } from '../../../shared/utils/projectFingerprint';
@@ -45,6 +45,7 @@ function installDesktop() {
     onMenuCommand: () => () => undefined,
     openSettings: vi.fn(),
     associateProjectFile: vi.fn(async () => true),
+    setLanguage: vi.fn(),
     onUnsavedQuery: (h: (arg: unknown) => unknown) => {
       handlers.unsaved = h;
       return () => undefined;
@@ -70,6 +71,12 @@ describe('useDesktopBridge: project files', () => {
       filePath: '/x/a.besser',
       fingerprint: projectFingerprint(project('imported', 'Imported')),
     });
+  });
+
+  it('tells the app the editor language', () => {
+    const { api } = installDesktop();
+    renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
+    expect(api.setLanguage).toHaveBeenCalledWith('de');
   });
 
   it('answers the quit question with the projects that differ from their file', async () => {

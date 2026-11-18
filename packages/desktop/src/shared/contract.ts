@@ -225,6 +225,12 @@ export type GitHubSignInResult =
   | { status: 'cancelled' }
   | { status: 'unavailable'; reason: 'local-backend-without-oauth-app' };
 
+/** The strings of the desktop's own pages in the app's language (`packages/i18n/<lang>/desktop.json`). */
+export interface PageStrings {
+  language: string;
+  strings: Record<string, string>;
+}
+
 export type Unsubscribe = () => void;
 
 /** `window.besserDesktop`, exposed by `src/preload.ts`. */
@@ -252,6 +258,10 @@ export interface BesserDesktopApi {
   onUnsavedQuery(handler: (query: UnsavedQuery) => Promise<UnsavedProject[]> | UnsavedProject[]): Unsubscribe;
   /** Sign in to GitHub against the active backend in the app's auth window. */
   signInWithGitHub(): Promise<GitHubSignInResult>;
+  /** The editor's language changed: the app's own windows and dialogs follow it. */
+  setLanguage(language: string): void;
+  /** The splash page's strings (only answered for the desktop's own pages). */
+  pageStrings(): Promise<PageStrings>;
 }
 
 export type BackendModeSetting = BackendMode;
@@ -273,6 +283,16 @@ export interface DesktopSettings {
   claudeCodeModel: string;
   /** Model passed to Codex (`--model`); empty = the CLI's default. */
   codexModel: string;
+  /**
+   * Claude Code's configuration directory (`CLAUDE_CONFIG_DIR`) for the CLI only; empty = its
+   * default. For a variable set only in a shell profile, which an app started from the Finder,
+   * the Start menu or a desktop launcher does not see.
+   */
+  claudeConfigDir: string;
+  /** Codex's home directory (`CODEX_HOME`) for the CLI only; empty = its default. */
+  codexHome: string;
+  /** The editor's language (it tells the app); empty = the system's. Drives the app's own windows. */
+  language: string;
   /** Most recent first. */
   recentFiles: string[];
   /** The `.besser` file of each project saved or opened in the app (most recent first, capped). */
@@ -311,6 +331,8 @@ export interface BesserSettingsApi {
     /** The CLI engines this build offers, as last detected. */
     engines: EngineStatus[];
   }>;
+  /** The page's strings in the app's language. */
+  strings(): Promise<PageStrings>;
   /** Look for the CLI engines again (their own version and status commands; no LLM call). */
   checkEngines(): Promise<EngineStatus[]>;
   save(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
@@ -341,6 +363,8 @@ export const IPC = {
   openSettings: 'besser:open-settings',
   useHostedAssistant: 'besser:use-hosted-assistant',
   githubSignIn: 'besser:github-sign-in',
+  setLanguage: 'besser:set-language',
+  pageStrings: 'besser:page-strings',
   associateProjectFile: 'besser:associate-project-file',
   unsavedQuery: 'besser:unsaved-query',
   unsavedReply: 'besser:unsaved-reply',

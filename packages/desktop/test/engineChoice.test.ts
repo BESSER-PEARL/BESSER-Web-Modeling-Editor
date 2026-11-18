@@ -197,3 +197,45 @@ describe('EngineDetector', () => {
     });
   });
 });
+
+describe('the CLI configuration directory from Settings', () => {
+  it('detects with it and hands it to the CLI only', async () => {
+    const envs: NodeJS.ProcessEnv[] = [];
+    const dirs = { claudeConfigDir: '/Users/u/.claude-work', codexHome: '' };
+    const detector = new EngineDetector({
+      features: { claudeCodeProvider: true, codexProvider: true },
+      detect: { platform: 'darwin', env: { HOME: '/Users/u' }, home: '/Users/u' },
+      configDirs: () => dirs,
+      detectEngine: async (engine, options) => {
+        envs.push(options.env);
+        return status({ engine });
+      },
+    });
+    await detector.refresh();
+    expect(envs.find((e) => e.CLAUDE_CONFIG_DIR)?.CLAUDE_CONFIG_DIR).toBe('/Users/u/.claude-work');
+    expect(envs.some((e) => 'CODEX_HOME' in e)).toBe(false);
+
+    const choice = await detector.choose({ assistantEngine: 'claude-code', claudeCodeModel: '', codexModel: '', ...dirs });
+    expect(choice.configDir).toBe('/Users/u/.claude-work');
+    const env: NodeJS.ProcessEnv = { CLAUDE_CONFIG_DIR: '/from/the/app/env' };
+    applyEngineEnv(env, env, choice, 'darwin');
+    expect(env.BESSER_CLI_ENV_CLAUDE_CONFIG_DIR).toBe('/Users/u/.claude-work');
+    // The agent's own variable is left as it was; the agent forwards the prefixed one to the CLI.
+    expect(env.CLAUDE_CONFIG_DIR).toBe('/from/the/app/env');
+
+    const codex = await detector.choose({ assistantEngine: 'codex', claudeCodeModel: '', codexModel: '', codexHome: '/h/.codex2', claudeConfigDir: '' });
+    const env2: NodeJS.ProcessEnv = {};
+    applyEngineEnv(env2, {}, codex, 'linux');
+    expect(env2.BESSER_CLI_ENV_CODEX_HOME).toBe('/h/.codex2');
+    expect(env2.BESSER_CLI_ENV_CLAUDE_CONFIG_DIR).toBeUndefined();
+  });
+
+  it('keeps only absolute paths in settings', async () => {
+    const { normalizeSettings, DEFAULT_SETTINGS } = await import('../src/settings/settings');
+    expect(normalizeSettings({ claudeConfigDir: ' /a/b ', codexHome: 'relative' })).toMatchObject({
+      claudeConfigDir: '/a/b',
+      codexHome: DEFAULT_SETTINGS.codexHome,
+    });
+    expect(normalizeSettings({ codexHome: 'C:\\Users\\u\\.codex' }).codexHome).toBe('C:\\Users\\u\\.codex');
+  });
+});

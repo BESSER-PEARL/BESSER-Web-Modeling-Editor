@@ -37,15 +37,16 @@ export type UnsavedChoice = 'save' | 'discard' | 'cancel';
 export function unsavedDialog(
   unsaved: UnsavedProject[],
   projectFiles: Record<string, ProjectFileRecord>,
+  t: (key: string, vars?: Record<string, string | number>) => string,
 ): { message: string; detail: string; buttons: string[] } {
   const lines = unsaved.map((p) => `${p.name} — ${projectFiles[p.projectId]?.path ?? ''}`);
   return {
     message:
       unsaved.length === 1
-        ? `Save the changes to "${unsaved[0].name}" in its project file before quitting?`
-        : `Save the changes to ${unsaved.length} projects in their project files before quitting?`,
-    detail: `${lines.join('\n')}\n\nThe projects stay in the app either way; only their .besser files would be out of date.`,
-    buttons: ['Save', "Don't Save", 'Cancel'],
+        ? t('dialogs.unsavedOne', { name: unsaved[0].name })
+        : t('dialogs.unsavedMany', { count: unsaved.length }),
+    detail: `${lines.join('\n')}\n\n${t('dialogs.unsavedDetail')}`,
+    buttons: [t('dialogs.save'), t('dialogs.dontSave'), t('dialogs.cancel')],
   };
 }
 

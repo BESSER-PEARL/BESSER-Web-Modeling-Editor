@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MAX_PROJECT_FILES, normalizeProjectFiles, normalizeSettings, setProjectFile } from '../src/settings/settings';
 import { buildUnsavedQuery, choiceOf, unsavedDialog, validUnsaved } from '../src/files/unsavedChanges';
+import { translate } from '../src/i18n/desktopI18n';
 
 const abs = (name: string) => (process.platform === 'win32' ? `C:\\p\\${name}` : `/p/${name}`);
 
@@ -58,10 +59,14 @@ describe('save before quit', () => {
   });
 
   it('names the project and its file, and maps the buttons', () => {
-    const one = unsavedDialog([{ projectId: 'a', name: 'Library', fingerprint: 'x', content: '' }], files);
+    const one = unsavedDialog([{ projectId: 'a', name: 'Library', fingerprint: 'x', content: '' }], files, (k, v) =>
+      translate('en', k, v),
+    );
     expect(one.message).toContain('"Library"');
     expect(one.detail).toContain(abs('a.besser'));
     expect(one.buttons).toEqual(['Save', "Don't Save", 'Cancel']);
+    const de = unsavedDialog([{ projectId: 'a', name: 'L', fingerprint: 'x', content: '' }], files, (k, v) => translate('de', k, v));
+    expect(de.buttons).toEqual(['Speichern', 'Nicht speichern', 'Abbrechen']);
     expect([0, 1, 2, -1].map(choiceOf)).toEqual(['save', 'discard', 'cancel', 'cancel']);
   });
 });

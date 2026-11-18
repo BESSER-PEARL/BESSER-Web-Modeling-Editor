@@ -6,6 +6,7 @@
  * translation resource sets:
  *   - webapp shell:  packages/i18n/<lang>/webapp.json
  *   - editor engine: packages/i18n/<lang>/editor.json
+ *   - desktop app:   packages/i18n/<lang>/desktop.json (Settings, About, splash, dialogs)
  *
  * Policy (see CONTRIBUTING.md and docs/TRANSLATING.md):
  *   English is REQUIRED and complete — it is the reference every other language
@@ -56,6 +57,10 @@ const RESOURCE_SETS = [
   {
     name: 'editor',
     path: (lang) => join(ROOT, 'packages/i18n', lang, 'editor.json'),
+  },
+  {
+    name: 'desktop',
+    path: (lang) => join(ROOT, 'packages/i18n', lang, 'desktop.json'),
   },
 ];
 

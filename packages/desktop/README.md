@@ -254,6 +254,12 @@ and signed in to themselves: Settings › Assistant engine offers
   it would hide the macOS Keychain login) and keeps `CLAUDE_CONFIG_DIR` / `CODEX_HOME` as the app
   inherited them. The bundled runtime stays isolated (`python -I`, its own sites and caches); only
   the CLI subprocess gets the user's `XDG_CACHE_HOME` back.
+- **Configuration folder** (Settings › Assistant engine, per CLI): a `CLAUDE_CONFIG_DIR` or
+  `CODEX_HOME` set only in a shell profile is invisible to an app opened from the Finder, the Start
+  menu or a desktop launcher. The optional field sets it for the CLI only: the status command the
+  app runs gets it, and the agent receives it as `BESSER_CLI_ENV_CLAUDE_CONFIG_DIR` /
+  `BESSER_CLI_ENV_CODEX_HOME`, which it hands to the CLI subprocess under the real name; the
+  agent's own environment is unchanged. Only absolute paths are kept.
 - The BESSER assistant uses the CLI as its language model only: its own system prompt, no tools,
   no MCP servers, no saved session. It never presents itself as Claude Code or Codex; the editor
   footer says _"Runs on this computer using your Claude Code."_ (or Codex).
@@ -314,6 +320,18 @@ the outgoing `Origin` from `app://besser` to the web editor's origin and the ret
 `Access-Control-Allow-Origin` back to `app://besser` (`src/protocol/corsBridge.ts`). A cleaner
 long-term fix is to add `app://besser` to the hosted services' allow-lists
 (`CORS_ORIGINS` in BESSER's deployment, and the agent's origin check); the bridge can then go.
+
+## Languages
+
+The Settings, About and splash windows and the app's own dialogs (save before quit) are translated
+into the webapp's six languages from `packages/i18n/<lang>/desktop.json` (English is the source and
+the fallback; `npm run i18n:check` / `i18n:validate` cover the bundle). They follow the editor's
+language: the webapp reports it (`setLanguage`), the app keeps it in `settings.json` and reloads an
+open Settings/About window; before the editor has said anything, the system language is used. The
+pages get their strings from the main process (`pageStrings`; their CSP allows no fetch) and
+`static/i18n.js` fills `data-i18n`, `data-i18n-rich` (with `command` spans) and
+`data-i18n-placeholder`. Not translated yet: the native menu bar, and status texts the main
+process composes (sidecar messages, CLI engine status lines, the fallback reason).
 
 ## Webapp integration
 

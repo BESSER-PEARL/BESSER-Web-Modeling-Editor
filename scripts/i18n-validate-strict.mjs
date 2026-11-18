@@ -5,7 +5,7 @@ import path from 'path';
 
 const LANGUAGES = ['en', 'es', 'de', 'fr', 'ca', 'lb'];
 const I18N_DIR = path.resolve('packages/i18n');
-const FILES = ['editor.json', 'webapp.json'];
+const FILES = ['editor.json', 'webapp.json', 'desktop.json'];
 
 let hasErrors = false;
 const errors = [];
