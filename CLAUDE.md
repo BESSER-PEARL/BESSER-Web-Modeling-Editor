@@ -27,7 +27,7 @@ npm workspaces (root `package.json`): `packages/server`, `packages/webapp`, `pac
 | `packages/library` | `@besser/wme` | Core diagramming engine (React Flow + Zustand), also published to npm |
 | `packages/server` | `server` | Express server: serves the built webapp + two small endpoints |
 | `packages/i18n` | `@besser/i18n` | Translation bundles (private); imported as `@besser/i18n/<locale>/<bundle>.json` |
-| `packages/desktop` | `@besser/desktop` | Electron desktop app: the webapp over `app://` + a local BESSER backend sidecar |
+| `packages/desktop` | `@besser/desktop` | Electron desktop app: the webapp over `app://` + a bundled Python running the BESSER backend and the modeling agent as sidecars |
 
 > `--workspace=library` does NOT resolve (the package is named `@besser/wme`). Use `--workspace=@besser/wme`.
 
@@ -441,20 +441,29 @@ Electron shell; details in `packages/desktop/README.md`.
 ```bash
 npm run dev:desktop                          # webapp dev server + Electron pointed at it
 npm run build:desktop                        # webapp (vite --mode desktop) → packages/desktop/dist-webapp, then main/preloads
+npm run bundle:python --workspace=@besser/desktop   # Python runtime + backend + agent → packages/desktop/build/python/
 npm run dist:desktop                         # + installers for this OS into packages/desktop/release/
 npm test --workspace=@besser/desktop         # also lint / typecheck
 ```
 
-- Main process `src/main.ts`; pure, unit-tested logic beside it: `backend/` (Python discovery, backoff, port, URL
-  resolution, `BackendManager` sidecar), `settings/`, `window/` (CSP, navigation policy, window state),
-  `protocol/` (`app://` path resolution, CORS bridge), `menu/`, `files/`, `updates/`.
+- Main process `src/main.ts`; pure, unit-tested logic beside it: `backend/` (`SidecarManager` + `Sidecar`,
+  mode resolution `modes.ts`, `bundledRuntime.ts`, Python discovery, backoff, port, URL resolution), `settings/`
+  (incl. `keyStore.ts`: the assistant's LLM key, encrypted with `safeStorage`), `window/` (CSP, navigation
+  policy, window state), `protocol/` (`app://` path resolution, CORS bridge), `menu/`, `files/`, `updates/`.
+- `scripts/bundle-python.mjs` builds the runtime (python-build-standalone 3.11 + `pip --target` site dirs for the
+  backend and the agent, TensorFlow opt-in); `python/besser_sidecar.py` launches every sidecar (isolated mode,
+  parent-death watchdog on stdin, the key handed to the agent in memory); `python/besser_lexical_ic.py` replaces
+  BAF's TensorFlow classifier when TF is not bundled.
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
   origin the webapp loads from must be added to `window/security.ts` too.
-- Backend: `python -m besser.utilities.web_modeling_editor.backend.cli --host 127.0.0.1 --port <free>`, health on
-  `/health`, `CORS_ORIGINS` includes `app://besser`. No usable Python → hosted backend + a notice.
+- Modes: bundled runtime (default) → the user's Python → hosted backend + a notice. Backend health on `/health`,
+  `CORS_ORIGINS` includes `app://besser`; the local agent listens on `ws://127.0.0.1:<free>` with `app://besser`
+  as its allowed origin. Without an API key in Settings the local agent still runs and the editor says it needs
+  one (or offers the hosted assistant). The Origin-rewrite bridge applies to the hosted services only.
 - Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
   `UML_BOT_WS_URL`; `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
-  `app/hooks/useDesktopBridge.tsx` handles File menu commands and opened `.besser` files (the JSON export envelope).
+  `app/hooks/useDesktopBridge.tsx` handles File menu commands, opened `.besser` files (the JSON export envelope)
+  and the backend-fallback / assistant notices.
 - The preloads run sandboxed and are built as single files (`scripts/build.mjs`); they may import only `electron`
   and type-only/constant modules. Every IPC handler checks the sender's origin.
 

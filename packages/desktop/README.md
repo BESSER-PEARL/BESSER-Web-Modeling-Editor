@@ -1,29 +1,33 @@
 # BESSER desktop app (`@besser/desktop`)
 
 An Electron shell around the BESSER Web Modeling Editor. It serves the production webapp
-build from disk, starts the BESSER FastAPI backend from a local Python install as a sidecar
-process, and falls back to the hosted backend (`https://editor.besser-pearl.org/besser_api`)
-when no local BESSER is available.
+build from disk and runs the BESSER FastAPI backend **and** the modeling agent (the
+assistant's WebSocket service) as local sidecar processes, from a Python runtime bundled
+with the app: install the app, and everything runs locally with nothing else installed. A
+user's own Python with BESSER and the hosted services (`https://editor.besser-pearl.org`)
+remain as fallbacks.
 
 ```
-┌──────────────────────────── Electron main process (dist-electron/main.cjs) ───────────────────────────┐
-│ single-instance lock · app menu · settings.json · window-state.json · logs/ (main.log, backend.log)   │
-│                                                                                                        │
-│  BackendManager ──spawn──▶ python -m besser.utilities.web_modeling_editor.backend.cli                  │
-│   discover Python → pick port → poll GET /health → restart w/ backoff → kill tree on quit              │
-│                                     (127.0.0.1:<port>, CORS_ORIGINS=app://besser,…)                    │
-│                                                                                                        │
-│  app:// protocol ── app://besser/…  → dist-webapp/ (SPA fallback, CSP header)                          │
-│                  └─ app://desktop/… → static/ (settings, about, splash)                                │
-│  CORS bridge (webRequest) for editor.besser-pearl.org: Origin app://besser ⇄ the web editor's origin   │
-│  electron-updater (GitHub releases, packaged builds only)                                              │
-└───────────────┬───────────────────────────────────────────────────────────────────────────┬────────────┘
-                │ IPC (sender-origin checked)                                                │
-   ┌────────────▼──────────────── editor window (sandbox, contextIsolation) ─┐   ┌─────────▼───────────┐
-   │ preload.cjs → window.besserDesktop { runtime, backend status, files, …} │   │ Settings / About     │
-   │ webapp: constant.ts reads besserDesktop.runtime for BACKEND_URL and     │   │ pagesPreload.cjs →   │
-   │ UML_BOT_WS_URL; app/hooks/useDesktopBridge.tsx handles menu + files     │   │ window.besserSettings│
-   └─────────────────────────────────────────────────────────────────────────┘   └─────────────────────┘
+┌──────────────────────────── Electron main process (dist-electron/main.cjs) ────────────────────────────┐
+│ single-instance lock · app menu · settings.json · secrets.json (safeStorage) · logs/{main,backend,agent}│
+│                                                                                                         │
+│  SidecarManager (src/backend/)            resources/runtime/  (scripts/bundle-python.mjs)               │
+│   ├─ Sidecar "backend" ──spawn──▶ python -I besser_sidecar.py --site sites/backend                      │
+│   │                                  --module besser…backend.cli --host 127.0.0.1 --port A   GET /health │
+│   └─ Sidecar "agent"   ──spawn──▶ python -I besser_sidecar.py --site sites/agent --path agent/src       │
+│                                      --script agent/modeling_agent.py   (config.yaml: 127.0.0.1:B)       │
+│      each: free port → readiness poll → restart w/ backoff → stop tree (agent first)                     │
+│      stdin pipe = parent-death signal: the launcher exits (and kills its process group) on EOF          │
+│                                                                                                         │
+│  app:// protocol ── app://besser/… → dist-webapp/ (SPA fallback, CSP)   app://desktop/… → static/        │
+│  CORS bridge (webRequest), hosted services only · electron-updater (GitHub releases, packaged only)      │
+└───────────────┬──────────────────────────────────────────────────────────────────────┬──────────────────┘
+                │ IPC (sender-origin checked)                                           │
+   ┌────────────▼───────────── editor window (sandbox, contextIsolation) ─┐   ┌────────▼────────────┐
+   │ preload → window.besserDesktop.runtime { backendUrl: http://127.0.0.1:A/besser_api,             │
+   │   agentWsUrl: ws://127.0.0.1:B, activeAgent, assistantNotice }        │   │ Settings / About /   │
+   │ webapp: constant.ts reads it; useDesktopBridge shows the notices      │   │ splash (pagesPreload)│
+   └───────────────────────────────────────────────────────────────────────┘   └─────────────────────┘
 ```
 
 ## Commands
@@ -38,7 +42,7 @@ npm run dist:desktop            # build:desktop + installers for the current OS 
 
 npm run lint --workspace=@besser/desktop
 npm run typecheck --workspace=@besser/desktop
-npm test --workspace=@besser/desktop          # Vitest, pure logic + a BackendManager run with a fake backend
+npm test --workspace=@besser/desktop          # Vitest: pure logic, sidecars with fake processes, the launcher with python3
 npm start --workspace=@besser/desktop         # build main/preloads and launch against dist-webapp/
 ```
 
@@ -56,46 +60,163 @@ Per platform, `npm run dist:desktop` produces:
 `npx electron-builder --config electron-builder.yml --dir` (from `packages/desktop`) builds an
 unpacked app quickly for testing.
 
-## Backend modes
+## The bundled Python runtime
 
-Settings (File › Settings…, or ⌘, / Ctrl+,) picks one:
+`npm run bundle:python --workspace=@besser/desktop` (= `node scripts/bundle-python.mjs`) builds
+`build/python/<platform>-<arch>/`, which electron-builder ships as `resources/runtime/` (and
+`python/*.py`, the sidecar launcher, as `resources/sidecar/`). Run it before `dist:desktop`;
+without it the app still builds and uses the user's Python or the hosted backend.
 
-- **Automatic** (default): run the backend locally when a Python with BESSER is found, else
-  use the hosted backend and say so in a notice in the editor and in Settings.
-- **Local only**: same discovery; if it fails the app still falls back, with a warning.
+```bash
+# from packages/desktop; default sources: the pinned git refs in the script
+BESSER_SRC=/path/to/BESSER AGENT_SRC=/path/to/modeling-agent node scripts/bundle-python.mjs
+node scripts/bundle-python.mjs --with-tensorflow        # or BUNDLE_WITH_TF=1
+node scripts/bundle-python.mjs --arch x64               # on an arm64 Mac: cross-installs x64 wheels
+```
+
+| Path | What |
+|------|------|
+| `python/` | CPython 3.11.14 (python-build-standalone 20251014) from python-build-standalone (`install_only_stripped`, SHA-256 pinned per target, cached in `build/cache/`) |
+| `sites/backend/` | `pip install --target`: BESSER + `backend/requirements.txt` |
+| `sites/agent/` | `pip install --target`: the agent's `requirements.txt` (TensorFlow extra dropped by default) |
+| `agent/` | the agent's source tree: `modeling_agent.py`, `src/`, `patches/`, `uml_specs/`, `requirements.txt` |
+| `nltk_data/` | the English `punkt`/`punkt_tab` tokenizers BAF would otherwise download at every start |
+| `runtime.json` | python version, sources/refs, TensorFlow flag, sizes, and the layout the app reads |
+
+The backend and the agent have separate site directories because their pins conflict (BAF pins
+`websockets==11.0.3`, the backend needs `>=15`); one interpreter runs both. The script prunes
+headers, static libraries, Tk/IDLE, the stdlib test suite, pip, `__pycache__`, test suites,
+C sources and console scripts (`.dist-info` metadata stays: BAF's patch check and many packages
+read it), then precompiles everything with `--invalidation-mode unchecked-hash`: the app's
+resources may be read-only (AppImage, signed `.app`) and their mtimes change on install, so
+bytecode must not depend on them. Generator templates are not compiled (a `__pycache__` there
+would be copied into generated projects).
+
+Sizes on Linux x64 (measured, 2026-11, BESSER and the agent from local checkouts):
+
+| | Runtime on disk | gzip of it (≈ installer share) | Agent cold start |
+|-|-----------------|-------------------------------|------------------|
+| default (no TensorFlow) | 1.25 GB (python 75 MB, backend 212 MB, agent 964 MB) | 379 MB | ~4 s (in the app; up to 9 s on a loaded machine) |
+| `--with-tensorflow` | 2.36 GB (agent 2.07 GB, of which tensorflow 939 MB) | 659 MB | ~160 s (BAF trains one network per state) |
+
+The Linux AppImage with the default runtime is 518 MB (135 MB without a runtime). Pruning
+saves ~95 MB; bytecode adds ~260 MB on disk and saves ~0.5 s (backend) to ~2.5 s (agent) per
+start, since read-only app files cannot cache it. The biggest remaining agent dependencies are
+imported by BAF or chromadb but unused here: pyarrow 154 MB (streamlit), onnxruntime 76 MB,
+chromadb's Rust bindings 56 MB, two Kubernetes clients 78 MB.
+
+**TensorFlow is optional, and off by default.** The agent routes every turn with one LLM call;
+BAF's own intent classifier is only its local safety net (voice transcripts, plain-text events,
+turns where the LLM classifier failed). Upstream that classifier is a Keras network trained at
+every start. Without Keras, the launcher swaps in `python/besser_lexical_ic.py`, a bag-of-words
+cosine match against the same training sentences under the same `intent_threshold`: unclear
+messages fall to the state's fallback instead of a guess. What you lose is the network's
+generalisation on that fallback path only. What you gain: about 1.1 GB less on disk (~280 MB less compressed), and an agent that is ready in seconds instead of ~2.5 minutes at every launch.
+
+## Modes
+
+Settings (File › Settings…, or ⌘, / Ctrl+,):
+
+**Backend** — resolved by `src/backend/modes.ts`:
+
+- **Automatic** (default): the bundled runtime when the app has one, else a Python with BESSER
+  (discovery below), else the hosted backend, with the reason in a notice and in Settings.
+- **Bundled**: only the bundled runtime (hosted with a warning if the build has none).
+- **Your Python**: only discovery (hosted with a warning if it fails).
 - **Hosted**: always `https://editor.besser-pearl.org/besser_api`.
 
-Python discovery order (first one that passes wins), each verified by running a probe script
-that imports `besser`, then `fastapi` and `uvicorn`:
+**Modeling assistant**: *On this computer* (default: the bundled agent whenever the runtime has
+it) or *Hosted*. A custom agent URL (setting or `BESSER_DESKTOP_AGENT_WS_URL`) wins over both.
+The user-Python backend mode has no agent of its own, so the assistant is hosted there unless a
+custom URL is set.
+
+Python discovery order for *Your Python* (first one that passes wins), each verified by
+running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 
 1. the *Python interpreter* setting
 2. the `BESSER_PYTHON` environment variable
 3. `.venv/` then `venv/` in the *BESSER checkout* setting
 4. `python3`, `python` on `PATH` (`python`, `py -3`, `python3` on Windows)
 
-The backend is started as `<python> -m besser.utilities.web_modeling_editor.backend.cli
---host 127.0.0.1 --port <port>` (the `besser-wme-backend` entry point) in
-`<userData>/backend/`, with `CORS_ORIGINS` set to the app origin, the Vite dev server and the
-backend's own defaults. Ports 19000–19002 are tried first, then any free port. The app polls
-`GET /health` until it answers `{"status":"ok"}` (90 s at most) while the window shows a
-splash; a crash restarts it after 1 s, 2 s, 4 s, … (30 s cap), and after 5 crashes in a row
-the app switches to the hosted backend and reloads the window. On quit the whole process
-tree gets SIGTERM, then SIGKILL after 4 s (`taskkill /T [/F]` on Windows).
+## Sidecars
+
+`SidecarManager` runs up to two `Sidecar`s, all through the launcher
+`python/besser_sidecar.py`:
+
+| | Backend | Agent |
+|-|---------|-------|
+| Command | `python -I -u -X utf8 -B besser_sidecar.py --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --agent-key [--lexical-ic-fallback] --script agent/modeling_agent.py` |
+| Port | 19000–19002, else any free port | 19010–19012, else any free port |
+| Ready when | `GET /health` answers `{"status":"ok"}` (90 s limit) | its WebSocket accepts a TCP connection (BAF opens it after training; 180 s limit, 600 s with TensorFlow) |
+| Working dir | `<userData>/backend` (generated output) | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`) |
+| Env | `CORS_ORIGINS` = the app origin, dev servers and the backend's defaults | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
+| Log | `logs/backend.log` | `logs/agent.log` |
+
+`-I` (isolated mode) keeps the user's `PYTHONPATH`, `PYTHONHOME` and user site-packages out;
+`-B` writes no bytecode into the app. With the user's Python only `-u` is passed (their setup
+may rely on `PYTHONPATH`).
+
+The backend starts first, then the agent; both start without waiting for each other, and the
+splash shows both. The editor loads once the backend is healthy (90 s at most) and the agent is
+up (30 s at most: the assistant reconnects by itself). Measured cold start of the packaged AppImage (Linux, fresh profile): both sidecars ready ~4 s after launch, editor shown at ~5.5 s.
+
+A crash restarts that sidecar after 1 s, 2 s, 4 s, … (30 s cap); one crashing never touches the
+other. After 5 crashes in a row the backend falls back to hosted (window reload), and the agent
+turns into a notice offering the hosted assistant. On quit the agent then the backend get
+SIGTERM on their process group, then SIGKILL after 4 s (`taskkill /T [/F]` on Windows).
+
+**Orphans**: the launcher holds a pipe on stdin that the app never writes to. When the app
+dies, even by SIGKILL, the pipe closes; the launcher sees end-of-file, SIGTERMs its process
+group (uvicorn, the Spec-Driven Agent's subprocesses…), then SIGKILLs it after 3 s. A second
+thread polls the parent pid (POSIX). Windows has no process groups: the launcher exits, but
+grandchildren it started may outlive it (a Job object would fix that).
+
+## The assistant's API key
+
+A local agent cannot ship the hosted service's key, so the user brings one: Settings › Assistant
+API key, for the providers the agent's BYOK supports (OpenAI, Anthropic, Mistral, Nebius).
+
+- `src/settings/keyStore.ts` encrypts it with Electron `safeStorage` (Keychain, DPAPI,
+  libsecret/KWallet) into `<userData>/secrets.json` (mode 0600, ciphertext + provider only).
+  On Linux without a keyring safeStorage falls back to a fixed password (`basic_text`): the app
+  treats that as no secure storage and keeps the key in memory for the session only, and
+  Settings says so. A ciphertext that cannot be decrypted (profile copied to another machine)
+  counts as no key.
+- The Settings page sends the key to the main process and never gets it back; IPC returns
+  `{configured, provider, storage}`. The key is never logged.
+- The main process passes it to the agent's launcher as `BESSER_DESKTOP_LLM_KEY` /
+  `BESSER_DESKTOP_LLM_PROVIDER`; the launcher removes both from `os.environ` before the agent
+  runs (its children never see them) and hands the key over in memory: an OpenAI key becomes
+  the agent's server key (`nlp.openai.api_key`, set after `config.yaml` is loaded, never written
+  to it); another provider becomes the default bring-your-own-key of every request that carries
+  none (a key typed in the assistant's own dialog still wins). OpenAI covers every feature;
+  voice input (Whisper) and the UML-specification RAG (OpenAI embeddings) need an OpenAI key.
+- Saving or removing the key restarts the services and reloads the editor.
+
+Without a key the local agent still runs (a key entered in the assistant's own dialog works
+with it), and the editor shows *"The assistant runs on this computer and needs an API key…"*
+with **Add an API key in Settings** and **Use the hosted assistant** (sets the assistant to
+hosted; the backend stays local). Settings shows the same notice. Without any key the agent
+cannot do anything useful: every turn needs the LLM (it would answer with a generic starter
+diagram), hence the notice.
 
 Environment overrides, mostly for development:
 
 | Variable | Effect |
 |----------|--------|
-| `BESSER_PYTHON` | Python to try after the setting |
+| `BESSER_DESKTOP_RUNTIME_DIR` | use this bundled runtime directory |
+| `BESSER_PYTHON` | Python to try after the setting (*Your Python*) |
 | `BESSER_DESKTOP_BACKEND_URL` | use this already-running backend, e.g. `http://localhost:9000/besser_api` |
 | `BESSER_DESKTOP_AGENT_WS_URL` | modeling agent WebSocket (the setting wins) |
 | `BESSER_DESKTOP_DEV_SERVER_URL` | load the renderer from this Vite dev server (set by `dev:desktop`) |
 | `BESSER_DESKTOP_WEBAPP_DIR` | serve the webapp from another build directory |
 | `BESSER_DESKTOP_USER_DATA` | use another profile directory (tests, screenshots) |
 | `BESSER_DESKTOP_DISABLE_UPDATES=1` | never check for updates |
+| `BESSER_DESKTOP_LOG_REQUESTS=1` | log every network request's URL (no query) to `logs/requests.log` |
 
 ### The hosted backend and the app origin
 
+Only for the hosted services: the local sidecars accept `app://besser` themselves.
 The hosted backend's CORS allow-list and the modeling agent's WebSocket only accept
 `https://editor.besser-pearl.org`. For requests to that host only, the main process rewrites
 the outgoing `Origin` from `app://besser` to the web editor's origin and the returned
@@ -183,12 +304,19 @@ Electron's binary is downloaded by its postinstall script. Behind a proxy:
 
 ## Follow-ups
 
-- **Bundle a Python runtime** so the app works offline without a user Python. Options: a PyInstaller one-folder build of `besser-wme-backend`
-  (simplest; one per OS/arch, built in the release matrix, shipped via `extraResources` and
-  started directly instead of `python -m …`), or python-build-standalone plus a
-  pre-installed `site-packages` (larger, but keeps `pip` for plugins). Discovery would try the
-  bundled runtime first; expect +150–300 MB per installer (BESSER's backend pulls in Django,
-  pygit2, openai, anthropic, rdflib, pyshacl…).
+- **Bundled runtime, untested here**: the macOS (arm64, and x64 cross-installed on arm64) and
+  Windows runtimes are only built by `desktop-release.yml`; their first run needs checking. On
+  macOS, notarization signs every Mach-O file in `resources/runtime` (hardened runtime: Python
+  may need `com.apple.security.cs.disable-library-validation` if a wheel's libraries are
+  rejected). TensorFlow has no `tensorflow-cpu` wheel for macOS, so `--with-tensorflow` there
+  needs the requirement swapped for `tensorflow`.
+- **Installer and update size**: the runtime adds several hundred MB, and electron-updater
+  downloads the whole installer for each update (no differential updates for AppImage/NSIS
+  with this much binary content). Shipping the runtime as a separately versioned download
+  would make app updates small again.
+- The agent's site still carries what BAF imports at module level but never uses here
+  (streamlit → pyarrow, chromadb's onnxruntime and kubernetes clients): stubbing those would
+  save a few hundred MB.
 - GitHub sign-in: the OAuth callback returns to the web editor, not the app. Needs a
   `besser://` deep link (electron-builder `protocols`) and backend support for it.
 - The Express server's assistant rate limiter (`/api/uml-agent/rate-limit/check`) does not
