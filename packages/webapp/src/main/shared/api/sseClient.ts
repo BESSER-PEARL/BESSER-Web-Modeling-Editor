@@ -25,6 +25,7 @@
  * Abort is supported via an `AbortSignal` — the fetch is aborted, the
  * reader is cancelled, and the generator returns cleanly.
  */
+import { localTokenHeaders } from './localServiceAuth';
 
 export interface StreamSseOptions {
   signal?: AbortSignal;
@@ -164,6 +165,7 @@ export async function* streamSse<T = unknown>(
         Accept: 'text/event-stream',
         ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
+        ...localTokenHeaders(url),
       },
       body: hasBody ? JSON.stringify(body) : undefined,
       signal: handshakeController.signal,

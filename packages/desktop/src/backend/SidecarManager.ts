@@ -14,7 +14,6 @@
 import { EventEmitter } from 'node:events';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 
 import {
@@ -50,6 +49,8 @@ import {
   type PythonCommand,
 } from './bundledRuntime';
 import { assistantNotice, resolvePlan } from './modes';
+import { LOCAL_TOKEN_ENV, localTokenHeaders, withLocalToken } from './localToken';
+import { agentAcceptsConnections } from './agentReadiness';
 import type { EngineChoice } from '../engines/engineChoice';
 
 export interface SidecarConfig {
@@ -80,6 +81,11 @@ export interface SidecarManagerOptions {
   probe?: Probe;
   /** Replaces child_process.spawn for both sidecars (tests). */
   spawn?: SpawnFn;
+  /**
+   * Per-launch token for both sidecars (`BESSER_LOCAL_TOKEN`) and the app's own health checks;
+   * see localToken.ts. Absent: the sidecars run without one (tests, older setups).
+   */
+  localToken?: string;
   backendReady?: (port: number) => Promise<boolean>;
   agentReady?: (port: number) => Promise<boolean>;
   backoff?: BackoffPolicy;
@@ -118,9 +124,12 @@ export const execProbe: Probe = (candidate) =>
     );
   });
 
-export const defaultHealthCheck = async (port: number): Promise<boolean> => {
+export const defaultHealthCheck = async (port: number, token?: string): Promise<boolean> => {
   try {
-    const response = await fetch(localHealthUrl(port), { signal: AbortSignal.timeout(2_000) });
+    const response = await fetch(localHealthUrl(port), {
+      headers: localTokenHeaders(token),
+      signal: AbortSignal.timeout(2_000),
+    });
     if (!response.ok) return false;
     const body = (await response.json().catch(() => null)) as { status?: string } | null;
     return body?.status === 'ok';
@@ -128,19 +137,6 @@ export const defaultHealthCheck = async (port: number): Promise<boolean> => {
     return false;
   }
 };
-
-/** The agent opens its WebSocket only once BAF has trained its classifiers: accepting = ready. */
-export const tcpAccepts = (port: number, host = LOCAL_HOST): Promise<boolean> =>
-  new Promise((resolve) => {
-    const socket = net.connect({ port, host });
-    const done = (ok: boolean) => {
-      socket.destroy();
-      resolve(ok);
-    };
-    socket.setTimeout(1_500, () => done(false));
-    socket.once('connect', () => done(true));
-    socket.once('error', () => done(false));
-  });
 
 export const localAgentWsUrl = (port: number) => `ws://${LOCAL_HOST}:${port}`;
 
@@ -249,14 +245,20 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
         assistantEngine: engine.engine,
         ...assistantNotice({ agent: 'bundled', keyConfigured: !!key, engine: engine.status }),
       };
-      this.agentStatus = { activeAgent: 'local', wsUrl, ...keyInfo, engine: engine.engine, notice: runtime.assistantNotice };
+      this.agentStatus = {
+        activeAgent: 'local',
+        wsUrl,
+        ...keyInfo,
+        engine: engine.engine,
+        notice: runtime.assistantNotice,
+      };
       this.startAgent(bundled, port, runtime);
     } else {
       const wsUrl = plan.agent.kind === 'custom' ? plan.agent.url : HOSTED_AGENT_WS_URL;
       runtime = { ...runtime, agentWsUrl: wsUrl, activeAgent: plan.agent.kind === 'custom' ? 'custom' : 'hosted' };
       this.agentStatus = { activeAgent: runtime.activeAgent!, wsUrl, ...keyInfo };
     }
-    this.runtime = runtime;
+    this.runtime = withLocalToken(runtime, this.options.localToken);
     this.emitStatus();
     return this.getRuntime();
   }
@@ -331,7 +333,12 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     config: SidecarConfig,
   ): Promise<DesktopRuntime> {
     const env = this.options.env ?? process.env;
-    this.setBackendStatus({ state: 'discovering', activeBackend: 'local', backendUrl: '', message: 'Looking for Python with BESSER…' });
+    this.setBackendStatus({
+      state: 'discovering',
+      activeBackend: 'local',
+      backendUrl: '',
+      message: 'Looking for Python with BESSER…',
+    });
     const candidates = pythonCandidates({
       settingPath: config.pythonPath,
       envPath: env.BESSER_PYTHON,
@@ -376,12 +383,15 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
       PYTHONIOENCODING: 'utf-8',
       CORS_ORIGINS: localCorsOrigins(this.options.devServerUrl),
     };
+    // A backend that knows the variable refuses requests without the token; an older one ignores it.
+    if (this.options.localToken) env[LOCAL_TOKEN_ENV] = this.options.localToken;
+    else delete env[LOCAL_TOKEN_ENV];
     const launch = (): LaunchSpec => ({
       ...backendArgs({ python, launcher: this.options.launcher, port, site: extra.site }),
       cwd: this.options.backendDir,
       env,
     });
-    const check = this.options.backendReady ?? defaultHealthCheck;
+    const check = this.options.backendReady ?? ((p: number) => defaultHealthCheck(p, this.options.localToken));
     const sidecar = new Sidecar({
       name: 'backend',
       log: this.options.logs.backend,
@@ -447,10 +457,11 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
           key: this.options.getLlmKey(),
           engine: this.engine,
           platform: this.options.platform,
+          localToken: this.options.localToken,
         }),
       };
     };
-    const check = this.options.agentReady ?? tcpAccepts;
+    const check = this.options.agentReady ?? agentAcceptsConnections;
     const sidecar = new Sidecar({
       name: 'agent',
       log: this.options.logs.agent,

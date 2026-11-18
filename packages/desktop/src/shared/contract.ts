@@ -83,6 +83,13 @@ export interface DesktopRuntime {
   canUseHostedAssistant?: boolean;
   /** What answers the local assistant (absent: the API key). */
   assistantEngine?: AssistantEngine;
+  /**
+   * Per-launch token of the local sidecars (CONTRACTS §1): the editor sends it as the
+   * `X-BESSER-Local-Token` header to the local backend and as `token=` to the local agent's
+   * WebSocket, never to any other host. Only the editor window gets it; absent when nothing runs
+   * locally.
+   */
+  localToken?: string;
 }
 
 export interface RuntimeInfo extends DesktopRuntime {

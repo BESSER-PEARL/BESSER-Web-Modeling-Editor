@@ -15,6 +15,11 @@ export interface DesktopRuntime {
   canUseHostedAssistant?: boolean;
   /** What answers the bundled agent: the API key in Settings, or the user's installed AI CLI. */
   assistantEngine?: 'api-key' | 'claude-code' | 'codex';
+  /**
+   * Per-launch token of the app's local backend and agent: sent only to those local URLs
+   * (`shared/api/localServiceAuth.ts`). Absent when nothing runs locally.
+   */
+  localToken?: string;
 }
 
 export interface DesktopBackendStatus {

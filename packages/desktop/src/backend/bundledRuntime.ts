@@ -96,7 +96,9 @@ export function loadBundledRuntime(
     python,
     pythonVersion: manifest.python?.version ?? '?',
     backendSite,
-    agent: agentOk ? { site: agentSite!, dir: agentDir!, nltkData: layout.nltkData ? path.join(dir, layout.nltkData) : null } : null,
+    agent: agentOk
+      ? { site: agentSite!, dir: agentDir!, nltkData: layout.nltkData ? path.join(dir, layout.nltkData) : null }
+      : null,
     tensorflow: manifest.tensorflow === true,
   };
 }
@@ -177,8 +179,12 @@ export function agentEnv(options: {
   /** The assistant engine; a CLI engine replaces the key (see engines/engineChoice.ts). */
   engine?: EngineChoice | null;
   platform?: NodeJS.Platform;
+  /** The per-launch local token (localToken.ts); an agent that knows it requires it on the WebSocket. */
+  localToken?: string;
 }): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...options.base };
+  delete env.BESSER_LOCAL_TOKEN;
+  if (options.localToken) env.BESSER_LOCAL_TOKEN = options.localToken;
   for (const name of STRIPPED_AGENT_ENV) delete env[name];
   delete env.BESSER_DESKTOP_LLM_KEY;
   delete env.BESSER_DESKTOP_LLM_PROVIDER;

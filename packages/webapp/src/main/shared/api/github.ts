@@ -6,6 +6,7 @@
 import { apiClient } from './api-client';
 import type { components, operations } from './generated/besser-openapi';
 import { BACKEND_URL } from '../constants/constant';
+import { localTokenHeaders } from './localServiceAuth';
 import { type BesserProject, userProjectDescription, withoutPlaceholderDescription } from '../types/project';
 import type { ProjectExportEnvelope } from '../utils/projectExportUtils';
 import { getDemoToken } from '../services/demoMode';
@@ -52,6 +53,10 @@ export type RepoRecap = components['schemas']['RepoRecap'];
 export const BESSER_TOPIC = 'besser';
 
 const session = (githubSession: string) => ({ headers: { 'X-GitHub-Session': githubSession } });
+/** For the raw fetches below: apiClient adds the desktop app's local token itself. */
+const rawSession = (githubSession: string) => ({
+  headers: { 'X-GitHub-Session': githubSession, ...localTokenHeaders(BACKEND_URL ?? '') },
+});
 const query = (params: Record<string, string | undefined>) =>
   new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
 
@@ -280,7 +285,7 @@ export const OPEN_GITHUB_SAVE_EVENT = 'wme:open-github-save';
 /** `GET /github/auth/status`: whether the session still works (`GitHubOAuthResponse`). Raw: the
  *  caller reads every answer itself, a 401 included, which apiClient would turn into its rejected-session event. */
 export const getGitHubAuthStatus = (githubSession: string, signal: AbortSignal): Promise<Response> =>
-  fetch(`${BACKEND_URL}/github/auth/status`, { ...session(githubSession), signal });
+  fetch(`${BACKEND_URL}/github/auth/status`, { ...rawSession(githubSession), signal });
 
 /** `POST /github/auth/logout`: end the session on the backend, which also revokes the GitHub token. */
 export const logOutOfGitHub = (githubSession: string) =>
@@ -288,11 +293,11 @@ export const logOutOfGitHub = (githubSession: string) =>
 
 /** `GET /github/star/status`: `{starred}` for the BESSER repository. Raw: a GET without a content type. */
 export const getStarStatus = (githubSession: string, signal: AbortSignal): Promise<Response> =>
-  fetch(`${BACKEND_URL}/github/star/status`, { ...session(githubSession), signal });
+  fetch(`${BACKEND_URL}/github/star/status`, { ...rawSession(githubSession), signal });
 
 /** `PUT` (star) or `DELETE` (unstar) `/github/star`. Raw: no body, so no content type; the caller reads `ok`. */
 export const setStarred = (githubSession: string, starred: boolean): Promise<Response> =>
-  fetch(`${BACKEND_URL}/github/star`, { method: starred ? 'PUT' : 'DELETE', ...session(githubSession) });
+  fetch(`${BACKEND_URL}/github/star`, { method: starred ? 'PUT' : 'DELETE', ...rawSession(githubSession) });
 
 /** A file from `raw.githubusercontent.com` (a public repository). Raw: not the backend apiClient is bound to. */
 export const fetchRawGitHubFile = (rawUrl: string): Promise<Response> => fetch(rawUrl);

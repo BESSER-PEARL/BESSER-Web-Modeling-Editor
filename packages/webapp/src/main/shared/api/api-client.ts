@@ -1,4 +1,5 @@
 import { BACKEND_URL } from '../constants/constant';
+import { localTokenHeaders, withLocalTokenHeaders } from './localServiceAuth';
 
 const DEFAULT_TIMEOUT = 30000; // 30 seconds
 
@@ -92,7 +93,7 @@ async function errorFromResponse(response: Response, fallback: string): Promise<
  * and error handling instead of scattering raw `fetch()` calls across the
  * codebase.  Existing call-sites can be migrated incrementally.
  */
-class ApiClient {
+export class ApiClient {
   private baseUrl: string;
   private timeout: number;
 
@@ -122,6 +123,7 @@ class ApiClient {
         signal,
         headers: {
           ...fetchOptions.headers,
+          ...localTokenHeaders(this.baseUrl),
           'Content-Type': 'application/json',
         },
       });
@@ -169,6 +171,7 @@ class ApiClient {
         ...fetchOptions,
         method: 'POST',
         body: formData,
+        headers: withLocalTokenHeaders(this.baseUrl, fetchOptions.headers),
         signal,
         // No Content-Type header — the browser sets it with the boundary
       });
@@ -218,7 +221,11 @@ class ApiClient {
     const { signal, dispose } = requestSignal(timeoutOverride ?? this.timeout, callerSignal);
 
     try {
-      const response = await fetch(`${this.baseUrl}${endpoint}`, { ...fetchOptions, signal });
+      const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        ...fetchOptions,
+        headers: withLocalTokenHeaders(this.baseUrl, fetchOptions.headers),
+        signal,
+      });
 
       if (!response.ok) {
         throw await errorFromResponse(response, 'Download failed');

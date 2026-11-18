@@ -20,7 +20,10 @@ const FAKE_SIDECAR = `
 const http = require('http');
 const [role, port] = [process.argv[1], Number(process.argv[2])];
 if (process.env.FAKE_CRASH === role) { console.error(role + ' boom'); process.exit(3); }
+const token = process.env.BESSER_LOCAL_TOKEN;
 const server = http.createServer((req, res) => {
+  // Like a backend that implements the local token: 401 without the header.
+  if (token && req.headers['x-besser-local-token'] !== token) { res.statusCode = 401; res.end('{"detail":"missing or invalid local token"}'); return; }
   if (role === 'backend' && req.url === '/health') { res.setHeader('content-type', 'application/json'); res.end('{"status":"ok"}'); return; }
   res.statusCode = 404; res.end();
 });
@@ -160,6 +163,27 @@ describe('SidecarManager, bundled runtime', () => {
     expect(manager.getStatus().state).toBe('stopped');
   });
 
+  it('gives both sidecars the per-launch token, checks health with it, and puts it in the runtime', async () => {
+    const token = 'a'.repeat(64);
+    const { manager, spawned } = makeManager({ localToken: token });
+    const runtime = await manager.prepare();
+    expect(runtime.localToken).toBe(token);
+    // The fake backend answers /health with 401 without the header: ready means the check sent it.
+    expect(await manager.waitUntilReady(10_000)).toBe(true);
+    const [backend, agent] = spawned;
+    expect(backend.spec.env.BESSER_LOCAL_TOKEN).toBe(token);
+    expect(agent.spec.env.BESSER_LOCAL_TOKEN).toBe(token);
+    expect(backend.spec.args.join(' ')).not.toContain(token);
+    expect(agent.spec.args.join(' ')).not.toContain(token);
+  });
+
+  it('puts no token in a runtime that uses no local sidecar', async () => {
+    const { manager } = makeManager({ localToken: 'b'.repeat(64) }, { mode: 'hosted', assistantMode: 'hosted' });
+    const runtime = await manager.prepare();
+    expect(runtime.activeBackend).toBe('hosted');
+    expect(runtime.localToken).toBeUndefined();
+  });
+
   it('starts the agent without a key and says it needs one', async () => {
     const { manager } = makeManager();
     const runtime = await manager.prepare();
@@ -185,7 +209,11 @@ describe('SidecarManager, bundled runtime', () => {
       getEngine: async () => ({ engine: 'claude-code', status: engineStatus, model: '' }),
     });
     const runtime = await manager.prepare();
-    expect(runtime).toMatchObject({ activeAgent: 'local', assistantEngine: 'claude-code', canUseHostedAssistant: true });
+    expect(runtime).toMatchObject({
+      activeAgent: 'local',
+      assistantEngine: 'claude-code',
+      canUseHostedAssistant: true,
+    });
     expect(runtime.assistantNotice).toContain('`claude auth login`');
     expect(manager.getStatus().agent).toMatchObject({ engine: 'claude-code' });
     const agent = spawned.find((s) => s.role === 'agent')!;
@@ -286,7 +314,11 @@ describe('SidecarManager, without a bundled runtime', () => {
     const runtime = await manager.prepare();
     expect(runtime).toMatchObject({ activeBackend: 'local', activeAgent: 'hosted' });
     expect(await manager.waitUntilReady(10_000)).toBe(true);
-    expect(manager.getStatus()).toMatchObject({ runtime: 'python', besserVersion: '9.9.9', pythonPath: '/fake/python' });
+    expect(manager.getStatus()).toMatchObject({
+      runtime: 'python',
+      besserVersion: '9.9.9',
+      pythonPath: '/fake/python',
+    });
     expect(spawned).toHaveLength(1);
     expect(spawned[0].spec.args.slice(0, 3)).toEqual(['-u', '/app/python/besser_sidecar.py', '--module']);
   });
@@ -301,10 +333,13 @@ describe('SidecarManager, without a bundled runtime', () => {
 
   it('skips discovery in hosted mode', async () => {
     let probed = false;
-    const { manager, spawned } = makeManager({
-      bundled: null,
-      probe: async () => ((probed = true), { ok: true }),
-    }, { mode: 'hosted' });
+    const { manager, spawned } = makeManager(
+      {
+        bundled: null,
+        probe: async () => ((probed = true), { ok: true }),
+      },
+      { mode: 'hosted' },
+    );
     const runtime = await manager.prepare();
     expect(runtime.fallbackReason).toBeUndefined();
     expect(probed).toBe(false);

@@ -1,4 +1,5 @@
 import { apiClient, ApiError } from './api-client';
+import { withLocalTokenParam } from './localServiceAuth';
 import type { components } from './generated/besser-openapi';
 import { BACKEND_URL } from '../constants/constant';
 import { getGitHubSession } from '../services/github/githubAuth';
@@ -82,7 +83,7 @@ export function getAgentSimulationWebSocketUrl(
   backendUrl: string | undefined = BACKEND_URL,
 ): string | null {
   const base = toWebSocketBaseUrl(backendUrl);
-  return base ? `${base}/simulation/${encodeURIComponent(sessionId)}/ws` : null;
+  return base ? withLocalTokenParam(`${base}/simulation/${encodeURIComponent(sessionId)}/ws`) : null;
 }
 
 /** First frame sent on the simulation WebSocket; never put the session in the URL. */

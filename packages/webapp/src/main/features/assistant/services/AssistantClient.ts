@@ -21,6 +21,7 @@ import { AGENT_PROTOCOL_VERSION, isCompatibleAgentProtocol, WIRE_PROTOCOL_VERSIO
 import { ProtocolError } from './errors';
 import { getSentry } from '../../../shared/services/analytics/lazy-analytics';
 import { track } from '../../../shared/services/analytics/events';
+import { withLocalTokenParam } from '../../../shared/api/localServiceAuth';
 import {
   isAssistantKeyProvider,
   LLM_KEY_ARM_EVENT,
@@ -528,7 +529,7 @@ export class AssistantClient {
       try {
         // Stable per-browser user id → BAF reuses the same backend
         // session across reconnects (memory and pending flows survive).
-        this.ws = new WebSocket(withStableUserParam(this.url));
+        this.ws = new WebSocket(withLocalTokenParam(withStableUserParam(this.url)));
         this.ws.onopen = () => {
           this.isConnected = true;
           track('assistant_connection', {

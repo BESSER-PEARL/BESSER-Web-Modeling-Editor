@@ -6,6 +6,7 @@
  * failure into an `SseHttpError`) and the fire-and-forget cancel.
  */
 import { apiClient, type ApiRequestOptions } from './api-client';
+import { localTokenHeaders, withLocalTokenHeaders } from './localServiceAuth';
 import { cancelSpecDrivenUrl, specDrivenRunEventsJsonUrl } from '../constants/constant';
 import type { components } from './generated/besser-openapi';
 
@@ -31,8 +32,10 @@ export const getSpecDrivenRunEventsPage = (
   runId: string,
   afterSequence: number,
   signal: AbortSignal,
-): Promise<Response> =>
-  fetch(specDrivenRunEventsJsonUrl(runId, afterSequence), { signal, headers: { Accept: 'application/json' } });
+): Promise<Response> => {
+  const url = specDrivenRunEventsJsonUrl(runId, afterSequence);
+  return fetch(url, { signal, headers: { Accept: 'application/json', ...localTokenHeaders(url) } });
+};
 
 /** `GET /spec-driven/download/{id}`: the run's generated output and its headers (`Content-Type`). */
 export const downloadSpecDrivenOutput = (runId: string) =>
@@ -47,10 +50,12 @@ export const downloadSpecDrivenOutput = (runId: string) =>
 export function cancelSpecDrivenRun(runId: string, { beacon = false }: { beacon?: boolean } = {}): Promise<boolean> {
   const url = cancelSpecDrivenUrl(runId);
   try {
-    if (beacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    const headers = withLocalTokenHeaders(url);
+    // A beacon cannot carry a header: the desktop app's local backend gets a keepalive fetch.
+    if (beacon && !headers && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       return Promise.resolve(navigator.sendBeacon(url));
     }
-    return fetch(url, { method: 'POST', keepalive: true }).then(
+    return fetch(url, { method: 'POST', keepalive: true, ...(headers ? { headers } : {}) }).then(
       async (response) => {
         if (!response.ok) return false;
         // `not_found` means the run had already ended: nothing was stopped.

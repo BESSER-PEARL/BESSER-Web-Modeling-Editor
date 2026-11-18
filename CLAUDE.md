@@ -470,7 +470,9 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   only `npm run dev:desktop` opts in. Keep them off in anything distributed until each vendor has approved the
   integration; see the README's "Assistant engine" section before changing that.
 - Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
-  `UML_BOT_WS_URL`; `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
+  `UML_BOT_WS_URL`; `shared/api/localServiceAuth.ts` adds the runtime's per-launch `localToken` (header
+  `X-BESSER-Local-Token`, WebSocket `token=`) to requests for the app's *local* sidecars only (a new raw `fetch`,
+  SSE stream or WebSocket to the backend must use it too); `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
   `app/hooks/useDesktopBridge.tsx` handles File menu commands, opened `.besser` files (the JSON export envelope)
   and the backend-fallback / assistant notices.
 - The preloads run sandboxed and are built as single files (`scripts/build.mjs`); they may import only `electron`

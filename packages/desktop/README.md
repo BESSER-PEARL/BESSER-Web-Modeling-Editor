@@ -51,11 +51,11 @@ The webapp production build needs more than Node's default heap on small machine
 
 Per platform, `npm run dist:desktop` produces:
 
-| OS | Output (in `release/`) | Notes |
-|----|------------------------|-------|
-| macOS | `BESSER-<v>-mac-arm64.dmg`, `…-x64.dmg` (+ zips for updates) | build on a Mac; unsigned unless `CSC_LINK` is set |
-| Windows | `BESSER-<v>-win-x64.exe` (NSIS, per-user, choosable directory) | build on Windows (or Linux with Wine) |
-| Linux | `BESSER-<v>-linux-x86_64.AppImage`, `BESSER-<v>-linux-amd64.deb` | |
+| OS      | Output (in `release/`)                                           | Notes                                             |
+| ------- | ---------------------------------------------------------------- | ------------------------------------------------- |
+| macOS   | `BESSER-<v>-mac-arm64.dmg`, `…-x64.dmg` (+ zips for updates)     | build on a Mac; unsigned unless `CSC_LINK` is set |
+| Windows | `BESSER-<v>-win-x64.exe` (NSIS, per-user, choosable directory)   | build on Windows (or Linux with Wine)             |
+| Linux   | `BESSER-<v>-linux-x86_64.AppImage`, `BESSER-<v>-linux-amd64.deb` |                                                   |
 
 `npx electron-builder --config electron-builder.yml --dir` (from `packages/desktop`) builds an
 unpacked app quickly for testing.
@@ -86,14 +86,14 @@ Flow line: the script stops when BESSER has no `docs/source/migrations/uml-v4-sh
 diagram contract) or the agent has no `src/protocol/v4_to_v3.py` (its v4 boundary), as
 BESSER v8.9.4 and modeling-agent v8.1.5 do not. `runtime.json` records the commit of each.
 
-| Path | What |
-|------|------|
-| `python/` | CPython 3.11.14 (python-build-standalone 20251014) from python-build-standalone (`install_only_stripped`, SHA-256 pinned per target, cached in `build/cache/`) |
-| `sites/backend/` | `pip install --target`: BESSER + `backend/requirements.txt` |
-| `sites/agent/` | `pip install --target`: the agent's `requirements.txt` (TensorFlow extra dropped by default) |
-| `agent/` | the agent's source tree: `modeling_agent.py`, `src/`, `patches/`, `uml_specs/`, `requirements.txt` |
-| `nltk_data/` | the English `punkt`/`punkt_tab` tokenizers BAF would otherwise download at every start |
-| `runtime.json` | python version, sources/refs, TensorFlow flag, sizes, and the layout the app reads |
+| Path             | What                                                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `python/`        | CPython 3.11.14 (python-build-standalone 20251014) from python-build-standalone (`install_only_stripped`, SHA-256 pinned per target, cached in `build/cache/`) |
+| `sites/backend/` | `pip install --target`: BESSER + `backend/requirements.txt`                                                                                                    |
+| `sites/agent/`   | `pip install --target`: the agent's `requirements.txt` (TensorFlow extra dropped by default)                                                                   |
+| `agent/`         | the agent's source tree: `modeling_agent.py`, `src/`, `patches/`, `uml_specs/`, `requirements.txt`                                                             |
+| `nltk_data/`     | the English `punkt`/`punkt_tab` tokenizers BAF would otherwise download at every start                                                                         |
+| `runtime.json`   | python version, sources/refs, TensorFlow flag, sizes, and the layout the app reads                                                                             |
 
 The backend and the agent have separate site directories because their pins conflict (BAF pins
 `websockets==11.0.3`, the backend needs `>=15`); one interpreter runs both. The script prunes
@@ -106,10 +106,10 @@ would be copied into generated projects).
 
 Sizes on Linux x64 (measured, 2026-11, BESSER and the agent from local checkouts):
 
-| | Runtime on disk | gzip of it (≈ installer share) | Agent cold start |
-|-|-----------------|-------------------------------|------------------|
-| default (no TensorFlow) | 1.25 GB (python 75 MB, backend 212 MB, agent 964 MB) | 379 MB | ~4 s (in the app; up to 9 s on a loaded machine) |
-| `--with-tensorflow` | 2.36 GB (agent 2.07 GB, of which tensorflow 939 MB) | 659 MB | ~160 s (BAF trains one network per state) |
+|                         | Runtime on disk                                      | gzip of it (≈ installer share) | Agent cold start                                 |
+| ----------------------- | ---------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| default (no TensorFlow) | 1.25 GB (python 75 MB, backend 212 MB, agent 964 MB) | 379 MB                         | ~4 s (in the app; up to 9 s on a loaded machine) |
+| `--with-tensorflow`     | 2.36 GB (agent 2.07 GB, of which tensorflow 939 MB)  | 659 MB                         | ~160 s (BAF trains one network per state)        |
 
 The Linux AppImage with the default runtime is 518 MB (135 MB without a runtime). Pruning
 saves ~95 MB; bytecode adds ~260 MB on disk and saves ~0.5 s (backend) to ~2.5 s (agent) per
@@ -137,17 +137,17 @@ Settings (File › Settings…, or ⌘, / Ctrl+,):
 - **Your Python**: only discovery (hosted with a warning if it fails).
 - **Hosted**: always `https://editor.besser-pearl.org/besser_api`.
 
-**Modeling assistant**: *On this computer* (default: the bundled agent whenever the runtime has
-it) or *Hosted*. A custom agent URL (setting or `BESSER_DESKTOP_AGENT_WS_URL`) wins over both.
+**Modeling assistant**: _On this computer_ (default: the bundled agent whenever the runtime has
+it) or _Hosted_. A custom agent URL (setting or `BESSER_DESKTOP_AGENT_WS_URL`) wins over both.
 The user-Python backend mode has no agent of its own, so the assistant is hosted there unless a
 custom URL is set.
 
-Python discovery order for *Your Python* (first one that passes wins), each verified by
+Python discovery order for _Your Python_ (first one that passes wins), each verified by
 running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 
-1. the *Python interpreter* setting
+1. the _Python interpreter_ setting
 2. the `BESSER_PYTHON` environment variable
-3. `.venv/` then `venv/` in the *BESSER checkout* setting
+3. `.venv/` then `venv/` in the _BESSER checkout_ setting
 4. `python3`, `python` on `PATH` (`python`, `py -3`, `python3` on Windows)
 
 ## Sidecars
@@ -155,14 +155,14 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 `SidecarManager` runs up to two `Sidecar`s, all through the launcher
 `python/besser_sidecar.py`:
 
-| | Backend | Agent |
-|-|---------|-------|
-| Command | `python -I -u -X utf8 -B besser_sidecar.py --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --agent-key [--lexical-ic-fallback] --script agent/modeling_agent.py` |
-| Port | 19000–19002, else any free port | 19010–19012, else any free port |
-| Ready when | `GET /health` answers `{"status":"ok"}` (90 s limit) | its WebSocket accepts a TCP connection (BAF opens it after training; 180 s limit, 600 s with TensorFlow) |
-| Working dir | `<userData>/backend` (generated output) | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`) |
-| Env | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run) | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
-| Log | `logs/backend.log` | `logs/agent.log` |
+|             | Backend                                                                                                                                                 | Agent                                                                                                                                                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Command     | `python -I -u -X utf8 -B besser_sidecar.py --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --agent-key [--lexical-ic-fallback] --script agent/modeling_agent.py`                                                                                                                                                           |
+| Port        | 19000–19002, else any free port                                                                                                                         | 19010–19012, else any free port                                                                                                                                                                                                                                        |
+| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | its WebSocket accepts a TCP connection (`src/backend/agentReadiness.ts`, the one place to change for another signal; BAF opens it after training; 180 s limit, 600 s with TensorFlow)                                                                                  |
+| Working dir | `<userData>/backend` (generated output)                                                                                                                 | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`)                                                          |
+| Env         | `BESSER_LOCAL_TOKEN` (below, _Security_), `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_LOCAL_TOKEN`, `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
+| Log         | `logs/backend.log`                                                                                                                                      | `logs/agent.log`                                                                                                                                                                                                                                                       |
 
 `-I` (isolated mode) keeps the user's `PYTHONPATH`, `PYTHONHOME` and user site-packages out;
 `-B` writes no bytecode into the app. With the user's Python only `-u` is passed (their setup
@@ -206,7 +206,7 @@ API key, for the providers the agent's BYOK supports (OpenAI, Anthropic, Mistral
 - Saving or removing the key restarts the services and reloads the editor.
 
 Without a key the local agent still runs (a key entered in the assistant's own dialog works
-with it), and the editor shows *"The assistant runs on this computer and needs an API key…"*
+with it), and the editor shows _"The assistant runs on this computer and needs an API key…"_
 with **Add an API key in Settings** and **Use the hosted assistant** (sets the assistant to
 hosted; the backend stays local). Settings shows the same notice. Without any key the agent
 cannot do anything useful: every turn needs the LLM (it would answer with a generic starter
@@ -244,7 +244,7 @@ and signed in to themselves: Settings › Assistant engine offers
   the CLI subprocess gets the user's `XDG_CACHE_HOME` back.
 - The BESSER assistant uses the CLI as its language model only: its own system prompt, no tools,
   no MCP servers, no saved session. It never presents itself as Claude Code or Codex; the editor
-  footer says *"Runs on this computer using your Claude Code."* (or Codex).
+  footer says _"Runs on this computer using your Claude Code."_ (or Codex).
 - A key typed in the assistant's own dialog still wins over the engine for that session.
 
 ### Feature flags (build time)
@@ -252,10 +252,10 @@ and signed in to themselves: Settings › Assistant engine offers
 `scripts/features.mjs` decides, `scripts/build.mjs` bakes into the main process
 (`src/shared/features.ts`):
 
-| Flag | `npm run dev:desktop` | Every other build (`build`, `build:all`, `start`, `dist`, `--release`, electron-builder, CI) |
-|------|-----------------------|-------------------------------------------------------------|
-| `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` | on (dev opt-in) | **off** |
-| `BESSER_ENABLE_CODEX_PROVIDER` | on (dev opt-in) | **off** |
+| Flag                                 | `npm run dev:desktop` | Every other build (`build`, `build:all`, `start`, `dist`, `--release`, electron-builder, CI) |
+| ------------------------------------ | --------------------- | -------------------------------------------------------------------------------------------- |
+| `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` | on (dev opt-in)       | **off**                                                                                      |
+| `BESSER_ENABLE_CODEX_PROVIDER`       | on (dev opt-in)       | **off**                                                                                      |
 
 Only an explicit `1` (or `true`/`on`/`yes`) in the variable turns an engine on; `dev:desktop`
 (`scripts/dev.mjs`) sets both unless they are already set, so `0` still turns one off there. A
@@ -281,17 +281,17 @@ Environment overrides, mostly for development. The three that replace what the a
 runs (`BESSER_DESKTOP_RUNTIME_DIR`, `BESSER_DESKTOP_DEV_SERVER_URL`, `BESSER_DESKTOP_WEBAPP_DIR`)
 are ignored by a packaged app (`src/shared/devEnv.ts`; `main.log` says so when one is set):
 
-| Variable | Effect |
-|----------|--------|
-| `BESSER_DESKTOP_RUNTIME_DIR` | use this bundled runtime directory |
-| `BESSER_PYTHON` | Python to try after the setting (*Your Python*) |
-| `BESSER_DESKTOP_BACKEND_URL` | use this already-running backend, e.g. `http://localhost:9000/besser_api` |
-| `BESSER_DESKTOP_AGENT_WS_URL` | modeling agent WebSocket (the setting wins) |
-| `BESSER_DESKTOP_DEV_SERVER_URL` | load the renderer from this Vite dev server (set by `dev:desktop`) |
-| `BESSER_DESKTOP_WEBAPP_DIR` | serve the webapp from another build directory |
-| `BESSER_DESKTOP_USER_DATA` | use another profile directory (tests, screenshots) |
-| `BESSER_DESKTOP_DISABLE_UPDATES=1` | never check for updates |
-| `BESSER_DESKTOP_LOG_REQUESTS=1` | log every network request's URL (no query) to `logs/requests.log` |
+| Variable                           | Effect                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `BESSER_DESKTOP_RUNTIME_DIR`       | use this bundled runtime directory                                        |
+| `BESSER_PYTHON`                    | Python to try after the setting (_Your Python_)                           |
+| `BESSER_DESKTOP_BACKEND_URL`       | use this already-running backend, e.g. `http://localhost:9000/besser_api` |
+| `BESSER_DESKTOP_AGENT_WS_URL`      | modeling agent WebSocket (the setting wins)                               |
+| `BESSER_DESKTOP_DEV_SERVER_URL`    | load the renderer from this Vite dev server (set by `dev:desktop`)        |
+| `BESSER_DESKTOP_WEBAPP_DIR`        | serve the webapp from another build directory                             |
+| `BESSER_DESKTOP_USER_DATA`         | use another profile directory (tests, screenshots)                        |
+| `BESSER_DESKTOP_DISABLE_UPDATES=1` | never check for updates                                                   |
+| `BESSER_DESKTOP_LOG_REQUESTS=1`    | log every network request's URL (no query) to `logs/requests.log`         |
 
 ### The hosted backend and the app origin
 
@@ -321,7 +321,7 @@ The webapp change is small and inert in a browser:
 ## Project files
 
 `.besser` is registered with the OS (electron-builder `fileAssociations`). A `.besser` file is
-exactly the webapp's JSON project export, so it opens in the web editor's *Import* too, and
+exactly the webapp's JSON project export, so it opens in the web editor's _Import_ too, and
 File › Open accepts `.json` exports. Files arrive from `open-file` (macOS), the command line
 and `second-instance` (Windows/Linux), File › Open and Open Recent; they are queued until the
 editor has subscribed (`onOpenProjectFile`), then imported as a new project. Save remembers the
@@ -340,12 +340,23 @@ path per project for the session; recent files live in `settings.json`.
   system browser, anything else is dropped. Permissions are granted only to the app origin
   (clipboard, microphone for the assistant's voice input, fullscreen).
 - `revealInFolder` only reveals paths the app opened or saved.
+- **Local token** (`src/backend/localToken.ts`): the sidecars listen on 127.0.0.1, where any local
+  process could call them. At every launch the main process creates a random 32-byte token and
+  passes it to both sidecars as `BESSER_LOCAL_TOKEN`; its own `/health` checks send it as
+  `X-BESSER-Local-Token`. Only the editor window gets it, as `window.besserDesktop.runtime.localToken`
+  (the Settings/About pages and `getRuntimeInfo` never do). The webapp
+  (`shared/api/localServiceAuth.ts`) adds the header to every request to the _local_ backend
+  (apiClient, the SSE streams, the raw GitHub/Spec-Driven fetches; a run cancel on unload uses a
+  keepalive fetch instead of a beacon, which cannot carry headers) and `token=<token>` to the local
+  agent's and the local backend's WebSockets, and to nothing else (not the hosted services, not a
+  custom backend URL). The token lives in memory only and appears in no log or argument list. A
+  backend or agent that does not know the variable ignores it, so older runtimes keep working.
 
 ## Auto-update
 
 electron-updater with the GitHub provider (`BESSER-PEARL/BESSER-Web-Modeling-Editor`). It is
 off in development and unpackaged runs, and on Linux outside the AppImage/deb. Packaged apps
-check 15 s after start (setting *Check for updates on start*) and from Help › Check for
+check 15 s after start (setting _Check for updates on start_) and from Help › Check for
 Updates…; downloads install on quit.
 
 electron-updater reads the **latest published release** of the repository and expects its
@@ -358,18 +369,18 @@ release must carry the desktop installers, or installed apps will not find updat
 `.github/workflows/desktop-release.yml` builds on macOS, Windows and Ubuntu runners. A `v*`
 tag matching `packages/desktop/package.json`'s version uploads the installers to a draft
 release of that tag; a manual run keeps them as workflow artifacts (or publishes a draft
-when *publish* is ticked). Either way the bundled BESSER and modeling-agent commits must be
+when _publish_ is ticked). Either way the bundled BESSER and modeling-agent commits must be
 explicit (the `besser_ref` + `agent_ref` inputs, or `runtime-sources.json`); the run fails at its
 first step otherwise. Before tagging, pin the commits that match this editor in that file.
 
 Signing is optional (unsigned builds work but show Gatekeeper/SmartScreen warnings). Add
 these repository secrets to enable it:
 
-| Secret | Used for |
-|--------|----------|
-| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD` | Developer ID Application certificate (.p12, base64) |
-| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | notarization (turned on when `APPLE_ID` is set) |
-| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | Authenticode certificate (.pfx, base64) |
+| Secret                                                     | Used for                                            |
+| ---------------------------------------------------------- | --------------------------------------------------- |
+| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`                     | Developer ID Application certificate (.p12, base64) |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | notarization (turned on when `APPLE_ID` is set)     |
+| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`                     | Authenticode certificate (.pfx, base64)             |
 
 ## Icons
 

@@ -32,6 +32,7 @@ import { EngineDetector } from './engines/engineChoice';
 import { homeDir } from './engines/cliEngines';
 import { describeEngines, FEATURES } from './shared/features';
 import { coalesced } from './backend/coalesce';
+import { createLocalToken, withLocalToken, withoutLocalToken } from './backend/localToken';
 import { devOnlyEnv, ignoredDevEnv } from './shared/devEnv';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
@@ -172,6 +173,8 @@ class DesktopApp {
     env: process.env,
   };
   private readonly bundled: BundledRuntime | null = findBundledRuntime(this.runtimeLocation);
+  /** Per-launch token of the local sidecars (backend/localToken.ts); in memory only. */
+  private readonly localToken = createLocalToken();
 
   private readonly engines = new EngineDetector({
     features: FEATURES,
@@ -199,6 +202,7 @@ class DesktopApp {
     launcher: launcherPath(this.runtimeLocation),
     // Decides the sidecars' allowed origins: a packaged app has none, so app://besser only.
     devServerUrl,
+    localToken: this.localToken,
     preferredBackendPorts: [19000, 19001, 19002],
     preferredAgentPorts: [19010, 19011, 19012],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -333,7 +337,9 @@ class DesktopApp {
         // The assistant reconnects on its own: do not hold the editor for a slow agent.
         this.runtime.activeAgent === 'local' ? this.backend.waitForAgent(30_000) : Promise.resolve(true),
       ]);
-      this.log(`Sidecars: backend ${backendReady ? 'ready' : 'not ready'}, agent ${agentReady ? 'ready' : 'not ready'} after ${Date.now() - started} ms.`);
+      this.log(
+        `Sidecars: backend ${backendReady ? 'ready' : 'not ready'}, agent ${agentReady ? 'ready' : 'not ready'} after ${Date.now() - started} ms.`,
+      );
     }
     if (win.isDestroyed()) return;
     const target = devServerUrl ?? `${APP_ORIGIN}/`;
@@ -351,7 +357,12 @@ class DesktopApp {
     if (this.settings.get().backendMode === 'hosted') return;
     this.log(`Falling back to the hosted backend: ${reason}`);
     // The backend only: a local assistant keeps running.
-    this.applyRuntime({ ...this.runtime, backendUrl: HOSTED_BACKEND_URL, activeBackend: 'hosted', fallbackReason: reason });
+    this.applyRuntime(
+      withLocalToken(
+        { ...this.runtime, backendUrl: HOSTED_BACKEND_URL, activeBackend: 'hosted', fallbackReason: reason },
+        this.localToken,
+      ),
+    );
     await this.loadEditor(false);
   }
 
@@ -557,7 +568,7 @@ class DesktopApp {
 
   private runtimeInfo(): RuntimeInfo {
     return {
-      ...this.runtime,
+      ...withoutLocalToken(this.runtime),
       appVersion: app.getVersion(),
       platform: process.platform,
       arch: process.arch,
@@ -594,7 +605,8 @@ class DesktopApp {
       });
 
     ipcMain.on(IPC.runtimeSync, (event) => {
-      event.returnValue = fromAny(event) ? this.runtime : null;
+      // Only the editor gets the local token; the desktop pages never talk to a sidecar.
+      event.returnValue = fromEditor(event) ? this.runtime : fromPages(event) ? withoutLocalToken(this.runtime) : null;
     });
     ipcMain.on(IPC.rendererReady, (event) => {
       if (!fromEditor(event) || event.sender !== this.mainWindow?.webContents) return;
