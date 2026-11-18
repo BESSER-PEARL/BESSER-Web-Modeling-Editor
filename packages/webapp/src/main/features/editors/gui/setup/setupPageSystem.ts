@@ -404,7 +404,7 @@ const openPageDeleteModal = (
 
   const content = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 360px;">
-      <p style="margin:0 0 12px; color:var(--foreground); line-height:1.5;">${i18n.t('editors.gui.pages.deleteVariantDescription', { name: page.getName() })}</p>
+      <p style="margin:0 0 12px; color:var(--foreground); line-height:1.5;">${i18n.t('editors.gui.pages.deleteVariantDescription', { name: escapeHtml(page.getName()) })}</p>
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; background:var(--muted);">
         <span style="font-size:14px; color:var(--foreground);">${i18n.t('editors.gui.pages.basePage')} <span style="color:var(--muted-foreground); font-size:11px;">— ${i18n.t('editors.gui.pages.basePageDescription')}</span></span>
         <button type="button" id="gjs-del-base-btn" style="padding:6px 10px; border:none; color:var(--destructive-foreground); background:var(--destructive); border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.deleteAll')}</button>
@@ -821,7 +821,7 @@ function updatePagesList(editor: Editor) {
 
           await openProfilePickerModal(editor, {
             title: i18n.t('editors.gui.pages.createVariantTitle'),
-            description: i18n.t('editors.gui.pages.createVariantDescription', { name: page.getName() }),
+            description: i18n.t('editors.gui.pages.createVariantDescription', { name: escapeHtml(page.getName()) }),
             confirmLabel: i18n.t('editors.gui.pages.createVariant'),
             personalizeToggle: true,
             onConfirm: async (profile, { personalize }) => {
@@ -845,8 +845,8 @@ function updatePagesList(editor: Editor) {
                   editor,
                   i18n.t('editors.gui.pages.personalizingTitle'),
                   i18n.t('editors.gui.pages.personalizingDescription', {
-                    pageName: page.getName(),
-                    profileName: profile.name,
+                    pageName: escapeHtml(page.getName()),
+                    profileName: escapeHtml(profile.name),
                   }),
                 );
                 let snap: PageSnapshot | null = null;
@@ -1038,7 +1038,7 @@ function updatePagesList(editor: Editor) {
               return i18n.t('editors.gui.pages.untitledPage');
             }
           })();
-          fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${label}</span></div>`;
+          fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${escapeHtml(label)}</span></div>`;
           fallback.addEventListener('click', () => {
             try {
               editor.Pages.select(page);
