@@ -49,6 +49,13 @@ describe('agent protocol version', () => {
     expect(versions).toEqual(['2.0', '2.0']);
   });
 
+  it('always sends a frontend_event with a string message, or agents take it for chat text', () => {
+    const { client, sent } = connected();
+    client.sendFrontendEvent('generator_result', { ok: true });
+    const inner = JSON.parse(JSON.parse(sent[0]).message);
+    expect(inner).toMatchObject({ action: 'frontend_event', eventType: 'generator_result', message: '' });
+  });
+
   it('treats the same major as compatible', () => {
     expect(isCompatibleAgentProtocol(AGENT_PROTOCOL_VERSION)).toBe(true);
     expect(isCompatibleAgentProtocol('2.0')).toBe(true);

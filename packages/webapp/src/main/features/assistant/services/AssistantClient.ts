@@ -700,7 +700,7 @@ export class AssistantClient {
         sessionId: this.sessionId,
         eventType,
         ok: payload.ok,
-        message: payload.message,
+        message: payload.message ?? '', // agents unwrap the envelope only with a string message
         metadata: payload.metadata,
       };
       this.sendPayload(actionPayload);
