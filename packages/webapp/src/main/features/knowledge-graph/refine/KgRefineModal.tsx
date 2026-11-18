@@ -461,7 +461,7 @@ export const KgRefineModal: React.FC<KgRefineModalProps> = ({
       className={
         activeTab === key
           ? 'border-b-2 border-primary px-4 py-2 text-sm font-medium text-primary'
-          : 'border-b-2 border-transparent px-4 py-2 text-sm text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+          : 'border-b-2 border-transparent px-4 py-2 text-sm text-gray-600 hover:text-gray-900 dark:text-neutral-400 dark:hover:text-neutral-100'
       }
     >
       <span>{label}</span>

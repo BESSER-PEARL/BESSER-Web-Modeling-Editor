@@ -85,14 +85,16 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
     <div
       data-testid="kg-issue-row"
       data-issue-code={issue.code}
-      className="flex flex-col gap-2 rounded border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900"
+      className="flex flex-col gap-2 rounded border border-gray-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-900"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-mono uppercase tracking-wide text-gray-500 dark:text-gray-400">{issue.code}</div>
-          <div className="mt-1 wrap-break-word text-sm text-gray-900 dark:text-gray-100">{issue.description}</div>
+          <div className="text-xs font-mono uppercase tracking-wide text-gray-500 dark:text-neutral-400">
+            {issue.code}
+          </div>
+          <div className="mt-1 wrap-break-word text-sm text-gray-900 dark:text-neutral-100">{issue.description}</div>
           {!!issue.affectedNodeIds?.length && (
-            <div className="mt-1 truncate text-xs text-gray-500 dark:text-gray-400">
+            <div className="mt-1 truncate text-xs text-gray-500 dark:text-neutral-400">
               {t('knowledgeGraph.preflight.affects', { ids: issue.affectedNodeIds.join(', ') })}
             </div>
           )}
@@ -102,7 +104,7 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
       <div className="flex items-center justify-between gap-3">
         <label
           htmlFor={checkboxId}
-          className="flex min-w-0 items-center gap-2 text-sm text-gray-800 dark:text-gray-200"
+          className="flex min-w-0 items-center gap-2 text-sm text-gray-800 dark:text-neutral-200"
         >
           <input
             id={checkboxId}
@@ -153,7 +155,7 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
           data-testid="kg-issue-routing"
           role="radiogroup"
           aria-label={t('knowledgeGraph.preflight.chooseFixAria')}
-          className="flex flex-col gap-1.5 pl-6 text-sm text-gray-700 dark:text-gray-300"
+          className="flex flex-col gap-1.5 pl-6 text-sm text-gray-700 dark:text-neutral-300"
         >
           <label className="flex cursor-pointer items-start gap-2">
             <input
@@ -191,10 +193,10 @@ export const KgPreflightIssueRow: React.FC<KgPreflightIssueRowProps> = ({
       {!enableRoutingChoice && !isAccepted && (
         <div
           data-testid="kg-issue-alternatives"
-          className="flex flex-wrap items-center gap-2 pl-6 text-sm text-gray-700 dark:text-gray-300"
+          className="flex flex-wrap items-center gap-2 pl-6 text-sm text-gray-700 dark:text-neutral-300"
         >
           <span data-testid="kg-issue-skip-text">{skipLabel}</span>
-          <span className="font-medium uppercase text-gray-500 dark:text-gray-400">
+          <span className="font-medium uppercase text-gray-500 dark:text-neutral-400">
             {t('knowledgeGraph.preflight.or')}
           </span>
           <Button variant="outline" size="sm" onClick={() => onFixInKg(issue)} data-testid="kg-issue-fix-in-kg">

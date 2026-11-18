@@ -838,7 +838,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 <div className="pointer-events-none absolute inset-0 hidden lg:block">
                   {/* Left floating cards */}
                   <div
-                    className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/30"
+                    className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/30"
                     style={
                       {
                         '--float-duration': '7s',
@@ -860,7 +860,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/25"
+                    className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/25"
                     style={
                       {
                         '--float-duration': '8s',
@@ -892,7 +892,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/20"
+                    className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/20"
                     style={
                       {
                         '--float-duration': '9s',
@@ -915,7 +915,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
                   {/* Right floating cards */}
                   <div
-                    className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/30"
+                    className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/30"
                     style={
                       {
                         '--float-duration': '8s',
@@ -937,7 +937,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/25"
+                    className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/25"
                     style={
                       {
                         '--float-duration': '7s',
@@ -968,7 +968,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/20"
+                    className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-neutral-800/20"
                     style={
                       {
                         '--float-duration': '9s',
@@ -1083,7 +1083,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 {/* Capability cards — three branded cards (hidden; set to true to show) */}
                 {false && (
                   <div className="animate-fade-up mt-10 grid grid-cols-3 gap-3" style={entrance(5)}>
-                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-neutral-800/30">
                       <div
                         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                         style={{
@@ -1103,7 +1103,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                         </p>
                       </CardContent>
                     </Card>
-                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-neutral-800/30">
                       <div
                         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                         style={{
@@ -1123,7 +1123,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                         </p>
                       </CardContent>
                     </Card>
-                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-slate-800/30">
+                    <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-xs dark:bg-neutral-800/30">
                       <div
                         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                         style={{
@@ -1216,7 +1216,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                     type="button"
                     aria-label="Scroll to bottom"
                     onClick={scrollMessagesToBottom}
-                    className="absolute bottom-4 right-6 z-10 rounded-full border border-border bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+                    className="absolute bottom-4 right-6 z-10 rounded-full border border-border bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-[image:linear-gradient(var(--muted),var(--muted))] hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
                   >
                     <ArrowDown className="size-4" />
                   </button>

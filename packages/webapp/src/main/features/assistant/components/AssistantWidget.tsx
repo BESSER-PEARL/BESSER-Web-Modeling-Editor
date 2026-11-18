@@ -479,7 +479,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 type="button"
                 aria-label="Scroll to bottom"
                 onClick={scrollMessagesToBottom}
-                className="absolute bottom-3 right-4 z-10 rounded-full border border-border bg-popover p-1.5 text-muted-foreground shadow-popover transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+                className="absolute bottom-3 right-4 z-10 rounded-full border border-border bg-popover p-1.5 text-muted-foreground shadow-popover transition-colors hover:bg-[image:linear-gradient(var(--muted),var(--muted))] hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
               >
                 <ArrowDown className="size-4" />
               </button>

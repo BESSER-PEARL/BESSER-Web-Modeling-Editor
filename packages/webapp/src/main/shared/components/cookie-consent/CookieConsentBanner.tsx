@@ -54,7 +54,9 @@ const Toggle: React.FC<{ enabled: boolean; disabled?: boolean; onToggle?: () => 
       onClick={onToggle}
       className={cn(
         'relative h-6 w-11 rounded-full border transition-colors',
-        enabled ? 'border-success bg-success' : 'border-slate-300 bg-slate-300 dark:border-slate-600 dark:bg-slate-700',
+        enabled
+          ? 'border-success bg-success'
+          : 'border-slate-300 bg-slate-300 dark:border-neutral-600 dark:bg-neutral-700',
         disabled && 'cursor-not-allowed opacity-60',
       )}
     >
