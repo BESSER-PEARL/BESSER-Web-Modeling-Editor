@@ -50,7 +50,7 @@ import {
 } from './bundledRuntime';
 import { assistantNotice, resolvePlan } from './modes';
 import { LOCAL_TOKEN_ENV, localTokenHeaders, withLocalToken } from './localToken';
-import { agentAcceptsConnections } from './agentReadiness';
+import { isAgentReady } from './agentReadiness';
 import { localOAuthEnv, type GitHubOAuthApp } from '../github/githubAuthFlow';
 import type { EngineChoice } from '../engines/engineChoice';
 
@@ -466,7 +466,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
         }),
       };
     };
-    const check = this.options.agentReady ?? agentAcceptsConnections;
+    const check = this.options.agentReady ?? ((p: number) => isAgentReady(p, this.options.localToken));
     const sidecar = new Sidecar({
       name: 'agent',
       log: this.options.logs.agent,
