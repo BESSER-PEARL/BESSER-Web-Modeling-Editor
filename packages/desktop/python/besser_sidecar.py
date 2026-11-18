@@ -4,25 +4,28 @@ The Electron main process starts every sidecar through this file, with the bundl
 interpreter or the user's own Python, in isolated mode (``python -I``), so neither the user's
 ``PYTHONPATH`` nor their user site-packages leak in:
 
-    python -I besser_sidecar.py --site <dir> [--site <dir>] [--path <dir>]
+    python -I besser_sidecar.py [--secrets-on-stdin] --site <dir> [--site <dir>] [--path <dir>]
                                 [--lexical-ic-fallback] (--module <name> | --script <file>) -- <args>
 
 It only uses the standard library, and it:
 
 * adds each ``--site`` directory with ``site.addsitedir`` (so ``.pth`` files work) and each
   ``--path`` directory to ``sys.path``;
-* exits when the app goes away. The app keeps this process's stdin open and never writes to
-  it: end of file means the app died (even a SIGKILL closes the pipe). A second check polls the
-  parent pid. On POSIX the sidecar leads its own process group, so the whole group is
+* with ``--secrets-on-stdin``, reads one line from stdin first: a JSON object of environment
+  variables the app does not put in the process environment (the per-launch local token, the
+  user's LLM key, a key forwarded to an assistant-engine CLI), and sets them in ``os.environ``
+  before the service starts. They are then visible to the service (the backend's and the agent's
+  settings read ``os.environ``) but not in this process's initial environment
+  (``/proc/<pid>/environ``, ``ps e``), which any process of the same user can read without
+  attaching to this one (review finding S5). The agent itself removes its key variables at startup
+  (``app/desktop_key.py``), so its children never inherit them;
+* exits when the app goes away. After that first line the app keeps this process's stdin open
+  and never writes to it again: end of file means the app died (even a SIGKILL closes the
+  pipe). A second check polls the parent pid. On POSIX the sidecar leads its own process group, so the whole group is
   terminated (uvicorn, the Spec-Driven Agent's subprocesses, ...). Windows has no process
   groups: there the launcher puts itself in a Job object that kills every process in it when
   its last handle closes, i.e. when this launcher exits for any reason (a normal quit, the
   app's taskkill, or the app dying), so no grandchild outlives it;
-* for the agent, reads the LLM key the app passes in ``BESSER_DESKTOP_LLM_KEY`` and
-  ``BESSER_DESKTOP_LLM_PROVIDER``, removes them from the environment (child processes never
-  see them), and hands the key to the agent: an OpenAI key becomes the agent's server key
-  (``nlp.openai.api_key``, never written to config.yaml), any other provider becomes the
-  default bring-your-own-key of every request that does not bring its own;
 * with ``--lexical-ic-fallback``, when Keras/TensorFlow is not installed, replaces BAF's
   TensorFlow intent classifier with ``besser_lexical_ic`` (see that module).
 """
@@ -30,6 +33,7 @@ It only uses the standard library, and it:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import runpy
 import signal
@@ -171,11 +175,29 @@ def start_watchdogs() -> None:
         ).start()
 
 
-def take_llm_key(environ=os.environ) -> tuple[str, str]:
-    """Pop the desktop's LLM key and provider from the environment."""
-    key = (environ.pop("BESSER_DESKTOP_LLM_KEY", "") or "").strip()
-    provider = (environ.pop("BESSER_DESKTOP_LLM_PROVIDER", "") or "").strip().lower()
-    return provider, key
+SECRETS_LINE_LIMIT = 64 * 1024
+
+
+def read_secrets(fd: int = 0) -> dict[str, str]:
+    """Read the app's start-up line from *fd*: a JSON object of variable names to strings.
+
+    Byte by byte, so nothing after the newline is consumed (the rest of stdin is the parent-death
+    pipe). End of file before the newline means the app is gone.
+    """
+    data = bytearray()
+    while not data.endswith(b"\n"):
+        chunk = os.read(fd, 1)
+        if not chunk:
+            _app_gone("stdin closed before the start-up line")
+        data += chunk
+        if len(data) > SECRETS_LINE_LIMIT:
+            raise SystemExit("[besser-sidecar] start-up line too long")
+    secrets = json.loads(data.decode("utf-8"))
+    if not isinstance(secrets, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in secrets.items()
+    ):
+        raise SystemExit("[besser-sidecar] the start-up line must be a JSON object of strings")
+    return secrets
 
 
 class _AfterImport:
@@ -213,41 +235,6 @@ def after_import(name: str, callback) -> None:
     sys.meta_path.insert(0, _AfterImport(name, callback))
 
 
-def install_agent_key(provider: str, key: str) -> None:
-    """Hand the desktop's key to the modeling agent without writing it anywhere."""
-    if not key:
-        return
-    if provider in ("", "openai"):
-
-        def patch_agent(module) -> None:
-            from baf import nlp
-
-            original = module.Agent.load_properties
-
-            def load_properties(self, path):
-                result = original(self, path)
-                self.set_property(nlp.OPENAI_API_KEY, key)
-                return result
-
-            module.Agent.load_properties = load_properties
-
-        after_import("baf.core.agent", patch_agent)
-        return
-
-    # Another provider: the default bring-your-own-key of requests that carry none.
-    def patch_byok(byok) -> None:
-        original_set_current = byok.set_current
-
-        def set_current(req_provider=None, api_key=None, model=None, base_url=None):
-            if not (api_key or "").strip():
-                return original_set_current(provider, key, model, None)
-            return original_set_current(req_provider, api_key, model, base_url)
-
-        byok.set_current = set_current
-
-    after_import("llm.byok", patch_byok)
-
-
 def install_lexical_ic_fallback() -> bool:
     """Use the lexical intent classifier when Keras is not installed. True when installed."""
     import importlib.util
@@ -283,7 +270,9 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser.add_argument("--site", action="append", default=[])
     parser.add_argument("--path", action="append", default=[])
     parser.add_argument("--lexical-ic-fallback", action="store_true")
-    parser.add_argument("--agent-key", action="store_true", help="hand the desktop LLM key to the agent")
+    parser.add_argument(
+        "--secrets-on-stdin", action="store_true", help="read secret environment variables from stdin's first line"
+    )
     parser.add_argument("--no-watchdog", action="store_true")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--module")
@@ -299,6 +288,9 @@ def main(argv: list[str] | None = None) -> None:
                 sys.stderr.write("[besser-sidecar] no kill-on-close job: child processes may outlive the app\n")
         except Exception as exc:  # never keep the sidecar from starting
             sys.stderr.write(f"[besser-sidecar] no kill-on-close job ({exc})\n")
+    if args.secrets_on_stdin:
+        # Before the stdin watchdog starts: it would swallow the line.
+        os.environ.update(read_secrets())
     if not args.no_watchdog:
         start_watchdogs()
     # This file's directory (besser_lexical_ic), then the site and source directories.
@@ -308,11 +300,8 @@ def main(argv: list[str] | None = None) -> None:
     for directory in reversed(args.path):
         sys.path.insert(1, directory)
 
-    provider, key = take_llm_key()
     if args.lexical_ic_fallback:
         install_lexical_ic_fallback()
-    if args.agent_key:
-        install_agent_key(provider, key)
 
     if args.module:
         sys.argv = [args.module, *rest]

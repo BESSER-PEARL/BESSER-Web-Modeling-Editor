@@ -1,6 +1,6 @@
 /**
  * The Python launcher (python/besser_sidecar.py) with a real interpreter: it exits when the
- * app goes away, never passes the key on, and hands it to the agent. Skipped without python3.
+ * app goes away and takes its secrets from stdin, not the environment. Skipped without python3.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -79,35 +79,54 @@ describe.skipIf(!PYTHON)('besser_sidecar.py', () => {
     expect(await waitFor(() => !alive(sidecarPid) && !alive(grandchildPid), 5_000)).toBe(true);
   });
 
-  it('removes the key from the environment and makes it the default BYOK key of the agent', async () => {
+  it('reads the secrets from the first stdin line: in os.environ, not in the initial environment', async () => {
     const dir = tmpDir();
-    fs.mkdirSync(path.join(dir, 'src', 'llm'), { recursive: true });
-    fs.writeFileSync(path.join(dir, 'src', 'llm', '__init__.py'), '');
-    fs.writeFileSync(
-      path.join(dir, 'src', 'llm', 'byok.py'),
-      'def set_current(provider, api_key, model=None, base_url=None):\n    return (provider, api_key, model, base_url)\n',
-    );
     const script = path.join(dir, 'agent.py');
     fs.writeFileSync(
       script,
       [
-        'import json, os, subprocess, sys',
-        'from llm import byok',
-        'child_env = subprocess.run([sys.executable, "-c", "import os; print(os.environ.get(\'BESSER_DESKTOP_LLM_KEY\', \'\'))"], capture_output=True, text=True).stdout.strip()',
-        'print(json.dumps({"env": os.environ.get("BESSER_DESKTOP_LLM_KEY"), "child": child_env,',
-        '  "default": byok.set_current("", "", "m", None), "own": byok.set_current("openai", "sk-own", None, "http://x")}))',
+        'import json, os, sys',
+        'initial = open("/proc/self/environ", "rb").read().decode() if os.path.exists("/proc/self/environ") else None',
+        'print(json.dumps({"token": os.environ.get("BESSER_LOCAL_TOKEN"), "key": os.environ.get("BESSER_DESKTOP_LLM_KEY"),',
+        '  "inInitial": None if initial is None else ("tok-123" in initial or "sk-secret" in initial)}), flush=True)',
+        // The rest of stdin is still the parent-death pipe: the launcher's watchdog owns it.
+        'import time; time.sleep(30)',
       ].join('\n'),
     );
-    const result = spawnSync(PYTHON!, ['-I', LAUNCHER, '--no-watchdog', '--path', path.join(dir, 'src'), '--agent-key', '--script', script], {
-      env: { ...process.env, BESSER_DESKTOP_LLM_KEY: 'sk-ant-secret', BESSER_DESKTOP_LLM_PROVIDER: 'anthropic' },
+    const child = spawn(PYTHON!, ['-I', '-u', LAUNCHER, '--secrets-on-stdin', '--script', script], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32',
+    });
+    let out = '';
+    const line = new Promise<string>((resolve) =>
+      child.stdout!.on('data', (chunk: Buffer) => {
+        out += chunk.toString();
+        if (out.includes('\n')) resolve(out.split('\n')[0]);
+      }),
+    );
+    child.stdin!.write(`${JSON.stringify({ BESSER_LOCAL_TOKEN: 'tok-123', BESSER_DESKTOP_LLM_KEY: 'sk-secret' })}\n`);
+    const result = JSON.parse(await line);
+    expect(result.token).toBe('tok-123');
+    expect(result.key).toBe('sk-secret');
+    if (process.platform === 'linux') expect(result.inInitial).toBe(false);
+    // Still exits with the app after the start-up line.
+    const exited = new Promise<string>((resolve) => child.once('exit', (code, signal) => resolve(`${code}/${signal}`)));
+    child.stdin!.end();
+    expect(['0/null', 'null/SIGTERM']).toContain(await exited);
+  });
+
+  it('exits when stdin closes before the start-up line, and refuses a malformed one', async () => {
+    const dir = tmpDir();
+    const script = path.join(dir, 'never.py');
+    fs.writeFileSync(script, 'print("started")\n');
+    const closed = spawnSync(PYTHON!, ['-I', LAUNCHER, '--no-watchdog', '--secrets-on-stdin', '--script', script], { input: '', encoding: 'utf8' });
+    expect(closed.stdout).not.toContain('started');
+    const bad = spawnSync(PYTHON!, ['-I', LAUNCHER, '--no-watchdog', '--secrets-on-stdin', '--script', script], {
+      input: '["not", "an", "object"]\n',
       encoding: 'utf8',
     });
-    expect(result.stderr).toBe('');
-    expect(JSON.parse(result.stdout)).toEqual({
-      env: null,
-      child: '',
-      default: ['anthropic', 'sk-ant-secret', 'm', null],
-      own: ['openai', 'sk-own', null, 'http://x'],
-    });
+    expect(bad.status).not.toBe(0);
+    expect(bad.stdout).not.toContain('started');
+    expect(bad.stderr).toContain('JSON object of strings');
   });
 });

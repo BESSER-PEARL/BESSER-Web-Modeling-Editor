@@ -2,7 +2,7 @@
  * Runs the app's sidecars and decides which services the window talks to.
  *
  *   bundled runtime ─▶ backend sidecar  (python -I besser_sidecar.py --module …backend.cli, GET /health)
- *                   └▶ agent sidecar    (python -I besser_sidecar.py --script modeling_agent.py, TCP accept)
+ *                   └▶ agent sidecar    (python -I besser_sidecar.py --script modeling_agent.py, GET /health)
  *   user Python     ─▶ backend sidecar  (as before; the assistant stays hosted)
  *   neither         ─▶ hosted backend (+ the reason)
  *
@@ -51,6 +51,7 @@ import {
 import { assistantNotice, resolvePlan } from './modes';
 import { LOCAL_TOKEN_ENV, localTokenHeaders, withLocalToken } from './localToken';
 import { isAgentReady } from './agentReadiness';
+import { splitSecrets } from './stdinSecrets';
 import { localOAuthEnv, type GitHubOAuthApp } from '../github/githubAuthFlow';
 import type { EngineChoice } from '../engines/engineChoice';
 
@@ -391,10 +392,13 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     else delete env[LOCAL_TOKEN_ENV];
     // GitHub sign-in against the local backend: the loopback callback on its own port.
     Object.assign(env, localOAuthEnv(this.options.githubOAuthApp ?? null, port));
+    // The token goes on the launcher's stdin, not in its environment (stdinSecrets.ts).
+    const { env: publicEnv, secrets } = splitSecrets(env);
     const launch = (): LaunchSpec => ({
       ...backendArgs({ python, launcher: this.options.launcher, port, site: extra.site }),
       cwd: this.options.backendDir,
-      env,
+      env: publicEnv,
+      stdinSecrets: secrets,
     });
     const check = this.options.backendReady ?? ((p: number) => defaultHealthCheck(p, this.options.localToken));
     const sidecar = new Sidecar({
@@ -451,10 +455,9 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
         agentConfigYaml({ port, origins, timezone: this.options.timezone }),
         'utf8',
       );
-      return {
-        ...agentArgs(bundled, this.options.launcher),
-        cwd: dataDir,
-        env: agentEnv({
+      // Token, key and forwarded CLI keys go on the launcher's stdin (stdinSecrets.ts).
+      const { env, secrets } = splitSecrets(
+        agentEnv({
           base: this.options.env ?? process.env,
           runtime: bundled,
           dataDir,
@@ -464,7 +467,8 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
           platform: this.options.platform,
           localToken: this.options.localToken,
         }),
-      };
+      );
+      return { ...agentArgs(bundled, this.options.launcher), cwd: dataDir, env, stdinSecrets: secrets };
     };
     const check = this.options.agentReady ?? ((p: number) => isAgentReady(p, this.options.localToken));
     const sidecar = new Sidecar({

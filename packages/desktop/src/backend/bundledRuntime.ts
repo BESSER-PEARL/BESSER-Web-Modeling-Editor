@@ -11,6 +11,7 @@ import { BACKEND_CLI_MODULE } from '../shared/defaults';
 import { devOnlyEnv } from '../shared/devEnv';
 import { applyEngineEnv, isCliEngine, type EngineChoice } from '../engines/engineChoice';
 import { LOCAL_HOST } from './urls';
+import { SECRETS_ON_STDIN_FLAG } from './stdinSecrets';
 
 /** `runtime.json`, written by scripts/bundle-python.mjs. */
 export interface RuntimeManifest {
@@ -134,6 +135,7 @@ export function backendArgs(options: {
       ...options.python.prefixArgs,
       ...flags,
       options.launcher,
+      SECRETS_ON_STDIN_FLAG,
       ...(options.site ? ['--site', options.site] : []),
       '--module',
       BACKEND_CLI_MODULE,
@@ -155,11 +157,11 @@ export function agentArgs(runtime: BundledRuntime, launcher: string): { command:
     args: [
       ...BUNDLED_FLAGS,
       launcher,
+      SECRETS_ON_STDIN_FLAG,
       '--site',
       runtime.agent.site,
       '--path',
       path.join(runtime.agent.dir, 'src'),
-      '--agent-key',
       ...(runtime.tensorflow ? [] : ['--lexical-ic-fallback']),
       '--script',
       path.join(runtime.agent.dir, 'modeling_agent.py'),
@@ -215,7 +217,8 @@ const yamlString = (value: string) => JSON.stringify(value);
 
 /**
  * The agent's `config.yaml` (BAF reads it from the working directory). It never holds a key:
- * the launcher sets the OpenAI key on the agent after loading this file.
+ * the agent sets the desktop's OpenAI key on itself after loading this file (its
+ * `app/desktop_key.py`, from `BESSER_DESKTOP_LLM_KEY`, which the launcher reads from stdin).
  */
 export function agentConfigYaml(options: { port: number; origins: string[]; timezone?: string }): string {
   return [

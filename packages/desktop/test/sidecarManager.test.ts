@@ -20,6 +20,21 @@ const FAKE_SIDECAR = `
 const http = require('http');
 const [role, port] = [process.argv[1], Number(process.argv[2])];
 if (process.env.FAKE_CRASH === role) { console.error(role + ' boom'); process.exit(3); }
+// Like the launcher's --secrets-on-stdin: the first stdin line is a JSON object of variables.
+const withSecrets = (start) => {
+  if (process.argv[3] !== 'secrets') return start();
+  let buffered = '';
+  const onData = (chunk) => {
+    buffered += chunk;
+    const end = buffered.indexOf('\\n');
+    if (end < 0) return;
+    process.stdin.off('data', onData);
+    Object.assign(process.env, JSON.parse(buffered.slice(0, end)));
+    start();
+  };
+  process.stdin.on('data', onData);
+};
+withSecrets(() => {
 const token = process.env.BESSER_LOCAL_TOKEN;
 const server = http.createServer((req, res) => {
   // Like a backend that implements the local token: 401 without the header.
@@ -28,6 +43,7 @@ const server = http.createServer((req, res) => {
   res.statusCode = 404; res.end();
 });
 server.listen(port, '127.0.0.1', () => console.log(role + ' listening on ' + port + ' cors=' + process.env.CORS_ORIGINS));
+});
 process.stdin.on('end', () => process.exit(0));
 process.stdin.resume();
 `;
@@ -101,7 +117,7 @@ function makeManager(
           ? Number(spec.args[spec.args.indexOf('--port') + 1])
           : Number(/port: (\d+)/.exec(fs.readFileSync(path.join(spec.cwd, 'config.yaml'), 'utf8'))![1]);
       fs.mkdirSync(spec.cwd, { recursive: true });
-      const child = spawn(process.execPath, ['-e', FAKE_SIDECAR, role, String(port)], {
+      const child = spawn(process.execPath, ['-e', FAKE_SIDECAR, role, String(port), spec.stdinSecrets ? 'secrets' : ''], {
         env: { ...spec.env, ...env },
         stdio: ['pipe', 'pipe', 'pipe'],
         detached: process.platform !== 'win32',
@@ -143,11 +159,13 @@ describe('SidecarManager, bundled runtime', () => {
     expect(backend.spec.args.slice(0, 6)).toEqual(['-I', '-u', '-X', 'utf8', '-B', '/app/python/besser_sidecar.py']);
     expect(backend.spec.args).toEqual(expect.arrayContaining(['--site', BUNDLED.backendSite]));
     expect(backend.spec.env.CORS_ORIGINS).toBe('app://besser');
-    expect(agent.spec.args).toEqual(expect.arrayContaining(['--lexical-ic-fallback', '--agent-key']));
-    // The agent reaches the local backend; its key travels only in the environment.
+    expect(agent.spec.args).toEqual(expect.arrayContaining(['--lexical-ic-fallback', '--secrets-on-stdin']));
+    // The agent reaches the local backend; its key travels on the launcher's stdin, never in its
+    // environment (review finding S5).
     expect(agent.spec.env.BESSER_BACKEND_URL).toBe(runtime.backendUrl.replace(/\/besser_api$/, ''));
-    expect(agent.spec.env.BESSER_DESKTOP_LLM_KEY).toBe('sk-test-secret');
-    expect(agent.spec.env.BESSER_DESKTOP_LLM_PROVIDER).toBe('anthropic');
+    expect(agent.spec.env.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
+    expect(agent.spec.stdinSecrets).toMatchObject({ BESSER_DESKTOP_LLM_KEY: 'sk-test-secret', BESSER_DESKTOP_LLM_PROVIDER: 'anthropic' });
+    expect(JSON.stringify(agent.spec.env)).not.toContain('sk-test-secret');
     expect(agent.spec.env.NLTK_DATA).toBe('/rt/nltk_data');
     expect(agent.spec.cwd).toBe(path.join(dir, 'agent'));
     const config = fs.readFileSync(path.join(dir, 'agent', 'config.yaml'), 'utf8');
@@ -171,8 +189,12 @@ describe('SidecarManager, bundled runtime', () => {
     // The fake backend answers /health with 401 without the header: ready means the check sent it.
     expect(await manager.waitUntilReady(10_000)).toBe(true);
     const [backend, agent] = spawned;
-    expect(backend.spec.env.BESSER_LOCAL_TOKEN).toBe(token);
-    expect(agent.spec.env.BESSER_LOCAL_TOKEN).toBe(token);
+    // On stdin, not in the environment; the fake sidecars answer only with it, so it arrived.
+    expect(backend.spec.env.BESSER_LOCAL_TOKEN).toBeUndefined();
+    expect(agent.spec.env.BESSER_LOCAL_TOKEN).toBeUndefined();
+    expect(backend.spec.stdinSecrets).toEqual({ BESSER_LOCAL_TOKEN: token });
+    expect(agent.spec.stdinSecrets).toEqual({ BESSER_LOCAL_TOKEN: token });
+    expect(await manager.waitForAgent(10_000)).toBe(true);
     expect(backend.spec.args.join(' ')).not.toContain(token);
     expect(agent.spec.args.join(' ')).not.toContain(token);
   });
@@ -223,6 +245,7 @@ describe('SidecarManager, bundled runtime', () => {
       BESSER_LLM_CLI_PATH: '/home/u/.local/bin/claude',
     });
     expect(agent.spec.env.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
+    expect(agent.spec.stdinSecrets?.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
     expect(await manager.waitForAgent(10_000)).toBe(true);
   });
 
@@ -320,7 +343,7 @@ describe('SidecarManager, without a bundled runtime', () => {
       pythonPath: '/fake/python',
     });
     expect(spawned).toHaveLength(1);
-    expect(spawned[0].spec.args.slice(0, 3)).toEqual(['-u', '/app/python/besser_sidecar.py', '--module']);
+    expect(spawned[0].spec.args.slice(0, 4)).toEqual(['-u', '/app/python/besser_sidecar.py', '--secrets-on-stdin', '--module']);
   });
 
   it('falls back to hosted with a reason when no Python has BESSER', async () => {

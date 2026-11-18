@@ -91,15 +91,18 @@ describe('sidecar command lines', () => {
 
   it('backend: isolated bundled Python, or the user Python as is', () => {
     expect(backendArgs({ python: { command: runtime.python, prefixArgs: [] }, launcher: '/l.py', port: 19000, site: runtime.backendSite }).args).toEqual([
-      '-I', '-u', '-X', 'utf8', '-B', '/l.py', '--site', runtime.backendSite,
+      '-I', '-u', '-X', 'utf8', '-B', '/l.py', '--secrets-on-stdin', '--site', runtime.backendSite,
       '--module', 'besser.utilities.web_modeling_editor.backend.cli', '--', '--host', '127.0.0.1', '--port', '19000', '--log-level', 'info',
     ]);
-    expect(backendArgs({ python: { command: 'py', prefixArgs: ['-3'] }, launcher: '/l.py', port: 1 }).args.slice(0, 4)).toEqual(['-3', '-u', '/l.py', '--module']);
+    expect(backendArgs({ python: { command: 'py', prefixArgs: ['-3'] }, launcher: '/l.py', port: 1 }).args.slice(0, 5)).toEqual(['-3', '-u', '/l.py', '--secrets-on-stdin', '--module']);
   });
 
   it('agent: the lexical classifier only without TensorFlow', () => {
     const args = agentArgs(runtime, '/l.py').args;
     expect(args).toContain('--lexical-ic-fallback');
+    expect(args).toContain('--secrets-on-stdin');
+    // The agent reads BESSER_DESKTOP_LLM_KEY itself: no launcher monkeypatches any more.
+    expect(args).not.toContain('--agent-key');
     expect(args.slice(-2)).toEqual(['--script', path.join(RT, 'agent', 'modeling_agent.py')]);
     expect(agentArgs({ ...runtime, tensorflow: true }, '/l.py').args).not.toContain('--lexical-ic-fallback');
   });

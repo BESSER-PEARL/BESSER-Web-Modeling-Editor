@@ -3,8 +3,8 @@
  * its output to a log, poll its readiness check, restart it with backoff when it crashes or
  * never gets ready, and stop its whole process tree.
  *
- * The child's stdin is a pipe the app never writes to and never closes while it wants the
- * child alive. The sidecar launcher (python/besser_sidecar.py) exits when it reads end of
+ * The child's stdin is a pipe the app writes one start-up line to (the secrets, see
+ * stdinSecrets.ts), then never again, and never closes while it wants the child alive. The sidecar launcher (python/besser_sidecar.py) exits when it reads end of
  * file, so the sidecar dies with the app even when the app is SIGKILLed.
  */
 import { EventEmitter } from 'node:events';
@@ -15,12 +15,18 @@ import type { SidecarStatus } from '../shared/contract';
 import type { RotatingLog } from '../logging/RotatingLog';
 import { DEFAULT_BACKOFF, RestartTracker, type BackoffPolicy } from './backoff';
 import { stopProcessTree } from './processTree';
+import { secretsLine } from './stdinSecrets';
 
 export interface LaunchSpec {
   command: string;
   args: string[];
   cwd: string;
   env: NodeJS.ProcessEnv;
+  /**
+   * Written as the first line of the child's stdin (stdinSecrets.ts): variables kept out of its
+   * environment. Absent: nothing is written.
+   */
+  stdinSecrets?: Record<string, string>;
 }
 
 export type SpawnFn = (spec: LaunchSpec) => ChildProcess;
@@ -148,8 +154,10 @@ export class Sidecar extends EventEmitter<SidecarEvents> {
     this.tracker.started();
     this.setStatus({ pid: child.pid });
 
-    // Never written to: closing it (or our death) tells the launcher to exit.
+    // One start-up line at most, then never written to: closing it (or our death) tells the
+    // launcher to exit.
     child.stdin?.on('error', () => undefined);
+    if (spec.stdinSecrets) child.stdin?.write(secretsLine(spec.stdinSecrets));
     child.stdout?.on('data', (chunk: Buffer) => this.options.log.log(this.options.name, chunk.toString('utf8')));
     child.stderr?.on('data', (chunk: Buffer) => this.options.log.log(this.options.name, chunk.toString('utf8')));
     child.on('error', (error) => this.options.log.log('desktop', `${this.options.name} process error: ${error.message}`));
