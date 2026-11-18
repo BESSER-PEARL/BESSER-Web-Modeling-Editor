@@ -15,7 +15,11 @@ It talks to the BESSER Python/FastAPI backend for generation, validation, GitHub
 - Modeling agent (the assistant's WebSocket backend): https://github.com/BESSER-PEARL/modeling-agent
 - Long-form docs: `docs/source/` (`contributing/codebase-guide.rst` for the package tour)
 - Diagram wire format (v4, React Flow `{nodes, edges}`): BESSER `docs/source/migrations/uml-v4-shape.md` — the
-  contract shared by `packages/library`, the webapp and the backend converters
+  contract shared by `packages/library`, the webapp and the backend converters. Its JSON Schema (BESSER
+  `schemas/diagram-v4.schema.json`) is copied to `packages/webapp/src/main/shared/api/generated/`;
+  `npm run api:diagram-types --workspace=webapp` regenerates `diagram-v4.d.ts` (CI checks it), and
+  `shared/api/__tests__/diagramSchema.test.ts` validates every shipped UML template and the library's fixtures
+  against it (Ajv, strict)
 
 ## Monorepo
 
@@ -62,7 +66,7 @@ npm run i18n:validate                      # strict translation check
 
 **CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`) runs `npm run lint`, the library's lint,
 `npm run prettier:check`, `npm run check:file-size` (a .ts/.tsx file over 800 lines needs an entry in
-`scripts/check-file-size.mjs`, whose counts may only go down), the OpenAPI and agent-protocol types checks, the
+`scripts/check-file-size.mjs`, whose counts may only go down), the OpenAPI, agent-protocol and diagram-schema types checks, the
 webapp, server and library tests, `npm run typecheck` (error-count ratchet, baselines in `scripts/typecheck.mjs`),
 `npm run build`, the library build, `npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev
 server `playwright.config.ts` starts; specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs.

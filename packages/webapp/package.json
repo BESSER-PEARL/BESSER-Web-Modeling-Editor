@@ -20,6 +20,7 @@
     "api:schema": "node ../../scripts/run-python.mjs ../../scripts/export-openapi.py openapi/besser-openapi.json",
     "api:types": "openapi-typescript openapi/besser-openapi.json -o src/main/shared/api/generated/besser-openapi.d.ts",
     "api:agent-types": "node scripts/generate-agent-types.mjs",
+    "api:diagram-types": "node scripts/generate-diagram-types.mjs",
     "api:generate": "npm run api:schema && npm run api:types"
   },
   "engines": {
@@ -115,6 +116,7 @@
     "@typescript-eslint/eslint-plugin": "8.15.0",
     "@typescript-eslint/parser": "8.15.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "ajv": "^8.18.0",
     "eslint": "^9.34.0",
     "jsdom": "^28.1.0",
     "json-schema-to-typescript": "^15.0.4",
