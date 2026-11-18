@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 // @ts-expect-error -- plain ESM build script without type declarations
@@ -50,11 +54,92 @@ describe('bundle-python: target selection', () => {
       BESSER_SRC: '/src/BESSER',
       AGENT_REF: 'develop',
     });
-    expect(options).toMatchObject({ platform: 'darwin', arch: 'x64', withTensorflow: true, withAgent: true, compile: true });
+    expect(options).toMatchObject({ platform: 'darwin', arch: 'x64', release: false, withTensorflow: true, withAgent: true, compile: true });
     expect(options.outDir).toMatch(/build[\\/]python[\\/]darwin-x64$/);
-    expect(options.besser).toMatchObject({ src: '/src/BESSER', ref: bundle.DEFAULT_SOURCES.besser.ref });
+    expect(options.besser).toMatchObject({ src: '/src/BESSER', ref: bundle.DEV_DEFAULT_REFS.besser });
     expect(options.agent).toMatchObject({ src: undefined, ref: 'develop' });
     expect(bundle.parseOptions([], { BUNDLE_WITH_TF: '1' }).withTensorflow).toBe(true);
     expect(() => bundle.parseOptions(['--platform', 'sunos'], {})).toThrow();
+  });
+});
+
+describe('bundle-python: source selection', () => {
+  const besserSha = 'f5639ec779d0e44ab9e4cbfeffc642236f71e5de';
+  const agentSha = 'ee315539fd5746bad5aa9bce089a48aff6e46930';
+
+  it('defaults development builds to the React Flow branches, not the pre-React Flow releases', () => {
+    const sources = bundle.selectSources({});
+    expect(sources.besser).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/BESSER', ref: 'feature/migration-react-flow-sync' });
+    expect(sources.agent).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/modeling-agent', ref: 'feature/react-flow-v4-context' });
+    expect(Object.values(bundle.DEV_DEFAULT_REFS)).not.toContain('v8.9.4');
+    expect(Object.values(bundle.DEV_DEFAULT_REFS)).not.toContain('v8.1.5');
+  });
+
+  it('lets development builds use local checkouts or any ref', () => {
+    const sources = bundle.selectSources({ BESSER_SRC: '/b', AGENT_REF: 'my-branch' });
+    expect(sources.besser.src).toBe('/b');
+    expect(sources.agent).toMatchObject({ src: undefined, ref: 'my-branch' });
+  });
+
+  it('refuses a release without explicit sources (no implicit default)', () => {
+    expect(() => bundle.selectSources({}, { release: true, pins: null })).toThrow(/pinned to a full 40-character commit SHA.*got nothing/);
+    expect(() => bundle.selectSources({}, { release: true, pins: { besser: { commit: null }, agent: { commit: null } } })).toThrow(
+      /runtime-sources\.json/,
+    );
+  });
+
+  it('refuses a release with only one of the two refs', () => {
+    expect(() => bundle.selectSources({ BESSER_REF: besserSha }, { release: true, pins: null })).toThrow(/AGENT_REF is not/);
+    expect(() => bundle.selectSources({ AGENT_REF: agentSha }, { release: true, pins: null })).toThrow(/BESSER_REF is not/);
+  });
+
+  it('refuses a release from a moving ref or a local checkout', () => {
+    expect(() =>
+      bundle.selectSources({ BESSER_REF: 'feature/migration-react-flow-sync', AGENT_REF: agentSha }, { release: true }),
+    ).toThrow(/BESSER source pinned to a full 40-character commit SHA/);
+    expect(() => bundle.selectSources({ BESSER_REF: besserSha, AGENT_REF: 'v8.1.5' }, { release: true })).toThrow(
+      /modeling-agent source pinned/,
+    );
+    expect(() => bundle.selectSources({ BESSER_SRC: '/b', AGENT_SRC: '/a' }, { release: true })).toThrow(/not local checkouts/);
+  });
+
+  it('takes a release from both refs, or else from the pin file', () => {
+    const fromEnv = bundle.selectSources({ BESSER_REF: besserSha, AGENT_REF: agentSha }, { release: true, pins: null });
+    expect(fromEnv.besser.ref).toBe(besserSha);
+    expect(fromEnv.agent.ref).toBe(agentSha);
+    const fromPins = bundle.selectSources({}, { release: true, pins: { besser: { commit: besserSha }, agent: { commit: agentSha } } });
+    expect(fromPins).toEqual({
+      besser: { src: undefined, repo: bundle.SOURCE_REPOS.besser, ref: besserSha },
+      agent: { src: undefined, repo: bundle.SOURCE_REPOS.agent, ref: agentSha },
+    });
+  });
+
+  it('switches to release mode with --release or BUNDLE_RELEASE=1, and checks before doing anything', () => {
+    expect(() => bundle.parseOptions(['--release'], {}, null)).toThrow(/commit SHA/);
+    expect(() => bundle.parseOptions([], { BUNDLE_RELEASE: '1' }, null)).toThrow(/commit SHA/);
+    const options = bundle.parseOptions(['--release', '--check-sources'], { BESSER_REF: besserSha, AGENT_REF: agentSha }, null);
+    expect(options).toMatchObject({ release: true, checkSourcesOnly: true });
+  });
+
+  it('ships a pin file a release can read (unpinned until reviewed)', () => {
+    const pins = bundle.readPins();
+    expect(pins).toHaveProperty('besser');
+    expect(pins).toHaveProperty('agent');
+    for (const name of ['besser', 'agent'] as const) {
+      const commit = pins[name].commit;
+      expect(commit === null || /^[0-9a-f]{40}$/.test(commit)).toBe(true);
+    }
+  });
+
+  it('rejects a checkout without the React Flow compatibility marker', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bundle-src-'));
+    try {
+      expect(() => bundle.checkCompatibility('agent', dir, 'agent@v8.1.5')).toThrow(/predates the React Flow \(v4\) line/);
+      fs.mkdirSync(path.join(dir, 'src', 'protocol'), { recursive: true });
+      fs.writeFileSync(path.join(dir, bundle.COMPATIBILITY_MARKERS.agent), '');
+      expect(() => bundle.checkCompatibility('agent', dir, 'agent@x')).not.toThrow();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

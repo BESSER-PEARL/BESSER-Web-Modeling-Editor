@@ -68,11 +68,23 @@ unpacked app quickly for testing.
 without it the app still builds and uses the user's Python or the hosted backend.
 
 ```bash
-# from packages/desktop; default sources: the pinned git refs in the script
+# from packages/desktop; default sources (development): the React Flow branches of both repositories
+# (BESSER feature/migration-react-flow-sync, modeling-agent feature/react-flow-v4-context)
 BESSER_SRC=/path/to/BESSER AGENT_SRC=/path/to/modeling-agent node scripts/bundle-python.mjs
+BESSER_REF=<branch|tag|sha> AGENT_REF=<branch|tag|sha> node scripts/bundle-python.mjs
 node scripts/bundle-python.mjs --with-tensorflow        # or BUNDLE_WITH_TF=1
 node scripts/bundle-python.mjs --arch x64               # on an arm64 Mac: cross-installs x64 wheels
 ```
+
+A **release** bundle (`--release`, or `BUNDLE_RELEASE=1`; the release workflow always passes it)
+has no default source: both the BESSER and the modeling-agent source must be full commit SHAs,
+given together as `BESSER_REF` + `AGENT_REF`, or else read from the reviewed pin file
+`runtime-sources.json` (which pins nothing until a maintainer sets both commits in a pull
+request). Local checkouts are refused. `--check-sources` prints the sources a run would use, or
+fails, without downloading anything. Every source, development or release, must be of the React
+Flow line: the script stops when BESSER has no `docs/source/migrations/uml-v4-shape.md` (its v4
+diagram contract) or the agent has no `src/protocol/v4_to_v3.py` (its v4 boundary), as
+BESSER v8.9.4 and modeling-agent v8.1.5 do not. `runtime.json` records the commit of each.
 
 | Path | What |
 |------|------|
@@ -340,7 +352,9 @@ release must carry the desktop installers, or installed apps will not find updat
 `.github/workflows/desktop-release.yml` builds on macOS, Windows and Ubuntu runners. A `v*`
 tag matching `packages/desktop/package.json`'s version uploads the installers to a draft
 release of that tag; a manual run keeps them as workflow artifacts (or publishes a draft
-when *publish* is ticked).
+when *publish* is ticked). Either way the bundled BESSER and modeling-agent commits must be
+explicit (the `besser_ref` + `agent_ref` inputs, or `runtime-sources.json`); the run fails at its
+first step otherwise. Before tagging, pin the commits that match this editor in that file.
 
 Signing is optional (unsigned builds work but show Gatekeeper/SmartScreen warnings). Add
 these repository secrets to enable it:

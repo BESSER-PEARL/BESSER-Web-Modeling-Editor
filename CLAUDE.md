@@ -453,7 +453,8 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   (incl. `keyStore.ts`: the assistant's LLM key, encrypted with `safeStorage`), `window/` (CSP, navigation
   policy, window state), `protocol/` (`app://` path resolution, CORS bridge), `menu/`, `files/`, `updates/`.
 - `scripts/bundle-python.mjs` builds the runtime (python-build-standalone 3.11 + `pip --target` site dirs for the
-  backend and the agent, TensorFlow opt-in); `python/besser_sidecar.py` launches every sidecar (isolated mode,
+  backend and the agent, TensorFlow opt-in). Dev builds default to the React Flow branches; `--release` requires
+  both source commits (SHAs, from `BESSER_REF`+`AGENT_REF` or the reviewed `runtime-sources.json`); `python/besser_sidecar.py` launches every sidecar (isolated mode,
   parent-death watchdog on stdin, the key handed to the agent in memory); `python/besser_lexical_ic.py` replaces
   BAF's TensorFlow classifier when TF is not bundled.
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external

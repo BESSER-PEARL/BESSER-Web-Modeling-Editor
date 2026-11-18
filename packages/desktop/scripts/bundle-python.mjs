@@ -1,8 +1,9 @@
 // Builds the Python runtime the desktop app ships: a relocatable CPython from
 // python-build-standalone with the BESSER backend and the modeling agent installed next to it.
 //
-//   node scripts/bundle-python.mjs [--platform linux|darwin|win32] [--arch x64|arm64]
+//   node scripts/bundle-python.mjs [--platform linux|darwin|win32] [--arch x64|arm64] [--release]
 //                                  [--with-tensorflow] [--no-agent] [--no-compile] [--keep-pip]
+//   node scripts/bundle-python.mjs --release --check-sources   (print the release sources, or fail)
 //
 // Output: packages/desktop/build/python/<platform>-<arch>/
 //   python/          the interpreter (python-build-standalone "install_only_stripped")
@@ -15,9 +16,14 @@
 // The backend and the agent get separate site directories because their pins conflict
 // (BAF pins websockets 11, the backend needs websockets >= 15). One interpreter runs both.
 //
-// Sources (default: pinned git refs of the GitHub repositories):
-//   BESSER_SRC=/path/to/BESSER        AGENT_SRC=/path/to/modeling-agent   (local checkouts)
-//   BESSER_REF=v8.9.4                 AGENT_REF=v8.1.5                    (git refs)
+// Sources. The editor on this line speaks the v4 (React Flow) diagram format and agent protocol 2.x,
+// so the backend and the agent must come from their React Flow line too (checked after checkout).
+//   Development (default): the React Flow branches (DEV_DEFAULT_REFS), or
+//     BESSER_SRC=/path/to/BESSER        AGENT_SRC=/path/to/modeling-agent   (local checkouts)
+//     BESSER_REF=<branch|tag|sha>       AGENT_REF=<branch|tag|sha>          (git refs)
+//   Release (--release or BUNDLE_RELEASE=1): no default and no local checkout. Both sources must be
+//     full commit SHAs, given together as BESSER_REF + AGENT_REF, or else read from the reviewed pin
+//     file runtime-sources.json. Anything else fails before anything is downloaded.
 // Other environment variables:
 //   BUNDLE_CACHE_DIR    downloads, clones and wheels (default packages/desktop/build/cache)
 //   BUNDLE_WITH_TF=1    same as --with-tensorflow
@@ -49,11 +55,97 @@ export const PBS_SHA256 = {
   'aarch64-unknown-linux-gnu': 'b59afc432a64df8fdcfeab5bca98e66c7272cd3e6bc3611b9b48996f714ae15a',
 };
 
-/** Default sources: the GitHub repositories at these refs. */
-export const DEFAULT_SOURCES = {
-  besser: { repo: 'https://github.com/BESSER-PEARL/BESSER', ref: 'v8.9.4' },
-  agent: { repo: 'https://github.com/BESSER-PEARL/modeling-agent', ref: 'v8.1.5' },
+/** Where the sources come from when no local checkout is given. */
+export const SOURCE_REPOS = {
+  besser: 'https://github.com/BESSER-PEARL/BESSER',
+  agent: 'https://github.com/BESSER-PEARL/modeling-agent',
 };
+
+/**
+ * Development defaults: the React Flow (v4) branches this editor talks to. Branches move, so a
+ * release never uses them (see selectSources).
+ */
+export const DEV_DEFAULT_REFS = {
+  besser: 'feature/migration-react-flow-sync',
+  agent: 'feature/react-flow-v4-context',
+};
+
+/** The reviewed release pins: `{ "besser": { "commit": "<sha>" }, "agent": { "commit": "<sha>" } }`. */
+export const PIN_FILE = path.join(desktopRoot, 'runtime-sources.json');
+
+/**
+ * A file each source must contain to match this editor: BESSER's v4 diagram contract (its
+ * json_to_buml converters read React Flow nodes/edges) and the agent's v4 boundary normaliser.
+ * Releases older than the React Flow line (BESSER v8.9.4, agent v8.1.5) lack them.
+ */
+export const COMPATIBILITY_MARKERS = {
+  besser: 'docs/source/migrations/uml-v4-shape.md',
+  agent: 'src/protocol/v4_to_v3.py',
+};
+
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+const LABELS = { besser: 'BESSER', agent: 'modeling-agent' };
+
+/**
+ * The backend and agent sources to bundle.
+ * - Development: a local checkout (`*_SRC`), else `*_REF`, else the React Flow branch.
+ * - Release: both refs explicit and full commit SHAs, from the environment (both or neither) or
+ *   from the pin file; never a default, a moving ref or a local checkout. Throws otherwise.
+ */
+export function selectSources(env, { release = false, pins = null } = {}) {
+  if (!release) {
+    const dev = (name, prefix) => ({ src: env[`${prefix}_SRC`] || undefined, repo: SOURCE_REPOS[name], ref: env[`${prefix}_REF`] || DEV_DEFAULT_REFS[name] });
+    return { besser: dev('besser', 'BESSER'), agent: dev('agent', 'AGENT') };
+  }
+  if (env.BESSER_SRC || env.AGENT_SRC) {
+    throw new Error('A release bundle is built from pinned commits, not local checkouts: unset BESSER_SRC and AGENT_SRC.');
+  }
+  let refs;
+  let origin;
+  if (env.BESSER_REF && env.AGENT_REF) {
+    refs = { besser: env.BESSER_REF, agent: env.AGENT_REF };
+    origin = 'BESSER_REF / AGENT_REF';
+  } else if (env.BESSER_REF || env.AGENT_REF) {
+    throw new Error(
+      `A release needs both sources from the same place: ${env.BESSER_REF ? 'BESSER_REF' : 'AGENT_REF'} is set but ` +
+        `${env.BESSER_REF ? 'AGENT_REF' : 'BESSER_REF'} is not. Set both, or neither to use ${path.basename(PIN_FILE)}.`,
+    );
+  } else {
+    refs = { besser: pins?.besser?.commit, agent: pins?.agent?.commit };
+    origin = path.basename(PIN_FILE);
+  }
+  for (const name of ['besser', 'agent']) {
+    if (typeof refs[name] !== 'string' || !COMMIT_SHA.test(refs[name])) {
+      throw new Error(
+        `A release bundle needs the ${LABELS[name]} source pinned to a full 40-character commit SHA (from ${origin}); ` +
+          `got ${refs[name] ? JSON.stringify(refs[name]) : 'nothing'}. Pin the reviewed BESSER and modeling-agent commits ` +
+          'of the React Flow line that match this editor (v4 diagrams, agent protocol 2.x), as BESSER_REF and ' +
+          `AGENT_REF or in packages/desktop/${path.basename(PIN_FILE)}.`,
+      );
+    }
+  }
+  return {
+    besser: { src: undefined, repo: SOURCE_REPOS.besser, ref: refs.besser },
+    agent: { src: undefined, repo: SOURCE_REPOS.agent, ref: refs.agent },
+  };
+}
+
+/** The pin file's contents, or null when it does not exist. */
+export function readPins(file = PIN_FILE) {
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+/** Throws unless the checked-out source carries its compatibility marker. */
+export function checkCompatibility(name, dir, label) {
+  const marker = COMPATIBILITY_MARKERS[name];
+  if (!fs.existsSync(path.join(dir, marker))) {
+    throw new Error(
+      `${LABELS[name]} source ${label} does not match this editor: it has no ${marker}, so it predates the ` +
+        'React Flow (v4) line. Use a ref from that line (see DEV_DEFAULT_REFS in bundle-python.mjs).',
+    );
+  }
+}
 
 const TRIPLES = {
   'darwin-arm64': 'aarch64-apple-darwin',
@@ -120,8 +212,8 @@ export function agentRequirements(text, withTensorflow) {
     .join('\n');
 }
 
-/** Parses argv + env into options. */
-export function parseOptions(argv, env = process.env) {
+/** Parses argv + env into options. `pins` defaults to the pin file (read only for a release). */
+export function parseOptions(argv, env = process.env, pins) {
   const flag = (name) => argv.includes(`--${name}`);
   const value = (name) => {
     const i = argv.indexOf(`--${name}`);
@@ -130,17 +222,21 @@ export function parseOptions(argv, env = process.env) {
   const platform = value('platform') ?? process.platform;
   const arch = value('arch') ?? process.arch;
   targetTriple(platform, arch);
+  const release = flag('release') || env.BUNDLE_RELEASE === '1';
+  const sources = selectSources(env, { release, pins: release ? (pins === undefined ? readPins() : pins) : null });
   return {
     platform,
     arch,
+    release,
+    checkSourcesOnly: flag('check-sources'),
     withTensorflow: flag('with-tensorflow') || env.BUNDLE_WITH_TF === '1',
     withAgent: !flag('no-agent'),
     compile: !flag('no-compile'),
     keepPip: flag('keep-pip'),
     cacheDir: path.resolve(env.BUNDLE_CACHE_DIR || path.join(desktopRoot, 'build', 'cache')),
     outDir: path.resolve(value('out') ?? path.join(desktopRoot, 'build', 'python', `${platform}-${arch}`)),
-    besser: { src: env.BESSER_SRC, repo: DEFAULT_SOURCES.besser.repo, ref: env.BESSER_REF || DEFAULT_SOURCES.besser.ref },
-    agent: { src: env.AGENT_SRC, repo: DEFAULT_SOURCES.agent.repo, ref: env.AGENT_REF || DEFAULT_SOURCES.agent.ref },
+    besser: sources.besser,
+    agent: sources.agent,
   };
 }
 
@@ -189,20 +285,41 @@ async function extractPython(platform, arch, cacheDir, dir) {
   return path.join(dir, pythonExecutable(platform));
 }
 
-/** A local checkout as is, or a shallow clone of `repo@ref` in the cache. */
+/**
+ * A local checkout as is, or a shallow checkout of `repo@ref` in the cache: a commit SHA is fetched
+ * by itself and reused from the cache; a branch or tag is cloned afresh (it may have moved).
+ * Either way the source must match this editor (checkCompatibility).
+ */
 function resolveSource(name, source, cacheDir) {
   if (source.src) {
     const dir = path.resolve(source.src);
     if (!fs.existsSync(dir)) throw new Error(`${name} source ${dir} does not exist`);
     const ref = gitDescribe(dir);
-    return { dir, label: `${dir}${ref ? ` (${ref})` : ''}`, ref };
+    const label = `${dir}${ref ? ` (${ref})` : ''}`;
+    checkCompatibility(name, dir, label);
+    return { dir, label, ref, commit: gitHead(dir) };
   }
   const dir = path.join(cacheDir, 'src', `${name}-${source.ref.replace(/[^\w.-]/g, '_')}`);
-  if (!fs.existsSync(path.join(dir, '.git'))) {
+  const isCommit = COMMIT_SHA.test(source.ref);
+  if (!isCommit || gitHead(dir) !== source.ref) {
     fs.rmSync(dir, { recursive: true, force: true });
-    run('git', ['clone', '--depth', '1', '--branch', source.ref, source.repo, dir]);
+    if (isCommit) {
+      run('git', ['init', '--quiet', dir]);
+      run('git', ['-C', dir, 'fetch', '--quiet', '--depth', '1', source.repo, source.ref]);
+      run('git', ['-C', dir, 'checkout', '--quiet', '--detach', 'FETCH_HEAD']);
+    } else {
+      run('git', ['clone', '--depth', '1', '--branch', source.ref, source.repo, dir]);
+    }
   }
-  return { dir, label: `${source.repo}@${source.ref}`, ref: source.ref };
+  const label = `${source.repo}@${source.ref}`;
+  checkCompatibility(name, dir, label);
+  return { dir, label, ref: source.ref, commit: gitHead(dir) };
+}
+
+function gitHead(dir) {
+  if (!fs.existsSync(path.join(dir, '.git'))) return undefined;
+  const result = spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
 function gitDescribe(dir) {
@@ -343,6 +460,9 @@ function largestEntries(dir, count) {
 async function main() {
   const options = parseOptions(process.argv.slice(2));
   const { platform, arch, outDir, cacheDir } = options;
+  const describe = (s) => (s.src ? s.src : `${s.repo}@${s.ref}`);
+  log(`${options.release ? 'release' : 'development'} sources: BESSER ${describe(options.besser)}, agent ${describe(options.agent)}`);
+  if (options.checkSourcesOnly) return;
   const hostPlatform = process.platform;
   const hostArch = process.arch;
   const cross = platform !== hostPlatform || arch !== hostArch;
@@ -448,8 +568,9 @@ for p in ("punkt", "punkt_tab"):
       agentDir: options.withAgent ? 'agent' : null,
       nltkData: options.withAgent ? 'nltk_data' : null,
     },
-    besser: { source: besser.label, ref: besser.ref },
-    agent: agent ? { source: agent.label, ref: agent.ref } : null,
+    release: options.release,
+    besser: { source: besser.label, ref: besser.ref, commit: besser.commit },
+    agent: agent ? { source: agent.label, ref: agent.ref, commit: agent.commit } : null,
     tensorflow: options.withAgent && options.withTensorflow,
     precompiled: options.compile,
     builtAt: new Date().toISOString(),

@@ -1,0 +1,5 @@
+{
+  "$comment": "The BESSER and modeling-agent commits a release bundles (scripts/bundle-python.mjs --release). Full 40-character SHAs of the React Flow line that match this editor (v4 diagrams, agent protocol 2.x), set in a reviewed pull request. null = not pinned: a release build fails until both are set (or BESSER_REF and AGENT_REF are given to the workflow).",
+  "besser": { "commit": null },
+  "agent": { "commit": null }
+}

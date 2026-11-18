@@ -16,8 +16,11 @@ name: Desktop release
 # See packages/desktop/README.md ("Releases and signing").
 #
 # Each installer ships a Python runtime with the BESSER backend and the modeling agent
-# (packages/desktop/scripts/bundle-python.mjs), built on the runner for each OS/arch before
-# electron-builder packs it. Sources: the pinned refs in that script, or the inputs below.
+# (packages/desktop/scripts/bundle-python.mjs --release), built on the runner for each OS/arch
+# before electron-builder packs it. There is no default source: the BESSER and modeling-agent
+# commits come from the besser_ref + agent_ref inputs (both, full commit SHAs) or else from the
+# reviewed pin file packages/desktop/runtime-sources.json. A tag push has no inputs, so it uses
+# the pin file, and the run fails at its first step while that file pins nothing.
 
 on:
   push:
@@ -33,11 +36,11 @@ on:
         type: boolean
         default: false
       besser_ref:
-        description: BESSER git ref to bundle (empty = the pin in bundle-python.mjs)
+        description: BESSER commit SHA to bundle (with agent_ref; both empty = packages/desktop/runtime-sources.json)
         type: string
         default: ''
       agent_ref:
-        description: modeling-agent git ref to bundle (empty = the pin in bundle-python.mjs)
+        description: modeling-agent commit SHA to bundle (with besser_ref; both empty = packages/desktop/runtime-sources.json)
         type: string
         default: ''
 
@@ -82,6 +85,12 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: The bundled sources are pinned explicitly
+        shell: bash
+        env:
+          BESSER_REF: ${{ inputs.besser_ref }}
+          AGENT_REF: ${{ inputs.agent_ref }}
+        run: node packages/desktop/scripts/bundle-python.mjs --release --check-sources
       - name: The tag matches the desktop package version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -100,7 +109,7 @@ jobs:
           path: |
             packages/desktop/build/cache/python
             ${{ runner.temp }}/pip-cache
-          key: desktop-python-${{ runner.os }}-${{ hashFiles('packages/desktop/scripts/bundle-python.mjs') }}
+          key: desktop-python-${{ runner.os }}-${{ hashFiles('packages/desktop/scripts/bundle-python.mjs', 'packages/desktop/runtime-sources.json') }}
           restore-keys: desktop-python-${{ runner.os }}-
       - name: Bundle the Python runtime (BESSER backend + modeling agent)
         shell: bash
@@ -112,7 +121,7 @@ jobs:
           AGENT_REF: ${{ inputs.agent_ref }}
         run: |
           for arch in ${{ matrix.runtimes }}; do
-            node scripts/bundle-python.mjs --arch "$arch"
+            node scripts/bundle-python.mjs --release --arch "$arch"
           done
       - name: Build the webapp (desktop mode) and the main process
         run: npm run build:desktop
