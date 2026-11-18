@@ -377,9 +377,14 @@ electron-builder derives the macOS `.icns` from `icon.png`.
 
 ## Proxies
 
-Electron's binary is downloaded by its postinstall script. Behind a proxy:
-`ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY=$HTTPS_PROXY npm install`. CI sets
-`ELECTRON_SKIP_BINARY_DOWNLOAD=1` where Electron is not run.
+Electron 45 has no install script: `npm install` / `npm ci` fetch only the small `electron`
+npm package, never the ~100 MB binary, so the web build, the Docker image and BESSER's
+`frontend-build` job download nothing from Electron. The binary is fetched on first use, when
+something requires `electron` (`npm run dev:desktop`, `npm start` here) or by
+`npx install-electron`; electron-builder downloads its own copy when packaging. Behind a proxy:
+`ELECTRON_GET_USE_PROXY=1 GLOBAL_AGENT_HTTPS_PROXY=$HTTPS_PROXY npm run dev:desktop`.
+`test/electronInstall.test.ts` fails if an Electron upgrade brings an install-time download
+back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-desktop CI jobs.
 
 ## Follow-ups
 

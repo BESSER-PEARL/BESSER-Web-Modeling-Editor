@@ -148,9 +148,8 @@ jobs:
     # sidecar launcher with the runner's python3.
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      # The unit tests and the bundles do not run Electron, so skip its ~100 MB download.
-      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    # No Electron binary is downloaded here: Electron 45 fetches it on first use, not at install
+    # (packages/desktop/README.md, "Proxies"), and nothing in this job runs Electron.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
