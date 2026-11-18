@@ -51,6 +51,7 @@ import {
 import { assistantNotice, resolvePlan } from './modes';
 import { LOCAL_TOKEN_ENV, localTokenHeaders, withLocalToken } from './localToken';
 import { agentAcceptsConnections } from './agentReadiness';
+import { localOAuthEnv, type GitHubOAuthApp } from '../github/githubAuthFlow';
 import type { EngineChoice } from '../engines/engineChoice';
 
 export interface SidecarConfig {
@@ -86,6 +87,8 @@ export interface SidecarManagerOptions {
    * see localToken.ts. Absent: the sidecars run without one (tests, older setups).
    */
   localToken?: string;
+  /** The GitHub OAuth app the local backend signs in with (githubAuthFlow.ts); absent = none. */
+  githubOAuthApp?: GitHubOAuthApp | null;
   backendReady?: (port: number) => Promise<boolean>;
   agentReady?: (port: number) => Promise<boolean>;
   backoff?: BackoffPolicy;
@@ -386,6 +389,8 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     // A backend that knows the variable refuses requests without the token; an older one ignores it.
     if (this.options.localToken) env[LOCAL_TOKEN_ENV] = this.options.localToken;
     else delete env[LOCAL_TOKEN_ENV];
+    // GitHub sign-in against the local backend: the loopback callback on its own port.
+    Object.assign(env, localOAuthEnv(this.options.githubOAuthApp ?? null, port));
     const launch = (): LaunchSpec => ({
       ...backendArgs({ python, launcher: this.options.launcher, port, site: extra.site }),
       cwd: this.options.backendDir,

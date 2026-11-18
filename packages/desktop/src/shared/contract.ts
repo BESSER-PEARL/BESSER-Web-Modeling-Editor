@@ -184,6 +184,19 @@ export type UpdateCheckResult =
   | { status: 'available'; version: string }
   | { status: 'error'; message: string };
 
+/**
+ * The end of a GitHub sign-in in the app's auth window (CONTRACTS §4).
+ * - `signed-in`: the backend's session id (and the GitHub login when the backend sent it)
+ * - `error`: the OAuth flow's error code (`access_denied`, `invalid_state`, `timeout`, …)
+ * - `cancelled`: the user closed the window
+ * - `unavailable`: this backend cannot sign in (the local backend without an OAuth app)
+ */
+export type GitHubSignInResult =
+  | { status: 'signed-in'; session: string; username?: string }
+  | { status: 'error'; error: string }
+  | { status: 'cancelled' }
+  | { status: 'unavailable'; reason: 'local-backend-without-oauth-app' };
+
 export type Unsubscribe = () => void;
 
 /** `window.besserDesktop`, exposed by `src/preload.ts`. */
@@ -205,6 +218,8 @@ export interface BesserDesktopApi {
   openSettings(): void;
   /** Switch the assistant to the hosted modeling agent (the window reloads). */
   useHostedAssistant(): void;
+  /** Sign in to GitHub against the active backend in the app's auth window. */
+  signInWithGitHub(): Promise<GitHubSignInResult>;
 }
 
 export type BackendModeSetting = BackendMode;
@@ -291,6 +306,7 @@ export const IPC = {
   checkForUpdates: 'besser:check-for-updates',
   openSettings: 'besser:open-settings',
   useHostedAssistant: 'besser:use-hosted-assistant',
+  githubSignIn: 'besser:github-sign-in',
   settingsSetLlmKey: 'besser:settings-set-llm-key',
   settingsClearLlmKey: 'besser:settings-clear-llm-key',
   settingsGet: 'besser:settings-get',

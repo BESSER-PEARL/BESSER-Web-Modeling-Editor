@@ -330,6 +330,46 @@ The webapp change is small and inert in a browser:
   loaded), and the "Using the hosted BESSER backend" notice.
 - `.env.desktop` and the `build:desktop` script (`vite build --mode desktop`).
 
+## GitHub sign-in
+
+The backend runs GitHub's OAuth web flow; in a browser its callback redirects to the web editor
+with `#github_session=…`. In the app, *Sign in with GitHub* calls `window.besserDesktop.signInWithGitHub()`,
+and the main process (`src/github/`) runs the same flow in a dedicated **auth window**: no preload,
+sandboxed, its own session partition (`persist:besser-github-auth`, so GitHub's cookies never mix
+with the editor's), `window.open` denied, only the backend's origin and https pages allowed. The
+backend's last redirect, the one that carries `#github_session=<id>&username=<login>` or
+`?error=<code>` (also GitHub's own `?error=access_denied` on the callback), is cancelled before it
+loads and handed back to the editor, which stores the session exactly as the web callback does.
+Closing the window cancels; it gives up after 10 minutes. No backend change is needed.
+
+Which backend signs in is the one the window uses:
+
+- **Hosted** (and a custom `BESSER_DESKTOP_BACKEND_URL`): works as is, with the hosted backend's
+  OAuth App and callback. Later GitHub calls go to the same backend through the CORS bridge.
+- **Local** (bundled runtime or your Python): the local backend has no OAuth App of its own. A
+  build can give it one; otherwise the editor says sign-in needs *Settings › Backend › Hosted*.
+
+**What a maintainer registers for local sign-in** (optional):
+1. A *separate* GitHub OAuth App (Settings › Developer settings › OAuth Apps), e.g. "BESSER
+   Desktop", with **Authorization callback URL `http://127.0.0.1/besser_api/github/auth/callback`**.
+   GitHub accepts any port on a loopback callback, so the local backend's per-launch port works.
+2. Its client id and secret as repository secrets `DESKTOP_GITHUB_CLIENT_ID` and
+   `DESKTOP_GITHUB_CLIENT_SECRET`; `desktop-release.yml` passes them to `build:desktop`, which bakes
+   them into the main process (`__BESSER_GITHUB_OAUTH__`). In an unpackaged run the environment
+   variables `BESSER_DESKTOP_GITHUB_CLIENT_ID` / `_SECRET` work too.
+3. Accept that a secret shipped in an installer is not confidential (true of every desktop OAuth
+   client): never reuse the hosted app's credentials, and scope the app to this purpose.
+
+With an app configured, the local backend is started with `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
+`GITHUB_REDIRECT_URI=http://127.0.0.1:<port>/besser_api/github/auth/callback` and
+`DEPLOYMENT_URL=app://besser/github-signed-in` (the redirect the auth window catches); the window
+adds the local token to its requests to the local backend. No `besser://` protocol is registered:
+nothing leaves the app, so there is no deep link to hijack.
+
+Verified on Linux with a stubbed OAuth backend (`deliverables/completion/harness/github-signin.cjs`:
+approve → signed in, deny → `access_denied`, closing the window → cancelled, a `file:` link in the
+auth window blocked). The local-backend variant is unit-tested only (it needs a registered app).
+
 ## Project files
 
 `.besser` is registered with the OS (electron-builder `fileAssociations`). A `.besser` file is
@@ -426,8 +466,6 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
 - The agent's site still carries what BAF imports at module level but never uses here
   (streamlit → pyarrow, chromadb's onnxruntime and kubernetes clients): stubbing those would
   save a few hundred MB.
-- GitHub sign-in: the OAuth callback returns to the web editor, not the app. Needs a
-  `besser://` deep link (electron-builder `protocols`) and backend support for it.
 - The Express server's assistant rate limiter (`/api/uml-agent/rate-limit/check`) does not
   exist in the app; the assistant falls back to its client-side limiter.
 - Code signing/notarization certificates; Apple Silicon/Intel universal build if wanted.

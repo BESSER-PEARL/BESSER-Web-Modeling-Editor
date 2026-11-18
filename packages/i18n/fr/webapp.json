@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Dépôt délié",
       "projectRestored": "Projet restauré depuis le commit sélectionné",
       "authFailed": "Échec de l'authentification GitHub : {{error}}",
+      "desktopSignInUnavailable": "La connexion à GitHub n’est pas disponible avec le backend qui tourne sur cet ordinateur : cette version n’a pas d’application GitHub pour lui. Passez Paramètres › Backend sur « Hébergé », puis reconnectez-vous.",
       "signedInAs": "Connecté en tant que {{username}}",
       "noProjectToDeploy": "Aucun projet à déployer.",
       "notSignedIn": "Non connecté à GitHub.",

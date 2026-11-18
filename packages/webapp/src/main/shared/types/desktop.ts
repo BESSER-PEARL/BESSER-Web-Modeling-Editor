@@ -43,6 +43,13 @@ export type DesktopMenuCommand =
   | 'save-project-as'
   | 'export-project';
 
+/** `GitHubSignInResult` of the desktop contract. */
+export type DesktopGitHubSignInResult =
+  | { status: 'signed-in'; session: string; username?: string }
+  | { status: 'error'; error: string }
+  | { status: 'cancelled' }
+  | { status: 'unavailable'; reason: string };
+
 export interface BesserDesktopApi {
   readonly isDesktop: true;
   readonly runtime: DesktopRuntime;
@@ -59,6 +66,8 @@ export interface BesserDesktopApi {
   openSettings(): void;
   /** Switch the assistant to the hosted service; the window reloads. */
   useHostedAssistant?(): void;
+  /** Sign in to GitHub in the app's auth window (absent in older desktop builds). */
+  signInWithGitHub?(): Promise<DesktopGitHubSignInResult>;
 }
 
 /** The desktop API when running inside the BESSER desktop app, else undefined. */

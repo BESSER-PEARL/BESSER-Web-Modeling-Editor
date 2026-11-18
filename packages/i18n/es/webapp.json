@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Repositorio desvinculado",
       "projectRestored": "Proyecto restaurado desde el commit seleccionado",
       "authFailed": "Error de autenticación de GitHub: {{error}}",
+      "desktopSignInUnavailable": "El inicio de sesión con GitHub no está disponible con el backend que se ejecuta en este ordenador: esta versión no tiene una aplicación de GitHub para él. Cambia Ajustes › Backend a «Alojado» y vuelve a iniciar sesión.",
       "signedInAs": "Sesión iniciada como {{username}}",
       "noProjectToDeploy": "No hay ningún proyecto para desplegar.",
       "notSignedIn": "No has iniciado sesión en GitHub.",

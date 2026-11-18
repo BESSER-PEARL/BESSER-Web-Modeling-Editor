@@ -137,6 +137,10 @@ jobs:
           # └──────────────────────────────────────────────────────────────────────────────────┘
           BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '0'
           BESSER_ENABLE_CODEX_PROVIDER: '0'
+          # Optional: a dedicated GitHub OAuth App for signing in with the bundled (local) backend
+          # (packages/desktop/README.md, "GitHub sign-in"). Unset: sign-in works with the hosted backend.
+          BESSER_DESKTOP_GITHUB_CLIENT_ID: ${{ secrets.DESKTOP_GITHUB_CLIENT_ID }}
+          BESSER_DESKTOP_GITHUB_CLIENT_SECRET: ${{ secrets.DESKTOP_GITHUB_CLIENT_SECRET }}
 
       - name: Signing setup (only when the secrets exist)
         shell: bash

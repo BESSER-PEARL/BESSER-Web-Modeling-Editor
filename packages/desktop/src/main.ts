@@ -33,6 +33,9 @@ import { homeDir } from './engines/cliEngines';
 import { describeEngines, FEATURES } from './shared/features';
 import { coalesced } from './backend/coalesce';
 import { createLocalToken, withLocalToken, withoutLocalToken } from './backend/localToken';
+import { GitHubSignInWindow } from './github/githubSignInWindow';
+import { signInAvailability } from './github/githubAuthFlow';
+import { localOAuthApp } from './github/oauthApp';
 import { devOnlyEnv, ignoredDevEnv } from './shared/devEnv';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
@@ -175,6 +178,8 @@ class DesktopApp {
   private readonly bundled: BundledRuntime | null = findBundledRuntime(this.runtimeLocation);
   /** Per-launch token of the local sidecars (backend/localToken.ts); in memory only. */
   private readonly localToken = createLocalToken();
+  private readonly githubOAuthApp = localOAuthApp(process.env, app.isPackaged);
+  private readonly githubSignIn = new GitHubSignInWindow();
 
   private readonly engines = new EngineDetector({
     features: FEATURES,
@@ -203,6 +208,7 @@ class DesktopApp {
     // Decides the sidecars' allowed origins: a packaged app has none, so app://besser only.
     devServerUrl,
     localToken: this.localToken,
+    githubOAuthApp: this.githubOAuthApp,
     preferredBackendPorts: [19000, 19001, 19002],
     preferredAgentPorts: [19010, 19011, 19012],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -217,6 +223,9 @@ class DesktopApp {
       `Starting ${PRODUCT_NAME} ${app.getVersion()} (electron ${process.versions.electron}, ${isDev ? 'dev' : app.isPackaged ? 'packaged' : 'unpackaged'})`,
     );
     this.log(describeEngines(FEATURES));
+    this.log(
+      `GitHub sign-in: through the active backend's OAuth flow in an auth window; local backend ${this.githubOAuthApp ? 'has an OAuth app' : 'has no OAuth app (hosted or custom backend only)'}.`,
+    );
     const ignored = ignoredDevEnv(process.env, app.isPackaged);
     if (ignored.length) this.log(`Ignoring development-only ${ignored.join(', ')} in a packaged app.`);
     for (const file of this.settings.get().recentFiles) this.knownPaths.add(file);
@@ -631,6 +640,21 @@ class DesktopApp {
         this.lastOpenedPath = file.filePath;
       }
       return file;
+    });
+    handle(IPC.githubSignIn, fromEditor, async () => {
+      const runtime = this.runtime;
+      const available = signInAvailability(runtime.activeBackend, !!this.githubOAuthApp);
+      if (!available.ok) return { status: 'unavailable', reason: available.reason } as const;
+      const result = await this.githubSignIn.run({
+        backendUrl: runtime.backendUrl,
+        localToken: runtime.activeBackend === 'local' ? runtime.localToken : undefined,
+        parent: this.mainWindow,
+        icon: this.paths.icon,
+        title: 'Sign in with GitHub',
+        log: (m) => this.log(m),
+      });
+      this.focus();
+      return result;
     });
     handle(IPC.saveProjectFile, fromEditor, (request: SaveProjectRequest) => this.saveProject(request));
     handle(IPC.revealInFolder, fromEditor, (filePath: string) => {

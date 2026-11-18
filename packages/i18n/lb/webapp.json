@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Repository ofgekoppelt",
       "projectRestored": "Projet vum ausgewielte Commit nei opgespillt",
       "authFailed": "GitHub-Authentifikatioun feelgeschloen: {{error}}",
+      "desktopSignInUnavailable": "D’GitHub-Umeldung ass mam Backend op dësem Computer net disponibel: Dëse Build huet keng GitHub-App dofir. Stell Astellungen › Backend op „Gehost“ an mell dech dann nach eng Kéier un.",
       "signedInAs": "Ageloggt als {{username}}",
       "noProjectToDeploy": "Kee Projet fir ze deployen.",
       "notSignedIn": "Net bei GitHub ageloggt.",

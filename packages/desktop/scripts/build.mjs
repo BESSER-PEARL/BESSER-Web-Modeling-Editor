@@ -18,6 +18,15 @@ if (release && Object.values(features).some(Boolean)) {
   console.warn('WARNING: this release build enables a CLI assistant engine; see scripts/features.mjs before shipping it.');
 }
 
+// The local backend's GitHub OAuth app (README, "GitHub sign-in"). Optional: without it the app
+// signs in to GitHub only through the hosted backend. A desktop app cannot keep a client secret
+// confidential; register a dedicated OAuth App for it, never reuse the hosted one's.
+const githubOAuth =
+  process.env.BESSER_DESKTOP_GITHUB_CLIENT_ID && process.env.BESSER_DESKTOP_GITHUB_CLIENT_SECRET
+    ? { clientId: process.env.BESSER_DESKTOP_GITHUB_CLIENT_ID, clientSecret: process.env.BESSER_DESKTOP_GITHUB_CLIENT_SECRET }
+    : null;
+console.log(`GitHub sign-in with the local backend: ${githubOAuth ? 'OAuth app baked in' : 'not configured (hosted backend only)'}`);
+
 const external = ['electron', 'electron-updater', ...builtinModules, ...builtinModules.map((name) => `node:${name}`)];
 
 const entries = [
@@ -32,7 +41,11 @@ for (const [index, { name, entry }] of entries.entries()) {
     configFile: false,
     logLevel: 'warn',
     publicDir: false,
-    define: { __BESSER_FEATURES__: JSON.stringify(features) },
+    define: {
+      __BESSER_FEATURES__: JSON.stringify(features),
+      // Only the main process reads it; the preloads never reference it.
+      __BESSER_GITHUB_OAUTH__: name === 'main' ? JSON.stringify(githubOAuth) : 'null',
+    },
     build: {
       outDir: 'dist-electron',
       emptyOutDir: index === 0,

@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Repository unlinked",
       "projectRestored": "Project restored from selected commit",
       "authFailed": "GitHub authentication failed: {{error}}",
+      "desktopSignInUnavailable": "GitHub sign-in is not available with the backend that runs on this computer: this build has no GitHub app for it. Switch Settings › Backend to Hosted, then sign in again.",
       "signedInAs": "Signed in as {{username}}",
       "noProjectToDeploy": "No project to deploy.",
       "notSignedIn": "Not signed in to GitHub.",

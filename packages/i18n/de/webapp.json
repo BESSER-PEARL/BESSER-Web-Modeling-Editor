@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Repository-Verknüpfung aufgehoben",
       "projectRestored": "Projekt aus dem ausgewählten Commit wiederhergestellt",
       "authFailed": "GitHub-Authentifizierung fehlgeschlagen: {{error}}",
+      "desktopSignInUnavailable": "Die GitHub-Anmeldung ist mit dem Backend auf diesem Computer nicht verfügbar: Dieser Build hat keine GitHub-App dafür. Stelle Einstellungen › Backend auf „Gehostet“ und melde dich dann erneut an.",
       "signedInAs": "Angemeldet als {{username}}",
       "noProjectToDeploy": "Kein Projekt zum Bereitstellen.",
       "notSignedIn": "Nicht bei GitHub angemeldet.",

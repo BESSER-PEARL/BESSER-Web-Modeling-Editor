@@ -60,6 +60,7 @@ const api: BesserDesktopApi = {
   checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates),
   openSettings: () => ipcRenderer.send(IPC.openSettings),
   useHostedAssistant: () => ipcRenderer.send(IPC.useHostedAssistant),
+  signInWithGitHub: () => ipcRenderer.invoke(IPC.githubSignIn),
 };
 
 contextBridge.exposeInMainWorld('besserDesktop', api);

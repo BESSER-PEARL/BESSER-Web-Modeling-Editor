@@ -1349,6 +1349,7 @@
       "repoUnlinked": "Repositori desvinculat",
       "projectRestored": "Projecte restaurat des del commit seleccionat",
       "authFailed": "L'autenticació de GitHub ha fallat: {{error}}",
+      "desktopSignInUnavailable": "L’inici de sessió amb GitHub no està disponible amb el backend que s’executa en aquest ordinador: aquesta versió no té cap aplicació de GitHub per a ell. Canvia Configuració › Backend a «Allotjat» i torna a iniciar la sessió.",
       "signedInAs": "Sessió iniciada com a {{username}}",
       "noProjectToDeploy": "No hi ha cap projecte per desplegar.",
       "notSignedIn": "No has iniciat la sessió a GitHub.",

@@ -25,6 +25,7 @@ import i18n from '../../i18n';
 import { BACKEND_URL } from '../../constants/constant';
 import { GITHUB_SESSION_REJECTED_EVENT } from '../../api/api-client';
 import { getGitHubAuthStatus, logOutOfGitHub } from '../../api/github';
+import { getDesktopApi, type DesktopGitHubSignInResult } from '../../types/desktop';
 import {
   expireGitHubSession,
   forgetGitHubSignIn,
@@ -114,6 +115,63 @@ async function verifySession(session: string, fromCallback = false): Promise<voi
 }
 
 /**
+ * Take the result of an OAuth sign-in: the web callback's URL, or the desktop app's auth
+ * window. True when it holds a usable session.
+ */
+function acceptSignIn(result: { session?: string | null; username?: string | null; error?: string | null }): boolean {
+  setState({ redirecting: false });
+  if (result.error) {
+    track('github_sign_in_failed', { reason: 'oauth_error' });
+    reportError(i18n.t('github.toasts.authFailed', { error: result.error }));
+    return false;
+  }
+  const session = result.session;
+  const username = result.username ?? null;
+  if (!session) return false;
+  if (!isValidSessionToken(session) || (username !== null && !isValidGitHubUsername(username))) {
+    console.warn('Invalid GitHub sign-in callback rejected');
+    track('github_sign_in_failed', { reason: 'invalid_callback' });
+    return false;
+  }
+  writeGitHubSession(session);
+  if (username) {
+    writeGitHubUsername(username);
+    setState({ status: 'signed-in', session, username });
+    track('github_signed_in', { verified: false });
+    toast.success(i18n.t('github.toasts.signedInAs', { username }));
+  } else {
+    // A callback without the username: the backend names the account.
+    setState({ status: 'checking', session, username: readGitHubUsername() });
+    void verifySession(session, true);
+  }
+  return true;
+}
+
+/** The desktop app's auth window answered (see packages/desktop `githubAuthFlow.ts`). */
+function acceptDesktopSignIn(result: DesktopGitHubSignInResult): void {
+  switch (result.status) {
+    case 'signed-in':
+      acceptSignIn({ session: result.session, username: result.username ?? null });
+      return;
+    case 'error':
+      acceptSignIn({ error: result.error });
+      return;
+    case 'cancelled':
+      setState({ redirecting: false });
+      track('github_sign_in_failed', { reason: 'cancelled' });
+      return;
+    case 'unavailable':
+      setState({ redirecting: false });
+      track('github_sign_in_failed', { reason: 'unavailable' });
+      reportError(i18n.t('github.toasts.desktopSignInUnavailable'), {
+        toastId: 'github-desktop-sign-in-unavailable',
+        autoClose: false,
+      });
+      return;
+  }
+}
+
+/**
  * Read the sign-in once per page: the OAuth callback's URL fragment, else the
  * stored session (verified with the backend). Later calls do nothing.
  */
@@ -134,28 +192,11 @@ export function startGitHubAuth(): void {
   const cleanUrl = () => window.history.replaceState({}, document.title, window.location.pathname);
 
   if (error) {
-    track('github_sign_in_failed', { reason: 'oauth_error' });
-    reportError(i18n.t('github.toasts.authFailed', { error }));
     cleanUrl();
+    acceptSignIn({ error });
   } else if (sessionFromUrl) {
     cleanUrl();
-    if (!isValidSessionToken(sessionFromUrl) || (usernameFromUrl !== null && !isValidGitHubUsername(usernameFromUrl))) {
-      console.warn('Invalid GitHub sign-in callback rejected');
-      track('github_sign_in_failed', { reason: 'invalid_callback' });
-    } else {
-      writeGitHubSession(sessionFromUrl);
-      if (usernameFromUrl) {
-        writeGitHubUsername(usernameFromUrl);
-        setState({ status: 'signed-in', session: sessionFromUrl, username: usernameFromUrl });
-        track('github_signed_in', { verified: false });
-        toast.success(i18n.t('github.toasts.signedInAs', { username: usernameFromUrl }));
-      } else {
-        // A callback without the username: the backend names the account.
-        setState({ status: 'checking', session: sessionFromUrl, username: readGitHubUsername() });
-        void verifySession(sessionFromUrl, true);
-      }
-      return;
-    }
+    if (acceptSignIn({ session: sessionFromUrl, username: usernameFromUrl })) return;
   }
 
   const stored = readGitHubSession();
@@ -187,6 +228,16 @@ export function startGitHubAuth(): void {
 export function signInWithGitHub(source?: unknown): void {
   track('github_sign_in_started', { source: typeof source === 'string' ? source : 'unknown' });
   setState({ redirecting: true });
+  const desktop = getDesktopApi();
+  if (desktop?.signInWithGitHub) {
+    // The desktop app: the OAuth flow runs in its auth window and the session comes back here,
+    // instead of the callback landing on the web editor.
+    desktop.signInWithGitHub().then(acceptDesktopSignIn, (error: unknown) => {
+      setState({ redirecting: false });
+      reportError(i18n.t('github.toasts.authFailed', { error: 'desktop' }), { error });
+    });
+    return;
+  }
   window.location.href = `${BACKEND_URL}/github/auth/login`;
 }
 
