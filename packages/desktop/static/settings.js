@@ -61,7 +61,7 @@
         $('agent-detail').textContent = agent.wsUrl;
       }
       $('agent-notice').hidden = !agent.notice;
-      $('agent-notice-text').textContent = i18n.text(agent.noticeText, agent.notice);
+      richText($('agent-notice-text'), i18n.text(agent.noticeText, agent.notice));
     }
   }
 
