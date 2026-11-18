@@ -1,12 +1,13 @@
 /**
- * The editor speaks the protocol version its generated types describe
- * (`generated/agent-protocol.schema.json`), says so on every message, and warns
- * once when the agent announces a different one.
+ * The editor's generated types describe one schema version
+ * (`generated/agent-protocol.schema.json`); on the wire it writes "2.0", which
+ * every 2.x agent accepts (released 8.1.x agents accept only exactly "2.0"), and
+ * warns once when the agent announces another major.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AssistantClient } from '../AssistantClient';
-import { AGENT_PROTOCOL_VERSION } from '../assistant-types';
+import { AGENT_PROTOCOL_VERSION, isCompatibleAgentProtocol, WIRE_PROTOCOL_VERSION } from '../assistant-types';
 import schema from '../generated/agent-protocol.schema.json';
 
 const connected = (provider?: () => unknown) => {
@@ -38,18 +39,34 @@ describe('agent protocol version', () => {
     expect(AGENT_PROTOCOL_VERSION).toBe(schema.protocolVersion);
   });
 
-  it('is sent with every user message', () => {
+  it('is "2.0" on the wire, which released agents require, for every message kind', () => {
+    expect(WIRE_PROTOCOL_VERSION).toBe('2.0');
     const { client, sent, internals } = connected();
     client.sendMessage('add a class', 'ClassDiagram');
     internals.clearResponseTimer();
-    expect(JSON.parse(JSON.parse(sent[0]).message).protocolVersion).toBe(AGENT_PROTOCOL_VERSION);
+    client.sendFrontendEvent('generator_result', { ok: true, message: 'done' });
+    const versions = sent.map((frame) => JSON.parse(JSON.parse(frame).message).protocolVersion);
+    expect(versions).toEqual(['2.0', '2.0']);
   });
 
-  it('warns once when the agent speaks another version, and not when it matches', () => {
+  it('treats the same major as compatible', () => {
+    expect(isCompatibleAgentProtocol(AGENT_PROTOCOL_VERSION)).toBe(true);
+    expect(isCompatibleAgentProtocol('2.0')).toBe(true);
+    expect(isCompatibleAgentProtocol('2.1')).toBe(true);
+    expect(isCompatibleAgentProtocol('2.7')).toBe(true);
+    expect(isCompatibleAgentProtocol('3.0')).toBe(false);
+    expect(isCompatibleAgentProtocol('1.0')).toBe(false);
+    expect(isCompatibleAgentProtocol('20.0')).toBe(false);
+    expect(isCompatibleAgentProtocol('')).toBe(false);
+  });
+
+  it('warns once when the agent speaks another major, and not for a 2.x agent', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { internals } = connected();
 
     internals.handleMessage(reply(AGENT_PROTOCOL_VERSION));
+    internals.handleMessage(reply('2.1'));
+    internals.handleMessage(reply('2.0'));
     expect(warn).not.toHaveBeenCalled();
 
     internals.handleMessage(reply('3.0'));

@@ -165,8 +165,10 @@ First-class part of the app, with two independent backends.
 - The wire types come from the agent's JSON Schema: `services/generated/agent-protocol.schema.json` is a copy of the
   modeling-agent's `schemas/agent-protocol.schema.json`; `npm run api:agent-types --workspace=webapp` regenerates
   `agent-protocol.d.ts` and `agent-protocol-version.ts` from it (CI fails when they are stale), and
-  `assistant-types.ts` derives from them. The client sends that `protocolVersion` and warns (console, Sentry
-  breadcrumb) when the agent announces another one.
+  `assistant-types.ts` derives from them. That generated version is the *schema* version; on the wire the client
+  sends `WIRE_PROTOCOL_VERSION` (`"2.0"`: released 8.1.x agents unwrap the v2 envelope only for exactly `"2.0"`,
+  newer ones accept any 2.x) and warns (console, Sentry breadcrumb) only when the agent announces another major
+  (`isCompatibleAgentProtocol`).
 - Incoming payloads are filtered by `KNOWN_ACTIONS`. `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
   structured reply, never scraped out of prose (prompt-injection guard; see
   `services/__tests__/AssistantClient.injection.test.ts`).

@@ -17,7 +17,7 @@ import type {
   SendStatus,
   TypingHandler,
 } from './assistant-types';
-import { AGENT_PROTOCOL_VERSION } from './generated/agent-protocol-version';
+import { AGENT_PROTOCOL_VERSION, isCompatibleAgentProtocol, WIRE_PROTOCOL_VERSION } from './assistant-types';
 import { ProtocolError } from './errors';
 import { getSentry } from '../../../shared/services/analytics/lazy-analytics';
 import { track } from '../../../shared/services/analytics/events';
@@ -389,7 +389,7 @@ export class AssistantClient {
   /** Failed reconnects reported to analytics; later ones repeat the same fact. */
   private readonly trackedReconnectFailures = 8;
   private messageQueue: QueuedMessage[] = [];
-  /** Agent protocol versions already reported as different from AGENT_PROTOCOL_VERSION. */
+  /** Agent protocol versions already reported as incompatible (another major than AGENT_PROTOCOL_VERSION). */
   private readonly reportedProtocolVersions = new Set<string>();
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private _drainAborted = false;
@@ -695,7 +695,7 @@ export class AssistantClient {
     try {
       const actionPayload = {
         action: 'frontend_event',
-        protocolVersion: AGENT_PROTOCOL_VERSION,
+        protocolVersion: WIRE_PROTOCOL_VERSION,
         clientMode: this.clientMode,
         sessionId: this.sessionId,
         eventType,
@@ -808,7 +808,7 @@ export class AssistantClient {
     try {
       this.sendPayload({
         action: 'replay_last_response',
-        protocolVersion: AGENT_PROTOCOL_VERSION,
+        protocolVersion: WIRE_PROTOCOL_VERSION,
         clientMode: this.clientMode,
         sessionId: this.sessionId,
         // Scope the replay to the awaited turn, minus what already arrived.
@@ -932,7 +932,7 @@ export class AssistantClient {
     }
     const payload: Record<string, any> = {
       action: 'user_message',
-      protocolVersion: AGENT_PROTOCOL_VERSION,
+      protocolVersion: WIRE_PROTOCOL_VERSION,
       // The surface that sent this message: the agent offers generation first only in the drawer.
       clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
@@ -1026,7 +1026,7 @@ export class AssistantClient {
     }
     return {
       action: 'user_voice',
-      protocolVersion: AGENT_PROTOCOL_VERSION,
+      protocolVersion: WIRE_PROTOCOL_VERSION,
       clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
       message: audioBase64,
@@ -1060,13 +1060,13 @@ export class AssistantClient {
   }
 
   /**
-   * The agent announces its protocol version on the first frame of a turn. A
-   * different one than the editor's generated types describe means the two have
-   * drifted (`npm run api:agent-types` after updating the schema copy): said once
-   * per version in the console, and as a Sentry breadcrumb when Sentry runs.
+   * The agent announces its protocol version on the first frame of a turn. Another
+   * major than the editor's generated types describe means the two cannot talk
+   * (`npm run api:agent-types` after updating the schema copy): said once per
+   * version in the console, and as a Sentry breadcrumb when Sentry runs.
    */
   private checkProtocolVersion(serverVersion: string): void {
-    if (serverVersion === AGENT_PROTOCOL_VERSION || this.reportedProtocolVersions.has(serverVersion)) return;
+    if (isCompatibleAgentProtocol(serverVersion) || this.reportedProtocolVersions.has(serverVersion)) return;
     this.reportedProtocolVersions.add(serverVersion);
     console.warn(
       `[assistant] The modeling agent speaks protocol ${serverVersion}; this editor's types are for ${AGENT_PROTOCOL_VERSION}.`,

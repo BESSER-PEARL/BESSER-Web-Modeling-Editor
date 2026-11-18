@@ -27,7 +27,29 @@ export type {
   SuggestedAction,
   UserMessagePayload,
 } from './generated/agent-protocol';
-export { AGENT_PROTOCOL_VERSION } from './generated/agent-protocol-version';
+import { AGENT_PROTOCOL_VERSION } from './generated/agent-protocol-version';
+
+export { AGENT_PROTOCOL_VERSION };
+
+/**
+ * The `protocolVersion` the editor writes on every message it sends.
+ *
+ * Not AGENT_PROTOCOL_VERSION (the schema version the generated types describe):
+ * released agents (8.1.x) unwrap the double-encoded v2 envelope only when it says
+ * exactly "2.0", and newer agents accept any 2.x. A minor version only adds
+ * fields, so "2.0" stays correct on the wire until a new major.
+ */
+export const WIRE_PROTOCOL_VERSION = '2.0';
+
+const majorOf = (version: string): string => version.split('.')[0];
+
+/**
+ * Whether an agent announcing `agentVersion` speaks a protocol this editor can
+ * talk to: the same major as the generated types. A different minor only adds
+ * fields, so it is compatible.
+ */
+export const isCompatibleAgentProtocol = (agentVersion: string): boolean =>
+  majorOf(agentVersion.trim()) === majorOf(AGENT_PROTOCOL_VERSION);
 
 export type AssistantClientMode = NonNullable<UserMessagePayload['clientMode']>;
 
