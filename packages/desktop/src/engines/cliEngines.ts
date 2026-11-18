@@ -197,14 +197,42 @@ export function cliEnvironment(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return env;
 }
 
+/**
+ * How `defaultRun` starts `command`. A Windows .cmd/.bat shim (npm global installs) needs
+ * a space (C:\Users\Jane Doe\...) broke and a path with `&` ran a second command. The path
+ * a space ("C:\\Users\\Jane Doe\\...") broke and a path with `&` ran a second command. The path
+ * is quoted for cmd.exe; `"` cannot occur in a Windows path, and `%` (expanded even inside
+ * quotes) is refused, as is any argument that is not a plain word.
+ */
+export function commandLine(
+  command: string,
+  args: string[],
+  platform: NodeJS.Platform = process.platform,
+): { file: string; args: string[]; shell: boolean } | { error: string } {
+  if (!(platform === 'win32' && /\.(cmd|bat)$/i.test(command))) return { file: command, args, shell: false };
+  if (/["%\r\n]/.test(command)) return { error: `Cannot run ${command} through cmd.exe (its path contains " or %).` };
+  if (!args.every((arg) => /^[\w.=-]+$/.test(arg))) return { error: 'Refusing to pass a non-word argument through cmd.exe.' };
+  return { file: `"${command}"`, args, shell: true };
+}
+
 export const defaultRun: Run = (command, args, options) =>
   new Promise((resolve) => {
-    // A Windows .cmd shim (npm global installs) needs a shell; the arguments here are fixed words.
-    const shell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(command);
+    const line = commandLine(command, args);
+    if ('error' in line) {
+      resolve({ code: null, stdout: '', stderr: '', error: line.error });
+      return;
+    }
     execFile(
-      command,
-      args,
-      { env: options.env, timeout: options.timeoutMs, windowsHide: true, shell, encoding: 'utf8', maxBuffer: 1 << 20 },
+      line.file,
+      line.args,
+      {
+        env: options.env,
+        timeout: options.timeoutMs,
+        windowsHide: true,
+        shell: line.shell,
+        encoding: 'utf8',
+        maxBuffer: 1 << 20,
+      },
       (error, stdout, stderr) => {
         const code = error ? (typeof error.code === 'number' ? error.code : null) : 0;
         resolve({

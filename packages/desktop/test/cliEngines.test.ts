@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ENGINE_INFO,
   cliEnvironment,
+  commandLine,
   detectEngine,
   executableCandidates,
   findExecutable,
@@ -144,5 +145,30 @@ describe('detectEngine', () => {
       expect(JSON.stringify(info)).not.toMatch(/credentials|auth\.json|\.claude\.json|keychain/i);
     }
     expect(path.basename(ENGINE_INFO['claude-code'].command)).toBe('claude');
+  });
+});
+
+describe('commandLine (how a CLI is started)', () => {
+  it('runs executables directly, without a shell', () => {
+    expect(commandLine('/usr/local/bin/claude', ['--version'], 'linux')).toEqual({
+      file: '/usr/local/bin/claude',
+      args: ['--version'],
+      shell: false,
+    });
+    expect(commandLine('C:\\Program Files\\Codex\\codex.exe', ['login', 'status'], 'win32')).toMatchObject({ shell: false });
+  });
+
+  it('quotes a Windows .cmd shim for cmd.exe, so spaces and & stay in the path', () => {
+    expect(commandLine('C:\\Users\\Jane Doe\\AppData\\Roaming\\npm\\claude.cmd', ['auth', 'status'], 'win32')).toEqual({
+      file: '"C:\\Users\\Jane Doe\\AppData\\Roaming\\npm\\claude.cmd"',
+      args: ['auth', 'status'],
+      shell: true,
+    });
+    expect(commandLine('C:\\A&B\\npm\\codex.CMD', ['--version'], 'win32')).toMatchObject({ file: '"C:\\A&B\\npm\\codex.CMD"', shell: true });
+  });
+
+  it('refuses what cmd.exe would still interpret', () => {
+    expect(commandLine('C:\\100%\\npm\\claude.cmd', ['--version'], 'win32')).toHaveProperty('error');
+    expect(commandLine('C:\\npm\\claude.cmd', ['--x & calc'], 'win32')).toHaveProperty('error');
   });
 });
