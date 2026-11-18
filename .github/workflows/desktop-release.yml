@@ -14,6 +14,10 @@ name: Desktop release
 #   macOS notarization:  APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 #   Windows signing:     WIN_CSC_LINK (base64 .pfx), WIN_CSC_KEY_PASSWORD
 # See packages/desktop/README.md ("Releases and signing").
+#
+# Each installer ships a Python runtime with the BESSER backend and the modeling agent
+# (packages/desktop/scripts/bundle-python.mjs), built on the runner for each OS/arch before
+# electron-builder packs it. Sources: the pinned refs in that script, or the inputs below.
 
 on:
   push:
@@ -24,6 +28,18 @@ on:
         description: Upload the installers to a draft GitHub release
         type: boolean
         default: false
+      with_tensorflow:
+        description: Bundle TensorFlow for the agent's local intent classifier (about +1 GB per installer)
+        type: boolean
+        default: false
+      besser_ref:
+        description: BESSER git ref to bundle (empty = the pin in bundle-python.mjs)
+        type: string
+        default: ''
+      agent_ref:
+        description: modeling-agent git ref to bundle (empty = the pin in bundle-python.mjs)
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -36,20 +52,25 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
+          # macOS builds both architectures on one arm64 runner (one latest-mac.yml); the x64
+          # runtime is cross-installed with pip --platform (bundle-python.mjs).
           - name: macOS (arm64 + x64)
             os: macos-latest
             target: --mac
+            runtimes: arm64 x64
           - name: Windows (x64)
             os: windows-latest
             target: --win
+            runtimes: x64
           - name: Linux (AppImage + deb)
             os: ubuntu-latest
             target: --linux
+            runtimes: x64
     env:
       # The webapp's production build needs more than Node's default heap.
       NODE_OPTIONS: --max-old-space-size=6144
@@ -73,6 +94,26 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Unit tests
         run: npm test --workspace=@besser/desktop
+      - name: Cache the Python downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            packages/desktop/build/cache/python
+            ${{ runner.temp }}/pip-cache
+          key: desktop-python-${{ runner.os }}-${{ hashFiles('packages/desktop/scripts/bundle-python.mjs') }}
+          restore-keys: desktop-python-${{ runner.os }}-
+      - name: Bundle the Python runtime (BESSER backend + modeling agent)
+        shell: bash
+        working-directory: packages/desktop
+        env:
+          PIP_CACHE_DIR: ${{ runner.temp }}/pip-cache
+          BUNDLE_WITH_TF: ${{ inputs.with_tensorflow == true && '1' || '' }}
+          BESSER_REF: ${{ inputs.besser_ref }}
+          AGENT_REF: ${{ inputs.agent_ref }}
+        run: |
+          for arch in ${{ matrix.runtimes }}; do
+            node scripts/bundle-python.mjs --arch "$arch"
+          done
       - name: Build the webapp (desktop mode) and the main process
         run: npm run build:desktop
 

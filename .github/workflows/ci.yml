@@ -143,7 +143,9 @@ jobs:
 
   desktop:
     # The Electron app in packages/desktop: lint, type check, unit tests and the main/preload
-    # bundles. No installers here; .github/workflows/desktop-release.yml builds those.
+    # bundles. No installers and no bundled Python runtime here (desktop-release.yml builds
+    # those); the tests cover the bundle script's target/URL/checksum selection and run the
+    # sidecar launcher with the runner's python3.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

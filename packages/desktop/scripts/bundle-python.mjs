@@ -21,6 +21,7 @@
 // Other environment variables:
 //   BUNDLE_CACHE_DIR    downloads, clones and wheels (default packages/desktop/build/cache)
 //   BUNDLE_WITH_TF=1    same as --with-tensorflow
+//   PIP_CACHE_DIR       reuse pip's download cache (CI caches it); without it pip caches nothing
 //
 // TensorFlow is optional: without it the agent's local intent classifier (BAF's offline
 // fallback for voice/plain-text turns and LLM outages) is replaced at launch by a small
@@ -223,10 +224,13 @@ function copyAgentTree(src, dest) {
   }
 }
 
+/** pip keeps no cache unless PIP_CACHE_DIR names one (CI restores it between runs). */
+const pipCacheArgs = () => (process.env.PIP_CACHE_DIR ? ['--cache-dir', process.env.PIP_CACHE_DIR] : ['--no-cache-dir']);
+
 function pipInstall(toolPython, target, args, cross) {
   const base = [
-    '-I', '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input', '--no-cache-dir',
-    '--no-warn-script-location', '--target', target,
+    '-I', '-m', 'pip', 'install', '--disable-pip-version-check', '--no-input', '--no-warn-script-location',
+    '--target', target, ...pipCacheArgs(),
   ];
   if (cross) {
     // Another architecture's wheels: binary only, pure-Python sdists were prebuilt into the wheelhouse.
@@ -368,7 +372,7 @@ async function main() {
   const crossFor = (args) => {
     if (!cross) return undefined;
     // Build every sdist (BESSER itself, pure-Python dependencies) into wheels natively first.
-    run(toolPython, ['-I', '-m', 'pip', 'wheel', '--disable-pip-version-check', '--no-cache-dir', '--wheel-dir', wheelhouse, ...args]);
+    run(toolPython, ['-I', '-m', 'pip', 'wheel', '--disable-pip-version-check', ...pipCacheArgs(), '--wheel-dir', wheelhouse, ...args]);
     return { wheelhouse, platforms: pipPlatforms(platform, arch) };
   };
   log(`installing BESSER from ${besser.label}`);
