@@ -47,7 +47,6 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/assistant/hooks/useModelInjection.ts': 911,
   'packages/webapp/src/main/features/assistant/services/AssistantClient.ts': 1479,
   'packages/webapp/src/main/features/assistant/services/modifiers/ClassDiagramModifier.ts': 1380,
-  'packages/webapp/src/main/features/editors/gui/GraphicalUIEditor.tsx': 2039,
   'packages/webapp/src/main/features/editors/gui/setup/setupInputBlocks.ts': 1140,
   'packages/webapp/src/main/features/editors/gui/setup/setupPageSystem.ts': 1424,
   'packages/webapp/src/main/features/editors/kg/KnowledgeGraphInspector.tsx': 1416,
