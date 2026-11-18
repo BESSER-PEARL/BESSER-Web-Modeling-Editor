@@ -1436,7 +1436,7 @@ export function useAssistantLogic({
 
       // --- Rate limit check ---
       const messageText = normalizedInput || (hasFiles ? t('assistant.convertFileToDiagram') : '');
-      const rateLimitCheck = await rateLimiter.checkRateLimit(messageText);
+      const rateLimitCheck = await rateLimiter.checkRateLimitAfterCooldown(messageText);
       setRateLimitStatus(rateLimiter.getRateLimitStatus());
       if (!rateLimitCheck.allowed) {
         track('assistant_message_blocked', { reason: 'rate_limited' });
@@ -1580,7 +1580,7 @@ export function useAssistantLogic({
 
     isSendingRef.current = true;
     try {
-      const rateLimitCheck = await rateLimiter.checkRateLimit('voice message');
+      const rateLimitCheck = await rateLimiter.checkRateLimitAfterCooldown('voice message');
       setRateLimitStatus(rateLimiter.getRateLimitStatus());
       if (!rateLimitCheck.allowed) {
         track('assistant_message_blocked', { reason: 'rate_limited' });

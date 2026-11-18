@@ -26,7 +26,15 @@ export interface RateLimitResult {
   allowed: boolean;
   reason?: string;
   retryAfter?: number; // milliseconds until next request allowed
+  /**
+   * True when the only thing in the way is the short gap required between two
+   * messages (the cooldown), not a per-minute, per-hour or length limit.
+   */
+  cooldown?: boolean;
 }
+
+/** The longest cooldown `checkRateLimitAfterCooldown` waits out instead of refusing. */
+export const MAX_COOLDOWN_WAIT_MS = 5000;
 
 export interface RateLimitStatus {
   requestsLastMinute: number;
@@ -197,10 +205,17 @@ export class RateLimiterService {
         if (serverResult.status) {
           this.updateRemoteStatus(serverResult.status, serverResult.allowed, messageLength);
         }
+        // The server checks the cooldown before the per-minute and per-hour
+        // windows, so a refusal with cooldown time left is a cooldown refusal.
+        const cooldown =
+          !serverResult.allowed &&
+          serverResult.retryAfter !== undefined &&
+          (serverResult.status?.cooldownRemaining ?? 0) > 0;
         return {
           allowed: serverResult.allowed,
           reason: serverResult.reason,
           retryAfter: serverResult.retryAfter,
+          ...(cooldown ? { cooldown: true } : {}),
         };
       }
       this.log('Server check failed, falling back to local');
@@ -209,6 +224,30 @@ export class RateLimiterService {
     const localResult = this.checkLocalRateLimit(messageLength, limits);
     this.log('Local rate limit result:', localResult);
     return localResult;
+  }
+
+  /**
+   * `checkRateLimit` for a message the user has just sent: a refusal that is
+   * only the cooldown between two messages is waited out, then checked again,
+   * instead of coming back refused. A reply chip clicked as soon as the agent
+   * answers lands inside that gap, and refusing it dropped the click behind a
+   * "Please wait" toast. Messages still go out at most one per cooldown; the
+   * per-minute, per-hour and length limits, and a cooldown longer than
+   * `maxWaitMs`, still refuse.
+   */
+  async checkRateLimitAfterCooldown(
+    message: string,
+    maxWaitMs: number = MAX_COOLDOWN_WAIT_MS,
+  ): Promise<RateLimitResult> {
+    let result = await this.checkRateLimit(message);
+    // A few rounds: the server's cooldown and this client's can differ.
+    for (let round = 0; round < 3; round += 1) {
+      const wait = result.retryAfter ?? 0;
+      if (result.allowed || !result.cooldown || wait > maxWaitMs) break;
+      await new Promise<void>((resolve) => setTimeout(resolve, Math.max(wait, 0)));
+      result = await this.checkRateLimit(message);
+    }
+    return result;
   }
 
   /**
@@ -337,6 +376,7 @@ export class RateLimiterService {
         allowed: false,
         reason: `Please wait ${Math.ceil((this.config.cooldownPeriodMs - timeSinceLastRequest) / 1000)} seconds between requests`,
         retryAfter: this.config.cooldownPeriodMs - timeSinceLastRequest,
+        cooldown: true,
       };
     }
 

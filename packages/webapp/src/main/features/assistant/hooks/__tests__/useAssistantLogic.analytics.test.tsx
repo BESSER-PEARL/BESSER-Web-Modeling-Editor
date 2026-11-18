@@ -69,6 +69,9 @@ vi.mock('../../services', async (importOriginal) => {
     async checkRateLimit() {
       return fake.rateLimitAllowed ? { allowed: true } : { allowed: false, reason: 'slow down' };
     }
+    async checkRateLimitAfterCooldown() {
+      return this.checkRateLimit();
+    }
     getRateLimitStatus() {
       return { requestsLastMinute: 0, requestsLastHour: 0, cooldownRemaining: 0 };
     }
