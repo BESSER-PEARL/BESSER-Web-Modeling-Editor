@@ -55,6 +55,7 @@ import {
 } from '../../../shared/services/storage/assistantStorage';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessionNotice';
+import { assistantTierKey } from '../../../shared/types/desktop';
 
 /* ------------------------------------------------------------------ */
 /*  Types & constants                                                  */
@@ -1049,9 +1050,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 {/* Chat input — one bordered field (no outer panel), capped at max-w-2xl */}
                 <div ref={composerEntranceRef} className="animate-fade-up mx-auto mt-9 max-w-2xl" style={entrance(3)}>
                   <div className="rounded-xl shadow-popover">{renderComposer('w-full')}</div>
-                  {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
                   <p className="mt-2.5 text-center text-xs text-muted-foreground">
-                    {t('assistant.welcome.freeTier')}{' '}
+                    {t(assistantTierKey())}{' '}
                     <button
                       type="button"
                       onClick={() => setByokOpen(true)}

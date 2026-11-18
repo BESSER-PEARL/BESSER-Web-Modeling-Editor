@@ -1723,6 +1723,7 @@
       "pressEscPre": "Dréckt",
       "pressEscPost": "fir zouzemaachen",
       "freeTier": "Gratis mat eisem gehoste Modell.",
+      "localAgent": "Leeft op dësem Computer mat Ärem eegenen API-Schlëssel.",
       "changeModel": "Modell wiesselen"
     },
     "composer": {

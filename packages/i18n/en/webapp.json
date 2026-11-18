@@ -1708,6 +1708,7 @@
       "headlinePost": "today?",
       "subtitle": "Describe your app in natural language. Get specs, screens, and code.",
       "freeTier": "Free to use with our hosted model.",
+      "localAgent": "Runs on this computer with your own API key.",
       "changeModel": "Change the model",
       "pressEscPre": "Press",
       "pressEscPost": "to close"

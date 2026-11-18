@@ -1723,6 +1723,7 @@
       "pressEscPre": "Pulsa",
       "pressEscPost": "para cerrar",
       "freeTier": "Gratis con nuestro modelo alojado.",
+      "localAgent": "Se ejecuta en este ordenador con tu propia clave de API.",
       "changeModel": "Cambiar el modelo"
     },
     "composer": {

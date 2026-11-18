@@ -1723,6 +1723,7 @@
       "pressEscPre": "Appuyez sur",
       "pressEscPost": "pour fermer",
       "freeTier": "Gratuit avec notre modèle hébergé.",
+      "localAgent": "S’exécute sur cet ordinateur avec votre propre clé d’API.",
       "changeModel": "Changer de modèle"
     },
     "composer": {

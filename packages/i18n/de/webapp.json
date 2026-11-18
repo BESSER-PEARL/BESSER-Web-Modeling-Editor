@@ -1723,6 +1723,7 @@
       "pressEscPre": "Drücken Sie",
       "pressEscPost": "zum Schließen",
       "freeTier": "Kostenlos mit unserem gehosteten Modell.",
+      "localAgent": "Läuft auf diesem Computer mit Ihrem eigenen API-Schlüssel.",
       "changeModel": "Modell wechseln"
     },
     "composer": {

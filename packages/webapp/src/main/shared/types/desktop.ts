@@ -57,3 +57,10 @@ export interface BesserDesktopApi {
 /** The desktop API when running inside the BESSER desktop app, else undefined. */
 export const getDesktopApi = (): BesserDesktopApi | undefined =>
   typeof window === 'undefined' ? undefined : (window as unknown as { besserDesktop?: BesserDesktopApi }).besserDesktop;
+
+/** True when the assistant talks to the modeling agent bundled with the desktop app. */
+export const isBundledDesktopAssistant = (): boolean => getDesktopApi()?.runtime.activeAgent === 'local';
+
+/** The assistant's welcome footer: the hosted free tier, or the bundled agent on the user's own key. */
+export const assistantTierKey = (): string =>
+  isBundledDesktopAssistant() ? 'assistant.welcome.localAgent' : 'assistant.welcome.freeTier';

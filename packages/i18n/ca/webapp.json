@@ -1723,6 +1723,7 @@
       "pressEscPre": "Prem",
       "pressEscPost": "per tancar",
       "freeTier": "Gratuït amb el nostre model allotjat.",
+      "localAgent": "Funciona en aquest ordinador amb la teva pròpia clau d’API.",
       "changeModel": "Canvia el model"
     },
     "composer": {

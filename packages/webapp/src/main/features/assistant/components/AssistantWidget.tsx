@@ -43,6 +43,7 @@ import { QuickActions } from './QuickActions';
 import { Z_INDEX } from '../../../shared/constants/z-index';
 import { readAssistantDrawerOpen } from '../../../shared/services/storage/assistantStorage';
 import { PilotSessionNotice } from '../../../shared/components/pilot/PilotSessionNotice';
+import { assistantTierKey } from '../../../shared/types/desktop';
 
 /* ------------------------------------------------------------------ */
 /*  Constants & helpers                                                */
@@ -422,7 +423,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                   </div>
                   {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
                   <p className="text-2xs text-muted-foreground">
-                    {t('assistant.welcome.freeTier')}{' '}
+                    {t(assistantTierKey())}{' '}
                     <button
                       type="button"
                       onClick={() => setByokOpen(true)}
