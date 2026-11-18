@@ -31,7 +31,15 @@ vi.mock('../../store/workspaceSlice', () => ({
     { fulfilled: { match: () => true } },
   ),
 }));
-vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), warn: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
+const toasts = vi.hoisted(() => ({
+  success: vi.fn(),
+  warn: vi.fn(),
+  info: vi.fn(),
+  dismiss: vi.fn(),
+  isActive: vi.fn(() => true),
+  update: vi.fn(),
+}));
+vi.mock('react-toastify', () => ({ toast: toasts }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'de' } }) }));
 
 import { useDesktopBridge } from '../useDesktopBridge';
@@ -134,6 +142,23 @@ describe('useDesktopBridge: project files', () => {
     });
     expect(importer.importProjectFromJson).toHaveBeenCalledTimes(1);
     expect(loaded).toEqual(['imported']);
+  });
+
+  it("shows the assistant's notice, then asks the app for it in the editor's language", async () => {
+    const { api } = installDesktop();
+    Object.assign(api, {
+      runtime: { ...api.runtime, assistantNotice: 'The assistant runs on this computer…' },
+      getRuntimeInfo: vi.fn(async () => ({ assistantNotice: 'Der Assistent läuft auf diesem Computer…' })),
+    });
+    renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
+    expect(toasts.info).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ toastId: 'desktop-assistant-notice' }),
+    );
+    await vi.waitFor(() => expect(toasts.update).toHaveBeenCalled());
+    const [id, { render }] = toasts.update.mock.calls[0] as [string, { render: React.ReactElement }];
+    expect(id).toBe('desktop-assistant-notice');
+    expect(JSON.stringify(render.props)).toContain('Der Assistent läuft auf diesem Computer');
   });
 
   it('tells the app the editor language', () => {

@@ -51,6 +51,16 @@ export const CLI_ENGINES: readonly CliEngine[] = ['claude-code', 'codex'];
  */
 export type EngineState = 'disabled' | 'not-installed' | 'needs-sign-in' | 'ready' | 'unknown';
 
+/**
+ * A sentence in the app's language: a key of `packages/i18n/<lang>/desktop.json` and its
+ * `{{placeholders}}`. A placeholder's value may itself be a key (`{ key }`), e.g. an engine's name.
+ * The main process keeps English text beside it for logs and older pages.
+ */
+export interface DesktopText {
+  key: string;
+  vars?: Record<string, string | number | { key: string }>;
+}
+
 export interface EngineStatus {
   engine: CliEngine;
   /** e.g. "Claude Code (your installed CLI)". */
@@ -61,8 +71,10 @@ export interface EngineStatus {
   version?: string;
   /** How the CLI says it is signed in, in words (e.g. "API key"); never a credential. */
   authMethod?: string;
-  /** One sentence for Settings. */
+  /** One sentence for Settings, in English. */
   message: string;
+  /** The same sentence as a key, which Settings shows in the app's language. */
+  text?: DesktopText;
   /** The command the user runs in a terminal to sign in (the app never runs it). */
   signInCommand: string;
   checkedAt: string;
@@ -77,8 +89,13 @@ export interface DesktopRuntime {
   fallbackReason?: string;
   /** Absent in older contracts: treat as hosted. */
   activeAgent?: ActiveAgent;
-  /** Why the assistant cannot work as it is (e.g. the local agent has no API key). */
+  /**
+   * Why the assistant cannot work as it is (e.g. the local agent has no API key), in the app's
+   * language when the window got it (the main process translates `assistantNoticeText`).
+   */
   assistantNotice?: string;
+  /** The notice as a key, so the main process can hand it over in the app's current language. */
+  assistantNoticeText?: DesktopText;
   /** The notice can offer switching the assistant to the hosted service. */
   canUseHostedAssistant?: boolean;
   /** What answers the local assistant (absent: the API key). */
@@ -137,6 +154,8 @@ export interface AgentStatus {
   /** What answers the local agent's LLM calls. */
   engine?: AssistantEngine;
   notice?: string;
+  /** `notice` as a key, which Settings shows in the app's language. */
+  noticeText?: DesktopText;
 }
 
 export interface BackendStatus {

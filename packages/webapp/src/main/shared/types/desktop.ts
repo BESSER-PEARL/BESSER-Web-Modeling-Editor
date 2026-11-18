@@ -86,6 +86,8 @@ export interface BesserDesktopApi {
   openSettings(): void;
   /** Switch the assistant to the hosted service; the window reloads. */
   useHostedAssistant?(): void;
+  /** The runtime again, its assistant notice in the app's current language (absent in older builds). */
+  getRuntimeInfo?(): Promise<Pick<DesktopRuntime, 'assistantNotice'>>;
   /** The editor's language, which the app's own windows follow (absent in older desktop builds). */
   setLanguage?(language: string): void;
   /** Sign in to GitHub in the app's auth window (absent in older desktop builds). */

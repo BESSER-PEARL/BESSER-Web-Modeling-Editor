@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { localize, translate } from '../src/i18n/desktopI18n';
 
 import {
   ENGINE_INFO,
@@ -113,6 +114,11 @@ describe('detectEngine', () => {
     const status = await detectEngine('claude-code', { ...base, enabled: true, run });
     expect(status).toMatchObject({ state: 'needs-sign-in', path: '/opt/node/bin/claude', version: '2.1.327' });
     expect(status.message).toContain('`claude auth login`');
+    expect(status.text).toEqual({
+      key: 'engines.status.needsSignInVersion',
+      vars: { command: 'claude auth login', version: '2.1.327' },
+    });
+    expect(localize('de', status.text!)).toContain('nicht angemeldet');
     expect(calls).toEqual([
       ['/opt/node/bin/claude', '--version'],
       ['/opt/node/bin/claude', 'auth', 'status'],
@@ -126,6 +132,14 @@ describe('detectEngine', () => {
     });
     const status = await detectEngine('codex', { ...base, enabled: true, run });
     expect(status).toMatchObject({ state: 'ready', version: '0.170.0', authMethod: 'ChatGPT sign-in', signInCommand: 'codex login' });
+    expect(status.message).toBe('Installed 0.170.0, signed in (ChatGPT sign-in).');
+    expect(status.text).toEqual({
+      key: 'engines.status.readyWithVersion',
+      vars: { version: '0.170.0', method: { key: 'engines.method.chatgpt' } },
+    });
+    // Settings shows it in the app's language, the engine's name too.
+    expect(localize('fr', status.text!)).toBe('Installé (0.170.0), connecté (connexion ChatGPT).');
+    expect(translate('fr', `engines.${status.engine}.label`)).toBe('Codex (votre CLI installée)');
   });
 
   it('an executable that does not run is reported as such', async () => {

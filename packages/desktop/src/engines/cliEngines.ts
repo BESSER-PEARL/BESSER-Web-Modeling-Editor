@@ -18,7 +18,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { CliEngine, EngineState, EngineStatus } from '../shared/contract';
+import type { CliEngine, DesktopText, EngineState, EngineStatus } from '../shared/contract';
+import { english } from '../i18n/desktopI18n';
 
 export interface EngineInfo {
   command: string;
@@ -253,6 +254,17 @@ export interface DetectOptions extends DetectContext {
   now?: () => Date;
 }
 
+/** The sign-in method `parseClaudeAuthStatus` / `parseCodexLoginStatus` name, as a key (else the words as they are). */
+export function methodText(method: string): string | { key: string } {
+  const known: Record<string, string> = {
+    'your own login': 'engines.method.ownLogin',
+    'API key': 'engines.method.apiKey',
+    'API key helper': 'engines.method.apiKeyHelper',
+    'ChatGPT sign-in': 'engines.method.chatgpt',
+  };
+  return known[method] ? { key: known[method] } : method;
+}
+
 /** Find, version-check and sign-in-check one engine. Never throws. */
 export async function detectEngine(engine: CliEngine, options: DetectOptions): Promise<EngineStatus> {
   const info = ENGINE_INFO[engine];
@@ -262,27 +274,27 @@ export async function detectEngine(engine: CliEngine, options: DetectOptions): P
     signInCommand: info.signInCommand,
     checkedAt: (options.now ?? (() => new Date()))().toISOString(),
   };
-  const status = (state: EngineState, message: string, extra: Partial<EngineStatus> = {}): EngineStatus => ({
+  // Settings shows `text` in the app's language; `message` is its English (logs, tests).
+  const status = (state: EngineState, text: DesktopText, extra: Partial<EngineStatus> = {}): EngineStatus => ({
     ...base,
     state,
-    message,
+    message: english(text),
+    text,
     ...extra,
   });
-  if (!options.enabled) return status('disabled', 'Not available in this build of the app.');
+  const command = info.signInCommand;
+  if (!options.enabled) return status('disabled', { key: 'engines.status.disabled' });
 
   const executable = findExecutable(engine, options, options.isFile ?? isExecutableFile);
-  if (!executable) {
-    return status('not-installed', `Not found on this computer. Install it, sign in with \`${info.signInCommand}\`, then check again.`);
-  }
+  if (!executable) return status('not-installed', { key: 'engines.status.notFound', vars: { command } });
   const run = options.run ?? defaultRun;
   const env = cliEnvironment(options.env);
   const timeoutMs = options.timeoutMs ?? 20_000;
   const versionRun = await run(executable, ['--version'], { env, timeoutMs });
   const version = parseVersion(`${versionRun.stdout}\n${versionRun.stderr}`);
   if (versionRun.error || (versionRun.code !== 0 && !version)) {
-    return status('not-installed', `Found at ${executable} but it does not run (${(versionRun.error || versionRun.stderr || `exit ${versionRun.code}`).trim().slice(0, 200)}).`, {
-      path: executable,
-    });
+    const detail = (versionRun.error || versionRun.stderr || `exit ${versionRun.code}`).trim().slice(0, 200);
+    return status('not-installed', { key: 'engines.status.doesNotRun', vars: { path: executable, detail } }, { path: executable });
   }
   const statusRun = await run(executable, info.statusArgs, { env, timeoutMs });
   const signIn =
@@ -290,17 +302,18 @@ export async function detectEngine(engine: CliEngine, options: DetectOptions): P
       ? parseClaudeAuthStatus(statusRun.stdout, statusRun.code)
       : parseCodexLoginStatus(`${statusRun.stdout}\n${statusRun.stderr}`, statusRun.code);
   const found = { path: executable, version };
-  const versionText = version ? ` ${version}` : '';
+  const withVersion = (key: string, vars: DesktopText['vars'] = {}): DesktopText =>
+    version ? { key: `${key}Version`, vars: { ...vars, version } } : { key, vars };
   if (signIn.signedIn === false) {
-    return status('needs-sign-in', `Installed${versionText}, not signed in. Run \`${info.signInCommand}\` in a terminal, then check again.`, found);
+    return status('needs-sign-in', withVersion('engines.status.needsSignIn', { command }), found);
   }
   if (signIn.signedIn === null) {
-    return status('unknown', `Installed${versionText}; its sign-in status could not be read. Run \`${info.signInCommand}\` if the assistant says it is not signed in.`, found);
+    return status('unknown', withVersion('engines.status.unknown', { command }), found);
   }
-  return status('ready', `Installed${versionText}, signed in${signIn.method ? ` (${signIn.method})` : ''}.`, {
-    ...found,
-    authMethod: signIn.method,
-  });
+  const ready = signIn.method
+    ? withVersion('engines.status.readyWith', { method: methodText(signIn.method) })
+    : withVersion('engines.status.ready');
+  return status('ready', ready, { ...found, authMethod: signIn.method });
 }
 
 export const homeDir = (): string => os.homedir();

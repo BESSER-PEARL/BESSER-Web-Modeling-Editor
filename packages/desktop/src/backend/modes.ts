@@ -10,7 +10,8 @@
  *             assistant mode hosted, or no bundled agent      → hosted
  *             otherwise                                       → the bundled agent
  */
-import type { AssistantMode, BackendMode, EngineStatus } from '../shared/contract';
+import type { AssistantMode, BackendMode, CliEngine, DesktopText, EngineStatus } from '../shared/contract';
+import { english, localize, type DesktopLanguage } from '../i18n/desktopI18n';
 import { normalizeHttpUrl, normalizeWsUrl } from './urls';
 
 export interface PlanInput {
@@ -55,18 +56,38 @@ export function resolvePlan(input: PlanInput): Plan {
   return { backend, agent };
 }
 
-export const LOCAL_AGENT_NEEDS_KEY =
-  'The assistant runs on this computer and needs an API key from your LLM provider. Add one in Settings, or use the hosted assistant.';
+/** The no-key notice (English; `NEEDS_KEY_TEXT` in the app's language). */
+export const NEEDS_KEY_TEXT: DesktopText = { key: 'notices.needsKey' };
+export const LOCAL_AGENT_NEEDS_KEY = english(NEEDS_KEY_TEXT);
+
+/** The name of a CLI engine, as a key of desktop.json. */
+export const engineLabelText = (engine: CliEngine): { key: string } => ({ key: `engines.${engine}.label` });
 
 /** What the notice says about a CLI engine that cannot answer yet (null: it can, or might). */
-export function engineNotice(status: EngineStatus): string | null {
+export function engineNoticeText(status: EngineStatus): DesktopText | null {
   if (status.state === 'not-installed') {
-    return `The assistant is set to use ${status.label}, but it was not found on this computer. Install it and sign in, or choose another engine in Settings.`;
+    return { key: 'notices.engineNotInstalled', vars: { engine: engineLabelText(status.engine) } };
   }
   if (status.state === 'needs-sign-in') {
-    return `${status.label} is not signed in. Run \`${status.signInCommand}\` in a terminal, then restart the local services (Settings), or choose another engine.`;
+    return {
+      key: 'notices.engineNeedsSignIn',
+      vars: { engine: engineLabelText(status.engine), command: status.signInCommand },
+    };
   }
   return null;
+}
+
+/** `engineNoticeText` in English. */
+export function engineNotice(status: EngineStatus): string | null {
+  const text = engineNoticeText(status);
+  return text ? english(text) : null;
+}
+
+export interface AssistantNotice {
+  /** English (logs, older pages); each window gets it in the app's language. */
+  assistantNotice?: string;
+  assistantNoticeText?: DesktopText;
+  canUseHostedAssistant?: boolean;
 }
 
 /** The notice the editor shows about the assistant, if any. */
@@ -76,15 +97,18 @@ export function assistantNotice(options: {
   agentFailed?: string;
   /** The CLI engine answering the local agent, when one is chosen. */
   engine?: EngineStatus;
-}): { assistantNotice?: string; canUseHostedAssistant?: boolean } {
+}): AssistantNotice {
   if (options.agent !== 'bundled') return {};
-  if (options.agentFailed) {
-    return { assistantNotice: `The local assistant stopped: ${options.agentFailed}`, canUseHostedAssistant: true };
-  }
-  if (options.engine) {
-    const notice = engineNotice(options.engine);
-    return notice ? { assistantNotice: notice, canUseHostedAssistant: true } : {};
-  }
-  if (!options.keyConfigured) return { assistantNotice: LOCAL_AGENT_NEEDS_KEY, canUseHostedAssistant: true };
-  return {};
+  let text: DesktopText | null = null;
+  if (options.agentFailed) text = { key: 'notices.agentStopped', vars: { reason: options.agentFailed } };
+  else if (options.engine) text = engineNoticeText(options.engine);
+  else if (!options.keyConfigured) text = NEEDS_KEY_TEXT;
+  return text ? { assistantNotice: english(text), assistantNoticeText: text, canUseHostedAssistant: true } : {};
+}
+
+/** The runtime's notice in `language` (the editor and the pages get it this way). */
+export function localizeNotice<T extends AssistantNotice>(runtime: T, language: DesktopLanguage): T {
+  return runtime.assistantNoticeText
+    ? { ...runtime, assistantNotice: localize(language, runtime.assistantNoticeText) }
+    : runtime;
 }

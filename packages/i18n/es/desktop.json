@@ -148,5 +148,38 @@
       "noRelease": "Todavía no se ha publicado ninguna versión de escritorio, así que no hay nada que actualizar. Tienes la versión {{version}}.",
       "failed": "La búsqueda de actualizaciones falló: {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (tu CLI instalada)"
+    },
+    "codex": {
+      "label": "Codex (tu CLI instalada)"
+    },
+    "status": {
+      "disabled": "No disponible en esta versión de la aplicación.",
+      "notFound": "No se encuentra en este ordenador. Instálalo, inicia sesión con `{{command}}` y vuelve a comprobarlo.",
+      "doesNotRun": "Encontrado en {{path}}, pero no se ejecuta ({{detail}}).",
+      "needsSignIn": "Instalado, sin sesión iniciada. Ejecuta `{{command}}` en un terminal y vuelve a comprobarlo.",
+      "needsSignInVersion": "Instalado ({{version}}), sin sesión iniciada. Ejecuta `{{command}}` en un terminal y vuelve a comprobarlo.",
+      "unknown": "Instalado; no se ha podido leer su estado de sesión. Ejecuta `{{command}}` si el asistente indica que no hay sesión iniciada.",
+      "unknownVersion": "Instalado ({{version}}); no se ha podido leer su estado de sesión. Ejecuta `{{command}}` si el asistente indica que no hay sesión iniciada.",
+      "ready": "Instalado, con sesión iniciada.",
+      "readyVersion": "Instalado ({{version}}), con sesión iniciada.",
+      "readyWith": "Instalado, con sesión iniciada ({{method}}).",
+      "readyWithVersion": "Instalado ({{version}}), con sesión iniciada ({{method}})."
+    },
+    "method": {
+      "ownLogin": "tu propia cuenta",
+      "apiKey": "clave de API",
+      "apiKeyHelper": "asistente de clave de API",
+      "chatgpt": "inicio de sesión de ChatGPT"
+    }
+  },
+  "notices": {
+    "needsKey": "El asistente se ejecuta en este ordenador y necesita una clave de API de tu proveedor de LLM. Añade una en Ajustes o usa el asistente alojado.",
+    "agentStopped": "El asistente local se ha detenido: {{reason}}",
+    "engineNotInstalled": "El asistente está configurado para usar {{engine}}, pero no se encuentra en este ordenador. Instálalo e inicia sesión, o elige otro motor en Ajustes.",
+    "engineNeedsSignIn": "{{engine}} no tiene la sesión iniciada. Ejecuta `{{command}}` en un terminal y reinicia los servicios locales (Ajustes), o elige otro motor."
   }
 }

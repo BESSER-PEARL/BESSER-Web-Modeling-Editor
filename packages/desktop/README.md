@@ -358,8 +358,15 @@ language: the webapp reports it (`setLanguage`), the app keeps it in `settings.j
 open Settings/About window; before the editor has said anything, the system language is used. The
 pages get their strings from the main process (`pageStrings`; their CSP allows no fetch) and
 `static/i18n.js` fills `data-i18n`, `data-i18n-rich` (with `command` spans) and
-`data-i18n-placeholder`. Not translated yet: the native menu bar, and status texts the main
-process composes (sidecar messages, CLI engine status lines, the fallback reason).
+`data-i18n-placeholder`.
+
+Sentences the main process composes travel as keys (`DesktopText`: `{ key, vars }`, a var may be a
+key itself, e.g. an engine's name) next to their English text, which the logs keep: the assistant
+notice (`notices.*` in `backend/modes.ts`; `runtimeSync` and `getRuntimeInfo` translate it into the
+app's current language, and the editor asks again after a language change), the CLI engines' names
+and status lines (`engines.*`, `EngineStatus.text`, shown by Settings), and the splash's step lines
+(the `settings.status.*` state texts). Not translated: the native menu bar and diagnostic details
+(the fallback reason, a failed sidecar's error, which stay as the process reported them).
 
 ## Webapp integration
 

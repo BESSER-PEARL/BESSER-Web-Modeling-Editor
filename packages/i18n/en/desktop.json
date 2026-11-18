@@ -148,5 +148,38 @@
       "noRelease": "No desktop release has been published yet, so there is nothing to update to. You are on version {{version}}.",
       "failed": "The update check failed: {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (your installed CLI)"
+    },
+    "codex": {
+      "label": "Codex (your installed CLI)"
+    },
+    "status": {
+      "disabled": "Not available in this build of the app.",
+      "notFound": "Not found on this computer. Install it, sign in with `{{command}}`, then check again.",
+      "doesNotRun": "Found at {{path}} but it does not run ({{detail}}).",
+      "needsSignIn": "Installed, not signed in. Run `{{command}}` in a terminal, then check again.",
+      "needsSignInVersion": "Installed {{version}}, not signed in. Run `{{command}}` in a terminal, then check again.",
+      "unknown": "Installed; its sign-in status could not be read. Run `{{command}}` if the assistant says it is not signed in.",
+      "unknownVersion": "Installed {{version}}; its sign-in status could not be read. Run `{{command}}` if the assistant says it is not signed in.",
+      "ready": "Installed, signed in.",
+      "readyVersion": "Installed {{version}}, signed in.",
+      "readyWith": "Installed, signed in ({{method}}).",
+      "readyWithVersion": "Installed {{version}}, signed in ({{method}})."
+    },
+    "method": {
+      "ownLogin": "your own login",
+      "apiKey": "API key",
+      "apiKeyHelper": "API key helper",
+      "chatgpt": "ChatGPT sign-in"
+    }
+  },
+  "notices": {
+    "needsKey": "The assistant runs on this computer and needs an API key from your LLM provider. Add one in Settings, or use the hosted assistant.",
+    "agentStopped": "The local assistant stopped: {{reason}}",
+    "engineNotInstalled": "The assistant is set to use {{engine}}, but it was not found on this computer. Install it and sign in, or choose another engine in Settings.",
+    "engineNeedsSignIn": "{{engine}} is not signed in. Run `{{command}}` in a terminal, then restart the local services (Settings), or choose another engine."
   }
 }

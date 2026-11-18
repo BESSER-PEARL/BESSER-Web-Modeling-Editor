@@ -61,7 +61,7 @@
         $('agent-detail').textContent = agent.wsUrl;
       }
       $('agent-notice').hidden = !agent.notice;
-      $('agent-notice-text').textContent = agent.notice || '';
+      $('agent-notice-text').textContent = i18n.text(agent.noticeText, agent.notice);
     }
   }
 
@@ -119,9 +119,13 @@
     box.textContent = '';
     for (const engine of offered) {
       const input = el('input', { type: 'radio', name: 'assistantEngine', value: engine.engine });
-      const label = el('label', { className: 'radio' }, [input, el('span', {}, [el('strong', { text: engine.label })])]);
+      const name = t('engines.' + engine.engine + '.label');
+      const label = el('label', { className: 'radio' }, [
+        input,
+        el('span', {}, [el('strong', { text: name === 'engines.' + engine.engine + '.label' ? engine.label : name })]),
+      ]);
       const message = el('div');
-      richText(message, engine.message);
+      richText(message, i18n.text(engine.text, engine.message));
       if (engine.path) message.appendChild(el('div', { className: 'mono muted', text: engine.path }));
       const state = el('div', { className: 'state', 'data-state': engine.state }, [
         el('span', { className: 'dot ' + (ENGINE_DOT[engine.state] || '') }),

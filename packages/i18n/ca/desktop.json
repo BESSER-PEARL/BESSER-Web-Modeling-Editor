@@ -148,5 +148,38 @@
       "noRelease": "Encara no s’ha publicat cap versió d’escriptori, així que no hi ha res a actualitzar. Tens la versió {{version}}.",
       "failed": "La cerca d’actualitzacions ha fallat: {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (la teva CLI instal·lada)"
+    },
+    "codex": {
+      "label": "Codex (la teva CLI instal·lada)"
+    },
+    "status": {
+      "disabled": "No disponible en aquesta versió de l’aplicació.",
+      "notFound": "No es troba en aquest ordinador. Instal·la’l, inicia la sessió amb `{{command}}` i torna-ho a comprovar.",
+      "doesNotRun": "Trobat a {{path}}, però no s’executa ({{detail}}).",
+      "needsSignIn": "Instal·lat, sense sessió iniciada. Executa `{{command}}` en un terminal i torna-ho a comprovar.",
+      "needsSignInVersion": "Instal·lat ({{version}}), sense sessió iniciada. Executa `{{command}}` en un terminal i torna-ho a comprovar.",
+      "unknown": "Instal·lat; no s’ha pogut llegir l’estat de la sessió. Executa `{{command}}` si l’assistent diu que no hi ha cap sessió iniciada.",
+      "unknownVersion": "Instal·lat ({{version}}); no s’ha pogut llegir l’estat de la sessió. Executa `{{command}}` si l’assistent diu que no hi ha cap sessió iniciada.",
+      "ready": "Instal·lat, amb la sessió iniciada.",
+      "readyVersion": "Instal·lat ({{version}}), amb la sessió iniciada.",
+      "readyWith": "Instal·lat, amb la sessió iniciada ({{method}}).",
+      "readyWithVersion": "Instal·lat ({{version}}), amb la sessió iniciada ({{method}})."
+    },
+    "method": {
+      "ownLogin": "el teu propi compte",
+      "apiKey": "clau d’API",
+      "apiKeyHelper": "assistent de clau d’API",
+      "chatgpt": "inici de sessió de ChatGPT"
+    }
+  },
+  "notices": {
+    "needsKey": "L’assistent s’executa en aquest ordinador i necessita una clau d’API del teu proveïdor de LLM. Afegeix-ne una a la configuració o fes servir l’assistent allotjat.",
+    "agentStopped": "L’assistent local s’ha aturat: {{reason}}",
+    "engineNotInstalled": "L’assistent està configurat per fer servir {{engine}}, però no es troba en aquest ordinador. Instal·la’l i inicia la sessió, o tria un altre motor a la configuració.",
+    "engineNeedsSignIn": "{{engine}} no té la sessió iniciada. Executa `{{command}}` en un terminal i reinicia els serveis locals (configuració), o tria un altre motor."
   }
 }

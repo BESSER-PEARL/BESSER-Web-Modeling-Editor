@@ -10,6 +10,7 @@ import fr from '../../../i18n/fr/desktop.json';
 import es from '../../../i18n/es/desktop.json';
 import ca from '../../../i18n/ca/desktop.json';
 import lb from '../../../i18n/lb/desktop.json';
+import type { DesktopText } from '../shared/contract';
 
 export const DESKTOP_LANGUAGES = ['en', 'lb', 'de', 'fr', 'es', 'ca'] as const;
 export type DesktopLanguage = (typeof DESKTOP_LANGUAGES)[number];
@@ -56,3 +57,15 @@ export function interpolate(text: string, vars: Record<string, string | number> 
 export function translate(language: DesktopLanguage, key: string, vars?: Record<string, string | number>): string {
   return interpolate(desktopStrings(language)[key] ?? key, vars);
 }
+
+/** A `DesktopText` in `language`; a placeholder whose value is `{ key }` gets that key's text. */
+export function localize(language: DesktopLanguage, text: DesktopText): string {
+  const vars: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(text.vars ?? {})) {
+    vars[name] = typeof value === 'object' && value !== null ? translate(language, value.key) : value;
+  }
+  return translate(language, text.key, vars);
+}
+
+/** English: what the logs and the plain `message` fields hold. */
+export const english = (text: DesktopText): string => localize('en', text);

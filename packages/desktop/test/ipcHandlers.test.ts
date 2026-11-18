@@ -87,6 +87,14 @@ describe('registerIpc', () => {
     expect(runtimeFor(OTHER)).toBeNull();
   });
 
+  it("hands the assistant's notice over in the app's language", () => {
+    const noticed = { ...runtime, assistantNotice: 'english', assistantNoticeText: { key: 'notices.needsKey' } };
+    host.runtime = () => noticed;
+    host.language = () => 'fr';
+    expect(runtimeFor(EDITOR)?.assistantNotice).toMatch(/^L’assistant s’exécute sur cet ordinateur/);
+    expect(runtimeFor(PAGES)?.assistantNotice).toMatch(/^L’assistant/);
+  });
+
   it("refuses Settings' channels to the editor and to other origins", async () => {
     const get = handlers.get(IPC.settingsGet)!;
     await expect(get(PAGES)).resolves.toMatchObject({ logsDir: '/tmp/logs' });

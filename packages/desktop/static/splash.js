@@ -13,18 +13,27 @@
     $('step-' + name + '-text').textContent = text;
   };
 
+  // The state in the app's language; a failure keeps the main process's (English) detail.
+  const BACKEND_STATES = ['idle', 'discovering', 'starting', 'restarting', 'ready', 'stopped', 'failed'];
+  const AGENT_STATES = ['idle', 'starting', 'restarting', 'ready', 'stopped', 'failed'];
+  const line = (prefix, states, state, message) => {
+    if (!states.includes(state)) return message || '';
+    const text = t(prefix + state);
+    return state === 'failed' && message ? text + ': ' + message : text;
+  };
+
   const show = (status) => {
     if (!status) return;
     $('message').textContent =
       status.state === 'ready' || status.state === 'hosted' ? t('splash.opening') : t('splash.startingServices');
     if (status.activeBackend === 'local' || BUSY.includes(status.state)) {
-      step('backend', status.state, status.message || '');
+      step('backend', status.state, line('settings.status.backend.', BACKEND_STATES, status.state, status.message));
     } else {
       step('backend', 'hosted', status.message || t('splash.remoteBackend'));
     }
     const agent = status.agent;
     if (agent && agent.activeAgent === 'local' && agent.sidecar) {
-      step('agent', agent.sidecar.state, agent.sidecar.message || '');
+      step('agent', agent.sidecar.state, line('settings.status.agent.', AGENT_STATES, agent.sidecar.state, agent.sidecar.message));
     } else if (agent) {
       step(
         'agent',

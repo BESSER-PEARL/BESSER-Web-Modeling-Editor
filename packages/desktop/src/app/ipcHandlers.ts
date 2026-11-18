@@ -6,6 +6,7 @@
 import { app, dialog, ipcMain, shell, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 
 import { withoutLocalToken } from '../backend/localToken';
+import { localizeNotice } from '../backend/modes';
 import type { SidecarManager } from '../backend/SidecarManager';
 import type { BundledRuntime } from '../backend/bundledRuntime';
 import type { EngineDetector } from '../engines/engineChoice';
@@ -75,8 +76,9 @@ export function registerIpc(host: IpcHost): void {
 
   // --- the editor and the pages ------------------------------------------------------------
   ipcMain.on(IPC.runtimeSync, (event) => {
-    // Only the editor gets the local token; the desktop pages never talk to a sidecar.
-    const runtime = host.runtime();
+    // Only the editor gets the local token; the desktop pages never talk to a sidecar. The
+    // assistant's notice comes in the app's language.
+    const runtime = localizeNotice(host.runtime(), host.language());
     event.returnValue = fromEditor(event) ? runtime : fromPages(event) ? withoutLocalToken(runtime) : null;
   });
   ipcMain.on(IPC.rendererReady, (event) => {

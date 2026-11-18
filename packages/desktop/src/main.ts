@@ -20,6 +20,7 @@ import { app, BrowserWindow, dialog, session, safeStorage } from 'electron';
 import { SidecarManager } from './backend/SidecarManager';
 import { findBundledRuntime, launcherPath, type BundledRuntime } from './backend/bundledRuntime';
 import { resolveRuntime } from './backend/urls';
+import { localizeNotice } from './backend/modes';
 import { LlmKeyStore } from './settings/keyStore';
 import { EngineDetector } from './engines/engineChoice';
 import { homeDir } from './engines/cliEngines';
@@ -415,7 +416,8 @@ class DesktopApp implements IpcHost {
 
   runtimeInfo(): RuntimeInfo {
     return {
-      ...withoutLocalToken(this.currentRuntime),
+      // The editor asks again after a language change, for the notice in the new language.
+      ...localizeNotice(withoutLocalToken(this.currentRuntime), this.language()),
       appVersion: app.getVersion(),
       platform: process.platform,
       arch: process.arch,

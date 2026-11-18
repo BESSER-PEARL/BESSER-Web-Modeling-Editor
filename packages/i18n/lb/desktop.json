@@ -148,5 +148,38 @@
       "noRelease": "Et gouf nach keng Desktop-Versioun publizéiert, also gëtt et näischt ze aktualiséieren. Du hues d’Versioun {{version}}.",
       "failed": "D’Update-Préifung ass feelgeschloen: {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (Är installéiert CLI)"
+    },
+    "codex": {
+      "label": "Codex (Är installéiert CLI)"
+    },
+    "status": {
+      "disabled": "An dësem Build vun der App net disponibel.",
+      "notFound": "Net op dësem Computer fonnt. Installéiert et, mellt Iech mat `{{command}}` un, a kontrolléiert dann nach eng Kéier.",
+      "doesNotRun": "Ënner {{path}} fonnt, mee et leeft net ({{detail}}).",
+      "needsSignIn": "Installéiert, net ugemellt. Lancéiert `{{command}}` an engem Terminal a kontrolléiert dann nach eng Kéier.",
+      "needsSignInVersion": "Installéiert ({{version}}), net ugemellt. Lancéiert `{{command}}` an engem Terminal a kontrolléiert dann nach eng Kéier.",
+      "unknown": "Installéiert; säin Umeldestatus konnt net gelies ginn. Lancéiert `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
+      "unknownVersion": "Installéiert ({{version}}); säin Umeldestatus konnt net gelies ginn. Lancéiert `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
+      "ready": "Installéiert, ugemellt.",
+      "readyVersion": "Installéiert ({{version}}), ugemellt.",
+      "readyWith": "Installéiert, ugemellt ({{method}}).",
+      "readyWithVersion": "Installéiert ({{version}}), ugemellt ({{method}})."
+    },
+    "method": {
+      "ownLogin": "Äert eegent Kont",
+      "apiKey": "API-Schlëssel",
+      "apiKeyHelper": "API-Schlëssel-Hëllef",
+      "chatgpt": "ChatGPT-Umeldung"
+    }
+  },
+  "notices": {
+    "needsKey": "Den Assistent leeft op dësem Computer a brauch en API-Schlëssel vun Ärem LLM-Ubidder. Setzt een an den Astellungen derbäi, oder benotzt den gehosten Assistent.",
+    "agentStopped": "De lokalen Assistent ass gestoppt: {{reason}}",
+    "engineNotInstalled": "Den Assistent soll {{engine}} benotzen, mee et gouf net op dësem Computer fonnt. Installéiert et a mellt Iech un, oder wielt en anere Motor an den Astellungen.",
+    "engineNeedsSignIn": "{{engine}} ass net ugemellt. Lancéiert `{{command}}` an engem Terminal a start dann déi lokal Servicer nei (Astellungen), oder wielt en anere Motor."
   }
 }

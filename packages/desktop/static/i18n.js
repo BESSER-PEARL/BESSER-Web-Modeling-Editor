@@ -8,12 +8,19 @@
 (function () {
   let strings = {};
 
+  // A value may itself be a key ({ key }), e.g. an engine's name inside a sentence.
   function t(key, vars) {
     const text = Object.prototype.hasOwnProperty.call(strings, key) ? strings[key] : key;
-    return text.replace(/\{\{(\w+)\}\}/g, (match, name) =>
-      vars && Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match,
-    );
+    return text.replace(/\{\{(\w+)\}\}/g, (match, name) => {
+      if (!vars || !Object.prototype.hasOwnProperty.call(vars, name)) return match;
+      const value = vars[name];
+      return value && typeof value === 'object' && typeof value.key === 'string' ? t(value.key) : String(value);
+    });
   }
+
+  // A DesktopText ({ key, vars }) from the main process, else the plain (English) fallback.
+  const text = (desktopText, fallback) =>
+    desktopText && typeof desktopText.key === 'string' ? t(desktopText.key, desktopText.vars) : fallback || '';
 
   // Text with `command` spans rendered as <code>, built with text nodes only.
   function rich(parent, text) {
@@ -54,5 +61,5 @@
       if (title) document.title = title.textContent;
     });
 
-  window.besserI18n = { ready, t, rich, apply };
+  window.besserI18n = { ready, t, text, rich, apply };
 })();

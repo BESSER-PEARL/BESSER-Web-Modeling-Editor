@@ -37,9 +37,14 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
   const optionsRef = useRef({ openProjectHub, openExportDialog, t });
   optionsRef.current = { openProjectHub, openExportDialog, t };
 
-  // The desktop app's own windows (Settings, About, splash, dialogs) follow the editor's language.
+  const refreshNoticeRef = useRef<(() => void) | null>(null);
+
+  // The desktop app's own windows (Settings, About, splash, dialogs) and its notice follow the
+  // editor's language.
   useEffect(() => {
-    if (language) getDesktopApi()?.setLanguage?.(language.split('-')[0]);
+    if (!language) return;
+    getDesktopApi()?.setLanguage?.(language.split('-')[0]);
+    refreshNoticeRef.current?.();
   }, [language]);
 
   useEffect(() => {
@@ -71,12 +76,12 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
       assistantEngine && assistantEngine !== 'api-key'
         ? 'desktop.assistant.openEngineSettings'
         : 'desktop.assistant.addKey';
-    if (assistantNotice) {
+    const noticeContent = (text: string) => {
       const { t: tr } = optionsRef.current;
-      toast.info(
+      return (
         <div>
           <strong>{tr('desktop.assistant.title')}</strong>
-          <p className="mt-1 text-sm">{assistantNotice}</p>
+          <p className="mt-1 text-sm">{text}</p>
           <div className="mt-2 flex flex-col items-start gap-1">
             <button type="button" className="text-sm font-semibold underline" onClick={() => desktop.openSettings()}>
               {tr(settingsLabel)}
@@ -91,9 +96,27 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
               </button>
             )}
           </div>
-        </div>,
-        { toastId: ASSISTANT_TOAST_ID, autoClose: false, closeOnClick: false },
+        </div>
       );
+    };
+    if (assistantNotice) {
+      toast.info(noticeContent(assistantNotice), {
+        toastId: ASSISTANT_TOAST_ID,
+        autoClose: false,
+        closeOnClick: false,
+      });
+      // The app composed the notice in its language at load; the editor may use another one.
+      refreshNoticeRef.current = () => {
+        void desktop
+          .getRuntimeInfo?.()
+          .then((info) => {
+            if (info.assistantNotice && toast.isActive(ASSISTANT_TOAST_ID)) {
+              toast.update(ASSISTANT_TOAST_ID, { render: noticeContent(info.assistantNotice) });
+            }
+          })
+          .catch(() => undefined);
+      };
+      refreshNoticeRef.current();
     }
     const offStatus = desktop.onBackendStatus((status) => {
       if (status.fallbackReason) showFallback(status);
@@ -171,6 +194,7 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
     });
 
     return () => {
+      refreshNoticeRef.current = null;
       offUnsaved?.();
       offStatus();
       offFile();

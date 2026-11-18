@@ -148,5 +148,38 @@
       "noRelease": "Aucune version de bureau n’a encore été publiée : il n’y a rien à mettre à jour. Vous avez la version {{version}}.",
       "failed": "La recherche de mises à jour a échoué : {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (votre CLI installée)"
+    },
+    "codex": {
+      "label": "Codex (votre CLI installée)"
+    },
+    "status": {
+      "disabled": "Non disponible dans cette version de l’application.",
+      "notFound": "Introuvable sur cet ordinateur. Installez-le, connectez-vous avec `{{command}}`, puis vérifiez à nouveau.",
+      "doesNotRun": "Trouvé dans {{path}}, mais il ne s’exécute pas ({{detail}}).",
+      "needsSignIn": "Installé, non connecté. Exécutez `{{command}}` dans un terminal, puis vérifiez à nouveau.",
+      "needsSignInVersion": "Installé ({{version}}), non connecté. Exécutez `{{command}}` dans un terminal, puis vérifiez à nouveau.",
+      "unknown": "Installé ; son état de connexion n’a pas pu être lu. Exécutez `{{command}}` si l’assistant indique qu’il n’est pas connecté.",
+      "unknownVersion": "Installé ({{version}}) ; son état de connexion n’a pas pu être lu. Exécutez `{{command}}` si l’assistant indique qu’il n’est pas connecté.",
+      "ready": "Installé, connecté.",
+      "readyVersion": "Installé ({{version}}), connecté.",
+      "readyWith": "Installé, connecté ({{method}}).",
+      "readyWithVersion": "Installé ({{version}}), connecté ({{method}})."
+    },
+    "method": {
+      "ownLogin": "votre propre compte",
+      "apiKey": "clé API",
+      "apiKeyHelper": "assistant de clé API",
+      "chatgpt": "connexion ChatGPT"
+    }
+  },
+  "notices": {
+    "needsKey": "L’assistant s’exécute sur cet ordinateur et a besoin d’une clé API de votre fournisseur de LLM. Ajoutez-en une dans les paramètres, ou utilisez l’assistant hébergé.",
+    "agentStopped": "L’assistant local s’est arrêté : {{reason}}",
+    "engineNotInstalled": "L’assistant doit utiliser {{engine}}, mais il est introuvable sur cet ordinateur. Installez-le et connectez-vous, ou choisissez un autre moteur dans les paramètres.",
+    "engineNeedsSignIn": "{{engine}} n’est pas connecté. Exécutez `{{command}}` dans un terminal, puis redémarrez les services locaux (paramètres), ou choisissez un autre moteur."
   }
 }

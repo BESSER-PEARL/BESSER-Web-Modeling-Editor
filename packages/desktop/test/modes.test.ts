@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { assistantNotice, LOCAL_AGENT_NEEDS_KEY, NO_BUNDLED_RUNTIME, resolvePlan, type PlanInput } from '../src/backend/modes';
+import {
+  assistantNotice,
+  localizeNotice,
+  LOCAL_AGENT_NEEDS_KEY,
+  NO_BUNDLED_RUNTIME,
+  resolvePlan,
+  type PlanInput,
+} from '../src/backend/modes';
+import type { EngineStatus } from '../src/shared/contract';
 
 const input = (patch: Partial<PlanInput> = {}): PlanInput => ({
   backendMode: 'auto',
@@ -63,8 +71,33 @@ describe('assistantNotice', () => {
     expect(assistantNotice({ agent: 'bundled', keyConfigured: true })).toEqual({});
     expect(assistantNotice({ agent: 'bundled', keyConfigured: false })).toEqual({
       assistantNotice: LOCAL_AGENT_NEEDS_KEY,
+      assistantNoticeText: { key: 'notices.needsKey' },
       canUseHostedAssistant: true,
     });
+    expect(LOCAL_AGENT_NEEDS_KEY).toMatch(/^The assistant runs on this computer and needs an API key/);
     expect(assistantNotice({ agent: 'bundled', keyConfigured: true, agentFailed: 'it crashed' }).assistantNotice).toMatch(/it crashed/);
+  });
+
+  const engine = (state: EngineStatus['state']): EngineStatus => ({
+    engine: 'claude-code',
+    label: 'Claude Code (your installed CLI)',
+    state,
+    message: '',
+    signInCommand: 'claude auth login',
+    checkedAt: '',
+  });
+
+  it("names the engine and its sign-in command, in the app's language", () => {
+    const notice = assistantNotice({ agent: 'bundled', keyConfigured: false, engine: engine('needs-sign-in') });
+    expect(notice.assistantNotice).toBe(
+      'Claude Code (your installed CLI) is not signed in. Run `claude auth login` in a terminal, then restart the local services (Settings), or choose another engine.',
+    );
+    const fr = localizeNotice(notice, 'fr').assistantNotice!;
+    expect(fr).toContain('Claude Code (votre CLI installée)');
+    expect(fr).toContain('`claude auth login`');
+    expect(fr).toMatch(/n’est pas connecté/);
+    expect(localizeNotice(notice, 'de').assistantNotice).toMatch(/ist nicht angemeldet/);
+    expect(assistantNotice({ agent: 'bundled', keyConfigured: false, engine: engine('ready') })).toEqual({});
+    expect(localizeNotice({ assistantNotice: 'plain' }, 'fr')).toEqual({ assistantNotice: 'plain' });
   });
 });

@@ -148,5 +148,38 @@
       "noRelease": "Es wurde noch keine Desktop-Version veröffentlicht, also gibt es nichts zu aktualisieren. Du hast Version {{version}}.",
       "failed": "Die Update-Prüfung ist fehlgeschlagen: {{error}}"
     }
+  },
+  "engines": {
+    "claude-code": {
+      "label": "Claude Code (Ihre installierte CLI)"
+    },
+    "codex": {
+      "label": "Codex (Ihre installierte CLI)"
+    },
+    "status": {
+      "disabled": "In diesem Build der App nicht verfügbar.",
+      "notFound": "Auf diesem Computer nicht gefunden. Installieren Sie es, melden Sie sich mit `{{command}}` an und prüfen Sie dann erneut.",
+      "doesNotRun": "Gefunden unter {{path}}, startet aber nicht ({{detail}}).",
+      "needsSignIn": "Installiert, nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und prüfen Sie dann erneut.",
+      "needsSignInVersion": "Installiert ({{version}}), nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und prüfen Sie dann erneut.",
+      "unknown": "Installiert; der Anmeldestatus konnte nicht gelesen werden. Führen Sie `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
+      "unknownVersion": "Installiert ({{version}}); der Anmeldestatus konnte nicht gelesen werden. Führen Sie `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
+      "ready": "Installiert, angemeldet.",
+      "readyVersion": "Installiert ({{version}}), angemeldet.",
+      "readyWith": "Installiert, angemeldet ({{method}}).",
+      "readyWithVersion": "Installiert ({{version}}), angemeldet ({{method}})."
+    },
+    "method": {
+      "ownLogin": "Ihr eigenes Konto",
+      "apiKey": "API-Schlüssel",
+      "apiKeyHelper": "API-Schlüssel-Helfer",
+      "chatgpt": "ChatGPT-Anmeldung"
+    }
+  },
+  "notices": {
+    "needsKey": "Der Assistent läuft auf diesem Computer und braucht einen API-Schlüssel Ihres LLM-Anbieters. Fügen Sie einen in den Einstellungen hinzu oder verwenden Sie den gehosteten Assistenten.",
+    "agentStopped": "Der lokale Assistent wurde beendet: {{reason}}",
+    "engineNotInstalled": "Der Assistent soll {{engine}} verwenden, das auf diesem Computer aber nicht gefunden wurde. Installieren Sie es und melden Sie sich an, oder wählen Sie in den Einstellungen eine andere Engine.",
+    "engineNeedsSignIn": "{{engine}} ist nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und starten Sie dann die lokalen Dienste neu (Einstellungen), oder wählen Sie eine andere Engine."
   }
 }

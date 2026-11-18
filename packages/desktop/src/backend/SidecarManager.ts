@@ -255,6 +255,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
         ...keyInfo,
         engine: engine.engine,
         notice: runtime.assistantNotice,
+        noticeText: runtime.assistantNoticeText,
       };
       this.startAgent(bundled, port, runtime);
     } else {
@@ -494,7 +495,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
         agentFailed: reason,
         engine: this.engine.status,
       });
-      this.agentStatus = { ...this.agentStatus, notice: notice.assistantNotice };
+      this.agentStatus = { ...this.agentStatus, notice: notice.assistantNotice, noticeText: notice.assistantNoticeText };
       this.runtime = { ...this.runtime, ...notice };
       this.emitStatus();
       this.emit('runtime-changed', this.getRuntime());
