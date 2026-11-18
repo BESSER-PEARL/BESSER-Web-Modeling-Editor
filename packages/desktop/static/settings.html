@@ -10,10 +10,10 @@
   <body>
     <main class="page">
       <h1>Settings</h1>
-      <p class="muted">The BESSER desktop app runs the editor against a backend for generation, validation and the Spec-Driven Agent.</p>
+      <p class="muted">The BESSER desktop app runs the editor against a backend (generation, validation, the Spec-Driven Agent) and a modeling assistant.</p>
 
       <section class="card" aria-labelledby="status-title">
-        <h2 id="status-title">Backend status</h2>
+        <h2 id="status-title">Status</h2>
         <div class="status">
           <span id="status-dot" class="dot"></span>
           <div>
@@ -21,26 +21,66 @@
             <div id="status-detail" class="hint mono"></div>
           </div>
         </div>
+        <div class="status sub">
+          <span id="agent-dot" class="dot"></span>
+          <div>
+            <div id="agent-text">…</div>
+            <div id="agent-detail" class="hint mono"></div>
+          </div>
+        </div>
+        <div id="agent-notice" class="banner" hidden>
+          <strong>Modeling assistant</strong>
+          <p id="agent-notice-text"></p>
+        </div>
         <div id="fallback" class="banner" hidden>
           <strong>Running on the hosted backend.</strong>
           <p id="fallback-reason"></p>
-          <p class="hint">To work locally: install BESSER with its backend dependencies
-            (<code>pip install besser</code> and
+          <p class="hint">To work locally: use an app build with the bundled runtime, or install BESSER with its backend
+            dependencies (<code>pip install besser</code> and
             <code>pip install -r besser/utilities/web_modeling_editor/backend/requirements.txt</code>),
-            then point to that Python or BESSER checkout below and restart the backend.</p>
+            then point to that Python or BESSER checkout below and restart.</p>
         </div>
         <div class="actions footer">
           <button id="open-logs" type="button">Open logs folder</button>
-          <button id="restart" type="button">Restart backend</button>
+          <button id="restart" type="button">Restart services</button>
         </div>
+      </section>
+
+      <section class="card" aria-labelledby="key-title">
+        <h2 id="key-title">Assistant API key</h2>
+        <p class="muted">The assistant that runs on this computer calls your LLM provider with your own key. It is stored encrypted by the operating system's keychain and is only handed to the local assistant.</p>
+        <div id="key-state" class="status">
+          <span id="key-dot" class="dot"></span>
+          <div id="key-state-text">No key set</div>
+        </div>
+        <div id="key-warning" class="banner" hidden></div>
+        <form id="key-form" autocomplete="off">
+          <label for="llmProvider">Provider</label>
+          <select id="llmProvider" name="llmProvider">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="mistral">Mistral</option>
+            <option value="nebius">Nebius</option>
+          </select>
+          <label for="llmKey">API key</label>
+          <input id="llmKey" name="llmKey" type="password" placeholder="Paste your key" spellcheck="false" autocomplete="off" />
+          <div class="hint">OpenAI covers every feature (voice input and UML-specification answers use OpenAI models); with another provider those two are unavailable. You can also set a key per session in the assistant itself.</div>
+          <div class="actions footer">
+            <span id="key-saved" class="saved" role="status"></span>
+            <button id="clear-key" type="button">Remove key</button>
+            <button class="primary" type="submit">Save key</button>
+          </div>
+        </form>
       </section>
 
       <form id="form" class="card" aria-labelledby="backend-title">
         <h2 id="backend-title">Backend</h2>
         <label class="radio"><input type="radio" name="backendMode" value="auto" />
-          <span><strong>Automatic</strong> <span class="muted">— run BESSER locally when a Python with BESSER is found, otherwise use the hosted backend</span></span></label>
+          <span><strong>Automatic</strong> <span class="muted">— the bundled runtime, else a Python with BESSER, else the hosted backend</span></span></label>
+        <label class="radio"><input type="radio" name="backendMode" value="bundled" />
+          <span><strong>Bundled</strong> <span class="muted">— the Python runtime shipped with the app <span id="bundled-info"></span></span></span></label>
         <label class="radio"><input type="radio" name="backendMode" value="local" />
-          <span><strong>Local only</strong> <span class="muted">— always try the local backend (falls back with a warning)</span></span></label>
+          <span><strong>Your Python</strong> <span class="muted">— a Python where you installed BESSER (falls back with a warning)</span></span></label>
         <label class="radio"><input type="radio" name="backendMode" value="hosted" />
           <span><strong>Hosted</strong> <span class="muted">— use editor.besser-pearl.org; your models are sent to that server</span></span></label>
 
@@ -49,7 +89,7 @@
           <input id="pythonPath" name="pythonPath" type="text" placeholder="Discover automatically" spellcheck="false" />
           <button id="pick-python" type="button">Browse…</button>
         </div>
-        <div class="hint">Order tried: this path, <code>BESSER_PYTHON</code>, the checkout's <code>.venv</code>, then <code>python3</code>/<code>python</code> on PATH.</div>
+        <div class="hint">For "Your Python". Order tried: this path, <code>BESSER_PYTHON</code>, the checkout's <code>.venv</code>, then <code>python3</code>/<code>python</code> on PATH.</div>
 
         <label for="besserCheckoutPath">BESSER checkout</label>
         <div class="row">
@@ -58,9 +98,13 @@
         </div>
 
         <h2 class="section">Modeling assistant</h2>
-        <label for="agentWsUrl">Agent WebSocket URL</label>
-        <input id="agentWsUrl" name="agentWsUrl" type="text" placeholder="wss://editor.besser-pearl.org/agent" spellcheck="false" />
-        <div class="hint">Leave empty for the hosted modeling agent. Use <code>ws://localhost:8765</code> for a local one.</div>
+        <label class="radio"><input type="radio" name="assistantMode" value="auto" />
+          <span><strong>On this computer</strong> <span class="muted">— the bundled assistant with your API key (hosted when the app has none)</span></span></label>
+        <label class="radio"><input type="radio" name="assistantMode" value="hosted" />
+          <span><strong>Hosted</strong> <span class="muted">— editor.besser-pearl.org's assistant and its key; your models are sent to that server</span></span></label>
+        <label for="agentWsUrl">Custom agent WebSocket URL</label>
+        <input id="agentWsUrl" name="agentWsUrl" type="text" placeholder="Empty: as chosen above" spellcheck="false" />
+        <div class="hint">Overrides the choice above, e.g. <code>ws://localhost:8765</code> for an agent you run yourself.</div>
 
         <h2 class="section">Updates</h2>
         <label class="radio"><input id="checkForUpdatesOnStart" name="checkForUpdatesOnStart" type="checkbox" />
