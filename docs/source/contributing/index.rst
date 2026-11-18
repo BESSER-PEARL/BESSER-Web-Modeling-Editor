@@ -86,4 +86,5 @@ Branching and PR Workflow
    development-workflow
    codebase-guide
    documentation
+   adr-pnpm-migration
    new-diagram-guide/index
