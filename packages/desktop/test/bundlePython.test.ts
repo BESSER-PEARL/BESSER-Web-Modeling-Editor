@@ -143,3 +143,48 @@ describe('bundle-python: source selection', () => {
     }
   });
 });
+
+describe('bundle-python: hash-locked installs (CONTRACTS §3)', () => {
+  const has = (...files: string[]) => (p: string) => files.includes(p);
+
+  it('finds the lock at the source root; the agent with TensorFlow uses its own lock', () => {
+    expect(bundle.lockFileFor('besser', '/b', { exists: has('/b/requirements-desktop.lock') })).toBe(
+      '/b/requirements-desktop.lock',
+    );
+    expect(bundle.lockFileFor('besser', '/b', { exists: has() })).toBeNull();
+    const agentFiles = has('/a/requirements-desktop.lock');
+    expect(bundle.lockFileFor('agent', '/a', { exists: agentFiles })).toBe('/a/requirements-desktop.lock');
+    expect(bundle.lockFileFor('agent', '/a', { withTensorflow: true, exists: agentFiles })).toBeNull();
+    expect(
+      bundle.lockFileFor('agent', '/a', {
+        withTensorflow: true,
+        exists: has('/a/requirements-desktop-tensorflow.lock'),
+      }),
+    ).toBe('/a/requirements-desktop-tensorflow.lock');
+  });
+
+  it('installs from the lock with --require-hashes, then the project without its dependencies', () => {
+    expect(bundle.installSteps({ lock: '/b/l.lock', requirements: '/b/req.txt', project: '/b' })).toEqual([
+      { args: ['--require-hashes', '--no-deps', '-r', '/b/l.lock'], hashed: true },
+      { args: ['--no-deps', '/b'], hashed: false },
+    ]);
+    expect(bundle.installSteps({ lock: '/a/l.lock', requirements: '/tmp/r.txt' })).toEqual([
+      { args: ['--require-hashes', '--no-deps', '-r', '/a/l.lock'], hashed: true },
+    ]);
+  });
+
+  it('keeps the unhashed requirements when a development source has no lock', () => {
+    expect(bundle.installSteps({ lock: null, requirements: '/b/req.txt', project: '/b' })).toEqual([
+      { args: ['/b', '-r', '/b/req.txt'], hashed: false },
+    ]);
+    expect(() => bundle.requireLockForRelease('besser', null, { release: false })).not.toThrow();
+  });
+
+  it('a release refuses a source without its lock', () => {
+    expect(() => bundle.requireLockForRelease('besser', null, { release: true })).toThrow(/requirements-desktop\.lock/);
+    expect(() => bundle.requireLockForRelease('agent', null, { release: true, withTensorflow: true })).toThrow(
+      /requirements-desktop-tensorflow\.lock/,
+    );
+    expect(() => bundle.requireLockForRelease('agent', '/a/l.lock', { release: true })).not.toThrow();
+  });
+});

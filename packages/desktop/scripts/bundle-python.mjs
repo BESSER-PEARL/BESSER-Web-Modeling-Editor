@@ -24,6 +24,10 @@
 //   Release (--release or BUNDLE_RELEASE=1): no default and no local checkout. Both sources must be
 //     full commit SHAs, given together as BESSER_REF + AGENT_REF, or else read from the reviewed pin
 //     file runtime-sources.json. Anything else fails before anything is downloaded.
+// Hash-locked installs (CONTRACTS §3): when a source carries `requirements-desktop.lock` (the agent:
+// `requirements-desktop-tensorflow.lock` with --with-tensorflow), its dependencies are installed from it
+// with `pip --require-hashes --no-deps`, then BESSER itself from the pinned checkout with `--no-deps`.
+// A release (--release) refuses to build without the lock of every source it bundles.
 // Other environment variables:
 //   BUNDLE_CACHE_DIR    downloads, clones and wheels (default packages/desktop/build/cache)
 //   BUNDLE_WITH_TF=1    same as --with-tensorflow
@@ -212,6 +216,43 @@ export function agentRequirements(text, withTensorflow) {
     .join('\n');
 }
 
+/** The hash-carrying lock files each source repository commits at its root. */
+export const LOCK_FILE = 'requirements-desktop.lock';
+export const LOCK_FILE_TENSORFLOW = 'requirements-desktop-tensorflow.lock';
+
+/** The lock to install `name`'s dependencies from, or null when the checkout has none. */
+export function lockFileFor(name, dir, { withTensorflow = false, exists = fs.existsSync } = {}) {
+  const file = name === 'agent' && withTensorflow ? LOCK_FILE_TENSORFLOW : LOCK_FILE;
+  const full = path.join(dir, file);
+  return exists(full) ? full : null;
+}
+
+/** A release must install every bundled source from its lock: fail before pip runs. */
+export function requireLockForRelease(name, lock, { release, withTensorflow = false }) {
+  if (lock || !release) return;
+  const file = name === 'agent' && withTensorflow ? LOCK_FILE_TENSORFLOW : LOCK_FILE;
+  throw new Error(
+    `A release bundle installs from hash-locked requirements, but the pinned ${LABELS[name]} commit has no ${file} ` +
+      `at its root. Pin a commit that carries it (runtime-sources.json), or build without --release for development.`,
+  );
+}
+
+/**
+ * The pip install steps for one site directory. With a lock: the dependencies from the lock with
+ * `--require-hashes --no-deps` (every file pip downloads must match a hash in it), then the
+ * project itself (BESSER; the agent is not pip-installed) with `--no-deps`. Without one: the
+ * project's own unhashed requirements, as before. `hashed` tells the caller which step must not
+ * use a locally built wheelhouse (its wheels would not match the lock's hashes).
+ */
+export function installSteps({ lock, requirements, project }) {
+  if (lock) {
+    const steps = [{ args: ['--require-hashes', '--no-deps', '-r', lock], hashed: true }];
+    if (project) steps.push({ args: ['--no-deps', project], hashed: false });
+    return steps;
+  }
+  return [{ args: [...(project ? [project] : []), '-r', requirements], hashed: false }];
+}
+
 /** Parses argv + env into options. `pins` defaults to the pin file (read only for a release). */
 export function parseOptions(argv, env = process.env, pins) {
   const flag = (name) => argv.includes(`--${name}`);
@@ -350,12 +391,28 @@ function pipInstall(toolPython, target, args, cross) {
     '--target', target, ...pipCacheArgs(),
   ];
   if (cross) {
-    // Another architecture's wheels: binary only, pure-Python sdists were prebuilt into the wheelhouse.
+    // Another architecture's wheels: binary only, pure-Python sdists were prebuilt into the wheelhouse
+    // (not for a hash-locked step: locally built wheels never match the lock's hashes).
     base.push('--only-binary=:all:', '--implementation', 'cp', '--python-version', PYTHON_VERSION.split('.').slice(0, 2).join('.'),
-      '--abi', `cp${PYTHON_VERSION.split('.').slice(0, 2).join('')}`, '--find-links', cross.wheelhouse);
+      '--abi', `cp${PYTHON_VERSION.split('.').slice(0, 2).join('')}`);
+    if (cross.wheelhouse) base.push('--find-links', cross.wheelhouse);
     for (const tag of cross.platforms) base.push('--platform', tag);
   }
   run(toolPython, [...base, ...args]);
+}
+
+/** Run `installSteps` into `target`; `crossFor(args)` prepares the wheelhouse of an unhashed step. */
+function installSite(toolPython, target, steps, crossFor, crossProjectArgs) {
+  for (const step of steps) {
+    if (!crossFor) {
+      pipInstall(toolPython, target, step.args);
+    } else if (step.hashed) {
+      pipInstall(toolPython, target, step.args, { platforms: crossFor.platforms });
+    } else {
+      const wheelhouse = crossFor.prepare(step.args);
+      pipInstall(toolPython, target, crossProjectArgs(step.args), { wheelhouse, platforms: crossFor.platforms });
+    }
+  }
 }
 
 /** Size of a directory in bytes. */
@@ -489,25 +546,40 @@ async function main() {
 
   const besser = resolveSource('besser', options.besser, cacheDir);
   const backendReqs = path.join(besser.dir, 'besser', 'utilities', 'web_modeling_editor', 'backend', 'requirements.txt');
-  const crossFor = (args) => {
-    if (!cross) return undefined;
-    // Build every sdist (BESSER itself, pure-Python dependencies) into wheels natively first.
-    run(toolPython, ['-I', '-m', 'pip', 'wheel', '--disable-pip-version-check', ...pipCacheArgs(), '--wheel-dir', wheelhouse, ...args]);
-    return { wheelhouse, platforms: pipPlatforms(platform, arch) };
-  };
-  log(`installing BESSER from ${besser.label}`);
-  const backendArgs = [besser.dir, '-r', backendReqs];
-  pipInstall(toolPython, path.join(outDir, 'sites', 'backend'), cross ? ['besser', '-r', backendReqs] : backendArgs, crossFor(backendArgs));
+  const crossFor = cross
+    ? {
+        platforms: pipPlatforms(platform, arch),
+        // Build every sdist (BESSER itself, pure-Python dependencies) into wheels natively first.
+        prepare: (args) => {
+          run(toolPython, ['-I', '-m', 'pip', 'wheel', '--disable-pip-version-check', ...pipCacheArgs(), '--wheel-dir', wheelhouse, ...args]);
+          return wheelhouse;
+        },
+      }
+    : undefined;
+  // From the wheelhouse, the project is named by its package name instead of its checkout path.
+  const besserByName = (args) => args.map((a) => (a === besser.dir ? 'besser' : a));
+  const backendLock = lockFileFor('besser', besser.dir);
+  requireLockForRelease('besser', backendLock, { release: options.release });
+  // Resolve the agent and check its lock too before anything is installed (a release fails fast).
+  const agent = options.withAgent ? resolveSource('agent', options.agent, cacheDir) : undefined;
+  const agentLock = agent ? lockFileFor('agent', agent.dir, { withTensorflow: options.withTensorflow }) : null;
+  if (agent) requireLockForRelease('agent', agentLock, { release: options.release, withTensorflow: options.withTensorflow });
+  log(`installing BESSER from ${besser.label}${backendLock ? ` (hash-locked: ${LOCK_FILE})` : ' (no lock file: unhashed requirements)'}`);
+  installSite(
+    toolPython,
+    path.join(outDir, 'sites', 'backend'),
+    installSteps({ lock: backendLock, requirements: backendReqs, project: besser.dir }),
+    crossFor,
+    besserByName,
+  );
 
-  let agent;
-  if (options.withAgent) {
-    agent = resolveSource('agent', options.agent, cacheDir);
-    log(`installing the modeling agent from ${agent.label}`);
+  if (agent) {
+    log(`installing the modeling agent from ${agent.label}${agentLock ? ` (hash-locked: ${path.basename(agentLock)})` : ' (no lock file: unhashed requirements)'}`);
     copyAgentTree(agent.dir, path.join(outDir, 'agent'));
     const reqs = path.join(cacheDir, `agent-requirements-${options.withTensorflow ? 'tf' : 'notf'}.txt`);
     fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(reqs, agentRequirements(fs.readFileSync(path.join(agent.dir, 'requirements.txt'), 'utf8'), options.withTensorflow));
-    pipInstall(toolPython, path.join(outDir, 'sites', 'agent'), ['-r', reqs], crossFor(['-r', reqs]));
+    installSite(toolPython, path.join(outDir, 'sites', 'agent'), installSteps({ lock: agentLock, requirements: reqs }), crossFor, (a) => a);
 
     // BAF downloads these at every start when they are missing (offline: an error each time).
     const nltkDir = path.join(outDir, 'nltk_data');
@@ -569,8 +641,8 @@ for p in ("punkt", "punkt_tab"):
       nltkData: options.withAgent ? 'nltk_data' : null,
     },
     release: options.release,
-    besser: { source: besser.label, ref: besser.ref, commit: besser.commit },
-    agent: agent ? { source: agent.label, ref: agent.ref, commit: agent.commit } : null,
+    besser: { source: besser.label, ref: besser.ref, commit: besser.commit, hashLocked: !!backendLock },
+    agent: agent ? { source: agent.label, ref: agent.ref, commit: agent.commit, hashLocked: !!agentLock } : null,
     tensorflow: options.withAgent && options.withTensorflow,
     precompiled: options.compile,
     builtAt: new Date().toISOString(),

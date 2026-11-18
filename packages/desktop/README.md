@@ -86,11 +86,23 @@ Flow line: the script stops when BESSER has no `docs/source/migrations/uml-v4-sh
 diagram contract) or the agent has no `src/protocol/v4_to_v3.py` (its v4 boundary), as
 BESSER v8.9.4 and modeling-agent v8.1.5 do not. `runtime.json` records the commit of each.
 
+**Hash-locked dependencies.** When a source has `requirements-desktop.lock` at its root (a
+`uv pip compile --universal --generate-hashes` lock its repository keeps current; the agent's
+`requirements-desktop-tensorflow.lock` is used with `--with-tensorflow`), its dependencies are
+installed from it with `pip install --require-hashes --no-deps`: every file pip downloads must
+match a hash in the lock. BESSER itself is then installed from the pinned checkout with
+`--no-deps` (the agent is not pip-installed; its tree is copied). A release refuses to start
+installing when a bundled source has no lock (both sources are checked before pip runs). A
+development build without a lock falls back to the repository's own `requirements.txt` and says
+so in its log. Cross-installing macOS x64 on arm64 takes the locked step binary-only from PyPI
+(a wheel built locally from an sdist would not match the lock's hash); a dependency that has
+only an sdist then needs a wheel added upstream. `runtime.json` records `hashLocked` per source.
+
 | Path             | What                                                                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `python/`        | CPython 3.11.14 (python-build-standalone 20251014) from python-build-standalone (`install_only_stripped`, SHA-256 pinned per target, cached in `build/cache/`) |
-| `sites/backend/` | `pip install --target`: BESSER + `backend/requirements.txt`                                                                                                    |
-| `sites/agent/`   | `pip install --target`: the agent's `requirements.txt` (TensorFlow extra dropped by default)                                                                   |
+| `sites/backend/` | `pip install --target`: BESSER + its `requirements-desktop.lock` (hash-checked; else `backend/requirements.txt`)                                              |
+| `sites/agent/`   | `pip install --target`: the agent's `requirements-desktop.lock` (hash-checked; else `requirements.txt`, TensorFlow extra dropped by default)                    |
 | `agent/`         | the agent's source tree: `modeling_agent.py`, `src/`, `patches/`, `uml_specs/`, `requirements.txt`                                                             |
 | `nltk_data/`     | the English `punkt`/`punkt_tab` tokenizers BAF would otherwise download at every start                                                                         |
 | `runtime.json`   | python version, sources/refs, TensorFlow flag, sizes, and the layout the app reads                                                                             |
