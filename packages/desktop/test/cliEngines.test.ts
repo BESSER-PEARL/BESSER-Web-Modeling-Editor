@@ -139,7 +139,7 @@ describe('detectEngine', () => {
     });
     // Settings shows it in the app's language, the engine's name too.
     expect(localize('fr', status.text!)).toBe('Installé (0.170.0), connecté (connexion ChatGPT).');
-    expect(translate('fr', `engines.${status.engine}.label`)).toBe('Codex (votre CLI installée)');
+    expect(translate('fr', `engines.${status.engine}.label`)).toBe('Codex (votre CLI installé)');
   });
 
   it('an executable that does not run is reported as such', async () => {

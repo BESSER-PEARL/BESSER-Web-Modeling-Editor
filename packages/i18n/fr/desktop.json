@@ -71,7 +71,9 @@
       "save": "Enregistrer la clé",
       "saved": "Clé enregistrée ; redémarrage de l’assistant",
       "removed": "Clé supprimée",
-      "notSaved": "Non enregistré : {{error}}"
+      "notSaved": "Non enregistré : {{error}}",
+      "noSecureStorage": "Ce système n’offre aucun stockage sécurisé : la clé est conservée pour cette session uniquement.",
+      "noKeyring": "Aucun trousseau (GNOME Keyring, KWallet) n’est disponible : la clé est conservée pour cette session uniquement."
     },
     "backend": {
       "title": "Backend",
@@ -151,10 +153,10 @@
   },
   "engines": {
     "claude-code": {
-      "label": "Claude Code (votre CLI installée)"
+      "label": "Claude Code (votre CLI installé)"
     },
     "codex": {
-      "label": "Codex (votre CLI installée)"
+      "label": "Codex (votre CLI installé)"
     },
     "status": {
       "disabled": "Non disponible dans cette version de l’application.",

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { encryptionProblem, LlmKeyStore, type SecretCipher } from '../src/settings/keyStore';
+import { localize } from '../src/i18n/desktopI18n';
 
 /** A stand-in for Electron's safeStorage: reversible, but never the plain text. */
 function fakeCipher(options: { available?: boolean; backend?: string } = {}): SecretCipher & { calls: number } {
@@ -65,6 +66,8 @@ describe('LlmKeyStore', () => {
       const info = store.set('nebius', KEY);
       expect(info).toMatchObject({ configured: true, storage: 'session' });
       expect(info.storageWarning).toMatch(/this session only/);
+      expect(info.storageWarningText?.key).toMatch(/^settings\.key\.(noSecureStorage|noKeyring)$/);
+      expect(localize('fr', info.storageWarningText!)).toMatch(/cette session/);
       expect(store.get()).toEqual({ provider: 'nebius', key: KEY });
       expect(cipher.calls).toBe(0);
       expect(fs.readFileSync(file, 'utf8')).not.toContain(KEY);

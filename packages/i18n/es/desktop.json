@@ -71,7 +71,9 @@
       "save": "Guardar la clave",
       "saved": "Clave guardada; reiniciando el asistente",
       "removed": "Clave quitada",
-      "notSaved": "No guardado: {{error}}"
+      "notSaved": "No guardado: {{error}}",
+      "noSecureStorage": "Este sistema no ofrece almacenamiento seguro, así que la clave solo se conserva durante esta sesión.",
+      "noKeyring": "No hay ningún llavero (GNOME Keyring, KWallet) disponible, así que la clave solo se conserva durante esta sesión."
     },
     "backend": {
       "title": "Backend",
@@ -151,10 +153,10 @@
   },
   "engines": {
     "claude-code": {
-      "label": "Claude Code (tu CLI instalada)"
+      "label": "Claude Code (tu CLI instalado)"
     },
     "codex": {
-      "label": "Codex (tu CLI instalada)"
+      "label": "Codex (tu CLI instalado)"
     },
     "status": {
       "disabled": "No disponible en esta versión de la aplicación.",

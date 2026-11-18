@@ -71,7 +71,9 @@
       "save": "Schlëssel späicheren",
       "saved": "Schlëssel gespäichert; den Assistent gëtt nei gestart",
       "removed": "Schlëssel ewechgeholl",
-      "notSaved": "Net gespäichert: {{error}}"
+      "notSaved": "Net gespäichert: {{error}}",
+      "noSecureStorage": "Dëse System bitt keng sécher Späicherung, dofir gëtt de Schlëssel nëmme fir dës Sessioun behalen.",
+      "noKeyring": "Kee Schlësselbond (GNOME Keyring, KWallet) ass disponibel, dofir gëtt de Schlëssel nëmme fir dës Sessioun behalen."
     },
     "backend": {
       "title": "Backend",
@@ -151,35 +153,35 @@
   },
   "engines": {
     "claude-code": {
-      "label": "Claude Code (Är installéiert CLI)"
+      "label": "Claude Code (däin installéierte CLI)"
     },
     "codex": {
-      "label": "Codex (Är installéiert CLI)"
+      "label": "Codex (däin installéierte CLI)"
     },
     "status": {
       "disabled": "An dësem Build vun der App net disponibel.",
-      "notFound": "Net op dësem Computer fonnt. Installéiert et, mellt Iech mat `{{command}}` un, a kontrolléiert dann nach eng Kéier.",
+      "notFound": "Net op dësem Computer fonnt. Installéier et, mell dech mat `{{command}}` un, a kontrolléier dann nach eng Kéier.",
       "doesNotRun": "Ënner {{path}} fonnt, mee et leeft net ({{detail}}).",
-      "needsSignIn": "Installéiert, net ugemellt. Lancéiert `{{command}}` an engem Terminal a kontrolléiert dann nach eng Kéier.",
-      "needsSignInVersion": "Installéiert ({{version}}), net ugemellt. Lancéiert `{{command}}` an engem Terminal a kontrolléiert dann nach eng Kéier.",
-      "unknown": "Installéiert; säin Umeldestatus konnt net gelies ginn. Lancéiert `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
-      "unknownVersion": "Installéiert ({{version}}); säin Umeldestatus konnt net gelies ginn. Lancéiert `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
+      "needsSignIn": "Installéiert, net ugemellt. Lancéier `{{command}}` an engem Terminal a kontrolléier dann nach eng Kéier.",
+      "needsSignInVersion": "Installéiert ({{version}}), net ugemellt. Lancéier `{{command}}` an engem Terminal a kontrolléier dann nach eng Kéier.",
+      "unknown": "Installéiert; säin Umeldestatus konnt net gelies ginn. Lancéier `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
+      "unknownVersion": "Installéiert ({{version}}); säin Umeldestatus konnt net gelies ginn. Lancéier `{{command}}`, wann den Assistent seet, datt et net ugemellt ass.",
       "ready": "Installéiert, ugemellt.",
       "readyVersion": "Installéiert ({{version}}), ugemellt.",
       "readyWith": "Installéiert, ugemellt ({{method}}).",
       "readyWithVersion": "Installéiert ({{version}}), ugemellt ({{method}})."
     },
     "method": {
-      "ownLogin": "Äert eegent Kont",
+      "ownLogin": "däin eegene Kont",
       "apiKey": "API-Schlëssel",
       "apiKeyHelper": "API-Schlëssel-Hëllef",
       "chatgpt": "ChatGPT-Umeldung"
     }
   },
   "notices": {
-    "needsKey": "Den Assistent leeft op dësem Computer a brauch en API-Schlëssel vun Ärem LLM-Ubidder. Setzt een an den Astellungen derbäi, oder benotzt den gehosten Assistent.",
+    "needsKey": "Den Assistent leeft op dësem Computer a brauch en API-Schlëssel vun dengem LLM-Ubidder. Setz een an den Astellungen derbäi, oder benotz den gehosten Assistent.",
     "agentStopped": "De lokalen Assistent ass gestoppt: {{reason}}",
-    "engineNotInstalled": "Den Assistent soll {{engine}} benotzen, mee et gouf net op dësem Computer fonnt. Installéiert et a mellt Iech un, oder wielt en anere Motor an den Astellungen.",
-    "engineNeedsSignIn": "{{engine}} ass net ugemellt. Lancéiert `{{command}}` an engem Terminal a start dann déi lokal Servicer nei (Astellungen), oder wielt en anere Motor."
+    "engineNotInstalled": "Den Assistent soll {{engine}} benotzen, mee et gouf net op dësem Computer fonnt. Installéier et a mell dech un, oder wiel en anere Motor an den Astellungen.",
+    "engineNeedsSignIn": "{{engine}} ass net ugemellt. Lancéier `{{command}}` an engem Terminal a start dann déi lokal Servicer nei (Astellungen), oder wiel en anere Motor."
   }
 }

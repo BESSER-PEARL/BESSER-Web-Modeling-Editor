@@ -71,7 +71,9 @@
       "save": "Schlüssel speichern",
       "saved": "Schlüssel gespeichert; der Assistent wird neu gestartet",
       "removed": "Schlüssel entfernt",
-      "notSaved": "Nicht gespeichert: {{error}}"
+      "notSaved": "Nicht gespeichert: {{error}}",
+      "noSecureStorage": "Dieses System bietet keinen sicheren Speicher, daher wird der Schlüssel nur für diese Sitzung behalten.",
+      "noKeyring": "Kein Schlüsselbund (GNOME Keyring, KWallet) verfügbar, daher wird der Schlüssel nur für diese Sitzung behalten."
     },
     "backend": {
       "title": "Backend",
@@ -151,35 +153,35 @@
   },
   "engines": {
     "claude-code": {
-      "label": "Claude Code (Ihre installierte CLI)"
+      "label": "Claude Code (dein installiertes CLI)"
     },
     "codex": {
-      "label": "Codex (Ihre installierte CLI)"
+      "label": "Codex (dein installiertes CLI)"
     },
     "status": {
       "disabled": "In diesem Build der App nicht verfügbar.",
-      "notFound": "Auf diesem Computer nicht gefunden. Installieren Sie es, melden Sie sich mit `{{command}}` an und prüfen Sie dann erneut.",
+      "notFound": "Auf diesem Computer nicht gefunden. Installiere es, melde dich mit `{{command}}` an und prüfe dann erneut.",
       "doesNotRun": "Gefunden unter {{path}}, startet aber nicht ({{detail}}).",
-      "needsSignIn": "Installiert, nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und prüfen Sie dann erneut.",
-      "needsSignInVersion": "Installiert ({{version}}), nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und prüfen Sie dann erneut.",
-      "unknown": "Installiert; der Anmeldestatus konnte nicht gelesen werden. Führen Sie `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
-      "unknownVersion": "Installiert ({{version}}); der Anmeldestatus konnte nicht gelesen werden. Führen Sie `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
+      "needsSignIn": "Installiert, nicht angemeldet. Führe `{{command}}` in einem Terminal aus und prüfe dann erneut.",
+      "needsSignInVersion": "Installiert ({{version}}), nicht angemeldet. Führe `{{command}}` in einem Terminal aus und prüfe dann erneut.",
+      "unknown": "Installiert; der Anmeldestatus konnte nicht gelesen werden. Führe `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
+      "unknownVersion": "Installiert ({{version}}); der Anmeldestatus konnte nicht gelesen werden. Führe `{{command}}` aus, wenn der Assistent meldet, dass es nicht angemeldet ist.",
       "ready": "Installiert, angemeldet.",
       "readyVersion": "Installiert ({{version}}), angemeldet.",
       "readyWith": "Installiert, angemeldet ({{method}}).",
       "readyWithVersion": "Installiert ({{version}}), angemeldet ({{method}})."
     },
     "method": {
-      "ownLogin": "Ihr eigenes Konto",
+      "ownLogin": "dein eigenes Konto",
       "apiKey": "API-Schlüssel",
       "apiKeyHelper": "API-Schlüssel-Helfer",
       "chatgpt": "ChatGPT-Anmeldung"
     }
   },
   "notices": {
-    "needsKey": "Der Assistent läuft auf diesem Computer und braucht einen API-Schlüssel Ihres LLM-Anbieters. Fügen Sie einen in den Einstellungen hinzu oder verwenden Sie den gehosteten Assistenten.",
+    "needsKey": "Der Assistent läuft auf diesem Computer und braucht einen API-Schlüssel deines LLM-Anbieters. Füge einen in den Einstellungen hinzu oder verwende den gehosteten Assistenten.",
     "agentStopped": "Der lokale Assistent wurde beendet: {{reason}}",
-    "engineNotInstalled": "Der Assistent soll {{engine}} verwenden, das auf diesem Computer aber nicht gefunden wurde. Installieren Sie es und melden Sie sich an, oder wählen Sie in den Einstellungen eine andere Engine.",
-    "engineNeedsSignIn": "{{engine}} ist nicht angemeldet. Führen Sie `{{command}}` in einem Terminal aus und starten Sie dann die lokalen Dienste neu (Einstellungen), oder wählen Sie eine andere Engine."
+    "engineNotInstalled": "Der Assistent soll {{engine}} verwenden, das auf diesem Computer aber nicht gefunden wurde. Installiere es und melde dich an, oder wähle in den Einstellungen eine andere Engine.",
+    "engineNeedsSignIn": "{{engine}} ist nicht angemeldet. Führe `{{command}}` in einem Terminal aus und starte dann die lokalen Dienste neu (Einstellungen), oder wähle eine andere Engine."
   }
 }

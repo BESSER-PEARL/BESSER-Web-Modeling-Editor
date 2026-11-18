@@ -71,7 +71,9 @@
       "save": "Desa la clau",
       "saved": "Clau desada; reiniciant l’assistent",
       "removed": "Clau treta",
-      "notSaved": "No desat: {{error}}"
+      "notSaved": "No desat: {{error}}",
+      "noSecureStorage": "Aquest sistema no ofereix cap emmagatzematge segur, de manera que la clau només es conserva durant aquesta sessió.",
+      "noKeyring": "No hi ha cap clauer (GNOME Keyring, KWallet) disponible, de manera que la clau només es conserva durant aquesta sessió."
     },
     "backend": {
       "title": "Backend",
@@ -151,10 +153,10 @@
   },
   "engines": {
     "claude-code": {
-      "label": "Claude Code (la teva CLI instal·lada)"
+      "label": "Claude Code (el teu CLI instal·lat)"
     },
     "codex": {
-      "label": "Codex (la teva CLI instal·lada)"
+      "label": "Codex (el teu CLI instal·lat)"
     },
     "status": {
       "disabled": "No disponible en aquesta versió de l’aplicació.",

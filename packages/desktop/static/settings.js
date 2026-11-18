@@ -72,7 +72,7 @@
       ? t(info.storage === 'encrypted' ? 'settings.key.setEncrypted' : 'settings.key.setSession', { provider })
       : t('settings.key.none');
     $('key-warning').hidden = !info.storageWarning;
-    $('key-warning').textContent = info.storageWarning || '';
+    $('key-warning').textContent = i18n.text(info.storageWarningText, info.storageWarning);
     $('clear-key').disabled = !info.configured;
     if (info.provider) $('llmProvider').value = info.provider;
   }

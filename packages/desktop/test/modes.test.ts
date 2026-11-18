@@ -93,7 +93,7 @@ describe('assistantNotice', () => {
       'Claude Code (your installed CLI) is not signed in. Run `claude auth login` in a terminal, then restart the local services (Settings), or choose another engine.',
     );
     const fr = localizeNotice(notice, 'fr').assistantNotice!;
-    expect(fr).toContain('Claude Code (votre CLI installée)');
+    expect(fr).toContain('Claude Code (votre CLI installé)');
     expect(fr).toContain('`claude auth login`');
     expect(fr).toMatch(/n’est pas connecté/);
     expect(localizeNotice(notice, 'de').assistantNotice).toMatch(/ist nicht angemeldet/);

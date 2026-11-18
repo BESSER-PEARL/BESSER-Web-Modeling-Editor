@@ -346,8 +346,10 @@ export interface LlmKeyInfo {
   provider?: LlmKeyProvider;
   /** `encrypted` (OS keychain via safeStorage) or `session` (no secure storage: kept in memory only). */
   storage?: 'encrypted' | 'session';
-  /** Why the key cannot be saved encrypted, when it cannot. */
+  /** Why the key cannot be saved encrypted, when it cannot (English). */
   storageWarning?: string;
+  /** The same as a key, which Settings shows in the app's language. */
+  storageWarningText?: DesktopText;
 }
 
 /** Facts about the bundled runtime, for Settings and About. */

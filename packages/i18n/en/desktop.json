@@ -71,7 +71,9 @@
       "save": "Save key",
       "saved": "Key saved; restarting the assistant",
       "removed": "Key removed",
-      "notSaved": "Not saved: {{error}}"
+      "notSaved": "Not saved: {{error}}",
+      "noSecureStorage": "This system offers no secure storage, so the key is kept for this session only.",
+      "noKeyring": "No keyring (GNOME Keyring, KWallet) is available, so the key is kept for this session only."
     },
     "backend": {
       "title": "Backend",

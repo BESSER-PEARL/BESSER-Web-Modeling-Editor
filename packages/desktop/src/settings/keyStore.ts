@@ -13,7 +13,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { LLM_KEY_PROVIDERS, type LlmKeyInfo, type LlmKeyProvider } from '../shared/contract';
+import { LLM_KEY_PROVIDERS, type DesktopText, type LlmKeyInfo, type LlmKeyProvider } from '../shared/contract';
+import { english } from '../i18n/desktopI18n';
 
 /** The slice of Electron's `safeStorage` this module uses (injected; mocked in tests). */
 export interface SecretCipher {
@@ -33,21 +34,26 @@ export const isLlmKeyProvider = (value: unknown): value is LlmKeyProvider =>
   typeof value === 'string' && (LLM_KEY_PROVIDERS as readonly string[]).includes(value);
 
 /** Why strong encryption is unavailable, or undefined when it is available. */
-export function encryptionProblem(cipher: SecretCipher, platform: NodeJS.Platform): string | undefined {
+/** Why the key cannot be stored encrypted here, as a key of desktop.json (undefined: it can). */
+export function encryptionProblemText(cipher: SecretCipher, platform: NodeJS.Platform): DesktopText | undefined {
   let available = false;
   try {
     available = cipher.isEncryptionAvailable();
   } catch {
     available = false;
   }
-  if (!available) return 'This system offers no secure storage, so the key is kept for this session only.';
+  if (!available) return { key: 'settings.key.noSecureStorage' };
   if (platform === 'linux' && cipher.getSelectedStorageBackend) {
     const backend = cipher.getSelectedStorageBackend();
-    if (backend === 'basic_text' || backend === 'unknown') {
-      return 'No keyring (GNOME Keyring, KWallet) is available, so the key is kept for this session only.';
-    }
+    if (backend === 'basic_text' || backend === 'unknown') return { key: 'settings.key.noKeyring' };
   }
   return undefined;
+}
+
+/** `encryptionProblemText` in English. */
+export function encryptionProblem(cipher: SecretCipher, platform: NodeJS.Platform): string | undefined {
+  const text = encryptionProblemText(cipher, platform);
+  return text ? english(text) : undefined;
 }
 
 export class LlmKeyStore {
@@ -60,15 +66,16 @@ export class LlmKeyStore {
   ) {}
 
   info(): LlmKeyInfo {
-    const warning = encryptionProblem(this.cipher, this.platform);
+    const text = encryptionProblemText(this.cipher, this.platform);
+    const warning = { storageWarning: text ? english(text) : undefined, storageWarningText: text };
     if (this.sessionKey) {
-      return { configured: true, provider: this.sessionKey.provider, storage: 'session', storageWarning: warning };
+      return { configured: true, provider: this.sessionKey.provider, storage: 'session', ...warning };
     }
     const stored = this.readFile().llm;
     if (stored && isLlmKeyProvider(stored.provider)) {
-      return { configured: true, provider: stored.provider, storage: 'encrypted', storageWarning: warning };
+      return { configured: true, provider: stored.provider, storage: 'encrypted', ...warning };
     }
-    return { configured: false, storageWarning: warning };
+    return { configured: false, ...warning };
   }
 
   /** The key and its provider, or null. Main process only. */
