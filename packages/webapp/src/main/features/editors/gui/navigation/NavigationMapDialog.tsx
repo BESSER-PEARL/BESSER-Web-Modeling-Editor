@@ -7,23 +7,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useIsDarkTheme } from '../../../../shared/hooks/useIsDarkTheme';
 import { buildNavigationGraph, shellTargets } from './navigationGraph';
 import { SHELL_NODE, toElements } from './navigationLayout';
+import { themeColor } from './themeColor';
 
 /** Padding around the map when it is fitted to the canvas, as in the Knowledge Graph canvas. */
 const FIT_PADDING = 40;
 /** A small map is not blown up past this zoom when fitted. */
 const MAX_FIT_ZOOM = 1.2;
 
-/** A theme colour token as a colour Cytoscape can parse (it ignores alpha in colours; use its *-opacity styles). */
-const hsl = (name: string): string => {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  const [h, s, l] = raw.split(/\s+/);
-  return h && s && l ? `hsl(${h}, ${s}, ${l})` : '#888';
-};
+/** A theme colour token as an opaque colour Cytoscape can parse (see themeColor.ts). */
+const token = (name: string): string => themeColor(name, { over: name === '--border' ? '--card' : '--background' });
 
 function stylesheet(): StylesheetJson {
-  const fg = hsl('--foreground');
-  const muted = hsl('--muted-foreground');
-  const brand = hsl('--brand');
+  const fg = token('--foreground');
+  const muted = token('--muted-foreground');
+  const brand = token('--brand');
   return [
     {
       selector: 'node',
@@ -39,9 +36,9 @@ function stylesheet(): StylesheetJson {
         'line-height': 1.35,
         'font-family': 'system-ui, -apple-system, Segoe UI, sans-serif',
         color: fg,
-        'background-color': hsl('--card'),
+        'background-color': token('--card'),
         'border-width': 1.5,
-        'border-color': hsl('--border'),
+        'border-color': token('--border'),
       },
     },
     { selector: 'node.start', style: { 'border-color': brand, 'border-width': 2.5 } },
@@ -55,7 +52,10 @@ function stylesheet(): StylesheetJson {
         'underlay-shape': 'round-rectangle',
       },
     },
-    { selector: 'node.unreached', style: { 'border-style': 'dashed', 'border-color': hsl('--warning'), color: muted } },
+    {
+      selector: 'node.unreached',
+      style: { 'border-style': 'dashed', 'border-color': token('--warning'), color: muted },
+    },
     {
       selector: 'node.shell',
       style: {
@@ -63,7 +63,7 @@ function stylesheet(): StylesheetJson {
         height: 34,
         'font-size': 11,
         color: muted,
-        'background-color': hsl('--background'),
+        'background-color': token('--background'),
         'border-style': 'dotted',
         'border-color': muted,
       },
@@ -80,7 +80,7 @@ function stylesheet(): StylesheetJson {
         label: 'data(label)',
         'font-size': 10,
         color: fg,
-        'text-background-color': hsl('--background'),
+        'text-background-color': token('--background'),
         'text-background-opacity': 1,
         'text-background-padding': '2px',
         'text-rotation': 'autorotate',
