@@ -116,18 +116,21 @@ resources may be read-only (AppImage, signed `.app`) and their mtimes change on 
 bytecode must not depend on them. Generator templates are not compiled (a `__pycache__` there
 would be copied into generated projects).
 
-Sizes on Linux x64 (measured, 2026-11, BESSER and the agent from local checkouts):
+Sizes on Linux x64 (measured 2026-11-18; BESSER `da4c3763` and modeling-agent `2e23695`, both
+hash-locked; sizes in MiB as the script prints them):
 
-|                         | Runtime on disk                                      | gzip of it (≈ installer share) | Agent cold start                                 |
-| ----------------------- | ---------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| default (no TensorFlow) | 1.25 GB (python 75 MB, backend 212 MB, agent 964 MB) | 379 MB                         | ~4 s (in the app; up to 9 s on a loaded machine) |
-| `--with-tensorflow`     | 2.36 GB (agent 2.07 GB, of which tensorflow 939 MB)  | 659 MB                         | ~160 s (BAF trains one network per state)        |
+|                         | Runtime on disk                                           | gzip of it (≈ installer share) | Agent cold start                                 |
+| ----------------------- | --------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
+| default (no TensorFlow) | 943 MiB (python 75 MiB, backend 211 MiB, agent 656 MiB)   | 295 MiB                        | ~4 s (both sidecars ready 3.6–5.4 s after launch) |
+| `--with-tensorflow`     | earlier build: 2.36 GB (tensorflow 939 MB); not rebuilt   | earlier build: 659 MB          | ~160 s (BAF trains one network per state)        |
 
-The Linux AppImage with the default runtime is 518 MB (135 MB without a runtime). Pruning
-saves ~95 MB; bytecode adds ~260 MB on disk and saves ~0.5 s (backend) to ~2.5 s (agent) per
-start, since read-only app files cannot cache it. The biggest remaining agent dependencies are
-imported by BAF or chromadb but unused here: pyarrow 154 MB (streamlit), onnxruntime 76 MB,
-chromadb's Rust bindings 56 MB, two Kubernetes clients 78 MB.
+The Linux AppImage with the default runtime is 432 MiB (453 MB), the deb 318 MiB. The
+agent's lock leaves out `pyarrow`, `onnxruntime` and `kubernetes` (required by streamlit and
+chromadb, never imported by the agent), which took the runtime down from 1.25 GB / 379 MB
+compressed before. Pruning saves ~86 MiB; bytecode adds ~213 MiB on disk and saves ~0.5 s
+(backend) to ~2.5 s (agent) per start, since read-only app files cannot cache it. The biggest
+remaining agent dependencies: chromadb's Rust bindings 56 MiB, pandas 38 MiB, numpy 60 MiB,
+streamlit 26 MiB.
 
 **TensorFlow is optional, and off by default.** The agent routes every turn with one LLM call;
 BAF's own intent classifier is only its local safety net (voice transcripts, plain-text events,
@@ -135,7 +138,7 @@ turns where the LLM classifier failed). Upstream that classifier is a Keras netw
 every start. Without Keras, the launcher swaps in `python/besser_lexical_ic.py`, a bag-of-words
 cosine match against the same training sentences under the same `intent_threshold`: unclear
 messages fall to the state's fallback instead of a guess. What you lose is the network's
-generalisation on that fallback path only. What you gain: about 1.1 GB less on disk (~280 MB less compressed), and an agent that is ready in seconds instead of ~2.5 minutes at every launch.
+generalisation on that fallback path only. What you gain: about 1.1 GB less on disk (~280 MB less compressed, measured on an earlier build), and an agent that is ready in seconds instead of ~2.5 minutes at every launch.
 
 ## Modes
 
@@ -465,17 +468,39 @@ Updates… says that no desktop release has been published yet (`no-release`). O
 (offline, a checksum mismatch) are still reported.
 
 **Release checklist** (a release is what installed apps update to):
-1. Pin the bundled sources: `runtime-sources.json` with the reviewed BESSER and modeling-agent
-   commits (both must carry `requirements-desktop.lock`); `node scripts/bundle-python.mjs --release --check-sources`.
-2. Set `packages/desktop/package.json`'s `version` to the tag's version (electron-updater compares it).
-3. Push the `v<version>` tag: `desktop-release.yml` builds the three OSes and uploads the installers
+1. **Pin the bundled sources** in a reviewed pull request: set `besser.commit` and `agent.commit` in
+   `packages/desktop/runtime-sources.json` to full 40-character SHAs of the BESSER and
+   modeling-agent commits this editor was tested with. Both commits must be on GitHub (the release
+   job fetches them from `BESSER-PEARL/BESSER` and `BESSER-PEARL/modeling-agent`) and carry
+   `requirements-desktop.lock`. Check offline:
+   `node packages/desktop/scripts/bundle-python.mjs --release --check-sources` prints the two
+   sources, and fails (exit 1) while either is `null`, short, or a branch name.
+2. Set `packages/desktop/package.json`'s `version` to the tag's version (electron-updater compares
+   it; the workflow refuses a tag that does not match).
+3. **Dry run**: Actions › Desktop release › Run workflow, _publish_ unticked. It builds the three
+   OSes and keeps the installers as workflow artifacts for 14 days. Install each one and check at
+   least: the editor opens with "Local backend running (bundled runtime)" in Settings, a template
+   loads, a code generation downloads, the assistant connects.
+4. Push the `v<version>` tag: `desktop-release.yml` builds again and uploads the installers
    **and** `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (+ `.blockmap`s) to a draft release.
-4. Check the draft has all of them, then publish it (a draft is invisible to the updater). Every
+5. Check the draft has all of them, then publish it (a draft is invisible to the updater). Every
    later `v*` release of this repository must carry them too: a release without them becomes the
    "latest" one and stops updates until the next one that has them (or publish desktop builds from
    a separate repository/channel and point `publish` there).
-5. Optional secrets: signing (below) and `DESKTOP_GITHUB_CLIENT_ID`/`_SECRET` (GitHub sign-in with the
-   bundled backend).
+6. Secrets (repository settings, all optional; without them the build is unsigned):
+   `MAC_CSC_LINK` + `MAC_CSC_KEY_PASSWORD` (Developer ID Application certificate, base64 .p12);
+   `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD` + `APPLE_TEAM_ID` (notarization; only used when the
+   macOS certificate is set); `WIN_CSC_LINK` + `WIN_CSC_KEY_PASSWORD` (Authenticode, base64 .pfx);
+   `DESKTOP_GITHUB_CLIENT_ID` + `DESKTOP_GITHUB_CLIENT_SECRET` (a dedicated OAuth App for GitHub
+   sign-in with the bundled backend). `GITHUB_TOKEN` is provided by Actions.
+7. Keep `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` / `BESSER_ENABLE_CODEX_PROVIDER` at `0` in the
+   workflow until each vendor has approved the integration (_Assistant engine_, above).
+
+**Never run before a first release**: the workflow itself on GitHub, any macOS or Windows build
+or install (the launcher's Job object, the entitlements, signing, notarization, the NSIS
+installer, the x64 cross-install on an arm64 Mac), and electron-updater against a published
+release. Linux x64 (AppImage, deb, unpacked) was built and run end to end from a local checkout
+of both sources.
 
 ## Releases and signing
 
