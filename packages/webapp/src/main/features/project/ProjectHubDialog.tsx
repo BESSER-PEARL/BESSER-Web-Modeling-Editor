@@ -39,6 +39,17 @@ import { BesserProject, InterfaceMode, PerspectiveSettings, SupportedDiagramType
 import { trackInterfaceChoice, trackProjectCreated } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure, type ProjectCreationSource } from '../../shared/services/analytics/events';
 import { FirstRunLanding } from './FirstRunLanding';
+import { InterfaceModePicker, PerspectivePicker, SaveOnGithubField } from './ProjectHubFormFields';
+import { ProjectList } from './ProjectHubProjectList';
+import { ProjectHubSpreadsheetStep } from './ProjectHubSpreadsheetStep';
+import {
+  DEFAULT_PERSPECTIVE_KEY,
+  defaultForm,
+  readUrlInterfaceOverride,
+  resolveEntryDiagram,
+  resolvePerspectives,
+  type ProjectHubStep,
+} from './projectHubHelpers';
 import { repoSlug, saveProjectOnGithub } from './saveProjectOnGithub';
 import { clearHubGithubResume, peekHubGithubResume, stashHubGithubResume } from './hubGithubResume';
 import {
@@ -85,71 +96,6 @@ interface ProjectHubDialogProps {
    */
   initialStep?: ProjectHubOpenStep;
 }
-
-type ProjectHubStep = 'welcome' | 'start' | 'create' | 'import' | 'spreadsheet' | 'open' | 'github';
-
-/**
- * Per-link interface override read from the URL for this load only (never
- * persisted). `?agentic` / `?agentic=true` / `?mode=agent` open straight into
- * the agentic flow; `?mode=model` forces the modelling flow. Wins over the
- * stored "Remember my choice" default.
- */
-const readUrlInterfaceOverride = (): InterfaceMode | null => {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('agentic')) {
-      const v = params.get('agentic');
-      if (v === null || v === '' || v === 'true' || v === '1') {
-        return 'agent';
-      }
-    }
-    const mode = params.get('mode');
-    if (mode === 'agent') return 'agent';
-    if (mode === 'model') return 'model';
-    return null;
-  } catch {
-    return null;
-  }
-};
-
-const defaultForm = {
-  name: 'New_Project',
-  description: '',
-  owner: 'BESSER User',
-};
-
-// Default to "Show All" so the create-project flow preserves the prior default
-// of all-diagrams-visible when the user doesn't pick a perspective explicitly.
-const DEFAULT_PERSPECTIVE_KEY = 'all';
-
-// Apply a perspective preset at project-creation time. We can't reuse
-// `applyPerspectivePresetThunk` here because the project doesn't exist yet —
-// that thunk mutates `currentProject`, but in this flow there is no current
-// project to mutate. Instead we compute the preset and pass it through
-// `createProjectThunk` so the very first persisted state already has the
-// chosen perspective. Keep this in lockstep with `applyPerspectivePresetThunk`
-// (workspaceSlice.ts) so the two paths don't drift in how they map a preset
-// key to a `PerspectiveSettings` map.
-const resolvePerspectives = (key: string): PerspectiveSettings | undefined => {
-  const preset = PERSPECTIVES.find((p) => p.key === key);
-  return preset ? perspectivesFromDiagramList(preset.diagrams) : undefined;
-};
-
-// The diagram a project created with the preset opens on (Multi-Agent → BPMN).
-// Without one, createDefaultProject picks the first visible type in sidebar
-// order, so the project never opens on a diagram hidden from the sidebar.
-const resolveEntryDiagram = (key: string): SupportedDiagramType | undefined =>
-  PERSPECTIVES.find((p) => p.key === key)?.entryDiagram;
-
-const readableFileSize = (bytes: number): string => {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
 
 export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpenChange, initialStep }) => {
   const { t } = useTranslation();
@@ -808,242 +754,6 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     }
   };
 
-  // Low-code vs agentic picker shown inside the create form. Seeded from the
-  // landing choice (pendingPreferredInterface) so clicking "Describe it" on the
-  // landing preselects Agentic here, and vice versa; the user can still flip it.
-  // When Agentic is chosen the modelling-perspective picker is hidden (below),
-  // since the agentic path drops the user straight into the assistant drawer.
-  const renderInterfaceModePicker = () => {
-    const mode: InterfaceMode = pendingPreferredInterface ?? 'model';
-    const options: { key: InterfaceMode; label: string; description: string }[] = [
-      {
-        key: 'model',
-        label: t('project.hub.interface.model.label', { defaultValue: 'Low-code' }),
-        description: t('project.hub.interface.model.description', {
-          defaultValue: 'Build visually with UML diagrams on the modelling canvas.',
-        }),
-      },
-      {
-        key: 'agent',
-        label: t('project.hub.interface.agent.label', { defaultValue: 'Agentic' }),
-        description: t('project.hub.interface.agent.description', {
-          defaultValue: 'Describe your app in natural language; the assistant builds it.',
-        }),
-      },
-    ];
-    const label = t('project.hub.interface.label', { defaultValue: 'View' });
-    return (
-      <FormField
-        label={label}
-        htmlFor="create-interface-mode"
-        helperText={t('project.hub.interface.helper', {
-          defaultValue: "Choose how you'll build. You can switch anytime from the assistant drawer.",
-        })}
-      >
-        <div id="create-interface-mode" role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-          {options.map((opt) => {
-            const active = opt.key === mode;
-            return (
-              <Button
-                key={opt.key}
-                type="button"
-                variant={active ? 'default' : 'outline'}
-                size="sm"
-                role="radio"
-                aria-checked={active}
-                title={opt.description}
-                onClick={() => setPendingPreferredInterface(opt.key)}
-                data-testid={`create-interface-${opt.key}`}
-              >
-                {opt.label}
-              </Button>
-            );
-          })}
-        </div>
-      </FormField>
-    );
-  };
-
-  const renderPerspectivePicker = (selected: string, onSelect: (key: string) => void, idPrefix: string) => (
-    <FormField
-      label={t('project.hub.perspective.label')}
-      htmlFor={`${idPrefix}-perspective`}
-      helperText={t('project.hub.perspective.helper')}
-    >
-      <div
-        id={`${idPrefix}-perspective`}
-        role="radiogroup"
-        aria-label={t('project.hub.perspective.label')}
-        className="flex flex-wrap gap-2"
-      >
-        {PERSPECTIVES.map((preset) => {
-          const active = preset.key === selected;
-          return (
-            <Button
-              key={preset.key}
-              type="button"
-              variant={active ? 'default' : 'outline'}
-              size="sm"
-              role="radio"
-              aria-checked={active}
-              title={preset.description}
-              onClick={() => onSelect(preset.key)}
-              data-testid={`${idPrefix}-perspective-${preset.key}`}
-            >
-              {preset.label}
-            </Button>
-          );
-        })}
-      </div>
-    </FormField>
-  );
-
-  // "Save it on GitHub": a checkbox (on by default) when signed in, a connect link otherwise.
-  const renderSaveOnGithub = () => {
-    const title = (
-      <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-        <Github aria-hidden className="size-3.5" />
-        {t('project.hub.create.github.label', { defaultValue: 'Save it on GitHub' })}
-      </span>
-    );
-    if (!isGithubAuthenticated) {
-      return (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2.5">
-          <span className="min-w-0">
-            {title}
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              {t('project.hub.create.github.connectHint', {
-                defaultValue: 'Connect GitHub to keep this project in a private repository of your own.',
-              })}
-            </span>
-          </span>
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            className="shrink-0 px-0"
-            onClick={handleConnectGithubFromCreate}
-            data-testid="create-github-connect"
-          >
-            {t('project.hub.create.github.connect', { defaultValue: 'Connect GitHub' })}
-          </Button>
-        </div>
-      );
-    }
-    return (
-      <label
-        htmlFor="create-save-github"
-        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5 transition-colors hover:border-brand/30"
-      >
-        <Checkbox
-          id="create-save-github"
-          className="mt-0.5"
-          checked={saveOnGithub}
-          onCheckedChange={setSaveOnGithub}
-          data-testid="create-save-github"
-        />
-        <span className="min-w-0">
-          {title}
-          <span className="mt-0.5 block text-xs text-muted-foreground">
-            <Trans
-              i18nKey="project.hub.create.github.privateRepo"
-              defaults="A private repository named <repo>{{repo}}</repo> keeps your model and code."
-              values={{ repo: repoSlug(normalizeProjectName(form.name)) }}
-              components={{ repo: <code className="break-all font-mono text-2xs text-foreground" /> }}
-            />
-          </span>
-        </span>
-      </label>
-    );
-  };
-
-  // Project cards: the whole card opens the project (the primary action);
-  // delete is a hover/focus-revealed corner control so it can't be hit by
-  // accident but is always one hover away (dimmed but visible on touch).
-  const renderProjectList = () => (
-    <div className="grid gap-2.5 md:grid-cols-2">
-      {sortedProjects.length === 0 && (
-        <div className="rounded-xl border border-dashed border-border bg-muted/15 px-4 py-10 text-center text-sm text-muted-foreground md:col-span-2">
-          {t('project.hub.list.emptyHint')}
-        </div>
-      )}
-
-      {sortedProjects.map((project) => {
-        const isCurrent = currentProject?.id === project.id;
-        return (
-          <div
-            key={project.id}
-            className={cn(
-              'group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out has-[.project-card-open:active]:scale-[0.98] has-[.project-card-open:focus-visible]:ring-2 has-[.project-card-open:focus-visible]:ring-brand/40',
-              isCurrent ? 'border-brand/40 bg-brand/4 hover:border-brand/50' : 'border-border hover:border-brand/30',
-              isBusy && 'pointer-events-none opacity-60',
-            )}
-          >
-            <div className="flex items-start gap-3 pr-7">
-              <div
-                className={cn(
-                  'mt-0.5 inline-flex shrink-0 rounded-lg p-2 ring-1 transition-colors',
-                  isCurrent
-                    ? 'bg-brand/10 text-brand ring-brand/15'
-                    : 'bg-brand/6 text-brand/70 ring-brand/10 group-hover:bg-brand/10 group-hover:text-brand',
-                )}
-              >
-                <FolderOpen className="size-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  {/* Stretched over the whole card via ::after; delete stays a sibling. */}
-                  <button
-                    type="button"
-                    className="project-card-open truncate text-left text-sm font-semibold tracking-tight after:absolute after:inset-0 after:rounded-xl focus-visible:outline-hidden"
-                    onClick={() => void handleOpenProject(project.id)}
-                    disabled={isBusy}
-                  >
-                    {project.name}
-                  </button>
-                  {isCurrent && (
-                    <Badge className="shrink-0 rounded-full border-brand/20 bg-brand/10 px-2 py-0 text-3xs font-medium text-brand">
-                      {t('project.hub.list.active')}
-                    </Badge>
-                  )}
-                </div>
-                <p className="mt-0.5 line-clamp-2 text-2xs leading-relaxed text-muted-foreground">
-                  {project.description || t('project.hub.list.noDescription')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-3xs tracking-wide text-muted-foreground/70">
-                <CalendarDays className="size-3" />
-                {new Date(project.createdAt).toLocaleDateString(undefined, {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-has-[.project-card-open:focus-visible]:opacity-100">
-                {t('project.hub.list.open')}
-                <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </span>
-            </div>
-
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute right-2 top-2 size-7 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-60"
-              onClick={() => void handleDeleteProject(project.id, project.name)}
-              disabled={isBusy}
-              aria-label={t('project.hub.list.deleteAria', { name: project.name })}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
-        );
-      })}
-    </div>
-  );
-
   // Manual start paths on the hub; "New Project" opens the low-code/agentic chooser.
   const startCards: { key: string; icon: typeof Plus; title: string; description: string; onClick: () => void }[] = [
     {
@@ -1313,10 +1023,24 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                           className="min-h-16"
                         />
                       </FormField>
-                      {renderInterfaceModePicker()}
-                      {(pendingPreferredInterface ?? 'model') === 'model' &&
-                        renderPerspectivePicker(createPerspectiveKey, setCreatePerspectiveKey, 'create')}
-                      {renderSaveOnGithub()}
+                      <InterfaceModePicker
+                        selected={pendingPreferredInterface}
+                        onSelect={setPendingPreferredInterface}
+                      />
+                      {(pendingPreferredInterface ?? 'model') === 'model' && (
+                        <PerspectivePicker
+                          selected={createPerspectiveKey}
+                          onSelect={setCreatePerspectiveKey}
+                          idPrefix="create"
+                        />
+                      )}
+                      <SaveOnGithubField
+                        isAuthenticated={isGithubAuthenticated}
+                        saveOnGithub={saveOnGithub}
+                        onSaveOnGithubChange={setSaveOnGithub}
+                        onConnect={handleConnectGithubFromCreate}
+                        projectName={form.name}
+                      />
                       <Button type="submit" disabled={isBusy || !createValidation.isValid} className="w-full gap-2">
                         <Sparkles className="size-4" />
                         {t('project.hub.create.submit')}
@@ -1380,218 +1104,23 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             )}
 
             {step === 'spreadsheet' && (
-              <div className="flex flex-col gap-5">
-                <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-                  <Card className="border-border shadow-xs">
-                    <CardHeader>
-                      <CardTitle className="text-lg tracking-tight">{t('project.hub.spreadsheet.cardTitle')}</CardTitle>
-                      <CardDescription>{t('project.hub.spreadsheet.cardDescription')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-4">
-                      <FormField
-                        label={t('project.field.name')}
-                        htmlFor="spreadsheet-project-name"
-                        required
-                        error={spreadsheetValidation.getError('name')}
-                      >
-                        <Input
-                          id="spreadsheet-project-name"
-                          name="spreadsheet-project-name"
-                          autoComplete="off"
-                          spellCheck={false}
-                          value={spreadsheetForm.name}
-                          onChange={(event) =>
-                            setSpreadsheetForm((previous) => ({ ...previous, name: event.target.value }))
-                          }
-                          onBlur={() => spreadsheetValidation.markTouched('name')}
-                          placeholder="My_Spreadsheet_Project…"
-                          className={
-                            spreadsheetValidation.getError('name')
-                              ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20'
-                              : ''
-                          }
-                        />
-                      </FormField>
-                      <FormField label={t('project.field.owner')} htmlFor="spreadsheet-project-owner">
-                        <Input
-                          id="spreadsheet-project-owner"
-                          name="spreadsheet-project-owner"
-                          autoComplete="name"
-                          value={spreadsheetForm.owner}
-                          onChange={(event) =>
-                            setSpreadsheetForm((previous) => ({ ...previous, owner: event.target.value }))
-                          }
-                          placeholder="BESSER User…"
-                        />
-                      </FormField>
-                      <FormField label={t('project.field.description')} htmlFor="spreadsheet-project-description">
-                        <Textarea
-                          id="spreadsheet-project-description"
-                          value={spreadsheetForm.description}
-                          onChange={(event) =>
-                            setSpreadsheetForm((previous) => ({ ...previous, description: event.target.value }))
-                          }
-                          placeholder={t('project.field.descriptionPlaceholder')}
-                          className="min-h-24"
-                        />
-                      </FormField>
-                      {renderPerspectivePicker(spreadsheetPerspectiveKey, setSpreadsheetPerspectiveKey, 'spreadsheet')}
-
-                      <FormField label={t('project.hub.spreadsheet.sourceLabel')} htmlFor="data-source">
-                        <div
-                          id="data-source"
-                          role="radiogroup"
-                          aria-label={t('project.hub.spreadsheet.sourceLabel')}
-                          className="grid grid-cols-2 gap-2"
-                        >
-                          {[
-                            {
-                              key: 'files' as const,
-                              icon: FileSpreadsheet,
-                              label: t('project.hub.spreadsheet.sourceTabFiles'),
-                            },
-                            { key: 'sdmx' as const, icon: Database, label: t('project.hub.spreadsheet.sourceTabSdmx') },
-                          ].map(({ key, icon: Icon, label }) => {
-                            const active = dataSource === key;
-                            return (
-                              <Button
-                                key={key}
-                                type="button"
-                                variant={active ? 'default' : 'outline'}
-                                size="sm"
-                                role="radio"
-                                aria-checked={active}
-                                onClick={() => setDataSource(key)}
-                                disabled={isBusy}
-                                className="gap-2"
-                                data-testid={`data-source-${key}`}
-                              >
-                                <Icon className="size-4" />
-                                {label}
-                              </Button>
-                            );
-                          })}
-                        </div>
-                      </FormField>
-
-                      {dataSource === 'files' ? (
-                        <>
-                          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 p-4">
-                            <div className="mb-3 flex items-center justify-between">
-                              <p className="text-sm font-semibold tracking-tight">
-                                {t('project.hub.spreadsheet.sourceFiles')}
-                              </p>
-                              <Badge variant="secondary" className="rounded-full font-mono text-3xs">
-                                {spreadsheetFiles.length}
-                              </Badge>
-                            </div>
-                            <Button
-                              variant="outline"
-                              className="w-full gap-2 border-brand/20 text-brand shadow-xs hover:border-brand/30 hover:bg-accent"
-                              onClick={() => spreadsheetFileInputRef.current?.click()}
-                              disabled={isBusy}
-                            >
-                              <FileSpreadsheet className="size-4" />
-                              {t('project.hub.spreadsheet.selectFiles')}
-                            </Button>
-                            {spreadsheetFiles.length > 0 && (
-                              <div className="mt-3 flex flex-col gap-1.5">
-                                {spreadsheetFiles.map((file) => (
-                                  <div
-                                    key={`${file.name}-${file.size}`}
-                                    className="flex items-center justify-between rounded-lg border border-border bg-background/80 dark:bg-muted px-3 py-2 text-xs"
-                                  >
-                                    <span className="truncate font-medium">{file.name}</span>
-                                    <span className="font-mono text-3xs text-muted-foreground">
-                                      {readableFileSize(file.size)}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
-                          <Button
-                            onClick={() => void handleStartFromSpreadsheet()}
-                            disabled={isBusy || !spreadsheetValidation.isValid || spreadsheetFiles.length === 0}
-                            className="w-full gap-2"
-                          >
-                            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                            {t('project.hub.spreadsheet.submit')}
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 p-4">
-                            <SdmxSourceFields
-                              value={sdmxSource}
-                              onChange={setSdmxSource}
-                              providers={sdmxProviders.providers}
-                              customUrlAllowed={sdmxProviders.customUrlAllowed}
-                              loading={sdmxProviders.loading}
-                              failed={sdmxProviders.failed}
-                              disabled={isBusy}
-                            />
-                          </div>
-                          <Button
-                            onClick={() => void handleStartFromSdmx()}
-                            disabled={isBusy || !spreadsheetValidation.isValid || !isSdmxSourceComplete(sdmxSource)}
-                            className="w-full gap-2"
-                          >
-                            {isBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-                            {t('project.hub.spreadsheet.sdmxSubmit')}
-                          </Button>
-                          {/* Always rendered: screen readers announce a live region's changes, not its arrival. */}
-                          <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
-                            {isBusy ? t('project.hub.spreadsheet.sdmxWait') : ''}
-                          </p>
-                        </>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  <Card className="border-border shadow-xs">
-                    <CardHeader>
-                      <CardTitle className="text-base tracking-tight">
-                        {t('project.hub.spreadsheet.howTitle')}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-3 text-xs text-muted-foreground">
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
-                          1
-                        </span>
-                        <p>{t('project.hub.spreadsheet.step1')}</p>
-                      </div>
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
-                          2
-                        </span>
-                        <p>
-                          {t(
-                            dataSource === 'sdmx'
-                              ? 'project.hub.spreadsheet.sdmxStep2'
-                              : 'project.hub.spreadsheet.step2',
-                          )}
-                        </p>
-                      </div>
-                      <div className="flex items-start gap-2.5">
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-3xs font-bold text-brand">
-                          3
-                        </span>
-                        <p>{t('project.hub.spreadsheet.step3')}</p>
-                      </div>
-                      <p className="mt-1 rounded-lg bg-muted/30 px-3 py-2 font-mono text-3xs tracking-wide">
-                        {t(
-                          dataSource === 'sdmx'
-                            ? 'project.hub.spreadsheet.sdmxAccepted'
-                            : 'project.hub.spreadsheet.accepted',
-                        )}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
+              <ProjectHubSpreadsheetStep
+                form={spreadsheetForm}
+                onFormChange={setSpreadsheetForm}
+                validation={spreadsheetValidation}
+                perspectiveKey={spreadsheetPerspectiveKey}
+                onPerspectiveChange={setSpreadsheetPerspectiveKey}
+                dataSource={dataSource}
+                onDataSourceChange={setDataSource}
+                files={spreadsheetFiles}
+                fileInputRef={spreadsheetFileInputRef}
+                sdmxSource={sdmxSource}
+                onSdmxSourceChange={setSdmxSource}
+                sdmxProviders={sdmxProviders}
+                isBusy={isBusy}
+                onStartFromFiles={handleStartFromSpreadsheet}
+                onStartFromSdmx={handleStartFromSdmx}
+              />
             )}
 
             {step === 'open' && (
@@ -1605,7 +1134,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     {sortedProjects.length}
                   </Badge>
                 </div>
-                {renderProjectList()}
+                <ProjectList
+                  projects={sortedProjects}
+                  currentProjectId={currentProject?.id}
+                  isBusy={isBusy}
+                  onOpen={handleOpenProject}
+                  onDelete={handleDeleteProject}
+                />
               </div>
             )}
 

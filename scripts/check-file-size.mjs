@@ -64,7 +64,7 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/inter-diagram/bpmn-to-component.ts': 822,
   'packages/webapp/src/main/features/inter-diagram/lane-to-agent.ts': 946,
   'packages/webapp/src/main/features/knowledge-graph/refine/KgRefineModal.tsx': 1012,
-  'packages/webapp/src/main/features/project/ProjectHubDialog.tsx': 1663,
+  'packages/webapp/src/main/features/project/ProjectHubDialog.tsx': 1198,
   'packages/webapp/src/main/features/spec-driven/hooks/__tests__/useSpecDrivenTrigger.test.tsx': 1908,
   'packages/webapp/src/main/features/spec-driven/hooks/useSpecDrivenTrigger.ts': 1578,
   'packages/webapp/src/main/shared/components/byok/__tests__/LlmKeyDialog.test.tsx': 905,
