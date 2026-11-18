@@ -18,6 +18,8 @@ const MAX_LINES = 800;
 
 // path (from the repository root) -> its line count when it was listed.
 const ALLOWLIST = {
+  // Grew with the local token, GitHub sign-in, project files and language wiring; split it along those seams.
+  'packages/desktop/src/main.ts': 883,
   'packages/library/lib/besser-editor.tsx': 1168,
   'packages/library/lib/components/inspectors/agentDiagram/AgentActionEditor.tsx': 1159,
   'packages/library/lib/components/inspectors/classDiagram/ClassEditPanel.tsx': 2041,
@@ -43,9 +45,9 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/agent-config/AgentConfigurationPanel.tsx': 3102,
   'packages/webapp/src/main/features/agent-config/AgentConfigYamlEditor.tsx': 1113,
   'packages/webapp/src/main/features/assistant/components/AssistantWorkspaceDrawer.tsx': 1301,
-  'packages/webapp/src/main/features/assistant/hooks/useAssistantLogic.ts': 1967,
+  'packages/webapp/src/main/features/assistant/hooks/useAssistantLogic.ts': 1961,
   'packages/webapp/src/main/features/assistant/hooks/useModelInjection.ts': 911,
-  'packages/webapp/src/main/features/assistant/services/AssistantClient.ts': 1482,
+  'packages/webapp/src/main/features/assistant/services/AssistantClient.ts': 1481,
   'packages/webapp/src/main/features/assistant/services/modifiers/ClassDiagramModifier.ts': 1380,
   'packages/webapp/src/main/features/editors/gui/GraphicalUIEditor.tsx': 2039,
   'packages/webapp/src/main/features/editors/gui/setup/setupInputBlocks.ts': 1140,

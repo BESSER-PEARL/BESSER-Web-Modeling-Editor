@@ -59,7 +59,8 @@ import {
   wireConversationDispatchers,
 } from './assistantConversationStore';
 import { UML_BOT_WS_URL, bugReportRepo } from '../../../shared/constants/constant';
-import { engineActionFor, type EngineAction, type EngineName } from '../services/engineErrorAction';
+import { engineActionFor } from '../services/engineErrorAction';
+import type { MessageMeta } from './messageMeta';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { RootState } from '../../../app/store/store';
 import {
@@ -165,26 +166,7 @@ export interface SuggestedAction {
   action?: string;
 }
 
-export interface MessageMeta {
-  /** Suggested follow-up actions shown as quick-action chips after this message. */
-  suggestedActions?: SuggestedAction[];
-  /** Badge type indicating the nature of the message (injection, error, generation). */
-  badge?: 'injection' | 'error' | 'generation';
-  /** Human-readable badge label, e.g. "Applied to ClassDiagram". */
-  badgeLabel?: string;
-  /**
-   * True when the agent reported a rate-limit / auth error and the user can
-   * recover by supplying their own API key. Surfaces render an inline
-   * "Add your API key" button that opens the AssistantByokDialog.
-   */
-  needsApiKey?: boolean;
-  /**
-   * The desktop app's AI CLI engine needs the user (not installed, not signed in, at its usage
-   * limit): the surface offers the engine's Settings instead of "Add your API key".
-   */
-  engineAction?: EngineAction;
-  engine?: EngineName;
-}
+export type { MessageMeta } from './messageMeta';
 
 export interface UseAssistantLogicOptions {
   /** Whether the assistant panel is currently open/visible. */

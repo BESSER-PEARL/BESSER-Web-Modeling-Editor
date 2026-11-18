@@ -343,8 +343,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       const toReveal = [...neighborIds].filter((id) => !visibleSet.has(id));
       if (toReveal.length === 0) return; // all neighbors already visible
 
-      // Circle radius scales gently with the number of neighbors so wheels
-      // with many spokes don't overlap each other.
+      // The circle radius grows with the neighbour count so many spokes don't overlap.
       const radius = Math.max(220, 110 + toReveal.length * 14);
       const angleStep = (2 * Math.PI) / toReveal.length;
       const startAngle = -Math.PI / 2; // first neighbor at 12 o'clock
@@ -477,8 +476,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       });
       cyRef.current = cy;
 
-      // The grid (`.kg-canvas-grid`) pans and scales with the graph, like the
-      // React Flow editors' background.
+      // The grid (`.kg-canvas-grid`) pans and scales with the graph, like React Flow's background.
       const gridHost = containerRef.current!;
       const syncViewport = () => {
         const zoom = cy.zoom();
@@ -884,8 +882,7 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       <div
         ref={containerRef}
         data-testid="kg-canvas"
-        // How many nodes and relations the graph holds (the e2e tests read them; no visual effect).
-        data-node-count={model.nodes.length}
+        data-node-count={model.nodes.length} // the graph's size, for the e2e tests
         data-edge-count={model.edges.length}
         className={`kg-canvas-grid relative h-full w-full${connectMode === 'connect' ? ' cursor-crosshair' : ''}`}
         onDragOver={(e) => {

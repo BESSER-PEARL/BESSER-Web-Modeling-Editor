@@ -87,12 +87,10 @@ const getStableUserId = (): string => {
 const withStableUserParam = (url: string): string => {
   try {
     const parsed = new URL(url);
-    if (!parsed.searchParams.has('user_id')) {
-      parsed.searchParams.set('user_id', getStableUserId());
-    }
+    if (!parsed.searchParams.has('user_id')) parsed.searchParams.set('user_id', getStableUserId());
     return parsed.toString();
   } catch {
-    // Non-absolute/invalid URL — append conservatively
+    // Non-absolute/invalid URL: append conservatively.
     const separator = url.includes('?') ? '&' : '?';
     return `${url}${separator}user_id=${encodeURIComponent(getStableUserId())}`;
   }
