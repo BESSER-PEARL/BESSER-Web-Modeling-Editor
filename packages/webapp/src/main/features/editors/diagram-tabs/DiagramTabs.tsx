@@ -501,14 +501,14 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
     'h-7 w-auto min-w-[140px] gap-2 rounded-md border-border bg-card px-2 text-xs font-medium text-foreground shadow-xs transition-colors duration-150 hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1';
 
   return (
-    <div className="relative overflow-visible border-b border-brand/12 bg-card/80 backdrop-blur-xs">
+    <div className="relative overflow-visible border-b border-border bg-background">
       {/* Top row: tabs */}
       <div className="flex items-center gap-0 px-1">
-        <div className="flex min-w-0 items-end gap-px pl-1">
+        <div className="flex min-w-0 items-center gap-px pl-1">
           <div
             role="tablist"
             aria-label={t('editors.diagramTabs.tablistLabel')}
-            className="flex min-w-0 items-end gap-px overflow-x-auto py-1"
+            className="flex min-w-0 items-center gap-0.5 overflow-x-auto py-1"
           >
             {diagrams.map((diagram: ProjectDiagram, index: number) => {
               const isActive = index === safeIndex;
@@ -538,10 +538,10 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
                   aria-selected={isActive}
                   aria-label={t('editors.diagramTabs.diagramTabLabel', { title: diagram.title })}
                   className={[
-                    'group relative flex shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40',
+                    'group relative flex h-7 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70',
                     isActive
-                      ? 'rounded-b-none border-b-2 border-brand bg-card text-brand-dark shadow-elevation-1 ring-1 ring-brand/10'
-                      : 'text-muted-foreground hover:bg-brand/4 hover:text-foreground',
+                      ? 'bg-accent text-foreground'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                   ].join(' ')}
                   onClick={() => {
                     void handleSwitchTab(index);
@@ -598,7 +598,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
           {/* Add button */}
           {diagrams.length < MAX_DIAGRAMS_PER_TYPE && (
             <button
-              className="my-1 ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-brand/6 hover:text-brand"
+              className="my-1 ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               onClick={handleAddDiagram}
               aria-label={t('editors.diagramTabs.addNewDiagram')}
               title={t('editors.diagramTabs.addNewDiagram')}
@@ -652,7 +652,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
 
       {/* Linked Diagrams reference section (below tabs) */}
       {hasReferences && !refsCollapsed && (
-        <div className="overflow-visible border-t border-border/40 bg-muted/30 px-3 py-1.5">
+        <div className="overflow-visible border-t border-border bg-muted/30 px-3 py-1.5">
           <div className="flex flex-wrap items-center gap-4">
             {/* Section header */}
             <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -707,7 +707,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
                       <>
                         <button
                           type="button"
-                          className="ml-1 inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-brand/4 focus:outline-hidden focus:ring-1 focus:ring-brand/20"
+                          className="ml-1 inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-accent focus:outline-hidden focus:ring-1 focus:ring-brand/20"
                           onClick={() => void handleGenerateObjectsFromClasses()}
                           title={t('editors.diagramTabs.generateObjectsTooltip')}
                         >
@@ -716,7 +716,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
                         </button>
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-brand/4 focus:outline-hidden focus:ring-1 focus:ring-brand/20"
+                          className="inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-2 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-accent focus:outline-hidden focus:ring-1 focus:ring-brand/20"
                           onClick={() => void handleGenerateFromConstraints()}
                           title={t('editors.diagramTabs.generateFromConstraintsTooltip')}
                         >

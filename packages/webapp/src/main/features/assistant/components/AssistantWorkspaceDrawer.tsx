@@ -753,13 +753,13 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               : undefined
           }
           className={cn(
-            'pointer-events-auto flex h-9 min-w-0 cursor-pointer touch-none select-none items-center gap-2 rounded-full border border-border pl-1.5 pr-4 text-[13px] font-medium',
-            'shadow-popover backdrop-blur-md',
+            'pointer-events-auto flex h-8 min-w-0 cursor-pointer touch-none select-none items-center gap-2 rounded-full border border-border pl-1 pr-3.5 text-sm font-medium',
+            'surface-glass shadow-popover',
             'transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
             'outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             showOpenFace
-              ? 'bg-background text-muted-foreground hover:text-foreground'
-              : 'bg-background/85 text-foreground hover:border-brand/40',
+              ? 'text-muted-foreground hover:text-foreground'
+              : 'text-foreground hover:bg-accent',
             showHandleHint && !showOpenFace && 'drawer-handle-bob',
           )}
           onPointerDown={handlePointerDown}

@@ -108,7 +108,7 @@
   --besser-background-variant: var(--muted);
   --besser-gray: var(--border);
   --besser-grid: color-mix(in srgb, var(--foreground) 7%, transparent);
-  --besser-grid-minor: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --besser-grid-minor: color-mix(in srgb, var(--foreground) 30%, transparent);
   --besser-gray-variant: var(--muted-foreground);
   --besser-alert-danger-color: #721c24;
   --besser-alert-danger-background: #f8d7da;
@@ -532,29 +532,21 @@
   }
 
   /* ---- Knowledge Graph canvas grid ----
-   The React Flow editors' background (10 px dots, 50 px lines, see the
-   library's CustomBackground), scaled and offset by the Cytoscape viewport
-   through --kg-grid-zoom / --kg-grid-x / --kg-grid-y. */
+   The React Flow editors' background (a dot every 20 px, see the library's
+   CustomBackground), scaled and offset by the Cytoscape viewport through
+   --kg-grid-zoom / --kg-grid-x / --kg-grid-y. */
   .kg-canvas-grid {
-    --kg-grid-minor: calc(10px * var(--kg-grid-zoom, 1));
-    --kg-grid-major: calc(50px * var(--kg-grid-zoom, 1));
+    --kg-grid-gap: calc(20px * var(--kg-grid-zoom, 1));
     background-color: var(--besser-background, var(--background));
     background-image: radial-gradient(
-        circle at center,
-        var(--besser-grid-minor, rgba(0, 0, 0, 0.2)) 0.5px,
-        transparent 1px
-      ),
-      linear-gradient(to right, var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--besser-grid, rgba(0, 0, 0, 0.08)) 1px, transparent 1px);
-    background-size:
-      var(--kg-grid-minor) var(--kg-grid-minor),
-      var(--kg-grid-major) var(--kg-grid-major),
-      var(--kg-grid-major) var(--kg-grid-major);
-    /* Dots are drawn mid-tile, so their layer is shifted half a tile onto the line crossings. */
-    background-position:
-      calc(var(--kg-grid-x, 0px) - var(--kg-grid-minor) / 2) calc(var(--kg-grid-y, 0px) - var(--kg-grid-minor) / 2),
-      var(--kg-grid-x, 0px) var(--kg-grid-y, 0px),
-      var(--kg-grid-x, 0px) var(--kg-grid-y, 0px);
+      circle at center,
+      var(--besser-grid-minor, rgba(0, 0, 0, 0.2)) 0.55px,
+      transparent 1.1px
+    );
+    background-size: var(--kg-grid-gap) var(--kg-grid-gap);
+    /* Dots are drawn mid-tile, so the layer is shifted half a tile onto the grid points. */
+    background-position: calc(var(--kg-grid-x, 0px) - var(--kg-grid-gap) / 2)
+      calc(var(--kg-grid-y, 0px) - var(--kg-grid-gap) / 2);
   }
 
   /* ---- Quantum circuit grid utilities ---- */

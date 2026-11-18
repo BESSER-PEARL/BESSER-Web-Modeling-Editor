@@ -125,8 +125,8 @@ export const Sidebar = () => {
           backgroundColor: "var(--besser-background, white)",
           display: "flex",
           flexDirection: "column",
-          padding: "10px",
-          gap: "15px",
+          padding: "8px",
+          gap: "10px",
           alignItems: "center",
           // `overflow: auto` (not just overflowY) — at the 128 px minimum
           // the fixed-scale `DraggableGhost` previews can overflow
