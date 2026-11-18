@@ -43,6 +43,14 @@ describe('buildWebappCsp', () => {
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
+  it('loads styles and fonts from the app and the GUI editor icon font only (fonts are self-hosted)', () => {
+    const csp = buildWebappCsp({ backendUrl: 'http://127.0.0.1:19000/besser_api', agentWsUrl: 'ws://127.0.0.1:19010' });
+    const icons = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/';
+    expect(csp).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(csp).toContain(`style-src 'self' 'unsafe-inline' ${icons};`);
+    expect(csp).toContain(`font-src 'self' data: ${icons};`);
+  });
+
   it('opens loopback ports for a local backend', () => {
     const csp = buildWebappCsp({
       backendUrl: 'http://127.0.0.1:19000/besser_api',

@@ -51,8 +51,9 @@ export function buildWebappCsp(runtime: Pick<DesktopRuntime, 'backendUrl' | 'age
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     'script-src': ["'self'", "'wasm-unsafe-eval'", GTAG_SCRIPTS],
-    'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', GRAPESJS_ICONS],
-    'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com', GRAPESJS_ICONS],
+    // Fonts are self-hosted (@fontsource in the webapp's index.tsx); only GrapesJS's icon font is not.
+    'style-src': ["'self'", "'unsafe-inline'", GRAPESJS_ICONS],
+    'font-src': ["'self'", 'data:', GRAPESJS_ICONS],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
     'connect-src': [
       "'self'",

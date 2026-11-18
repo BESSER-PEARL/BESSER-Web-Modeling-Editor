@@ -145,4 +145,16 @@ describe('securityHeaders', () => {
     const html = fs.readFileSync(path.resolve(__dirname, '../../../../webapp/index.html'), 'utf8');
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
   });
+
+  it('allows no font service: the webapp self-hosts its fonts', async () => {
+    const html = fs.readFileSync(path.resolve(__dirname, '../../../../webapp/index.html'), 'utf8');
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    const csp = await policyOf(HOSTED);
+    expect(csp).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(directive(csp, 'font-src')).toEqual([
+      "'self'",
+      'data:',
+      'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/',
+    ]);
+  });
 });

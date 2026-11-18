@@ -23,8 +23,12 @@ import { hasUserConsented } from './shared/components/cookie-consent/CookieConse
 // Initialise i18next (language detection + resource bundles) before first render.
 import { i18nReady } from './shared/i18n';
 
-// Self-hosted UI font (served from this origin; --font-ui in styles.css).
+// Self-hosted fonts, served from this origin (no third-party request, also offline in the desktop
+// app): Inter for the UI (--font-ui in styles.css), IBM Plex Mono for code and the diagram
+// library's monospace text (--font-code, --bp-mono).
 import '@fontsource-variable/inter';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 
 // Run localStorage schema migrations before anything else reads stored data

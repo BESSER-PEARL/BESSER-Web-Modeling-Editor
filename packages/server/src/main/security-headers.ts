@@ -53,8 +53,9 @@ const buildDirectives = (urls: WebappUrls, scriptSrcExtra: string[] = []) => ({
   // Shiki highlights code with WebAssembly; 'wasm-unsafe-eval' still forbids eval of JavaScript.
   scriptSrc: ["'self'", "'wasm-unsafe-eval'", GTAG_SCRIPTS, ...posthogScripts(urls.posthogHost), ...scriptSrcExtra],
   // styled-components, Radix and GrapesJS all write inline styles.
-  styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', GRAPESJS_ICONS],
-  fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com', GRAPESJS_ICONS],
+  // Fonts are self-hosted (@fontsource in the webapp's index.tsx); only GrapesJS's icon font is not.
+  styleSrc: ["'self'", "'unsafe-inline'", GRAPESJS_ICONS],
+  fontSrc: ["'self'", 'data:', GRAPESJS_ICONS],
   // User-designed GUIs reference images by URL, and the map widget loads OpenStreetMap tiles.
   imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
   connectSrc: [
