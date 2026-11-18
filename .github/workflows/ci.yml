@@ -28,6 +28,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Lint webapp + server (errors fail, warnings are reported)
         run: npm run lint
+      - name: ESLint warning ratchet (webapp + server warnings may only go down)
+        run: npm run lint:ratchet
       - name: Lint the library
         run: npm run lint --workspace=@besser/wme
       - name: Prettier (formatting of packages/*/{main,tests})
