@@ -1,9 +1,12 @@
 /** BrowserWindow factories and the navigation guards every window gets. */
-import { BrowserWindow, screen, shell, type WebContents } from 'electron';
+import { BrowserWindow, nativeTheme, screen, shell, type WebContents } from 'electron';
 
 import { DESKTOP_PAGES_ORIGIN } from '../shared/contract';
 import { isInternalUrl, isSafeExternalUrl } from './security';
 import { MIN_SIZE, readWindowState, restoreBounds, writeWindowState, type WindowState } from './windowState';
+
+/** The window colour before the page paints: the webapp's light / dark page background. */
+const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff');
 
 export interface WindowPaths {
   preload: string;
@@ -64,7 +67,7 @@ export function createMainWindow(
     minHeight: MIN_SIZE.height,
     show: false,
     title: 'BESSER',
-    backgroundColor: '#f9f9f5',
+    backgroundColor: windowBackground(),
     icon: paths.icon,
     webPreferences: secureWebPreferences(paths.preload),
   });
@@ -115,7 +118,7 @@ export function createPageWindow(
     parent: parent ?? undefined,
     show: false,
     title,
-    backgroundColor: '#ffffff',
+    backgroundColor: windowBackground(),
     icon: paths.icon,
     autoHideMenuBar: true,
     webPreferences: secureWebPreferences(paths.pagesPreload),
