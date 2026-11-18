@@ -50,7 +50,6 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/editors/gui/GraphicalUIEditor.tsx': 2039,
   'packages/webapp/src/main/features/editors/gui/setup/setupInputBlocks.ts': 1140,
   'packages/webapp/src/main/features/editors/gui/setup/setupPageSystem.ts': 1424,
-  'packages/webapp/src/main/features/editors/kg/CytoscapeCanvas.tsx': 900,
   'packages/webapp/src/main/features/editors/kg/KnowledgeGraphInspector.tsx': 1416,
   'packages/webapp/src/main/features/editors/kg/SpecsListEditor.tsx': 1172,
   'packages/webapp/src/main/features/export/bpmn-xml-exporter.ts': 818,
