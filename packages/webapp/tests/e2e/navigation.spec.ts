@@ -124,26 +124,26 @@ test.describe('Navigation and sidebar', () => {
     }
   });
 
-  test('dropdown menus have chevron indicators', async ({ page }) => {
+  test('dropdown menu triggers announce their menu', async ({ page }) => {
     const header = page.locator('header').first();
     await expect(header).toBeVisible({ timeout: 10_000 });
 
-    // Each dropdown trigger button contains a ChevronDown icon (rendered as an SVG).
-    // Check that the File, Generate, Deploy, and Help buttons each have a chevron.
-    const menuButtons = [
-      header.getByRole('button', { name: /file/i }),
-      header.getByRole('button', { name: /generate/i }),
-      header.getByRole('button', { name: /deploy/i }),
-      header.getByRole('button', { name: /help/i }),
-    ];
-
-    for (const button of menuButtons) {
+    // Since the restyle the top bar's File, Generate, Deploy and Help are plain text menus, as in a
+    // desktop menu bar, with no chevron icon. What marks each as a menu trigger is its
+    // aria-haspopup, and its aria-expanded must follow the menu's state.
+    for (const name of [/file/i, /generate/i, /deploy/i, /help/i]) {
+      const button = header.getByRole('button', { name });
       await expect(button).toBeVisible();
-      // Each button should contain an SVG element (the ChevronDown icon).
-      const svgs = button.locator('svg');
-      // At minimum there is one icon + one chevron SVG per button.
-      const count = await svgs.count();
-      expect(count).toBeGreaterThanOrEqual(2);
+      await expect(button).toHaveAttribute('aria-haspopup', 'menu');
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+      await button.click();
+      // While the (modal) menu is open, Radix hides the rest of the page from assistive tech.
+      await expect(header.getByRole('button', { name, includeHidden: true })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('menu').first()).toBeVisible({ timeout: 5_000 });
+
+      await page.keyboard.press('Escape');
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
     }
   });
 });
