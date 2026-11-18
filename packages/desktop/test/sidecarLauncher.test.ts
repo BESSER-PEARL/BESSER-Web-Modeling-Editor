@@ -62,12 +62,13 @@ describe.skipIf(!PYTHON)('besser_sidecar.py', () => {
         'while True: time.sleep(1)',
       ].join('\n'),
     );
-    // A stand-in for Electron: spawns the sidecar like Sidecar.ts does, then gets SIGKILLed.
+    // A stand-in for Electron: spawns the sidecar like Sidecar.ts does (stdout/stderr piped to
+    // it, so the launcher's own notice hits a dead pipe), then gets SIGKILLed.
     const parent = spawn(
       process.execPath,
       [
         '-e',
-        `require('child_process').spawn(${JSON.stringify(PYTHON)}, ['-I', '-u', ${JSON.stringify(LAUNCHER)}, '--script', ${JSON.stringify(script)}], { stdio: ['pipe', 'ignore', 'ignore'], detached: true }); setInterval(() => {}, 1000);`,
+        `require('child_process').spawn(${JSON.stringify(PYTHON)}, ['-I', '-u', ${JSON.stringify(LAUNCHER)}, '--script', ${JSON.stringify(script)}], { stdio: ['pipe', 'pipe', 'pipe'], detached: true }); setInterval(() => {}, 1000);`,
       ],
       { stdio: 'ignore' },
     );

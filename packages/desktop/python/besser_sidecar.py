@@ -56,27 +56,30 @@ def _terminate_group(code: int = 0) -> None:
     os._exit(code)
 
 
-def _watch_stdin() -> None:
-    stream = sys.stdin.buffer if sys.stdin is not None else None
-    if stream is None:
-        return
+def _app_gone(reason: str) -> None:
+    # Our stdout/stderr lead to the dead app: a write can fail (EPIPE). Never let the
+    # notice stop the exit.
     try:
-        while stream.read(4096):
-            pass
-    except (OSError, ValueError):
+        os.write(2, f"[besser-sidecar] the desktop app is gone ({reason}); exiting\n".encode())
+    except OSError:
         pass
-    sys.stderr.write("[besser-sidecar] the desktop app is gone (stdin closed); exiting\n")
-    sys.stderr.flush()
     _terminate_group(0)
+
+
+def _watch_stdin() -> None:
+    try:
+        while os.read(0, 4096):
+            pass
+    except OSError:
+        pass
+    _app_gone("stdin closed")
 
 
 def _watch_parent(parent_pid: int) -> None:
     while True:
         time.sleep(PARENT_POLL_SECONDS)
         if os.getppid() != parent_pid:
-            sys.stderr.write("[besser-sidecar] the desktop app is gone (parent changed); exiting\n")
-            sys.stderr.flush()
-            _terminate_group(0)
+            _app_gone("parent changed")
 
 
 def start_watchdogs() -> None:

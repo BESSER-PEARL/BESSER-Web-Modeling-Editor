@@ -149,7 +149,7 @@ export function buildMenuTemplate(ctx: MenuContext, h: MenuHandlers, links: Menu
       { label: 'Report an Issue…', click: () => h.openExternal(links.issues) },
       { type: 'separator' },
       { label: 'Open Logs Folder', click: () => h.openLogsFolder() },
-      { label: 'Restart Local Backend', click: () => h.restartBackend() },
+      { label: 'Restart Local Services', click: () => h.restartBackend() },
       ...(isMac
         ? []
         : ([
