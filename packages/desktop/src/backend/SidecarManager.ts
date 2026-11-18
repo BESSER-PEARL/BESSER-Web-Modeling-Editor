@@ -30,6 +30,7 @@ import { HOSTED_AGENT_WS_URL } from '../shared/defaults';
 import type { RotatingLog } from '../logging/RotatingLog';
 import type { BackoffPolicy } from './backoff';
 import { pickFreePort } from './port';
+import { coalesced } from './coalesce';
 import {
   PROBE_SCRIPT,
   discoverPython,
@@ -150,6 +151,8 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
   private agentStatus: AgentStatus;
   private runtime: DesktopRuntime = resolveRuntime({ mode: 'hosted' });
   private engine: EngineChoice = { engine: 'api-key' };
+  /** prepare() and stop() run one at a time, in call order (see `exclusive`). */
+  private lifecycle: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly options: SidecarManagerOptions) {
     super();
@@ -167,9 +170,17 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
 
   /**
    * Decide the backend and agent and start the local sidecars (without waiting for them;
-   * see `waitUntilReady` and `waitForAgent`). Safe to call again after `stop()`.
+   * see `waitUntilReady` and `waitForAgent`). Stops the sidecars of an earlier `prepare()` first,
+   * and never overlaps another `prepare()` or `stop()`, so two calls cannot leave two pairs.
    */
-  async prepare(): Promise<DesktopRuntime> {
+  prepare(): Promise<DesktopRuntime> {
+    return this.exclusive(async () => {
+      if (this.backend || this.agent) await this.stopSidecars();
+      return this.prepareNow();
+    });
+  }
+
+  private async prepareNow(): Promise<DesktopRuntime> {
     const env = this.options.env ?? process.env;
     const config = this.options.getConfig();
     const bundled = this.options.bundled;
@@ -261,7 +272,31 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
   }
 
   /** Stop every sidecar (agent first, then the backend) and do not restart them. */
-  async stop(): Promise<void> {
+  stop(): Promise<void> {
+    return this.exclusive(() => this.stopSidecars());
+  }
+
+  /**
+   * Stop, then `prepare()` again (Settings > Restart). One restart at a time: a request while one
+   * runs restarts once more after it, and the requests that arrive meanwhile share that one.
+   */
+  readonly restart: () => Promise<DesktopRuntime> = coalesced(() =>
+    this.exclusive(async () => {
+      await this.stopSidecars();
+      return this.prepareNow();
+    }),
+  );
+
+  // --- internals ---------------------------------------------------------------------------
+
+  /** Runs `task` after every earlier prepare/stop/restart has settled. */
+  private exclusive<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.lifecycle.then(task, task);
+    this.lifecycle = run.catch(() => undefined);
+    return run;
+  }
+
+  private async stopSidecars(): Promise<void> {
     const agent = this.agent;
     const backend = this.backend;
     if (agent) await agent.stop();
@@ -274,14 +309,6 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
       this.emitStatus();
     }
   }
-
-  /** Stop, then `prepare()` again (Settings > Restart). */
-  async restart(): Promise<DesktopRuntime> {
-    await this.stop();
-    return this.prepare();
-  }
-
-  // --- internals ---------------------------------------------------------------------------
 
   private hostedFallback(base: { mode: BackendMode; envBackendUrl?: string }, reason: string): DesktopRuntime {
     const runtime = resolveRuntime({ ...base, mode: 'auto', localUnavailableReason: reason });

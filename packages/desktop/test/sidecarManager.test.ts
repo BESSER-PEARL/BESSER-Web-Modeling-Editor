@@ -240,6 +240,46 @@ describe('SidecarManager, bundled runtime', () => {
   });
 });
 
+describe('SidecarManager, overlapping restarts', () => {
+  const settle = async (pids: number[]) => {
+    const deadline = Date.now() + 3_000;
+    while (pids.some(alive) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  };
+
+  it('two restarts at once leave one backend and one agent, and stop() ends every process', async () => {
+    const { manager, spawned } = makeManager();
+    await manager.prepare();
+    const first = manager.restart();
+    await new Promise((r) => setTimeout(r, 0));
+    await Promise.all([first, manager.restart(), manager.restart()]);
+    // The first restart runs; the two that arrive while it runs share one more restart.
+    expect(spawned.map((s) => s.role)).toEqual(['backend', 'agent', 'backend', 'agent', 'backend', 'agent']);
+    const [backend, agent] = spawned.slice(-2);
+    expect(manager.getStatus().pid).toBe(backend.pid);
+    expect(manager.getStatus().agent?.sidecar?.pid).toBe(agent.pid);
+    const earlier = spawned.slice(0, -2).map((s) => s.pid);
+    await settle(earlier);
+    expect(earlier.filter(alive)).toEqual([]);
+
+    await manager.stop();
+    await settle(spawned.map((s) => s.pid));
+    expect(spawned.filter((s) => alive(s.pid)).map((s) => `${s.role}:${s.pid}`)).toEqual([]);
+  }, 20_000);
+
+  it('overlapping stop-then-prepare sequences (as the app restarts) do not leak a pair', async () => {
+    const { manager, spawned } = makeManager();
+    await manager.prepare();
+    const restartLikeTheApp = async () => {
+      await manager.stop();
+      await manager.prepare();
+    };
+    await Promise.all([restartLikeTheApp(), restartLikeTheApp()]);
+    await manager.stop();
+    await settle(spawned.map((s) => s.pid));
+    expect(spawned.filter((s) => alive(s.pid)).map((s) => `${s.role}:${s.pid}`)).toEqual([]);
+  }, 20_000);
+});
+
 describe('SidecarManager, without a bundled runtime', () => {
   it('runs the backend from the user Python through the launcher; the assistant stays hosted', async () => {
     const { manager, spawned } = makeManager({ bundled: null });

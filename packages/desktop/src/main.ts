@@ -31,6 +31,7 @@ import { LlmKeyStore } from './settings/keyStore';
 import { EngineDetector } from './engines/engineChoice';
 import { homeDir } from './engines/cliEngines';
 import { describeEngines, FEATURES } from './shared/features';
+import { coalesced } from './backend/coalesce';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
   addRecentFile,
@@ -348,10 +349,15 @@ class DesktopApp {
     await this.loadEditor(false);
   }
 
-  private async restartBackend(): Promise<void> {
+  /** One restart at a time; requests during one share a single follow-up (backend/coalesce.ts). */
+  private readonly restarts = coalesced(async () => {
     this.log('Restarting the backend.');
     await this.backend.stop();
     await this.loadEditor(true);
+  });
+
+  private restartBackend(): Promise<void> {
+    return this.restarts();
   }
 
   /** Test/diagnostic aid (BESSER_DESKTOP_LOG_REQUESTS=1): every network request's URL to logs/requests.log. */
