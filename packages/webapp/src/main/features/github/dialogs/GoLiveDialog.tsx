@@ -167,7 +167,7 @@ export const GoLiveDialog: React.FC<GoLiveDialogProps> = ({
                   'Open Render, sign in with GitHub and click Apply. If the repository is private, Render asks for access to it first.',
               })}
             </p>
-            <div className="flex flex-col gap-1 rounded-md border border-border/70 px-3 py-2 text-xs">
+            <div className="flex flex-col gap-1 rounded-md border border-border px-3 py-2 text-xs">
               <span className="flex items-center gap-1.5 text-muted-foreground">
                 <Globe className="size-3.5" />
                 {t('github.goLive.addresses', { defaultValue: 'Your app will be at' })}

@@ -753,10 +753,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               : undefined
           }
           className={cn(
-            'pointer-events-auto flex h-9 min-w-0 cursor-pointer touch-none select-none items-center gap-2 rounded-full border border-border/70 pl-1.5 pr-4 text-[13px] font-medium',
-            'shadow-elevation-2 backdrop-blur-md',
+            'pointer-events-auto flex h-9 min-w-0 cursor-pointer touch-none select-none items-center gap-2 rounded-full border border-border pl-1.5 pr-4 text-[13px] font-medium',
+            'shadow-popover backdrop-blur-md',
             'transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
-            'outline-hidden focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+            'outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             showOpenFace
               ? 'bg-background text-muted-foreground hover:text-foreground'
               : 'bg-background/85 text-foreground hover:border-brand/40',
@@ -839,7 +839,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 <div className="pointer-events-none absolute inset-0 hidden lg:block">
                   {/* Left floating cards */}
                   <div
-                    className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30"
+                    className="floating-card absolute left-[4%] top-[18%] -rotate-6 rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/30"
                     style={
                       {
                         '--float-duration': '7s',
@@ -861,7 +861,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25"
+                    className="floating-card absolute left-[6%] top-[48%] -rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/25"
                     style={
                       {
                         '--float-duration': '8s',
@@ -893,7 +893,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20"
+                    className="floating-card absolute bottom-[22%] left-[3%] rotate-2 rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/20"
                     style={
                       {
                         '--float-duration': '9s',
@@ -916,7 +916,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
                   {/* Right floating cards */}
                   <div
-                    className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/30"
+                    className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/30"
                     style={
                       {
                         '--float-duration': '8s',
@@ -938,7 +938,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/25"
+                    className="floating-card absolute right-[5%] top-[44%] rotate-3 rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/25"
                     style={
                       {
                         '--float-duration': '7s',
@@ -969,7 +969,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                   </div>
 
                   <div
-                    className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-xs dark:bg-slate-800/20"
+                    className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-xs backdrop-blur-xs dark:bg-slate-800/20"
                     style={
                       {
                         '--float-duration': '9s',
@@ -1050,7 +1050,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
                 {/* Chat input — one bordered field (no outer panel), capped at max-w-2xl */}
                 <div ref={composerEntranceRef} className="animate-fade-up mx-auto mt-9 max-w-2xl" style={entrance(3)}>
-                  <div className="rounded-xl shadow-elevation-2">{renderComposer('w-full')}</div>
+                  <div className="rounded-xl shadow-popover">{renderComposer('w-full')}</div>
                   {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
                   <p className="mt-2.5 text-center text-xs text-muted-foreground">
                     {t('assistant.welcome.freeTier')}{' '}
@@ -1075,7 +1075,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       key={prompt}
                       type="button"
                       onClick={() => setInputValue(prompt)}
-                      className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-xs transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:border-brand/30 hover:bg-brand/5 hover:text-foreground hover:shadow-xs [@media(hover:hover)]:hover:-translate-y-px"
+                      className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-xs transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:border-brand/30 hover:bg-accent hover:text-foreground hover:shadow-xs [@media(hover:hover)]:"
                     >
                       {prompt}
                     </button>
@@ -1218,7 +1218,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                     type="button"
                     aria-label="Scroll to bottom"
                     onClick={scrollMessagesToBottom}
-                    className="absolute bottom-4 right-6 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+                    className="absolute bottom-4 right-6 z-10 rounded-full border border-border bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
                   >
                     <ArrowDown className="size-4" />
                   </button>
@@ -1226,7 +1226,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               </div>
 
               {/* Bottom bar — kept at max-w-4xl (896px) to match messages */}
-              <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 pb-14 pt-3 backdrop-blur-md sm:px-8">
+              <div className="shrink-0 border-t border-border bg-background/85 px-4 pb-14 pt-3 backdrop-blur-md sm:px-8">
                 <div className="mx-auto w-full max-w-4xl">
                   <div className="mb-2 flex items-center justify-between">
                     <div className="flex min-w-0 items-center gap-2 text-2xs text-muted-foreground">
@@ -1266,7 +1266,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <Button
                         variant="outline"
                         size="sm"
-                        className="h-7 gap-1.5 rounded-lg border-border/50 px-2.5 text-xs"
+                        className="h-7 gap-1.5 rounded-lg border-border px-2.5 text-xs"
                         onClick={requestNewChat}
                         title={t('assistant.chat.newConversationTitle')}
                       >

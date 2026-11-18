@@ -81,9 +81,9 @@ export const AgentCodeViewer: React.FC<AgentCodeViewerProps> = ({ code }) => {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border/50 bg-background shadow-xs">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background shadow-xs">
       {/* Header */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-muted/30 px-3 py-1.5">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
         <Code2 className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="flex-1 text-xs font-medium text-muted-foreground">
           {t('agentSimulation.codeViewer.header')}

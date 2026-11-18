@@ -99,7 +99,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-background">
       {/* Header */}
-      <header className="flex shrink-0 items-center gap-3 border-b border-border/70 bg-card px-4 py-2.5">
+      <header className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-2.5">
         <div className="flex size-7 items-center justify-center rounded-lg bg-primary/8 text-primary ring-1 ring-primary/10">
           <FlaskConical className="size-4" />
         </div>
@@ -145,7 +145,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
         {/* Left panel — diagram / code tabs */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Tab bar */}
-          <div className="flex shrink-0 items-center gap-1 border-b border-border/40 px-3">
+          <div className="flex shrink-0 items-center gap-1 border-b border-border px-3">
             <div role="tablist" className="flex items-center gap-1" onKeyDown={handleTabKeyDown}>
               <button
                 type="button"
@@ -188,7 +188,7 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
             {/* Right side: Reset button + status badges */}
             <div className="ml-auto flex items-center gap-2 py-1">
               {lastTransition && (
-                <div className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1 shadow-xs">
+                <div className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 shadow-xs">
                   <span className="text-xs text-muted-foreground">{t('agentSimulation.panel.lastTransition')}</span>
                   <span className="text-xs font-medium">{lastTransition}</span>
                 </div>
@@ -248,10 +248,10 @@ export const AgentSimulationPanel: React.FC<AgentSimulationPanelProps> = ({ open
         </div>
 
         {/* Right panel — chat + terminal */}
-        <div className="flex shrink-0 flex-col overflow-hidden border-l border-border/50" style={{ width: rightWidth }}>
+        <div className="flex shrink-0 flex-col overflow-hidden border-l border-border" style={{ width: rightWidth }}>
           <BafChatWrapper />
           {(status === 'starting' || (status === 'running' && stdoutLines.length === 0)) && (
-            <div className="flex shrink-0 items-center justify-center gap-2 border-y border-border/50 bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
+            <div className="flex shrink-0 items-center justify-center gap-2 border-y border-border bg-muted/40 px-4 py-2.5 text-sm text-muted-foreground">
               <Loader2 className="size-4 shrink-0 animate-spin" />
               {t('agentSimulation.panel.loading')}
             </div>

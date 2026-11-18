@@ -2297,7 +2297,7 @@ export const AgentConfigurationPanel: React.FC = () => {
     <div className="relative flex h-full flex-col overflow-hidden">
       {isLoading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4">
-          <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 text-center shadow-elevation-3">
+          <div className="w-full max-w-xl rounded-2xl border border-border bg-card p-6 text-center shadow-popover">
             <div className="mx-auto mb-3 size-8 animate-spin rounded-full border-2 border-border border-t-brand" />
             <h3 className="text-lg font-semibold">{t('agentConfig.loadingTitle')}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{loadingMessage}</p>
@@ -2305,7 +2305,7 @@ export const AgentConfigurationPanel: React.FC = () => {
         </div>
       )}
 
-      <div className="shrink-0 border-b border-border/50 px-4 pt-6 pb-4 sm:px-8">
+      <div className="shrink-0 border-b border-border px-4 pt-6 pb-4 sm:px-8">
         <div className="mx-auto max-w-6xl space-y-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground">{t('agentConfig.title')}</h1>

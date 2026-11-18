@@ -54,7 +54,7 @@ export function ItemRow({ name, badge, extraBadge, expanded, onToggle, onDelete,
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      {expanded && <div className="border-t border-border/60 px-4 py-4 space-y-4">{children}</div>}
+      {expanded && <div className="border-t border-border px-4 py-4 space-y-4">{children}</div>}
     </div>
   );
 }

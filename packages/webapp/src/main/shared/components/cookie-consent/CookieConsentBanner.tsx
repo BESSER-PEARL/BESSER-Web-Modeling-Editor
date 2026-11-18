@@ -158,7 +158,7 @@ const CookieSettingsContent: React.FC<{
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-4 rounded-lg border border-border/80 bg-muted/30 p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4">
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-foreground">{t('shared.cookie.settings.essentialTitle')}</p>
@@ -171,7 +171,7 @@ const CookieSettingsContent: React.FC<{
           <Toggle enabled disabled />
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border border-border/80 bg-muted/30 p-4">
+        <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-foreground">{t('shared.cookie.settings.analyticsTitle')}</p>
             <p className="text-xs text-muted-foreground">{t('shared.cookie.settings.analyticsDesc')}</p>
@@ -295,7 +295,7 @@ export const CookieConsentBanner: React.FC = () => {
             className="pointer-events-none fixed inset-x-0 bottom-3 flex justify-center px-3"
             style={{ zIndex: Z_INDEX.OVERLAY }}
           >
-            <Card className="pointer-events-auto w-full max-w-[470px] border-border/80 bg-background/95 shadow-elevation-3 backdrop-blur-sm">
+            <Card className="pointer-events-auto w-full max-w-[470px] border-border bg-background/95 shadow-popover backdrop-blur-sm">
               <div className="flex flex-col gap-2.5 p-3.5">
                 <div className="flex items-start gap-2.5">
                   <span className="rounded-md bg-primary/10 p-1.5 text-primary">
@@ -342,7 +342,7 @@ export const CookieConsentBanner: React.FC = () => {
                 </div>
 
                 {showDetails && (
-                  <div className="rounded-md border border-border/70 bg-muted/30 p-2.5 text-xs text-muted-foreground">
+                  <div className="rounded-md border border-border bg-muted/30 p-2.5 text-xs text-muted-foreground">
                     <ul className="flex flex-col gap-1.5">
                       {detailRows.map((row) => (
                         <li key={row} className="flex items-start gap-1.5">

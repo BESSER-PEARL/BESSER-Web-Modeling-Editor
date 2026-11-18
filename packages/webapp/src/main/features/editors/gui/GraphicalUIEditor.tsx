@@ -472,7 +472,7 @@ export const GraphicalUIEditor: React.FC = () => {
           so it never blocks canvas interaction. */}
       <div
         aria-live="polite"
-        className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 py-1 text-2xs font-medium shadow-xs backdrop-blur-xs"
+        className="pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-2xs font-medium shadow-xs backdrop-blur-xs"
       >
         {saveStatus === 'saving' && (
           <>

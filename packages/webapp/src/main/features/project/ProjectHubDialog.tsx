@@ -908,7 +908,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     );
     if (!isGithubAuthenticated) {
       return (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border/70 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2.5">
           <span className="min-w-0">
             {title}
             <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -933,7 +933,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     return (
       <label
         htmlFor="create-save-github"
-        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5 transition-colors hover:border-brand/30"
+        className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5 transition-colors hover:border-brand/30"
       >
         <Checkbox
           id="create-save-github"
@@ -963,7 +963,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
   const renderProjectList = () => (
     <div className="grid gap-2.5 md:grid-cols-2">
       {sortedProjects.length === 0 && (
-        <div className="rounded-xl border border-dashed border-border/60 bg-muted/15 px-4 py-10 text-center text-sm text-muted-foreground md:col-span-2">
+        <div className="rounded-xl border border-dashed border-border bg-muted/15 px-4 py-10 text-center text-sm text-muted-foreground md:col-span-2">
           {t('project.hub.list.emptyHint')}
         </div>
       )}
@@ -974,8 +974,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
           <div
             key={project.id}
             className={cn(
-              'group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:shadow-elevation-1 has-[.project-card-open:active]:scale-[0.98] has-[.project-card-open:focus-visible]:ring-2 has-[.project-card-open:focus-visible]:ring-brand/40 [@media(hover:hover)]:hover:-translate-y-0.5',
-              isCurrent ? 'border-brand/40 bg-brand/4 hover:border-brand/50' : 'border-border/60 hover:border-brand/30',
+              'group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out has-[.project-card-open:active]:scale-[0.98] has-[.project-card-open:focus-visible]:ring-2 has-[.project-card-open:focus-visible]:ring-brand/40',
+              isCurrent ? 'border-brand/40 bg-brand/4 hover:border-brand/50' : 'border-border hover:border-brand/30',
               isBusy && 'pointer-events-none opacity-60',
             )}
           >
@@ -1110,7 +1110,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
         )}
         {step !== 'welcome' && (
           <>
-            <DialogHeader className={cn('border-b border-border/60 pt-5 pb-4 pl-6', canClose ? 'pr-14' : 'pr-6')}>
+            <DialogHeader className={cn('border-b border-border pt-5 pb-4 pl-6', canClose ? 'pr-14' : 'pr-6')}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3.5">
                   {step === 'start' ? (
@@ -1126,7 +1126,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                       type="button"
                       onClick={handleBack}
                       aria-label={t('project.hub.back')}
-                      className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 text-muted-foreground transition-colors hover:border-brand/30 hover:bg-brand/4 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40"
+                      className="mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-brand/30 hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
                     >
                       <ArrowLeft className="size-4" />
                     </button>
@@ -1180,12 +1180,12 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         type="button"
                         onClick={onClick}
                         data-testid={`hub-start-${key}`}
-                        className="group relative overflow-hidden rounded-xl border border-border/60 bg-card p-4 text-left shadow-none transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 hover:shadow-elevation-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-0.5"
+                        className="group relative overflow-hidden rounded-xl border border-border bg-card p-3.5 text-left shadow-none hover:bg-accent/40 transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 active:scale-[0.98]"
                       >
-                        <div className="mb-2.5 inline-flex rounded-lg bg-brand/8 p-2 text-brand ring-1 ring-brand/10">
+                        <div className="mb-2.5 inline-flex rounded-md border border-border bg-muted p-1.5 text-foreground">
                           <Icon className="size-4" aria-hidden="true" />
                         </div>
-                        <p className="text-sm font-semibold tracking-tight">{title}</p>
+                        <p className="text-sm font-medium">{title}</p>
                         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
                       </button>
                     ))}
@@ -1193,7 +1193,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 </div>
 
                 {/* Existing projects */}
-                <div className="rounded-xl border border-border/50 bg-muted/15 p-4">
+                <div className="rounded-xl border border-border bg-muted/15 p-4">
                   <div className="mb-2.5 flex items-center justify-between">
                     <p className="text-sm font-semibold tracking-tight">{t('project.hub.start.existingProjects')}</p>
                     <Badge
@@ -1208,7 +1208,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                       {sortedProjects.slice(0, 3).map((project) => (
                         <div
                           key={project.id}
-                          className="group flex items-center gap-2 rounded-lg border border-border/50 bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-brand/4 hover:shadow-elevation-1"
+                          className="group flex items-center gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-accent"
                         >
                           <button
                             type="button"
@@ -1234,7 +1234,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-brand/4 hover:text-brand"
+                        className="mt-1.5 h-8 px-2 text-xs font-medium text-brand hover:bg-accent hover:text-brand"
                         onClick={() => setStep('open')}
                       >
                         {t('project.hub.start.viewAll')}
@@ -1255,7 +1255,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
             {step === 'create' && (
               <div className="flex flex-col gap-2.5">
-                <Card className="border-border/50 shadow-elevation-1">
+                <Card className="border-border shadow-xs">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base tracking-tight">{t('project.hub.create.detailsTitle')}</CardTitle>
                     <CardDescription className="text-xs">{t('project.hub.create.detailsDescription')}</CardDescription>
@@ -1342,8 +1342,8 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 aria-disabled={isBusy}
                 aria-label={t('project.hub.import.dropAria')}
                 className={cn(
-                  'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/3 p-8 text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
-                  isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-brand/4',
+                  'relative overflow-hidden rounded-xl border-2 border-dashed bg-brand/3 p-8 text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70',
+                  isBusy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-brand/40 hover:bg-accent',
                   isDragging ? 'border-brand/50 bg-brand/6' : 'border-brand/20',
                 )}
                 onClick={() => {
@@ -1382,7 +1382,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
             {step === 'spreadsheet' && (
               <div className="flex flex-col gap-5">
                 <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-                  <Card className="border-border/50 shadow-elevation-1">
+                  <Card className="border-border shadow-xs">
                     <CardHeader>
                       <CardTitle className="text-lg tracking-tight">{t('project.hub.spreadsheet.cardTitle')}</CardTitle>
                       <CardDescription>{t('project.hub.spreadsheet.cardDescription')}</CardDescription>
@@ -1476,7 +1476,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
                       {dataSource === 'files' ? (
                         <>
-                          <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 p-4">
                             <div className="mb-3 flex items-center justify-between">
                               <p className="text-sm font-semibold tracking-tight">
                                 {t('project.hub.spreadsheet.sourceFiles')}
@@ -1487,7 +1487,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                             </div>
                             <Button
                               variant="outline"
-                              className="w-full gap-2 border-brand/20 text-brand shadow-elevation-1 hover:border-brand/30 hover:bg-brand/4"
+                              className="w-full gap-2 border-brand/20 text-brand shadow-xs hover:border-brand/30 hover:bg-accent"
                               onClick={() => spreadsheetFileInputRef.current?.click()}
                               disabled={isBusy}
                             >
@@ -1499,7 +1499,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                                 {spreadsheetFiles.map((file) => (
                                   <div
                                     key={`${file.name}-${file.size}`}
-                                    className="flex items-center justify-between rounded-lg border border-border/40 bg-background/80 px-3 py-2 text-xs"
+                                    className="flex items-center justify-between rounded-lg border border-border bg-background/80 px-3 py-2 text-xs"
                                   >
                                     <span className="truncate font-medium">{file.name}</span>
                                     <span className="font-mono text-3xs text-muted-foreground">
@@ -1522,7 +1522,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                         </>
                       ) : (
                         <>
-                          <div className="rounded-xl border-2 border-dashed border-border/50 bg-muted/10 p-4">
+                          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 p-4">
                             <SdmxSourceFields
                               value={sdmxSource}
                               onChange={setSdmxSource}
@@ -1550,7 +1550,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                     </CardContent>
                   </Card>
 
-                  <Card className="border-border/50 shadow-elevation-1">
+                  <Card className="border-border shadow-xs">
                     <CardHeader>
                       <CardTitle className="text-base tracking-tight">
                         {t('project.hub.spreadsheet.howTitle')}

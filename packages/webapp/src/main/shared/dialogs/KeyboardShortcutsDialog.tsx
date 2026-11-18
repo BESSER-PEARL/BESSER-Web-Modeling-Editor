@@ -110,7 +110,7 @@ export const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = (
           listRef.current?.focus();
         }}
       >
-        <DialogHeader className="shrink-0 border-b border-border/70 px-6 pt-6 pb-4">
+        <DialogHeader className="shrink-0 border-b border-border px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2">
             <Keyboard className="size-5 text-brand" />
             {t('dialogs.shortcuts.title')}
@@ -123,12 +123,12 @@ export const KeyboardShortcutsDialog: React.FC<KeyboardShortcutsDialogProps> = (
             {SHORTCUT_CATEGORIES.map((category) => (
               <div key={category.label}>
                 <h3 className="mb-2 text-xs font-medium text-muted-foreground">{t(category.label)}</h3>
-                <div className="flex flex-col rounded-lg border border-border/70">
+                <div className="flex flex-col rounded-lg border border-border">
                   {category.shortcuts.map((shortcut, idx) => (
                     <div
                       key={shortcut.description + shortcut.keys}
                       className={`flex items-center justify-between px-3 py-2 ${
-                        idx !== category.shortcuts.length - 1 ? 'border-b border-border/50' : ''
+                        idx !== category.shortcuts.length - 1 ? 'border-b border-border' : ''
                       }`}
                     >
                       <span className="text-sm text-foreground/90">{t(shortcut.description)}</span>

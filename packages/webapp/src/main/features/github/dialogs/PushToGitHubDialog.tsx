@@ -410,7 +410,7 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
                     <label
                       key={value}
                       className={`flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2 text-sm transition-colors ${
-                        pushMode === value ? 'border-brand/50 bg-brand/5' : 'border-border/70 hover:bg-muted/40'
+                        pushMode === value ? 'border-brand/50 bg-brand/5' : 'border-border hover:bg-muted/40'
                       }`}
                     >
                       <input
@@ -449,7 +449,7 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
             ) : (
               <>
                 {/* Create vs. existing toggle */}
-                <div className="inline-flex w-full rounded-md border border-border/70 p-0.5 text-sm">
+                <div className="inline-flex w-full rounded-md border border-border p-0.5 text-sm">
                   <button
                     type="button"
                     aria-pressed={mode === 'create'}
@@ -549,7 +549,7 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
                       </Select>
                     </FormField>
                     {!reposLoading && reposRequested && repositories.length === 0 && (
-                      <div className="flex items-center justify-between gap-3 rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                      <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                         <span>{t('github.push.noRepositories')}</span>
                         <Button
                           type="button"

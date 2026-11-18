@@ -229,7 +229,7 @@ export const ProjectSettingsPanel: React.FC = () => {
   return (
     <div className="h-full overflow-auto">
       {/* Page header */}
-      <div className="border-b border-border/40 px-6 py-5 sm:px-10">
+      <div className="border-b border-border px-6 py-5 sm:px-10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex size-9 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
@@ -301,11 +301,11 @@ export const ProjectSettingsPanel: React.FC = () => {
                   />
                 </FormField>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+                  <div className="rounded-lg border border-border bg-muted/30 p-3">
                     <p className="text-xs font-medium text-muted-foreground">{t('project.settings.general.created')}</p>
                     <p className="mt-1 text-sm">{new Date(currentProject.createdAt).toLocaleString()}</p>
                   </div>
-                  <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
+                  <div className="rounded-lg border border-border bg-muted/30 p-3">
                     <p className="text-xs font-medium text-muted-foreground">
                       {t('project.settings.general.activeEditor')}
                     </p>
@@ -430,7 +430,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3">
                   <div className="min-w-0">
                     {llmKeyInfo ? (
                       <>
@@ -493,7 +493,7 @@ export const ProjectSettingsPanel: React.FC = () => {
                   {diagrams.map(({ type, diagram, index }) => (
                     <div
                       key={`${type}-${index}`}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border/50 px-4 py-3 transition-colors hover:bg-muted/30"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 transition-colors hover:bg-muted/30"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{diagram.title}</p>

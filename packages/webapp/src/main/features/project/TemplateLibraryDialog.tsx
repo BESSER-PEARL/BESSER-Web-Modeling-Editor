@@ -351,7 +351,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
           }
         }}
       >
-        <DialogHeader className="border-b border-border/70 px-6 pb-4 pt-6">
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-6">
           <DialogTitle className={cn('flex items-center gap-2', dialogDisplayTitleClass)}>
             <Sparkles className="size-5 text-brand" />
             {t('project.templates.title')}
@@ -363,7 +363,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
           {/* Below md the categories become a horizontal chip row so the list keeps the height. */}
           <div
             ref={categoryListRef}
-            className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain border-b border-border/70 px-4 py-3 md:flex-col md:gap-1 md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
+            className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain border-b border-border px-4 py-3 md:flex-col md:gap-1 md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
           >
             {categories.map((category) => {
               const isActive = selectedCategory === category;
@@ -375,10 +375,10 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                   aria-pressed={isActive}
                   onClick={() => setSelectedCategory(category)}
                   className={cn(
-                    'flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[transform,border-color,background-color,color] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40 md:w-full md:whitespace-normal md:rounded-lg md:py-2',
+                    'flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[transform,border-color,background-color,color] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70 md:w-full md:whitespace-normal md:rounded-lg md:py-2',
                     isActive
                       ? 'border-brand/30 bg-brand/10 font-medium text-foreground'
-                      : 'border-border/70 text-muted-foreground hover:bg-brand/4 hover:text-foreground md:border-transparent',
+                      : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground md:border-transparent',
                   )}
                 >
                   <span className="min-w-0 flex-1 text-left leading-snug">
@@ -412,8 +412,8 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
                     aria-checked={selected}
                     tabIndex={selected ? 0 : -1}
                     className={cn(
-                      'cursor-pointer border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40',
-                      selected ? 'border-brand/30 bg-brand/5 shadow-xs' : 'hover:border-border/90 hover:bg-brand/4',
+                      'cursor-pointer border transition-[transform,border-color,background-color,box-shadow] duration-200 ease-out active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70',
+                      selected ? 'border-brand/30 bg-brand/5 shadow-xs' : 'hover:border-border hover:bg-accent',
                     )}
                     onClick={() => setSelectedTemplateType(template.type)}
                     onKeyDown={(e) => {
@@ -467,7 +467,7 @@ export const TemplateLibraryDialog: React.FC<TemplateLibraryDialogProps> = ({ op
           </div>
         </div>
 
-        <DialogFooter className="border-t border-border/70 px-6 py-4">
+        <DialogFooter className="border-t border-border px-6 py-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>

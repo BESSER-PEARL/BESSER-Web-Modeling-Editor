@@ -25,7 +25,7 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 /** Shared surface + enter/exit motion for dialog content (also used by ConfirmDialog). */
 const dialogContentBaseClass =
-  'fixed left-[50%] top-[50%] z-50 w-full translate-x-[-50%] translate-y-[-50%] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border border-border bg-popover p-5 text-popover-foreground shadow-[0_24px_64px_-24px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*22%),transparent)] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97] sm:rounded-xl';
+  'fixed left-[50%] top-[50%] z-50 w-full translate-x-[-50%] translate-y-[-50%] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border border-border bg-popover p-5 text-popover-foreground shadow-[0_24px_64px_-24px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*22%),transparent)] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97] outline-hidden focus-visible:outline-hidden sm:rounded-xl';
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,

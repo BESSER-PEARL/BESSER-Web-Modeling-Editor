@@ -174,7 +174,7 @@ export const Chip: React.FC<{ label: string; color: string; style: React.CSSProp
   style,
 }) => (
   <span
-    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-elevation-1"
+    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-xs"
     style={{ backgroundColor: color, ...style }}
   >
     {label}
@@ -298,7 +298,7 @@ export const ModelAttributionLayer: React.FC = () => {
       {hoveredRecord && hoveredBox && (
         <span
           role="tooltip"
-          className="absolute whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-elevation-2"
+          className="absolute whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-popover"
           style={{ left: hoveredBox.left, top: hoveredBox.top + hoveredBox.height + 6 }}
         >
           {t('github.attribution.addedBy', {
@@ -336,7 +336,7 @@ export const ModelAttributionBanner: React.FC = () => {
     <div
       role="region"
       aria-label={t('github.attribution.title')}
-      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur-sm"
+      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-popover backdrop-blur-sm"
     >
       <GitPullRequestArrow className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
       <div className="min-w-0 flex-1">

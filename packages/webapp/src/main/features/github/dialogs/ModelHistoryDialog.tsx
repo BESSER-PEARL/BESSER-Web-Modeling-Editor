@@ -86,7 +86,7 @@ export const ModelHistoryDialog: React.FC<ModelHistoryDialogProps> = ({ open, on
             )}
           </DialogHeader>
 
-          <div className="max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg border border-border/70">
+          <div className="max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg border border-border">
             {history === null ? (
               <div role="status" className="flex items-center justify-center py-10 text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />

@@ -63,7 +63,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
 
   if (agentLaneRef) {
     return (
-      <div className="flex items-center gap-2 border-t border-border/40 bg-muted/30 px-3 py-1.5">
+      <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-3 py-1.5">
         <button
           type="button"
           className="text-2xs font-medium text-brand hover:underline"
@@ -85,7 +85,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
 
   if (!source.diagram) {
     return (
-      <div className="border-t border-border/40 bg-muted/30 px-3 py-1.5">
+      <div className="border-t border-border bg-muted/30 px-3 py-1.5">
         <span className="text-2xs text-muted-foreground">
           {t('editors.diagramTabs.lineage.sourceDeleted', { type: typeLabel })}
         </span>
@@ -95,7 +95,7 @@ export const DiagramLineageBanner: React.FC<DiagramLineageBannerProps> = ({ acti
 
   return (
     <div
-      className={`flex items-center gap-2 border-t border-border/40 px-3 py-1.5 ${
+      className={`flex items-center gap-2 border-t border-border px-3 py-1.5 ${
         source.stale ? 'bg-amber-100/60 dark:bg-amber-900/30' : 'bg-muted/30'
       }`}
       title={source.stale ? t('editors.diagramTabs.lineage.sourceChangedTitle') : undefined}

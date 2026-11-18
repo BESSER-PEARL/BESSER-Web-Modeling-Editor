@@ -318,37 +318,37 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
         <Card
           id="assistant-widget-panel"
           className={cn(
-            'absolute bottom-[56px] right-0 flex h-[min(78vh,700px)] w-[min(96vw,520px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border/40 bg-background shadow-elevation-3 transition-[transform,opacity] duration-200 ease-out sm:w-[480px] lg:w-[520px]',
-            isVisible ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-4 scale-95 opacity-0',
+            'absolute bottom-[52px] right-0 flex h-[min(78vh,680px)] w-[min(96vw,480px)] origin-bottom-right flex-col overflow-hidden rounded-xl border border-border bg-popover shadow-popover transition-[transform,opacity] duration-200 ease-drawer sm:w-[440px] lg:w-[480px]',
+            isVisible
+              ? 'translate-y-0 scale-100 opacity-100'
+              : 'pointer-events-none translate-y-2 scale-[0.98] opacity-0',
           )}
           aria-hidden={!isVisible}
           {...((!isVisible ? { inert: '' } : {}) as React.HTMLAttributes<HTMLElement>)}
         >
           {/* Header */}
-          <div className="relative flex items-center justify-between overflow-hidden border-b border-border/40 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <div className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-brand/10 ring-1 ring-brand/15">
+          <div className="relative flex h-11 shrink-0 items-center justify-between overflow-hidden border-b border-border px-3">
+            <div className="flex items-center gap-2">
+              <div className="flex size-6 items-center justify-center overflow-hidden rounded-md bg-muted">
                 <img
                   src={AGENT_AVATAR_SRC}
                   alt={t('assistant.agentAvatarAlt')}
-                  className="size-6 object-contain dark:invert"
+                  className="size-5 object-contain dark:invert"
                 />
               </div>
-              <div>
-                <p className="text-sm font-semibold leading-none tracking-tight text-foreground">
-                  {t('assistant.modelingAssistant')}
-                </p>
-                <p className="mt-1 text-2xs font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
+              <div className="flex items-baseline gap-1.5">
+                <p className="text-sm font-medium leading-none text-foreground">{t('assistant.modelingAssistant')}</p>
+                <p className="text-2xs text-muted-foreground">{t('assistant.byBesser')}</p>
               </div>
             </div>
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-0.5">
               <GenerationKeyChip onClick={() => setByokOpen(true)} className="max-w-40" />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 className={cn(
-                  'relative size-7 rounded-lg transition-colors hover:bg-brand/5 hover:text-foreground',
+                  'relative size-7 rounded-lg transition-colors hover:bg-accent hover:text-foreground',
                   savedApiKey ? 'text-brand' : 'text-muted-foreground',
                 )}
                 onClick={() => setByokOpen(true)}
@@ -368,7 +368,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-brand/5 hover:text-foreground"
+                className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => reportIssue()}
                 title="Report an issue — opens a pre-filled GitHub issue with this conversation's context"
                 aria-label="Report an issue"
@@ -379,7 +379,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-brand/5 hover:text-foreground"
+                className="size-7 rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => setShowDisclaimer(true)}
                 title={t('assistant.privacy.iconLabel')}
                 aria-label={t('assistant.privacy.iconLabel')}
@@ -391,32 +391,29 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-            <div
-              ref={messageListContainerRef}
-              className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 p-4"
-            >
+            <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain p-3">
               {messages.length === 0 && !isGenerating ? (
-                <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
+                <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+                  <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-muted/60">
                     <img
                       src={AGENT_AVATAR_SRC}
                       alt={t('assistant.agentAvatarAlt')}
-                      className="size-9 object-contain dark:invert"
+                      className="size-6 object-contain dark:invert"
                     />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">{t('assistant.welcome.greeting')}</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                      {t('assistant.welcome.intro')}
+                    <p className="text-base font-semibold tracking-tight text-foreground">
+                      {t('assistant.welcome.greeting')}
                     </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t('assistant.welcome.intro')}</p>
                   </div>
                   {/* Same chip style as the drawer's starter prompts. */}
-                  <div className="flex max-w-sm flex-wrap justify-center gap-2">
+                  <div className="flex w-full max-w-sm flex-col gap-1">
                     {WELCOME_SUGGESTION_KEYS.map((key) => t(key)).map((suggestion) => (
                       <button
                         key={suggestion}
                         type="button"
-                        className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-[color,background-color,border-color] duration-200 hover:border-brand/30 hover:bg-brand/5 hover:text-foreground"
+                        className="h-8 rounded-lg border border-border px-3 text-left text-xs text-muted-foreground transition-[color,background-color] duration-150 hover:bg-accent hover:text-foreground"
                         onClick={() => handleQuickAction(suggestion)}
                       >
                         {suggestion}
@@ -481,7 +478,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 type="button"
                 aria-label="Scroll to bottom"
                 onClick={scrollMessagesToBottom}
-                className="absolute bottom-3 right-4 z-10 rounded-full border border-border/60 bg-background/95 p-2 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
+                className="absolute bottom-3 right-4 z-10 rounded-full border border-border bg-popover p-1.5 text-muted-foreground shadow-popover transition-colors hover:bg-muted hover:text-foreground animate-in fade-in-0 slide-in-from-bottom-1"
               >
                 <ArrowDown className="size-4" />
               </button>
@@ -489,8 +486,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           </div>
 
           {/* Input + status */}
-          <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 py-3 backdrop-blur-md">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="shrink-0 px-3 pb-3">
+            <div className="mb-1.5 flex items-center justify-between px-1">
               <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                 <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                 <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
@@ -524,11 +521,9 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           aria-controls="assistant-widget-panel"
           className={cn(
             // Same surface as the "Describe your app" pill: one family of AI entry points.
-            'group relative size-11 rounded-full border text-foreground shadow-elevation-2 backdrop-blur-md transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
-            'focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            isVisible
-              ? 'border-brand/40 bg-background hover:bg-background'
-              : 'border-border/70 bg-background/85 hover:border-brand/40 hover:bg-background',
+            'surface-glass group relative size-10 rounded-full border text-foreground shadow-popover transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
+            'focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+            isVisible ? 'border-border hover:bg-accent' : 'border-border hover:bg-accent',
           )}
           onClick={() => setIsVisible((p) => !p)}
           title={isVisible ? t('assistant.fab.close') : t('assistant.fab.open')}

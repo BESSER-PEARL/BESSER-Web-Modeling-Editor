@@ -610,7 +610,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
         {emptyState && (
           // Right padding keeps the hint clear of the controls bar on the canvas's right edge.
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 pr-20">
-            <div className="rounded-lg border border-dashed border-border/60 bg-background/70 px-4 py-3 text-sm text-muted-foreground backdrop-blur-sm">
+            <div className="rounded-lg border border-dashed border-border bg-background/70 px-4 py-3 text-sm text-muted-foreground backdrop-blur-sm">
               {/* The two menu labels are interpolated from their own keys so
                * the hint always names the menu items as they actually read
                * in the user's language. */}

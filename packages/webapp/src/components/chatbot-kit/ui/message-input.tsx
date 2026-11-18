@@ -256,8 +256,8 @@ export function MessageInput({
             onPaste={onPaste}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-32 text-sm ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_15%,transparent)] focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-              showFileList && "pb-16",
+              "relative z-10 w-full grow resize-none rounded-2xl border border-border bg-card px-3.5 pb-11 pt-3 text-sm shadow-xs ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring/60 focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_12%,transparent)] focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/20",
+              showFileList && "pb-24",
               className
             )}
             {...(props.allowAttachments
@@ -266,7 +266,7 @@ export function MessageInput({
           />
 
           {showFileList && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-0 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
+            <div className="pointer-events-none absolute inset-x-3 bottom-9 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
               <div className="flex space-x-3 *:pointer-events-auto">
                 <AnimatePresence mode="popLayout">
                   {props.files?.map((file) => {
@@ -295,13 +295,13 @@ export function MessageInput({
         </div>
       </div>
 
-      <div className="absolute right-3 top-3 z-20 flex gap-2">
+      <div className="absolute bottom-[11px] right-[11px] z-20 flex items-center gap-0.5">
         {props.allowAttachments && (
           <Button
             type="button"
             size="icon"
-            variant="outline"
-            className="h-8 w-8 hover:border-primary/40 hover:text-primary"
+            variant="ghost"
+            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
             aria-label={t("assistant.chatKit.attachFile")}
             onClick={async () => {
               const files = await showFileUploadDialog()
@@ -314,8 +314,8 @@ export function MessageInput({
         {isSpeechSupported && (
           <Button
             type="button"
-            variant="outline"
-            className="h-8 w-8 hover:border-primary/40 hover:text-primary"
+            variant="ghost"
+            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
             aria-label={isListening ? t("assistant.chatKit.stopAndSendVoice") : t("assistant.chatKit.startVoiceRecording")}
             title={isListening ? t("assistant.chatKit.pressAgainToStop") : t("assistant.chatKit.startVoiceRecording")}
             size="icon"
@@ -328,7 +328,7 @@ export function MessageInput({
           <Button
             type="button"
             size="icon"
-            className="h-8 w-8 bg-brand text-brand-foreground hover:bg-brand-dark"
+            className="ml-1 size-7 rounded-full bg-brand text-brand-foreground hover:bg-brand-dark"
             aria-label={t("assistant.chatKit.stopGenerating")}
             onClick={stop}
           >
@@ -338,11 +338,11 @@ export function MessageInput({
           <Button
             type="submit"
             size="icon"
-            className="h-8 w-8 bg-brand text-brand-foreground transition-opacity hover:bg-brand-dark disabled:opacity-40"
+            className="ml-1 size-7 rounded-full bg-brand text-brand-foreground transition-opacity hover:bg-brand-dark disabled:opacity-30"
             aria-label={t("assistant.chatKit.sendMessage")}
             disabled={props.value === "" || isGenerating}
           >
-            <ArrowUp className="h-5 w-5" />
+            <ArrowUp className="size-4" />
           </Button>
         )}
       </div>

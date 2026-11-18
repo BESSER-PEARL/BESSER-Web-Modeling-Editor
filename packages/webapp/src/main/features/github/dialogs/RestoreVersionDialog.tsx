@@ -38,7 +38,7 @@ export const RestoreVersionDialog: React.FC<RestoreVersionDialogProps> = ({
         </DialogHeader>
 
         {selectedCommit && (
-          <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-2">
+          <div className="rounded-md border border-border bg-muted/30 px-3 py-2">
             <p className="text-sm font-semibold">{selectedCommit.message.split('\n')[0]}</p>
             <CommitAuthor commit={selectedCommit} className="mt-1" />
           </div>

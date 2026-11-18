@@ -440,7 +440,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
       </div>
 
       {isMulti && (
-        <footer className="space-y-2 border-t border-border/60 p-3">
+        <footer className="space-y-2 border-t border-border p-3">
           {multiNodes.length > 0 && (
             <Button
               variant="outline"
@@ -464,7 +464,7 @@ export const KnowledgeGraphInspector: React.FC<Props> = ({
       )}
 
       {draft && (
-        <footer className="space-y-2 border-t border-border/60 p-3">
+        <footer className="space-y-2 border-t border-border p-3">
           {draft.kind === 'node' && (
             <Button
               variant="outline"
@@ -549,11 +549,11 @@ const MultiSelectionSummary: React.FC<{
           <Label className="text-xs font-semibold text-muted-foreground">
             {t('editors.kg.inspector.multi.nodesHeading', { count: nodeRows.length })}
           </Label>
-          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-border/50 bg-background">
+          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md border border-border bg-background">
             {nodeRows.map((n) => (
               <li
                 key={n.id}
-                className="flex items-center gap-2 border-b border-border/40 px-2 py-1 last:border-b-0"
+                className="flex items-center gap-2 border-b border-border px-2 py-1 last:border-b-0"
                 title={n.iri ?? n.id}
               >
                 <span className="inline-flex size-4 shrink-0 items-center justify-center">
@@ -570,11 +570,11 @@ const MultiSelectionSummary: React.FC<{
           <Label className="text-xs font-semibold text-muted-foreground">
             {t('editors.kg.inspector.multi.relationsHeading', { count: edgeRows.length })}
           </Label>
-          <ul className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border/50 bg-background">
+          <ul className="max-h-32 space-y-1 overflow-y-auto rounded-md border border-border bg-background">
             {edgeRows.map((e) => (
               <li
                 key={e.id}
-                className="truncate border-b border-border/40 px-2 py-1 last:border-b-0"
+                className="truncate border-b border-border px-2 py-1 last:border-b-0"
                 title={e.iri ?? e.label ?? e.id}
               >
                 {e.label ?? e.iri ?? e.id}
@@ -739,7 +739,7 @@ const AttachedConstraints: React.FC<{
   }, [model.edges, model.nodes, ownerNode.id, ownerNode.nodeType]);
 
   return (
-    <div className="space-y-2 border-t border-border/60 pt-3">
+    <div className="space-y-2 border-t border-border pt-3">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold text-muted-foreground">
           {t('editors.kg.inspector.attachedConstraints.heading', { count: attached.length })}
@@ -851,7 +851,7 @@ const ConnectionsEditor: React.FC<{
   };
 
   return (
-    <div className="space-y-2 border-t border-border/60 pt-3">
+    <div className="space-y-2 border-t border-border pt-3">
       <div className="flex items-center justify-between">
         <Label className="text-xs font-semibold text-muted-foreground">
           {t('editors.kg.inspector.connections.heading', { count: rows.length })}
@@ -917,7 +917,7 @@ const ConnectionRow: React.FC<{
   return (
     <li
       className={
-        'flex items-center gap-2 rounded-md border border-border/60 bg-muted/20 px-2 py-1 text-xs ' +
+        'flex items-center gap-2 rounded-md border border-border bg-muted/20 px-2 py-1 text-xs ' +
         (isMarkedForDelete ? 'opacity-60' : '')
       }
     >
@@ -940,9 +940,7 @@ const ConnectionRow: React.FC<{
         </span>
       )}
       {isMarkedForDelete && (
-        <span className="text-3xs italic text-muted-foreground">
-          {t('editors.kg.inspector.connections.removing')}
-        </span>
+        <span className="text-3xs italic text-muted-foreground">{t('editors.kg.inspector.connections.removing')}</span>
       )}
       <Button
         variant="ghost"
@@ -1172,7 +1170,7 @@ const AddConnectionForm: React.FC<{
   };
 
   return (
-    <div className="space-y-2 rounded-md border border-border/60 bg-background p-2">
+    <div className="space-y-2 rounded-md border border-border bg-background p-2">
       <div className="text-xs font-semibold">{t('editors.kg.inspector.addConnection.title')}</div>
       <div className="grid grid-cols-2 gap-1">
         <Button
@@ -1282,7 +1280,7 @@ const AddConnectionForm: React.FC<{
                 />
               ))}
             </div>
-            <div className="max-h-40 overflow-y-auto rounded-md border border-border/50 bg-background">
+            <div className="max-h-40 overflow-y-auto rounded-md border border-border bg-background">
               {candidateNodes.length === 0 && (
                 <div className="p-2 text-2xs text-muted-foreground">
                   {t('editors.kg.inspector.addConnection.noOtherNodes')}
@@ -1297,7 +1295,7 @@ const AddConnectionForm: React.FC<{
                   <label
                     key={n.id}
                     className={
-                      'flex cursor-pointer items-center gap-2 border-b border-border/40 px-2 py-1.5 text-xs last:border-b-0 hover:bg-muted/50 ' +
+                      'flex cursor-pointer items-center gap-2 border-b border-border px-2 py-1.5 text-xs last:border-b-0 hover:bg-muted/50 ' +
                       (selected ? 'bg-brand/10' : '')
                     }
                     title={n.iri ?? n.id}
@@ -1352,7 +1350,7 @@ const NodePickerChip: React.FC<{
     className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-3xs transition-colors ${
       active
         ? 'border-brand bg-brand/15 text-brand-dark dark:text-brand'
-        : 'border-border/50 text-muted-foreground hover:bg-muted'
+        : 'border-border text-muted-foreground hover:bg-muted'
     }`}
   >
     {icon && <span className="inline-flex size-3 items-center justify-center">{icon}</span>}
@@ -1407,7 +1405,7 @@ const EdgeFields: React.FC<{
 };
 
 const ReadOnlyBadge: React.FC<{ label: string; iri?: string }> = ({ label, iri }) => (
-  <div className="rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-sm">
+  <div className="rounded-md border border-border bg-muted/30 px-2 py-1 text-sm">
     <div className="font-medium">{label}</div>
     {iri && iri !== label && (
       <div className="truncate text-2xs text-muted-foreground" title={iri}>

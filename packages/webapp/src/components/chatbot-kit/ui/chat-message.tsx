@@ -350,7 +350,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
               <MarkdownRenderer>{part.text}</MarkdownRenderer>
               {isStreaming && isLastTextPart && <StreamingCursor />}
               {actions ? (
-                <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+                <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
                   {actions}
                 </div>
               ) : null}
@@ -465,7 +465,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
         <MarkdownRenderer>{content}</MarkdownRenderer>
         {isStreaming && <StreamingCursor />}
         {actions ? (
-          <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border/60 bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+          <div className="absolute -bottom-4 right-2 flex space-x-1 rounded-lg border border-border bg-background p-1 text-muted-foreground shadow-xs opacity-0 transition-opacity duration-200 group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
             {actions}
           </div>
         ) : null}
@@ -511,7 +511,7 @@ const ReasoningBlock = ({ part }: { part: ReasoningPart }) => {
       <Collapsible
         open={isOpen}
         onOpenChange={setIsOpen}
-        className="group w-full overflow-hidden rounded-lg border border-border/60 bg-muted/50"
+        className="group w-full overflow-hidden rounded-lg border border-border bg-muted/50"
       >
         <div className="flex items-center p-2">
           <CollapsibleTrigger asChild>
@@ -561,7 +561,7 @@ function ToolCall({
           return (
             <div
               key={index}
-              className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+              className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
             >
               <Ban className="h-4 w-4" />
               <span>
@@ -601,7 +601,7 @@ function ToolCall({
             return (
               <div
                 key={index}
-                className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-muted/50 px-3 py-2 text-sm"
+                className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm"
               >
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Code2 className="h-4 w-4 text-primary/60" />

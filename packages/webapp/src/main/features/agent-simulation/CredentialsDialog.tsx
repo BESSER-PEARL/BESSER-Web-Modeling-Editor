@@ -131,7 +131,7 @@ export const CredentialsDialog: React.FC<CredentialsDialogProps> = ({
 
             {/* Key inputs */}
             {apiKeyMode === 'own' && (
-              <div className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3">
+              <div className="space-y-2.5 rounded-lg border border-border bg-muted/20 p-3">
                 <div className="space-y-1">
                   <label htmlFor="sim-cred-openai" className="text-xs font-medium text-muted-foreground">
                     {t('agentSimulation.credentials.openAiLabel')}{' '}
@@ -201,7 +201,7 @@ export const CredentialsDialog: React.FC<CredentialsDialogProps> = ({
               </button>
 
               {limitsExpanded && (
-                <dl className="rounded-lg border border-border/50 bg-muted/20 p-3 text-xs">
+                <dl className="rounded-lg border border-border bg-muted/20 p-3 text-xs">
                   {limits.memoryMb != null && (
                     <div className="flex justify-between py-0.5">
                       <dt className="text-muted-foreground">{t('agentSimulation.credentials.memory')}</dt>

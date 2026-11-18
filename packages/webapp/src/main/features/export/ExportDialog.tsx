@@ -219,7 +219,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/30 to-background p-4 shadow-elevation-1">
+          <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-linear-to-b from-muted/30 to-background p-4 shadow-xs">
             <h3 className="mb-1.5 flex items-center gap-2 text-sm font-semibold tracking-tight">
               <FileJson2 className="size-4 text-primary" />
               {t('export.dialog.multipleTitle')}
@@ -228,7 +228,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
 
             {diagramEntries.length > 0 ? (
               <>
-                <div className="max-h-44 flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-lg border border-border/40 bg-background/80 p-3">
+                <div className="max-h-44 flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-lg border border-border bg-background/80 p-3">
                   {diagramEntries.map(([type, diagrams]) => (
                     <label
                       key={type}
@@ -260,7 +260,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('JSON')}
                     disabled={pendingFormat !== null}
                     aria-busy={pendingFormat === 'JSON'}
-                    className="justify-start gap-2 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
+                    className="justify-start gap-2 shadow-xs transition-shadow"
                   >
                     {exportIcon('JSON', FileJson2)}
                     {t('export.dialog.exportJson')}
@@ -278,13 +278,13 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                 </div>
               </>
             ) : (
-              <p className="rounded-lg border-2 border-dashed border-border/40 bg-muted/10 px-3 py-5 text-center text-xs text-muted-foreground">
+              <p className="rounded-lg border-2 border-dashed border-border bg-muted/10 px-3 py-5 text-center text-xs text-muted-foreground">
                 {t('export.dialog.noDiagrams')}
               </p>
             )}
           </section>
 
-          <section className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/30 to-background p-4 shadow-elevation-1">
+          <section className="flex flex-col overflow-hidden rounded-xl border border-border bg-linear-to-b from-muted/30 to-background p-4 shadow-xs">
             <h3 className="mb-1.5 flex items-center gap-2 text-sm font-semibold tracking-tight">
               <FileImage className="size-4 text-violet-600 dark:text-violet-400" />
               {t('export.dialog.currentTitle')}
@@ -293,7 +293,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
               {isKgDiagram ? t('export.kg.dialog.description') : t('export.dialog.currentDescription')}
             </p>
 
-            <div className="mb-4 rounded-lg border border-border/40 bg-background/80 px-3 py-2.5 text-sm font-medium">
+            <div className="mb-4 rounded-lg border border-border bg-background/80 px-3 py-2.5 text-sm font-medium">
               {currentDiagramTitle || t('export.dialog.untitledDiagram')}
             </div>
 
@@ -307,7 +307,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('SVG')}
                     disabled={pendingFormat !== null || isUnmigrated}
                     aria-busy={pendingFormat === 'SVG'}
-                    className="justify-start gap-2 border-border/50 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
+                    className="justify-start gap-2 border-border shadow-xs transition-shadow"
                   >
                     {exportIcon('SVG', FileCode2)}
                     {t('export.dialog.exportSvg')}
@@ -317,7 +317,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('PNG_WHITE')}
                     disabled={pendingFormat !== null || isUnmigrated}
                     aria-busy={pendingFormat === 'PNG_WHITE'}
-                    className="justify-start gap-2 border-border/50"
+                    className="justify-start gap-2 border-border"
                   >
                     {exportIcon('PNG_WHITE', FileImage)}
                     {t('export.dialog.exportPngWhite')}
@@ -327,7 +327,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('PNG')}
                     disabled={pendingFormat !== null || isUnmigrated}
                     aria-busy={pendingFormat === 'PNG'}
-                    className="justify-start gap-2 border-border/50"
+                    className="justify-start gap-2 border-border"
                   >
                     {exportIcon('PNG', FileImage)}
                     {t('export.dialog.exportPngTransparent')}
@@ -337,7 +337,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('SINGLE_JSON')}
                     disabled={pendingFormat !== null}
                     aria-busy={pendingFormat === 'SINGLE_JSON'}
-                    className="justify-start gap-2 border-border/50"
+                    className="justify-start gap-2 border-border"
                   >
                     {exportIcon('SINGLE_JSON', FileJson2)}
                     {t('export.dialog.exportDiagramJson')}
@@ -347,7 +347,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     onClick={() => handleExport('SINGLE_BUML')}
                     disabled={pendingFormat !== null || isUnmigrated}
                     aria-busy={pendingFormat === 'SINGLE_BUML'}
-                    className="justify-start gap-2 border-border/50"
+                    className="justify-start gap-2 border-border"
                   >
                     {exportIcon('SINGLE_BUML', FileCode2)}
                     {t('export.dialog.exportDiagramBuml')}

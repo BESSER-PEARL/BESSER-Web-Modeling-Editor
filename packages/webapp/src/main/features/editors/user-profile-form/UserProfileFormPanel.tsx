@@ -33,7 +33,7 @@ interface UserProfileFormPanelProps {
 }
 
 const fieldSelectClass =
-  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-[13px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-brand/20 focus-visible:ring-offset-0';
+  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-[13px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-ring/70 focus-visible:ring-offset-0';
 
 // Radix Select forbids an empty-string item value; the "—" (no value) option uses this instead.
 const EMPTY_VALUE = '__empty__';
@@ -157,7 +157,7 @@ const InstanceCard: React.FC<{
 }> = ({ instance, cb, onRemove, label }) => {
   const meta = cb.tree.byClassName[instance.className];
   return (
-    <div className="rounded-md border border-border/60 bg-card/60 p-2">
+    <div className="rounded-md border border-border bg-card/60 p-2">
       <div className="mb-1.5 flex items-center gap-1.5">
         <MetaIcon svg={instance.icon} className="h-4 w-4" />
         <span className="text-[13px] font-semibold text-foreground">{label ?? instance.className}</span>
@@ -240,7 +240,7 @@ const PartSection: React.FC<{
           </label>
         ) : (
           <button
-            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-brand/4"
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-accent"
             onClick={() => cb.addChild(parent.key, childRef.className)}
             title={`Add ${childRef.className}`}
           >
@@ -353,7 +353,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
   return ReactDOM.createPortal(
     <div
       ref={panelRef}
-      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card shadow-elevation-3"
+      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card shadow-popover"
       style={{ zIndex: Z_INDEX.POPOVER }}
     >
       {/* Header */}

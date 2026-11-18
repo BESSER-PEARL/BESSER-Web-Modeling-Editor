@@ -27,7 +27,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isCollapsed, onToggl
   const displayedLines = lines.slice(-MAX_DISPLAY_LINES);
 
   return (
-    <div className="shrink-0 flex flex-col border-t border-border/50">
+    <div className="shrink-0 flex flex-col border-t border-border">
       {/* Header / toggle */}
       <button
         type="button"

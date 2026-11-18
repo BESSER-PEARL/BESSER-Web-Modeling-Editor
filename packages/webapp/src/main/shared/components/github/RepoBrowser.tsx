@@ -134,9 +134,7 @@ export const RepoBrowser: React.FC<RepoBrowserProps> = ({
               <span className="block truncate text-xs text-muted-foreground">{repo.description}</span>
             )}
           </span>
-          <span className="shrink-0 text-2xs text-muted-foreground">
-            {formatWhen(repo.updated_at, i18n.language)}
-          </span>
+          <span className="shrink-0 text-2xs text-muted-foreground">{formatWhen(repo.updated_at, i18n.language)}</span>
         </button>
         {isSelected && (
           <RepoDetails
@@ -330,7 +328,7 @@ const RepoDetails: React.FC<RepoDetailsProps> = ({
   const canAct = !!summary && (summary.has_model || allowWithoutModel) && !readOnly;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-border/60 px-3 pb-3 pt-3">
+    <div className="flex flex-col gap-3 border-t border-border px-3 pb-3 pt-3">
       {summary === null && !summaryFailed ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
           <Loader2 className="size-3.5 animate-spin" />

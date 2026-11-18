@@ -369,8 +369,8 @@ const PathCard: React.FC<{
     className={[
       'group grid grid-cols-[auto_minmax(0,1fr)] content-start items-start gap-x-3 gap-y-1 rounded-xl border px-4 py-3.5 text-left',
       'transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out active:scale-[0.98]',
-      '[@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-elevation-2',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+      '',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
       primary ? 'border-brand/50 bg-brand/[0.06] hover:border-brand/70' : 'border-border bg-card hover:border-brand/40',
     ].join(' ')}
   >

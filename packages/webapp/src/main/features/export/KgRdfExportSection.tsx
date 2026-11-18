@@ -108,7 +108,7 @@ export const KgRdfExportSection: React.FC<KgRdfExportSectionProps> = ({ nodes, b
         disabled={busy}
         aria-busy={busy}
         data-testid="kg-rdf-export-button"
-        className="justify-start gap-2 shadow-elevation-1 transition-shadow hover:shadow-elevation-2"
+        className="justify-start gap-2 shadow-xs transition-shadow"
       >
         {busy ? <Loader2 className="size-4 animate-spin" /> : <FileCode2 className="size-4" />}
         {t('export.kg.options.export')}

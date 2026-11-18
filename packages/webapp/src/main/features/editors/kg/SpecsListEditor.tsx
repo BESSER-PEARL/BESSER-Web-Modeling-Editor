@@ -313,7 +313,7 @@ const SpecRow: React.FC<{
   const vocabChip = entry?.vocab.join('+').toUpperCase() ?? '';
 
   return (
-    <li className="rounded-md border border-border/70 bg-card/60">
+    <li className="rounded-md border border-border bg-card/60">
       <div className="flex items-center gap-1 px-2 py-1.5">
         <button
           type="button"
@@ -347,7 +347,7 @@ const SpecRow: React.FC<{
         </Button>
       </div>
       {open && entry && (
-        <div className="border-t border-border/50 px-2 py-2">
+        <div className="border-t border-border px-2 py-2">
           <SpecValueEditor
             entry={entry}
             spec={spec}
@@ -941,9 +941,7 @@ export const NestedSpecsEditor: React.FC<NestedSpecsEditorProps> = ({
       className="space-y-2 rounded-md border-l-4 border-purple-300/70 bg-purple-50/30 p-2 dark:bg-purple-950/15"
       style={{ marginLeft: Math.min(depth * 4, 24) }}
     >
-      <div className="text-2xs font-semibold uppercase tracking-wide text-purple-800 dark:text-purple-200">
-        {intro}
-      </div>
+      <div className="text-2xs font-semibold uppercase tracking-wide text-purple-800 dark:text-purple-200">{intro}</div>
 
       {depth >= 3 && (
         <p className="text-2xs italic text-amber-700 dark:text-amber-400">

@@ -102,7 +102,7 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
       {qualityStateLabel && (
         <span
           aria-hidden="true"
-          className="hidden items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-3xs font-medium xl:inline-flex"
+          className="hidden items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-3xs font-medium xl:inline-flex"
         >
           <span className={`size-1.5 rounded-full ${qualityStateDotClass}`} />
           <span>{qualityStateLabel}</span>

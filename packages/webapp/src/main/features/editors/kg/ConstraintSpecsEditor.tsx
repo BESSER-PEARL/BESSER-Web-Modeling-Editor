@@ -68,7 +68,7 @@ export const ConstraintSpecsEditor: React.FC<ConstraintSpecsEditorProps> = ({ no
   const { targetName, targetPropertyKind } = useMemo(() => getTargetInfo(node, model), [node, model]);
 
   return (
-    <div className="space-y-3 border-t border-border/60 pt-3">
+    <div className="space-y-3 border-t border-border pt-3">
       <div className="flex items-baseline justify-between gap-2">
         <Label className="text-xs font-semibold text-muted-foreground">
           {t('editors.kg.constraints.editor.heading', { count: specs.length })}

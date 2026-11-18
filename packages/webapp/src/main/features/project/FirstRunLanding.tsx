@@ -32,8 +32,8 @@ interface FirstRunLandingProps {
  * mode's own visual language — a UML class-diagram fragment on a grid vs. a
  * prompt typing itself into structure on a dot field — which is the signature.
  *
- * Built on BESSER's own tokens (font-display = Instrument Serif, font-mono =
- * IBM Plex Mono, brand teal); theme-aware via the app's class-based dark mode.
+ * Built on the app's tokens (neutral surfaces, one teal accent); theme-aware via the
+ * app's class-based dark mode.
  */
 export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
   onChoose,
@@ -81,36 +81,25 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
       {/* Radix requires a title for the dialog; the visible hero is the heading. */}
       <DialogTitle className="sr-only">{t('project.landing.dialogTitle')}</DialogTitle>
 
-      {/* ambient teal glow + grain, matching the app's welcome surfaces */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-24 size-80 rounded-full opacity-50 blur-2xl"
-        style={{
-          background:
-            'radial-gradient(circle at center, color-mix(in srgb, var(--brand) 22%, transparent), transparent 62%)',
-        }}
-      />
-      <div aria-hidden className="grain-overlay pointer-events-none absolute inset-0 opacity-40" />
-
-      <div className="relative z-1 px-6 py-7 sm:px-9 sm:py-9">
-        <p className="frl-rise frl-d1 font-mono text-[0.7rem] uppercase tracking-[0.28em] text-brand">
-          {t('project.landing.eyebrow')}
-        </p>
+      <div className="relative z-1 px-6 py-6 sm:px-7 sm:py-7">
+        <p className="frl-rise frl-d1 text-xs font-medium text-muted-foreground">{t('project.landing.eyebrow')}</p>
         <h1
-          className="frl-rise frl-d2 mt-3 font-display text-4xl leading-[1.02] tracking-tight text-foreground sm:text-5xl"
+          className="frl-rise frl-d2 mt-1.5 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl"
           style={{ textWrap: 'balance' }}
         >
-          <Trans i18nKey="project.landing.heading" components={{ em: <em className="text-primary" /> }} />
+          <Trans i18nKey="project.landing.heading" components={{ em: <em className="not-italic text-primary" /> }} />
         </h1>
-        <p className="frl-rise frl-d3 mt-3 max-w-[46ch] text-muted-foreground">{t('project.landing.subtitle')}</p>
+        <p className="frl-rise frl-d3 mt-1.5 max-w-[52ch] text-sm text-muted-foreground">
+          {t('project.landing.subtitle')}
+        </p>
 
         {/* ---- the two portals ---- */}
-        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
           {/* MODEL IT */}
           <button
             type="button"
             onClick={() => onChoose('model', remember)}
-            className="frl-card-model frl-rise frl-d4 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-model frl-rise frl-d4 group relative flex min-h-[260px] flex-col overflow-hidden rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color] duration-150 ease-out hover:border-foreground/20 hover:bg-accent/40 active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -123,7 +112,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 WebkitMaskImage: 'linear-gradient(180deg,#000,transparent 78%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">{t('project.landing.model.kicker')}</span>
+            <span className="ui-kicker relative">{t('project.landing.model.kicker')}</span>
             <div aria-hidden className="relative my-4 h-[120px]">
               <svg
                 className="h-full w-full overflow-visible"
@@ -185,16 +174,16 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 </text>
               </svg>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">
+            <h2 className="relative text-lg font-semibold tracking-tight text-foreground">
               {t('project.landing.model.title')}
             </h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.model.description')}
             </p>
             <div className="relative mt-auto flex items-center justify-end gap-3 pt-5">
-              <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-primary">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-primary">
                 {t('project.landing.model.cta')}
-                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
               </span>
             </div>
           </button>
@@ -203,7 +192,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
           <button
             type="button"
             onClick={() => onChoose('agent', remember)}
-            className="frl-card-agent frl-rise frl-d5 group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-[transform,border-color,box-shadow,background-color] duration-500 ease-out hover:border-brand/50 hover:shadow-elevation-3 active:scale-[0.98] [@media(hover:hover)]:hover:-translate-y-1.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="frl-card-agent frl-rise frl-d5 group relative flex min-h-[260px] flex-col overflow-hidden rounded-xl border border-border bg-card p-5 text-left transition-[border-color,background-color] duration-150 ease-out hover:border-foreground/20 hover:bg-accent/40 active:scale-[0.99] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div
               aria-hidden
@@ -217,7 +206,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 WebkitMaskImage: 'radial-gradient(130% 90% at 90% 12%,#000,transparent 72%)',
               }}
             />
-            <span className="ui-kicker relative text-brand">{t('project.landing.agent.kicker')}</span>
+            <span className="ui-kicker relative">{t('project.landing.agent.kicker')}</span>
             <div aria-hidden className="relative my-4 flex h-[120px] flex-col justify-center gap-3.5">
               <div className="flex min-h-[40px] items-center gap-2.5 rounded-xl border border-border bg-muted px-3.5 py-2.5 font-mono text-[0.8rem] text-foreground">
                 <span
@@ -235,19 +224,19 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
                 </span>
               </div>
             </div>
-            <h2 className="relative text-2xl font-semibold tracking-tight text-foreground">
+            <h2 className="relative text-lg font-semibold tracking-tight text-foreground">
               {t('project.landing.agent.title')}
             </h2>
             <p className="relative mt-2 max-w-[34ch] text-sm text-muted-foreground">
               {t('project.landing.agent.description')}
             </p>
             <div className="relative mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-              <span className="whitespace-nowrap rounded-full border border-brand/20 bg-accent px-2.5 py-1 font-mono text-[0.68rem] tracking-wide text-primary">
+              <span className="whitespace-nowrap rounded-md border border-border bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
                 {t('project.landing.agent.badge')}
               </span>
-              <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-primary">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-primary">
                 {t('project.landing.agent.cta')}
-                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5" />
               </span>
             </div>
           </button>
@@ -255,7 +244,7 @@ export const FirstRunLanding: React.FC<FirstRunLandingProps> = ({
 
         {/* ---- GitHub as the projects' home ---- */}
         <div
-          className="frl-rise frl-d6 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-2.5"
+          className="frl-rise frl-d6 mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-muted/40 px-3 py-2"
           data-testid="landing-github"
         >
           <p className="flex min-w-0 items-center gap-2.5 text-sm text-muted-foreground">

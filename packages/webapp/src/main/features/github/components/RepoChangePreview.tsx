@@ -343,7 +343,7 @@ export const RepoChangePreview: React.FC = () => {
         <div
           role="region"
           aria-label={t('github.preview.title', { defaultValue: "Preview of what's new on GitHub" })}
-          className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur-sm duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
+          className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-popover backdrop-blur-sm duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"
         >
           {preview ? (
             <Eye className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />

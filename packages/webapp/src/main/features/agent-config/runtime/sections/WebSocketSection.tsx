@@ -54,7 +54,7 @@ export function WebSocketSection({ runtime: { form, setWs } }: ConfigSectionProp
                   description={t('agentConfig.runtime.field.websocket.streamlitPortDesc')}
                 />
               </div>
-              <div className="rounded-md border border-border/60 p-3 space-y-3">
+              <div className="rounded-md border border-border p-3 space-y-3">
                 <p className="text-xs font-medium text-muted-foreground">{t('agentConfig.runtime.subsectionChat')}</p>
                 <div className="grid grid-cols-2 gap-3">
                   <TextField

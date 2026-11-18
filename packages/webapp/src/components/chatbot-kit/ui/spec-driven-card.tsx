@@ -253,7 +253,7 @@ export function SpecDrivenCard({
     // for. Never let such a run render as "Application ready".
     const unenforcedCount = verification?.counts.shippedUnenforced ?? 0
     return (
-      <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
+      <div className="w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
           {unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
@@ -328,7 +328,7 @@ export function SpecDrivenCard({
             // free tier, so it reads 5x the real work. Cached context is in the
             // breakdown, one click away.
             <span
-              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 px-2 py-0.5 font-mono text-2xs font-medium text-muted-foreground"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-2xs font-medium text-muted-foreground"
               title="Fresh input + output — the tokens this run actually paid for. Re-sent context is counted separately in the breakdown."
             >
               {formatTokens(tokenUsage.input + tokenUsage.output)} tokens
@@ -438,14 +438,14 @@ export function SpecDrivenCard({
         ) : null}
 
         {isIncomplete && incompleteReason && !warnings.some((warning) => warning.code === "INCOMPLETE") ? (
-          <p className="border-t border-border/40 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+          <p className="border-t border-border px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {incompleteReason}
           </p>
         ) : null}
 
         {/* File-count provenance for this run, not a readiness/coverage score. */}
         {showSplit && !deterministic && typeof detPct === "number" ? (
-          <div className="border-t border-border/40 bg-background/40 px-3 py-2 text-2xs text-muted-foreground">
+          <div className="border-t border-border bg-background/40 px-3 py-2 text-2xs text-muted-foreground">
             <div className="mb-1.5 font-medium text-foreground">
               How this was built
             </div>
@@ -495,7 +495,7 @@ export function SpecDrivenCard({
                 total that re-counts re-sent context. Falls back to a short note
                 when the provider reported no split. */}
             {tokenUsage ? (
-              <div className="mt-1.5 border-t border-border/30 pt-1.5">
+              <div className="mt-1.5 border-t border-border pt-1.5">
                 <div className="text-foreground">
                   <span className="font-mono font-medium">
                     {formatTokens(tokenUsage.input + tokenUsage.output)}
@@ -534,7 +534,7 @@ export function SpecDrivenCard({
         {/* Run timeline — hidden by default, revealed via "Show steps" so users
             can still inspect the phases and tool calls after the run ends. */}
         {showSteps && phases.length > 0 ? (
-          <ol className="flex flex-col border-t border-border/40">
+          <ol className="flex flex-col border-t border-border">
             {phases.map((phase, i) => (
               <SpecDrivenPhaseRow
                 key={`${phase.phase}-${i}`}
@@ -549,7 +549,7 @@ export function SpecDrivenCard({
             card); keep it inspectable after the run too, behind "Show steps",
             so the LLM's text isn't lost the moment the run finishes. */}
         {showSteps && typeof text === "string" && text.trim() ? (
-          <div className="border-t border-border/40 bg-background/40 px-3 py-2 text-xs text-muted-foreground">
+          <div className="border-t border-border bg-background/40 px-3 py-2 text-xs text-muted-foreground">
             <MarkdownRenderer>{text}</MarkdownRenderer>
           </div>
         ) : null}
@@ -586,9 +586,9 @@ export function SpecDrivenCard({
   }
 
   return (
-    <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
+    <div className="w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-sm">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-muted/60 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/60 px-3 py-2 text-xs">
         <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
         <span className="font-medium text-foreground">Spec-Driven Agent</span>
         {runId ? (
@@ -636,7 +636,7 @@ export function SpecDrivenCard({
           while the run is genuinely alive and FREEZES if the transport dies
           (the stall watchdog then surfaces an error). */}
       {status === "running" ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/40 bg-background/40 px-3 py-2 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border bg-background/40 px-3 py-2 text-xs">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
           <span className="font-medium text-foreground">Working…</span>
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
@@ -660,7 +660,7 @@ export function SpecDrivenCard({
 
       {/* LLM prose */}
       {text ? (
-        <div className="border-t border-border/60 bg-background/40 px-3 py-2">
+        <div className="border-t border-border bg-background/40 px-3 py-2">
           <MarkdownRenderer>{text}</MarkdownRenderer>
           {isStreaming ? <StreamingCursor /> : null}
         </div>
@@ -668,7 +668,7 @@ export function SpecDrivenCard({
 
       {/* Footer: live cost/runtime meter + run controls */}
       {showFooter ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/60 bg-muted/60 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border bg-muted/60 px-3 py-1.5 text-xs">
           {showMeter ? (
             <span className="font-mono tabular-nums text-muted-foreground">
               {formatDuration(elapsedSeconds ?? 0)}

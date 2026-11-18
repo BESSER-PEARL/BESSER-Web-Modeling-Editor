@@ -824,7 +824,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-md border border-border/70 bg-muted/20 p-4">
+              <div className="rounded-md border border-border bg-muted/20 p-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <p className="text-sm font-medium">{t('generation.agent.systemConfiguration')}</p>
                   <Button
@@ -960,7 +960,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                         <button
                           key={language}
                           type="button"
-                          className="rounded-full border border-border/80 bg-muted/30 px-3 py-1 text-xs hover:bg-muted/60"
+                          className="rounded-full border border-border bg-muted/30 px-3 py-1 text-xs hover:bg-muted/60"
                           onClick={() =>
                             onSelectedAgentLanguagesChange(selectedAgentLanguages.filter((entry) => entry !== language))
                           }
@@ -1282,7 +1282,7 @@ const ChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ diagr
   const emptyNote = exists && !hasContent ? t('generation.webApp.emptyWillBeSkipped') : '';
 
   return (
-    <div className={`flex flex-col gap-0.5 rounded-md border border-border/60 px-3 py-2 text-sm ${textClass}`}>
+    <div className={`flex flex-col gap-0.5 rounded-md border border-border px-3 py-2 text-sm ${textClass}`}>
       <div className="flex items-center gap-2">
         <Icon className={`size-4 shrink-0 ${iconClass}`} aria-hidden="true" />
         <span className="sr-only">{status}:</span>
@@ -1315,7 +1315,7 @@ const AgentChecklistRow: React.FC<{ diagram: WebAppChecklistDiagramInfo }> = ({ 
   const textClass = 'text-muted-foreground';
 
   return (
-    <div className={`flex flex-col gap-0.5 rounded-md border border-border/60 px-3 py-2 text-sm ${textClass}`}>
+    <div className={`flex flex-col gap-0.5 rounded-md border border-border px-3 py-2 text-sm ${textClass}`}>
       <div className="flex items-center gap-2">
         <Icon className="size-4 shrink-0" aria-hidden="true" />
         <span className="font-medium">{label}:</span>

@@ -20,7 +20,7 @@ export const KnowledgeGraphPalette: React.FC = () => {
             e.dataTransfer.setData(KG_DRAG_MIME, item.type);
             e.dataTransfer.effectAllowed = 'copy';
           }}
-          className="besser-palette-item flex items-center gap-2 border border-border/50 bg-background px-2 py-1.5 text-sm active:cursor-grabbing"
+          className="besser-palette-item flex items-center gap-2 border border-border bg-background px-2 py-1.5 text-sm active:cursor-grabbing"
           title={nodeTypeDescription(t, item)}
         >
           <span className="inline-flex h-5 w-6 shrink-0 items-center justify-center">

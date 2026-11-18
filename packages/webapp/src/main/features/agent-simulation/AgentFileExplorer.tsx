@@ -380,10 +380,10 @@ export const AgentFileExplorer: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border/50 bg-background shadow-xs">
+    <div className="flex min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-background shadow-xs">
       {/* Sidebar: file tree */}
-      <div className="flex w-48 min-w-48 shrink-0 flex-col overflow-hidden border-r border-border/40">
-        <div className="flex shrink-0 items-center gap-1.5 border-b border-border/40 bg-muted/30 px-2 py-1.5">
+      <div className="flex w-48 min-w-48 shrink-0 flex-col overflow-hidden border-r border-border">
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-border bg-muted/30 px-2 py-1.5">
           <span className="flex-1 truncate text-xs font-medium text-muted-foreground">
             {t('agentSimulation.fileExplorer.filesTitle')}
           </span>
@@ -420,7 +420,7 @@ export const AgentFileExplorer: React.FC = () => {
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {selectedPath && selectedContent !== null ? (
           <>
-            <div className="flex shrink-0 items-center gap-2 border-b border-border/40 bg-muted/30 px-3 py-1.5">
+            <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
               <File className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="flex-1 truncate text-xs font-medium text-muted-foreground">{selectedPath}</span>
               <CopyButton content={selectedContent} />

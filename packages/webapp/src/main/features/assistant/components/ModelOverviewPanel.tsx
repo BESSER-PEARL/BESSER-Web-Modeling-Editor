@@ -237,7 +237,7 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; count: num
 
 // Rows that open the element on the canvas.
 const FOCUSABLE_ROW =
-  'w-full cursor-pointer text-left transition-colors hover:bg-brand/6 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/40';
+  'w-full cursor-pointer text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70';
 
 export const ModelOverviewPanel: React.FC<{
   onClose: () => void;
@@ -272,9 +272,9 @@ export const ModelOverviewPanel: React.FC<{
   const empty = classes.length === 0 && screens.length === 0;
 
   return (
-    <div className="absolute inset-y-0 right-0 z-20 flex w-[380px] max-w-[92vw] flex-col border-l border-border/50 bg-background/97 shadow-[-8px_0_24px_-12px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*18%),transparent)] backdrop-blur-md animate-in slide-in-from-right-4 fade-in-0 duration-200">
+    <div className="absolute inset-y-0 right-0 z-20 flex w-[380px] max-w-[92vw] flex-col border-l border-border bg-background/97 shadow-[-8px_0_24px_-12px_color-mix(in_srgb,var(--shadow-color)_calc(var(--shadow-strength)*18%),transparent)] backdrop-blur-md animate-in slide-in-from-right-4 fade-in-0 duration-200">
       {/* Header */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border/40 px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Boxes className="size-4 text-brand" />
           <span className="text-sm font-semibold tracking-tight">{t('assistant.modelOverview.title')}</span>
@@ -292,7 +292,7 @@ export const ModelOverviewPanel: React.FC<{
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
         {empty && (
-          <p className="rounded-lg border border-dashed border-border/60 bg-muted/15 px-3 py-6 text-center text-xs text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border bg-muted/15 px-3 py-6 text-center text-xs text-muted-foreground">
             {t('assistant.modelOverview.empty')}
           </p>
         )}
@@ -307,7 +307,7 @@ export const ModelOverviewPanel: React.FC<{
             />
             <div className="space-y-2">
               {classes.map((cls, ci) => (
-                <div key={`${cls.id}-${ci}`} className="rounded-lg border border-border/50 bg-card/60 px-1.5 py-1.5">
+                <div key={`${cls.id}-${ci}`} className="rounded-lg border border-border bg-card/60 px-1.5 py-1.5">
                   <button
                     type="button"
                     onClick={() => onFocusElement(cls.id)}
@@ -333,7 +333,7 @@ export const ModelOverviewPanel: React.FC<{
                           title={`Show ${a.name} in the diagram`}
                           className={cn(
                             FOCUSABLE_ROW,
-                            'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-3xs text-muted-foreground',
+                            'w-auto rounded-full border border-border bg-muted/30 px-1.5 py-px font-mono text-3xs text-muted-foreground',
                           )}
                         >
                           {a.name}
@@ -356,9 +356,7 @@ export const ModelOverviewPanel: React.FC<{
                                 )}
                               >
                                 <span className="min-w-0 truncate text-foreground/85">{a.name}</span>
-                                <span className="shrink-0 font-mono text-3xs text-muted-foreground/80">
-                                  {a.type}
-                                </span>
+                                <span className="shrink-0 font-mono text-3xs text-muted-foreground/80">{a.type}</span>
                               </button>
                             </li>
                           ))}
@@ -392,7 +390,7 @@ export const ModelOverviewPanel: React.FC<{
                     type="button"
                     onClick={() => onFocusElement(rel.id)}
                     className={cn(
-                      'flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-2xs',
+                      'flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border bg-card/40 px-2.5 py-1.5 text-2xs',
                       FOCUSABLE_ROW,
                     )}
                   >
@@ -424,7 +422,7 @@ export const ModelOverviewPanel: React.FC<{
             />
             <div className="space-y-2">
               {screens.map((screen, si) => (
-                <div key={`${screen.name}-${si}`} className="rounded-lg border border-border/50 bg-card/60 px-3 py-2">
+                <div key={`${screen.name}-${si}`} className="rounded-lg border border-border bg-card/60 px-3 py-2">
                   <span className="block truncate text-xs font-semibold tracking-tight" title={screen.name}>
                     {screen.name || t('assistant.modelOverview.page')}
                   </span>
@@ -458,7 +456,7 @@ export const ModelOverviewPanel: React.FC<{
                     type="button"
                     onClick={() => onFocusElement(c.id)}
                     className={cn(
-                      'rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-3xs leading-relaxed text-muted-foreground',
+                      'rounded-md border border-border bg-muted/20 px-2.5 py-1.5 font-mono text-3xs leading-relaxed text-muted-foreground',
                       FOCUSABLE_ROW,
                     )}
                   >

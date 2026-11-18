@@ -71,7 +71,7 @@ export function SpecDrivenPhaseRow({
     : "details"
 
   return (
-    <li className="border-b border-border/40 last:border-b-0">
+    <li className="border-b border-border last:border-b-0">
       <div className="flex items-baseline gap-2 px-3 py-1.5">
         <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
           {phase.phase}
@@ -103,7 +103,7 @@ export function SpecDrivenPhaseRow({
         ) : null}
       </div>
       {expanded && hasDetails ? (
-        <div className="border-t border-border/40 bg-background/40 px-3 py-2 pl-6 text-xs text-muted-foreground">
+        <div className="border-t border-border bg-background/40 px-3 py-2 pl-6 text-xs text-muted-foreground">
           <MarkdownRenderer>{phase.details!}</MarkdownRenderer>
         </div>
       ) : null}
@@ -143,7 +143,7 @@ export function SpecDrivenNoticeList({
 }) {
   if (warnings.length === 0) return null
   return (
-    <div className="flex flex-col border-t border-border/40">
+    <div className="flex flex-col border-t border-border">
       {warnings.map((w, i) => {
         const severity = w.severity ?? "warning"
         const styles =

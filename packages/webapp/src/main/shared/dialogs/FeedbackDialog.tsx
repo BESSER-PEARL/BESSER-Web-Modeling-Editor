@@ -163,7 +163,7 @@ export const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ open, onOpenChan
                   <RadioGroupItem
                     key={option.value}
                     value={option.value}
-                    className="group flex items-start gap-2.5 rounded-xl border border-border/60 bg-background px-4 py-3.5 text-left text-sm text-muted-foreground transition-[background-color,border-color,box-shadow] duration-150 hover:border-brand/30 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background data-[state=checked]:border-brand/50 data-[state=checked]:bg-brand/6 data-[state=checked]:text-muted-foreground data-[state=checked]:hover:bg-brand/6"
+                    className="group flex items-start gap-2.5 rounded-xl border border-border bg-background px-4 py-3.5 text-left text-sm text-muted-foreground transition-[background-color,border-color,box-shadow] duration-150 hover:border-brand/30 hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background data-[state=checked]:border-brand/50 data-[state=checked]:bg-brand/6 data-[state=checked]:text-muted-foreground data-[state=checked]:hover:bg-accent"
                   >
                     <span
                       aria-hidden="true"

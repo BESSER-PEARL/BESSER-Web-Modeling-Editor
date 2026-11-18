@@ -220,10 +220,7 @@ export const DropdownButton = React.forwardRef<HTMLButtonElement, DropdownButton
       React.createElement(
         'span',
         {
-          className: cn(
-            'text-3xs inline-block transition-transform duration-200',
-            $isOpen ? 'rotate-180' : 'rotate-0',
-          ),
+          className: cn('text-3xs inline-block transition-transform duration-200', $isOpen ? 'rotate-180' : 'rotate-0'),
           'aria-hidden': true,
         },
         '\u25BC',

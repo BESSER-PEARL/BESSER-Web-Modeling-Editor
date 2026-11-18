@@ -148,7 +148,7 @@ function VerificationSection({
   const isEmpty = count === 0
 
   return (
-    <div className="border-t border-border/40">
+    <div className="border-t border-border">
       <button
         type="button"
         onClick={() => {
@@ -203,7 +203,7 @@ function VerificationSection({
         </div>
       ) : null}
       {expanded && items.length === 0 ? (
-        <p className="border-t border-border/40 px-3 py-2 text-2xs text-muted-foreground">
+        <p className="border-t border-border px-3 py-2 text-2xs text-muted-foreground">
           The run counted {count} of these but sent no detail for them.
         </p>
       ) : null}
@@ -233,7 +233,7 @@ export function RunChangesSummary({
   return (
     <section
       aria-label={title}
-      className="space-y-1.5 border-t border-border/60 px-3 py-2 text-2xs"
+      className="space-y-1.5 border-t border-border px-3 py-2 text-2xs"
     >
       <p className="font-medium text-foreground">{title}</p>
       <div className="flex gap-2">
@@ -327,7 +327,7 @@ export function SpecDrivenVerificationPanel({
 
   if (collapsible && !open) {
     return (
-      <div className="border-t border-border/60">
+      <div className="border-t border-border">
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -354,7 +354,7 @@ export function SpecDrivenVerificationPanel({
   }
 
   return (
-    <div className="border-t border-border/60">
+    <div className="border-t border-border">
       {collapsible ? (
         <button
           type="button"
@@ -436,7 +436,7 @@ export function SpecDrivenVerificationPanel({
         emptyNote="Nothing was confirmed working in this run."
       />
 
-      <p className="border-t border-border/40 px-3 py-1.5 text-2xs text-muted-foreground">
+      <p className="border-t border-border px-3 py-1.5 text-2xs text-muted-foreground">
         Verified means we ran or re-checked it against the delivered code.
         Could not verify means there is no evidence either way — it is not a
         pass.

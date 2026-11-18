@@ -432,7 +432,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
         'flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-sm transition-[background-color,border-color,color] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:w-full md:whitespace-normal md:rounded-md md:py-2',
         section.id === activeSection
           ? 'border-brand/30 bg-brand/10 font-semibold text-foreground'
-          : 'border-border/70 bg-background text-muted-foreground hover:border-brand/30 hover:text-foreground',
+          : 'border-border bg-background text-muted-foreground hover:border-brand/30 hover:text-foreground',
       )}
     >
       {t(section.labelKey)}
@@ -442,7 +442,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex! gap-0! h-[92vh] w-[96vw] max-w-[1500px] flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b border-border/70 px-6 pb-4 pt-6">
+        <DialogHeader className="border-b border-border px-6 pb-4 pt-6">
           <DialogTitle className="flex items-center gap-2">
             <BookOpen className="size-5 text-brand" />
             {t('dialogs.guide.title')}
@@ -452,7 +452,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:grid md:grid-cols-[240px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
           {/* Below md the section list becomes a horizontally scrollable chip row. */}
-          <aside className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain border-b border-border/70 px-4 py-3 md:block md:min-h-0 md:space-y-2 md:overflow-y-auto md:border-b-0 md:border-r md:p-4">
+          <aside className="flex shrink-0 gap-2 overflow-x-auto overscroll-x-contain border-b border-border px-4 py-3 md:block md:min-h-0 md:space-y-2 md:overflow-y-auto md:border-b-0 md:border-r md:p-4">
             <p className="mb-2 hidden px-1 text-xs font-medium text-muted-foreground md:block">
               {t('dialogs.guide.diagramTypesHeading')}
             </p>
@@ -471,13 +471,13 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
             <p className="mb-4 text-sm text-muted-foreground">{t(selectedSection.summaryKey)}</p>
 
             {/* Below lg each row stacks (title, body, image) instead of scrolling sideways. */}
-            <div className="rounded-lg border border-border/70 lg:overflow-x-auto">
+            <div className="rounded-lg border border-border lg:overflow-x-auto">
               <table className="block w-full lg:table lg:min-w-[760px] lg:table-fixed">
                 <tbody className="block lg:table-row-group">
                   {selectedSection.details.map((detail) => (
                     <tr
                       key={detail.titleKey}
-                      className="block align-top border-b border-border/60 last:border-b-0 lg:table-row"
+                      className="block align-top border-b border-border last:border-b-0 lg:table-row"
                     >
                       <th className="block bg-muted/20 px-3 py-3 text-left text-sm font-semibold text-foreground lg:table-cell lg:w-44">
                         {t(detail.titleKey)}
@@ -497,7 +497,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
                             alt={t(detail.image.altKey)}
                             loading="lazy"
                             className={cn(
-                              'max-h-56 w-full rounded-md border border-border/60 object-contain',
+                              'max-h-56 w-full rounded-md border border-border object-contain',
                               detail.image.heightClass,
                             )}
                           />
@@ -511,7 +511,7 @@ export const HelpGuideDialog: React.FC<HelpGuideDialogProps> = ({ open, onOpenCh
           </div>
         </div>
 
-        <DialogFooter className="border-t border-border/70 px-6 py-4">
+        <DialogFooter className="border-t border-border px-6 py-4">
           <Button
             variant="outline"
             onClick={() => {

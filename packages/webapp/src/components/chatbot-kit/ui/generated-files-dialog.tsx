@@ -368,7 +368,7 @@ export default function GeneratedFilesDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[min(86vh,860px)] max-w-[min(1200px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden overflow-y-hidden p-0">
-        <div className="flex shrink-0 items-center gap-3 border-b border-border/60 py-2.5 pl-4 pr-14">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border py-2.5 pl-4 pr-14">
           <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
           <DialogTitle className="min-w-0 truncate font-mono text-[13px] font-medium tracking-normal">
             {title}
@@ -399,7 +399,7 @@ export default function GeneratedFilesDialog({
           <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,10rem)_minmax(0,1fr)] sm:grid-cols-[264px_minmax(0,1fr)] sm:grid-rows-1">
             <nav
               aria-label={t("assistant.generatedFiles.treeLabel")}
-              className="min-h-0 overflow-auto border-b border-border/60 bg-muted/30 px-1.5 py-2.5 text-[13px] sm:border-b-0 sm:border-r"
+              className="min-h-0 overflow-auto border-b border-border bg-muted/30 px-1.5 py-2.5 text-[13px] sm:border-b-0 sm:border-r"
             >
               <FileTree
                 node={tree!}

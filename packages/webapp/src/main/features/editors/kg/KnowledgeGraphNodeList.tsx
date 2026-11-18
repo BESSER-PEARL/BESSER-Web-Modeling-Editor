@@ -82,7 +82,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 border-t border-border/60 p-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 border-t border-border p-3">
       <div className="bp-section-title besser-sidebar__section-title">
         {t('editors.kg.nodeList.heading', { count: model.nodes.length })}
       </div>
@@ -115,7 +115,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 rounded-md border border-border/50 bg-background px-2 py-1">
+      <div className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1">
         <input
           ref={headerCheckboxRef}
           type="checkbox"
@@ -149,7 +149,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto rounded-md border border-border/50 bg-background">
+      <div className="flex-1 overflow-y-auto rounded-md border border-border bg-background">
         {filtered.length === 0 && (
           <div className="p-2 text-2xs text-muted-foreground">{t('editors.kg.nodeList.noNodesMatch')}</div>
         )}
@@ -158,7 +158,7 @@ export const KnowledgeGraphNodeList: React.FC<Props> = ({
           return (
             <label
               key={n.id}
-              className="flex cursor-pointer items-center gap-2 border-b border-border/40 px-2 py-1.5 text-xs last:border-b-0 hover:bg-muted/50"
+              className="flex cursor-pointer items-center gap-2 border-b border-border px-2 py-1.5 text-xs last:border-b-0 hover:bg-muted/50"
               title={n.iri ?? n.id}
             >
               <input
@@ -212,7 +212,7 @@ const TypeChip: React.FC<{
     className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-3xs transition-colors ${
       active
         ? 'border-brand bg-brand/15 text-brand-dark dark:text-brand'
-        : 'border-border/50 text-muted-foreground hover:bg-muted'
+        : 'border-border text-muted-foreground hover:bg-muted'
     }`}
   >
     {icon && <span className="inline-flex size-3 items-center justify-center">{icon}</span>}
