@@ -19,7 +19,8 @@ It talks to the BESSER Python/FastAPI backend for generation, validation, GitHub
   `schemas/diagram-v4.schema.json`) is copied to `packages/webapp/src/main/shared/api/generated/`;
   `npm run api:diagram-types --workspace=webapp` regenerates `diagram-v4.d.ts` (CI checks it), and
   `shared/api/__tests__/diagramSchema.test.ts` validates every shipped UML template and the library's fixtures
-  against it (Ajv, strict)
+  against it (Ajv, strict). The copy is schema version 1.1.0 (`DIAGRAM_SCHEMA_VERSION` in the generated
+  `diagram-v4-version.ts`)
 
 ## Monorepo
 
@@ -49,7 +50,7 @@ npm run build:webapp        # webapp only
 npm run build:local         # build with localhost backend URLs
 npm run start:server        # Express on :8080, after building
 
-npm test                                   # webapp + server + library unit tests
+npm test                                   # webapp + server + library + desktop unit tests
 npm run test --workspace=webapp            # Vitest unit tests (also test:watch, test:coverage)
 npm run test --workspace=@besser/wme       # Vitest unit tests for the library
 npm run test --workspace=server            # Vitest: the security headers
@@ -58,19 +59,31 @@ npx tsc -p packages/library --noEmit       # library typecheck
 npx tsc -p packages/webapp --noEmit        # webapp typecheck
 
 npm run lint                               # ESLint for webapp + server; NOT the library package
+npm run lint:ratchet                       # webapp + server warning counts may only go down
 npm run lint --workspace=@besser/wme       # library package
+npm run typecheck                          # error-count ratchet (baselines in scripts/typecheck.mjs)
+npm run check:file-size                    # .ts/.tsx over 800 lines only if allowlisted
 npm run prettier:check                     # / prettier:write
 npm run i18n:check                         # translation coverage (warnings only)
 npm run i18n:validate                      # strict translation check
 ```
 
-**CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`) runs `npm run lint`, the library's lint,
-`npm run prettier:check`, `npm run check:file-size` (a .ts/.tsx file over 800 lines needs an entry in
-`scripts/check-file-size.mjs`, whose counts may only go down), the OpenAPI, agent-protocol and diagram-schema types checks, the
-webapp, server and library tests, `npm run typecheck` (error-count ratchet, baselines in `scripts/typecheck.mjs`),
-`npm run build`, the library build, `npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev
-server `playwright.config.ts` starts; specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs.
-The parent BESSER repo's `ci.yml` builds this repo at its submodule pin too (job `frontend-build`, `npm ci` + build).
+**CI** (`.github/workflows/ci.yml`, on PRs and pushes to `develop`/`main`; actions pinned to commit SHAs):
+- `lint`: `npm run lint`, `npm run lint:ratchet`, the library's lint, `npm run prettier:check`,
+  `npm run check:file-size` (a .ts/.tsx file over 800 lines needs an entry in `scripts/check-file-size.mjs`,
+  whose counts may only go down), and the OpenAPI, agent-protocol and diagram-schema types checks (regenerate,
+  fail on a diff); two more steps only *warn* when the copied diagram / agent-protocol schemas differ from
+  BESSER's / the modeling agent's `main`
+- `test` (webapp tests sharded over three runners, plus server and library tests), `typecheck` (error-count
+  ratchet, baselines in `scripts/typecheck.mjs`), `build` (`npm run build` + the library build), `e2e`
+  (Playwright, Chromium, against the dev server `playwright.config.ts` starts; `test.fixme` specs are
+  quarantined), `i18n-check`, and `desktop` (lint, typecheck, unit tests and main/preload build of
+  `packages/desktop`; no Electron run, no installers)
+
+`security.yml` runs CodeQL (push, PR, weekly); `docs.yml` builds the Sphinx docs; `desktop-release.yml` builds
+the installers by hand (`workflow_dispatch`) or on a `v*` tag (see the desktop README's release checklist). Local hooks:
+`.pre-commit-config.yaml` (`CONTRIBUTING.md`). The parent BESSER repo's `ci.yml` builds this repo at its
+submodule pin too (job `frontend-build`, `npm ci` + build).
 
 ## Where Things Live
 
@@ -164,16 +177,19 @@ First-class part of the app, with two independent backends.
   `localStorage`-persisted `user_id` query param — BAF keys backend sessions on it; without it every reconnect
   wipes conversation memory.
 - The project snapshot sent as context carries **v4** diagram models; the modeling agent normalizes them to its
-  internal shape at its protocol boundary. Agent replies are format-agnostic specs that the converters turn into
+  internal shape at its protocol boundary and reads the active model from it (`currentDiagramIndices` picks the
+  tab): the editor sends no `activeModel` (protocol 2.2 ignores it); a message sent right after an edit puts the
+  fresh model on the snapshot (`services/workspaceSnapshot.ts`). Agent replies are format-agnostic specs that the converters turn into
   v4 nodes/edges (`services/shared/v4Builders.ts`).
 - The wire types come from the agent's JSON Schema: `services/generated/agent-protocol.schema.json` is a copy of the
   modeling-agent's `schemas/agent-protocol.schema.json`; `npm run api:agent-types --workspace=webapp` regenerates
   `agent-protocol.d.ts` and `agent-protocol-version.ts` from it (CI fails when they are stale), and
-  `assistant-types.ts` derives from them. That generated version is the *schema* version; on the wire the client
+  `assistant-types.ts` derives from them. That generated version is the *schema* version (2.2); on the wire the client
   sends `WIRE_PROTOCOL_VERSION` (`"2.0"`: released 8.1.x agents unwrap the v2 envelope only for exactly `"2.0"`,
   newer ones accept any 2.x) and warns (console, Sentry breadcrumb) only when the agent announces another major
   (`isCompatibleAgentProtocol`).
-- Incoming payloads are filtered by `KNOWN_ACTIONS`. `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
+- Incoming payloads are filtered by `KNOWN_ACTIONS` (the schema's actions; `switch_diagram`, which 2.2 removed, is
+  ignored like any unknown action). `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
   structured reply, never scraped out of prose (prompt-injection guard; see
   `services/__tests__/AssistantClient.injection.test.ts`).
 - Converters (agent JSON → editor model) and modifiers (incremental edits) cover 10 types: Class, Object,
@@ -218,6 +234,8 @@ its value into the `value` attribute, where injected CSS can read a key as it is
 - Never add an inline `<script>` to `index.html`. Any script on the page can read `sessionStorage`, so the
   Content-Security-Policy in `packages/server/src/main/security-headers.ts` allows none; a new external origin
   the app loads from must be added there, or the browser blocks it in production (`npm run dev` sends no CSP).
+  Fonts are self-hosted (`@fontsource*` imports in `index.tsx`); do not add a font CDN, the desktop app makes no
+  third-party request in local mode.
 - Never hardcode server-owned limits (cost/runtime caps, free-model ids, download TTL). They come from
   `GET /spec-driven/config`, fetched once per page load by `shared/services/specDrivenConfig.ts`; a stale
   hardcoded copy silently becomes the binding limit. The Knowledge Graph LLM timeout and orphan batch size come
@@ -452,37 +470,57 @@ npm run dist:desktop                         # + installers for this OS into pac
 npm test --workspace=@besser/desktop         # also lint / typecheck
 ```
 
-- Main process `src/main.ts`; pure, unit-tested logic beside it: `backend/` (`SidecarManager` + `Sidecar`,
-  mode resolution `modes.ts`, `bundledRuntime.ts`, Python discovery, backoff, port, URL resolution), `settings/`
-  (incl. `keyStore.ts`: the assistant's LLM key, encrypted with `safeStorage`), `window/` (CSP, navigation
-  policy, window state), `protocol/` (`app://` path resolution, CORS bridge), `menu/`, `files/`, `updates/`.
+- Main process: `src/main.ts` is the lifecycle (single instance, start, the editor window, restarts, quit) and
+  owns the state; its seams are in `src/app/` (`ipcHandlers.ts`, `projectFileController.ts`, `menuController.ts`,
+  `pageWindows.ts`, `requestLog.ts`). Pure, unit-tested logic: `backend/` (`SidecarManager` + `Sidecar`, mode
+  resolution and the assistant notices `modes.ts`, `bundledRuntime.ts`, Python discovery, backoff, port, URL
+  resolution, `localToken.ts`, `stdinSecrets.ts`), `engines/`, `settings/` (incl. `keyStore.ts`: the assistant's
+  LLM key, encrypted with `safeStorage`), `window/` (CSP, navigation policy, window state), `protocol/` (`app://`
+  path resolution, CORS bridge), `menu/`, `files/`, `i18n/`, `github/`, `updates/`.
 - `scripts/bundle-python.mjs` builds the runtime (python-build-standalone 3.11 + `pip --target` site dirs for the
   backend and the agent, TensorFlow opt-in). Dev builds default to the React Flow branches; `--release` requires
-  both source commits (SHAs, from `BESSER_REF`+`AGENT_REF` or the reviewed `runtime-sources.json`); `python/besser_sidecar.py` launches every sidecar (isolated mode,
-  parent-death watchdog on stdin, the key handed to the agent in memory); `python/besser_lexical_ic.py` replaces
-  BAF's TensorFlow classifier when TF is not bundled.
+  both source commits (SHAs, from `BESSER_REF`+`AGENT_REF` or the reviewed `runtime-sources.json`);
+  `python/besser_sidecar.py` launches every sidecar (isolated mode). Secrets (the local token, the LLM key, CLI
+  engine keys, the GitHub client secret) are not in the sidecars' environment: the app writes them as one JSON
+  line on the launcher's stdin, which sets `os.environ` before the agent or backend starts (the agent's
+  `app/desktop_key.py` reads and pops `BESSER_DESKTOP_LLM_KEY` itself); after that line stdin is the
+  parent-death watchdog. `python/besser_lexical_ic.py` replaces BAF's TensorFlow classifier when TF is not
+  bundled.
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
-  origin the webapp loads from must be added to `window/security.ts` too.
+  origin the webapp loads from must be added to `window/security.ts` too. In local mode the app makes no
+  third-party request (`BESSER_DESKTOP_LOG_REQUESTS=1` logs every request to `logs/requests.log`).
 - Modes: bundled runtime (default) → the user's Python → hosted backend + a notice. Backend health on `/health`,
-  `CORS_ORIGINS` is `app://besser` only (plus the dev server's origin when unpackaged); the local agent listens on `ws://127.0.0.1:<free>` with `app://besser`
-  as its allowed origin. Without an API key in Settings the local agent still runs and the editor says it needs
-  one (or offers the hosted assistant). The Origin-rewrite bridge applies to the hosted services only.
+  `CORS_ORIGINS` is `app://besser` only (plus the dev server's origin when unpackaged); the local agent listens on
+  `ws://127.0.0.1:<free>` with `app://besser` as its allowed origin. Both local services require the per-launch
+  local token (backend header `X-BESSER-Local-Token`, agent `token=`; `/health` too). Without an API key in
+  Settings the local agent still runs and the editor says it needs one (or offers the hosted assistant). The
+  Origin-rewrite bridge applies to the hosted services only.
 - Assistant engine (`src/engines/`): API key, or the user's own installed `claude` / `codex` CLI, detected with
   their own `--version` and status commands and handed to the agent as `BESSER_LLM_PROVIDER` & co. The app never
   signs in or reads the CLIs' credentials. Both CLI engines sit behind build-time feature flags
   (`scripts/features.mjs`), **off in every build** (and in an unbaked main process) unless explicitly set to 1;
   only `npm run dev:desktop` opts in. Keep them off in anything distributed until each vendor has approved the
   integration; see the README's "Assistant engine" section before changing that.
+- Languages and theme: the desktop's own windows use `packages/i18n/<locale>/desktop.json`; sentences the main
+  process composes (assistant notice, engine names and status lines) travel as keys (`DesktopText`) and are
+  translated per window. The editor tells the app its language (`setLanguage`) and, once the user toggles it,
+  its theme (`setTheme` → `nativeTheme.themeSource`, kept in `settings.json`; `system` until then).
 - Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
-  `UML_BOT_WS_URL`; `shared/api/localServiceAuth.ts` adds the runtime's per-launch `localToken` (header
-  `X-BESSER-Local-Token`, WebSocket `token=`) to requests for the app's *local* sidecars only (a new raw `fetch`,
-  SSE stream or WebSocket to the backend must use it too); `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
-  `app/hooks/useDesktopBridge.tsx` handles File menu commands, opened `.besser` files (the JSON export envelope)
-  and the backend-fallback / assistant notices.
+  `UML_BOT_WS_URL`; `shared/api/localServiceAuth.ts` adds the runtime's per-launch `localToken` to requests for
+  the app's *local* sidecars only (a new raw `fetch`, SSE stream or WebSocket to the backend must use it too);
+  `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
+  `app/hooks/useDesktopBridge.tsx` handles File menu commands, the backend-fallback / assistant notices and the
+  theme; `app/hooks/openDesktopProjectFile.ts` handles opened `.besser` files (the JSON export envelope): a file
+  already linked to a project switches to it (asking first when the file changed elsewhere), others are imported;
+  the assistant's key chip names the CLI engine (`GenerationKeyChip.tsx`).
 - The preloads run sandboxed and are built as single files (`scripts/build.mjs`); they may import only `electron`
   and type-only/constant modules. Every IPC handler checks the sender's origin.
 
 ## Known Rough Edges
 Documented so they are not rediscovered as bugs:
-- The assistant still sends `activeModel` in the workspace context and handles `switch_diagram`; the agent
-  (protocol 2.2) ignores the first and never emits the second. Harmless; drop both in a protocol clean-up.
+- Desktop: the native menu bar and diagnostic texts (the hosted-fallback reason, a failed sidecar's error) are
+  English in every language.
+- Desktop with a CLI engine: the assistant chats through the CLI, but the Spec-Driven Agent (generation) still
+  needs an API key in the editor; the key chip says so in its tooltip.
+- Desktop: macOS and Windows builds, signing and notarization have never run; the CLI engines were exercised only
+  with fake CLIs (`packages/desktop/README.md`, "Follow-ups").
