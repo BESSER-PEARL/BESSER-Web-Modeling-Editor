@@ -46,7 +46,7 @@ export const SeeFeedbackAssessmentBox = ({
           marginBottom: "12px",
           width: "100%",
           height: "1px",
-          backgroundColor: "#ccc",
+          backgroundColor: "var(--besser-gray, #ccc)",
         }}
       />
     </>

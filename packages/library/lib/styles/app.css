@@ -46,12 +46,12 @@ html.dark,
   --besser-chrome-shadow:
     0 8px 24px -12px color-mix(in srgb, #000 22%, transparent),
     0 1px 2px color-mix(in srgb, #000 6%, transparent);
-  --besser-danger: #dc2626;
+  --besser-danger: var(--destructive, #dc2626);
   --besser-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-theme="dark"] .besser-editor,
 html.dark .besser-editor {
-  --besser-danger: #f87171;
+  --besser-danger: var(--destructive, #f87171);
 }
 
 .react-flow {
@@ -879,9 +879,11 @@ svg.react-flow__connectionline {
   --bp-accent-soft: color-mix(in srgb, var(--bp-accent) 12%, transparent);
   /* Solid: a translucent ring fell below 3:1 on the light surface. */
   --bp-ring: var(--bp-accent);
-  --bp-danger: #dc2626;
-  --bp-danger-soft: color-mix(in srgb, #dc2626 10%, transparent);
-  --bp-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Inside the app these follow its tokens; standalone they keep the fallbacks. */
+  --bp-input: var(--input, var(--bp-border));
+  --bp-danger: var(--destructive, #dc2626);
+  --bp-danger-soft: color-mix(in srgb, var(--bp-danger) 10%, transparent);
+  --bp-mono: var(--font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   --bp-ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -904,7 +906,7 @@ svg.react-flow__connectionline {
 /* Scope-down the global `!important` overrides above for the inspector
    so the theme-driven colors in `inspector-theme.ts` take effect. */
 .besser-properties-panel .MuiOutlinedInput-notchedOutline {
-  border-color: var(--bp-border) !important;
+  border-color: var(--bp-input) !important;
   transition:
     border-color 150ms ease-out,
     box-shadow 150ms ease-out;
@@ -918,7 +920,7 @@ svg.react-flow__connectionline {
   .MuiOutlinedInput-root.Mui-focused
   .MuiOutlinedInput-notchedOutline {
   border-color: var(--bp-accent) !important;
-  box-shadow: 0 0 0 3px var(--bp-accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bp-accent) 20%, transparent);
 }
 .besser-properties-panel .MuiFormLabel-root {
   color: var(--bp-muted) !important;
@@ -1019,7 +1021,7 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--bp-muted);
   cursor: pointer;
@@ -1094,7 +1096,7 @@ svg.react-flow__connectionline {
   height: 26px;
   padding: 0 8px 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--bp-muted);
   font: inherit;
@@ -1136,7 +1138,7 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--bp-muted);
   font: inherit;
@@ -1273,8 +1275,8 @@ svg.react-flow__connectionline {
   flex: 1 1 auto;
   min-width: 0;
   height: 30px;
-  border: 1px solid var(--bp-border);
-  border-radius: 6px;
+  border: 1px solid var(--bp-input);
+  border-radius: 8px;
   background: var(--bp-surface);
   transition:
     border-color 150ms ease-out,
@@ -1285,7 +1287,7 @@ svg.react-flow__connectionline {
 }
 .bp-field:focus-within {
   border-color: var(--bp-accent);
-  box-shadow: 0 0 0 3px var(--bp-accent-soft);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bp-accent) 20%, transparent);
 }
 .bp-field--add {
   border-style: dashed;
@@ -1325,7 +1327,7 @@ svg.react-flow__connectionline {
   height: 28px;
   min-height: 0;
   padding: 0 !important;
-  border-radius: 5px 0 0 5px;
+  border-radius: 7px 0 0 7px;
   font-family: var(--bp-mono);
   font-size: 13px;
   color: var(--bp-muted) !important;
@@ -1441,6 +1443,13 @@ svg.react-flow__connectionline {
 .bp-field__vis.Mui-disabled {
   opacity: 0.6;
 }
+/* MUI paints disabled text with its light palette's text-fill (black at 38%),
+   which vanishes on the dark surface; use the panel's muted ink instead. */
+.besser-properties-panel .MuiInputBase-input.Mui-disabled,
+.besser-properties-panel .MuiSelect-select.Mui-disabled {
+  -webkit-text-fill-color: var(--bp-muted);
+  color: var(--bp-muted) !important;
+}
 
 /* Card member (row + value widget stacked, e.g. user-model attributes). */
 .bp-card {
@@ -1496,7 +1505,7 @@ svg.react-flow__connectionline {
 .bp-disclosure .MuiAccordionSummary-root {
   min-height: 28px;
   padding: 0 4px 0 0;
-  border-radius: 6px;
+  border-radius: 8px;
   flex-direction: row-reverse;
   justify-content: flex-end;
   gap: 2px;
@@ -1606,7 +1615,7 @@ svg.react-flow__connectionline {
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--bp-border);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bp-surface);
   color: var(--bp-fg);
   font: inherit;

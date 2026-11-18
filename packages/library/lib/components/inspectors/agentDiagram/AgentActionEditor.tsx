@@ -53,7 +53,7 @@ export interface AgentActionEditorProps {
 
 type Patch = (patch: Partial<AgentStateBodyRow>) => void
 
-const WARNING_COLOR = "#e04040"
+const WARNING_COLOR = "var(--besser-danger, #e04040)"
 
 export const Warning: React.FC<{ children: React.ReactNode }> = ({
   children,

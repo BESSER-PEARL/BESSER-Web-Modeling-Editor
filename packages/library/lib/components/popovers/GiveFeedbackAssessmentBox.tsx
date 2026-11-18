@@ -127,7 +127,7 @@ export const GiveFeedbackAssessmentBox = ({ elementId, name, type }: Props) => {
           marginBottom: "12px",
           width: "100%",
           height: "1px",
-          backgroundColor: "#ccc",
+          backgroundColor: "var(--besser-gray, #ccc)",
         }}
       />
     </>

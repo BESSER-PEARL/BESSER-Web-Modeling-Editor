@@ -227,10 +227,9 @@ export const PropertiesPanel: React.FC = () => {
             flexDirection: "column",
             height: "100%",
             overflow: "hidden",
-            // Hairline + soft elevation, like the webapp sidebar.
+            // Hairline only, like the app's sidebar (no drop shadow on docked panels).
             borderLeft: "1px solid var(--bp-border)",
             background: "var(--bp-surface)",
-            boxShadow: "-8px 0 24px -12px rgba(15, 23, 42, 0.12)",
           }}
         >
           <div className="besser-properties-panel__header bp-header">

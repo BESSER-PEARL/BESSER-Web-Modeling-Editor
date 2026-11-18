@@ -34,7 +34,7 @@ export interface AgentNewActionPickerProps {
   onAdd: () => void
 }
 
-const WARN = "#e04040"
+const WARN = "var(--besser-danger, #e04040)"
 
 const OptionButton: React.FC<{
   active: boolean
@@ -55,7 +55,7 @@ const OptionButton: React.FC<{
       px: 0.75,
       minWidth: 0,
       opacity: dimmed && !active ? 0.65 : 1,
-      ...(warn && !active ? { color: WARN, borderColor: `${WARN}88` } : {}),
+      ...(warn && !active ? { color: WARN, borderColor: `color-mix(in srgb, ${WARN} 55%, transparent)` } : {}),
     }}
   >
     {children}

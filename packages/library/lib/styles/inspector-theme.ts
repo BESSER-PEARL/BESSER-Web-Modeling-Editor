@@ -30,7 +30,7 @@ export const inspectorTheme: Theme = createTheme({
   // i.e. `--radius - 2px` from the webapp's `:root` where `--radius =
   // 0.85rem ≈ 13.6px`; we use the more conservative shadcn convention).
   shape: {
-    borderRadius: 6,
+    borderRadius: 8,
   },
   typography: {
     // Switch to the webapp's preferred sans stack so the
@@ -70,7 +70,7 @@ export const inspectorTheme: Theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 6,
+          borderRadius: 8,
           fontSize: "0.8125rem",
           backgroundColor: "var(--besser-background, #ffffff)",
           // Match webapp `border-input` (1px solid var(--input)).
@@ -79,7 +79,8 @@ export const inspectorTheme: Theme = createTheme({
             borderWidth: "1px",
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "var(--besser-gray-variant, #adb5bd)",
+            borderColor:
+              "color-mix(in srgb, var(--besser-primary-contrast, #0f172a) 22%, transparent)",
           },
           // Tailwind: focus-visible:ring-2 ring-ring/20 — translate to a
           // subtle 2px primary-tinted glow plus a primary border.
@@ -87,11 +88,12 @@ export const inspectorTheme: Theme = createTheme({
             borderColor: "var(--besser-primary, #35798c)",
             borderWidth: "1px",
             boxShadow:
-              "0 0 0 3px color-mix(in srgb, var(--besser-primary, #35798c) 12%, transparent)",
+              "0 0 0 2px color-mix(in srgb, var(--besser-primary, #35798c) 20%, transparent)",
           },
         },
         input: {
-          padding: "8px 12px",
+          // 32px controls, like the app's inputs and selects.
+          padding: "6.5px 10px",
           fontSize: "0.8125rem",
           color: "var(--besser-primary-contrast, #0f172a)",
         },

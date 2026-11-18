@@ -50,13 +50,24 @@ export const GenericPopover: React.FC<GenericPopoverProps> = ({
       transformOrigin={transformOrigin}
       container={container}
       style={{ maxHeight, width: "100%", ...style }}
+      // The visible surface is the inner Paper; MUI's own popover paper only positions it.
+      slotProps={{
+        paper: {
+          sx: { background: "transparent", boxShadow: "none", borderRadius: "12px" },
+        },
+      }}
       onClick={(e) => {
         e.stopPropagation()
       }}
     >
       <Paper
-        elevation={2}
+        elevation={0}
         sx={{
+          // The app's popover surface: hairline, 12px radius, soft drop.
+          border: "1px solid var(--besser-gray, #e9ecef)",
+          borderRadius: "12px",
+          boxShadow: "var(--shadow-popover, 0 8px 24px -12px rgb(0 0 0 / 22%))",
+          color: "var(--besser-primary-contrast, #0f172a)",
           width: "100%",
           maxWidth,
           minWidth,

@@ -43,7 +43,7 @@ export interface AgentActionCardProps {
   children?: React.ReactNode
 }
 
-const WARNING_COLOR = "#e04040"
+const WARNING_COLOR = "var(--besser-danger, #e04040)"
 
 export const AgentActionCard: React.FC<AgentActionCardProps> = ({
   label,
