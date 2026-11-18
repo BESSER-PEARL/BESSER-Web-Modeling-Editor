@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Editoren",
         "navigation": "Navigatioun",
-        "actions": "Aktiounen"
+        "actions": "Aktiounen",
+        "file": "Fichier",
+        "generate": "Generéieren",
+        "preferences": "Astellungen",
+        "help": "Hëllef"
       },
       "actions": {
-        "switchClass": "Op Klassendiagramm wiesselen",
-        "switchState": "Op Zoustandsmaschinn wiesselen",
-        "switchObject": "Op Objektdiagramm wiesselen",
-        "switchGui": "Op GUI-Editor wiesselen",
-        "switchAgent": "Op Agentdiagramm wiesselen",
-        "switchQuantum": "Op Quanteschaltkrees wiesselen",
         "goSettings": "Op d'Astellunge goen",
         "goQualityCheck": "Op d'Qualitéitskontroll goen",
-        "exportJson": "Als JSON exportéieren",
-        "exportBuml": "Als B-UML exportéieren"
+        "generateTarget": "{{name}} generéieren",
+        "setLanguage": "Sprooch op {{name}} wiesselen",
+        "openAssistant": "KI-Assistent opmaachen"
       },
-      "open": "Open command palette",
-      "trigger": "Search…"
+      "open": "Befehlspalette opmaachen",
+      "trigger": "Sichen…",
+      "keywords": {
+        "editor": "Editor Diagramm opmaachen",
+        "theme": "Design däischter hell"
+      }
     },
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",

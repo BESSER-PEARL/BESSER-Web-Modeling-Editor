@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Editors",
         "navigation": "Navigation",
-        "actions": "Actions"
+        "actions": "Actions",
+        "file": "File",
+        "generate": "Generate",
+        "preferences": "Preferences",
+        "help": "Help"
       },
       "actions": {
-        "switchClass": "Switch to Class Diagram",
-        "switchState": "Switch to State Machine",
-        "switchObject": "Switch to Object Diagram",
-        "switchGui": "Switch to GUI Editor",
-        "switchAgent": "Switch to Agent Diagram",
-        "switchQuantum": "Switch to Quantum Circuit",
         "goSettings": "Go to Settings",
         "goQualityCheck": "Go to Quality Check",
-        "exportJson": "Export as JSON",
-        "exportBuml": "Export as B-UML"
+        "generateTarget": "Generate {{name}}",
+        "setLanguage": "Change language to {{name}}",
+        "openAssistant": "Open the AI assistant"
       },
       "open": "Open command palette",
-      "trigger": "Search…"
+      "trigger": "Search…",
+      "keywords": {
+        "editor": "editor diagram switch open",
+        "theme": "theme appearance dark light"
+      }
     },
     "appErrorBoundary": {
       "title": "Something went wrong",

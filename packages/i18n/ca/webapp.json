@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Editors",
         "navigation": "Navegació",
-        "actions": "Accions"
+        "actions": "Accions",
+        "file": "Fitxer",
+        "generate": "Genera",
+        "preferences": "Preferències",
+        "help": "Ajuda"
       },
       "actions": {
-        "switchClass": "Canvia al diagrama de classes",
-        "switchState": "Canvia a la màquina d'estats",
-        "switchObject": "Canvia al diagrama d'objectes",
-        "switchGui": "Canvia a l'editor d'interfície",
-        "switchAgent": "Canvia al diagrama d'agent",
-        "switchQuantum": "Canvia al circuit quàntic",
         "goSettings": "Vés a la configuració",
         "goQualityCheck": "Vés al control de qualitat",
-        "exportJson": "Exporta com a JSON",
-        "exportBuml": "Exporta com a B-UML"
+        "generateTarget": "Genera {{name}}",
+        "setLanguage": "Canvia l'idioma a {{name}}",
+        "openAssistant": "Obre l'assistent d'IA"
       },
       "open": "Obre la paleta d'ordres",
-      "trigger": "Cerca…"
+      "trigger": "Cerca…",
+      "keywords": {
+        "editor": "editor diagrama obre",
+        "theme": "tema aparença fosc clar"
+      }
     },
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",

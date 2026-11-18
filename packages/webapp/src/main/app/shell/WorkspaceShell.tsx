@@ -88,6 +88,7 @@ import {
 } from '../../features/agent-simulation/agentSimulationSlice';
 import { agentSimulationApi } from '../../shared/api/agentSimulation';
 import { WorkspaceTopBar } from './WorkspaceTopBar';
+import { useWorkspaceCommands } from './useWorkspaceCommands';
 import { DiagramTabs } from '../../features/editors/diagram-tabs/DiagramTabs';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { AboutDialog } from '../../shared/dialogs/AboutDialog';
@@ -139,11 +140,7 @@ const KgImportTargetModal = React.lazy(() =>
 // KeyboardShortcutsDialog is imported statically alongside the hook to avoid Vite's
 // mixed static/dynamic import warning (the module is already in this chunk).
 import { KeyboardShortcutsDialog, useKeyboardShortcutsToggle } from '../../shared/dialogs/KeyboardShortcutsDialog';
-import {
-  CommandPalette,
-  useCommandPaletteShortcut,
-  buildDefaultActions,
-} from '../../shared/components/command-palette/CommandPalette';
+import { CommandPalette, useCommandPaletteShortcut } from '../../shared/components/command-palette/CommandPalette';
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
 export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
@@ -1124,35 +1121,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   // Command palette actions (filter by enabled per-project perspectives)
   const perspectives = useAppSelector(selectPerspectives);
-  const commandPaletteActions = useMemo(
-    () =>
-      buildDefaultActions({
-        onSwitchToClassDiagram: () => handleSwitchUml(UMLDiagramType.ClassDiagram),
-        onSwitchToStateMachine: () => handleSwitchUml(UMLDiagramType.StateMachineDiagram),
-        onSwitchToObjectDiagram: () => handleSwitchUml(UMLDiagramType.ObjectDiagram),
-        onSwitchToGUIEditor: () => handleSwitchDiagramType('GUINoCodeDiagram'),
-        onSwitchToAgentDiagram: () => handleSwitchUml(UMLDiagramType.AgentDiagram),
-        onSwitchToQuantumCircuit: () => handleSwitchDiagramType('QuantumCircuitDiagram'),
-        onGoToSettings: () => {
-          void handleSafeNavigate('/project-settings');
-        },
-        onExportJSON: () => onExportProject(),
-        onExportBUML: () => onExportProject(),
-        onQualityCheck: () => {
-          void handleTrackedQualityCheck();
-        },
-        isDiagramVisible: (type) => isPerspectiveVisible(perspectives, type),
-      }),
-    [
-      handleSwitchUml,
-      handleSwitchDiagramType,
-      handleSafeNavigate,
-      onExportProject,
-      handleTrackedQualityCheck,
-      perspectives,
-    ],
-  );
-
   // Primitive key so the memoized sidebar only re-renders when a count changes.
   const diagramCountsKey = ALL_DIAGRAM_TYPES.map((type) => currentProject?.diagrams?.[type]?.length ?? 0).join(',');
   const diagramCounts = useMemo(() => {
@@ -1213,6 +1181,25 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     track('ui_action', { action: 'feedback_opened' });
     setIsFeedbackDialogOpen(true);
   }, [setIsFeedbackDialogOpen]);
+  const openAssistantWorkspace = useCallback(() => setIsAssistantWorkspaceOpen(true), []);
+  const commandPaletteActions = useWorkspaceCommands({
+    perspectives,
+    generatorMode,
+    isDarkTheme,
+    onSwitchUml: handleSwitchUml,
+    onSwitchDiagramType: handleSwitchDiagramType,
+    onNavigate: handleSafeNavigate,
+    onOpenProjectHub,
+    onOpenTemplateDialog,
+    onExportProject,
+    onGenerate,
+    onQualityCheck: () => void handleTrackedQualityCheck(),
+    onToggleTheme: handleToggleTheme,
+    onOpenAssistant: openAssistantWorkspace,
+    onOpenHelp: openHelpDialog,
+    onOpenKeyboardShortcuts: openKeyboardShortcuts,
+    onOpenAbout: openAboutDialog,
+  });
   const toggleSidebarExpanded = useCallback(() => setIsSidebarExpanded((previous) => !previous), []);
   const testAgent = showSimulateAgent ? handleSimulateAgent : undefined;
 

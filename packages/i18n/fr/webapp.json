@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Éditeurs",
         "navigation": "Navigation",
-        "actions": "Actions"
+        "actions": "Actions",
+        "file": "Fichier",
+        "generate": "Générer",
+        "preferences": "Préférences",
+        "help": "Aide"
       },
       "actions": {
-        "switchClass": "Passer au diagramme de classes",
-        "switchState": "Passer à la machine à états",
-        "switchObject": "Passer au diagramme d'objets",
-        "switchGui": "Passer à l'éditeur d'interface",
-        "switchAgent": "Passer au diagramme d'agent",
-        "switchQuantum": "Passer au circuit quantique",
         "goSettings": "Aller aux paramètres",
         "goQualityCheck": "Aller au contrôle qualité",
-        "exportJson": "Exporter en JSON",
-        "exportBuml": "Exporter en B-UML"
+        "generateTarget": "Générer {{name}}",
+        "setLanguage": "Passer la langue en {{name}}",
+        "openAssistant": "Ouvrir l'assistant IA"
       },
       "open": "Ouvrir la palette de commandes",
-      "trigger": "Rechercher…"
+      "trigger": "Rechercher…",
+      "keywords": {
+        "editor": "éditeur diagramme ouvrir",
+        "theme": "thème apparence sombre clair"
+      }
     },
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",

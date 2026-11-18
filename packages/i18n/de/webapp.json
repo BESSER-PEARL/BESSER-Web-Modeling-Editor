@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Editoren",
         "navigation": "Navigation",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "file": "Datei",
+        "generate": "Generieren",
+        "preferences": "Einstellungen",
+        "help": "Hilfe"
       },
       "actions": {
-        "switchClass": "Zum Klassendiagramm wechseln",
-        "switchState": "Zum Zustandsautomaten wechseln",
-        "switchObject": "Zum Objektdiagramm wechseln",
-        "switchGui": "Zum GUI-Editor wechseln",
-        "switchAgent": "Zum Agentendiagramm wechseln",
-        "switchQuantum": "Zum Quantenschaltkreis wechseln",
         "goSettings": "Zu den Einstellungen",
         "goQualityCheck": "Zur Qualitätsprüfung",
-        "exportJson": "Als JSON exportieren",
-        "exportBuml": "Als B-UML exportieren"
+        "generateTarget": "{{name}} generieren",
+        "setLanguage": "Sprache auf {{name}} umstellen",
+        "openAssistant": "KI-Assistenten öffnen"
       },
       "open": "Befehlspalette öffnen",
-      "trigger": "Suchen…"
+      "trigger": "Suchen…",
+      "keywords": {
+        "editor": "Editor Diagramm wechseln öffnen",
+        "theme": "Design Erscheinungsbild dunkel hell"
+      }
     },
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",

@@ -1,36 +1,27 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
-import {
-  Atom,
-  Bot,
-  Command,
-  FileCode2,
-  FileJson2,
-  Layers3,
-  Network,
-  PackageOpen,
-  Repeat2,
-  Search,
-  Settings,
-  ShieldCheck,
-} from 'lucide-react';
-import i18n from '@/main/shared/i18n';
+import { Search } from 'lucide-react';
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { Z_INDEX } from '../../constants/z-index';
+import { modKeyLabel } from '../../utils/platform';
 import { track } from '../../services/analytics/events';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
+export type CommandCategory = 'Editors' | 'File' | 'Generate' | 'Navigation' | 'Actions' | 'Preferences' | 'Help';
+
 export interface CommandAction {
   id: string;
   label: string;
   icon: React.ReactNode;
   shortcut?: string;
-  category: 'Editors' | 'Navigation' | 'Actions';
+  /** Extra words the search also matches (e.g. a generator's group). */
+  keywords?: string;
+  category: CommandCategory;
   onSelect: () => void;
 }
 
@@ -44,16 +35,23 @@ interface CommandPaletteProps {
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.userAgent);
-const modKey = isMac ? '\u2318' : 'Ctrl';
-
-/** Simple case-insensitive substring match. */
-function fuzzyMatch(query: string, label: string): boolean {
-  if (!query) return true;
-  return label.toLowerCase().includes(query.toLowerCase());
+/** Case-insensitive match of every query word against the label and keywords. */
+function matches(query: string, action: CommandAction): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = `${action.label} ${action.keywords ?? ''}`.toLowerCase();
+  return words.every((word) => haystack.includes(word));
 }
 
-const CATEGORY_ORDER: CommandAction['category'][] = ['Editors', 'Navigation', 'Actions'];
+const CATEGORY_ORDER: CommandCategory[] = [
+  'Editors',
+  'File',
+  'Generate',
+  'Navigation',
+  'Actions',
+  'Preferences',
+  'Help',
+];
 
 /* ------------------------------------------------------------------ */
 /*  Keyboard shortcut hook                                             */
@@ -95,7 +93,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
   const optionId = (actionId: string) => `${idPrefix}-option-${actionId}`;
 
   // Filter actions by query
-  const filtered = useMemo(() => actions.filter((a) => fuzzyMatch(query, a.label)), [query, actions]);
+  const filtered = useMemo(() => actions.filter((a) => matches(query, a)), [query, actions]);
 
   // Group by category, preserving category order
   const grouped = useMemo(() => {
@@ -178,11 +176,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
         {/* Above the assistant widget (NOTIFICATION), which would otherwise cover the palette. */}
-        <DialogOverlay className="dark:bg-black/60" style={{ zIndex: Z_INDEX.OVERLAY }} />
+        <DialogOverlay
+          className="bg-black/20 backdrop-blur-[2px] dark:bg-black/50"
+          style={{ zIndex: Z_INDEX.OVERLAY }}
+        />
 
         {/* Palette card */}
         <DialogPrimitive.Content
-          className="fixed left-1/2 top-[15vh] flex w-full max-w-[540px] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-elevation-3 focus:outline-hidden"
+          className="dropdown-glass fixed left-1/2 top-[12vh] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-xl text-popover-foreground duration-150 focus:outline-hidden data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
           style={{ zIndex: Z_INDEX.OVERLAY }}
           aria-modal="true"
           aria-describedby={undefined}
@@ -194,8 +195,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
         >
           <DialogTitle className="sr-only">{t('shared.commandPalette.dialogLabel')}</DialogTitle>
           {/* Search input */}
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-            <Search className="size-5 shrink-0 text-muted-foreground" />
+          <div className="flex h-11 items-center gap-2.5 border-b border-border px-3.5">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
@@ -205,7 +206,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                 setSelectedIndex(0);
               }}
               placeholder={t('shared.commandPalette.placeholder')}
-              className="flex-1 bg-transparent text-sm text-popover-foreground outline-hidden placeholder:text-muted-foreground"
+              className="h-full flex-1 bg-transparent text-sm text-popover-foreground outline-hidden placeholder:text-muted-foreground focus-visible:outline-hidden"
               role="combobox"
               aria-label={t('shared.commandPalette.searchLabel')}
               aria-autocomplete="list"
@@ -215,13 +216,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
               autoComplete="off"
               spellCheck={false}
             />
-            <Kbd className="hidden sm:inline-flex">ESC</Kbd>
+            <Kbd className="hidden sm:inline-flex">Esc</Kbd>
           </div>
 
           {/* Results list */}
-          <div ref={listRef} className="max-h-[360px] overflow-y-auto overscroll-contain p-2">
+          <div ref={listRef} className="max-h-[min(420px,60vh)] scroll-py-2 overflow-y-auto overscroll-contain p-1.5">
             {flatItems.length === 0 && (
-              <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+              <div className="px-3 py-10 text-center text-sm text-muted-foreground">
                 {t('shared.commandPalette.noResults')}
               </div>
             )}
@@ -233,7 +234,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                     <div
                       id={headingId}
                       role="presentation"
-                      className="mb-1 mt-2 px-2 text-3xs font-semibold uppercase tracking-[0.12em] text-muted-foreground first:mt-0"
+                      className="px-2 pb-1 pt-2.5 text-2xs font-medium text-muted-foreground"
                     >
                       {t(`shared.commandPalette.categories.${category.toLowerCase()}`)}
                     </div>
@@ -247,15 +248,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
                           role="option"
                           aria-selected={isActive}
                           data-active={isActive}
-                          className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                            isActive ? 'bg-accent text-accent-foreground' : 'text-popover-foreground hover:bg-accent/60'
+                          className={`flex h-8 w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 text-left text-sm ${
+                            isActive ? 'bg-foreground/[0.07] text-foreground' : 'text-popover-foreground'
                           }`}
                           onClick={() => handleSelect(action)}
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
                         >
                           <span
-                            className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${
-                              isActive ? 'bg-brand/15 text-brand' : 'bg-muted text-muted-foreground'
+                            aria-hidden="true"
+                            className={`flex size-4 shrink-0 items-center justify-center [&_svg]:size-4 ${
+                              isActive ? 'text-foreground' : 'text-muted-foreground'
                             }`}
                           >
                             {action.icon}
@@ -273,7 +275,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
           </div>
 
           {/* Footer hint */}
-          <div className="flex items-center gap-4 border-t border-border px-4 py-2">
+          <div className="flex h-9 items-center gap-4 border-t border-border bg-muted/40 px-3.5">
             <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
               <Kbd>&uarr;</Kbd>
               <Kbd>&darr;</Kbd>
@@ -283,9 +285,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
               <Kbd>&crarr;</Kbd>
               {t('shared.commandPalette.select')}
             </span>
-            <span className="ml-auto flex items-center gap-1.5 text-2xs text-muted-foreground">
-              <Command className="size-3" />
-              {modKey}+K
+            <span className="ml-auto flex items-center gap-1 text-2xs text-muted-foreground">
+              <Kbd>{modKeyLabel}</Kbd>
+              <Kbd>K</Kbd>
             </span>
           </div>
         </DialogPrimitive.Content>
@@ -293,149 +295,3 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onOpenChan
     </Dialog>
   );
 };
-
-/* ------------------------------------------------------------------ */
-/*  Default action builder                                             */
-/* ------------------------------------------------------------------ */
-
-const ICON_SIZE = 'size-4';
-
-/**
- * Diagram-type tokens used to gate the "Switch to …" entries. The strings
- * intentionally mirror `SupportedDiagramType` from the webapp project so
- * callers can pass a single predicate driven by the perspective settings.
- */
-type SwitchableDiagramType =
-  | 'ClassDiagram'
-  | 'ObjectDiagram'
-  | 'StateMachineDiagram'
-  | 'AgentDiagram'
-  | 'GUINoCodeDiagram'
-  | 'QuantumCircuitDiagram';
-
-interface BuildActionsOptions {
-  onSwitchToClassDiagram: () => void;
-  onSwitchToStateMachine: () => void;
-  onSwitchToObjectDiagram: () => void;
-  onSwitchToGUIEditor: () => void;
-  onSwitchToAgentDiagram: () => void;
-  onSwitchToQuantumCircuit: () => void;
-  onGoToSettings: () => void;
-  onExportJSON: () => void;
-  onExportBUML: () => void;
-  onQualityCheck: () => void;
-  /**
-   * Predicate driven by the modeling-perspective settings. When omitted, all
-   * editor switch actions are shown. When provided, an action is included
-   * only if the predicate returns `true` for its diagram type.
-   */
-  isDiagramVisible?: (type: SwitchableDiagramType) => boolean;
-}
-
-/**
- * Builds the default set of command-palette actions.
- * Kept as a factory so the host component can supply its own callbacks.
- */
-export function buildDefaultActions(opts: BuildActionsOptions): CommandAction[] {
-  const allowDiagram = opts.isDiagramVisible ?? (() => true);
-
-  const candidateEditorActions: Array<{ type: SwitchableDiagramType; action: CommandAction }> = [
-    {
-      type: 'ClassDiagram',
-      action: {
-        id: 'switch-class',
-        label: i18n.t('shared.commandPalette.actions.switchClass'),
-        icon: <Network className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToClassDiagram,
-      },
-    },
-    {
-      type: 'StateMachineDiagram',
-      action: {
-        id: 'switch-state',
-        label: i18n.t('shared.commandPalette.actions.switchState'),
-        icon: <Repeat2 className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToStateMachine,
-      },
-    },
-    {
-      type: 'ObjectDiagram',
-      action: {
-        id: 'switch-object',
-        label: i18n.t('shared.commandPalette.actions.switchObject'),
-        icon: <Layers3 className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToObjectDiagram,
-      },
-    },
-    {
-      type: 'GUINoCodeDiagram',
-      action: {
-        id: 'switch-gui',
-        label: i18n.t('shared.commandPalette.actions.switchGui'),
-        icon: <PackageOpen className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToGUIEditor,
-      },
-    },
-    {
-      type: 'AgentDiagram',
-      action: {
-        id: 'switch-agent',
-        label: i18n.t('shared.commandPalette.actions.switchAgent'),
-        icon: <Bot className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToAgentDiagram,
-      },
-    },
-    {
-      type: 'QuantumCircuitDiagram',
-      action: {
-        id: 'switch-quantum',
-        label: i18n.t('shared.commandPalette.actions.switchQuantum'),
-        icon: <Atom className={ICON_SIZE} />,
-        category: 'Editors',
-        onSelect: opts.onSwitchToQuantumCircuit,
-      },
-    },
-  ];
-
-  const editorActions = candidateEditorActions.filter(({ type }) => allowDiagram(type)).map(({ action }) => action);
-
-  return [
-    ...editorActions,
-    // ── Navigation ──────────────────────────────────────────────────
-    {
-      id: 'go-settings',
-      label: i18n.t('shared.commandPalette.actions.goSettings'),
-      icon: <Settings className={ICON_SIZE} />,
-      category: 'Navigation',
-      onSelect: opts.onGoToSettings,
-    },
-    {
-      id: 'go-quality-check',
-      label: i18n.t('shared.commandPalette.actions.goQualityCheck'),
-      icon: <ShieldCheck className={ICON_SIZE} />,
-      category: 'Navigation',
-      onSelect: opts.onQualityCheck,
-    },
-    // ── Actions ─────────────────────────────────────────────────────
-    {
-      id: 'export-json',
-      label: i18n.t('shared.commandPalette.actions.exportJson'),
-      icon: <FileJson2 className={ICON_SIZE} />,
-      category: 'Actions',
-      onSelect: opts.onExportJSON,
-    },
-    {
-      id: 'export-buml',
-      label: i18n.t('shared.commandPalette.actions.exportBuml'),
-      icon: <FileCode2 className={ICON_SIZE} />,
-      shortcut: `${modKey}+E`,
-      category: 'Actions',
-      onSelect: opts.onExportBUML,
-    },
-  ];
-}

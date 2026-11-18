@@ -2367,22 +2367,25 @@
       "categories": {
         "editors": "Editores",
         "navigation": "Navegación",
-        "actions": "Acciones"
+        "actions": "Acciones",
+        "file": "Archivo",
+        "generate": "Generar",
+        "preferences": "Preferencias",
+        "help": "Ayuda"
       },
       "actions": {
-        "switchClass": "Cambiar a diagrama de clases",
-        "switchState": "Cambiar a máquina de estados",
-        "switchObject": "Cambiar a diagrama de objetos",
-        "switchGui": "Cambiar al editor de interfaz",
-        "switchAgent": "Cambiar a diagrama de agente",
-        "switchQuantum": "Cambiar a circuito cuántico",
         "goSettings": "Ir a Configuración",
         "goQualityCheck": "Ir al control de calidad",
-        "exportJson": "Exportar como JSON",
-        "exportBuml": "Exportar como B-UML"
+        "generateTarget": "Generar {{name}}",
+        "setLanguage": "Cambiar el idioma a {{name}}",
+        "openAssistant": "Abrir el asistente de IA"
       },
       "open": "Abrir la paleta de comandos",
-      "trigger": "Buscar…"
+      "trigger": "Buscar…",
+      "keywords": {
+        "editor": "editor diagrama abrir",
+        "theme": "tema apariencia oscuro claro"
+      }
     },
     "appErrorBoundary": {
       "title": "Algo salió mal",
