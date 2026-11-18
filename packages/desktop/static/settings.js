@@ -56,7 +56,9 @@
         $('agent-text').textContent = AGENT_TEXT[sidecar.state] || sidecar.state;
         const d = [agent.wsUrl];
         if (sidecar.pid) d.push('pid ' + sidecar.pid);
-        d.push(agent.keyConfigured ? 'key: ' + (PROVIDERS[agent.keyProvider] || agent.keyProvider) : 'no API key');
+        if (agent.engine === 'claude-code') d.push('engine: Claude Code (your installed CLI)');
+        else if (agent.engine === 'codex') d.push('engine: Codex (your installed CLI)');
+        else d.push(agent.keyConfigured ? 'key: ' + (PROVIDERS[agent.keyProvider] || agent.keyProvider) : 'no API key');
         $('agent-detail').textContent = d.join(' · ');
       } else {
         $('agent-dot').className = 'dot hosted';
@@ -91,6 +93,96 @@
     $('llmProvider').value = settings.llmProvider;
   }
 
+  // --- Assistant engine -------------------------------------------------------------------
+  const ENGINE_MODEL_FIELD = { 'claude-code': 'claudeCodeModel', codex: 'codexModel' };
+  const ENGINE_DOT = { ready: 'ready', unknown: 'warn', 'needs-sign-in': 'warn', 'not-installed': 'failed' };
+  let currentSettings = null;
+
+  // Text with `command` spans rendered as <code>, built with text nodes only (no HTML parsing).
+  function richText(parent, text) {
+    String(text)
+      .split(/(`[^`]+`)/)
+      .forEach((part) => {
+        if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+          const code = document.createElement('code');
+          code.textContent = part.slice(1, -1);
+          parent.appendChild(code);
+        } else if (part) {
+          parent.appendChild(document.createTextNode(part));
+        }
+      });
+  }
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (k === 'text') node.textContent = v;
+      else if (k === 'className') node.className = v;
+      else node.setAttribute(k, v);
+    });
+    (children || []).forEach((child) => node.appendChild(child));
+    return node;
+  }
+
+  function renderEngines(engines, settings) {
+    const card = $('engine-card');
+    const offered = engines.filter((e) => e.state !== 'disabled');
+    card.hidden = offered.length === 0;
+    const box = $('engine-options');
+    box.textContent = '';
+    for (const engine of offered) {
+      const input = el('input', { type: 'radio', name: 'assistantEngine', value: engine.engine });
+      const label = el('label', { className: 'radio' }, [input, el('span', {}, [el('strong', { text: engine.label })])]);
+      const message = el('div');
+      richText(message, engine.message);
+      if (engine.path) message.appendChild(el('div', { className: 'mono muted', text: engine.path }));
+      const state = el('div', { className: 'state', 'data-state': engine.state }, [
+        el('span', { className: 'dot ' + (ENGINE_DOT[engine.state] || '') }),
+        message,
+      ]);
+      const field = ENGINE_MODEL_FIELD[engine.engine];
+      const model = el('input', { id: field, type: 'text', placeholder: 'The CLI\'s default', spellcheck: 'false' });
+      model.value = (settings && settings[field]) || '';
+      const extra = el('div', { className: 'extra' }, [
+        el('label', { for: field, text: 'Model (optional)' }),
+        model,
+        el('div', { className: 'hint', text: 'Passed to the tool as --model; usage counts against the plan or key you signed in with.' }),
+      ]);
+      box.appendChild(el('div', { className: 'engine', 'data-engine': engine.engine }, [label, state, extra]));
+    }
+    const chosen = (settings && settings.assistantEngine) || 'api-key';
+    const radios = document.querySelectorAll('input[name=assistantEngine]');
+    let any = false;
+    for (const radio of radios) {
+      radio.checked = radio.value === chosen;
+      any = any || radio.checked;
+    }
+    if (!any && radios[0]) radios[0].checked = true;
+  }
+
+  $('engine-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const picked = document.querySelector('input[name=assistantEngine]:checked');
+    const patch = { assistantEngine: picked ? picked.value : 'api-key' };
+    for (const field of Object.values(ENGINE_MODEL_FIELD)) {
+      const input = $(field);
+      if (input) patch[field] = input.value;
+    }
+    currentSettings = await api.save(patch);
+    flash('engine-saved', 'Saved; restarting the assistant');
+  });
+
+  const check = $('check-engines');
+  check.addEventListener('click', async () => {
+    check.disabled = true;
+    try {
+      renderEngines(await api.checkEngines(), currentSettings);
+      flash('engine-saved', 'Checked');
+    } finally {
+      check.disabled = false;
+    }
+  });
+
   function renderBundled(bundled) {
     $('bundled-info').textContent = bundled.available
       ? '(Python ' + bundled.pythonVersion + (bundled.hasAgent ? ', with the assistant' : '') + ')'
@@ -98,8 +190,10 @@
   }
 
   function refresh() {
-    return api.get().then(({ settings, status, llmKey, bundled }) => {
+    return api.get().then(({ settings, status, llmKey, bundled, engines }) => {
+      currentSettings = settings;
       fill(settings);
+      renderEngines(engines || [], settings);
       renderStatus(status);
       renderKey(llmKey);
       renderBundled(bundled);

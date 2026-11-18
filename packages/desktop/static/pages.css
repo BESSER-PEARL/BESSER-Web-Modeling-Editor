@@ -127,3 +127,9 @@ h2.section { margin-top: 18px; }
 .steps .dot.busy { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .steps .dot.busy { animation: none; } }
+.engine { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+.engine .state { display: flex; gap: 8px; align-items: flex-start; margin: 2px 0 0 22px; font-size: 12px; }
+.engine .dot { margin-top: 5px; }
+.engine .dot.warn { background: hsl(38 92% 50%); }
+.engine .extra { margin-left: 22px; }
+.engine .extra label { font-size: 12px; margin-top: 8px; }

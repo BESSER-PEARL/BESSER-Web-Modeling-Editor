@@ -46,6 +46,21 @@
         </div>
       </section>
 
+      <section id="engine-card" class="card" aria-labelledby="engine-title" hidden>
+        <h2 id="engine-title">Assistant engine</h2>
+        <p class="muted">What answers the assistant that runs on this computer. Each option works on your own account: an API key you add below, or an AI command-line tool you installed and signed in to yourself. The app never signs you in and never reads those tools' credentials; it only runs the tool you installed.</p>
+        <form id="engine-form">
+          <label class="radio"><input type="radio" name="assistantEngine" value="api-key" />
+            <span><strong>API key</strong> <span class="muted">— your provider key from "Assistant API key" below</span></span></label>
+          <div id="engine-options"></div>
+          <div class="actions footer">
+            <span id="engine-saved" class="saved" role="status"></span>
+            <button id="check-engines" type="button">Check again</button>
+            <button class="primary" type="submit">Use this engine</button>
+          </div>
+        </form>
+      </section>
+
       <section class="card" aria-labelledby="key-title">
         <h2 id="key-title">Assistant API key</h2>
         <p class="muted">The assistant that runs on this computer calls your LLM provider with your own key. It is stored encrypted by the operating system's keychain and is only handed to the local assistant.</p>
