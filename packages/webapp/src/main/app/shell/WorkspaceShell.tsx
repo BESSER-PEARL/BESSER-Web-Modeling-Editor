@@ -4,13 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
-import { track, trackFailure } from '../../shared/services/analytics/events';
+import { track } from '../../shared/services/analytics/events';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useProject } from '../hooks/useProject';
 import {
   ALL_DIAGRAM_TYPES,
-  getActiveDiagram,
   hasCustomEditor,
   isUMLModel,
   toUMLDiagramType,
@@ -19,8 +18,6 @@ import {
 } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
-  bumpEditorRevision,
-  refreshProjectStateThunk,
   updateDiagramModelThunk,
   switchDiagramTypeThunk,
   selectActiveDiagram,
@@ -42,28 +39,12 @@ import {
   type OpenHelpGuideDetail,
 } from '../../shared/dialogs/helpGuide';
 import { isDarkThemeEnabled, toggleTheme } from '../../shared/utils/theme-switcher';
-import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import {
-  LocalStorageRepository,
-  DEFAULT_AGENT_RUNTIME_CONFIG,
-  normalizeAgentRuntimeConfig,
-  type AgentRuntimeConfig,
-} from '../../shared/services/storage/local-storage-repository';
-import {
-  reportDerivationWarnings,
-  useGenerateComponentDiagram,
-  useGenerateDeploymentDiagram,
-} from '../../features/inter-diagram';
 import { useGenerateDockerCompose } from '../../features/generation/hooks/useGenerateDockerCompose';
-import {
-  readAgentVariants,
-  getActiveAgentVariantId,
-} from '../../shared/services/agent-variants/agent-variants-service';
 import {
   useImportDiagramToProjectWorkflow,
   useImportBpmnDiagramToProjectWorkflow,
 } from '../../features/import/useImportDiagram';
-import { buildProjectExportEnvelope, prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
+import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import {
   besserLibraryRepositoryLink,
   besserMainRepositoryLink,
@@ -76,7 +57,6 @@ import {
 } from '../../shared/services/storage/assistantStorage';
 import { normalizeProjectName } from '../../shared/utils/projectName';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
-import { downloadFile, downloadJson } from '../../shared/utils/download';
 import type { GenerationResult } from '../../features/generation/types';
 // Direct imports: the feature barrel re-exports BafChatWrapper and its heavy deps.
 import { CredentialsDialog } from '../../features/agent-simulation/CredentialsDialog';
@@ -102,6 +82,11 @@ import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
 import { useGitHubStar } from './hooks/useGitHubStar';
+import { useInterDiagramDerivation } from './hooks/useInterDiagramDerivation';
+import { useAgentVariants } from './hooks/useAgentVariants';
+import { useAssistantProjectExport } from './hooks/useAssistantProjectExport';
+import { buildFreshSimulationConfig } from './agentSimulationConfig';
+import { isModelEmpty } from './workspaceShellHelpers';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
@@ -113,10 +98,8 @@ import {
   userModelValidationStatus,
   type UserModelValidationRecords,
 } from './userModelValidation';
-import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
 import { useStableCallback } from '../hooks/useStableCallback';
-import { sanitizeRepoName } from '../../shared/utils/validation';
 
 // Lazy-loaded heavy panels and dialogs (only fetched when opened)
 const AssistantWorkspaceDrawer = React.lazy(() =>
@@ -144,19 +127,6 @@ import { CommandPalette, useCommandPaletteShortcut } from '../../shared/componen
 import { HiddenPerspectivesBanner } from '../../features/editors/HiddenPerspectivesBanner';
 
 export type { GeneratorType, GeneratorMenuMode } from '../../shared/types/workspace-types';
-
-// addDiagramThunk's message when a project already holds the maximum number
-// of diagrams of a type.
-const DIAGRAM_LIMIT_REACHED = /limit of \d+ reached/i;
-
-/** Message of a rejected thunk: `.unwrap()` rethrows a SerializedError (a plain object), not an Error. */
-const thunkErrorMessage = (err: unknown): string => {
-  if (err instanceof Error) return err.message;
-  if (typeof err === 'object' && err !== null && 'message' in err && typeof err.message === 'string') {
-    return err.message;
-  }
-  return String(err);
-};
 
 interface OnboardingHook {
   checklist: {
@@ -193,24 +163,6 @@ interface WorkspaceShellProps {
   onAssistantGenerate?: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
   onboarding?: OnboardingHook;
 }
-
-const isModelEmpty = (model: unknown): boolean => {
-  if (!model || typeof model !== 'object') {
-    return true;
-  }
-  // v4 models carry `nodes` / `edges` arrays; legacy v3 models `elements` / `relationships` records.
-  const { nodes, edges, elements, relationships } = model as {
-    nodes?: unknown[];
-    edges?: unknown[];
-    elements?: Record<string, unknown>;
-    relationships?: Record<string, unknown>;
-  };
-  const hasNodes = Array.isArray(nodes) && nodes.length > 0;
-  const hasEdges = Array.isArray(edges) && edges.length > 0;
-  const hasElements = !!elements && Object.keys(elements).length > 0;
-  const hasRelationships = !!relationships && Object.keys(relationships).length > 0;
-  return !hasNodes && !hasEdges && !hasElements && !hasRelationships;
-};
 
 export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   children,
@@ -400,52 +352,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   }, [simulationSessionId]);
 
   /* ---- Assistant-driven export (JSON / BUML) ---- */
-  useEffect(() => {
-    const handleAssistantExport = async (e: Event) => {
-      const format = (e as CustomEvent<{ format: string }>).detail?.format ?? 'json';
-      const project = currentProjectRef.current;
-
-      if (!project) {
-        track('diagram_export_failed', {
-          format: format === 'buml' ? 'buml' : 'json',
-          reason: 'no_model',
-          source: 'assistant',
-        });
-        reportError(t('shell.errors.noProject'));
-        return;
-      }
-
-      const freshProject = ProjectStorageRepository.loadProject(project.id) || project;
-
-      if (format === 'buml') {
-        try {
-          const buml = await generateProjectBumlPreview(freshProject);
-          const normalizedName =
-            normalizeProjectName(project.name || 'project')
-              .toLowerCase()
-              .replace(/[^a-z0-9_]/g, '_') || 'project';
-          downloadFile(buml, `${normalizedName}_buml.py`, 'text/x-python');
-          track('diagram_exported', { format: 'buml', source: 'assistant' });
-          toast.success(t('shell.export.bumlSuccess'));
-        } catch (err) {
-          trackFailure('diagram_export_failed', err, { format: 'buml', reason: 'request', source: 'assistant' });
-          reportError(
-            t('shell.export.bumlFailed', { message: err instanceof Error ? err.message : t('shell.errors.unknown') }),
-            { error: err },
-          );
-        }
-      } else {
-        const exportData = buildProjectExportEnvelope(freshProject);
-        const projectName = sanitizeRepoName(project.name || 'project') || 'project';
-        downloadJson(exportData, `${projectName}_export.json`);
-        track('diagram_exported', { format: 'json', source: 'assistant' });
-        toast.success(t('shell.export.jsonSuccess'));
-      }
-    };
-
-    window.addEventListener('wme:assistant-export-project', handleAssistantExport);
-    return () => window.removeEventListener('wme:assistant-export-project', handleAssistantExport);
-  }, [generateProjectBumlPreview, t]);
+  useAssistantProjectExport(currentProjectRef, generateProjectBumlPreview);
 
   // Agentic entry: when a project was created with the "agent" interface (or the
   // app was opened with ?agentic), open the assistant drawer once the project is
@@ -653,83 +560,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     switchDiagramType(type);
   });
 
-  const deriveComponentDiagram = useGenerateComponentDiagram();
-  const handleDeriveComponentDiagram = useCallback(async () => {
-    try {
-      const r = await deriveComponentDiagram();
-      if (!r.ok) {
-        const reasonKey =
-          r.reason === 'no-pools'
-            ? 'interDiagram.derive.component.noPools'
-            : r.reason === 'no-lanes-in-any-pool'
-              ? 'interDiagram.derive.component.noLanes'
-              : 'interDiagram.derive.component.notBpmn';
-        track('inter_diagram_derive_failed', { kind: 'component', reason: r.reason });
-        reportError(t('interDiagram.derive.component.failed', { reason: t(reasonKey) }));
-        return;
-      }
-      track('inter_diagram_derived', { kind: 'component', warnings_count: r.warnings.length });
-      if (r.warnings.length > 0) {
-        reportDerivationWarnings(
-          '[inter-diagram]',
-          t('interDiagram.derive.component.doneWithWarnings', { count: r.warnings.length }),
-          r.warnings,
-          t,
-        );
-      } else {
-        toast.success(t('interDiagram.derive.component.done'));
-      }
-    } catch (err) {
-      // addDiagramThunk rejects at the per-type diagram limit; any other
-      // rejection is reported with its own message.
-      console.error('[inter-diagram] derivation failed:', err);
-      const message = thunkErrorMessage(err);
-      const limitReached = DIAGRAM_LIMIT_REACHED.test(message);
-      trackFailure('inter_diagram_derive_failed', err, {
-        kind: 'component',
-        reason: limitReached ? 'limit_reached' : 'exception',
-      });
-      const reason = limitReached ? t('interDiagram.derive.component.limitReached') : message;
-      reportError(t('interDiagram.derive.component.failed', { reason }), { error: err });
-    }
-  }, [deriveComponentDiagram, t]);
-
-  const deriveDeploymentDiagram = useGenerateDeploymentDiagram();
-  const handleDeriveDeploymentDiagram = useCallback(async () => {
-    try {
-      const r = await deriveDeploymentDiagram();
-      if (!r.ok) {
-        const reasonKey =
-          r.reason === 'no-components'
-            ? 'interDiagram.derive.deployment.noComponents'
-            : 'interDiagram.derive.deployment.notComponentDiagram';
-        track('inter_diagram_derive_failed', { kind: 'deployment', reason: r.reason });
-        reportError(t('interDiagram.derive.deployment.failed', { reason: t(reasonKey) }));
-        return;
-      }
-      track('inter_diagram_derived', { kind: 'deployment', warnings_count: r.warnings.length });
-      if (r.warnings.length > 0) {
-        reportDerivationWarnings(
-          '[inter-diagram]',
-          t('interDiagram.derive.deployment.doneWithWarnings', { count: r.warnings.length }),
-          r.warnings,
-          t,
-        );
-      } else {
-        toast.success(t('interDiagram.derive.deployment.done'));
-      }
-    } catch (err) {
-      console.error('[inter-diagram] deployment derivation failed:', err);
-      const message = thunkErrorMessage(err);
-      const limitReached = DIAGRAM_LIMIT_REACHED.test(message);
-      trackFailure('inter_diagram_derive_failed', err, {
-        kind: 'deployment',
-        reason: limitReached ? 'limit_reached' : 'exception',
-      });
-      const reason = limitReached ? t('interDiagram.derive.deployment.limitReached') : message;
-      reportError(t('interDiagram.derive.deployment.failed', { reason }), { error: err });
-    }
-  }, [deriveDeploymentDiagram, t]);
+  const { handleDeriveComponentDiagram, handleDeriveDeploymentDiagram } = useInterDiagramDerivation();
 
   const { generate: generateDockerCompose, isLoading: isDockerComposing } = useGenerateDockerCompose();
   const handleGenerateDockerCompose = useCallback(async () => {
@@ -781,138 +612,10 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const activeQualityCheckState =
     currentProject?.currentDiagramType === 'UserDiagram' && diagram ? getUserModelValidationStatus(diagram) : undefined;
 
-  const activeAgentVariantId = useMemo(() => {
-    if (currentProject?.currentDiagramType !== 'AgentDiagram') {
-      return '';
-    }
-
-    const rawValue = (diagram?.config as Record<string, unknown> | undefined)?.activePersonalizedVariantId;
-    return typeof rawValue === 'string' ? rawValue : '';
-  }, [currentProject?.currentDiagramType, diagram?.config]);
-
-  const agentVariantOptions = useMemo<AgentVariantOption[]>(() => {
-    if (currentProject?.currentDiagramType !== 'AgentDiagram') {
-      return [];
-    }
-
-    return readAgentVariants(diagram).map((variant) => ({
-      id: variant.id,
-      label: `${variant.profileName} (${variant.configurationName})`,
-      description: t('shell.agentVariant.createdAt', { date: new Date(variant.createdAt).toLocaleString() }),
-    }));
-  }, [currentProject?.currentDiagramType, diagram, t]);
-
-  const handleAgentVariantChange = useStableCallback(async (variantId: string) => {
-    if (currentProject?.currentDiagramType !== 'AgentDiagram' || !currentProject || !diagram?.id) {
-      return;
-    }
-
-    const latestProjectSnapshot = ProjectStorageRepository.loadProject(currentProject.id) || currentProject;
-    const agentIndex = latestProjectSnapshot.currentDiagramIndices.AgentDiagram ?? 0;
-    const activeAgentDiagram =
-      latestProjectSnapshot.diagrams.AgentDiagram[agentIndex] ||
-      getActiveDiagram(latestProjectSnapshot, 'AgentDiagram') ||
-      diagram;
-    let currentConfigRecord = (activeAgentDiagram.config ?? {}) as Record<string, unknown>;
-
-    try {
-      // Persist the current live model back into its source before switching,
-      // so in-canvas edits to the active base/variant aren't discarded. When a
-      // variant is active, fold the edits into its inline snapshot; on the base,
-      // update the stored base model.
-      const currentActiveVariantId = getActiveAgentVariantId(activeAgentDiagram);
-      const liveModel = activeAgentDiagram.model;
-      if (isUMLModel(liveModel) && liveModel.type === UMLDiagramType.AgentDiagram) {
-        if (currentActiveVariantId) {
-          const currentVariants = readAgentVariants(activeAgentDiagram);
-          if (currentVariants.some((variant) => variant.id === currentActiveVariantId)) {
-            currentConfigRecord = {
-              ...currentConfigRecord,
-              personalizedVariants: currentVariants.map((variant) =>
-                variant.id === currentActiveVariantId ? { ...variant, model: structuredClone(liveModel) } : variant,
-              ),
-            };
-          }
-        } else {
-          LocalStorageRepository.saveAgentBaseModel(activeAgentDiagram.id, liveModel);
-        }
-      }
-
-      if (!variantId) {
-        const baseModel = LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id);
-        if (!baseModel) {
-          track('agent_variant_switch_failed', { reason: 'no_base' });
-          reportError(t('shell.agentVariant.noBaseModel'));
-          return;
-        }
-
-        const success = ProjectStorageRepository.updateDiagram(
-          currentProject.id,
-          'AgentDiagram',
-          {
-            ...activeAgentDiagram,
-            model: structuredClone(baseModel),
-            config: {
-              ...currentConfigRecord,
-              activePersonalizedVariantId: null,
-            },
-          },
-          agentIndex,
-        );
-
-        if (!success) {
-          throw new Error('Could not persist base variant switch.');
-        }
-
-        await dispatch(refreshProjectStateThunk()).unwrap();
-        dispatch(bumpEditorRevision());
-        track('agent_variant_switched', { to_base: true, variant_count: readAgentVariants(activeAgentDiagram).length });
-        toast.success(t('shell.agentVariant.switchedToBase'));
-        return;
-      }
-
-      const selectedVariant = readAgentVariants(activeAgentDiagram).find((variant) => variant.id === variantId);
-      if (
-        !selectedVariant ||
-        !isUMLModel(selectedVariant.model) ||
-        selectedVariant.model.type !== UMLDiagramType.AgentDiagram
-      ) {
-        track('agent_variant_switch_failed', { reason: 'missing_variant' });
-        reportError(t('shell.agentVariant.notAvailable'));
-        return;
-      }
-
-      const variantModel = structuredClone(selectedVariant.model);
-
-      const success = ProjectStorageRepository.updateDiagram(
-        currentProject.id,
-        'AgentDiagram',
-        {
-          ...activeAgentDiagram,
-          model: variantModel,
-          config: {
-            ...currentConfigRecord,
-            activePersonalizedVariantId: variantId,
-          },
-        },
-        agentIndex,
-      );
-
-      if (!success) {
-        throw new Error('Could not persist personalized variant switch.');
-      }
-
-      await dispatch(refreshProjectStateThunk()).unwrap();
-      dispatch(bumpEditorRevision());
-      track('agent_variant_switched', { to_base: false, variant_count: readAgentVariants(activeAgentDiagram).length });
-      toast.success(t('shell.agentVariant.switchedToVariant', { name: selectedVariant.profileName }));
-    } catch (error) {
-      console.error('Failed to switch agent variant:', error);
-      trackFailure('agent_variant_switch_failed', error, { reason: 'exception' });
-      const message = error instanceof Error ? error.message : t('shell.agentVariant.switchFailed');
-      reportError(message, { error });
-    }
-  });
+  const { activeAgentVariantId, agentVariantOptions, handleAgentVariantChange } = useAgentVariants(
+    currentProject,
+    diagram,
+  );
 
   const handleRequestTabSwitch = useCallback(async (): Promise<boolean> => {
     return ensureUserModelValidationBeforeNavigation();
@@ -981,56 +684,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     // Read diagram config from fresh storage so that fields written directly to
     // localStorage (e.g. default_llm_name via writeConfig) are not missed by the
     // Redux state, which may not yet reflect those writes.
-    const freshProject = currentProject?.id
-      ? (ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject)
-      : currentProject;
-    const freshAgentDiagram = freshProject ? getActiveDiagram(freshProject, UMLDiagramType.AgentDiagram) : undefined;
-    const freshDiagramConfig = freshAgentDiagram?.config ?? null;
-    const asString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
-    const freshLlmBlock =
-      freshDiagramConfig && typeof freshDiagramConfig.llm === 'object' && freshDiagramConfig.llm !== null
-        ? (freshDiagramConfig.llm as Record<string, unknown>)
-        : null;
-    const freshAgentConfig = freshDiagramConfig
-      ? normalizeAgentRuntimeConfig({
-          agentPlatform: asString(freshDiagramConfig.agentPlatform),
-          agentPlatformUseStreamlit:
-            typeof freshDiagramConfig.agentPlatformUseStreamlit === 'boolean'
-              ? freshDiagramConfig.agentPlatformUseStreamlit
-              : undefined,
-          intentRecognitionTechnology: asString(freshDiagramConfig.intentRecognitionTechnology) as
-            | AgentRuntimeConfig['intentRecognitionTechnology']
-            | undefined,
-          agentLlmProvider: asString(freshLlmBlock?.provider) as AgentRuntimeConfig['agentLlmProvider'] | undefined,
-          agentLlmModel: asString(freshLlmBlock?.model),
-          agentCustomLlmModel: undefined,
-          agentLlmName: asString(freshDiagramConfig.agentLlmName) ?? asString(freshLlmBlock?.name),
-        })
-      : { ...DEFAULT_AGENT_RUNTIME_CONFIG };
-    const freshResolvedOpenAiModel =
-      freshAgentConfig.agentLlmModel === 'other'
-        ? freshAgentConfig.agentCustomLlmModel.trim()
-        : freshAgentConfig.agentLlmModel;
-    const freshResolvedAgentPlatform =
-      freshAgentConfig.agentPlatform === 'websocket' && freshAgentConfig.agentPlatformUseStreamlit
-        ? 'streamlit'
-        : freshAgentConfig.agentPlatform;
-    const freshDefaultLlmName = asString(freshDiagramConfig?.default_llm_name) || undefined;
-    const freshConfig: Record<string, unknown> = {
-      agentPlatform: freshResolvedAgentPlatform,
-      intentRecognitionTechnology: freshAgentConfig.intentRecognitionTechnology,
-      ...(freshDefaultLlmName ? { default_llm_name: freshDefaultLlmName } : {}),
-      ...(freshAgentConfig.agentLlmName
-        ? { llm: { name: freshAgentConfig.agentLlmName } }
-        : freshAgentConfig.agentLlmProvider
-          ? {
-              llm: {
-                provider: freshAgentConfig.agentLlmProvider,
-                ...(freshResolvedOpenAiModel ? { model: freshResolvedOpenAiModel } : {}),
-              },
-            }
-          : {}),
-    };
+    const {
+      config: freshConfig,
+      agentPlatform: freshAgentPlatform,
+      intentRecognitionTechnology: freshIntentRecognition,
+      agentLlmProvider: freshLlmProvider,
+    } = buildFreshSimulationConfig(currentProject);
     setSimulationConfig(freshConfig);
 
     const result = await dispatch(
@@ -1046,9 +705,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     setIsValidatingBeforeTest(false);
 
     const checked = {
-      agent_platform: freshResolvedAgentPlatform,
-      intent_recognition: freshAgentConfig.intentRecognitionTechnology,
-      llm_provider: freshAgentConfig.agentLlmProvider || undefined,
+      agent_platform: freshAgentPlatform,
+      intent_recognition: freshIntentRecognition,
+      llm_provider: freshLlmProvider || undefined,
     };
     if (validateAgentThunk.rejected.match(result)) {
       // The check itself could not run (the payload is only a message).
