@@ -884,6 +884,9 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       <div
         ref={containerRef}
         data-testid="kg-canvas"
+        // How many nodes and relations the graph holds (the e2e tests read them; no visual effect).
+        data-node-count={model.nodes.length}
+        data-edge-count={model.edges.length}
         className={`kg-canvas-grid relative h-full w-full${connectMode === 'connect' ? ' cursor-crosshair' : ''}`}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes(KG_DRAG_MIME)) {

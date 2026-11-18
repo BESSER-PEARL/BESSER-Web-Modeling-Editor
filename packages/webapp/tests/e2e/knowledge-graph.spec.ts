@@ -43,10 +43,7 @@ const OWL_IMPORT_RESPONSE = {
   },
 };
 
-// Quarantined (test.fixme) when Playwright joined CI: written for the pre-React-Flow editor or an
-// older UI and failing on this branch since before CI ran it. Un-fixme once updated.
-// Fails: the node/relation counter and palette selectors no longer match the KG editor.
-test.describe.fixme('Knowledge Graph diagram', () => {
+test.describe('Knowledge Graph diagram', () => {
   const pageErrors: string[] = [];
 
   test.beforeEach(async ({ page }) => {
@@ -73,16 +70,16 @@ test.describe.fixme('Knowledge Graph diagram', () => {
   test('switching to the Knowledge Graph shows its palette, toolbar and an empty canvas', async ({ page }) => {
     await expect(page.getByText('Node types')).toBeVisible();
     await expect(page.getByTestId('kg-canvas')).toBeVisible();
-    await expect(counts(page)).toHaveText(/0 nodes · 0 relations/);
+    await expectGraph(page, 0, 0);
     await expect(page.getByRole('button', { name: 'Add relation' })).toBeVisible();
   });
 
   test('dropping node types from the palette creates nodes', async ({ page }) => {
     await dropNode(page, 'Class', { x: 200, y: 150 });
-    await expect(counts(page)).toHaveText(/1 node · 0 relations/);
+    await expectGraph(page, 1, 0);
 
     await dropNode(page, 'Individual', { x: 450, y: 150 });
-    await expect(counts(page)).toHaveText(/2 nodes · 0 relations/);
+    await expectGraph(page, 2, 0);
   });
 
   test('connects two nodes with "Add relation"', async ({ page }) => {
@@ -92,7 +89,7 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'Add relation' }).click();
     await dragOnCanvas(page, { x: 450, y: 150 }, { x: 200, y: 150 });
 
-    await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
+    await expectGraph(page, 2, 1);
   });
 
   test('Delete asks first, and the confirm dialog can be answered with the keyboard', async ({ page }) => {
@@ -103,7 +100,7 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Delete selection?')).toBeVisible();
-    await expect(counts(page)).toHaveText(/1 node/); // nothing removed yet
+    await expectGraph(page, 1); // nothing removed yet
 
     // Space on the dialog's own button must reach the button, not the canvas.
     const confirm = dialog.getByRole('button', { name: 'Delete', exact: true });
@@ -111,7 +108,7 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     await page.keyboard.press('Space');
 
     await expect(dialog).toBeHidden();
-    await expect(counts(page)).toHaveText(/0 nodes/);
+    await expectGraph(page, 0);
   });
 
   test('undo brings a deleted node back, and redo removes it again', async ({ page }) => {
@@ -119,23 +116,23 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     await page.getByTestId('kg-canvas').click({ position: { x: 300, y: 200 } });
     await page.keyboard.press('Delete');
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(counts(page)).toHaveText(/0 nodes/);
+    await expectGraph(page, 0);
 
     await page.getByRole('button', { name: /^Undo/ }).click();
-    await expect(counts(page)).toHaveText(/1 node/);
+    await expectGraph(page, 1);
 
     await page.getByRole('button', { name: /^Redo/ }).click();
-    await expect(counts(page)).toHaveText(/0 nodes/);
+    await expectGraph(page, 0);
   });
 
   test('Ctrl+Z undoes while the canvas has focus', async ({ page }) => {
     await dropNode(page, 'Class', { x: 300, y: 200 });
-    await expect(counts(page)).toHaveText(/1 node/);
+    await expectGraph(page, 1);
 
     await page.getByTestId('kg-canvas').click({ position: { x: 80, y: 60 } }); // empty spot: gives focus, selects nothing
     await page.keyboard.press('Control+z');
 
-    await expect(counts(page)).toHaveText(/0 nodes/);
+    await expectGraph(page, 0);
   });
 
   test('the sidebar offers the Knowledge Graph settings page', async ({ page }) => {
@@ -170,11 +167,11 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG', exact: true }).click(),
     ]);
     await chooser.setFiles({ name: 'people.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<rdf:RDF/>') });
 
-    await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
+    await expectGraph(page, 2, 1);
   });
 
   test("shows the backend's explanation when the import is refused", async ({ page }) => {
@@ -185,12 +182,12 @@ test.describe.fixme('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG', exact: true }).click(),
     ]);
     await chooser.setFiles({ name: 'bad.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<!DOCTYPE x>') });
 
     await expect(page.getByText('The file contains a DOCTYPE and was not imported.').first()).toBeVisible();
-    await expect(counts(page)).toHaveText(/0 nodes/);
+    await expectGraph(page, 0);
   });
 
   test('the Export dialog offers RDF for a graph, not the UML image formats', async ({ page }) => {
@@ -234,13 +231,20 @@ test.describe.fixme('Knowledge Graph diagram', () => {
       .click();
     await dropNode(page, 'Individual', { x: 500, y: 200 });
 
-    await expect(counts(page)).toHaveText(/2 nodes/);
+    await expectGraph(page, 2);
   });
 });
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
-const counts = (page: Page) => page.getByText(/\d+ nodes? · \d+ relations?/);
+/** The graph's size, as the canvas reports it (`data-node-count` / `data-edge-count`). */
+const counts = (page: Page) => page.getByTestId('kg-canvas');
+
+/** Waits until the canvas holds `nodes` nodes (and `relations` relations, when given). */
+async function expectGraph(page: Page, nodes: number, relations?: number) {
+  await expect(counts(page)).toHaveAttribute('data-node-count', String(nodes));
+  if (relations !== undefined) await expect(counts(page)).toHaveAttribute('data-edge-count', String(relations));
+}
 
 async function openKnowledgeGraph(page: Page) {
   const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
