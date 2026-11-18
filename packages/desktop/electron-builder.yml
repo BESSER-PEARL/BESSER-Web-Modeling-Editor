@@ -74,7 +74,8 @@ mac:
   extendInfo:
     NSMicrophoneUsageDescription: The modeling assistant uses the microphone only for voice input you start.
   gatekeeperAssess: false
-  # Notarization runs only when APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID are set.
+  # Off here; desktop-release.yml passes -c.mac.notarize=true when the APPLE_ID secret exists
+  # (electron-builder then reads APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID).
   notarize: false
 
 dmg:

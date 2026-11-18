@@ -169,11 +169,11 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 
 |             | Backend                                                                                                                                                 | Agent                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Command     | `python -I -u -X utf8 -B besser_sidecar.py --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --agent-key [--lexical-ic-fallback] --script agent/modeling_agent.py`                                                                                                                                                           |
+| Command     | `python -I -u -X utf8 -B besser_sidecar.py --secrets-on-stdin --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src [--lexical-ic-fallback] --script agent/modeling_agent.py`                                                                                                                                                           |
 | Port        | 19000–19002, else any free port                                                                                                                         | 19010–19012, else any free port                                                                                                                                                                                                                                        |
 | Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; BAF opens it after training; 180 s limit, 600 s with TensorFlow)                                                                                  |
 | Working dir | `<userData>/backend` (generated output)                                                                                                                 | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`)                                                          |
-| Env         | `BESSER_LOCAL_TOKEN` (below, _Security_), `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_LOCAL_TOKEN`, `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
+| Env         | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine); shell `*_API_KEY` variables are removed |
 | Log         | `logs/backend.log`                                                                                                                                      | `logs/agent.log`                                                                                                                                                                                                                                                       |
 
 `-I` (isolated mode) keeps the user's `PYTHONPATH`, `PYTHONHOME` and user site-packages out;
@@ -189,7 +189,19 @@ other. After 5 crashes in a row the backend falls back to hosted (window reload)
 turns into a notice offering the hosted assistant. On quit the agent then the backend get
 SIGTERM on their process group, then SIGKILL after 4 s (`taskkill /T [/F]` on Windows).
 
-**Orphans**: the launcher holds a pipe on stdin that the app never writes to. When the app
+**Secrets on stdin** (`src/backend/stdinSecrets.ts`, review finding S5): `BESSER_LOCAL_TOKEN`,
+`BESSER_DESKTOP_LLM_KEY`/`_PROVIDER`, a shell key forwarded to an assistant-engine CLI
+(`BESSER_CLI_ENV_*_API_KEY`) and `GITHUB_CLIENT_SECRET` are never in a sidecar's environment. The
+app writes them as one JSON line on the launcher's stdin; `--secrets-on-stdin` reads that line
+before anything else and sets them in `os.environ`, where the backend's and the agent's settings
+read them. A process's *initial* environment (`/proc/<pid>/environ`, `ps e`) is readable by any
+process of the same user for the life of the process, even after Python pops a variable; values
+set later are not in it. The end-to-end run checks that the token is in no sidecar's
+`/proc/<pid>/environ` or command line. (A process of the same user that attaches a debugger can
+still read the memory; this closes the passive read only.)
+
+**Orphans**: after that first line, the launcher holds a pipe on stdin that the app never writes
+to again. When the app
 dies, even by SIGKILL, the pipe closes; the launcher sees end-of-file, SIGTERMs its process
 group (uvicorn, the Spec-Driven Agent's subprocesses…), then SIGKILLs it after 3 s. A second
 thread polls the parent pid (POSIX). Windows has no process groups: the launcher exits, but
@@ -214,9 +226,10 @@ API key, for the providers the agent's BYOK supports (OpenAI, Anthropic, Mistral
   counts as no key.
 - The Settings page sends the key to the main process and never gets it back; IPC returns
   `{configured, provider, storage}`. The key is never logged.
-- The main process passes it to the agent's launcher as `BESSER_DESKTOP_LLM_KEY` /
-  `BESSER_DESKTOP_LLM_PROVIDER`; the launcher removes both from `os.environ` before the agent
-  runs (its children never see them) and hands the key over in memory: an OpenAI key becomes
+- The main process passes it to the agent as `BESSER_DESKTOP_LLM_KEY` /
+  `BESSER_DESKTOP_LLM_PROVIDER` on the launcher's stdin (above, _Secrets on stdin_), never in the
+  process environment. The agent reads both once at startup (modeling-agent `app/desktop_key.py`)
+  and removes them from `os.environ` (its children never see them): an OpenAI key becomes
   the agent's server key (`nlp.openai.api_key`, set after `config.yaml` is loaded, never written
   to it); another provider becomes the default bring-your-own-key of every request that carries
   none (a key typed in the assistant's own dialog still wins). OpenAI covers every feature;
@@ -428,7 +441,7 @@ editor that does not answer within 3 s does not hold the quit.
 - `revealInFolder` only reveals paths the app opened or saved.
 - **Local token** (`src/backend/localToken.ts`): the sidecars listen on 127.0.0.1, where any local
   process could call them. At every launch the main process creates a random 32-byte token and
-  passes it to both sidecars as `BESSER_LOCAL_TOKEN`; its own `/health` checks send it as
+  passes it to both sidecars as `BESSER_LOCAL_TOKEN` (on their stdin, _Secrets on stdin_); its own `/health` checks send it as
   `X-BESSER-Local-Token`. Only the editor window gets it, as `window.besserDesktop.runtime.localToken`
   (the Settings/About pages and `getRuntimeInfo` never do). The webapp
   (`shared/api/localServiceAuth.ts`) adds the header to every request to the _local_ backend
