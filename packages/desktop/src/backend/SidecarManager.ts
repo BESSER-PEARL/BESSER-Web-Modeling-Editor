@@ -1,0 +1,444 @@
+/**
+ * Runs the app's sidecars and decides which services the window talks to.
+ *
+ *   bundled runtime ─▶ backend sidecar  (python -I besser_sidecar.py --module …backend.cli, GET /health)
+ *                   └▶ agent sidecar    (python -I besser_sidecar.py --script modeling_agent.py, TCP accept)
+ *   user Python     ─▶ backend sidecar  (as before; the assistant stays hosted)
+ *   neither         ─▶ hosted backend (+ the reason)
+ *
+ * Each sidecar is a `Sidecar` (spawn, readiness, restart with backoff, process-tree stop). The
+ * backend starts first, then the agent; they stop in reverse order. One crashing does not
+ * touch the other. A backend that keeps crashing makes the app fall back to the hosted one
+ * (`gave-up`); an agent that keeps crashing turns into a notice offering the hosted assistant.
+ */
+import { EventEmitter } from 'node:events';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+
+import {
+  APP_ORIGIN,
+  type AgentStatus,
+  type AssistantMode,
+  type BackendMode,
+  type BackendStatus,
+  type DesktopRuntime,
+  type LlmKeyProvider,
+} from '../shared/contract';
+import { HOSTED_AGENT_WS_URL } from '../shared/defaults';
+import type { RotatingLog } from '../logging/RotatingLog';
+import type { BackoffPolicy } from './backoff';
+import { pickFreePort } from './port';
+import {
+  PROBE_SCRIPT,
+  discoverPython,
+  explainDiscoveryFailure,
+  parseProbeOutput,
+  pythonCandidates,
+  type Probe,
+} from './pythonDiscovery';
+import { LOCAL_HOST, localCorsOrigins, localHealthUrl, resolveRuntime } from './urls';
+import { Sidecar, type LaunchSpec, type SpawnFn } from './Sidecar';
+import {
+  agentArgs,
+  agentConfigYaml,
+  agentEnv,
+  backendArgs,
+  type BundledRuntime,
+  type PythonCommand,
+} from './bundledRuntime';
+import { assistantNotice, resolvePlan } from './modes';
+
+export interface SidecarConfig {
+  mode: BackendMode;
+  assistantMode: AssistantMode;
+  pythonPath: string;
+  besserCheckoutPath: string;
+  agentWsUrl: string;
+}
+
+export interface SidecarManagerOptions {
+  /** Read on every prepare so Settings changes apply. */
+  getConfig: () => SidecarConfig;
+  /** The key for the local agent (read at every agent start); never logged. */
+  getLlmKey: () => { provider: LlmKeyProvider; key: string } | null;
+  logs: { backend: RotatingLog; agent: RotatingLog };
+  /** The backend's working directory (it writes generated output under it). */
+  backendDir: string;
+  /** The agent's working directory: config.yaml, vector store, caches. */
+  agentDir: string;
+  bundled: BundledRuntime | null;
+  launcher: string;
+  env?: NodeJS.ProcessEnv;
+  platform?: NodeJS.Platform;
+  devServerUrl?: string;
+  probe?: Probe;
+  /** Replaces child_process.spawn for both sidecars (tests). */
+  spawn?: SpawnFn;
+  backendReady?: (port: number) => Promise<boolean>;
+  agentReady?: (port: number) => Promise<boolean>;
+  backoff?: BackoffPolicy;
+  backendStartTimeoutMs?: number;
+  agentStartTimeoutMs?: number;
+  readyIntervalMs?: number;
+  preferredBackendPorts?: number[];
+  preferredAgentPorts?: number[];
+  timezone?: string;
+}
+
+export interface SidecarManagerEvents {
+  status: [BackendStatus];
+  /** The local backend gave up after repeated crashes; the app should switch to hosted. */
+  'gave-up': [string];
+  /** The runtime changed in a way the window must reload for (agent gave up). */
+  'runtime-changed': [DesktopRuntime];
+}
+
+const PROBE_TIMEOUT_MS = 30_000;
+
+/** Run the probe script with a candidate interpreter. */
+export const execProbe: Probe = (candidate) =>
+  new Promise((resolve) => {
+    execFile(
+      candidate.command,
+      [...candidate.prefixArgs, '-c', PROBE_SCRIPT],
+      { timeout: PROBE_TIMEOUT_MS, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } },
+      (error, stdout, stderr) => {
+        if (error && !stdout) {
+          resolve({ ok: false, reason: 'not-runnable', error: (stderr || error.message).slice(0, 500) });
+          return;
+        }
+        resolve(parseProbeOutput(String(stdout)));
+      },
+    );
+  });
+
+export const defaultHealthCheck = async (port: number): Promise<boolean> => {
+  try {
+    const response = await fetch(localHealthUrl(port), { signal: AbortSignal.timeout(2_000) });
+    if (!response.ok) return false;
+    const body = (await response.json().catch(() => null)) as { status?: string } | null;
+    return body?.status === 'ok';
+  } catch {
+    return false;
+  }
+};
+
+/** The agent opens its WebSocket only once BAF has trained its classifiers: accepting = ready. */
+export const tcpAccepts = (port: number, host = LOCAL_HOST): Promise<boolean> =>
+  new Promise((resolve) => {
+    const socket = net.connect({ port, host });
+    const done = (ok: boolean) => {
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(1_500, () => done(false));
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+
+export const localAgentWsUrl = (port: number) => `ws://${LOCAL_HOST}:${port}`;
+
+export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
+  private backend: Sidecar | null = null;
+  private agent: Sidecar | null = null;
+  private status: BackendStatus;
+  private agentStatus: AgentStatus;
+  private runtime: DesktopRuntime = resolveRuntime({ mode: 'hosted' });
+
+  constructor(private readonly options: SidecarManagerOptions) {
+    super();
+    this.status = { state: 'idle', activeBackend: 'hosted', backendUrl: '', restarts: 0 };
+    this.agentStatus = { activeAgent: 'hosted', wsUrl: HOSTED_AGENT_WS_URL, keyConfigured: false };
+  }
+
+  getStatus(): BackendStatus {
+    return { ...this.status, agent: { ...this.agentStatus, sidecar: this.agent?.getStatus() } };
+  }
+
+  getRuntime(): DesktopRuntime {
+    return { ...this.runtime };
+  }
+
+  /**
+   * Decide the backend and agent and start the local sidecars (without waiting for them;
+   * see `waitUntilReady` and `waitForAgent`). Safe to call again after `stop()`.
+   */
+  async prepare(): Promise<DesktopRuntime> {
+    const env = this.options.env ?? process.env;
+    const config = this.options.getConfig();
+    const bundled = this.options.bundled;
+    const plan = resolvePlan({
+      backendMode: config.mode,
+      assistantMode: config.assistantMode,
+      bundled: { available: !!bundled, hasAgent: !!bundled?.agent },
+      envBackendUrl: env.BESSER_DESKTOP_BACKEND_URL,
+      agentWsSetting: config.agentWsUrl,
+      envAgentWsUrl: env.BESSER_DESKTOP_AGENT_WS_URL,
+    });
+    const base = {
+      mode: config.mode,
+      envBackendUrl: env.BESSER_DESKTOP_BACKEND_URL,
+    };
+
+    // --- backend -----------------------------------------------------------------------
+    let runtime: DesktopRuntime;
+    if (plan.backend.kind === 'custom' || (plan.backend.kind === 'hosted' && !plan.backend.reason)) {
+      runtime = resolveRuntime(base);
+      const message =
+        plan.backend.kind === 'custom'
+          ? `Using the backend at ${runtime.backendUrl} (BESSER_DESKTOP_BACKEND_URL).`
+          : 'Using the hosted BESSER backend (Settings > Backend).';
+      this.options.logs.backend.log('desktop', message);
+      this.setBackendStatus({
+        state: 'hosted',
+        activeBackend: runtime.activeBackend,
+        backendUrl: runtime.backendUrl,
+        runtime: undefined,
+        message,
+        fallbackReason: undefined,
+        pythonPath: undefined,
+        port: undefined,
+        pid: undefined,
+      });
+    } else if (plan.backend.kind === 'hosted') {
+      runtime = this.hostedFallback(base, plan.backend.reason!);
+    } else if (plan.backend.kind === 'bundled' && bundled) {
+      const port = await pickFreePort({ host: LOCAL_HOST, preferred: this.options.preferredBackendPorts ?? [] });
+      runtime = resolveRuntime({ ...base, mode: 'local', localPort: port });
+      this.startBackend({ command: bundled.python, prefixArgs: [] }, port, runtime.backendUrl, {
+        site: bundled.backendSite,
+        runtime: 'bundled',
+        version: `bundled Python ${bundled.pythonVersion}`,
+      });
+    } else {
+      runtime = await this.prepareUserPython(base, config);
+    }
+
+    // --- agent -------------------------------------------------------------------------
+    const key = this.options.getLlmKey();
+    const keyInfo = { keyConfigured: !!key, keyProvider: key?.provider };
+    if (plan.agent.kind === 'bundled' && bundled?.agent) {
+      const port = await pickFreePort({ host: LOCAL_HOST, preferred: this.options.preferredAgentPorts ?? [] });
+      const wsUrl = localAgentWsUrl(port);
+      runtime = { ...runtime, agentWsUrl: wsUrl, activeAgent: 'local', ...assistantNotice({ agent: 'bundled', keyConfigured: !!key }) };
+      this.agentStatus = { activeAgent: 'local', wsUrl, ...keyInfo, notice: runtime.assistantNotice };
+      this.startAgent(bundled, port, runtime);
+    } else {
+      const wsUrl = plan.agent.kind === 'custom' ? plan.agent.url : HOSTED_AGENT_WS_URL;
+      runtime = { ...runtime, agentWsUrl: wsUrl, activeAgent: plan.agent.kind === 'custom' ? 'custom' : 'hosted' };
+      this.agentStatus = { activeAgent: runtime.activeAgent!, wsUrl, ...keyInfo };
+    }
+    this.runtime = runtime;
+    this.emitStatus();
+    return this.getRuntime();
+  }
+
+  /** Resolves true once the local backend is healthy; false when there is none or it gave up. */
+  waitUntilReady(timeoutMs: number): Promise<boolean> {
+    return this.backend ? this.backend.waitUntilReady(timeoutMs) : Promise.resolve(false);
+  }
+
+  /** Resolves true once the local agent accepts connections. */
+  waitForAgent(timeoutMs: number): Promise<boolean> {
+    return this.agent ? this.agent.waitUntilReady(timeoutMs) : Promise.resolve(false);
+  }
+
+  /** Stop every sidecar (agent first, then the backend) and do not restart them. */
+  async stop(): Promise<void> {
+    const agent = this.agent;
+    const backend = this.backend;
+    if (agent) await agent.stop();
+    if (backend) await backend.stop();
+    this.agent = null;
+    this.backend = null;
+    if (this.status.activeBackend === 'local' && backend) {
+      this.setBackendStatus({ state: 'stopped', pid: undefined, message: 'Backend stopped.' });
+    } else {
+      this.emitStatus();
+    }
+  }
+
+  /** Stop, then `prepare()` again (Settings > Restart). */
+  async restart(): Promise<DesktopRuntime> {
+    await this.stop();
+    return this.prepare();
+  }
+
+  // --- internals ---------------------------------------------------------------------------
+
+  private hostedFallback(base: { mode: BackendMode; envBackendUrl?: string }, reason: string): DesktopRuntime {
+    const runtime = resolveRuntime({ ...base, mode: 'auto', localUnavailableReason: reason });
+    this.options.logs.backend.log('desktop', `Using the hosted backend: ${reason}`);
+    this.setBackendStatus({
+      state: 'hosted',
+      activeBackend: 'hosted',
+      backendUrl: runtime.backendUrl,
+      runtime: undefined,
+      fallbackReason: reason,
+      message: reason,
+      port: undefined,
+      pid: undefined,
+    });
+    return runtime;
+  }
+
+  private async prepareUserPython(
+    base: { mode: BackendMode; envBackendUrl?: string },
+    config: SidecarConfig,
+  ): Promise<DesktopRuntime> {
+    const env = this.options.env ?? process.env;
+    this.setBackendStatus({ state: 'discovering', activeBackend: 'local', backendUrl: '', message: 'Looking for Python with BESSER…' });
+    const candidates = pythonCandidates({
+      settingPath: config.pythonPath,
+      envPath: env.BESSER_PYTHON,
+      checkoutPath: config.besserCheckoutPath,
+      platform: this.options.platform ?? process.platform,
+    });
+    const discovery = await discoverPython(candidates, this.options.probe ?? execProbe);
+    for (const attempt of discovery.attempts) {
+      const who = [attempt.candidate.command, ...attempt.candidate.prefixArgs].join(' ');
+      this.options.logs.backend.log(
+        'discovery',
+        `${who} (${attempt.candidate.source}): ${attempt.result.ok ? `ok, besser ${attempt.result.version ?? '?'}` : `${attempt.result.reason}${attempt.result.error ? ` - ${attempt.result.error}` : ''}`}`,
+      );
+    }
+    if (!discovery.found) {
+      const reason = explainDiscoveryFailure(discovery);
+      return this.hostedFallback(base, reason);
+    }
+    const python: PythonCommand = {
+      // The absolute path Python reports, so PATH changes cannot swap interpreters on restart.
+      command: discovery.found.result.executable || discovery.found.candidate.command,
+      prefixArgs: discovery.found.result.executable ? [] : discovery.found.candidate.prefixArgs,
+    };
+    const port = await pickFreePort({ host: LOCAL_HOST, preferred: this.options.preferredBackendPorts ?? [] });
+    const runtime = resolveRuntime({ ...base, mode: 'local', localPort: port });
+    this.startBackend(python, port, runtime.backendUrl, {
+      runtime: 'python',
+      version: discovery.found.result.version ?? undefined,
+    });
+    return runtime;
+  }
+
+  private startBackend(
+    python: PythonCommand,
+    port: number,
+    backendUrl: string,
+    extra: { site?: string; runtime: 'bundled' | 'python'; version?: string },
+  ): void {
+    const env: NodeJS.ProcessEnv = {
+      ...(this.options.env ?? process.env),
+      PYTHONUNBUFFERED: '1',
+      PYTHONIOENCODING: 'utf-8',
+      CORS_ORIGINS: localCorsOrigins(this.options.devServerUrl),
+    };
+    const launch = (): LaunchSpec => ({
+      ...backendArgs({ python, launcher: this.options.launcher, port, site: extra.site }),
+      cwd: this.options.backendDir,
+      env,
+    });
+    const check = this.options.backendReady ?? defaultHealthCheck;
+    const sidecar = new Sidecar({
+      name: 'backend',
+      log: this.options.logs.backend,
+      launch,
+      ready: () => check(port),
+      port,
+      spawn: this.options.spawn,
+      backoff: this.options.backoff,
+      startTimeoutMs: this.options.backendStartTimeoutMs ?? 90_000,
+      readyIntervalMs: this.options.readyIntervalMs,
+      startingMessage: `Starting the BESSER backend (${extra.runtime === 'bundled' ? 'bundled' : 'your Python'}) on port ${port}…`,
+      readyMessage: `Local backend running on port ${port}.`,
+    });
+    this.backend = sidecar;
+    this.status = {
+      ...this.status,
+      activeBackend: 'local',
+      backendUrl,
+      runtime: extra.runtime,
+      pythonPath: python.command,
+      besserVersion: extra.version,
+      port,
+      restarts: 0,
+      fallbackReason: undefined,
+    };
+    sidecar.on('status', (s) => {
+      const state = s.state === 'idle' ? 'starting' : s.state;
+      this.setBackendStatus({ state, pid: s.pid, message: s.message, restarts: s.restarts });
+    });
+    sidecar.on('gave-up', (reason) => {
+      this.setBackendStatus({ fallbackReason: reason });
+      this.emit('gave-up', reason);
+    });
+    sidecar.start();
+  }
+
+  private startAgent(bundled: BundledRuntime, port: number, runtime: DesktopRuntime): void {
+    const dataDir = this.options.agentDir;
+    const origins = [APP_ORIGIN];
+    if (this.options.devServerUrl) {
+      try {
+        origins.push(new URL(this.options.devServerUrl).origin);
+      } catch {
+        // ignore a malformed dev server URL
+      }
+    }
+    const backendBase = runtime.activeBackend === 'local' ? runtime.backendUrl.replace(/\/besser_api$/, '') : undefined;
+    const launch = (): LaunchSpec => {
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dataDir, 'config.yaml'),
+        agentConfigYaml({ port, origins, timezone: this.options.timezone }),
+        'utf8',
+      );
+      return {
+        ...agentArgs(bundled, this.options.launcher),
+        cwd: dataDir,
+        env: agentEnv({
+          base: this.options.env ?? process.env,
+          runtime: bundled,
+          dataDir,
+          backendBaseUrl: backendBase,
+          key: this.options.getLlmKey(),
+        }),
+      };
+    };
+    const check = this.options.agentReady ?? tcpAccepts;
+    const sidecar = new Sidecar({
+      name: 'agent',
+      log: this.options.logs.agent,
+      launch,
+      ready: () => check(port),
+      port,
+      spawn: this.options.spawn,
+      backoff: this.options.backoff,
+      // With TensorFlow, BAF trains a network per state before the socket opens (minutes).
+      startTimeoutMs: this.options.agentStartTimeoutMs ?? (bundled.tensorflow ? 600_000 : 180_000),
+      readyIntervalMs: this.options.readyIntervalMs,
+      startingMessage: `Starting the modeling assistant on port ${port}…`,
+      readyMessage: `Local modeling assistant running on port ${port}.`,
+    });
+    this.agent = sidecar;
+    sidecar.on('status', () => this.emitStatus());
+    sidecar.on('gave-up', (reason) => {
+      const notice = assistantNotice({ agent: 'bundled', keyConfigured: this.agentStatus.keyConfigured, agentFailed: reason });
+      this.agentStatus = { ...this.agentStatus, notice: notice.assistantNotice };
+      this.runtime = { ...this.runtime, ...notice };
+      this.emitStatus();
+      this.emit('runtime-changed', this.getRuntime());
+    });
+    sidecar.start();
+  }
+
+  private setBackendStatus(patch: Partial<BackendStatus>): void {
+    this.status = { ...this.status, ...patch, restarts: patch.restarts ?? this.status.restarts };
+    this.emitStatus();
+  }
+
+  private emitStatus(): void {
+    this.emit('status', this.getStatus());
+  }
+}

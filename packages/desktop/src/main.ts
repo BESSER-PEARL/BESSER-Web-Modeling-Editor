@@ -1,7 +1,8 @@
 /**
  * Main process of the BESSER desktop app.
  *
- *   Electron main ──spawns──▶ python -m besser…backend.cli (127.0.0.1:<port>, /health)
+ *   Electron main ──spawns──▶ bundled python ─▶ BESSER backend   (127.0.0.1:<port>, /health)
+ *        │                                  └▶ modeling agent (ws://127.0.0.1:<port>)
  *        │  app:// protocol (webapp build + desktop pages, with CSP)
  *        ▼
  *   BrowserWindow (sandboxed) ── preload: window.besserDesktop ──▶ webapp
@@ -18,12 +19,16 @@ import {
   Menu,
   session,
   shell,
+  safeStorage,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
 } from 'electron';
 
-import { BackendManager } from './backend/BackendManager';
+import { SidecarManager } from './backend/SidecarManager';
+import { findBundledRuntime, launcherPath, type BundledRuntime } from './backend/bundledRuntime';
 import { resolveRuntime } from './backend/urls';
+import { LlmKeyStore } from './settings/keyStore';
+import { isLlmKeyProvider } from './settings/keyStore';
 import {
   addRecentFile,
   needsBackendRestart,
@@ -65,7 +70,14 @@ import {
   type RuntimeInfo,
   type SaveProjectRequest,
 } from './shared/contract';
-import { DOCS_URL, EDITOR_DOCS_URL, HOSTED_EDITOR_ORIGIN, ISSUES_URL, REPO_URL } from './shared/defaults';
+import {
+  DOCS_URL,
+  EDITOR_DOCS_URL,
+  HOSTED_BACKEND_URL,
+  HOSTED_EDITOR_ORIGIN,
+  ISSUES_URL,
+  REPO_URL,
+} from './shared/defaults';
 
 const PRODUCT_NAME = 'BESSER';
 const devServerUrl = process.env.BESSER_DESKTOP_DEV_SERVER_URL?.trim() || undefined;
@@ -119,6 +131,8 @@ class DesktopApp {
   private readonly settings = new SettingsStore(path.join(this.userData, 'settings.json'));
   private readonly mainLog = new RotatingLog(path.join(this.logsDir, 'main.log'));
   private readonly backendLog = new RotatingLog(path.join(this.logsDir, 'backend.log'));
+  private readonly agentLog = new RotatingLog(path.join(this.logsDir, 'agent.log'));
+  private readonly keyStore = new LlmKeyStore(path.join(this.userData, 'secrets.json'), safeStorage);
   private readonly appRoot = app.getAppPath();
   private readonly paths: WindowPaths = {
     preload: path.join(__dirname, 'preload.cjs'),
@@ -142,20 +156,37 @@ class DesktopApp {
   private updater!: Updater;
   private corsBridge!: ReturnType<typeof installCorsBridge>;
 
-  private readonly backend = new BackendManager({
+  private readonly runtimeLocation = {
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    appRoot: this.appRoot,
+    platform: process.platform,
+    arch: process.arch,
+    env: process.env,
+  };
+  private readonly bundled: BundledRuntime | null = findBundledRuntime(this.runtimeLocation);
+
+  private readonly backend = new SidecarManager({
     getConfig: () => {
       const s = this.settings.get();
       return {
         mode: s.backendMode,
+        assistantMode: s.assistantMode,
         pythonPath: s.pythonPath,
         besserCheckoutPath: s.besserCheckoutPath,
         agentWsUrl: s.agentWsUrl,
       };
     },
-    log: this.backendLog,
-    workDir: path.join(this.userData, 'backend'),
+    getLlmKey: () => this.keyStore.get(),
+    logs: { backend: this.backendLog, agent: this.agentLog },
+    backendDir: path.join(this.userData, 'backend'),
+    agentDir: path.join(this.userData, 'agent'),
+    bundled: this.bundled,
+    launcher: launcherPath(this.runtimeLocation),
     devServerUrl,
-    preferredPorts: [19000, 19001, 19002],
+    preferredBackendPorts: [19000, 19001, 19002],
+    preferredAgentPorts: [19010, 19011, 19012],
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 
   log(message: string): void {
@@ -176,6 +207,12 @@ class DesktopApp {
       pagesCsp: DESKTOP_PAGES_CSP,
     });
     this.corsBridge = installCorsBridge(session.defaultSession);
+    if (process.env.BESSER_DESKTOP_LOG_REQUESTS === '1') this.logRequests();
+    this.log(
+      this.bundled
+        ? `Bundled runtime: ${this.bundled.dir} (Python ${this.bundled.pythonVersion}, agent ${this.bundled.agent ? 'yes' : 'no'}, TensorFlow ${this.bundled.tensorflow ? 'yes' : 'no'})`
+        : 'No bundled runtime.',
+    );
     // The editor needs no device permissions beyond the clipboard and the assistant's microphone.
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
       const origin = originOf(contents.getURL());
@@ -197,6 +234,10 @@ class DesktopApp {
     this.registerIpc();
     this.backend.on('status', (status) => this.broadcastStatus(status));
     this.backend.on('gave-up', (reason) => void this.fallBackToHosted(reason));
+    this.backend.on('runtime-changed', (runtime) => {
+      this.applyRuntime(runtime);
+      void this.loadEditor(false);
+    });
     this.buildMenu();
 
     if (!devServerUrl && !fs.existsSync(path.join(this.webappRoot, 'index.html'))) {
@@ -268,10 +309,13 @@ class DesktopApp {
     if (prepare) {
       void win.loadURL(`${DESKTOP_PAGES_ORIGIN}/splash.html`);
       this.applyRuntime(await this.backend.prepare());
-      if (this.runtime.activeBackend === 'local') {
-        const ready = await this.backend.waitUntilReady(90_000);
-        if (!ready) this.log('Loading the editor before the local backend is ready.');
-      }
+      const started = Date.now();
+      const [backendReady, agentReady] = await Promise.all([
+        this.runtime.activeBackend === 'local' ? this.backend.waitUntilReady(90_000) : Promise.resolve(true),
+        // The assistant reconnects on its own: do not hold the editor for a slow agent.
+        this.runtime.activeAgent === 'local' ? this.backend.waitForAgent(30_000) : Promise.resolve(true),
+      ]);
+      this.log(`Sidecars: backend ${backendReady ? 'ready' : 'not ready'}, agent ${agentReady ? 'ready' : 'not ready'} after ${Date.now() - started} ms.`);
     }
     if (win.isDestroyed()) return;
     const target = devServerUrl ?? `${APP_ORIGIN}/`;
@@ -288,9 +332,8 @@ class DesktopApp {
   private async fallBackToHosted(reason: string): Promise<void> {
     if (this.settings.get().backendMode === 'hosted') return;
     this.log(`Falling back to the hosted backend: ${reason}`);
-    this.applyRuntime(
-      resolveRuntime({ mode: 'auto', localUnavailableReason: reason, agentWsSetting: this.settings.get().agentWsUrl }),
-    );
+    // The backend only: a local assistant keeps running.
+    this.applyRuntime({ ...this.runtime, backendUrl: HOSTED_BACKEND_URL, activeBackend: 'hosted', fallbackReason: reason });
     await this.loadEditor(false);
   }
 
@@ -298,6 +341,30 @@ class DesktopApp {
     this.log('Restarting the backend.');
     await this.backend.stop();
     await this.loadEditor(true);
+  }
+
+  /** Test/diagnostic aid (BESSER_DESKTOP_LOG_REQUESTS=1): every network request's URL to logs/requests.log. */
+  private logRequests(): void {
+    const requestLog = new RotatingLog(path.join(this.logsDir, 'requests.log'));
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      if (!details.url.startsWith('app://') && !details.url.startsWith('devtools://')) {
+        let shown = details.url;
+        try {
+          const url = new URL(details.url);
+          shown = `${url.protocol}//${url.host}${url.pathname}`;
+        } catch {
+          // keep as is
+        }
+        requestLog.log('request', `${details.method} ${shown}`);
+      }
+      callback({});
+    });
+  }
+
+  private async useHostedAssistant(): Promise<void> {
+    this.log('Switching the assistant to the hosted service.');
+    this.settings.update({ assistantMode: 'hosted' });
+    await this.restartBackend();
   }
 
   private openSettings(): void {
@@ -310,7 +377,7 @@ class DesktopApp {
       this.paths,
       this.mainWindow,
       (m) => this.log(m),
-      { width: 640, height: 720 },
+      { width: 680, height: 860 },
       'Settings',
     );
     this.settingsWindow.on('closed', () => (this.settingsWindow = null));
@@ -514,6 +581,9 @@ class DesktopApp {
     ipcMain.on(IPC.openSettings, (event) => {
       if (fromAny(event)) this.openSettings();
     });
+    ipcMain.on(IPC.useHostedAssistant, (event) => {
+      if (fromAny(event)) void this.useHostedAssistant();
+    });
 
     handle(IPC.getRuntimeInfo, fromAny, () => this.runtimeInfo());
     handle(IPC.getAppVersion, fromAny, () => app.getVersion());
@@ -539,7 +609,31 @@ class DesktopApp {
       status: this.backend.getStatus(),
       logsDir: this.logsDir,
       defaults: normalizeSettings({}, DEFAULT_SETTINGS),
+      llmKey: this.keyStore.info(),
+      bundled: this.bundled
+        ? {
+            available: true,
+            pythonVersion: this.bundled.pythonVersion,
+            hasAgent: !!this.bundled.agent,
+            tensorflow: this.bundled.tensorflow,
+            dir: this.bundled.dir,
+          }
+        : { available: false },
     }));
+    handle(IPC.settingsSetLlmKey, fromPages, async (provider: unknown, key: unknown) => {
+      if (!isLlmKeyProvider(provider) || typeof key !== 'string') throw new Error('Invalid key request');
+      const info = this.keyStore.set(provider, key);
+      this.settings.update({ llmProvider: provider });
+      this.log(`LLM key ${info.configured ? `set for ${provider} (${info.storage})` : 'cleared'}.`);
+      if (this.runtime.activeAgent === 'local') void this.restartBackend();
+      return info;
+    });
+    handle(IPC.settingsClearLlmKey, fromPages, async () => {
+      const info = this.keyStore.clear();
+      this.log('LLM key cleared.');
+      if (this.runtime.activeAgent === 'local') void this.restartBackend();
+      return info;
+    });
     handle(IPC.settingsSave, fromPages, async (patch: Partial<DesktopSettings>) => {
       const before = this.settings.get();
       // recentFiles is managed by the app, not the Settings window.

@@ -59,6 +59,7 @@ const api: BesserDesktopApi = {
   onMenuCommand: (listener: (command: MenuCommand) => void) => subscribe(IPC.menuCommand, listener),
   checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates),
   openSettings: () => ipcRenderer.send(IPC.openSettings),
+  useHostedAssistant: () => ipcRenderer.send(IPC.useHostedAssistant),
 };
 
 contextBridge.exposeInMainWorld('besserDesktop', api);

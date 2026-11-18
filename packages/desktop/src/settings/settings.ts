@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { BackendMode, DesktopSettings } from '../shared/contract';
+import { LLM_KEY_PROVIDERS, type AssistantMode, type BackendMode, type DesktopSettings, type LlmKeyProvider } from '../shared/contract';
 import { normalizeWsUrl } from '../backend/urls';
 
 export const MAX_RECENT_FILES = 10;
@@ -12,11 +12,14 @@ export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   pythonPath: '',
   besserCheckoutPath: '',
   agentWsUrl: '',
+  assistantMode: 'auto',
+  llmProvider: 'openai',
   recentFiles: [],
   checkForUpdatesOnStart: true,
 }) as DesktopSettings;
 
-const BACKEND_MODES: readonly BackendMode[] = ['auto', 'local', 'hosted'];
+const BACKEND_MODES: readonly BackendMode[] = ['auto', 'bundled', 'local', 'hosted'];
+const ASSISTANT_MODES: readonly AssistantMode[] = ['auto', 'hosted'];
 
 const str = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
@@ -48,6 +51,14 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
     pythonPath: has('pythonPath') ? str(input.pythonPath) : base.pythonPath,
     besserCheckoutPath: has('besserCheckoutPath') ? str(input.besserCheckoutPath) : base.besserCheckoutPath,
     agentWsUrl,
+    assistantMode:
+      has('assistantMode') && ASSISTANT_MODES.includes(input.assistantMode as AssistantMode)
+        ? (input.assistantMode as AssistantMode)
+        : base.assistantMode,
+    llmProvider:
+      has('llmProvider') && (LLM_KEY_PROVIDERS as readonly string[]).includes(input.llmProvider as string)
+        ? (input.llmProvider as LlmKeyProvider)
+        : base.llmProvider,
     recentFiles,
     checkForUpdatesOnStart:
       has('checkForUpdatesOnStart') && typeof input.checkForUpdatesOnStart === 'boolean'
@@ -71,7 +82,8 @@ export function needsBackendRestart(before: DesktopSettings, after: DesktopSetti
     before.backendMode !== after.backendMode ||
     before.pythonPath !== after.pythonPath ||
     before.besserCheckoutPath !== after.besserCheckoutPath ||
-    before.agentWsUrl !== after.agentWsUrl
+    before.agentWsUrl !== after.agentWsUrl ||
+    before.assistantMode !== after.assistantMode
   );
 }
 
