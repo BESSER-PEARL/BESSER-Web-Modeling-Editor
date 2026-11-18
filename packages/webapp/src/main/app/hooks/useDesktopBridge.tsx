@@ -103,21 +103,26 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
       );
     };
     if (assistantNotice) {
-      toast.info(noticeContent(assistantNotice), {
-        toastId: ASSISTANT_TOAST_ID,
-        autoClose: false,
-        closeOnClick: false,
-      });
-      // The app composed the notice in its language at load; the editor may use another one.
+      let shown = false;
+      const show = (text: string) => {
+        if (shown && toast.isActive(ASSISTANT_TOAST_ID)) {
+          toast.update(ASSISTANT_TOAST_ID, { render: noticeContent(text) });
+        } else if (!shown) {
+          shown = true;
+          toast.info(noticeContent(text), { toastId: ASSISTANT_TOAST_ID, autoClose: false, closeOnClick: false });
+        }
+      };
+      // The app composed the notice in its language at load; the editor may use another one
+      // (it has just told the app), so ask for it again before showing it, and on every change.
       refreshNoticeRef.current = () => {
+        if (!desktop.getRuntimeInfo) {
+          show(assistantNotice);
+          return;
+        }
         void desktop
-          .getRuntimeInfo?.()
-          .then((info) => {
-            if (info.assistantNotice && toast.isActive(ASSISTANT_TOAST_ID)) {
-              toast.update(ASSISTANT_TOAST_ID, { render: noticeContent(info.assistantNotice) });
-            }
-          })
-          .catch(() => undefined);
+          .getRuntimeInfo()
+          .then((info) => show(info.assistantNotice || assistantNotice))
+          .catch(() => show(assistantNotice));
       };
       refreshNoticeRef.current();
     }

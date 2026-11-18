@@ -144,21 +144,18 @@ describe('useDesktopBridge: project files', () => {
     expect(loaded).toEqual(['imported']);
   });
 
-  it("shows the assistant's notice, then asks the app for it in the editor's language", async () => {
+  it("shows the assistant's notice in the language the app has for the editor's", async () => {
     const { api } = installDesktop();
     Object.assign(api, {
       runtime: { ...api.runtime, assistantNotice: 'The assistant runs on this computer…' },
       getRuntimeInfo: vi.fn(async () => ({ assistantNotice: 'Der Assistent läuft auf diesem Computer…' })),
     });
     renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
-    expect(toasts.info).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ toastId: 'desktop-assistant-notice' }),
-    );
-    await vi.waitFor(() => expect(toasts.update).toHaveBeenCalled());
-    const [id, { render }] = toasts.update.mock.calls[0] as [string, { render: React.ReactElement }];
-    expect(id).toBe('desktop-assistant-notice');
-    expect(JSON.stringify(render.props)).toContain('Der Assistent läuft auf diesem Computer');
+    await vi.waitFor(() => expect(toasts.info).toHaveBeenCalledTimes(1));
+    const [content, options] = toasts.info.mock.calls[0] as unknown as [React.ReactElement, { toastId: string }];
+    expect(options.toastId).toBe('desktop-assistant-notice');
+    expect(JSON.stringify(content.props)).toContain('Der Assistent läuft auf diesem Computer');
+    expect(toasts.update).not.toHaveBeenCalled();
   });
 
   it('tells the app the editor language', () => {
