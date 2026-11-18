@@ -108,6 +108,7 @@ import {
 } from '../../../shared/services/github/continueFromGithub';
 import { appVersion } from '../../../shared/constants/application-constants';
 import { getGitHubSession } from '../../../shared/services/github/githubAuth';
+import { snapshotWithModel } from '../services/workspaceSnapshot';
 import {
   buildIssueReport,
   buildIssueReportMarkdown,
@@ -667,16 +668,17 @@ export function useAssistantLogic({
         autoFixRef.current.progressMessageId = progressMessage.id;
         setMessages((prev) => [...prev, progressMessage]);
         const context = buildWorkspaceContext();
+        const indices = context.currentDiagramIndices as Record<string, number> | undefined;
         const repairRequest =
           '[auto-fix] The last change left the diagram with validation errors. ' +
           'Fix exactly these, changing only what is necessary:\n' +
           errors.map((e) => `- ${e}`).join('\n');
-        // Pass the just-applied model explicitly — the store refs can lag one
-        // render behind right after an injection.
+        // The agent reads the model from the snapshot: put the just-applied one
+        // there, since the store refs can lag one render behind an injection.
         const sent = assistantClient.sendMessage(repairRequest, 'ClassDiagram', {
           ...context,
           activeDiagramType: 'ClassDiagram',
-          activeModel: info.model,
+          projectSnapshot: snapshotWithModel(context.projectSnapshot, 'ClassDiagram', indices, info.model),
         });
         if (sent === 'error') {
           autoFixRef.current.fixInFlight = false;
@@ -771,7 +773,8 @@ export function useAssistantLogic({
 
   /* ---- workspace context builder ---- */
 
-  function buildWorkspaceContext() {
+  /** The active diagram and its live model (the editor's when it has one, else the stored one). */
+  function activeDiagram() {
     const project = currentProjectRef.current;
     const activeType = currentDiagramTypeRef.current || 'ClassDiagram';
     const diagrams = project?.diagrams?.[activeType as keyof typeof project.diagrams];
@@ -779,9 +782,15 @@ export function useAssistantLogic({
     const currentDiag = Array.isArray(diagrams) ? diagrams[activeIndex] : undefined;
     const projectModel = currentDiag?.model;
     const editorModel = isUMLModel(currentModelRef.current) ? currentModelRef.current : undefined;
-    const activeModel = isUmlDiagramType(activeType)
+    const model = isUmlDiagramType(activeType)
       ? modelingServiceRef.current?.getCurrentModel() || editorModel || projectModel
       : projectModel;
+    return { project, activeType, currentDiag, model };
+  }
+
+  /** What the agent gets with a message. It reads the active model from `projectSnapshot`. */
+  function buildWorkspaceContext() {
+    const { project, activeType, currentDiag } = activeDiagram();
 
     const diagramSummaries = project
       ? Object.entries(project.diagrams).flatMap(([diagramType, diagramArr]) => {
@@ -806,7 +815,6 @@ export function useAssistantLogic({
     return {
       activeDiagramType: activeType,
       activeDiagramId: currentDiag?.id,
-      activeModel,
       projectSnapshot: project || undefined,
       projectName: project?.name,
       diagramSummaries,
@@ -915,24 +923,6 @@ export function useAssistantLogic({
         console.error('[useAssistantLogic] Failed to create diagram tab:', error);
         const errorMsg = error instanceof Error ? error.message : t('assistant.errors.unknownError');
         reportError(t('assistant.errors.createTabFailed', { error: errorMsg }), { error });
-      }
-      return;
-    }
-
-    if (payload.action === 'switch_diagram') {
-      const diagramType = typeof payload.diagramType === 'string' ? payload.diagramType : '';
-      if (!diagramType) return;
-      const switched = await injection.ensureTargetDiagramReady(diagramType);
-      if (!switched) {
-        setMessages((prev) => [
-          ...prev,
-          toKitMessage('assistant', t('assistant.errors.switchFailed', { type: diagramType })),
-        ]);
-      } else {
-        const reason = payload.reason;
-        if (typeof reason === 'string' && reason.trim()) {
-          setMessages((prev) => [...prev, toKitMessage('assistant', reason)]);
-        }
       }
       return;
     }
@@ -1520,7 +1510,8 @@ export function useAssistantLogic({
       }
 
       const context = buildWorkspaceContext();
-      const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || context.activeModel;
+      // For the analytics counts below only (the agent reads the snapshot).
+      const modelSnapshot = modelingServiceRef.current?.getCurrentModel() || activeDiagram().model;
       startTimer('response', 'Agent response time');
       startTimer('total', 'Total round-trip (response + render)');
       const sendResult = assistantClient.sendMessage(
@@ -1721,9 +1712,8 @@ export function useAssistantLogic({
   /* ================================================================ */
 
   // Builds the non-secret context block. Reuses buildWorkspaceContext but
-  // DELIBERATELY drops the heavy/sensitive parts (activeModel,
-  // projectSnapshot) — we only keep diagram-type counts, the project name,
-  // and the active diagram type. The BYOK API key lives in the
+  // DELIBERATELY drops the heavy/sensitive part (projectSnapshot) — we
+  // only keep diagram-type counts, the project name, and the active diagram type. The BYOK API key lives in the
   // spec-driven Redux state / localStorage and is never touched here.
   const buildIssueReportContext = (): IssueReportContext => {
     const project = currentProjectRef.current;

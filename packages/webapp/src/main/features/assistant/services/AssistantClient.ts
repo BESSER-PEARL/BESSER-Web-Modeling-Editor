@@ -145,7 +145,6 @@ const KNOWN_ACTION_NAMES = [
   'inject_element',
   'inject_complete_system',
   'modify_model',
-  'switch_diagram',
   'create_diagram_tab',
   'trigger_generator',
   'trigger_smart_generator',
@@ -183,10 +182,9 @@ const SIDE_EFFECT_ACTIONS = new Set([
   'trigger_export',
   'trigger_deploy',
   'auto_generate_gui',
-  // Create / switch diagram tabs: they change the workspace, and a scraped
-  // switch could redirect the next structured edit onto another diagram.
+  // Creating a diagram tab changes the workspace, and a scraped one could
+  // redirect the next structured edit onto another diagram.
   'create_diagram_tab',
-  'switch_diagram',
 ]);
 
 const isActionPayload = (payload: unknown): payload is AssistantActionPayload => {

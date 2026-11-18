@@ -1822,7 +1822,6 @@
     "tryAgain": "Erneut versuchen",
     "errors": {
       "createTabFailed": "Neuer Tab konnte nicht erstellt werden: {{error}}",
-      "switchFailed": "Konnte nicht zu {{type}} wechseln.",
       "generationUnavailable": "Generierung ist in diesem Kontext nicht verfügbar.",
       "genericAgentError": "Beim Assistenten ist etwas schiefgelaufen.",
       "error": "Fehler",

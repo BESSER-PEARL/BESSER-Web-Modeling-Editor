@@ -1822,7 +1822,6 @@
     "tryAgain": "Nach eng Kéier probéieren",
     "errors": {
       "createTabFailed": "Neien Tab konnt net erstallt ginn: {{error}}",
-      "switchFailed": "Konnt net op {{type}} wiesselen.",
       "generationUnavailable": "Generéierung ass an dësem Kontext net verfügbar.",
       "genericAgentError": "Eppes ass op der Assistent-Säit schifgaang.",
       "error": "Feeler",

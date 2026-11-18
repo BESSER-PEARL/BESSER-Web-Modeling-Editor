@@ -88,14 +88,7 @@ export interface AssistantWorkspaceContext
     'activeDiagramType' | 'diagramSummaries' | 'githubRepo' | 'generationKey' | 'lastGeneration' | 'projectSnapshot'
   > {
   activeDiagramType: string;
-  /**
-   * The active diagram's live model (UMLModel / GrapesJSProjectData /
-   * QuantumCircuitData depending on diagram type), read straight from the
-   * editor/modeling service when available so it never lags a render behind
-   * a just-applied change. Consumers narrow by diagram type before use. The
-   * agent reads the model from projectSnapshot and ignores this field.
-   */
-  activeModel?: unknown;
+  /** The agent reads the active model from here (`currentDiagramIndices` picks the tab). */
   projectSnapshot?: any;
   diagramSummaries?: DiagramSummary[];
   /**
@@ -121,11 +114,8 @@ export interface AssistantClientOptions {
   contextProvider?: () => AssistantWorkspaceContext | undefined;
 }
 
-/**
- * Every action the agent sends, plus `switch_diagram`, which no agent version
- * in the schema emits any more but the editor still honours.
- */
-export type AssistantActionName = OutboundMessage['action'] | 'switch_diagram';
+/** Every action the agent sends (protocol 2.2 removed `switch_diagram`; the editor ignores it). */
+export type AssistantActionName = OutboundMessage['action'];
 
 export interface AssistantActionPayload {
   action: AssistantActionName | string;

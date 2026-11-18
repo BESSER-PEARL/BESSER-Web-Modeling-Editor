@@ -82,7 +82,7 @@ on start.
   defaults to `ws://localhost:8765` in development.
 - The agent replies with structured actions the editor applies. The whitelist is `KNOWN_ACTIONS` in
   `AssistantClient.ts`: `assistant_message`, `inject_element`, `inject_complete_system`, `modify_model`,
-  `switch_diagram`, `create_diagram_tab`, `trigger_generator`, `trigger_smart_generator`, `trigger_github_import`,
+  `create_diagram_tab`, `trigger_generator`, `trigger_smart_generator`, `trigger_github_import`,
   `trigger_export`, `trigger_deploy`, `auto_generate_gui`, `agent_error`, `progress`, `stream_start`, `stream_chunk`,
   `stream_done`.
 - Actions with real side effects are honoured **only** when they arrive as the whole structured reply, never when

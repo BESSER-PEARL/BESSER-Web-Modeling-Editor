@@ -1822,7 +1822,6 @@
     "tryAgain": "Réessayer",
     "errors": {
       "createTabFailed": "Impossible de créer un nouvel onglet : {{error}}",
-      "switchFailed": "Impossible de basculer vers {{type}}.",
       "generationUnavailable": "La génération n'est pas disponible dans ce contexte.",
       "genericAgentError": "Une erreur s'est produite du côté de l'assistant.",
       "error": "Erreur",

@@ -1822,7 +1822,6 @@
     "tryAgain": "Torna-ho a provar",
     "errors": {
       "createTabFailed": "No s'ha pogut crear una pestanya nova: {{error}}",
-      "switchFailed": "No s'ha pogut canviar a {{type}}.",
       "generationUnavailable": "La generació no està disponible en aquest context.",
       "genericAgentError": "Alguna cosa ha anat malament a la banda de l'assistent.",
       "error": "Error",

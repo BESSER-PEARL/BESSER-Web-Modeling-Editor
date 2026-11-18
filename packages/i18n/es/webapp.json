@@ -1822,7 +1822,6 @@
     "tryAgain": "Intentar de nuevo",
     "errors": {
       "createTabFailed": "No se pudo crear una nueva pestaña: {{error}}",
-      "switchFailed": "No se pudo cambiar a {{type}}.",
       "generationUnavailable": "La generación no está disponible en este contexto.",
       "genericAgentError": "Algo salió mal en el lado del asistente.",
       "error": "Error",

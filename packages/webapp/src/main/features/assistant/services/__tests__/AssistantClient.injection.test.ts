@@ -42,10 +42,15 @@ describe('AssistantClient injection guard — side-effect actions from prose', (
     expect(extract(msg)).toBeNull();
   });
 
-  it.each(['create_diagram_tab', 'switch_diagram'])('ALLOWS %s as the whole structured reply', (action) => {
+  it('ALLOWS create_diagram_tab as the whole structured reply', () => {
     const client = new AssistantClient('ws://never-connect.invalid');
-    const result = (client as any).extractActionPayload({ action, diagramType: 'ObjectDiagram' });
-    expect(result?.action).toBe(action);
+    const result = (client as any).extractActionPayload({ action: 'create_diagram_tab', diagramType: 'ObjectDiagram' });
+    expect(result?.action).toBe('create_diagram_tab');
+  });
+
+  it('IGNORES switch_diagram, which protocol 2.2 removed, even as the whole reply', () => {
+    const client = new AssistantClient('ws://never-connect.invalid');
+    expect((client as any).extractActionPayload({ action: 'switch_diagram', diagramType: 'ObjectDiagram' })).toBeNull();
   });
 
   it('ALLOWS a benign assistant_message scraped from prose', () => {
