@@ -1,3 +1,4 @@
 dist-electron/
 dist-webapp/
 release/
+__pycache__/
