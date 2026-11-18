@@ -65,11 +65,19 @@ describe('URL helpers', () => {
     expect(localBackendUrl(1234)).toBe('http://127.0.0.1:1234/besser_api');
   });
 
-  it('CORS origins include the app origin, the defaults and the dev server', () => {
-    const origins = localCorsOrigins('http://localhost:5174/').split(',');
-    expect(origins).toContain('app://besser');
-    expect(origins).toContain('http://localhost:8080');
-    expect(origins).toContain('http://localhost:5174');
+  it('CORS: the packaged app (no dev server) allows app://besser only', () => {
+    expect(localCorsOrigins()).toBe('app://besser');
+    expect(localCorsOrigins('')).toBe('app://besser');
+    expect(localCorsOrigins('not a url')).toBe('app://besser');
+    expect(localCorsOrigins('file:///tmp/x')).toBe('app://besser');
+  });
+
+  it('CORS: development adds the dev server origin and nothing else', () => {
+    expect(localCorsOrigins('http://localhost:5174/').split(',')).toEqual(['app://besser', 'http://localhost:5174']);
+    const origins = localCorsOrigins('http://localhost:8080').split(',');
+    expect(origins).toEqual(['app://besser', 'http://localhost:8080']);
+    expect(origins).not.toContain('https://editor.besser-pearl.org');
+    expect(origins).not.toContain('http://localhost:5173');
   });
 
   it('pairs http and ws origins for CSP', () => {

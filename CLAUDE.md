@@ -460,7 +460,7 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
   origin the webapp loads from must be added to `window/security.ts` too.
 - Modes: bundled runtime (default) → the user's Python → hosted backend + a notice. Backend health on `/health`,
-  `CORS_ORIGINS` includes `app://besser`; the local agent listens on `ws://127.0.0.1:<free>` with `app://besser`
+  `CORS_ORIGINS` is `app://besser` only (plus the dev server's origin when unpackaged); the local agent listens on `ws://127.0.0.1:<free>` with `app://besser`
   as its allowed origin. Without an API key in Settings the local agent still runs and the editor says it needs
   one (or offers the hosted assistant). The Origin-rewrite bridge applies to the hosted services only.
 - Assistant engine (`src/engines/`): API key, or the user's own installed `claude` / `codex` CLI, detected with

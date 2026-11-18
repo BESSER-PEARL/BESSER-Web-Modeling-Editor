@@ -194,7 +194,8 @@ class DesktopApp {
     agentDir: path.join(this.userData, 'agent'),
     bundled: this.bundled,
     launcher: launcherPath(this.runtimeLocation),
-    devServerUrl,
+    // Decides the sidecars' allowed origins: a packaged app allows app://besser only.
+    devServerUrl: app.isPackaged ? undefined : devServerUrl,
     preferredBackendPorts: [19000, 19001, 19002],
     preferredAgentPorts: [19010, 19011, 19012],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,

@@ -64,21 +64,15 @@ export function resolveRuntime(input: ResolveRuntimeInput): DesktopRuntime {
 }
 
 /**
- * Origins the local backend must accept (its `CORS_ORIGINS`): the packaged app, plus the Vite
- * dev server in development. Setting the variable replaces the backend's defaults, so they are
- * kept too.
+ * Origins the local backend accepts (its `CORS_ORIGINS`, which replaces the backend's own
+ * defaults): the app's origin only, plus the Vite dev server's in development. Nothing else in
+ * a browser (the hosted editor, another project's dev server on :8080/:5173) may call it.
+ * The packaged app passes no dev server URL.
  */
 export function localCorsOrigins(devServerUrl?: string): string {
-  const origins = new Set<string>([
-    APP_ORIGIN,
-    'http://localhost:8080',
-    'http://127.0.0.1:8080',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'https://editor.besser-pearl.org',
-  ]);
+  const origins = new Set<string>([APP_ORIGIN]);
   const dev = parse(devServerUrl);
-  if (dev) origins.add(dev.origin);
+  if (dev && (dev.protocol === 'http:' || dev.protocol === 'https:')) origins.add(dev.origin);
   return [...origins].join(',');
 }
 

@@ -161,7 +161,7 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 | Port | 19000–19002, else any free port | 19010–19012, else any free port |
 | Ready when | `GET /health` answers `{"status":"ok"}` (90 s limit) | its WebSocket accepts a TCP connection (BAF opens it after training; 180 s limit, 600 s with TensorFlow) |
 | Working dir | `<userData>/backend` (generated output) | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`) |
-| Env | `CORS_ORIGINS` = the app origin, dev servers and the backend's defaults | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
+| Env | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run) | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine), the key (below); shell `*_API_KEY` variables are removed |
 | Log | `logs/backend.log` | `logs/agent.log` |
 
 `-I` (isolated mode) keeps the user's `PYTHONPATH`, `PYTHONHOME` and user site-packages out;

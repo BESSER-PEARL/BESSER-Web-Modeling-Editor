@@ -139,7 +139,7 @@ describe('SidecarManager, bundled runtime', () => {
     expect(backend.spec.command).toBe(BUNDLED.python);
     expect(backend.spec.args.slice(0, 6)).toEqual(['-I', '-u', '-X', 'utf8', '-B', '/app/python/besser_sidecar.py']);
     expect(backend.spec.args).toEqual(expect.arrayContaining(['--site', BUNDLED.backendSite]));
-    expect(backend.spec.env.CORS_ORIGINS).toContain('app://besser');
+    expect(backend.spec.env.CORS_ORIGINS).toBe('app://besser');
     expect(agent.spec.args).toEqual(expect.arrayContaining(['--lexical-ic-fallback', '--agent-key']));
     // The agent reaches the local backend; its key travels only in the environment.
     expect(agent.spec.env.BESSER_BACKEND_URL).toBe(runtime.backendUrl.replace(/\/besser_api$/, ''));
