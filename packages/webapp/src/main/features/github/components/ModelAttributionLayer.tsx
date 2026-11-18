@@ -65,15 +65,40 @@ function screenRect(node: Element): Pick<DOMRect, 'left' | 'top' | 'width' | 'he
   return { left: matrix.e, top: matrix.f, width: width * matrix.a, height: height * matrix.d };
 }
 
-/** A relationship's line within its box, read from what the editor drew: it re-routes a saved path on load. */
+/**
+ * A relationship's line within its box, read from what the editor drew: it re-routes a saved path on load.
+ * The React Flow editor draws an edge as an SVG `path` (`.react-flow__edge[data-id]`): its line is sampled
+ * along the path and mapped to the layer through the path's screen matrix. A `polyline` (the older
+ * editor) is read point by point.
+ */
 export function relationshipLine(id: string, box: Box): { x: number; y: number }[] | null {
-  const line = elementNode(id)?.querySelector('polyline');
-  const matrix = line?.getScreenCTM?.();
-  if (!line?.points?.length || !matrix) return null;
-  return Array.from(line.points).map((point) => ({
-    x: box.left + point.x * matrix.a,
-    y: box.top + point.y * matrix.d,
-  }));
+  const node = elementNode(id);
+  const line = node?.querySelector('polyline');
+  const lineMatrix = line?.getScreenCTM?.();
+  if (line?.points?.length && lineMatrix) {
+    return Array.from(line.points).map((point) => ({
+      x: box.left + point.x * lineMatrix.a,
+      y: box.top + point.y * lineMatrix.d,
+    }));
+  }
+  const path = (node?.querySelector('path.react-flow__edge-path') ??
+    node?.querySelector('path')) as SVGPathElement | null;
+  const matrix = path?.getScreenCTM?.();
+  if (!node || !path || !matrix || typeof path.getTotalLength !== 'function') return null;
+  const length = path.getTotalLength();
+  if (!(length > 0)) return null;
+  // Screen → layer: the box is the edge's screen rect minus the layer's origin.
+  const rect = screenRect(node);
+  const dx = rect.left - box.left;
+  const dy = rect.top - box.top;
+  const steps = Math.max(2, Math.min(64, Math.ceil(length / 12)));
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const p = path.getPointAtLength((length * i) / steps);
+    return {
+      x: matrix.a * p.x + matrix.c * p.y + matrix.e - dx,
+      y: matrix.b * p.x + matrix.d * p.y + matrix.f - dy,
+    };
+  });
 }
 
 /** Where the elements `ids` are, relative to `layer`, following every pan, zoom and move. */
