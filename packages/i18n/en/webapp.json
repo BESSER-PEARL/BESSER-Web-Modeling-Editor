@@ -2380,7 +2380,9 @@
         "goQualityCheck": "Go to Quality Check",
         "exportJson": "Export as JSON",
         "exportBuml": "Export as B-UML"
-      }
+      },
+      "open": "Open command palette",
+      "trigger": "Search…"
     },
     "appErrorBoundary": {
       "title": "Something went wrong",

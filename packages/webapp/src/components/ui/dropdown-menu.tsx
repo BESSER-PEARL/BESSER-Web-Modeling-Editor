@@ -17,7 +17,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      'flex cursor-default select-none items-center min-h-7 gap-2 rounded-md px-2 py-1 text-sm outline-hidden [&>svg:not([class*=size-])]:size-4 [&>svg:not([class*=text-])]:text-muted-foreground focus-visible:outline-hidden focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
+      'flex cursor-default select-none items-center min-h-7 rounded-md px-2 py-1 text-sm outline-hidden [&>svg:not([class*=size-])]:size-4 [&>svg:not([class*=text-])]:text-muted-foreground focus-visible:outline-hidden focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
       inset && 'pl-7',
       className,
     )}
@@ -69,7 +69,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-default select-none items-center min-h-7 gap-2 rounded-md px-2 py-1 text-sm outline-hidden [&>svg:not([class*=size-])]:size-4 [&>svg:not([class*=text-])]:text-muted-foreground focus-visible:outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
+      'relative flex cursor-default select-none items-center min-h-7 rounded-md px-2 py-1 text-sm outline-hidden [&>svg:not([class*=size-])]:size-4 [&>svg:not([class*=text-])]:text-muted-foreground focus-visible:outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
       inset && 'pl-7',
       className,
     )}

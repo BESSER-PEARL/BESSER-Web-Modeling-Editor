@@ -2380,7 +2380,9 @@
         "goQualityCheck": "Aller au contrôle qualité",
         "exportJson": "Exporter en JSON",
         "exportBuml": "Exporter en B-UML"
-      }
+      },
+      "open": "Ouvrir la palette de commandes",
+      "trigger": "Rechercher…"
     },
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   Bug,
-  ChevronDown,
   ExternalLink,
   FolderGit2,
   GitPullRequest,
@@ -83,9 +82,8 @@ export const HelpMenu: React.FC<HelpMenuProps> = ({
       <HeaderTooltip label={title} hideFrom="lg">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
-            <HelpCircle className="size-4" aria-hidden="true" />
+            <HelpCircle className="size-4 lg:hidden" aria-hidden="true" />
             <span className="hidden lg:inline">{title}</span>
-            <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>

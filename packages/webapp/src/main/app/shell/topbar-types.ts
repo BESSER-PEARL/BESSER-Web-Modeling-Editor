@@ -64,6 +64,8 @@ export interface WorkspaceTopBarProps {
   projectNameDraft: string;
   onProjectNameDraftChange: (value: string) => void;
   onProjectRename: () => void;
+  /** Opens the command palette (also on Ctrl/Cmd+K). */
+  onOpenCommandPalette?: () => void;
   /** Mobile navigation drawer (below md). */
   isMobileNavOpen: boolean;
   onOpenMobileNav: () => void;

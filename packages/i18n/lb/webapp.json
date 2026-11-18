@@ -2380,7 +2380,9 @@
         "goQualityCheck": "Op d'Qualitéitskontroll goen",
         "exportJson": "Als JSON exportéieren",
         "exportBuml": "Als B-UML exportéieren"
-      }
+      },
+      "open": "Open command palette",
+      "trigger": "Search…"
     },
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",

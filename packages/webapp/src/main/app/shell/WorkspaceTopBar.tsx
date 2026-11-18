@@ -1,8 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderKanban, Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import { modKeyLabel } from '../../shared/utils/platform';
 import { LanguageSelector } from './LanguageSelector';
 import { DeployMenu } from './menus/DeployMenu';
 import { FileMenu } from './menus/FileMenu';
@@ -10,6 +12,7 @@ import { GenerateMenu } from './menus/GenerateMenu';
 import { HelpMenu } from './menus/HelpMenu';
 import { MoreMenu } from './menus/MoreMenu';
 import { TopBarUtilities } from './menus/TopBarUtilities';
+import { HeaderTooltip } from './menus/HeaderTooltip';
 import type { WorkspaceTopBarProps } from './topbar-types';
 
 const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
@@ -63,43 +66,47 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   projectNameDraft,
   onProjectNameDraftChange,
   onProjectRename,
+  onOpenCommandPalette,
   isMobileNavOpen,
   onOpenMobileNav,
   mobileNavTriggerRef,
 }) => {
   const { t } = useTranslation();
   return (
-    <header className={`relative z-20 px-3 py-2 sm:px-6 ${headerBackgroundClass}`}>
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+    <header className={`relative z-20 flex h-11 shrink-0 items-center px-2 sm:px-3 ${headerBackgroundClass}`}>
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1">
           <Button
             ref={mobileNavTriggerRef}
             variant="ghost"
-            size="sm"
-            className={`shrink-0 px-2 md:hidden ${outlineButtonClass}`}
+            size="icon-sm"
+            className={`shrink-0 md:hidden ${outlineButtonClass}`}
             onClick={onOpenMobileNav}
             aria-label={t('shell.nav.open')}
             aria-haspopup="dialog"
             aria-expanded={isMobileNavOpen}
           >
-            <Menu className="size-5" aria-hidden="true" />
+            <Menu className="size-4" aria-hidden="true" />
           </Button>
           <button
             type="button"
             onClick={() => onOpenProjectHub()}
             aria-label={t('topbar.openProjectHub')}
-            className="group flex shrink-0 items-center rounded-md p-0 text-left transition-opacity duration-150 hover:opacity-85 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2"
+            className="group flex h-7 shrink-0 items-center rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <img
               src="/images/logo.png"
               alt="BESSER"
               width={151}
               height={40}
-              className={`h-8 w-auto sm:h-10 ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
+              className={`h-6 w-auto ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
             />
           </button>
-          <div className="hidden min-w-0 items-center gap-1.5 lg:flex">
-            <FolderKanban className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {/* Breadcrumb: BESSER / project name (editable in place). */}
+          <div className="hidden min-w-0 items-center gap-1 lg:flex">
+            <span aria-hidden="true" className="select-none text-sm text-muted-foreground/50">
+              /
+            </span>
             <Input
               aria-label={t('topbar.projectName')}
               autoComplete="off"
@@ -112,13 +119,30 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
                   event.currentTarget.blur();
                 }
               }}
-              className="h-7 w-40 min-w-0 rounded-md border-none bg-transparent px-1.5 py-0 text-sm font-medium shadow-none transition-colors duration-150 hover:bg-foreground/5 focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-0"
+              className="h-7 w-44 min-w-0 rounded-lg border-none bg-transparent px-1.5 py-0 text-sm font-medium shadow-none transition-colors duration-150 hover:bg-accent focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-0 dark:bg-transparent"
               placeholder={t('topbar.projectName')}
             />
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 xl:gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5">
+          {onOpenCommandPalette && (
+            <HeaderTooltip label={t('shared.commandPalette.open')} shortcut={[modKeyLabel, 'K']}>
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                aria-label={t('shared.commandPalette.open')}
+                className="mr-1 hidden h-7 items-center gap-2 rounded-lg border border-border bg-muted/40 px-2 text-sm text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 sm:flex xl:w-48"
+              >
+                <Search className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden flex-1 truncate text-left xl:inline">{t('shared.commandPalette.trigger')}</span>
+                <span className="hidden items-center gap-0.5 xl:flex" aria-hidden="true">
+                  <Kbd>{modKeyLabel}</Kbd>
+                  <Kbd>K</Kbd>
+                </span>
+              </button>
+            </HeaderTooltip>
+          )}
           <FileMenu
             outlineButtonClass={outlineButtonClass}
             hasProject={hasProject}
@@ -163,7 +187,7 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               onOpenFeedback={onOpenFeedback}
             />
           </div>
-          <span aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-border/60 sm:block" />
+          <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-border sm:block" />
           <TopBarUtilities
             showQualityCheck={showQualityCheck}
             outlineButtonClass={outlineButtonClass}

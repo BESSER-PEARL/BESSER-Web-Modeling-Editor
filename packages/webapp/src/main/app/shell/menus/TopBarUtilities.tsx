@@ -121,7 +121,7 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
             onValueChange={(value) => onAgentVariantChange?.(value === BASE_AGENT_VARIANT ? '' : value)}
           >
             <SelectTrigger
-              className="h-9 w-[180px] min-w-0 shrink px-2 text-sm transition-colors hover:border-brand/30 2xl:w-[210px] 2xl:px-3"
+              className="h-7 w-[180px] min-w-0 shrink px-2 text-sm transition-colors hover:border-brand/30 2xl:w-[210px] 2xl:px-3"
               aria-label={t('topbar.selectAgentVariant')}
               title={t('topbar.selectAgentVariant')}
             >

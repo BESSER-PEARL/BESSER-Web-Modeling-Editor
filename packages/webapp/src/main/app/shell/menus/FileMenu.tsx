@@ -1,7 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ChevronDown,
   Download,
   FileInput,
   FileJson,
@@ -49,7 +48,7 @@ interface FileMenuProps {
 }
 
 /** Section header inside top-bar menus (File > Import, Help > Community). */
-export const menuGroupLabelClass = 'px-2 pb-1 pt-1.5 text-xs font-medium text-muted-foreground';
+export const menuGroupLabelClass = 'px-2 pb-1 pt-1.5 text-2xs font-medium text-muted-foreground';
 
 /** Pulls a submenu clear of its parent's padding and border so the two never overlap. */
 export const SUBMENU_OFFSETS = { sideOffset: 6, alignOffset: -5 } as const;
@@ -77,9 +76,8 @@ export const FileMenu: React.FC<FileMenuProps> = ({
       <HeaderTooltip label={title} hideFrom="lg">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
-            <FileText className="size-4" aria-hidden="true" />
+            <FileText className="size-4 lg:hidden" aria-hidden="true" />
             <span className="hidden lg:inline">{title}</span>
-            <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>

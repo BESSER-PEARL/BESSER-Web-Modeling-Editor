@@ -9,7 +9,6 @@ import {
   Boxes,
   Braces,
   Brain,
-  ChevronDown,
   Code2,
   Coffee,
   Component,
@@ -173,12 +172,11 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
             aria-label={label}
           >
             {isGenerating ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-4 animate-spin lg:hidden" aria-hidden="true" />
             ) : (
-              <Code2 className="size-4" aria-hidden="true" />
+              <Code2 className="size-4 lg:hidden" aria-hidden="true" />
             )}
             <span className="hidden lg:inline">{label}</span>
-            <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>

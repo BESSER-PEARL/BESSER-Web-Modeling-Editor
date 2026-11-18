@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Rocket, ChevronDown, Github } from 'lucide-react';
+import { Rocket, Github } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -44,9 +44,8 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
       <HeaderTooltip label={title} hideFrom="lg">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
-            <Rocket className="size-4" aria-hidden="true" />
+            <Rocket className="size-4 lg:hidden" aria-hidden="true" />
             <span className="hidden lg:inline">{title}</span>
-            <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>

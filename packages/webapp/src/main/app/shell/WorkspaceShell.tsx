@@ -474,12 +474,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     window.dispatchEvent(new CustomEvent('besser:assistant-drawer', { detail: { open: isAssistantWorkspaceOpen } }));
   }, [isAssistantWorkspaceOpen]);
 
-  // Theme classes. The shell stays transparent so the body wash in styles.css shows through.
-  const shellBackgroundClass = 'text-foreground';
-  const headerBackgroundClass = 'border-b border-brand/10 bg-background/60 dark:border-border/70';
-  // Header triggers use variant="ghost"; this keeps their quiet tint and shows the open state.
+  // Theme classes: a quiet glass top bar; its triggers are muted ghost buttons that show the open state.
+  const shellBackgroundClass = 'bg-background text-foreground';
+  const headerBackgroundClass = 'border-b border-border surface-glass';
   const outlineButtonClass =
-    'text-foreground/80 hover:bg-foreground/5 hover:text-foreground data-[state=open]:bg-foreground/6 data-[state=open]:text-foreground dark:hover:bg-white/6 dark:data-[state=open]:bg-white/8 max-md:h-8 max-md:px-2';
+    'px-2 text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground';
   const primaryGenerateClass = `gap-2 ${outlineButtonClass}`;
   const sidebarBaseClass =
     'hidden shrink-0 border-r border-border/50 bg-card p-2.5 md:flex md:flex-col md:gap-0.5 dark:border-border/70';
@@ -1295,6 +1294,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           isMobileNavOpen={isMobileDrawerOpen}
           onOpenMobileNav={openMobileDrawer}
           mobileNavTriggerRef={mobileNavTriggerRef}
+          onOpenCommandPalette={openCommandPalette}
         />
 
         {/* Mobile navigation drawer (below md): a left-side sheet */}
