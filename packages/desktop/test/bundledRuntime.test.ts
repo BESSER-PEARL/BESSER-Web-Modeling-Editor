@@ -68,15 +68,20 @@ describe('bundled runtime discovery', () => {
     expect(loadBundledRuntime(RT, fsOf(broken).exists, fsOf(broken).read)).toBeNull();
   });
 
-  it('looks in resources/runtime when packaged, build/python/<platform>-<arch> in development, the env override first', () => {
+  it('looks in resources/runtime when packaged, build/python/<platform>-<arch> in development, the dev override first', () => {
     const base = { resourcesPath: '/app/resources', appRoot: '/src/packages/desktop', platform: 'linux' as const, arch: 'x64', env: {} };
     expect(runtimeDirCandidates({ ...base, isPackaged: true })).toEqual([path.join('/app/resources', 'runtime')]);
     expect(runtimeDirCandidates({ ...base, isPackaged: false })).toEqual([path.join('/src/packages/desktop', 'build', 'python', 'linux-x64')]);
-    expect(runtimeDirCandidates({ ...base, isPackaged: true, env: { BESSER_DESKTOP_RUNTIME_DIR: '/custom' } })[0]).toBe(path.resolve('/custom'));
+    expect(runtimeDirCandidates({ ...base, isPackaged: false, env: { BESSER_DESKTOP_RUNTIME_DIR: '/custom' } })[0]).toBe(path.resolve('/custom'));
+    // A packaged app never runs another Python than the one it ships.
+    expect(runtimeDirCandidates({ ...base, isPackaged: true, env: { BESSER_DESKTOP_RUNTIME_DIR: '/custom' } })).toEqual([
+      path.join('/app/resources', 'runtime'),
+    ]);
     expect(launcherPath({ ...base, isPackaged: true })).toBe(path.join('/app/resources', 'sidecar', 'besser_sidecar.py'));
     expect(launcherPath({ ...base, isPackaged: false })).toBe(path.join('/src/packages/desktop', 'python', 'besser_sidecar.py'));
     const { exists, read } = fsOf(complete);
-    expect(findBundledRuntime({ ...base, isPackaged: true, env: { BESSER_DESKTOP_RUNTIME_DIR: RT } }, exists, read)?.dir).toBe(path.resolve(RT));
+    expect(findBundledRuntime({ ...base, isPackaged: false, env: { BESSER_DESKTOP_RUNTIME_DIR: RT } }, exists, read)?.dir).toBe(path.resolve(RT));
+    expect(findBundledRuntime({ ...base, isPackaged: true, env: { BESSER_DESKTOP_RUNTIME_DIR: RT } }, exists, read)).toBeNull();
   });
 });
 

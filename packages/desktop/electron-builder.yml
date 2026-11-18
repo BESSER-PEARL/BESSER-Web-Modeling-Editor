@@ -37,6 +37,12 @@ extraResources:
     filter: ['*.py']
 
 asar: true
+# Electron fuses, flipped in the packaged binary: no ELECTRON_RUN_AS_NODE (the app forks no
+# Node child; its sidecars are Python), no NODE_OPTIONS / NODE_EXTRA_CA_CERTS, no --inspect.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
 # The webapp ships ~25 MB of static assets; compression mostly costs startup time.
 compression: normal
 

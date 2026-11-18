@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { BACKEND_CLI_MODULE } from '../shared/defaults';
+import { devOnlyEnv } from '../shared/devEnv';
 import { applyEngineEnv, isCliEngine, type EngineChoice } from '../engines/engineChoice';
 import { LOCAL_HOST } from './urls';
 
@@ -51,7 +52,8 @@ export interface RuntimeLocation {
 /** Where to look for the runtime, in order. */
 export function runtimeDirCandidates(loc: RuntimeLocation): string[] {
   const dirs: string[] = [];
-  if (loc.env.BESSER_DESKTOP_RUNTIME_DIR) dirs.push(path.resolve(loc.env.BESSER_DESKTOP_RUNTIME_DIR));
+  const override = devOnlyEnv(loc.env, loc.isPackaged, 'BESSER_DESKTOP_RUNTIME_DIR');
+  if (override) dirs.push(path.resolve(override));
   if (loc.isPackaged) dirs.push(path.join(loc.resourcesPath, 'runtime'));
   else dirs.push(path.join(loc.appRoot, 'build', 'python', `${loc.platform}-${loc.arch}`));
   return dirs;

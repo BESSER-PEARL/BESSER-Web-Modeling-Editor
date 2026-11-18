@@ -32,6 +32,7 @@ import { EngineDetector } from './engines/engineChoice';
 import { homeDir } from './engines/cliEngines';
 import { describeEngines, FEATURES } from './shared/features';
 import { coalesced } from './backend/coalesce';
+import { devOnlyEnv, ignoredDevEnv } from './shared/devEnv';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
   addRecentFile,
@@ -84,7 +85,8 @@ import {
 } from './shared/defaults';
 
 const PRODUCT_NAME = 'BESSER';
-const devServerUrl = process.env.BESSER_DESKTOP_DEV_SERVER_URL?.trim() || undefined;
+// Development only: a packaged app ignores it (shared/devEnv.ts).
+const devServerUrl = devOnlyEnv(process.env, app.isPackaged, 'BESSER_DESKTOP_DEV_SERVER_URL');
 const isDev = !app.isPackaged && !!devServerUrl;
 
 // Keep dev and packaged data apart, and allow an override for tests/screenshots.
@@ -143,7 +145,8 @@ class DesktopApp {
     pagesPreload: path.join(__dirname, 'pagesPreload.cjs'),
     icon: path.join(this.appRoot, 'build-resources', 'icons', '512x512.png'),
   };
-  private readonly webappRoot = process.env.BESSER_DESKTOP_WEBAPP_DIR || path.join(this.appRoot, 'dist-webapp');
+  private readonly webappRoot =
+    devOnlyEnv(process.env, app.isPackaged, 'BESSER_DESKTOP_WEBAPP_DIR') || path.join(this.appRoot, 'dist-webapp');
   private readonly pagesRoot = path.join(this.appRoot, 'static');
 
   private mainWindow: BrowserWindow | null = null;
@@ -194,8 +197,8 @@ class DesktopApp {
     agentDir: path.join(this.userData, 'agent'),
     bundled: this.bundled,
     launcher: launcherPath(this.runtimeLocation),
-    // Decides the sidecars' allowed origins: a packaged app allows app://besser only.
-    devServerUrl: app.isPackaged ? undefined : devServerUrl,
+    // Decides the sidecars' allowed origins: a packaged app has none, so app://besser only.
+    devServerUrl,
     preferredBackendPorts: [19000, 19001, 19002],
     preferredAgentPorts: [19010, 19011, 19012],
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -210,6 +213,8 @@ class DesktopApp {
       `Starting ${PRODUCT_NAME} ${app.getVersion()} (electron ${process.versions.electron}, ${isDev ? 'dev' : app.isPackaged ? 'packaged' : 'unpackaged'})`,
     );
     this.log(describeEngines(FEATURES));
+    const ignored = ignoredDevEnv(process.env, app.isPackaged);
+    if (ignored.length) this.log(`Ignoring development-only ${ignored.join(', ')} in a packaged app.`);
     for (const file of this.settings.get().recentFiles) this.knownPaths.add(file);
     this.fileQueue.push(...initialFiles);
 

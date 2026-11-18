@@ -277,7 +277,9 @@ engines it bakes in, warns when a release build enables one, and the app logs th
 With a flag off the engine is not offered in Settings, a saved choice falls back to the API key,
 and the agent ignores `BESSER_LLM_PROVIDER` for it too.
 
-Environment overrides, mostly for development:
+Environment overrides, mostly for development. The three that replace what the app loads or
+runs (`BESSER_DESKTOP_RUNTIME_DIR`, `BESSER_DESKTOP_DEV_SERVER_URL`, `BESSER_DESKTOP_WEBAPP_DIR`)
+are ignored by a packaged app (`src/shared/devEnv.ts`; `main.log` says so when one is set):
 
 | Variable | Effect |
 |----------|--------|
