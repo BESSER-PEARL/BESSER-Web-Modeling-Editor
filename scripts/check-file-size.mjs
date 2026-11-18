@@ -49,7 +49,7 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/assistant/services/modifiers/ClassDiagramModifier.ts': 1380,
   'packages/webapp/src/main/features/editors/gui/setup/setupInputBlocks.ts': 1140,
   'packages/webapp/src/main/features/editors/gui/setup/setupPageSystem.ts': 1424,
-  'packages/webapp/src/main/features/editors/kg/SpecsListEditor.tsx': 1172,
+  'packages/webapp/src/main/features/editors/kg/SpecsListEditor.tsx': 1168,
   'packages/webapp/src/main/features/export/bpmn-xml-exporter.ts': 818,
   'packages/webapp/src/main/features/generation/dialogs/GeneratorConfigDialogs.tsx': 1327,
   'packages/webapp/src/main/features/generation/useGeneratorExecution.ts': 1672,
