@@ -1724,6 +1724,8 @@
       "pressEscPost": "per tancar",
       "freeTier": "Gratuït amb el nostre model allotjat.",
       "localAgent": "Funciona en aquest ordinador amb la teva pròpia clau d’API.",
+      "localClaudeCode": "Funciona en aquest ordinador amb el teu Claude Code.",
+      "localCodex": "Funciona en aquest ordinador amb el teu Codex.",
       "changeModel": "Canvia el model"
     },
     "composer": {
@@ -4537,6 +4539,7 @@
     "assistant": {
       "title": "Assistent de modelatge",
       "addKey": "Afegeix una clau d’API a la configuració",
+      "openEngineSettings": "Obre el motor de l’assistent a la configuració",
       "useHosted": "Fes servir l’assistent allotjat"
     },
     "toasts": {

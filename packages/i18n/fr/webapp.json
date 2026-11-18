@@ -1724,6 +1724,8 @@
       "pressEscPost": "pour fermer",
       "freeTier": "Gratuit avec notre modèle hébergé.",
       "localAgent": "S’exécute sur cet ordinateur avec votre propre clé d’API.",
+      "localClaudeCode": "S’exécute sur cet ordinateur avec votre Claude Code.",
+      "localCodex": "S’exécute sur cet ordinateur avec votre Codex.",
       "changeModel": "Changer de modèle"
     },
     "composer": {
@@ -4537,6 +4539,7 @@
     "assistant": {
       "title": "Assistant de modélisation",
       "addKey": "Ajouter une clé API dans les paramètres",
+      "openEngineSettings": "Ouvrir le moteur de l’assistant dans les paramètres",
       "useHosted": "Utiliser l’assistant hébergé"
     },
     "toasts": {

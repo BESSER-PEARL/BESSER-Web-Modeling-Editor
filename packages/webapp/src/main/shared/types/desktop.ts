@@ -13,6 +13,8 @@ export interface DesktopRuntime {
   /** Why the assistant cannot work as it is, e.g. the local agent has no API key. */
   assistantNotice?: string;
   canUseHostedAssistant?: boolean;
+  /** What answers the bundled agent: the API key in Settings, or the user's installed AI CLI. */
+  assistantEngine?: 'api-key' | 'claude-code' | 'codex';
 }
 
 export interface DesktopBackendStatus {
@@ -61,6 +63,17 @@ export const getDesktopApi = (): BesserDesktopApi | undefined =>
 /** True when the assistant talks to the modeling agent bundled with the desktop app. */
 export const isBundledDesktopAssistant = (): boolean => getDesktopApi()?.runtime.activeAgent === 'local';
 
-/** The assistant's welcome footer: the hosted free tier, or the bundled agent on the user's own key. */
-export const assistantTierKey = (): string =>
-  isBundledDesktopAssistant() ? 'assistant.welcome.localAgent' : 'assistant.welcome.freeTier';
+const LOCAL_ENGINE_KEYS = {
+  'api-key': 'assistant.welcome.localAgent',
+  'claude-code': 'assistant.welcome.localClaudeCode',
+  codex: 'assistant.welcome.localCodex',
+} as const;
+
+/**
+ * The assistant's welcome footer: the hosted free tier, or the bundled agent with the engine
+ * that answers it (the user's own API key, Claude Code or Codex).
+ */
+export const assistantTierKey = (): string => {
+  if (!isBundledDesktopAssistant()) return 'assistant.welcome.freeTier';
+  return LOCAL_ENGINE_KEYS[getDesktopApi()?.runtime.assistantEngine ?? 'api-key'] ?? LOCAL_ENGINE_KEYS['api-key'];
+};

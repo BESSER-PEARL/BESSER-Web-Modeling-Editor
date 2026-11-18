@@ -1724,6 +1724,8 @@
       "pressEscPost": "zum Schließen",
       "freeTier": "Kostenlos mit unserem gehosteten Modell.",
       "localAgent": "Läuft auf diesem Computer mit Ihrem eigenen API-Schlüssel.",
+      "localClaudeCode": "Läuft auf diesem Computer mit Ihrem Claude Code.",
+      "localCodex": "Läuft auf diesem Computer mit Ihrem Codex.",
       "changeModel": "Modell wechseln"
     },
     "composer": {
@@ -4537,6 +4539,7 @@
     "assistant": {
       "title": "Modellierungsassistent",
       "addKey": "API-Schlüssel in den Einstellungen hinzufügen",
+      "openEngineSettings": "Assistenten-Engine in den Einstellungen öffnen",
       "useHosted": "Gehosteten Assistenten verwenden"
     },
     "toasts": {

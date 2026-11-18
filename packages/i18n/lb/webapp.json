@@ -1724,6 +1724,8 @@
       "pressEscPost": "fir zouzemaachen",
       "freeTier": "Gratis mat eisem gehoste Modell.",
       "localAgent": "Leeft op dësem Computer mat Ärem eegenen API-Schlëssel.",
+      "localClaudeCode": "Leeft op dësem Computer mat Ärem Claude Code.",
+      "localCodex": "Leeft op dësem Computer mat Ärem Codex.",
       "changeModel": "Modell wiesselen"
     },
     "composer": {
@@ -4537,6 +4539,7 @@
     "assistant": {
       "title": "Modelléierungsassistent",
       "addKey": "En API-Schlëssel an den Astellungen derbäisetzen",
+      "openEngineSettings": "Assistent-Engine an den Astellungen opmaachen",
       "useHosted": "De gehosten Assistent benotzen"
     },
     "toasts": {

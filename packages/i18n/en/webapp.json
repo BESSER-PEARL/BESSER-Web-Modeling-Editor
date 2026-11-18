@@ -1709,6 +1709,8 @@
       "subtitle": "Describe your app in natural language. Get specs, screens, and code.",
       "freeTier": "Free to use with our hosted model.",
       "localAgent": "Runs on this computer with your own API key.",
+      "localClaudeCode": "Runs on this computer using your Claude Code.",
+      "localCodex": "Runs on this computer using your Codex.",
       "changeModel": "Change the model",
       "pressEscPre": "Press",
       "pressEscPost": "to close"
@@ -4537,6 +4539,7 @@
     "assistant": {
       "title": "Modeling assistant",
       "addKey": "Add an API key in Settings",
+      "openEngineSettings": "Open the assistant engine in Settings",
       "useHosted": "Use the hosted assistant"
     },
     "toasts": {

@@ -58,7 +58,12 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
     };
     showFallback(desktop.runtime);
 
-    const { assistantNotice, canUseHostedAssistant } = desktop.runtime;
+    const { assistantNotice, canUseHostedAssistant, assistantEngine } = desktop.runtime;
+    // With the user's installed AI CLI as the engine, Settings is where its status is (no key needed).
+    const settingsLabel =
+      assistantEngine && assistantEngine !== 'api-key'
+        ? 'desktop.assistant.openEngineSettings'
+        : 'desktop.assistant.addKey';
     if (assistantNotice) {
       const { t: tr } = optionsRef.current;
       toast.info(
@@ -67,7 +72,7 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
           <p className="mt-1 text-sm">{assistantNotice}</p>
           <div className="mt-2 flex flex-col items-start gap-1">
             <button type="button" className="text-sm font-semibold underline" onClick={() => desktop.openSettings()}>
-              {tr('desktop.assistant.addKey')}
+              {tr(settingsLabel)}
             </button>
             {canUseHostedAssistant && desktop.useHostedAssistant && (
               <button
