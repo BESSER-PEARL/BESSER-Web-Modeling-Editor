@@ -228,7 +228,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
 
             {diagramEntries.length > 0 ? (
               <>
-                <div className="max-h-44 flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-lg border border-border bg-background/80 p-3">
+                <div className="max-h-44 flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-lg border border-border bg-background/80 dark:bg-muted p-3">
                   {diagramEntries.map(([type, diagrams]) => (
                     <label
                       key={type}
@@ -293,7 +293,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
               {isKgDiagram ? t('export.kg.dialog.description') : t('export.dialog.currentDescription')}
             </p>
 
-            <div className="mb-4 rounded-lg border border-border bg-background/80 px-3 py-2.5 text-sm font-medium">
+            <div className="mb-4 rounded-lg border border-border bg-background/80 dark:bg-muted px-3 py-2.5 text-sm font-medium">
               {currentDiagramTitle || t('export.dialog.untitledDiagram')}
             </div>
 

@@ -1208,7 +1208,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                       {sortedProjects.slice(0, 3).map((project) => (
                         <div
                           key={project.id}
-                          className="group flex items-center gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-accent"
+                          className="group flex items-center gap-2 rounded-lg border border-border bg-background/80 dark:bg-muted px-3 py-2 transition-[border-color,box-shadow,background-color] duration-200 ease-out hover:border-brand/20 hover:bg-accent"
                         >
                           <button
                             type="button"
@@ -1499,7 +1499,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                                 {spreadsheetFiles.map((file) => (
                                   <div
                                     key={`${file.name}-${file.size}`}
-                                    className="flex items-center justify-between rounded-lg border border-border bg-background/80 px-3 py-2 text-xs"
+                                    className="flex items-center justify-between rounded-lg border border-border bg-background/80 dark:bg-muted px-3 py-2 text-xs"
                                   >
                                     <span className="truncate font-medium">{file.name}</span>
                                     <span className="font-mono text-3xs text-muted-foreground">
