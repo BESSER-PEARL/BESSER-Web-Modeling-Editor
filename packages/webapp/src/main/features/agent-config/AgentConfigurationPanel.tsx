@@ -14,6 +14,7 @@ import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
 import { elapsedMs, track, trackFailure } from '../../shared/services/analytics/events';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -946,9 +947,9 @@ const AgentLLMRow: React.FC<AgentLLMRowProps> = ({
           )}
           <div className="space-y-1.5">
             <Label htmlFor={`agent-llm-parameters-${element.id}`}>{t('agentConfig.row.parameters')}</Label>
-            <textarea
+            <Textarea
               id={`agent-llm-parameters-${element.id}`}
-              className="min-h-[96px] w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand/20"
+              className="min-h-[96px] font-mono text-xs"
               spellCheck={false}
               placeholder={'{\n  "temperature": 0.7\n}'}
               value={parametersText}
@@ -959,9 +960,9 @@ const AgentLLMRow: React.FC<AgentLLMRowProps> = ({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={`agent-llm-global-context-${element.id}`}>{t('agentConfig.row.globalContext')}</Label>
-            <textarea
+            <Textarea
               id={`agent-llm-global-context-${element.id}`}
-              className="min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors hover:border-brand/30 focus:border-brand/40 focus:outline-hidden focus:ring-2 focus:ring-brand/20"
+              className="min-h-[64px]"
               placeholder={t('agentConfig.row.globalContextPlaceholder')}
               value={element.global_context ?? ''}
               onChange={(event) => onChange(element.id, { global_context: event.target.value })}
@@ -2315,14 +2316,14 @@ export const AgentConfigurationPanel: React.FC = () => {
           <div
             role="tablist"
             aria-label={t('agentConfig.tabsAriaLabel')}
-            className="inline-flex w-fit gap-1 rounded-lg border border-border bg-muted/30 p-1"
+            className="inline-flex w-fit gap-0.5 rounded-lg border border-border bg-muted p-0.5"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'runtime'}
               onClick={() => setActiveTab('runtime')}
-              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex h-7 items-center rounded-md px-3 text-sm font-medium transition-colors ${
                 activeTab === 'runtime'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -2335,7 +2336,7 @@ export const AgentConfigurationPanel: React.FC = () => {
               role="tab"
               aria-selected={activeTab === 'personalization'}
               onClick={() => setActiveTab('personalization')}
-              className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              className={`inline-flex h-7 items-center rounded-md px-3 text-sm font-medium transition-colors ${
                 activeTab === 'personalization'
                   ? 'bg-background text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
@@ -2519,11 +2520,11 @@ export const AgentConfigurationPanel: React.FC = () => {
                       ref={(el) => {
                         customizationSectionRefs.current.presentation = el;
                       }}
-                      className="rounded-xl border border-border"
+                      className="overflow-hidden rounded-lg border border-border"
                     >
                       <button
                         type="button"
-                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
                         onClick={() => toggleCustomizationSection('presentation')}
                         aria-expanded={activeCustomizationSection === 'presentation'}
                       >
@@ -2843,11 +2844,11 @@ export const AgentConfigurationPanel: React.FC = () => {
                       ref={(el) => {
                         customizationSectionRefs.current.modality = el;
                       }}
-                      className="rounded-xl border border-border"
+                      className="overflow-hidden rounded-lg border border-border"
                     >
                       <button
                         type="button"
-                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
                         onClick={() => toggleCustomizationSection('modality')}
                         aria-expanded={activeCustomizationSection === 'modality'}
                       >
@@ -2893,11 +2894,11 @@ export const AgentConfigurationPanel: React.FC = () => {
                       ref={(el) => {
                         customizationSectionRefs.current.content = el;
                       }}
-                      className="rounded-xl border border-border"
+                      className="overflow-hidden rounded-lg border border-border"
                     >
                       <button
                         type="button"
-                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                        className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
                         onClick={() => toggleCustomizationSection('content')}
                         aria-expanded={activeCustomizationSection === 'content'}
                       >
@@ -2931,11 +2932,11 @@ export const AgentConfigurationPanel: React.FC = () => {
                         ref={(el) => {
                           customizationSectionRefs.current.behavior = el;
                         }}
-                        className="rounded-xl border border-border"
+                        className="overflow-hidden rounded-lg border border-border"
                       >
                         <button
                           type="button"
-                          className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+                          className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
                           onClick={() => toggleCustomizationSection('behavior')}
                           aria-expanded={activeCustomizationSection === 'behavior'}
                         >

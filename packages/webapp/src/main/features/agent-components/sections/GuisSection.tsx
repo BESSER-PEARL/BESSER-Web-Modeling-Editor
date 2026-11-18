@@ -86,7 +86,7 @@ export function GuisSection({
             <button
               type="button"
               onClick={() => setOpenEditorGuiId(el.id)}
-              className="w-full rounded-md border border-dashed border-border px-4 py-3 text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors cursor-pointer"
+              className="w-full rounded-lg border border-dashed border-input px-4 py-3 text-xs text-muted-foreground hover:border-brand hover:bg-brand/5 hover:text-brand transition-colors cursor-pointer"
             >
               {el.guiModel ? t('agentComponents.guis.editDesign') : t('agentComponents.guis.openEditor')}
             </button>

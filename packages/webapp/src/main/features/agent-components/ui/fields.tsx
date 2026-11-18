@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
+import { Input, inputBaseClass } from '@/components/ui/input';
 import { SecretInput } from '@/components/ui/secret-input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -56,7 +56,7 @@ export function TextField({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           rows={3}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-hidden focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/50"
+          className={cn(inputBaseClass, 'font-mono resize-y')}
         />
       ) : secret ? (
         <SecretInput
@@ -209,10 +209,7 @@ export function JsonField({
         value={text}
         onChange={handleChange}
         rows={5}
-        className={cn(
-          'w-full rounded-md border bg-background px-3 py-2 text-sm font-mono resize-y focus:outline-hidden focus:ring-1 focus:ring-ring',
-          error ? 'border-destructive' : 'border-input',
-        )}
+        className={cn(inputBaseClass, 'font-mono resize-y', error && 'border-destructive')}
         placeholder="{}"
       />
       {error && <p className="text-2xs text-destructive">{error}</p>}

@@ -17,8 +17,8 @@ export interface ItemRowProps {
 export function ItemRow({ name, badge, extraBadge, expanded, onToggle, onDelete, children }: ItemRowProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-md border border-border bg-background">
-      <div className="flex items-center justify-between pr-3 hover:bg-muted/30 transition-colors">
+    <div className="rounded-lg border border-border bg-background">
+      <div className="flex items-center justify-between pr-3 hover:bg-accent transition-colors">
         <button
           type="button"
           onClick={onToggle}
@@ -47,7 +47,7 @@ export function ItemRow({ name, badge, extraBadge, expanded, onToggle, onDelete,
         <button
           type="button"
           onClick={onDelete}
-          className="ml-2 shrink-0 rounded p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+          className="ml-2 shrink-0 rounded-md p-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
           title={t('agentComponents.remove')}
           aria-label={name ? `${t('agentComponents.remove')}: ${name}` : t('agentComponents.remove')}
         >
