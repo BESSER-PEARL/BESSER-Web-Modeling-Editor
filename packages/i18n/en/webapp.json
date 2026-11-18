@@ -4533,6 +4533,11 @@
       "title": "Using the hosted BESSER backend",
       "openSettings": "Open settings to run BESSER locally"
     },
+    "assistant": {
+      "title": "Modeling assistant",
+      "addKey": "Add an API key in Settings",
+      "useHosted": "Use the hosted assistant"
+    },
     "toasts": {
       "opened": "Project \"{{name}}\" opened.",
       "openFailed": "Could not open the project file: {{error}}",

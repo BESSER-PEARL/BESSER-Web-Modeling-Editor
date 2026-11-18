@@ -4533,6 +4533,11 @@
       "title": "Usando el backend de BESSER alojado",
       "openSettings": "Abrir la configuración para ejecutar BESSER en local"
     },
+    "assistant": {
+      "title": "Asistente de modelado",
+      "addKey": "Añadir una clave de API en la configuración",
+      "useHosted": "Usar el asistente alojado"
+    },
     "toasts": {
       "opened": "Proyecto «{{name}}» abierto.",
       "openFailed": "No se pudo abrir el archivo del proyecto: {{error}}",

@@ -4533,6 +4533,11 @@
       "title": "Den gehosten BESSER-Backend gëtt benotzt",
       "openSettings": "Astellungen opmaachen, fir BESSER lokal auszeféieren"
     },
+    "assistant": {
+      "title": "Modelléierungsassistent",
+      "addKey": "En API-Schlëssel an den Astellungen derbäisetzen",
+      "useHosted": "De gehosten Assistent benotzen"
+    },
     "toasts": {
       "opened": "Projet „{{name}}“ opgemaach.",
       "openFailed": "D’Projetsdatei konnt net opgemaach ginn: {{error}}",

@@ -8,6 +8,11 @@ export interface DesktopRuntime {
   agentWsUrl: string;
   activeBackend: 'local' | 'hosted' | 'custom';
   fallbackReason?: string;
+  /** The modeling agent: bundled with the app (`local`), the hosted one, or a custom URL. */
+  activeAgent?: 'local' | 'hosted' | 'custom';
+  /** Why the assistant cannot work as it is, e.g. the local agent has no API key. */
+  assistantNotice?: string;
+  canUseHostedAssistant?: boolean;
 }
 
 export interface DesktopBackendStatus {
@@ -45,6 +50,8 @@ export interface BesserDesktopApi {
   onOpenProjectFile(listener: (file: DesktopProjectFile) => void): () => void;
   onMenuCommand(listener: (command: DesktopMenuCommand) => void): () => void;
   openSettings(): void;
+  /** Switch the assistant to the hosted service; the window reloads. */
+  useHostedAssistant?(): void;
 }
 
 /** The desktop API when running inside the BESSER desktop app, else undefined. */

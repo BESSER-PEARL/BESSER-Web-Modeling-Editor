@@ -4533,6 +4533,11 @@
       "title": "S’està fent servir el backend de BESSER allotjat",
       "openSettings": "Obre la configuració per executar BESSER en local"
     },
+    "assistant": {
+      "title": "Assistent de modelatge",
+      "addKey": "Afegeix una clau d’API a la configuració",
+      "useHosted": "Fes servir l’assistent allotjat"
+    },
     "toasts": {
       "opened": "Projecte «{{name}}» obert.",
       "openFailed": "No s’ha pogut obrir el fitxer del projecte: {{error}}",

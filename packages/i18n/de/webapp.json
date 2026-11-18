@@ -4533,6 +4533,11 @@
       "title": "Gehostetes BESSER-Backend wird verwendet",
       "openSettings": "Einstellungen öffnen, um BESSER lokal auszuführen"
     },
+    "assistant": {
+      "title": "Modellierungsassistent",
+      "addKey": "API-Schlüssel in den Einstellungen hinzufügen",
+      "useHosted": "Gehosteten Assistenten verwenden"
+    },
     "toasts": {
       "opened": "Projekt „{{name}}“ geöffnet.",
       "openFailed": "Die Projektdatei konnte nicht geöffnet werden: {{error}}",

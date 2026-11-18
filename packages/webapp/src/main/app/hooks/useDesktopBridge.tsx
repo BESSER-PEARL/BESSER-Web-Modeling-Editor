@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loadProjectThunk, selectProject } from '../store/workspaceSlice';
 
 const FALLBACK_TOAST_ID = 'desktop-backend-fallback';
+const ASSISTANT_TOAST_ID = 'desktop-assistant-notice';
 
 interface DesktopBridgeOptions {
   openProjectHub: (step?: ProjectHubOpenStep) => void;
@@ -22,7 +23,8 @@ interface DesktopBridgeOptions {
 /**
  * Wires the BESSER desktop app (`packages/desktop`) into the editor: project files opened from
  * the OS or the File menu, the File menu's New/Save/Export commands, and a notice when the
- * app runs on the hosted backend because no local one could start. Does nothing in a browser.
+ * app runs on the hosted backend because no local one could start, or when the local assistant
+ * cannot work (no API key). Does nothing in a browser.
  */
 export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBridgeOptions): void {
   const { t } = useTranslation();
@@ -55,6 +57,32 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
       );
     };
     showFallback(desktop.runtime);
+
+    const { assistantNotice, canUseHostedAssistant } = desktop.runtime;
+    if (assistantNotice) {
+      const { t: tr } = optionsRef.current;
+      toast.info(
+        <div>
+          <strong>{tr('desktop.assistant.title')}</strong>
+          <p className="mt-1 text-sm">{assistantNotice}</p>
+          <div className="mt-2 flex flex-col items-start gap-1">
+            <button type="button" className="text-sm font-semibold underline" onClick={() => desktop.openSettings()}>
+              {tr('desktop.assistant.addKey')}
+            </button>
+            {canUseHostedAssistant && desktop.useHostedAssistant && (
+              <button
+                type="button"
+                className="text-sm font-semibold underline"
+                onClick={() => desktop.useHostedAssistant?.()}
+              >
+                {tr('desktop.assistant.useHosted')}
+              </button>
+            )}
+          </div>
+        </div>,
+        { toastId: ASSISTANT_TOAST_ID, autoClose: false, closeOnClick: false },
+      );
+    }
     const offStatus = desktop.onBackendStatus((status) => {
       if (status.fallbackReason) showFallback(status);
     });

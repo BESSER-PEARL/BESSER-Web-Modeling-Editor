@@ -4533,6 +4533,11 @@
       "title": "Utilisation du backend BESSER hébergé",
       "openSettings": "Ouvrir les paramètres pour exécuter BESSER en local"
     },
+    "assistant": {
+      "title": "Assistant de modélisation",
+      "addKey": "Ajouter une clé API dans les paramètres",
+      "useHosted": "Utiliser l’assistant hébergé"
+    },
     "toasts": {
       "opened": "Projet « {{name}} » ouvert.",
       "openFailed": "Impossible d’ouvrir le fichier de projet : {{error}}",
