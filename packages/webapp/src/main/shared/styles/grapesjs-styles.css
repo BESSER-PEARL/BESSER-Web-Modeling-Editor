@@ -1,6 +1,50 @@
 /* GraphicalUIEditor chrome, themed with the app tokens (styles.css) so light
    and dark follow the app theme without per-theme overrides. The canvas frame
-   is the user's page and keeps its own styles. */
+   is the user's page and keeps its own styles.
+
+   GrapesJS reads its own --gjs-* variables for type, the canvas highlighters
+   and a few accents; they are mapped onto the app tokens here, so the chrome
+   uses the shell's UI font, 12px panel type and the one teal accent. */
+.gjs-editor-cont,
+.gjs-editor {
+  --gjs-main-font: var(--font-ui);
+  --gjs-font-size: 0.75rem;
+  --gjs-primary-color: var(--card);
+  --gjs-secondary-color: var(--foreground);
+  --gjs-tertiary-color: var(--brand);
+  --gjs-quaternary-color: var(--brand);
+  --gjs-font-color: var(--foreground);
+  --gjs-font-color-active: var(--foreground);
+  --gjs-main-color: var(--card);
+  --gjs-main-dark-color: var(--accent);
+  --gjs-secondary-dark-color: var(--muted);
+  --gjs-main-light-color: var(--accent);
+  --gjs-light-border: var(--border);
+  --gjs-arrow-color: var(--muted-foreground);
+  --gjs-dark-text-shadow: transparent;
+  --gjs-color-blue: var(--brand);
+  --gjs-color-highlight: var(--brand-light);
+  --gjs-placeholder-background-color: var(--brand);
+  font-family: var(--font-ui);
+}
+
+/* GrapesJS sets "lighter" on most chrome text, which the system UI font draws hairline-thin. */
+.gjs-layer,
+.gjs-layer-title,
+.gjs-sm-sector-title,
+.gjs-block-category .gjs-title,
+.gjs-trt-trait,
+.gjs-traits-label,
+.gjs-trt-header,
+.gjs-sm-header,
+.gjs-sm-sector,
+.gjs-block,
+.gjs-mdl-dialog,
+.gjs-category-title,
+.gjs-trait-category .gjs-title {
+  font-weight: 400 !important;
+  text-shadow: none !important;
+}
 
 .gjs-one-bg,
 .gjs-two-bg,
@@ -47,21 +91,25 @@
 }
 
 .gjs-block__media svg {
-  width: 35px !important;
-  height: 35px !important;
-  max-width: 35px !important;
-  max-height: 35px !important;
+  width: 28px !important;
+  height: 28px !important;
+  max-width: 28px !important;
+  max-height: 28px !important;
 }
 
 .gjs-block {
   min-height: auto !important;
-  padding: 8px !important;
+  padding: 10px 6px 8px !important;
+  margin: 4px 2% !important;
+  width: 46% !important;
+  box-shadow: none !important;
 }
 
 .gjs-block-label {
   font-size: 11px !important;
-  line-height: 1.2 !important;
-  margin-top: 4px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  margin-top: 6px !important;
 }
 
 /* Pages Panel Styling - Minimalistic */
@@ -102,9 +150,10 @@
 
 /* Old pages select styling (kept for compatibility) */
 .pages-select {
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--input);
+  border-radius: var(--control-radius);
   background: var(--card);
   color: var(--foreground);
   font-size: 13px;
@@ -118,7 +167,7 @@
 }
 
 .pages-select:hover {
-  background: var(--muted);
+  background: var(--accent);
 }
 
 .pages-select:focus {
@@ -319,19 +368,16 @@
 }
 
 .gs-panel-pages .gs-cmp-accordion-handler:hover {
-  background-color: var(--muted);
+  background-color: var(--accent);
 }
 
 .gs-page-item {
   color: var(--foreground);
-  transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out;
+  transition: background-color 150ms ease-out;
 }
 
 .gs-page-item:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px color-mix(in srgb, var(--foreground) 12%, transparent);
+  background-color: var(--accent);
 }
 
 .gs-page-item svg path {
@@ -382,24 +428,61 @@
   background-color: var(--card) !important;
 }
 
-/* Panel buttons */
+/* Panel buttons: 28px icon buttons with 16px glyphs, like the shell's icon-sm. */
 .gjs-pn-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  width: 28px;
+  height: 28px;
+  padding: 0 !important;
+  margin-right: 2px !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  border-radius: var(--control-radius) !important;
   background-color: transparent !important;
   border: none !important;
+  box-shadow: none !important;
   color: var(--muted-foreground) !important;
   transition:
     background-color 150ms ease-out,
     color 150ms ease-out;
 }
 
+.gjs-pn-btn svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
 .gjs-pn-btn:hover {
-  background-color: var(--muted) !important;
+  background-color: var(--accent) !important;
   color: var(--foreground) !important;
 }
 
 .gjs-pn-btn.gjs-pn-active {
-  background-color: var(--accent) !important;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
   color: var(--brand) !important;
+}
+
+.gjs-pn-btn:focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 1px;
+}
+
+/* Panel rows: the shell's 44px toolbar rhythm, buttons centred vertically. */
+.gjs-pn-commands,
+.gjs-pn-options,
+.gjs-pn-devices-c,
+.gjs-pn-views {
+  display: flex;
+  align-items: center;
+  padding: 0 6px !important;
+}
+
+.gjs-pn-views {
+  border-bottom: 1px solid var(--border) !important;
 }
 
 /* Sidebar hover labels */
@@ -423,14 +506,16 @@
   background: var(--popover);
   color: var(--popover-foreground);
   border: 1px solid var(--border);
+  font-family: var(--font-ui);
   font-size: 11px;
+  font-weight: 500;
   line-height: 1;
   padding: 6px 8px;
-  border-radius: 4px;
+  border-radius: 6px;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  box-shadow: 0 4px 10px color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: var(--shadow-popover);
   transition:
     opacity 0.15s ease,
     transform 0.15s ease;
@@ -452,7 +537,7 @@
   transform: translateY(-50%) translateX(0);
 }
 
-/* Inputs */
+/* Inputs: the shell's 28px compact field (input token border, teal focus ring). */
 .gjs-sm-property input,
 .gjs-sm-property select,
 .gjs-field input,
@@ -461,10 +546,36 @@
 .gjs-trt-trait select,
 .gjs-trt-trait textarea,
 .gjs-clm-select {
+  background-color: transparent !important;
+  border: none !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  border-radius: var(--control-radius) !important;
+}
+
+.gjs-trt-trait textarea {
+  border: 1px solid var(--input) !important;
+  background-color: var(--background) !important;
+}
+
+.gjs-field,
+.gjs-sm-property .gjs-field,
+.gjs-trt-trait .gjs-field {
   background-color: var(--background) !important;
   border: 1px solid var(--input) !important;
+  border-radius: var(--control-radius) !important;
   color: var(--foreground) !important;
-  border-radius: 4px !important;
+  min-height: 28px;
+  box-shadow: none !important;
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+.gjs-field:focus-within {
+  border-color: var(--ring) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 25%, transparent) !important;
 }
 
 .gjs-sm-property input:focus,
@@ -474,7 +585,6 @@
 .gjs-trt-trait input:focus,
 .gjs-trt-trait select:focus,
 .gjs-trt-trait textarea:focus {
-  border-color: var(--ring) !important;
   outline: none !important;
 }
 
@@ -484,36 +594,48 @@
   color: var(--muted-foreground) !important;
 }
 
-.gjs-field {
-  background-color: var(--background) !important;
-  border: 1px solid var(--input) !important;
-  color: var(--foreground) !important;
+.gjs-field select option {
+  background: var(--popover);
+  color: var(--popover-foreground);
 }
 
-.gjs-field-arrows {
+.gjs-field-arrows,
+.gjs-sel-arrow,
+.gjs-d-s-arrow {
   color: var(--muted-foreground) !important;
+}
+
+.gjs-field-arrow-u {
+  border-bottom-color: var(--muted-foreground) !important;
+}
+
+.gjs-field-arrow-d {
+  border-top-color: var(--muted-foreground) !important;
 }
 
 .gjs-field-color-picker {
   background-color: var(--background) !important;
 }
 
+.gjs-field-units select,
+.gjs-input-unit {
+  color: var(--muted-foreground) !important;
+}
+
 /* Blocks */
 .gjs-block {
   background-color: var(--card) !important;
   border: 1px solid var(--border) !important;
-  border-radius: 4px !important;
+  border-radius: var(--control-radius) !important;
   color: var(--foreground) !important;
   transition:
     background-color 150ms ease-out,
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out !important;
+    border-color 150ms ease-out !important;
 }
 
 .gjs-block:hover {
-  background-color: var(--muted) !important;
-  border-color: var(--brand) !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--brand) 15%, transparent) !important;
+  background-color: var(--accent) !important;
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent) !important;
 }
 
 .gjs-block__media svg {
@@ -524,14 +646,39 @@
   fill: var(--foreground) !important;
 }
 
-/* Category / sector headers */
+/* Category / sector headers: flat 32px rows on the panel, 12px medium, no tracking. */
 .gjs-block-category .gjs-title,
 .gjs-sm-sector .gjs-sm-sector-title,
-.gjs-clm-tags .gjs-sm-sector-title,
-.gjs-layer-title {
-  background-color: var(--muted) !important;
+.gjs-clm-tags .gjs-sm-sector-title {
+  background-color: transparent !important;
   border-bottom: 1px solid var(--border) !important;
   color: var(--foreground) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  min-height: 32px;
+  padding: 0 12px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 150ms ease-out;
+}
+
+.gjs-block-category .gjs-title:hover,
+.gjs-sm-sector .gjs-sm-sector-title:hover {
+  background-color: var(--accent) !important;
+}
+
+.gjs-block-category .gjs-caret-icon,
+.gjs-sm-sector-caret {
+  color: var(--muted-foreground) !important;
+  width: 14px;
+  height: 14px;
+}
+
+.gjs-block-category {
+  border-bottom: 1px solid var(--border) !important;
 }
 
 /* Style manager */
@@ -539,18 +686,78 @@
   border-bottom: 1px solid var(--border) !important;
 }
 
+.gjs-sm-sector .gjs-sm-properties {
+  padding: 8px 8px 4px !important;
+  border-top: none !important;
+}
+
 .gjs-sm-label,
 .gjs-trt-trait .gjs-label {
   color: var(--muted-foreground) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
 }
 
 .gjs-sm-property,
 .gjs-trt-trait {
   color: var(--foreground) !important;
+  font-size: 12px !important;
 }
 
 .gjs-trt-trait {
   border-bottom: 1px solid var(--border) !important;
+  padding: 6px 12px !important;
+  align-items: center;
+}
+
+.gjs-traits-label,
+.gjs-trt-header {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  padding: 10px 12px !important;
+}
+
+.gjs-clm-tags {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-size: 12px !important;
+}
+
+.gjs-clm-tags #gjs-clm-label,
+.gjs-clm-header-label {
+  color: var(--muted-foreground) !important;
+  font-weight: 500;
+}
+
+.gjs-clm-tags #gjs-clm-states,
+.gjs-clm-tags .gjs-clm-field {
+  background-color: var(--background) !important;
+  border: 1px solid var(--input) !important;
+  border-radius: var(--control-radius) !important;
+  color: var(--foreground) !important;
+}
+
+.gjs-clm-tags #gjs-clm-tags-field {
+  background-color: var(--background) !important;
+  border: 1px solid var(--input) !important;
+  border-radius: var(--control-radius) !important;
+  padding: 4px !important;
+}
+
+.gjs-clm-tags #gjs-clm-add-tag {
+  background-color: var(--accent) !important;
+  border-radius: 6px !important;
+  color: var(--foreground) !important;
+  padding: 4px 6px !important;
+}
+
+.gjs-clm-tags #gjs-clm-sel {
+  color: var(--muted-foreground) !important;
 }
 
 .gjs-sm-composite .gjs-sm-property {
@@ -560,6 +767,9 @@
 .gjs-sm-btn {
   background-color: var(--background) !important;
   border: 1px solid var(--input) !important;
+  border-radius: var(--control-radius) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
   color: var(--muted-foreground) !important;
 }
 
@@ -569,15 +779,46 @@
 }
 
 .gjs-sm-btn.gjs-sm-active {
-  background-color: var(--accent) !important;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
   color: var(--brand) !important;
-  border-color: var(--brand) !important;
+  border-color: var(--input) !important;
+}
+
+/* Radio groups (text-align, display, …) as a segmented control. */
+.gjs-radio-items {
+  border-radius: var(--control-radius);
+  overflow: hidden;
+}
+
+.gjs-radio-item {
+  border-color: var(--input) !important;
+  color: var(--muted-foreground) !important;
+}
+
+.gjs-radio-item input:checked + .gjs-radio-item-label {
+  background-color: color-mix(in srgb, var(--foreground) 9%, transparent) !important;
+  color: var(--foreground) !important;
+}
+
+/* Stack layers (shadow, background, transition) */
+.gjs-sm-layer {
+  background-color: var(--muted) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--control-radius) !important;
+  color: var(--foreground) !important;
+}
+
+.gjs-sm-layer.gjs-sm-active {
+  background-color: var(--accent) !important;
 }
 
 /* Selector manager / class tags */
 .gjs-clm-tag {
-  background-color: var(--muted) !important;
+  background-color: color-mix(in srgb, var(--brand) 12%, transparent) !important;
+  border-radius: 6px !important;
   color: var(--foreground) !important;
+  font-size: 11px !important;
+  font-weight: 500;
 }
 
 .gjs-clm-tag-close {
@@ -593,35 +834,65 @@
   color: var(--foreground) !important;
 }
 
-/* Layers */
+/* Layers: 28px rows, left-aligned names, neutral hover, accent for the selection. */
 .gjs-layer {
   background-color: var(--card) !important;
   color: var(--foreground) !important;
+  font-size: 12px !important;
 }
 
-.gjs-layer:hover {
-  background-color: var(--muted) !important;
+.gjs-layer-item {
+  min-height: 28px;
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  border-bottom: none !important;
+  transition: background-color 150ms ease-out;
 }
 
-.gjs-layer-title-inn {
-  color: var(--foreground) !important;
-}
-
-.gjs-layer.gjs-selected .gjs-layer-title {
+.gjs-layer-item:hover,
+.gjs-layer.gjs-hovered > .gjs-layer-item {
   background-color: var(--accent) !important;
 }
 
-.gjs-layer-vis {
-  color: var(--muted-foreground) !important;
-  border-left: 1px solid var(--border) !important;
+.gjs-layer.gjs-selected > .gjs-layer-item {
+  background-color: color-mix(in srgb, var(--brand) 12%, transparent) !important;
 }
 
-.gjs-layer-caret {
+.gjs-layer-title,
+.gjs-layer-title-inn,
+.gjs-layer-name {
+  background-color: transparent !important;
+  border-bottom: none !important;
+  color: var(--foreground) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+}
+
+.gjs-layer-vis,
+.gjs-layer-move,
+.gjs-layer-caret,
+.gjs-layer-count {
   color: var(--muted-foreground) !important;
+}
+
+.gjs-layer-vis {
+  border-left: none !important;
+}
+
+.gjs-layer-vis:hover,
+.gjs-layer-move:hover {
+  color: var(--foreground) !important;
 }
 
 .gjs-layer-count {
-  color: var(--muted-foreground) !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.gjs-layers .gjs-placeholder-int {
+  background-color: var(--brand) !important;
 }
 
 /* Canvas and frame */
@@ -636,45 +907,79 @@
   box-shadow: 0 0 0 1px var(--border) !important;
 }
 
-/* Modal */
+/* Modal: the shell's dialog (rounded-xl card, hairline, soft drop, dimmed backdrop). */
+.gjs-mdl-container {
+  background-color: color-mix(in srgb, var(--background) 64%, transparent) !important;
+  backdrop-filter: blur(4px);
+}
+
 .gjs-mdl-dialog {
   background-color: var(--card) !important;
   color: var(--card-foreground) !important;
   border: 1px solid var(--border) !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--foreground) 15%, transparent) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: var(--shadow-popover) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  overflow: hidden;
 }
 
 .gjs-mdl-header {
-  background-color: var(--muted) !important;
+  background-color: transparent !important;
   color: var(--foreground) !important;
   border-bottom: 1px solid var(--border) !important;
-  padding: 16px 20px !important;
+  padding: 14px 20px !important;
+}
+
+.gjs-mdl-title {
+  font-size: 15px !important;
   font-weight: 600 !important;
+  letter-spacing: -0.01em;
 }
 
 .gjs-mdl-content {
   background-color: var(--card) !important;
   color: var(--card-foreground) !important;
-  padding: 20px !important;
+  border-top: none !important;
+  padding: 16px 20px 20px !important;
+  font-weight: 400 !important;
+}
+
+.gjs-mdl-content button {
+  font-family: var(--font-ui);
+  font-size: 13px !important;
+  font-weight: 500;
 }
 
 .gjs-mdl-btn-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  top: 10px !important;
+  right: 12px !important;
+  font-size: 20px !important;
+  border-radius: var(--control-radius);
   color: var(--muted-foreground) !important;
-  transition: color 150ms ease-out !important;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out !important;
 }
 
 .gjs-mdl-btn-close:hover {
-  color: var(--destructive) !important;
+  background-color: var(--accent);
+  color: var(--foreground) !important;
 }
 
-/* Selected / hovered component outlines */
-.gjs-selected {
+/* Selected / hovered component outlines (layer rows carry the same classes;
+   they show selection with their row fill instead). */
+.gjs-selected:not(.gjs-layer) {
   outline: 2px solid var(--brand) !important;
   outline-offset: 2px !important;
 }
 
-.gjs-hovered {
+.gjs-hovered:not(.gjs-layer) {
   outline: 2px dashed var(--brand) !important;
   outline-offset: 2px !important;
   opacity: 0.8 !important;
@@ -684,21 +989,32 @@
 .gjs-toolbar {
   background: var(--popover) !important;
   border: 1px solid var(--border) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 12%, transparent) !important;
-  padding: 4px !important;
+  border-radius: var(--control-radius) !important;
+  box-shadow: var(--shadow-popover) !important;
+  padding: 2px !important;
 }
 
 .gjs-toolbar-item {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 24px !important;
+  height: 24px;
+  padding: 0 !important;
   color: var(--muted-foreground) !important;
-  border-radius: 2px !important;
+  border-radius: 6px !important;
   transition:
     background-color 150ms ease-out,
     color 150ms ease-out !important;
 }
 
+.gjs-toolbar-item svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
 .gjs-toolbar-item:hover {
-  background-color: var(--muted) !important;
+  background-color: var(--accent) !important;
   color: var(--foreground) !important;
 }
 
@@ -706,6 +1022,25 @@
 .gjs-badge {
   background-color: var(--brand) !important;
   color: var(--brand-foreground) !important;
+  border-radius: 4px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 11px !important;
+  font-weight: 500;
+  padding: 2px 6px !important;
+}
+
+/* Canvas highlighters (drawn over the frame from the editor document). */
+.gjs-highlighter,
+.gjs-highlighter-sel {
+  outline-color: var(--brand) !important;
+}
+
+.gjs-placeholder {
+  border-color: transparent var(--brand) !important;
+}
+
+.gjs-placeholder-int {
+  background-color: var(--brand) !important;
 }
 
 .gjs-resizer-h {
@@ -716,7 +1051,9 @@
 .gjs-rte-toolbar {
   background-color: var(--popover) !important;
   border: 1px solid var(--border) !important;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 12%, transparent) !important;
+  border-radius: var(--control-radius) !important;
+  box-shadow: var(--shadow-popover) !important;
+  overflow: hidden;
 }
 
 .gjs-rte-actionbar {
@@ -746,6 +1083,8 @@
 .sp-container {
   background-color: var(--popover) !important;
   border-color: var(--border) !important;
+  border-radius: var(--control-radius) !important;
+  box-shadow: var(--shadow-popover) !important;
 }
 
 .sp-input {
@@ -767,7 +1106,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gs-page-item:hover {
-    transform: none;
+  .gjs-pn-btn,
+  .gjs-block,
+  .gjs-layer-item,
+  .gs-page-item {
+    transition: none !important;
   }
 }

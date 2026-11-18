@@ -79,7 +79,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           dragHandle.style.fontSize = '14px';
           dragHandle.style.marginRight = '8px';
           dragHandle.style.cursor = 'grab';
-          dragHandle.style.color = '#999';
+          dragHandle.style.color = 'var(--muted-foreground)';
           dragHandle.style.userSelect = 'none';
           dragHandle.draggable = true;
 
@@ -130,7 +130,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           labelSpan.style.overflow = 'hidden';
           labelSpan.style.textOverflow = 'ellipsis';
           labelSpan.style.whiteSpace = 'nowrap';
-          labelSpan.style.color = '#2563eb';
+          labelSpan.style.color = 'var(--foreground)';
           labelSpan.style.cursor = 'text';
 
           // Inline editing logic
@@ -142,13 +142,13 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
             input.type = 'text';
             input.value = col.label || '';
             input.style.fontWeight = '600';
-            input.style.fontSize = '14px';
-            input.style.color = '#2563eb';
+            input.style.fontSize = '12px';
+            input.style.color = 'var(--foreground)';
             input.style.flex = '1';
-            input.style.border = '1.5px solid #3182ce';
+            input.style.border = '1px solid var(--ring)';
             input.style.borderRadius = '4px';
             input.style.padding = '2px 6px';
-            input.style.background = '#fff';
+            input.style.background = 'var(--background)';
             input.style.margin = '0';
             input.style.minWidth = '60px';
             input.addEventListener('input', (e: any) => {
@@ -175,7 +175,7 @@ export default function registerColumnsManagerTrait(editor: GrapesJSEditor) {
           chevronIndicator.className = 'chevron-indicator';
           chevronIndicator.style.fontSize = '10px';
           chevronIndicator.style.marginLeft = '6px';
-          chevronIndicator.style.color = '#999';
+          chevronIndicator.style.color = 'var(--muted-foreground)';
           chevronIndicator.style.transition = 'transform 0.2s';
 
           // Move up button

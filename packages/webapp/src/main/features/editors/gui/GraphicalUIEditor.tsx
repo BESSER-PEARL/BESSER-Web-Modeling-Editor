@@ -16,6 +16,7 @@ import { NavigationMapDialog } from './navigation/NavigationMapDialog';
 import { useAppDispatch } from '../../../app/store/hooks';
 import { switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
 import { setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
+import { setupCanvasChrome } from './setup/setupCanvasChrome';
 import { registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
@@ -657,6 +658,7 @@ function setupEditorFeatures(
   const cleanupStorage = setupProjectStorageIntegration(editor, setSaveStatus, saveIntervalRef, saveTimeoutRef);
   setupCommands(editor);
   setupKeyboardShortcuts(editor);
+  setupCanvasChrome(editor);
 
   // Remove unwanted blocks after editor loads
   editor.on('load', () => {
@@ -1043,7 +1045,7 @@ ${html}
  */
 function createDownloadButton(id: string, label: string): string {
   return `
-    <button id="${id}" style="margin-bottom: 15px; background: var(--brand); color: var(--brand-foreground); border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">
+    <button id="${id}" style="margin-bottom: 12px; background: var(--brand); color: var(--brand-foreground); border: none; height: 2rem; padding: 0 0.75rem; border-radius: var(--control-radius); cursor: pointer; font-weight: 500; font-size: 0.8125rem;">
       ${label}
     </button>
   `;
@@ -1054,9 +1056,9 @@ function createDownloadButton(id: string, label: string): string {
  */
 function createModalContent(downloadBtn: string, content: string, textareaId: string): string {
   return `
-    <div style="padding: 20px;">
+    <div>
       ${downloadBtn}
-      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: 'Courier New', monospace; font-size: 12px; padding: 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); color: var(--foreground);">${content}</textarea>
+      <textarea id="${textareaId}" style="width:100%; height: 450px; font-family: var(--font-code); font-size: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--muted); color: var(--foreground);">${content}</textarea>
     </div>
   `;
 }
@@ -1242,43 +1244,43 @@ function addAutoGenerateGUIButton(editor: Editor) {
       modal.setTitle(i18n.t('editors.gui.autoGenerateTitle'));
 
       const modalContent = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 1rem; line-height: 1.5;">
+        <div style="font-family: var(--font-ui); font-size: 0.8125rem;">
+          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 0.8125rem; line-height: 1.5;">
             ${i18n.t('editors.gui.autoGenerateIntro')}
           </p>
 
-          <div style="background-color: rgba(127, 127, 127, 0.08); border: 1px solid rgba(127, 127, 127, 0.25); border-radius: 0.375rem; padding: 1rem; margin-bottom: 1rem;">
+          <div style="background-color: var(--muted); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 0.75rem 1rem; margin-bottom: 0.75rem;">
             <div style="display: flex; align-items: center; margin-bottom: 0.5rem;">
-              <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" style="color: var(--brand); margin-right: 0.5rem;">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="color: var(--brand); margin-right: 0.5rem;">
                 <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
               </svg>
-              <strong style="font-size: 0.875rem;">${i18n.t('editors.gui.autoGenerateCreatedTitle')}</strong>
+              <strong style="font-size: 0.8125rem; font-weight: 600;">${i18n.t('editors.gui.autoGenerateCreatedTitle')}</strong>
             </div>
-            <ul style="margin: 0; padding-left: 1.5rem; color: inherit; font-size: 0.875rem; line-height: 1.8;">
+            <ul style="margin: 0; padding-left: 1.5rem; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.7;">
               <li>${i18n.t('editors.gui.autoGenerateItemNav')}</li>
               <li>${i18n.t('editors.gui.autoGenerateItemPage')}</li>
               <li>${i18n.t('editors.gui.autoGenerateItemMethods')}</li>
             </ul>
           </div>
 
-          <div style="background-color: rgba(255, 193, 7, 0.14); border: 1px solid rgba(255, 193, 7, 0.55); border-radius: 0.375rem; padding: 0.75rem; margin-bottom: 1rem;">
+          <div style="background-color: color-mix(in srgb, var(--warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); border-radius: var(--control-radius); padding: 0.625rem 0.75rem; margin-bottom: 1rem;">
             <div style="display: flex; align-items: center; color: inherit;">
-              <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="color: #d39e00; margin-right: 0.5rem;">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" style="color: var(--warning); margin-right: 0.5rem;">
                 <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
               </svg>
-              <strong style="font-size: 0.875rem;">${i18n.t('editors.gui.autoGenerateCannotUndo')}</strong>
+              <strong style="font-size: 0.8125rem; font-weight: 600;">${i18n.t('editors.gui.autoGenerateCannotUndo')}</strong>
             </div>
           </div>
 
-          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 1rem; font-weight: 500;">
+          <p style="margin: 0 0 1rem 0; color: inherit; font-size: 0.8125rem; font-weight: 500;">
             ${i18n.t('editors.gui.autoGenerateConfirmQuestion')}
           </p>
 
-          <div style="display: flex; gap: 0.5rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid rgba(127, 127, 127, 0.25);">
-            <button id="modal-cancel-btn" style="padding: 0.375rem 0.75rem; background-color: transparent; color: var(--foreground); border: 1px solid var(--border); border-radius: 0.375rem; font-size: 1rem; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
+          <div style="display: flex; gap: 0.5rem; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border);">
+            <button id="modal-cancel-btn" style="height: 2rem; padding: 0 0.75rem; background-color: transparent; color: var(--foreground); border: 1px solid var(--input); border-radius: var(--control-radius); font-size: 0.8125rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
               ${i18n.t('common.cancel')}
             </button>
-            <button id="modal-confirm-btn" style="padding: 0.375rem 0.75rem; background-color: var(--brand); color: var(--brand-foreground); border: 1px solid var(--brand); border-radius: 0.375rem; font-size: 1rem; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
+            <button id="modal-confirm-btn" style="height: 2rem; padding: 0 0.75rem; background-color: var(--brand); color: var(--brand-foreground); border: 1px solid var(--brand); border-radius: var(--control-radius); font-size: 0.8125rem; font-weight: 500; cursor: pointer; transition: background-color 0.15s ease-out, border-color 0.15s ease-out;">
               ${i18n.t('editors.gui.generateGui')}
             </button>
           </div>
@@ -1335,7 +1337,7 @@ function addAutoGenerateGUIButton(editor: Editor) {
 
       if (cancelBtn) {
         cancelBtn.onmouseover = () => {
-          cancelBtn.style.backgroundColor = 'var(--muted)';
+          cancelBtn.style.backgroundColor = 'var(--accent)';
         };
         cancelBtn.onmouseout = () => {
           cancelBtn.style.backgroundColor = 'transparent';
@@ -1387,16 +1389,16 @@ async function autoGenerateGUIFromClassDiagram(editor: Editor): Promise<number> 
         ? result.errors.map((e: string) => `<li style='margin-bottom:8px;'>${e}</li>`).join('')
         : `<li>${i18n.t('editors.gui.unknownError')}</li>`;
     const modalContent = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-        <h2 style="color:var(--destructive); margin-bottom:1rem;">${i18n.t('editors.gui.qualityCheckFailed')}</h2>
-        <p style="font-size:1rem; color:inherit; margin-bottom:1rem;">
+      <div style="font-family: var(--font-ui); font-size: 0.8125rem;">
+        <h2 style="color:var(--destructive); margin:0 0 0.75rem; font-size:0.9375rem; font-weight:600;">${i18n.t('editors.gui.qualityCheckFailed')}</h2>
+        <p style="font-size:0.8125rem; color:inherit; margin:0 0 0.75rem;">
           ${i18n.t('editors.gui.qualityCheckFailedMessage')}
         </p>
-        <ul style="background:color-mix(in srgb, var(--destructive) 8%, transparent); border:1px solid color-mix(in srgb, var(--destructive) 50%, transparent); border-radius:6px; padding:1rem; color:var(--destructive); font-size:1rem;">
+        <ul style="background:color-mix(in srgb, var(--destructive) 8%, transparent); border:1px solid color-mix(in srgb, var(--destructive) 50%, transparent); border-radius:var(--control-radius); padding:0.75rem 0.75rem 0.75rem 1.75rem; margin:0; color:var(--destructive); font-size:0.8125rem;">
           ${errorList}
         </ul>
         <div style="display:flex; justify-content:flex-end; margin-top:1.5rem;">
-          <button id="modal-close-errors-btn" style="padding:0.5rem 1.2rem; background-color:var(--destructive); color:var(--destructive-foreground); border:none; border-radius:4px; font-size:1rem; cursor:pointer;">${i18n.t('common.close')}</button>
+          <button id="modal-close-errors-btn" style="height:2rem; padding:0 0.75rem; background-color:var(--destructive); color:var(--destructive-foreground); border:none; border-radius:var(--control-radius); font-size:0.8125rem; font-weight:500; cursor:pointer;">${i18n.t('common.close')}</button>
         </div>
       </div>
     `;

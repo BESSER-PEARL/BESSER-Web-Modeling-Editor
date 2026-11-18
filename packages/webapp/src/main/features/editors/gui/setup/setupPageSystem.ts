@@ -261,7 +261,7 @@ const openLoadingModal = (editor: Editor, title: string, message: string): (() =
   const modal = editor.Modal;
   modal.setTitle(title);
   modal.setContent(`
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 340px; padding: 4px 0 8px;">
+    <div style="font-family: var(--font-ui); font-size: 13px; min-width: 340px; padding: 4px 0 8px;">
       <p style="margin: 0 0 14px; color: var(--foreground); line-height: 1.5;">${message}</p>
       <div style="position: relative; height: 8px; border-radius: 999px; background: var(--muted); overflow: hidden;">
         <div style="position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 999px; background: var(--brand); animation: gjsPersonalizeIndet 1.2s ease-in-out infinite;"></div>
@@ -343,16 +343,16 @@ const openProfilePickerModal = async (
       </label>`
     : '';
   const content = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 320px;">
+    <div style="font-family: var(--font-ui); font-size: 13px; min-width: 320px;">
       <p style="margin: 0 0 12px; color: var(--foreground); line-height: 1.5;">${options.description}</p>
-      <label for="${selectId}" style="display:block; margin-bottom:8px; font-size:12px; font-weight:600; color:var(--foreground); text-transform:uppercase; letter-spacing:0.04em;">${i18n.t('editors.gui.pages.userProfile')}</label>
-      <select id="${selectId}" style="width:100%; padding:8px 10px; border:1px solid var(--input); border-radius:6px; font-size:14px; background:var(--background); color:var(--foreground);">
+      <label for="${selectId}" style="display:block; margin-bottom:8px; font-size:12px; font-weight:500; color:var(--foreground);">${i18n.t('editors.gui.pages.userProfile')}</label>
+      <select id="${selectId}" style="width:100%; height:32px; padding:0 10px; border:1px solid var(--input); border-radius:var(--control-radius); font-size:13px; background:var(--background); color:var(--foreground);">
         ${profiles.map((profile) => `<option value="${profile.id}">${escapeHtml(profile.name)}</option>`).join('')}
       </select>
       ${toggleHtml}
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button type="button" id="gjs-personalization-cancel-btn" style="padding:8px 12px; border:1px solid var(--input); border-radius:6px; background:var(--background); color:var(--foreground); cursor:pointer;">${i18n.t('common.cancel')}</button>
-        <button type="button" id="gjs-personalization-confirm-btn" style="padding:8px 12px; border:none; border-radius:6px; background:var(--brand); color:var(--brand-foreground); cursor:pointer;">${options.confirmLabel}</button>
+        <button type="button" id="gjs-personalization-cancel-btn" style="height:32px; padding:0 12px; border:1px solid var(--input); border-radius:var(--control-radius); font-size:13px; font-weight:500; background:var(--background); color:var(--foreground); cursor:pointer;">${i18n.t('common.cancel')}</button>
+        <button type="button" id="gjs-personalization-confirm-btn" style="height:32px; padding:0 12px; border:none; border-radius:var(--control-radius); font-size:13px; font-weight:500; background:var(--brand); color:var(--brand-foreground); cursor:pointer;">${options.confirmLabel}</button>
       </div>
     </div>
   `;
@@ -395,23 +395,23 @@ const openPageDeleteModal = (
   const variantRows = variants
     .map(
       (v) => `
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px;">
-        <span style="font-size:14px; color:var(--foreground);">${escapeHtml(v.profileName)}${activeId === v.id ? ` <span style="color:var(--brand); font-size:11px; font-weight:600;">(${i18n.t('editors.gui.pages.active')})</span>` : ''}</span>
-        <button type="button" class="gjs-del-variant-btn" data-variant-id="${v.id}" style="padding:6px 10px; border:1px solid var(--destructive); color:var(--destructive); background:transparent; border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.delete')}</button>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--border); border-radius:var(--control-radius); margin-bottom:6px;">
+        <span style="font-size:13px; color:var(--foreground);">${escapeHtml(v.profileName)}${activeId === v.id ? ` <span style="color:var(--brand); font-size:11px; font-weight:600;">(${i18n.t('editors.gui.pages.active')})</span>` : ''}</span>
+        <button type="button" class="gjs-del-variant-btn" data-variant-id="${v.id}" style="height:28px; padding:0 10px; border:1px solid var(--destructive); color:var(--destructive); background:transparent; border-radius:var(--control-radius); cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.delete')}</button>
       </div>`,
     )
     .join('');
 
   const content = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 360px;">
+    <div style="font-family: var(--font-ui); font-size: 13px; min-width: 360px;">
       <p style="margin:0 0 12px; color:var(--foreground); line-height:1.5;">${i18n.t('editors.gui.pages.deleteVariantDescription', { name: escapeHtml(page.getName()) })}</p>
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; margin-bottom:6px; background:var(--muted);">
-        <span style="font-size:14px; color:var(--foreground);">${i18n.t('editors.gui.pages.basePage')} <span style="color:var(--muted-foreground); font-size:11px;">— ${i18n.t('editors.gui.pages.basePageDescription')}</span></span>
-        <button type="button" id="gjs-del-base-btn" style="padding:6px 10px; border:none; color:var(--destructive-foreground); background:var(--destructive); border-radius:6px; cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.deleteAll')}</button>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid var(--border); border-radius:var(--control-radius); margin-bottom:6px; background:var(--muted);">
+        <span style="font-size:13px; color:var(--foreground);">${i18n.t('editors.gui.pages.basePage')} <span style="color:var(--muted-foreground); font-size:11px;">— ${i18n.t('editors.gui.pages.basePageDescription')}</span></span>
+        <button type="button" id="gjs-del-base-btn" style="height:28px; padding:0 10px; border:none; color:var(--destructive-foreground); background:var(--destructive); border-radius:var(--control-radius); cursor:pointer; font-size:12px;">${i18n.t('editors.gui.pages.deleteAll')}</button>
       </div>
       ${variantRows}
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-        <button type="button" id="gjs-del-cancel-btn" style="padding:8px 12px; border:1px solid var(--input); border-radius:6px; background:var(--background); color:var(--foreground); cursor:pointer;">${i18n.t('common.cancel')}</button>
+        <button type="button" id="gjs-del-cancel-btn" style="height:32px; padding:0 12px; border:1px solid var(--input); border-radius:var(--control-radius); font-size:13px; font-weight:500; background:var(--background); color:var(--foreground); cursor:pointer;">${i18n.t('common.cancel')}</button>
       </div>
     </div>
   `;
@@ -1172,7 +1172,7 @@ function addPagesPanelCSS() {
       background: var(--card);
       display: flex;
       flex-direction: column;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--font-ui); font-size: 13px;
     }
     
     .gjs-pages-header {

@@ -1,17 +1,16 @@
-/* Columns Manager Panel Styles */
+/* Columns Manager Panel Styles (app tokens, so both themes follow the shell) */
 
 .columns-title-separator {
   border: none;
-  border-top: 2px solid #cbd5e1;
+  border-top: 1px solid var(--border);
   margin: 2px 0 0 0;
 }
 
 .columns-manager-panel .columns-title {
-  font-weight: 400;
-  font-size: 13px;
+  font-weight: 500;
+  font-size: 12px;
   margin-bottom: 0 !important;
-  color: #2d3748;
-  letter-spacing: 0.01em;
+  color: var(--foreground);
   text-align: center;
 }
 
@@ -22,42 +21,44 @@
 .columns-manager-panel {
   width: 100%;
   box-sizing: border-box;
-  font-family: 'Segoe UI', Arial, sans-serif;
-  background: #fff;
+  font-family: var(--font-ui);
+  background: var(--card);
+  color: var(--foreground);
   border-radius: 0;
-  padding: 12px 10px 8px 10px;
+  padding: 8px;
   max-height: 400px;
   overflow-y: auto;
 }
 
 .column-row {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
   margin-bottom: 4px;
   padding: 0;
-  transition: all 0.2s ease;
+  transition: border-color 150ms ease-out;
   overflow: hidden;
 }
 
 .column-row.collapsed {
-  background: #ffffff;
-  border-color: #e8e8e8;
+  background: var(--card);
+  border-color: var(--border);
 }
 
 .column-row-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 28px;
   cursor: pointer;
   user-select: none;
-  padding: 6px 8px;
+  padding: 2px 6px;
   background: transparent;
-  transition: all 0.15s ease;
+  transition: background-color 150ms ease-out;
 }
 
 .column-row-header:hover {
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--accent);
 }
 
 .column-row-name {
@@ -67,163 +68,167 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #333;
+  color: var(--foreground);
   cursor: text;
   padding: 2px 6px;
-  border-radius: 3px;
-  transition: all 0.15s ease;
+  border-radius: 4px;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
   margin-left: 2px;
 }
 
 .column-row-name:hover {
-  background: rgba(0, 123, 255, 0.06);
-  color: #0056b3;
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  color: var(--brand);
 }
 
 .column-row-details {
   display: block;
   padding: 8px;
   background: transparent;
-  border-top: 1px solid #e8e8e8;
+  border-top: 1px solid var(--border);
 }
 
 .column-row-details label {
   display: block;
-  font-size: 10px;
-  font-weight: 600;
-  color: #666;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted-foreground);
   margin: 0 0 3px 0;
 }
 
 .column-row-details input[type='text'],
 .column-row-details select {
   width: 100%;
-  padding: 5px 8px;
+  height: 28px;
+  padding: 0 8px;
   font-size: 12px;
-  border: 1px solid #ddd;
-  border-radius: 3px;
+  border: 1px solid var(--input);
+  border-radius: var(--control-radius);
   box-sizing: border-box;
   margin-bottom: 6px;
-  transition: all 0.2s ease;
-  background: white;
-  color: #333;
+  transition:
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .column-row-details input[type='text']:focus,
 .column-row-details select:focus {
   outline: none;
-  border-color: #0366d6;
-  box-shadow: 0 0 0 2px rgba(3, 102, 214, 0.1);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 25%, transparent);
 }
 
 .column-row-details input[type='text']:hover,
 .column-row-details select:hover {
-  border-color: #aaa;
+  border-color: color-mix(in srgb, var(--foreground) 24%, transparent);
 }
 
 .remove-btn {
   background: none;
-  color: #dc3545;
+  color: var(--muted-foreground);
   border: none;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
   flex-shrink: 0;
   margin-left: 6px;
   padding: 2px 4px;
 }
 
 .remove-btn:hover {
-  color: #c82333;
-  transform: scale(1.2);
-}
-
-.remove-btn:active {
-  transform: scale(1.1);
+  color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 10%, transparent);
 }
 
 .remove-btn-x {
-  font-weight: 700;
+  font-weight: 600;
   padding: 0;
 }
 
 .drag-handle {
-  color: #999;
+  color: var(--muted-foreground);
   cursor: grab;
   user-select: none;
   display: inline-flex;
   align-items: center;
   font-size: 14px;
   line-height: 1;
-  transition: color 0.2s;
+  transition: color 150ms ease-out;
   flex-shrink: 0;
 }
 
-.drag-handle:hover {
-  color: #666;
+.drag-handle:hover,
+.drag-handle:active {
+  color: var(--foreground);
 }
 
 .drag-handle:active {
   cursor: grabbing;
-  color: #333;
 }
 
 .chevron-indicator {
   font-size: 10px;
-  color: #999;
-  transition: transform 0.2s;
+  color: var(--muted-foreground);
+  transition: transform 150ms ease-out;
   display: inline-block;
   margin-left: 6px;
 }
 
 .column-row.collapsed .chevron-indicator {
   transform: rotate(-90deg);
-  color: #bbb;
 }
 
 .add-btn {
   background: none;
-  color: #28a745;
-  border: none;
+  color: var(--muted-foreground);
+  border: 1px dashed var(--input);
+  border-radius: var(--control-radius);
   cursor: pointer;
-  font-size: 24px;
-  font-weight: 700;
+  width: 100%;
+  height: 28px;
+  font-size: 16px;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 4px auto 0 auto;
-  transition: all 0.2s;
-  padding: 2px;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out;
+  padding: 0;
 }
 
 .add-btn:hover {
-  color: #218838;
-  transform: scale(1.2);
-}
-
-.add-btn:active {
-  transform: scale(1.1);
+  color: var(--brand);
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 6%, transparent);
 }
 
 .add-btn-plus {
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
-  font-size: 24px;
+  font-size: 16px;
 }
 
 /* Chevron icon */
 .column-row-header span:first-child {
   font-size: 10px;
   margin-right: 4px;
-  transition: transform 0.2s;
-  color: #999;
+  transition: transform 150ms ease-out;
+  color: var(--muted-foreground);
   display: inline-block;
   width: 10px;
   text-align: center;
@@ -231,5 +236,11 @@
 
 .column-row.collapsed .column-row-header span:first-child {
   transform: rotate(-90deg);
-  color: #bbb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron-indicator,
+  .column-row-header span:first-child {
+    transition: none;
+  }
 }

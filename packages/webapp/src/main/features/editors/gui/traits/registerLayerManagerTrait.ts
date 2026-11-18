@@ -164,7 +164,7 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
         layers.forEach((layer, idx) => {
           const row = document.createElement('div');
           row.className = 'series-row';
-          row.style.cssText = 'padding:8px 0 4px;border-bottom:1px solid #e9ecef;';
+          row.style.cssText = 'padding:8px 0 4px;border-bottom:1px solid var(--border);';
 
           // ── Row header: name input + type select + remove button ──
           const header = document.createElement('div');
@@ -175,8 +175,9 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
           nameInput.placeholder = i18n.t('editors.gui.layerManager.defaultLayerName', { index: idx + 1 });
           nameInput.value = layer.name || '';
           nameInput.style.cssText =
-            'flex:1;min-width:0;font-weight:600;font-size:13px;' +
-            'border:1px solid #ccc;border-radius:4px;padding:3px 6px;';
+            'flex:1;min-width:0;height:28px;font-weight:500;font-size:12px;' +
+            'border:1px solid var(--input);border-radius:var(--control-radius);padding:0 8px;' +
+            'background:var(--background);color:var(--foreground);';
           nameInput.addEventListener('input', () => {
             layer.name = nameInput.value;
             persist(true); // persist without re-render to avoid losing focus
@@ -184,7 +185,8 @@ export default function registerLayerManagerTrait(editor: GrapesJSEditor) {
 
           const typeSelect = document.createElement('select');
           typeSelect.style.cssText =
-            'flex:0 0 auto;font-size:12px;border:1px solid #ccc;border-radius:4px;padding:3px 4px;';
+            'flex:0 0 auto;height:28px;font-size:12px;border:1px solid var(--input);' +
+            'border-radius:var(--control-radius);padding:0 6px;background:var(--background);color:var(--foreground);';
           LAYER_TYPES.forEach((lt) => {
             const opt = document.createElement('option');
             opt.value = lt.value;
