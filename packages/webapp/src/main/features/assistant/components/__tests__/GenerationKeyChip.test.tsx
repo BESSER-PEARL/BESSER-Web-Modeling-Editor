@@ -2,7 +2,7 @@
  * The chip beside the chat says what the next generation will use, by the
  * same rule the run start applies, and follows a key saved meanwhile.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { GenerationKeyChip } from '../GenerationKeyChip';
@@ -43,6 +43,17 @@ beforeEach(() => {
   useConfig(true);
 });
 
+afterEach(() => {
+  delete (window as unknown as { besserDesktop?: unknown }).besserDesktop;
+});
+
+const inDesktop = (runtime: Record<string, unknown>) => {
+  (window as unknown as { besserDesktop?: unknown }).besserDesktop = {
+    isDesktop: true,
+    runtime: { backendUrl: 'x', agentWsUrl: 'y', activeBackend: 'local', ...runtime },
+  };
+};
+
 describe('GenerationKeyChip', () => {
   it('shows the provider and model of a stored key', async () => {
     writeLlmKey('openai', 'sk-secret-value', 'gpt-test-large');
@@ -81,6 +92,32 @@ describe('GenerationKeyChip', () => {
     expect(chip.textContent).toBe('OpenAI (GPT) · gpt-test-large');
     fireEvent.click(chip);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the desktop app\'s CLI engine instead of "No API key"', async () => {
+    useConfig(false);
+    inDesktop({ activeAgent: 'local', assistantEngine: 'claude-code' });
+    const chip = await renderChip();
+    expect(chip.textContent).toBe('Claude Code (your CLI)');
+    expect(chip.getAttribute('title')).toMatch(/answers with Claude Code \(your CLI\)/);
+  });
+
+  it('keeps "No API key" with the API-key engine, the hosted assistant, and in a browser', async () => {
+    useConfig(false);
+    inDesktop({ activeAgent: 'local', assistantEngine: 'api-key' });
+    expect((await renderChip()).textContent).toBe('No API key');
+  });
+
+  it('keeps a stored key ahead of the engine name', async () => {
+    writeLlmKey('openai', 'sk-secret-value', 'gpt-test-large');
+    inDesktop({ activeAgent: 'local', assistantEngine: 'codex' });
+    expect((await renderChip()).textContent).toBe('OpenAI (GPT) · gpt-test-large');
+  });
+
+  it('shows the engine only for the bundled agent', async () => {
+    useConfig(false);
+    inDesktop({ activeAgent: 'hosted', assistantEngine: 'codex' });
+    expect((await renderChip()).textContent).toBe('No API key');
   });
 
   it('shows nothing while only the unknown server config could tell', async () => {

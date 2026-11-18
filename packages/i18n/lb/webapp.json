@@ -1922,7 +1922,10 @@
       "defaultModel": "Standardmodell",
       "free": "Gratis Modell",
       "none": "Keen API-Schlëssel",
-      "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren."
+      "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren.",
+      "engineClaudeCode": "Claude Code (Är CLI)",
+      "engineCodex": "Codex (Är CLI)",
+      "engineTitle": "Den Assistent äntwert mat {{engine}} op dësem Computer. Fir eng Applikatioun mam Spec-Driven Agent ze generéieren, braucht Dir en API-Schlëssel: klickt, fir een derbäizesetzen."
     },
     "runCard": {
       "notifyMe": "Mech informéieren, wann et fäerdeg ass",

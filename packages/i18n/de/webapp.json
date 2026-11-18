@@ -1922,7 +1922,10 @@
       "defaultModel": "Standardmodell",
       "free": "Kostenloses Modell",
       "none": "Kein API-Schlüssel",
-      "title": "Nächste Generierung: {{label}}. Zum Ändern klicken."
+      "title": "Nächste Generierung: {{label}}. Zum Ändern klicken.",
+      "engineClaudeCode": "Claude Code (Ihre CLI)",
+      "engineCodex": "Codex (Ihre CLI)",
+      "engineTitle": "Der Assistent antwortet mit {{engine}} auf diesem Computer. Eine Anwendung mit dem Spec-Driven Agent zu generieren braucht einen API-Schlüssel: klicken Sie, um einen hinzuzufügen."
     },
     "runCard": {
       "notifyMe": "Benachrichtigen, wenn fertig",

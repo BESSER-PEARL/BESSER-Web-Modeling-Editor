@@ -1922,7 +1922,10 @@
       "defaultModel": "default model",
       "free": "Free model",
       "none": "No API key",
-      "title": "Next generation: {{label}}. Click to change."
+      "title": "Next generation: {{label}}. Click to change.",
+      "engineClaudeCode": "Claude Code (your CLI)",
+      "engineCodex": "Codex (your CLI)",
+      "engineTitle": "The assistant answers with {{engine}} on this computer. Generating an application with the Spec-Driven Agent needs an API key: click to add one."
     },
     "runCard": {
       "notifyMe": "Notify me when it is done",

@@ -1922,7 +1922,10 @@
       "defaultModel": "modèle par défaut",
       "free": "Modèle gratuit",
       "none": "Aucune clé API",
-      "title": "Prochaine génération : {{label}}. Cliquez pour modifier."
+      "title": "Prochaine génération : {{label}}. Cliquez pour modifier.",
+      "engineClaudeCode": "Claude Code (votre CLI)",
+      "engineCodex": "Codex (votre CLI)",
+      "engineTitle": "L’assistant répond avec {{engine}} sur cet ordinateur. Générer une application avec l’agent Spec-Driven nécessite une clé API : cliquez pour en ajouter une."
     },
     "runCard": {
       "notifyMe": "Me prévenir à la fin",
