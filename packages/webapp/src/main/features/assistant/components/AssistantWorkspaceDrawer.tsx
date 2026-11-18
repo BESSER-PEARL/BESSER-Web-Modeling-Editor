@@ -757,9 +757,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             'surface-glass shadow-popover',
             'transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
             'outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            showOpenFace
-              ? 'text-muted-foreground hover:text-foreground'
-              : 'text-foreground hover:bg-accent',
+            showOpenFace ? 'text-muted-foreground hover:text-foreground' : 'text-foreground hover:bg-accent',
             showHandleHint && !showOpenFace && 'drawer-handle-bob',
           )}
           onPointerDown={handlePointerDown}
