@@ -18,7 +18,7 @@ Download the installer for your system from the
 Unsigned builds show a warning the first time you open them.
 
 Everything runs on your computer
--------------------------------
+--------------------------------
 
 The installers include their own Python with the BESSER backend and the
 modeling assistant: nothing else needs to be installed, and your models stay
