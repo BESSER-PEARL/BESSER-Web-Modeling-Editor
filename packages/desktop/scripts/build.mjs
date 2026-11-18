@@ -6,8 +6,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
+import { isReleaseBuild, resolveFeatureFlags } from './features.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const watch = process.argv.includes('--watch');
+const release = isReleaseBuild(process.argv, process.env);
+// Baked into the main process; see scripts/features.mjs before turning one on in a release.
+const features = resolveFeatureFlags(process.env, { release });
+console.log(`${release ? 'release' : 'development'} build, features: ${JSON.stringify(features)}`);
 
 const external = ['electron', 'electron-updater', ...builtinModules, ...builtinModules.map((name) => `node:${name}`)];
 
@@ -23,6 +29,7 @@ for (const [index, { name, entry }] of entries.entries()) {
     configFile: false,
     logLevel: 'warn',
     publicDir: false,
+    define: { __BESSER_FEATURES__: JSON.stringify(features) },
     build: {
       outDir: 'dist-electron',
       emptyOutDir: index === 0,

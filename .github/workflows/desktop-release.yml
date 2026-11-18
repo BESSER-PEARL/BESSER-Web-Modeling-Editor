@@ -116,6 +116,18 @@ jobs:
           done
       - name: Build the webapp (desktop mode) and the main process
         run: npm run build:desktop
+        env:
+          BESSER_DESKTOP_RELEASE: '1'
+          # ┌──────────────────────────────────────────────────────────────────────────────────┐
+          # │ Assistant engines that run the user's installed AI CLI (packages/desktop/        │
+          # │ scripts/features.mjs). OFF in releases:                                          │
+          # │ - Claude Code: enable in a public release only after Anthropic has approved this │
+          # │   integration (see Agent SDK overview, authentication note).                     │
+          # │ - Codex: enable only once OpenAI's terms clearly allow a third-party app to      │
+          # │   drive the user's Codex CLI on their ChatGPT sign-in.                           │
+          # └──────────────────────────────────────────────────────────────────────────────────┘
+          BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '0'
+          BESSER_ENABLE_CODEX_PROVIDER: '0'
 
       - name: Signing setup (only when the secrets exist)
         shell: bash
