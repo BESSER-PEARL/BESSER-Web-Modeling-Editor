@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.0.0.
+ * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.1.0.
  * Generated from diagram-v4.schema.json by `npm run api:diagram-types`; do not edit.
  */
 
@@ -400,9 +400,15 @@ export interface StateTransitionData {
   isManuallyLayouted?: boolean | null;
   label?: string | null;
   name?: string | null;
-  params?: {
-    [k: string]: string;
-  } | null;
+  /**
+   * The event's parameters, in order; older files hold a {'0': ..., '1': ...} dict.
+   */
+  params?:
+    | string[]
+    | {
+        [k: string]: string;
+      }
+    | null;
   points?: Point[];
   [k: string]: unknown;
 }

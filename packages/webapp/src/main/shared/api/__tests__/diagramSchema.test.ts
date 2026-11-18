@@ -74,26 +74,6 @@ function libraryFixtureSamples(): Sample[] {
 const describeErrors = (errors: typeof validate.errors) =>
   (errors ?? []).slice(0, 12).map((e) => `${e.instancePath || '/'} ${e.message}`);
 
-/**
- * Known drift where the **schema** is wrong, reported to BESSER (deliverables/completion/CONTRACTS.md,
- * "Deviations"): the editor stores a StateTransition's `params` as an ordered string array
- * (library `versionConverter.ts`, `StateMachineDiagramEdgeEditPanel.tsx`), the schema allows only
- * the v3 dict. Each entry rewrites the model the way the schema expects and names what it changed,
- * so every other field is still checked; `the known drift is still there` fails once the schema
- * accepts the editor's form, and then the entry goes.
- */
-function withoutKnownDrift(model: unknown): { model: unknown; drift: string[] } {
-  const drift: string[] = [];
-  const m = structuredClone(model) as { edges?: Array<{ type?: string; data?: { params?: unknown } }> };
-  (m.edges ?? []).forEach((edge, i) => {
-    if (edge.type === 'StateTransition' && Array.isArray(edge.data?.params)) {
-      edge.data!.params = Object.fromEntries((edge.data!.params as string[]).map((p, j) => [String(j), p]));
-      drift.push(`/edges/${i}/data/params`);
-    }
-  });
-  return { model: m, drift };
-}
-
 describe('v4 diagram models against diagram-v4.schema.json', () => {
   it('is the schema version the generated types describe', () => {
     expect((schema as { diagramSchemaVersion: string }).diagramSchemaVersion).toBe(DIAGRAM_SCHEMA_VERSION);
@@ -117,17 +97,7 @@ describe('v4 diagram models against diagram-v4.schema.json', () => {
   });
 
   it.each(samples.map((s) => [s.name, s] as const))('%s', (_name, sample) => {
-    const { model } = withoutKnownDrift(sample.model);
-    const ok = validate(model);
+    const ok = validate(sample.model);
     expect(ok ? [] : describeErrors(validate.errors)).toEqual([]);
-  });
-
-  it('the known drift is still there (remove the shim once the schema accepts params arrays)', () => {
-    const drifting = samples.filter((s) => withoutKnownDrift(s.model).drift.length > 0);
-    expect(drifting.map((s) => s.name).sort()).toEqual([
-      'library v3 stateMachineDiagram.json',
-      'statemachine/traficlight.json',
-    ]);
-    for (const sample of drifting) expect(validate(sample.model)).toBe(false);
   });
 });
