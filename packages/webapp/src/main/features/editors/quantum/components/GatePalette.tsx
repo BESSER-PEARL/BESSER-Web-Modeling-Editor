@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { inputBaseClass } from '@/components/ui/input';
 import { Gate } from './Gate';
 import { TOOLBOX_GROUPS, GATES } from '../constants';
 import { GateType } from '../types';
@@ -21,40 +23,26 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div
-        className={cn(
-          'p-3 relative z-10',
-          'border-b border-(--quantum-editor-border,#d5dde8)',
-          'bg-(--quantum-editor-surface,#f8fafc)',
-        )}
-      >
+      <div className={cn('p-3 relative z-10', 'border-b border-border')}>
         {/* Toolbox Select */}
-        <div className="quantum-editor-select-wrapper relative w-full">
+        <div className="relative w-full">
           <select
             id="toolbox-select"
             aria-label={t('editors.quantum.toolboxLabel')}
             value={selectedToolbox}
             onChange={(e) => setSelectedToolbox(e.target.value)}
-            className={cn(
-              'w-full flex h-10 rounded-md pr-8 px-3 py-2 text-sm font-medium cursor-pointer appearance-none',
-              'border border-(--quantum-editor-border,#d5dde8)',
-              'bg-(--quantum-editor-bg,#ffffff)',
-              'text-(--quantum-editor-text,#0f172a)',
-              'transition-colors duration-150 ease-out',
-              'hover:border-(--quantum-editor-muted-text,#64748b)',
-              'hover:bg-(--quantum-editor-surface,#f8fafc)',
-              'focus:outline-hidden focus:border-(--quantum-editor-primary,#0284c7)',
-              'focus:shadow-[0_0_0_3px_var(--quantum-editor-primary-soft,rgba(2,132,199,0.16))]',
-              'disabled:cursor-not-allowed disabled:opacity-50',
-              'disabled:bg-(--quantum-editor-muted-surface,#f1f5f9)',
-            )}
+            className={cn(inputBaseClass, 'h-8 pr-8 font-medium cursor-pointer appearance-none')}
           >
             <option value="Toolbox">{t('editors.quantum.toolbox1')}</option>
             <option value="Toolbox2">{t('editors.quantum.toolbox2')}</option>
           </select>
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
         </div>
         {armedGate && (
-          <p role="status" className="mt-2 text-xs text-(--quantum-editor-muted-text,#64748b)">
+          <p role="status" className="mt-2 text-xs text-muted-foreground">
             {t('editors.quantum.armedHint', { gate: getGate(armedGate)?.label || armedGate })}
           </p>
         )}
@@ -63,9 +51,7 @@ export const GatePalette: React.FC<GatePaletteProps> = ({ onDragStart, armedGate
       <div className="quantum-editor-palette-content flex-1 overflow-y-auto p-3">
         {filteredGroups.map((group, index) => (
           <div key={group.name} className={cn('mb-4', index === filteredGroups.length - 1 && 'mb-0')}>
-            <div className={cn('text-xs uppercase font-bold mb-[5px]', 'text-(--quantum-editor-muted-text,#64748b)')}>
-              {group.name}
-            </div>
+            <div className="mb-1.5 text-2xs font-medium text-muted-foreground">{group.name}</div>
             <div className="flex flex-wrap gap-[5px]">
               {group.gates.map((gateType) => {
                 const gate = getGate(gateType);

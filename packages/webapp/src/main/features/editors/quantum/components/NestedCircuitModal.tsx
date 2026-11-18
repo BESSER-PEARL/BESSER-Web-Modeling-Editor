@@ -2,6 +2,8 @@ import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { inputBaseClass } from '@/components/ui/input';
 import { Dialog, DialogOverlay, DialogPortal, DialogTitle } from '@/components/ui/dialog';
 import { Circuit, Gate, InitialState } from '../types';
 import { CircuitEditor } from './CircuitEditor';
@@ -76,15 +78,15 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
             become the containing block of the fixed-position drag ghost and offset it. */}
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 m-auto bg-(--quantum-editor-bg,#ffffff) text-(--quantum-editor-text,#0f172a) border border-(--quantum-editor-border,#d5dde8) rounded-lg shadow-(--quantum-editor-tooltip-shadow,0_12px_28px_rgba(2,6,23,0.18)) w-[min(95vw,1100px)] h-[min(90vh,800px)] flex flex-col overflow-hidden focus:outline-hidden data-[state=open]:animate-in data-[state=open]:fade-in-0"
+          className="fixed inset-0 z-50 m-auto bg-card text-card-foreground border border-border rounded-xl shadow-popover w-[min(95vw,1100px)] h-[min(90vh,800px)] flex flex-col overflow-hidden focus:outline-hidden data-[state=open]:animate-in data-[state=open]:fade-in-0"
         >
-          <div className="px-5 py-4 border-b border-(--quantum-editor-border,#d5dde8) flex flex-col gap-3 bg-(--quantum-editor-surface,#f8fafc)">
+          <div className="px-5 py-4 border-b border-border flex flex-col gap-3">
             <div className="flex justify-between items-center">
-              <DialogTitle className="m-0 text-lg font-semibold leading-normal text-(--quantum-editor-text,#0f172a)">
+              <DialogTitle className="m-0 text-base font-semibold leading-normal tracking-tight text-foreground">
                 {t('editors.quantum.editFunctionGate')}
               </DialogTitle>
               <button
-                className="bg-transparent border border-transparent text-2xl cursor-pointer p-0 size-8 flex items-center justify-center rounded text-(--quantum-editor-muted-text,#64748b) hover:border-(--quantum-editor-border,#d5dde8) hover:bg-(--quantum-editor-surface,#f8fafc) hover:text-(--quantum-editor-text,#0f172a)"
+                className="bg-transparent border border-transparent text-xl cursor-pointer p-0 size-7 flex items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
                 onClick={onClose}
                 aria-label={t('editors.quantum.closeModal')}
                 title={t('common.close')}
@@ -94,7 +96,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
             </div>
             <input
               type="text"
-              className="w-full px-3 py-2 border border-(--quantum-editor-border,#d5dde8) rounded text-sm font-[inherit] text-(--quantum-editor-text,#0f172a) bg-(--quantum-editor-bg,#ffffff) placeholder:text-(--quantum-editor-muted-text,#64748b) focus:outline-hidden focus:border-(--quantum-editor-primary,#0284c7) focus:shadow-[0_0_0_3px_var(--quantum-editor-primary-soft,rgba(2,132,199,0.16))]"
+              className={cn(inputBaseClass, 'h-8')}
               placeholder={t('editors.quantum.gateNamePlaceholder')}
               aria-label={t('editors.quantum.gateName')}
               value={gateName}
@@ -102,9 +104,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
               autoFocus
             />
             <div className="flex items-center gap-3">
-              <span className="text-sm text-(--quantum-editor-muted-text,#64748b)">
-                {t('editors.quantum.gateColor')}
-              </span>
+              <span className="text-sm text-muted-foreground">{t('editors.quantum.gateColor')}</span>
               <div className="flex gap-1.5">
                 {['#FFE8CC', '#E8F4FF', '#E8FFE8', '#FFE8E8', '#F0E8FF', '#FFF8E8', '#E8FFFF', '#FFE8F4'].map(
                   (color) => (
@@ -113,9 +113,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
                       onClick={() => setGateColor(color)}
                       className={cn(
                         'size-6 p-0 rounded cursor-pointer',
-                        gateColor === color
-                          ? 'border-2 border-(--quantum-editor-text,#0f172a)'
-                          : 'border border-(--quantum-editor-border,#d5dde8)',
+                        gateColor === color ? 'border-2 border-foreground' : 'border border-input',
                       )}
                       style={{ backgroundColor: color }}
                       aria-label={t('editors.quantum.selectGateColor', { color })}
@@ -125,7 +123,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
                 )}
                 <input
                   type="color"
-                  className="size-6 p-0 border border-(--quantum-editor-border,#d5dde8) rounded cursor-pointer bg-(--quantum-editor-bg,#ffffff)"
+                  className="size-6 p-0 border border-input rounded cursor-pointer bg-background"
                   value={gateColor}
                   onChange={(e) => setGateColor(e.target.value)}
                   title={t('editors.quantum.customColor')}
@@ -146,11 +144,11 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
             />
           </div>
 
-          <div className="px-5 py-4 border-t border-(--quantum-editor-border,#d5dde8) flex justify-between items-center gap-3 bg-(--quantum-editor-surface,#f8fafc)">
-            <div className="flex items-center gap-2 text-sm text-(--quantum-editor-text,#0f172a)">
+          <div className="px-5 py-3 border-t border-border flex justify-between items-center gap-3">
+            <div className="flex items-center gap-2 text-sm text-foreground">
               <span>{t('editors.quantum.qubits', { count: circuit.qubitCount })}</span>
               <button
-                className="px-3 py-1 border border-(--quantum-editor-border,#d5dde8) rounded text-sm cursor-pointer text-(--quantum-editor-text,#0f172a) bg-(--quantum-editor-bg,#ffffff) transition-colors duration-200 hover:enabled:bg-(--quantum-editor-surface,#f8fafc) hover:enabled:border-(--quantum-editor-muted-text,#64748b) disabled:opacity-50 disabled:cursor-not-allowed"
+                className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
                 onClick={handleRemoveQubit}
                 disabled={circuit.qubitCount <= 1}
                 aria-label={t('editors.quantum.removeQubit')}
@@ -159,7 +157,7 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
                 −
               </button>
               <button
-                className="px-3 py-1 border border-(--quantum-editor-border,#d5dde8) rounded text-sm cursor-pointer text-(--quantum-editor-text,#0f172a) bg-(--quantum-editor-bg,#ffffff) transition-colors duration-200 hover:enabled:bg-(--quantum-editor-surface,#f8fafc) hover:enabled:border-(--quantum-editor-muted-text,#64748b) disabled:opacity-50 disabled:cursor-not-allowed"
+                className={buttonVariants({ variant: 'outline', size: 'icon-sm' })}
                 onClick={handleAddQubit}
                 aria-label={t('editors.quantum.addQubit')}
                 title={t('editors.quantum.addQubit')}
@@ -168,16 +166,10 @@ export function NestedCircuitModal({ gate, onClose, onSave }: NestedCircuitModal
               </button>
             </div>
             <div className="flex gap-3">
-              <button
-                className="px-4 py-2 border border-(--quantum-editor-border,#d5dde8) rounded text-sm font-medium cursor-pointer transition-colors duration-200 bg-(--quantum-editor-muted-surface,#f1f5f9) text-(--quantum-editor-text,#0f172a) hover:bg-(--quantum-editor-surface,#f8fafc) active:translate-y-px"
-                onClick={onClose}
-              >
+              <button className={buttonVariants({ variant: 'outline' })} onClick={onClose}>
                 {t('common.cancel')}
               </button>
-              <button
-                className="px-4 py-2 border border-transparent rounded text-sm font-medium cursor-pointer transition-colors duration-200 bg-brand text-brand-foreground hover:bg-brand-dark active:translate-y-px"
-                onClick={handleSave}
-              >
+              <button className={buttonVariants({ variant: 'default' })} onClick={handleSave}>
                 {t('editors.quantum.saveCircuit')}
               </button>
             </div>

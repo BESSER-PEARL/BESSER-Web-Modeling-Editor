@@ -42,19 +42,10 @@ interface DropdownOverlayProps extends React.HTMLAttributes<HTMLDivElement> {
 /* -------------------------------------------------------------------------- */
 
 const STATUS_COLORS: Record<string, string> = {
-  saved: '#27ae60',
-  saving: '#3498db',
-  error: '#e74c3c',
+  saved: 'var(--success)',
+  saving: 'var(--muted-foreground)',
+  error: 'var(--destructive)',
 };
-
-const VARIANT_COLORS: Record<string, string> = {
-  primary: '#28a745',
-  secondary: '#ffc107',
-  success: '#4CAF50',
-  info: '#2196F3',
-};
-
-const DEFAULT_VARIANT_COLOR = '#6c757d';
 
 /* -------------------------------------------------------------------------- */
 /*  Components                                                                */
@@ -66,6 +57,8 @@ export const EditorContainer = React.forwardRef<HTMLDivElement, React.HTMLAttrib
       ref,
       className: cn(
         'flex flex-col h-full w-full font-sans',
+        // The editor's chrome uses the app's one accent (teal) instead of the quantum sky blue.
+        '[--quantum-editor-primary:var(--brand)] [--quantum-editor-primary-soft:color-mix(in_srgb,var(--brand)_18%,transparent)] [--quantum-editor-hover:color-mix(in_srgb,var(--brand)_10%,transparent)]',
         'bg-(--quantum-editor-bg,#ffffff)',
         'text-(--quantum-editor-text,#0f172a)',
         className,
@@ -79,12 +72,7 @@ export const Toolbar = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTM
   ({ className, ...props }, ref) =>
     React.createElement('div', {
       ref,
-      className: cn(
-        'flex items-center gap-2.5 p-2.5',
-        'bg-(--quantum-editor-surface,#f8fafc)',
-        'border-b border-(--quantum-editor-border,#d5dde8)',
-        className,
-      ),
+      className: cn('flex h-11 items-center gap-2 px-3', 'bg-card', 'border-b border-border', className),
       ...props,
     }),
 );
@@ -105,9 +93,9 @@ export const PaletteContainer = React.forwardRef<HTMLDivElement, React.HTMLAttri
     React.createElement('div', {
       ref,
       className: cn(
-        'w-[250px] overflow-y-auto p-2.5',
-        'bg-(--quantum-editor-surface,#f8fafc)',
-        'border-r border-(--quantum-editor-border,#d5dde8)',
+        'w-[250px] overflow-y-auto',
+        'bg-(--besser-background,#ffffff)',
+        'border-r border-border',
         className,
       ),
       ...props,
@@ -129,7 +117,7 @@ export const SaveStatus = React.forwardRef<HTMLDivElement, SaveStatusProps>(
   ({ $status, className, style, ...props }, ref) =>
     React.createElement('div', {
       ref,
-      className: cn('flex items-center gap-1.5 px-3 py-1 rounded text-xs font-medium', className),
+      className: cn('flex items-center gap-1.5 px-2 text-xs font-medium', className),
       style: { color: STATUS_COLORS[$status], ...style },
       ...props,
     }),
@@ -141,15 +129,15 @@ export const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonPr
     React.createElement('button', {
       ref,
       className: cn(
-        'px-4 py-2 text-white border-none rounded cursor-pointer font-bold',
-        'hover:opacity-90',
+        'inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium cursor-pointer',
+        'transition-colors duration-150 ease-out',
+        $variant === 'primary'
+          ? 'border-transparent bg-brand text-brand-foreground hover:bg-brand-dark'
+          : 'border-input bg-background text-foreground hover:bg-accent',
         'disabled:opacity-50 disabled:cursor-not-allowed',
         className,
       ),
-      style: {
-        backgroundColor: $variant ? (VARIANT_COLORS[$variant] ?? DEFAULT_VARIANT_COLOR) : DEFAULT_VARIANT_COLOR,
-        ...style,
-      },
+      style,
       ...props,
     }),
 );
@@ -160,10 +148,9 @@ export const UndoRedoButton = React.forwardRef<HTMLButtonElement, UndoRedoButton
     React.createElement('button', {
       ref,
       className: cn(
-        'px-2.5 py-[5px] rounded',
-        'bg-(--quantum-editor-bg,#ffffff)',
-        'text-(--quantum-editor-text,#0f172a)',
-        'border border-(--quantum-editor-border,#d5dde8)',
+        'inline-flex h-7 items-center rounded-lg px-2.5 text-sm',
+        'bg-background text-foreground hover:bg-accent',
+        'border border-input',
         className,
       ),
       style: {
@@ -209,9 +196,8 @@ export const DropdownButton = React.forwardRef<HTMLButtonElement, DropdownButton
       {
         ref,
         className: cn(
-          'px-4 py-2 text-white border-none rounded cursor-pointer font-bold',
-          'flex items-center gap-1.5 bg-[#9c27b0]',
-          'hover:opacity-90',
+          'inline-flex h-7 items-center gap-1.5 rounded-lg border border-input px-2.5 text-sm font-medium cursor-pointer',
+          'bg-background text-foreground hover:bg-accent transition-colors duration-150 ease-out',
           className,
         ),
         ...props,
@@ -234,10 +220,9 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
     React.createElement('div', {
       ref,
       className: cn(
-        'absolute top-full left-0 min-w-[280px] max-h-[400px] overflow-y-auto rounded mt-1 z-10',
-        'bg-(--quantum-editor-bg,#ffffff)',
-        'border border-(--quantum-editor-border,#d5dde8)',
-        'shadow-(--quantum-editor-tooltip-shadow,0_12px_28px_rgba(2,6,23,0.18))',
+        'absolute top-full left-0 min-w-[280px] max-h-[400px] overflow-y-auto rounded-xl mt-1 z-10 p-1',
+        'bg-popover text-popover-foreground',
+        'border border-border shadow-popover',
         $isOpen ? 'block' : 'hidden',
         className,
       ),
@@ -250,13 +235,7 @@ export const DropdownCategory = React.forwardRef<HTMLDivElement, React.HTMLAttri
   ({ className, ...props }, ref) =>
     React.createElement('div', {
       ref,
-      className: cn(
-        'px-3 py-2 text-2xs font-bold uppercase tracking-[0.5px]',
-        'text-(--quantum-editor-muted-text,#64748b)',
-        'bg-(--quantum-editor-surface,#f8fafc)',
-        'border-b border-(--quantum-editor-border,#d5dde8)',
-        className,
-      ),
+      className: cn('px-2 pt-2 pb-1 text-2xs font-medium', 'text-muted-foreground', className),
       ...props,
     }),
 );
@@ -267,11 +246,10 @@ export const DropdownItem = React.forwardRef<HTMLButtonElement, React.ButtonHTML
     React.createElement('button', {
       ref,
       className: cn(
-        'w-full px-4 py-2.5 border-none bg-transparent text-left cursor-pointer',
+        'w-full rounded-md px-2 py-1.5 border-none bg-transparent text-left cursor-pointer',
         'flex flex-col gap-0.5',
-        'border-b border-(--quantum-editor-border,#d5dde8) last:border-b-0',
-        'text-(--quantum-editor-text,#0f172a)',
-        'hover:bg-(--quantum-editor-hover,rgba(56,189,248,0.16))',
+        'text-popover-foreground',
+        'hover:bg-accent',
         className,
       ),
       ...props,
@@ -283,7 +261,7 @@ export const DropdownItemTitle = React.forwardRef<HTMLSpanElement, React.HTMLAtt
   ({ className, ...props }, ref) =>
     React.createElement('span', {
       ref,
-      className: cn('font-semibold text-sm', 'text-(--quantum-editor-text,#0f172a)', className),
+      className: cn('font-medium text-sm', 'text-popover-foreground', className),
       ...props,
     }),
 );
@@ -293,7 +271,7 @@ export const DropdownItemDescription = React.forwardRef<HTMLSpanElement, React.H
   ({ className, ...props }, ref) =>
     React.createElement('span', {
       ref,
-      className: cn('text-2xs', 'text-(--quantum-editor-muted-text,#64748b)', className),
+      className: cn('text-2xs', 'text-muted-foreground', className),
       ...props,
     }),
 );

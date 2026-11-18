@@ -235,7 +235,12 @@ export const CircuitGrid = forwardRef<HTMLDivElement, CircuitGridProps>(
               return (
                 <div
                   key={`${colIndex}-${rowIndex}`}
-                  className={cn('absolute', isSelected ? 'z-2 gate-selected-ring' : 'z-1')}
+                  className={cn(
+                    'absolute',
+                    isSelected
+                      ? "z-2 after:pointer-events-none after:absolute after:-inset-[3px] after:rounded-md after:border-2 after:border-brand after:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_20%,transparent)] after:content-['']"
+                      : 'z-1',
+                  )}
                   style={{
                     left: LEFT_MARGIN + colIndex * WIRE_SPACING,
                     top: TOP_MARGIN + rowIndex * WIRE_SPACING,

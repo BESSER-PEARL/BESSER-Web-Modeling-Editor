@@ -123,7 +123,7 @@ export function CircuitEditor({
     <TooltipProvider>
       <DndProvider backend={HTML5Backend}>
         <div
-          className="flex flex-col h-full w-full bg-(--quantum-editor-bg,#ffffff) text-(--quantum-editor-text,#0f172a)"
+          className="flex flex-col h-full w-full bg-(--quantum-editor-bg,#ffffff) text-(--quantum-editor-text,#0f172a) [--quantum-editor-primary:var(--brand)] [--quantum-editor-primary-soft:color-mix(in_srgb,var(--brand)_18%,transparent)] [--quantum-editor-hover:color-mix(in_srgb,var(--brand)_10%,transparent)]"
           style={style}
           onMouseMove={handleMouseMove}
           onMouseUp={editor.handleMouseUp}
@@ -131,7 +131,7 @@ export function CircuitEditor({
         >
           <div className="flex flex-1 overflow-hidden">
             <div
-              className={`${compactPalette ? 'w-[220px] min-w-[200px]' : 'w-[280px] min-w-[250px]'} border-r border-(--quantum-editor-border,#d5dde8) overflow-y-auto p-4 bg-(--quantum-editor-surface,#f8fafc)`}
+              className={`${compactPalette ? 'w-[220px] min-w-[200px]' : 'w-[280px] min-w-[250px]'} border-r border-border overflow-y-auto bg-(--besser-background,#ffffff)`}
             >
               <GatePalette onDragStart={editor.handleDragStart} armedGate={armedGate} onArmGate={setArmedGate} />
             </div>
