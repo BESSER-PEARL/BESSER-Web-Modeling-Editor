@@ -780,7 +780,7 @@ export function selectProjectFile(): Promise<File> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,.zip,.py';
+    input.accept = '.json,.py';
     input.multiple = false;
 
     input.onchange = (e) => {

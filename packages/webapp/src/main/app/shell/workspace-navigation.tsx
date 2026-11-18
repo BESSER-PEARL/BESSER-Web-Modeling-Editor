@@ -23,59 +23,6 @@ import { SHOW_AGENT_PERSONALIZATION_BUTTON } from '../../shared/constants/consta
 import type { SupportedDiagramType, BesserProject, ProjectDiagram } from '../../shared/types/project';
 import { diagramHasContent } from '../../shared/types/project';
 
-/** Maps each diagram type to its available generators and a human-readable label. */
-export const DIAGRAM_GENERATOR_MAP: Record<SupportedDiagramType, { generators: string[]; label: string }> = {
-  ClassDiagram: {
-    generators: ['django', 'backend', 'web_app', 'python', 'java', 'pydantic', 'sql', 'sqlalchemy', 'jsonschema'],
-    label: '9 generators',
-  },
-  ObjectDiagram: {
-    generators: ['jsonobject'],
-    label: '1 generator',
-  },
-  StateMachineDiagram: {
-    generators: [],
-    label: 'Used in Class methods',
-  },
-  AgentDiagram: {
-    generators: ['agent'],
-    label: '1 generator',
-  },
-  ComponentDiagram: {
-    generators: [],
-    label: 'No generators yet',
-  },
-  DeploymentDiagram: {
-    generators: [],
-    label: 'No generators yet',
-  },
-  UserDiagram: {
-    generators: ['jsonobject'],
-    label: '1 generator',
-  },
-  GUINoCodeDiagram: {
-    generators: ['web_app'],
-    label: '1 generator',
-  },
-  QuantumCircuitDiagram: {
-    generators: ['qiskit'],
-    label: '1 generator',
-  },
-  BPMN: {
-    generators: [],
-    label: 'In development',
-  },
-  NNDiagram: {
-    generators: ['pytorch', 'tensorflow', 'forecaster'],
-    label: '3 generators',
-  },
-  KnowledgeGraphDiagram: {
-    // Converts to a class diagram; RDF export is in the Export dialog.
-    generators: ['kg_to_class'],
-    label: 'Converts to class diagram',
-  },
-};
-
 // Re-export for backwards compatibility
 export { diagramHasContent } from '../../shared/types/project';
 

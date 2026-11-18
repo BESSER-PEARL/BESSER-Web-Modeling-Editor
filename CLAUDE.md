@@ -70,7 +70,7 @@ npm run i18n:validate                      # strict translation check
 webapp, server and library tests, `npm run typecheck` (error-count ratchet, baselines in `scripts/typecheck.mjs`),
 `npm run build`, the library build, `npm run i18n:check` and the Playwright e2e tests (Chromium, against the dev
 server `playwright.config.ts` starts; specs marked `test.fixme` are quarantined); `docs.yml` builds the Sphinx docs.
-The parent BESSER repo's `ci.yml` does not build the frontend.
+The parent BESSER repo's `ci.yml` builds this repo at its submodule pin too (job `frontend-build`, `npm ci` + build).
 
 ## Where Things Live
 
@@ -484,10 +484,5 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
 
 ## Known Rough Edges
 Documented so they are not rediscovered as bugs:
-- Root `package.json` `name` is still the old `besser_wme_standalone`; the real remote (its `repository`) is
-  `BESSER-PEARL/BESSER-Web-Modeling-Editor`.
-- `entrypoint.sh` is stale (`/var/besser/build/server`, `server.js`); the Dockerfile uses
-  `/opt/besser/build/server` and `bundle.js` and does not invoke it.
-- `selectProjectFile()` advertises `.zip`, but `importProject()` has no zip branch.
-- `DIAGRAM_GENERATOR_MAP` in `workspace-navigation.tsx` is out of sync with `generator-menu-config.ts`, which is
-  the source of truth for what users see.
+- The assistant still sends `activeModel` in the workspace context and handles `switch_diagram`; the agent
+  (protocol 2.2) ignores the first and never emits the second. Harmless; drop both in a protocol clean-up.
