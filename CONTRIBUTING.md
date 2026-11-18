@@ -28,6 +28,7 @@ expect from every contribution.
     - [Fork, clone, and install](#fork-clone-and-install)
     - [Run the dev server](#run-the-dev-server)
     - [Useful commands](#useful-commands)
+    - [Local hooks (optional)](#local-hooks-optional)
   - [🗂️ Repository Tour](#️-repository-tour)
   - [💻 Development Guidelines](#-development-guidelines)
     - [Code style](#code-style)
@@ -203,6 +204,21 @@ python besser/utilities/web_modeling_editor/backend/backend.py
 
 Per-workspace variants are available via `--workspace=<name>` (e.g.,
 `npm run lint --workspace=webapp`).
+
+### Local hooks (optional)
+
+`.pre-commit-config.yaml` runs the cheap CI checks before each commit: Prettier
+(same version and file pattern as `npm run prettier:check`), end-of-file and
+trailing-whitespace fixers, YAML/JSON syntax checks and the file-size ratchet
+(`node scripts/check-file-size.mjs`). Install once with:
+
+```bash
+pip install pre-commit   # or: pipx install pre-commit
+pre-commit install
+```
+
+Run `pre-commit run --files <paths>` to check specific files. CI stays the
+source of truth; the hooks only catch problems earlier.
 
 ---
 

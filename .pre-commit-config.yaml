@@ -1,0 +1,26 @@
+# Local hooks: `pip install pre-commit && pre-commit install` (see CONTRIBUTING.md).
+# They mirror CI: prettier (same version and file pattern as `npm run prettier:check`)
+# and the file-size ratchet, plus basic hygiene.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-json
+  - repo: https://github.com/pre-commit/mirrors-prettier
+    rev: v3.3.3
+    hooks:
+      - id: prettier
+        # Same files as `npm run prettier:check` in package.json.
+        files: ^packages/.*/(main|tests)/.*\.(json|ts|tsx|js|jsx|css|scss|html)$
+        types_or: [json, ts, tsx, javascript, jsx, css, scss, html]
+  - repo: local
+    hooks:
+      - id: check-file-size
+        name: file-size ratchet
+        entry: node scripts/check-file-size.mjs
+        language: system
+        pass_filenames: false
+        files: \.tsx?$
