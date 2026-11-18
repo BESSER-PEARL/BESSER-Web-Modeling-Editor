@@ -30,7 +30,7 @@ import { resolveRuntime } from './backend/urls';
 import { LlmKeyStore } from './settings/keyStore';
 import { EngineDetector } from './engines/engineChoice';
 import { homeDir } from './engines/cliEngines';
-import { FEATURES } from './shared/features';
+import { describeEngines, FEATURES } from './shared/features';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
   addRecentFile,
@@ -207,6 +207,7 @@ class DesktopApp {
     this.log(
       `Starting ${PRODUCT_NAME} ${app.getVersion()} (electron ${process.versions.electron}, ${isDev ? 'dev' : app.isPackaged ? 'packaged' : 'unpackaged'})`,
     );
+    this.log(describeEngines(FEATURES));
     for (const file of this.settings.get().recentFiles) this.knownPaths.add(file);
     this.fileQueue.push(...initialFiles);
 

@@ -6,14 +6,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 
-import { isReleaseBuild, resolveFeatureFlags } from './features.mjs';
+import { describeFeatureFlags, isReleaseBuild, resolveFeatureFlags } from './features.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const watch = process.argv.includes('--watch');
 const release = isReleaseBuild(process.argv, process.env);
 // Baked into the main process; see scripts/features.mjs before turning one on in a release.
-const features = resolveFeatureFlags(process.env, { release });
-console.log(`${release ? 'release' : 'development'} build, features: ${JSON.stringify(features)}`);
+const features = resolveFeatureFlags(process.env);
+console.log(describeFeatureFlags(features, { release }));
+if (release && Object.values(features).some(Boolean)) {
+  console.warn('WARNING: this release build enables a CLI assistant engine; see scripts/features.mjs before shipping it.');
+}
 
 const external = ['electron', 'electron-updater', ...builtinModules, ...builtinModules.map((name) => `node:${name}`)];
 

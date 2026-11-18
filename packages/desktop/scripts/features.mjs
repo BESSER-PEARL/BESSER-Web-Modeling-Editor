@@ -13,9 +13,11 @@
 // │   for programmatic Codex use; see deliverables/agent-cli/HANDOFF.md).                  │
 // └────────────────────────────────────────────────────────────────────────────────────────┘
 //
-// Default: ON for development builds (`npm run build`, `npm run dev`), OFF for release builds
-// (`npm run dist`, `build.mjs --release`, or BESSER_DESKTOP_RELEASE=1 as in desktop-release.yml).
-// An explicit 1/0 (true/false, on/off, yes/no) in the variable always wins.
+// Default: OFF in every build, development or release; an unbaked main process (src/shared/
+// features.ts) is off too. Only an explicit 1 (true/on/yes) in the variable turns an engine on.
+// `npm run dev:desktop` (scripts/dev.mjs) opts in for development via withDevEngines(); `npm run
+// build`, `npm run dist`, electron-builder and desktop-release.yml never do. Every build prints
+// which engines it bakes in, and the app logs them at startup.
 
 export const FEATURE_FLAGS = {
   claudeCodeProvider: 'BESSER_ENABLE_CLAUDE_CODE_PROVIDER',
@@ -23,19 +25,38 @@ export const FEATURE_FLAGS = {
 };
 
 const ON = ['1', 'true', 'on', 'yes'];
-const OFF = ['0', 'false', 'off', 'no'];
 
 /** Whether this is a release build: `--release` on the command line or BESSER_DESKTOP_RELEASE=1. */
 export function isReleaseBuild(argv, env) {
   return argv.includes('--release') || ON.includes(String(env.BESSER_DESKTOP_RELEASE ?? '').trim().toLowerCase());
 }
 
-/** The flags for a build: each variable's explicit value, else on for development, off for release. */
-export function resolveFeatureFlags(env, { release }) {
+/** The flags for a build: on only where the variable explicitly says so. */
+export function resolveFeatureFlags(env) {
   const flags = {};
   for (const [flag, variable] of Object.entries(FEATURE_FLAGS)) {
-    const value = String(env[variable] ?? '').trim().toLowerCase();
-    flags[flag] = ON.includes(value) ? true : OFF.includes(value) ? false : !release;
+    flags[flag] = ON.includes(String(env[variable] ?? '').trim().toLowerCase());
   }
   return flags;
+}
+
+/**
+ * The development opt-in (`npm run dev:desktop` only): both engines on, unless the variable is
+ * already set (an explicit 0 still turns one off).
+ */
+export function withDevEngines(env) {
+  const out = { ...env };
+  for (const variable of Object.values(FEATURE_FLAGS)) {
+    if (String(out[variable] ?? '').trim() === '') out[variable] = '1';
+  }
+  return out;
+}
+
+/** One line for the build log: which assistant engines this build offers. */
+export function describeFeatureFlags(flags, { release }) {
+  const on = Object.entries(flags).filter(([, value]) => value).map(([flag]) => FEATURE_FLAGS[flag]);
+  return (
+    `${release ? 'release' : 'development'} build, assistant engines: API key` +
+    (on.length ? `, CLI engines ENABLED by ${on.join(', ')}` : ' only (CLI engines off)')
+  );
 }

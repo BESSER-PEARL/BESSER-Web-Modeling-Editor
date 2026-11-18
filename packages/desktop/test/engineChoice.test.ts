@@ -1,12 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { EngineDetector, applyEngineEnv, engineAllowed, requestedEngine } from '../src/engines/engineChoice';
 import { agentEnv, type BundledRuntime } from '../src/backend/bundledRuntime';
 import { assistantNotice } from '../src/backend/modes';
 import type { EngineStatus } from '../src/shared/contract';
-import { DEVELOPMENT_FEATURES, FEATURES } from '../src/shared/features';
+import { DEFAULT_FEATURES, describeEngines, FEATURES } from '../src/shared/features';
 // @ts-expect-error -- plain ESM build script without type declarations
-import { isReleaseBuild, resolveFeatureFlags } from '../scripts/features.mjs';
+import { describeFeatureFlags, isReleaseBuild, resolveFeatureFlags, withDevEngines } from '../scripts/features.mjs';
 
 const status = (patch: Partial<EngineStatus> = {}): EngineStatus => ({
   engine: 'claude-code',
@@ -29,21 +32,57 @@ const RUNTIME: BundledRuntime = {
 };
 
 describe('feature flags', () => {
-  it('on for development builds, off for release builds, an explicit value wins', () => {
-    expect(resolveFeatureFlags({}, { release: false })).toEqual({ claudeCodeProvider: true, codexProvider: true });
-    expect(resolveFeatureFlags({}, { release: true })).toEqual({ claudeCodeProvider: false, codexProvider: false });
-    expect(resolveFeatureFlags({ BESSER_ENABLE_CODEX_PROVIDER: '1' }, { release: true })).toEqual({
+  it('off in every build unless the variable explicitly turns an engine on', () => {
+    expect(resolveFeatureFlags({})).toEqual({ claudeCodeProvider: false, codexProvider: false });
+    expect(resolveFeatureFlags({ BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '', BESSER_ENABLE_CODEX_PROVIDER: 'maybe' })).toEqual({
       claudeCodeProvider: false,
-      codexProvider: true,
+      codexProvider: false,
     });
-    expect(resolveFeatureFlags({ BESSER_ENABLE_CLAUDE_CODE_PROVIDER: 'off' }, { release: false }).claudeCodeProvider).toBe(false);
+    expect(resolveFeatureFlags({ BESSER_ENABLE_CODEX_PROVIDER: '1' })).toEqual({ claudeCodeProvider: false, codexProvider: true });
+    expect(resolveFeatureFlags({ BESSER_ENABLE_CLAUDE_CODE_PROVIDER: ' Yes ' }).claudeCodeProvider).toBe(true);
+    expect(resolveFeatureFlags({ BESSER_ENABLE_CLAUDE_CODE_PROVIDER: 'off' }).claudeCodeProvider).toBe(false);
     expect(isReleaseBuild(['node', 'build.mjs', '--release'], {})).toBe(true);
     expect(isReleaseBuild(['node', 'build.mjs'], { BESSER_DESKTOP_RELEASE: '1' })).toBe(true);
     expect(isReleaseBuild(['node', 'build.mjs'], {})).toBe(false);
   });
 
-  it('unbundled code sees the development defaults', () => {
-    expect(FEATURES).toEqual(DEVELOPMENT_FEATURES);
+  it('only the dev launcher opts in, and an explicit 0 still wins there', () => {
+    expect(resolveFeatureFlags(withDevEngines({}))).toEqual({ claudeCodeProvider: true, codexProvider: true });
+    expect(resolveFeatureFlags(withDevEngines({ BESSER_ENABLE_CODEX_PROVIDER: '0' }))).toEqual({
+      claudeCodeProvider: true,
+      codexProvider: false,
+    });
+    const env = { PATH: '/usr/bin' };
+    withDevEngines(env);
+    expect(env).toEqual({ PATH: '/usr/bin' });
+  });
+
+  it('the dev launcher is the only script that opts in', () => {
+    const scripts = path.join(__dirname, '..', 'scripts');
+    const users = fs.readdirSync(scripts).filter((name) => /withDevEngines\(/.test(fs.readFileSync(path.join(scripts, name), 'utf8')));
+    expect(users.sort()).toEqual(['dev.mjs', 'features.mjs']);
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    for (const script of Object.values<string>(pkg.scripts)) expect(script).not.toMatch(/BESSER_ENABLE_/);
+  });
+
+  it('every build says which engines it bakes in', () => {
+    expect(describeFeatureFlags({ claudeCodeProvider: false, codexProvider: false }, { release: true })).toBe(
+      'release build, assistant engines: API key only (CLI engines off)',
+    );
+    expect(describeFeatureFlags({ claudeCodeProvider: true, codexProvider: false }, { release: false })).toBe(
+      'development build, assistant engines: API key, CLI engines ENABLED by BESSER_ENABLE_CLAUDE_CODE_PROVIDER',
+    );
+    expect(describeEngines({ claudeCodeProvider: false, codexProvider: false })).toBe(
+      'Assistant engines in this build: API key only (CLI engines off).',
+    );
+    expect(describeEngines({ claudeCodeProvider: true, codexProvider: true })).toBe(
+      'Assistant engines in this build: API key, Claude Code CLI, Codex CLI.',
+    );
+  });
+
+  it('unbundled code (no baked flags) sees everything off', () => {
+    expect(FEATURES).toEqual(DEFAULT_FEATURES);
+    expect(DEFAULT_FEATURES).toEqual({ claudeCodeProvider: false, codexProvider: false });
   });
 
   it('an engine the build does not offer falls back to the API key', () => {

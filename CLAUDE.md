@@ -466,7 +466,8 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
 - Assistant engine (`src/engines/`): API key, or the user's own installed `claude` / `codex` CLI, detected with
   their own `--version` and status commands and handed to the agent as `BESSER_LLM_PROVIDER` & co. The app never
   signs in or reads the CLIs' credentials. Both CLI engines sit behind build-time feature flags
-  (`scripts/features.mjs`), on in development and **off in release builds** until each vendor has approved the
+  (`scripts/features.mjs`), **off in every build** (and in an unbaked main process) unless explicitly set to 1;
+  only `npm run dev:desktop` opts in. Keep them off in anything distributed until each vendor has approved the
   integration; see the README's "Assistant engine" section before changing that.
 - Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
   `UML_BOT_WS_URL`; `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);

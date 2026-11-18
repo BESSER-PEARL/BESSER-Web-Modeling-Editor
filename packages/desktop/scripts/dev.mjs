@@ -7,13 +7,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+import { withDevEngines } from './features.mjs';
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const devServerUrl = process.env.BESSER_DESKTOP_DEV_SERVER_URL || 'http://localhost:8080';
 const { hostname, port } = new URL(devServerUrl);
 
-const run = (cmd, args) =>
+const run = (cmd, args, env = process.env) =>
   new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd: root, stdio: 'inherit' });
+    const child = spawn(cmd, args, { cwd: root, stdio: 'inherit', env });
     child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited with ${code}`))));
   });
 
@@ -33,7 +35,8 @@ const waitForPort = async (host, p, timeoutMs = 120_000) => {
   throw new Error(`Timed out waiting for ${host}:${p}`);
 };
 
-await run(process.execPath, [path.join(root, 'scripts/build.mjs')]);
+// The development opt-in for the CLI assistant engines (off in every other build; features.mjs).
+await run(process.execPath, [path.join(root, 'scripts/build.mjs')], withDevEngines(process.env));
 console.log(`Waiting for the webapp dev server at ${devServerUrl}…`);
 await waitForPort(hostname === 'localhost' ? '127.0.0.1' : hostname, port || '80');
 

@@ -252,12 +252,16 @@ and signed in to themselves: Settings › Assistant engine offers
 `scripts/features.mjs` decides, `scripts/build.mjs` bakes into the main process
 (`src/shared/features.ts`):
 
-| Flag | Development (`build`, `dev`) | Release (`dist`, `--release`, `BESSER_DESKTOP_RELEASE=1`) |
-|------|------------------------------|-------------------------------------------------------------|
-| `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` | on | **off** |
-| `BESSER_ENABLE_CODEX_PROVIDER` | on | **off** |
+| Flag | `npm run dev:desktop` | Every other build (`build`, `build:all`, `start`, `dist`, `--release`, electron-builder, CI) |
+|------|-----------------------|-------------------------------------------------------------|
+| `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` | on (dev opt-in) | **off** |
+| `BESSER_ENABLE_CODEX_PROVIDER` | on (dev opt-in) | **off** |
 
-An explicit `1`/`0` wins. `desktop-release.yml` sets both to `0`.
+Only an explicit `1` (or `true`/`on`/`yes`) in the variable turns an engine on; `dev:desktop`
+(`scripts/dev.mjs`) sets both unless they are already set, so `0` still turns one off there. A
+main process built without the flags (or the unit tests) has both off. Every build prints the
+engines it bakes in, warns when a release build enables one, and the app logs them at startup
+(`main.log`: "Assistant engines in this build: …"). `desktop-release.yml` sets both to `0`.
 
 > **Enable `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` in a public release only after Anthropic has
 > approved this integration** (see the Agent SDK overview, authentication note: "Unless previously

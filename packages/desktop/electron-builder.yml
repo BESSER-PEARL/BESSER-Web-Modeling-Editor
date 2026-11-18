@@ -1,5 +1,7 @@
 # electron-builder configuration for the BESSER desktop app.
 # Build first (`npm run build:all`), then `npx electron-builder --config electron-builder.yml`.
+# The CLI assistant engines are off in that build unless BESSER_ENABLE_*_PROVIDER=1 was set for it
+# (scripts/features.mjs); the build prints which engines it baked in.
 # Signing is optional and driven by environment variables (see README.md, "Signing"):
 #   macOS:   CSC_LINK, CSC_KEY_PASSWORD, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 #   Windows: WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD
