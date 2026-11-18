@@ -47,6 +47,6 @@ describe('the token stylesheet', () => {
 
   it('keeps colour tokens as full colour values', () => {
     expect(css).not.toMatch(/hsl\(var\(--/);
-    expect(css).toMatch(/--brand: hsl\(193 45% 38%\);/);
+    expect(css).toMatch(/--brand: #1d6b7a;/);
   });
 });
