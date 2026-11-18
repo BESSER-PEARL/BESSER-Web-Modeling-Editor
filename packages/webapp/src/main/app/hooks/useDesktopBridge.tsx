@@ -3,7 +3,6 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
 import { getDesktopApi, type DesktopBackendStatus } from '../../shared/types/desktop';
-import { importProjectFromJson } from '../../shared/services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
 import { projectFingerprint } from '../../shared/utils/projectFingerprint';
@@ -11,7 +10,8 @@ import { loadBesserVersion } from '../../shared/services/besserVersion';
 import { reportError } from '../../shared/services/errors/reportError';
 import type { ProjectHubOpenStep } from '../../features/project/ProjectHubDialog';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { loadProjectThunk, selectProject } from '../store/workspaceSlice';
+import { selectProject } from '../store/workspaceSlice';
+import { openDesktopProjectFile } from './openDesktopProjectFile';
 
 const FALLBACK_TOAST_ID = 'desktop-backend-fallback';
 const ASSISTANT_TOAST_ID = 'desktop-assistant-notice';
@@ -99,30 +99,9 @@ export function useDesktopBridge({ openProjectHub, openExportDialog }: DesktopBr
       if (status.fallbackReason) showFallback(status);
     });
 
-    const offFile = desktop.onOpenProjectFile(async (file) => {
-      const { t: tr } = optionsRef.current;
-      try {
-        const imported = await importProjectFromJson(new File([file.content], file.name, { type: 'application/json' }));
-        const result = await dispatch(loadProjectThunk(imported.id));
-        if (!loadProjectThunk.fulfilled.match(result))
-          throw new Error(result.error?.message || 'Failed to load project');
-        // Save now writes back to this file, also after a restart.
-        const loaded = ProjectStorageRepository.loadProject(imported.id);
-        void desktop
-          .associateProjectFile?.({
-            projectId: imported.id,
-            filePath: file.filePath,
-            fingerprint: loaded ? projectFingerprint(loaded) : undefined,
-          })
-          .catch(() => undefined);
-        toast.success(tr('desktop.toasts.opened', { name: imported.name }));
-      } catch (error) {
-        reportError(
-          tr('desktop.toasts.openFailed', { error: error instanceof Error ? error.message : String(error) }),
-          { error },
-        );
-      }
-    });
+    const offFile = desktop.onOpenProjectFile((file) =>
+      openDesktopProjectFile(file, desktop, dispatch, optionsRef.current.t),
+    );
 
     const save = async (saveAs: boolean) => {
       const { t: tr } = optionsRef.current;

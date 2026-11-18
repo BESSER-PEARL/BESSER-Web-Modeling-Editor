@@ -3,6 +3,7 @@
  * built by `buildProjectExportEnvelope`), so files saved by the desktop app import in the web
  * editor and vice versa (`.json` exports open too).
  */
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -59,4 +60,9 @@ export function writeProjectFile(filePath: string, content: string): void {
   const tmp = `${filePath}.tmp-${process.pid}`;
   fs.writeFileSync(tmp, content, 'utf8');
   fs.renameSync(tmp, filePath);
+}
+
+/** SHA-256 of a project file's text: what the app wrote or read, to tell an edit made elsewhere. */
+export function contentHash(content: string): string {
+  return createHash('sha256').update(content, 'utf8').digest('hex');
 }

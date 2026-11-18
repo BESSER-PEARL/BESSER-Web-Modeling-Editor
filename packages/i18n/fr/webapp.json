@@ -4551,7 +4551,15 @@
       "openFailed": "Impossible d’ouvrir le fichier de projet : {{error}}",
       "noProject": "Ouvrez d’abord un projet.",
       "saved": "Projet enregistré dans {{path}}",
-      "saveFailed": "Impossible d’enregistrer le projet : {{error}}"
+      "saveFailed": "Impossible d’enregistrer le projet : {{error}}",
+      "switched": "Projet « {{name}} » affiché : c’est le projet de ce fichier.",
+      "reloaded": "« {{name}} » contient maintenant la version du fichier."
+    },
+    "reopen": {
+      "changedTitle": "Le fichier du projet a changé",
+      "changedDescription": "{{file}} appartient à « {{name}} », mais il diffère de ce que l’application y a enregistré ou ouvert la dernière fois (il a peut-être été modifié ailleurs). Charger la version du fichier dans « {{name}} », en remplaçant la version de l’application, ou garder la version de l’application ?",
+      "loadFile": "Charger le fichier",
+      "keepApp": "Garder la version de l’application"
     }
   }
 }

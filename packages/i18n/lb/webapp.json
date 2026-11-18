@@ -4551,7 +4551,15 @@
       "openFailed": "D’Projetsdatei konnt net opgemaach ginn: {{error}}",
       "noProject": "Maach fir d’éischt e Projet op.",
       "saved": "Projet gespäichert ënner {{path}}",
-      "saveFailed": "De Projet konnt net gespäichert ginn: {{error}}"
+      "saveFailed": "De Projet konnt net gespäichert ginn: {{error}}",
+      "switched": "Op „{{name}}“ gewiesselt, de Projet vun dësem Fichier.",
+      "reloaded": "„{{name}}“ huet elo d’Versioun aus dem Fichier."
+    },
+    "reopen": {
+      "changedTitle": "De Projetsfichier huet geännert",
+      "changedDescription": "{{file}} gehéiert zu „{{name}}“, mee en ënnerscheet sech vun deem, wat d’App do fir d’lescht gespäichert oder opgemaach huet (vläicht gouf e soss anzwousch geännert). D’Versioun aus dem Fichier an „{{name}}“ lueden an d’Versioun an der App ersetzen, oder d’Versioun vun der App behalen?",
+      "loadFile": "Fichier lueden",
+      "keepApp": "Versioun vun der App behalen"
     }
   }
 }

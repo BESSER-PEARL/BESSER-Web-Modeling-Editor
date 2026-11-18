@@ -161,6 +161,12 @@ export interface OpenedProjectFile {
   filePath: string;
   name: string;
   content: string;
+  /**
+   * The project this file is already linked to (it was saved to or opened from this path), so
+   * the editor switches to it instead of importing a copy. `fileChanged`: the file is not what
+   * the app last wrote or read there (edited elsewhere, or no record of its content).
+   */
+  linkedProject?: { projectId: string; fileChanged: boolean };
 }
 
 export interface SaveProjectRequest {
@@ -198,6 +204,8 @@ export interface UnsavedProject {
 export interface ProjectFileRecord {
   path: string;
   savedFingerprint?: string;
+  /** SHA-256 of the file as the app last wrote or read it, to tell an edit made elsewhere. */
+  fileHash?: string;
 }
 
 export interface SaveProjectResult {

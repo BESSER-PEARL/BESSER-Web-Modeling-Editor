@@ -4551,7 +4551,15 @@
       "openFailed": "Could not open the project file: {{error}}",
       "noProject": "Open a project first.",
       "saved": "Project saved to {{path}}",
-      "saveFailed": "Could not save the project: {{error}}"
+      "saveFailed": "Could not save the project: {{error}}",
+      "switched": "Switched to \"{{name}}\", the project this file belongs to.",
+      "reloaded": "\"{{name}}\" now holds the file's version."
+    },
+    "reopen": {
+      "changedTitle": "The project file changed",
+      "changedDescription": "{{file}} belongs to \"{{name}}\", but it differs from what the app last saved or opened there (it may have been edited elsewhere). Load the file's version into \"{{name}}\", replacing the version in the app, or keep the app's version?",
+      "loadFile": "Load the file",
+      "keepApp": "Keep the app's version"
     }
   }
 }

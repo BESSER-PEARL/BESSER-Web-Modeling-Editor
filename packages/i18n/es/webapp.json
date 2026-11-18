@@ -4551,7 +4551,15 @@
       "openFailed": "No se pudo abrir el archivo del proyecto: {{error}}",
       "noProject": "Abre primero un proyecto.",
       "saved": "Proyecto guardado en {{path}}",
-      "saveFailed": "No se pudo guardar el proyecto: {{error}}"
+      "saveFailed": "No se pudo guardar el proyecto: {{error}}",
+      "switched": "Se ha cambiado a «{{name}}», el proyecto de este archivo.",
+      "reloaded": "«{{name}}» contiene ahora la versión del archivo."
+    },
+    "reopen": {
+      "changedTitle": "El archivo del proyecto ha cambiado",
+      "changedDescription": "{{file}} pertenece a «{{name}}», pero difiere de lo que la aplicación guardó o abrió allí la última vez (puede que se haya editado en otro lugar). ¿Cargar la versión del archivo en «{{name}}», sustituyendo la versión de la aplicación, o conservar la versión de la aplicación?",
+      "loadFile": "Cargar el archivo",
+      "keepApp": "Conservar la versión de la aplicación"
     }
   }
 }

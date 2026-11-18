@@ -34,6 +34,8 @@ export interface DesktopProjectFile {
   filePath: string;
   name: string;
   content: string;
+  /** The project already linked to this file, and whether the file changed since (absent in older builds). */
+  linkedProject?: { projectId: string; fileChanged: boolean };
 }
 
 export type DesktopMenuCommand =

@@ -4551,7 +4551,15 @@
       "openFailed": "Die Projektdatei konnte nicht geöffnet werden: {{error}}",
       "noProject": "Öffne zuerst ein Projekt.",
       "saved": "Projekt gespeichert unter {{path}}",
-      "saveFailed": "Das Projekt konnte nicht gespeichert werden: {{error}}"
+      "saveFailed": "Das Projekt konnte nicht gespeichert werden: {{error}}",
+      "switched": "Zu „{{name}}“ gewechselt, dem Projekt dieser Datei.",
+      "reloaded": "„{{name}}“ enthält jetzt die Version aus der Datei."
+    },
+    "reopen": {
+      "changedTitle": "Die Projektdatei hat sich geändert",
+      "changedDescription": "{{file}} gehört zu „{{name}}“, unterscheidet sich aber von dem, was die App zuletzt dort gespeichert oder geöffnet hat (vielleicht wurde sie anderswo bearbeitet). Die Version aus der Datei in „{{name}}“ laden und die Version in der App ersetzen, oder die Version der App behalten?",
+      "loadFile": "Datei laden",
+      "keepApp": "Version der App behalten"
     }
   }
 }

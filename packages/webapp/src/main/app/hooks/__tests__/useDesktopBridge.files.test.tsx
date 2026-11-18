@@ -9,16 +9,27 @@ vi.mock('../../../shared/services/besserVersion', () => ({ loadBesserVersion: as
 vi.mock('../../../shared/utils/projectExportUtils', () => ({
   buildProjectExportEnvelope: (p: { id: string }) => ({ project: { id: p.id } }),
 }));
-vi.mock('../../../shared/services/project-import/projectImport', () => ({
-  importProjectFromJson: async () => ({ id: 'imported', name: 'Imported' }),
+const importer = vi.hoisted(() => ({
+  importProjectFromJson: vi.fn(async () => ({ id: 'imported', name: 'Imported' })),
+  storeRepoModelAsProject: vi.fn((_data: unknown, id: string) => ({ id, name: 'From file' })),
 }));
+vi.mock('../../../shared/services/project-import/projectImport', () => importer);
+const confirm = vi.hoisted(() => ({ globalConfirm: vi.fn(async () => true) }));
+vi.mock('../../../shared/services/confirm/globalConfirm', () => confirm);
+const loaded = vi.hoisted(() => [] as string[]);
 vi.mock('../../store/hooks', () => ({
   useAppDispatch: () => async () => ({ type: 'x/fulfilled' }),
   useAppSelector: () => null,
 }));
 vi.mock('../../store/workspaceSlice', () => ({
   selectProject: () => null,
-  loadProjectThunk: Object.assign(() => ({}), { fulfilled: { match: () => true } }),
+  loadProjectThunk: Object.assign(
+    (id: string) => {
+      loaded.push(id);
+      return {};
+    },
+    { fulfilled: { match: () => true } },
+  ),
 }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), warn: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'de' } }) }));
@@ -58,6 +69,8 @@ function installDesktop() {
 afterEach(() => {
   delete (window as unknown as { besserDesktop?: unknown }).besserDesktop;
   projects.clear();
+  loaded.length = 0;
+  vi.clearAllMocks();
 });
 
 describe('useDesktopBridge: project files', () => {
@@ -71,6 +84,56 @@ describe('useDesktopBridge: project files', () => {
       filePath: '/x/a.besser',
       fingerprint: projectFingerprint(project('imported', 'Imported')),
     });
+  });
+
+  it('switches to the project a reopened file belongs to, without importing a copy', async () => {
+    const { api, handlers } = installDesktop();
+    projects.set('p1', project('p1', 'Library'));
+    renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
+    await handlers.open({
+      filePath: '/x/Library.besser',
+      name: 'Library.besser',
+      content: '{}',
+      linkedProject: { projectId: 'p1', fileChanged: false },
+    });
+    expect(loaded).toEqual(['p1']);
+    expect(importer.importProjectFromJson).not.toHaveBeenCalled();
+    expect(importer.storeRepoModelAsProject).not.toHaveBeenCalled();
+    expect(confirm.globalConfirm).not.toHaveBeenCalled();
+    expect(api.associateProjectFile).not.toHaveBeenCalled();
+  });
+
+  it('asks before loading a file that changed elsewhere into its project', async () => {
+    const { api, handlers } = installDesktop();
+    projects.set('p1', project('p1', 'Library'));
+    renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
+    const file = { filePath: '/x/Library.besser', name: 'Library.besser', content: '{"project":{}}' };
+    await handlers.open({ ...file, linkedProject: { projectId: 'p1', fileChanged: true } });
+    expect(confirm.globalConfirm).toHaveBeenCalledTimes(1);
+    expect(importer.storeRepoModelAsProject).toHaveBeenCalledWith({ project: {} }, 'p1');
+    expect(importer.importProjectFromJson).not.toHaveBeenCalled();
+    expect(loaded).toEqual(['p1']);
+    expect(api.associateProjectFile).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'p1' }));
+
+    // "Keep the app's version": switch, change nothing.
+    confirm.globalConfirm.mockResolvedValueOnce(false);
+    await handlers.open({ ...file, linkedProject: { projectId: 'p1', fileChanged: true } });
+    expect(importer.storeRepoModelAsProject).toHaveBeenCalledTimes(1);
+    expect(loaded).toEqual(['p1', 'p1']);
+  });
+
+  it('imports the file when its linked project was deleted', async () => {
+    const { handlers } = installDesktop();
+    projects.set('imported', project('imported', 'Imported'));
+    renderHook(() => useDesktopBridge({ openProjectHub: vi.fn(), openExportDialog: vi.fn() }));
+    await handlers.open({
+      filePath: '/x/a.besser',
+      name: 'a.besser',
+      content: '{}',
+      linkedProject: { projectId: 'deleted', fileChanged: false },
+    });
+    expect(importer.importProjectFromJson).toHaveBeenCalledTimes(1);
+    expect(loaded).toEqual(['imported']);
   });
 
   it('tells the app the editor language', () => {

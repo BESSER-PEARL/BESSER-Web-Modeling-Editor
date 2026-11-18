@@ -8,13 +8,14 @@ import { app, dialog, ipcMain, type BrowserWindow, type IpcMainEvent } from 'ele
 
 import { buildUnsavedQuery, choiceOf, unsavedDialog, validUnsaved } from '../files/unsavedChanges';
 import {
+  contentHash,
   PROJECT_FILE_FILTERS,
   readProjectFile,
   suggestedFileName,
   withProjectExtension,
   writeProjectFile,
 } from '../files/projectFiles';
-import { addRecentFile, setProjectFile, type SettingsStore } from '../settings/settings';
+import { addRecentFile, projectForFile, setProjectFile, type SettingsStore } from '../settings/settings';
 import {
   IPC,
   type OpenedProjectFile,
@@ -41,6 +42,8 @@ export class ProjectFileController {
   private unsavedChecked = false;
   private unsavedRequestId = 0;
   private lastOpenedPath: string | undefined;
+  /** The hash of each file as this session read it, for the link `associate` records. */
+  private readonly readHashes = new Map<string, string>();
 
   constructor(private readonly options: ProjectFileControllerOptions) {
     const settings = options.settings.get();
@@ -82,20 +85,35 @@ export class ProjectFileController {
     }
   }
 
+  /**
+   * Hand a file to the editor. A file already linked to a project says which one (and whether
+   * the file changed since the app last wrote or read it), so the editor switches to that
+   * project instead of importing a copy that would save to the same file.
+   */
   deliver(file: OpenedProjectFile): void {
+    this.rememberRead(file);
+    this.options.mainWindow()?.webContents.send(IPC.projectFileOpened, this.withLink(file));
+  }
+
+  withLink(file: OpenedProjectFile): OpenedProjectFile {
+    const linked = projectForFile(this.options.settings.get().projectFiles, file.filePath);
+    if (!linked) return file;
+    const fileChanged = !linked.record.fileHash || linked.record.fileHash !== contentHash(file.content);
+    return { ...file, linkedProject: { projectId: linked.projectId, fileChanged } };
+  }
+
+  private rememberRead(file: OpenedProjectFile): void {
     this.rememberPath(file.filePath);
     this.lastOpenedPath = file.filePath;
-    this.options.mainWindow()?.webContents.send(IPC.projectFileOpened, file);
+    this.readHashes.set(file.filePath, contentHash(file.content));
   }
 
   /** File › Open from the editor: the file, remembered, or null. */
   async openFromEditor(): Promise<OpenedProjectFile | null> {
     const file = await this.openProjectDialog();
-    if (file) {
-      this.rememberPath(file.filePath);
-      this.lastOpenedPath = file.filePath;
-    }
-    return file;
+    if (!file) return null;
+    this.rememberRead(file);
+    return this.withLink(file);
   }
 
   /** File › Open from the menu: the file goes to the editor like an OS open. */
@@ -116,7 +134,12 @@ export class ProjectFileController {
     ) {
       return false;
     }
-    this.rememberProjectFile(association.projectId, association.filePath, association.fingerprint);
+    this.rememberProjectFile(
+      association.projectId,
+      association.filePath,
+      association.fingerprint,
+      this.readHashes.get(association.filePath),
+    );
     return true;
   }
 
@@ -145,7 +168,9 @@ export class ProjectFileController {
       filePath = withProjectExtension(result.filePath);
     }
     writeProjectFile(filePath, request.content);
-    if (request.projectId) this.rememberProjectFile(request.projectId, filePath, request.fingerprint);
+    if (request.projectId) {
+      this.rememberProjectFile(request.projectId, filePath, request.fingerprint, contentHash(request.content));
+    }
     this.rememberPath(filePath);
     win?.setRepresentedFilename(filePath);
     this.options.log(`Saved project to ${filePath}`);
@@ -190,6 +215,7 @@ export class ProjectFileController {
             projectFiles: setProjectFile(this.options.settings.get().projectFiles, project.projectId, {
               path: record.path,
               savedFingerprint: project.fingerprint,
+              fileHash: contentHash(project.content),
             }),
           });
           this.options.log(`Saved project to ${record.path} before quitting.`);
@@ -216,12 +242,13 @@ export class ProjectFileController {
     this.options.recentFilesChanged();
   }
 
-  private rememberProjectFile(projectId: string, filePath: string, fingerprint?: string): void {
+  private rememberProjectFile(projectId: string, filePath: string, fingerprint?: string, fileHash?: string): void {
     const settings = this.options.settings;
     settings.update({
       projectFiles: setProjectFile(settings.get().projectFiles, projectId, {
         path: filePath,
         ...(fingerprint ? { savedFingerprint: fingerprint } : {}),
+        ...(fileHash ? { fileHash } : {}),
       }),
     });
   }

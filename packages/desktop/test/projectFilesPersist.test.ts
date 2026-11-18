@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_PROJECT_FILES, normalizeProjectFiles, normalizeSettings, setProjectFile } from '../src/settings/settings';
+import {
+  MAX_PROJECT_FILES,
+  normalizeProjectFiles,
+  normalizeSettings,
+  projectForFile,
+  setProjectFile,
+} from '../src/settings/settings';
+import { contentHash } from '../src/files/projectFiles';
 import { buildUnsavedQuery, choiceOf, unsavedDialog, validUnsaved } from '../src/files/unsavedChanges';
 import { translate } from '../src/i18n/desktopI18n';
 
@@ -31,6 +38,24 @@ describe('project files across restarts', () => {
     files = setProjectFile(files, 'p10', { path: abs('moved.besser'), savedFingerprint: 'aaaaaaaa' });
     expect(Object.keys(files)[0]).toBe('p10');
     expect((files as Record<string, unknown>).p10).toEqual({ path: abs('moved.besser'), savedFingerprint: 'aaaaaaaa' });
+  });
+
+  it('links one project per file: a new link to the same path replaces the old one', () => {
+    let files = setProjectFile({}, 'old', { path: abs('shared.besser') });
+    files = setProjectFile(files, 'other', { path: abs('other.besser') });
+    files = setProjectFile(files, 'new', { path: abs('shared.besser') });
+    expect(Object.keys(files)).toEqual(['new', 'other']);
+    expect(projectForFile(files, abs('shared.besser'))?.projectId).toBe('new');
+    expect(projectForFile(files, abs('nowhere.besser'))).toBeNull();
+  });
+
+  it('keeps the hash of what the app last wrote or read, and only a well-formed one', () => {
+    const hash = contentHash('{"a":1}');
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(contentHash('{"a":2}')).not.toBe(hash);
+    expect(
+      normalizeProjectFiles({ a: { path: abs('a.besser'), fileHash: hash }, b: { path: abs('b.besser'), fileHash: 'xyz' } }),
+    ).toEqual({ a: { path: abs('a.besser'), fileHash: hash }, b: { path: abs('b.besser') } });
   });
 });
 

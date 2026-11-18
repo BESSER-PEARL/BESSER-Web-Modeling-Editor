@@ -98,8 +98,9 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
 
 const PROJECT_ID_RE = /^[\w.:-]{1,200}$/;
 const FINGERPRINT_RE = /^[0-9a-f]{8,128}$/;
+const FILE_HASH_RE = /^[0-9a-f]{64}$/;
 
-/** Valid entries only (id → absolute path + optional fingerprint), at most MAX_PROJECT_FILES. */
+/** Valid entries only (id → absolute path + optional fingerprint and file hash), at most MAX_PROJECT_FILES. */
 export function normalizeProjectFiles(raw: unknown): Record<string, ProjectFileRecord> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const out: Record<string, ProjectFileRecord> = {};
@@ -112,19 +113,34 @@ export function normalizeProjectFiles(raw: unknown): Record<string, ProjectFileR
     const fingerprint = typeof record.savedFingerprint === 'string' && FINGERPRINT_RE.test(record.savedFingerprint)
       ? record.savedFingerprint
       : undefined;
-    out[id] = fingerprint ? { path: filePath, savedFingerprint: fingerprint } : { path: filePath };
+    const fileHash = typeof record.fileHash === 'string' && FILE_HASH_RE.test(record.fileHash) ? record.fileHash : undefined;
+    out[id] = {
+      path: filePath,
+      ...(fingerprint ? { savedFingerprint: fingerprint } : {}),
+      ...(fileHash ? { fileHash } : {}),
+    };
   }
   return out;
 }
 
-/** Put `projectId`'s record first (the list is capped, oldest dropped). */
 export function setProjectFile(
   files: Record<string, ProjectFileRecord>,
   projectId: string,
   record: ProjectFileRecord,
 ): Record<string, ProjectFileRecord> {
-  const rest = Object.entries(files).filter(([id]) => id !== projectId);
+  // One project per file: another project linked to the same path loses the link, so two
+  // projects never save over each other.
+  const rest = Object.entries(files).filter(([id, other]) => id !== projectId && other.path !== record.path);
   return normalizeProjectFiles(Object.fromEntries([[projectId, record], ...rest]));
+}
+
+/** The project linked to `filePath`, if any (the most recent one). */
+export function projectForFile(
+  files: Record<string, ProjectFileRecord>,
+  filePath: string,
+): { projectId: string; record: ProjectFileRecord } | null {
+  const found = Object.entries(files).find(([, record]) => record.path === filePath);
+  return found ? { projectId: found[0], record: found[1] } : null;
 }
 
 /** An absolute directory path (no NUL, sane length), or empty; anything else keeps the old value. */

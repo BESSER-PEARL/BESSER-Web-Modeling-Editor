@@ -428,6 +428,18 @@ project's file without asking, also after a restart: `settings.json` keeps `proj
 (project id → path and the content fingerprint saved, the 50 most recent) next to `recentFiles`
 (File › Open Recent). A remembered file whose folder is gone makes Save ask again.
 
+**Reopening a project's file.** One project per file: linking a project to a path drops any other
+project's link to it. When a file that is already linked arrives (Open Recent, File › Open, the
+OS, the command line), the main process says so (`linkedProject: { projectId, fileChanged }`)
+and the editor switches to that project instead of importing a copy
+(`app/hooks/openDesktopProjectFile.ts`). `fileChanged` compares the file's SHA-256 with the one
+recorded when the app last wrote or read it (`projectFiles[id].fileHash`). Unchanged: the
+editor just switches; the project in the app may be newer than the file, which the save-before-quit
+question covers. Changed (edited elsewhere, or a record from an older build without a hash): the
+editor asks *Load the file* (the file's content replaces the project's, same project id and link)
+or *Keep the app's version* (switch, change nothing). A linked project that was deleted from the
+app is imported again as before.
+
 **Save before quit.** Projects always survive a quit (the editor keeps them in its own storage);
 what can go stale is the file. Before quitting, or closing the editor window, the main process
 asks the editor which projects with a file differ from it (`projectFingerprint`: name,

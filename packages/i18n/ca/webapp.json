@@ -4551,7 +4551,15 @@
       "openFailed": "No s’ha pogut obrir el fitxer del projecte: {{error}}",
       "noProject": "Obre primer un projecte.",
       "saved": "Projecte desat a {{path}}",
-      "saveFailed": "No s’ha pogut desar el projecte: {{error}}"
+      "saveFailed": "No s’ha pogut desar el projecte: {{error}}",
+      "switched": "S’ha canviat a «{{name}}», el projecte d’aquest fitxer.",
+      "reloaded": "«{{name}}» conté ara la versió del fitxer."
+    },
+    "reopen": {
+      "changedTitle": "El fitxer del projecte ha canviat",
+      "changedDescription": "{{file}} pertany a «{{name}}», però és diferent del que l’aplicació hi va desar o obrir l’última vegada (potser s’ha editat en un altre lloc). Vols carregar la versió del fitxer a «{{name}}», substituint la versió de l’aplicació, o conservar la versió de l’aplicació?",
+      "loadFile": "Carrega el fitxer",
+      "keepApp": "Conserva la versió de l’aplicació"
     }
   }
 }
