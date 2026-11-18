@@ -28,6 +28,9 @@ import { SidecarManager } from './backend/SidecarManager';
 import { findBundledRuntime, launcherPath, type BundledRuntime } from './backend/bundledRuntime';
 import { resolveRuntime } from './backend/urls';
 import { LlmKeyStore } from './settings/keyStore';
+import { EngineDetector } from './engines/engineChoice';
+import { homeDir } from './engines/cliEngines';
+import { FEATURES } from './shared/features';
 import { isLlmKeyProvider } from './settings/keyStore';
 import {
   addRecentFile,
@@ -166,6 +169,12 @@ class DesktopApp {
   };
   private readonly bundled: BundledRuntime | null = findBundledRuntime(this.runtimeLocation);
 
+  private readonly engines = new EngineDetector({
+    features: FEATURES,
+    detect: { platform: process.platform, env: process.env, home: homeDir() },
+    log: (message) => this.log(`Assistant engine check: ${message}`),
+  });
+
   private readonly backend = new SidecarManager({
     getConfig: () => {
       const s = this.settings.get();
@@ -178,6 +187,7 @@ class DesktopApp {
       };
     },
     getLlmKey: () => this.keyStore.get(),
+    getEngine: () => this.engines.choose(this.settings.get()),
     logs: { backend: this.backendLog, agent: this.agentLog },
     backendDir: path.join(this.userData, 'backend'),
     agentDir: path.join(this.userData, 'agent'),
@@ -604,8 +614,9 @@ class DesktopApp {
       return true;
     });
 
-    handle(IPC.settingsGet, fromPages, () => ({
+    handle(IPC.settingsGet, fromPages, async () => ({
       settings: this.settings.get(),
+      engines: await this.engines.statuses(),
       status: this.backend.getStatus(),
       logsDir: this.logsDir,
       defaults: normalizeSettings({}, DEFAULT_SETTINGS),
@@ -659,6 +670,15 @@ class DesktopApp {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     });
     handle(IPC.settingsRestartBackend, fromPages, () => this.restartBackend());
+    handle(IPC.settingsCheckEngines, fromPages, async () => {
+      const statuses = await this.engines.refresh();
+      // The engine in use can answer now (e.g. the user just signed in): restart to clear the notice.
+      const inUse = statuses.find((s) => s.engine === this.runtime.assistantEngine);
+      if (this.runtime.assistantNotice && inUse && (inUse.state === 'ready' || inUse.state === 'unknown')) {
+        void this.restartBackend();
+      }
+      return statuses;
+    });
     handle(IPC.settingsOpenLogs, fromPages, async () => {
       await shell.openPath(this.logsDir);
     });

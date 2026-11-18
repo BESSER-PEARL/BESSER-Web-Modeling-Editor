@@ -49,6 +49,7 @@ import {
   type PythonCommand,
 } from './bundledRuntime';
 import { assistantNotice, resolvePlan } from './modes';
+import type { EngineChoice } from '../engines/engineChoice';
 
 export interface SidecarConfig {
   mode: BackendMode;
@@ -63,6 +64,8 @@ export interface SidecarManagerOptions {
   getConfig: () => SidecarConfig;
   /** The key for the local agent (read at every agent start); never logged. */
   getLlmKey: () => { provider: LlmKeyProvider; key: string } | null;
+  /** The assistant engine for the local agent (detects a CLI engine); absent = the API key. */
+  getEngine?: () => Promise<EngineChoice>;
   logs: { backend: RotatingLog; agent: RotatingLog };
   /** The backend's working directory (it writes generated output under it). */
   backendDir: string;
@@ -146,6 +149,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
   private status: BackendStatus;
   private agentStatus: AgentStatus;
   private runtime: DesktopRuntime = resolveRuntime({ mode: 'hosted' });
+  private engine: EngineChoice = { engine: 'api-key' };
 
   constructor(private readonly options: SidecarManagerOptions) {
     super();
@@ -220,10 +224,21 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     const key = this.options.getLlmKey();
     const keyInfo = { keyConfigured: !!key, keyProvider: key?.provider };
     if (plan.agent.kind === 'bundled' && bundled?.agent) {
+      const engine: EngineChoice = this.options.getEngine ? await this.options.getEngine() : { engine: 'api-key' };
+      this.engine = engine;
+      if (engine.status) {
+        this.options.logs.agent.log('desktop', `Assistant engine: ${engine.status.label} - ${engine.status.state}`);
+      }
       const port = await pickFreePort({ host: LOCAL_HOST, preferred: this.options.preferredAgentPorts ?? [] });
       const wsUrl = localAgentWsUrl(port);
-      runtime = { ...runtime, agentWsUrl: wsUrl, activeAgent: 'local', ...assistantNotice({ agent: 'bundled', keyConfigured: !!key }) };
-      this.agentStatus = { activeAgent: 'local', wsUrl, ...keyInfo, notice: runtime.assistantNotice };
+      runtime = {
+        ...runtime,
+        agentWsUrl: wsUrl,
+        activeAgent: 'local',
+        assistantEngine: engine.engine,
+        ...assistantNotice({ agent: 'bundled', keyConfigured: !!key, engine: engine.status }),
+      };
+      this.agentStatus = { activeAgent: 'local', wsUrl, ...keyInfo, engine: engine.engine, notice: runtime.assistantNotice };
       this.startAgent(bundled, port, runtime);
     } else {
       const wsUrl = plan.agent.kind === 'custom' ? plan.agent.url : HOSTED_AGENT_WS_URL;
@@ -403,6 +418,8 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
           dataDir,
           backendBaseUrl: backendBase,
           key: this.options.getLlmKey(),
+          engine: this.engine,
+          platform: this.options.platform,
         }),
       };
     };
@@ -424,7 +441,12 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     this.agent = sidecar;
     sidecar.on('status', () => this.emitStatus());
     sidecar.on('gave-up', (reason) => {
-      const notice = assistantNotice({ agent: 'bundled', keyConfigured: this.agentStatus.keyConfigured, agentFailed: reason });
+      const notice = assistantNotice({
+        agent: 'bundled',
+        keyConfigured: this.agentStatus.keyConfigured,
+        agentFailed: reason,
+        engine: this.engine.status,
+      });
       this.agentStatus = { ...this.agentStatus, notice: notice.assistantNotice };
       this.runtime = { ...this.runtime, ...notice };
       this.emitStatus();

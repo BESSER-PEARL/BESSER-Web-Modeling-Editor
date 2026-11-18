@@ -31,6 +31,43 @@ export type ActiveAgent = 'local' | 'hosted' | 'custom';
 export const LLM_KEY_PROVIDERS = ['openai', 'anthropic', 'mistral', 'nebius'] as const;
 export type LlmKeyProvider = (typeof LLM_KEY_PROVIDERS)[number];
 
+/**
+ * What answers the local assistant's LLM calls: the API key in Settings (`api-key`), or an AI
+ * command-line tool the user installed and signed in to themselves (`claude-code`, `codex`).
+ * The app never signs anyone in and never reads the CLIs' credentials.
+ */
+export const ASSISTANT_ENGINES = ['api-key', 'claude-code', 'codex'] as const;
+export type AssistantEngine = (typeof ASSISTANT_ENGINES)[number];
+export type CliEngine = Exclude<AssistantEngine, 'api-key'>;
+export const CLI_ENGINES: readonly CliEngine[] = ['claude-code', 'codex'];
+
+/**
+ * A CLI engine as detected on this computer.
+ * - `disabled`: this build does not offer it (feature flag off)
+ * - `not-installed`: no executable found
+ * - `needs-sign-in`: installed, its own status command says it is not signed in
+ * - `ready`: installed and signed in
+ * - `unknown`: installed, but its sign-in status could not be read
+ */
+export type EngineState = 'disabled' | 'not-installed' | 'needs-sign-in' | 'ready' | 'unknown';
+
+export interface EngineStatus {
+  engine: CliEngine;
+  /** e.g. "Claude Code (your installed CLI)". */
+  label: string;
+  state: EngineState;
+  /** Absolute path of the executable found. */
+  path?: string;
+  version?: string;
+  /** How the CLI says it is signed in, in words (e.g. "API key"); never a credential. */
+  authMethod?: string;
+  /** One sentence for Settings. */
+  message: string;
+  /** The command the user runs in a terminal to sign in (the app never runs it). */
+  signInCommand: string;
+  checkedAt: string;
+}
+
 /** URLs the renderer reads synchronously at startup (see `constant.ts` in the webapp). */
 export interface DesktopRuntime {
   backendUrl: string;
@@ -44,6 +81,8 @@ export interface DesktopRuntime {
   assistantNotice?: string;
   /** The notice can offer switching the assistant to the hosted service. */
   canUseHostedAssistant?: boolean;
+  /** What answers the local assistant (absent: the API key). */
+  assistantEngine?: AssistantEngine;
 }
 
 export interface RuntimeInfo extends DesktopRuntime {
@@ -88,6 +127,8 @@ export interface AgentStatus {
   /** A key is set in Settings for the local agent. */
   keyConfigured: boolean;
   keyProvider?: LlmKeyProvider;
+  /** What answers the local agent's LLM calls. */
+  engine?: AssistantEngine;
   notice?: string;
 }
 
@@ -172,6 +213,12 @@ export interface DesktopSettings {
   assistantMode: AssistantMode;
   /** Provider of the key in the key store (the key itself is never in settings.json). */
   llmProvider: LlmKeyProvider;
+  /** What answers the local assistant: the API key, or the user's installed AI CLI. */
+  assistantEngine: AssistantEngine;
+  /** Model passed to Claude Code (`--model`); empty = the CLI's default. */
+  claudeCodeModel: string;
+  /** Model passed to Codex (`--model`); empty = the CLI's default. */
+  codexModel: string;
   /** Most recent first. */
   recentFiles: string[];
   checkForUpdatesOnStart: boolean;
@@ -205,7 +252,11 @@ export interface BesserSettingsApi {
     defaults: DesktopSettings;
     llmKey: LlmKeyInfo;
     bundled: BundledRuntimeInfo;
+    /** The CLI engines this build offers, as last detected. */
+    engines: EngineStatus[];
   }>;
+  /** Look for the CLI engines again (their own version and status commands; no LLM call). */
+  checkEngines(): Promise<EngineStatus[]>;
   save(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
   /** Store (encrypted) the key the local agent uses; an empty key clears it. */
   setLlmKey(provider: LlmKeyProvider, key: string): Promise<LlmKeyInfo>;
@@ -241,6 +292,7 @@ export const IPC = {
   settingsPickCheckout: 'besser:settings-pick-checkout',
   settingsRestartBackend: 'besser:settings-restart-backend',
   settingsOpenLogs: 'besser:settings-open-logs',
+  settingsCheckEngines: 'besser:settings-check-engines',
 } as const;
 
 /** The custom scheme and host the packaged webapp is served from. */

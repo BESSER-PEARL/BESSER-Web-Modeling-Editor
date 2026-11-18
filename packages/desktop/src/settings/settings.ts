@@ -2,7 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { LLM_KEY_PROVIDERS, type AssistantMode, type BackendMode, type DesktopSettings, type LlmKeyProvider } from '../shared/contract';
+import {
+  ASSISTANT_ENGINES,
+  LLM_KEY_PROVIDERS,
+  type AssistantEngine,
+  type AssistantMode,
+  type BackendMode,
+  type DesktopSettings,
+  type LlmKeyProvider,
+} from '../shared/contract';
 import { normalizeWsUrl } from '../backend/urls';
 
 export const MAX_RECENT_FILES = 10;
@@ -14,6 +22,9 @@ export const DEFAULT_SETTINGS: DesktopSettings = Object.freeze({
   agentWsUrl: '',
   assistantMode: 'auto',
   llmProvider: 'openai',
+  assistantEngine: 'api-key',
+  claudeCodeModel: '',
+  codexModel: '',
   recentFiles: [],
   checkForUpdatesOnStart: true,
 }) as DesktopSettings;
@@ -59,12 +70,25 @@ export function normalizeSettings(raw: unknown, base: DesktopSettings = DEFAULT_
       has('llmProvider') && (LLM_KEY_PROVIDERS as readonly string[]).includes(input.llmProvider as string)
         ? (input.llmProvider as LlmKeyProvider)
         : base.llmProvider,
+    assistantEngine:
+      has('assistantEngine') && (ASSISTANT_ENGINES as readonly string[]).includes(input.assistantEngine as string)
+        ? (input.assistantEngine as AssistantEngine)
+        : base.assistantEngine,
+    // A model name is the user's own text for their CLI's --model; no spaces, a sane length.
+    claudeCodeModel: has('claudeCodeModel') ? modelName(input.claudeCodeModel, base.claudeCodeModel) : base.claudeCodeModel,
+    codexModel: has('codexModel') ? modelName(input.codexModel, base.codexModel) : base.codexModel,
     recentFiles,
     checkForUpdatesOnStart:
       has('checkForUpdatesOnStart') && typeof input.checkForUpdatesOnStart === 'boolean'
         ? input.checkForUpdatesOnStart
         : base.checkForUpdatesOnStart,
   };
+}
+
+function modelName(value: unknown, fallback: string): string {
+  const text = str(value);
+  if (text === '') return '';
+  return /^[\w.:/@[\]-]{1,100}$/.test(text) ? text : fallback;
 }
 
 function dedupe(values: string[]): string[] {
@@ -83,7 +107,10 @@ export function needsBackendRestart(before: DesktopSettings, after: DesktopSetti
     before.pythonPath !== after.pythonPath ||
     before.besserCheckoutPath !== after.besserCheckoutPath ||
     before.agentWsUrl !== after.agentWsUrl ||
-    before.assistantMode !== after.assistantMode
+    before.assistantMode !== after.assistantMode ||
+    before.assistantEngine !== after.assistantEngine ||
+    before.claudeCodeModel !== after.claudeCodeModel ||
+    before.codexModel !== after.codexModel
   );
 }
 

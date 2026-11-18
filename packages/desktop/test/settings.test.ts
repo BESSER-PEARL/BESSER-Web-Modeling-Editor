@@ -54,6 +54,17 @@ describe('recent files and restarts', () => {
     expect(needsBackendRestart(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, recentFiles: ['/x'] })).toBe(false);
     expect(needsBackendRestart(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, backendMode: 'hosted' })).toBe(true);
     expect(needsBackendRestart(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, pythonPath: '/p' })).toBe(true);
+    expect(needsBackendRestart(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, assistantEngine: 'codex' })).toBe(true);
+    expect(needsBackendRestart(DEFAULT_SETTINGS, { ...DEFAULT_SETTINGS, claudeCodeModel: 'm' })).toBe(true);
+  });
+
+  it('assistant engine: the API key by default, known engines only, model names as plain words', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ assistantEngine: 'api-key', claudeCodeModel: '', codexModel: '' });
+    expect(normalizeSettings({ assistantEngine: 'claude-code' }).assistantEngine).toBe('claude-code');
+    expect(normalizeSettings({ assistantEngine: 'gemini' }).assistantEngine).toBe('api-key');
+    expect(normalizeSettings({ claudeCodeModel: ' my-model[1m] ' }).claudeCodeModel).toBe('my-model[1m]');
+    expect(normalizeSettings({ codexModel: '--dangerous flag' }).codexModel).toBe('');
+    expect(normalizeSettings({ codexModel: 'x'.repeat(101) }).codexModel).toBe('');
   });
 });
 

@@ -170,6 +170,34 @@ describe('SidecarManager, bundled runtime', () => {
     expect(manager.getStatus().agent).toMatchObject({ keyConfigured: false, notice: LOCAL_AGENT_NEEDS_KEY });
   });
 
+  it('runs the agent on a CLI engine: no key needed, the engine in its environment, and a sign-in notice', async () => {
+    const engineStatus = {
+      engine: 'claude-code' as const,
+      label: 'Claude Code (your installed CLI)',
+      state: 'needs-sign-in' as const,
+      path: '/home/u/.local/bin/claude',
+      message: 'not signed in',
+      signInCommand: 'claude auth login',
+      checkedAt: '',
+    };
+    const { manager, spawned } = makeManager({
+      getLlmKey: () => ({ provider: 'openai', key: 'sk-not-for-the-cli' }),
+      getEngine: async () => ({ engine: 'claude-code', status: engineStatus, model: '' }),
+    });
+    const runtime = await manager.prepare();
+    expect(runtime).toMatchObject({ activeAgent: 'local', assistantEngine: 'claude-code', canUseHostedAssistant: true });
+    expect(runtime.assistantNotice).toContain('`claude auth login`');
+    expect(manager.getStatus().agent).toMatchObject({ engine: 'claude-code' });
+    const agent = spawned.find((s) => s.role === 'agent')!;
+    expect(agent.spec.env).toMatchObject({
+      BESSER_LLM_PROVIDER: 'claude-code',
+      BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '1',
+      BESSER_LLM_CLI_PATH: '/home/u/.local/bin/claude',
+    });
+    expect(agent.spec.env.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
+    expect(await manager.waitForAgent(10_000)).toBe(true);
+  });
+
   it('keeps the backend up when the agent keeps crashing, then offers the hosted assistant', async () => {
     const { manager, spawned } = makeManager({}, {}, { FAKE_CRASH: 'agent' });
     const changed = new Promise<DesktopRuntime>((resolve) => manager.once('runtime-changed', resolve));

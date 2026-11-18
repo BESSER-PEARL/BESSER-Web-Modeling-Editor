@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { BACKEND_CLI_MODULE } from '../shared/defaults';
+import { applyEngineEnv, isCliEngine, type EngineChoice } from '../engines/engineChoice';
 import { LOCAL_HOST } from './urls';
 
 /** `runtime.json`, written by scripts/bundle-python.mjs. */
@@ -171,6 +172,9 @@ export function agentEnv(options: {
   dataDir: string;
   backendBaseUrl?: string;
   key: { provider: string; key: string } | null;
+  /** The assistant engine; a CLI engine replaces the key (see engines/engineChoice.ts). */
+  engine?: EngineChoice | null;
+  platform?: NodeJS.Platform;
 }): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...options.base };
   for (const name of STRIPPED_AGENT_ENV) delete env[name];
@@ -191,7 +195,8 @@ export function agentEnv(options: {
   });
   if (options.runtime.agent?.nltkData) env.NLTK_DATA = options.runtime.agent.nltkData;
   if (options.backendBaseUrl) env.BESSER_BACKEND_URL = options.backendBaseUrl;
-  if (options.key) {
+  applyEngineEnv(env, options.base, options.engine, options.platform);
+  if (options.key && !(options.engine && isCliEngine(options.engine.engine))) {
     env.BESSER_DESKTOP_LLM_PROVIDER = options.key.provider;
     env.BESSER_DESKTOP_LLM_KEY = options.key.key;
   }

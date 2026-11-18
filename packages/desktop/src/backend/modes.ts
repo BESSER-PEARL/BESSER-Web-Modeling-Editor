@@ -10,7 +10,7 @@
  *             assistant mode hosted, or no bundled agent      → hosted
  *             otherwise                                       → the bundled agent
  */
-import type { AssistantMode, BackendMode } from '../shared/contract';
+import type { AssistantMode, BackendMode, EngineStatus } from '../shared/contract';
 import { normalizeHttpUrl, normalizeWsUrl } from './urls';
 
 export interface PlanInput {
@@ -58,15 +58,32 @@ export function resolvePlan(input: PlanInput): Plan {
 export const LOCAL_AGENT_NEEDS_KEY =
   'The assistant runs on this computer and needs an API key from your LLM provider. Add one in Settings, or use the hosted assistant.';
 
+/** What the notice says about a CLI engine that cannot answer yet (null: it can, or might). */
+export function engineNotice(status: EngineStatus): string | null {
+  if (status.state === 'not-installed') {
+    return `The assistant is set to use ${status.label}, but it was not found on this computer. Install it and sign in, or choose another engine in Settings.`;
+  }
+  if (status.state === 'needs-sign-in') {
+    return `${status.label} is not signed in. Run \`${status.signInCommand}\` in a terminal, then restart the local services (Settings), or choose another engine.`;
+  }
+  return null;
+}
+
 /** The notice the editor shows about the assistant, if any. */
 export function assistantNotice(options: {
   agent: AgentPlan['kind'];
   keyConfigured: boolean;
   agentFailed?: string;
+  /** The CLI engine answering the local agent, when one is chosen. */
+  engine?: EngineStatus;
 }): { assistantNotice?: string; canUseHostedAssistant?: boolean } {
   if (options.agent !== 'bundled') return {};
   if (options.agentFailed) {
     return { assistantNotice: `The local assistant stopped: ${options.agentFailed}`, canUseHostedAssistant: true };
+  }
+  if (options.engine) {
+    const notice = engineNotice(options.engine);
+    return notice ? { assistantNotice: notice, canUseHostedAssistant: true } : {};
   }
   if (!options.keyConfigured) return { assistantNotice: LOCAL_AGENT_NEEDS_KEY, canUseHostedAssistant: true };
   return {};

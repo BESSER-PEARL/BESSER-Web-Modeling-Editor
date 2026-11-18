@@ -22,6 +22,7 @@ const api: BesserSettingsApi & { getRuntimeInfo(): Promise<RuntimeInfo> } = {
   pickCheckout: () => ipcRenderer.invoke(IPC.settingsPickCheckout),
   restartBackend: () => ipcRenderer.invoke(IPC.settingsRestartBackend),
   openLogs: () => ipcRenderer.invoke(IPC.settingsOpenLogs),
+  checkEngines: () => ipcRenderer.invoke(IPC.settingsCheckEngines),
   onBackendStatus: (listener: (status: BackendStatus) => void) => {
     const wrapped = (_event: IpcRendererEvent, status: BackendStatus) => listener(status);
     ipcRenderer.on(IPC.backendStatus, wrapped);
