@@ -23,6 +23,17 @@ files:
   - build-resources/icons/512x512.png
   - build-resources/icons/128x128.png
 
+# The Python runtime (scripts/bundle-python.mjs → build/python/<platform>-<arch>) and the sidecar
+# launcher ship next to the asar, unpacked: Python must read and execute them from disk.
+# Without a runtime the app still builds and uses the user's Python or the hosted backend.
+extraResources:
+  - from: build/python/${platform}-${arch}
+    to: runtime
+    filter: ['**/*']
+  - from: python
+    to: sidecar
+    filter: ['*.py']
+
 asar: true
 # The webapp ships ~25 MB of static assets; compression mostly costs startup time.
 compression: normal

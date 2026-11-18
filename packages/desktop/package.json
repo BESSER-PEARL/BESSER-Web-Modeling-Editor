@@ -21,6 +21,7 @@
     "dev": "node scripts/dev.mjs",
     "start": "npm run build && electron .",
     "dist": "npm run build:all && electron-builder --config electron-builder.yml --publish never",
+    "bundle:python": "node scripts/bundle-python.mjs",
     "dist:dir": "npm run build:all && electron-builder --config electron-builder.yml --dir --publish never",
     "icons": "bash scripts/generate-icons.sh",
     "lint": "eslint -c eslint.config.cjs \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.mjs\"",

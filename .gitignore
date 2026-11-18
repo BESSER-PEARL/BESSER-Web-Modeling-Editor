@@ -119,3 +119,6 @@ packages/library/dist/
 # Behave agentic E2E outputs
 /packages/webapp/tests/e2e/downloads/
 /packages/webapp/tests/e2e/artifacts/
+
+# Desktop app: bundled Python runtime and its download cache (scripts/bundle-python.mjs)
+/packages/desktop/build/
