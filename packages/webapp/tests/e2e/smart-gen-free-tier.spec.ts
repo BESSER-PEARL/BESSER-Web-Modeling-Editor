@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sendAssistantPrompt } from './helpers/assistant';
 import { createBlankProject } from './helpers/project';
 
 /**
@@ -102,13 +103,7 @@ test('keyless free tier: an unauthorised trigger runs on free directly — no BY
   //    trigger_smart_generator). The widget and drawer each mount a composer,
   //    so target the VISIBLE one (only the toggled widget is shown). The key
   //    dialog is a single app-level instance, so its selectors stay unscoped.
-  await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
-  const composer = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
-  await expect(composer).toBeVisible({ timeout: 10_000 });
-  await composer.fill('generate a full stack web application for this model');
-  // Submit via Enter on the composer we already have (a second, off-viewport
-  // send button exists in the collapsed drawer, which foils a global click).
-  await composer.press('Enter');
+  await sendAssistantPrompt(page, 'generate a full stack web application for this model');
 
   // 6. With the free-tier default there is NO BYOK popup — the unauthorised
   //    trigger runs on the free model DIRECTLY (no dialog, no click needed).

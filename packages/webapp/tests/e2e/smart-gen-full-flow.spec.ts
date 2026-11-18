@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createBlankProject } from './helpers/project';
+import { sendAssistantPrompt } from './helpers/assistant';
 
 /**
  * E2E: the FULL Spec-Driven Agent conversation, driven through the real editor
@@ -115,10 +116,7 @@ function userText(raw: string): string {
   }
 }
 
-// Quarantined (test.fixme) when Playwright joined CI: written for the pre-React-Flow editor or an
-// older UI and failing on this branch since before CI ran it. Un-fixme once updated.
-// Fails: the stubbed conversation never reaches the generate step.
-test.fixme('full conversation (no AI): request → model → GUI → PAUSE → generate → done', async ({ page }) => {
+test('full conversation (no AI): request → model → GUI → PAUSE → generate → done', async ({ page }) => {
   let smartGenBody: Record<string, unknown> | null = null;
 
   await page.route('**/besser_api/spec-driven/config', (route) =>
@@ -217,13 +215,10 @@ test.fixme('full conversation (no AI): request → model → GUI → PAUSE → g
   await createBlankProject(page, 'E2E_FullFlow');
 
   // Open the assistant and send the natural-language request.
-  await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
-  const composer = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
-  await expect(composer).toBeVisible({ timeout: 10_000 });
-  await composer.fill(
+  await sendAssistantPrompt(
+    page,
     'Create a task management web application where users can create, update, delete and assign tasks.',
   );
-  await composer.press('Enter');
 
   // 1 — the CLASS MODEL rendered on the canvas.
   await expect(page.locator('.react-flow__node').getByText('Task', { exact: true }).first()).toBeVisible({
@@ -233,7 +228,11 @@ test.fixme('full conversation (no AI): request → model → GUI → PAUSE → g
   await expect(page.getByText(/spec is ready/i).first()).toBeVisible();
 
   // 2 — the GUI-choice prompt appears; pick Auto-generate.
-  const autoBtn = page.getByRole('button', { name: /^auto-generate$/i }).first();
+  // The widget and the (collapsed) drawer both render the conversation: use the visible chip.
+  const autoBtn = page
+    .getByRole('button', { name: /^auto-generate$/i })
+    .locator('visible=true')
+    .first();
   await expect(autoBtn).toBeVisible({ timeout: 10_000 });
   // dispatchEvent bypasses hit-testing: without a real backend the app can raise
   // transient "Failed to fetch" toasts that overlay the assistant and intercept
@@ -245,7 +244,10 @@ test.fixme('full conversation (no AI): request → model → GUI → PAUSE → g
   await expect(
     page.getByText(/generate the web app.*and i'll build|just say \*?\*?generate the web app/i).first(),
   ).toBeVisible({ timeout: 10_000 });
-  const genBtn = page.getByRole('button', { name: /generate the web app/i }).first();
+  const genBtn = page
+    .getByRole('button', { name: /generate the web app/i })
+    .locator('visible=true')
+    .first();
   await expect(genBtn).toBeVisible();
   expect(smartGenBody, 'generation must NOT have started at the pause').toBeNull();
 

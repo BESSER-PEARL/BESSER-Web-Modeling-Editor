@@ -5,13 +5,13 @@ natural-language generation flows.
 
 The test surfaces:
 
-| Surface | Tech | Location | What it proves |
-|---|---|---|---|
-| **UI end-to-end** | Playwright (Chromium) | `packages/webapp/tests/e2e/*.spec.ts` | Real browser drives the app shell, navigation, project lifecycle, settings, theme, deploy contract. |
-| **Component / logic** | Vitest (jsdom) | `packages/webapp/src/**/__tests__/` | Assistant routing, Spec-Driven Agent SSE/Redux/dialogs, BYOK dialog — in isolation (mocked). |
-| **NL-generation matrix** | Python WS probe | `modeling-agent/tests/live/test_nl_generation_scenarios.py` | Live agent routes real NL phrasings ("generate a database", …) to the right generator. |
-| **Free-tier generation E2E** | Python (live SSE) | `BESSER/tests/live/test_vibe_free_e2e.py` | Real keyless free-tier Spec-Driven generation against a running backend produces the expected artifact (a backend app; Rust classes). Asserts output is produced — **not** that it boots. |
-| **Agentic interface BDD** | Behave + Playwright (Python) | `packages/webapp/tests/e2e/features/` | Full browser E2E via Gherkin scenarios: walks the agentic interface to generate databases, JSON schemas, web apps, and 9 further artifact types against the **local** app. |
+| Surface                      | Tech                         | Location                                                    | What it proves                                                                                                                                                                            |
+| ---------------------------- | ---------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **UI end-to-end**            | Playwright (Chromium)        | `packages/webapp/tests/e2e/*.spec.ts`                       | Real browser drives the app shell, navigation, project lifecycle, settings, theme, deploy contract.                                                                                       |
+| **Component / logic**        | Vitest (jsdom)               | `packages/webapp/src/**/__tests__/`                         | Assistant routing, Spec-Driven Agent SSE/Redux/dialogs, BYOK dialog — in isolation (mocked).                                                                                              |
+| **NL-generation matrix**     | Python WS probe              | `modeling-agent/tests/live/test_nl_generation_scenarios.py` | Live agent routes real NL phrasings ("generate a database", …) to the right generator.                                                                                                    |
+| **Free-tier generation E2E** | Python (live SSE)            | `BESSER/tests/live/test_vibe_free_e2e.py`                   | Real keyless free-tier Spec-Driven generation against a running backend produces the expected artifact (a backend app; Rust classes). Asserts output is produced — **not** that it boots. |
+| **Agentic interface BDD**    | Behave + Playwright (Python) | `packages/webapp/tests/e2e/features/`                       | Full browser E2E via Gherkin scenarios: walks the agentic interface to generate databases, JSON schemas, web apps, and 9 further artifact types against the **local** app.                |
 
 ---
 
@@ -30,19 +30,19 @@ run with it down. Shared project-hub helpers live in
 `helpers/project.ts`. Each spec's top-of-file JSDoc comment is the authoritative
 description; summarised here:
 
-| Spec | Scenario |
-|---|---|
-| `smoke.spec.ts` | App boots; first-run "Model it / Describe it" chooser appears; create a blank project; shell + sidebar render; switch diagram type; header menus present. |
-| `project.spec.ts` | Project lifecycle: create with metadata, localStorage persistence across reload, reopen hub, list/switch projects, rename, import entry, hub back-button. |
-| `navigation.spec.ts` | Sidebar diagram-type icons load each editor; Settings nav; sidebar collapse/expand; File/Generate/Deploy/Help dropdowns; theme toggle. |
-| `class-diagram.spec.ts` | Class Diagram editor: canvas renders, create a class by dragging it from the palette (stored as a v4 node, survives reload) and by clicking palette items, **Generate menu shows generator categories** (Web/Database/OOP/Schema), identity panel. |
-| `settings.spec.ts` | Project Settings: layout, edit name/description, toggle "Show Instanced Objects" / "Show Association Names", Export present, diagram-tab visibility. |
-| `er-notation.spec.ts` | Class-diagram notation UML↔ER toggle, persistence to `besser-standalone-settings`, survives reload, ER rendering (#508). |
-| `theme.spec.ts` | Dark/light toggle: `dark` class + `data-theme` on `<html>`, persistence, aria-label. |
-| `github-deploy.spec.ts` | Deploy contract: mocks GitHub auth + `deploy-webapp`, asserts the POST body carries the V2 `projectExport` envelope (v `2.0.0`, ISO `exportedAt`, non-empty `diagrams`). |
+| Spec                          | Scenario                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `smoke.spec.ts`               | App boots; first-run "Model it / Describe it" chooser appears; create a blank project; shell + sidebar render; switch diagram type; header menus present.                                                                                                                                                                                                                                                                                  |
+| `project.spec.ts`             | Project lifecycle: create with metadata, localStorage persistence across reload, reopen hub, list/switch projects, rename, import entry, hub back-button.                                                                                                                                                                                                                                                                                  |
+| `navigation.spec.ts`          | Sidebar diagram-type icons load each editor; Settings nav; sidebar collapse/expand; File/Generate/Deploy/Help dropdowns; theme toggle.                                                                                                                                                                                                                                                                                                     |
+| `class-diagram.spec.ts`       | Class Diagram editor: canvas renders, create a class by dragging it from the palette (stored as a v4 node, survives reload) and by clicking palette items, **Generate menu shows generator categories** (Web/Database/OOP/Schema), identity panel.                                                                                                                                                                                         |
+| `settings.spec.ts`            | Project Settings: layout, edit name/description, toggle "Show Instanced Objects" / "Show Association Names", Export present, diagram-tab visibility.                                                                                                                                                                                                                                                                                       |
+| `er-notation.spec.ts`         | Class-diagram notation UML↔ER toggle, persistence to `besser-standalone-settings`, survives reload, ER rendering (#508).                                                                                                                                                                                                                                                                                                                  |
+| `theme.spec.ts`               | Dark/light toggle: `dark` class + `data-theme` on `<html>`, persistence, aria-label.                                                                                                                                                                                                                                                                                                                                                       |
+| `github-deploy.spec.ts`       | Deploy contract: mocks GitHub auth + `deploy-webapp`, asserts the POST body carries the V2 `projectExport` envelope (v `2.0.0`, ISO `exportedAt`, non-empty `diagrams`).                                                                                                                                                                                                                                                                   |
 | `smart-gen-free-tier.spec.ts` | **Assistant → generate, end to end (mocked).** Mocks the assistant WebSocket (injects `trigger_smart_generator`), the config endpoint (advertises the free tier), and the generation SSE (canned start/phase/done). Opens a project, sends a prompt, and asserts the run POSTs `provider:'free'` with **no** `api_key`/`base_url`, reaches completion, and never shows the "no API key — did not run" message. Deterministic; safe for CI. |
-| `smart-gen-full-flow.spec.ts` | **Scripted conversation (mocked).** Request → class model on the canvas → GUI choice → the app pauses to ask before generating → the user asks → free-tier generation completes. |
-| `smart-gen-vibe-live.spec.ts` | **Full pipeline, no mocks (gated live smoke).** Create a project → describe an app so the agent **models** a class diagram → the Spec-Driven Agent generates it on the **keyless free tier** → asserts it finishes. Slow and non-deterministic; gated behind `RUN_LIVE_E2E=1`. Targets `http://localhost:8080` unless `LIVE_E2E_BASE_URL` is set. |
+| `smart-gen-full-flow.spec.ts` | **Scripted conversation (mocked).** Request → class model on the canvas → GUI choice → the app pauses to ask before generating → the user asks → free-tier generation completes.                                                                                                                                                                                                                                                           |
+| `smart-gen-vibe-live.spec.ts` | **Full pipeline, no mocks (gated live smoke).** Create a project → describe an app so the agent **models** a class diagram → the Spec-Driven Agent generates it on the **keyless free tier** → asserts it finishes. Slow and non-deterministic; gated behind `RUN_LIVE_E2E=1`. Targets `http://localhost:8080` unless `LIVE_E2E_BASE_URL` is set.                                                                                          |
 
 **Limits of `smart-gen-free-tier.spec.ts`:** it guards the happy-path free run
 and the wire contract, but runs against the Vite dev server, so it cannot catch
@@ -105,8 +105,8 @@ RUN_LIVE_FREE_E2E=1 python -m pytest BESSER/tests/live/test_vibe_free_e2e.py -s
 python BESSER/tests/live/test_vibe_free_e2e.py
 ```
 
-**Scope on purpose:** asserts *generation produced the right kind of output*, not
-that the produced app *runs*, so a flaky fidelity gate does not block these
+**Scope on purpose:** asserts _generation produced the right kind of output_, not
+that the produced app _runs_, so a flaky fidelity gate does not block these
 plumbing checks.
 
 ## 5. Behave BDD E2E tests (`features/`)
@@ -151,12 +151,12 @@ Downloads land in `downloads/`.
 
 ### Scenarios
 
-| Tag | Scenario | What it proves |
-|---|---|---|
-| `@database` | Generate and download a database | Describes a hospital management system, requests a database, answers dialect prompt ("sqlite"), asserts a `.sql` or `.py` file is downloaded. |
-| `@jsonschema` | Generate and download a JSON Schema | Describes the same system, picks the suggested JSON Schema artifact chip, answers mode prompt ("regular"), asserts download. |
-| `@webapp` | Generate and download a web app | Describes a web app, answers the GUI-generation question ("Auto-generate"), asserts "Generate web app" chip appears as completion signal. |
-| `@generic` | Generate `<artifact>` (9 parameterised rows) | Outline covering: **Django app**, **backend**, **REST API**, **Python classes**, **Java classes**, **Pydantic models**, **Smart Data Model**, **RDF vocabulary**, **Qiskit circuit** — each sends a tailored prompt and asserts a download is offered. |
+| Tag           | Scenario                                     | What it proves                                                                                                                                                                                                                                         |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@database`   | Generate and download a database             | Describes a hospital management system, requests a database, answers dialect prompt ("sqlite"), asserts a `.sql` or `.py` file is downloaded.                                                                                                          |
+| `@jsonschema` | Generate and download a JSON Schema          | Describes the same system, picks the suggested JSON Schema artifact chip, answers mode prompt ("regular"), asserts download.                                                                                                                           |
+| `@webapp`     | Generate and download a web app              | Describes a web app, answers the GUI-generation question ("Auto-generate"), asserts "Generate web app" chip appears as completion signal.                                                                                                              |
+| `@generic`    | Generate `<artifact>` (9 parameterised rows) | Outline covering: **Django app**, **backend**, **REST API**, **Python classes**, **Java classes**, **Pydantic models**, **Smart Data Model**, **RDF vocabulary**, **Qiskit circuit** — each sends a tailored prompt and asserts a download is offered. |
 
 ---
 
