@@ -200,6 +200,67 @@ hosted; the backend stays local). Settings shows the same notice. Without any ke
 cannot do anything useful: every turn needs the LLM (it would answer with a generic starter
 diagram), hence the notice.
 
+## Assistant engine: the user's installed AI CLI
+
+Besides the API key, the local assistant can run on an AI command-line tool the user installed
+and signed in to themselves: Settings › Assistant engine offers
+**API key**, **Claude Code (your installed CLI)** and **Codex (your installed CLI)**.
+
+```
+ Settings › Assistant engine ─▶ EngineDetector (src/engines/)
+   find claude / codex: PATH, then ~/.local/bin, ~/.claude/local, npm/pnpm/bun/volta globals,
+                        Homebrew, %APPDATA%\npm, WinGet links
+   <cli> --version, then its own status command: `claude auth status` (JSON) / `codex login status`
+   → ready │ needs sign-in (shows `claude auth login` / `codex login`) │ not installed
+ SidecarManager ─▶ agent env: BESSER_LLM_PROVIDER=claude-code|codex, BESSER_ENABLE_*_PROVIDER=1,
+                   BESSER_LLM_CLI_PATH=<found>, BESSER_LLM_MODEL=<user's model, optional>,
+                   PATH=<cli dir>:…, BESSER_CLI_ENV_ANTHROPIC_API_KEY|OPENAI_API_KEY (user's shell key,
+                   for the CLI only); HOME / CLAUDE_CONFIG_DIR / CODEX_HOME untouched
+ agent (llm/cli_engine.py) ─▶ claude -p --input-format stream-json --output-format stream-json
+                              --tools "" --strict-mcp-config --no-session-persistence …  (prompt on stdin)
+                          └─▶ codex exec --json --ephemeral --sandbox read-only … -        (prompt on stdin)
+```
+
+- **The app never signs anyone in and never reads, copies or parses the CLIs' credentials.**
+  It runs the CLI the user installed; the CLI authenticates however the user set it up (its own
+  login, an API key, a cloud provider). Settings shows the command to run in a terminal; "Check
+  again" re-runs only the version and status commands (no LLM call), and restarts the services
+  when the engine in use became ready.
+- The CLI keeps the user's own config: the agent's environment does not change `HOME` (changing
+  it would hide the macOS Keychain login) and keeps `CLAUDE_CONFIG_DIR` / `CODEX_HOME` as the app
+  inherited them. The bundled runtime stays isolated (`python -I`, its own sites and caches); only
+  the CLI subprocess gets the user's `XDG_CACHE_HOME` back.
+- The BESSER assistant uses the CLI as its language model only: its own system prompt, no tools,
+  no MCP servers, no saved session. It never presents itself as Claude Code or Codex; the editor
+  footer says *"Runs on this computer using your Claude Code."* (or Codex).
+- A key typed in the assistant's own dialog still wins over the engine for that session.
+
+### Feature flags (build time)
+
+`scripts/features.mjs` decides, `scripts/build.mjs` bakes into the main process
+(`src/shared/features.ts`):
+
+| Flag | Development (`build`, `dev`) | Release (`dist`, `--release`, `BESSER_DESKTOP_RELEASE=1`) |
+|------|------------------------------|-------------------------------------------------------------|
+| `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` | on | **off** |
+| `BESSER_ENABLE_CODEX_PROVIDER` | on | **off** |
+
+An explicit `1`/`0` wins. `desktop-release.yml` sets both to `0`.
+
+> **Enable `BESSER_ENABLE_CLAUDE_CODE_PROVIDER` in a public release only after Anthropic has
+> approved this integration** (see the Agent SDK overview, authentication note: "Unless previously
+> approved, Anthropic does not allow third party developers to offer claude.ai login or rate
+> limits for their products, including agents built on the Claude Agent SDK. Use the API key
+> authentication methods ... instead.").
+>
+> **Enable `BESSER_ENABLE_CODEX_PROVIDER` only once OpenAI's terms clearly allow** a third-party
+> app to drive the user's Codex CLI on their ChatGPT sign-in. OpenAI's Codex authentication docs
+> recommend API keys for programmatic Codex use, and offer third-party apps ChatGPT plan usage
+> through their own "Sign in with ChatGPT" program instead.
+
+With a flag off the engine is not offered in Settings, a saved choice falls back to the API key,
+and the agent ignores `BESSER_LLM_PROVIDER` for it too.
+
 Environment overrides, mostly for development:
 
 | Variable | Effect |

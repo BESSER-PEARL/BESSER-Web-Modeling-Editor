@@ -460,6 +460,11 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   `CORS_ORIGINS` includes `app://besser`; the local agent listens on `ws://127.0.0.1:<free>` with `app://besser`
   as its allowed origin. Without an API key in Settings the local agent still runs and the editor says it needs
   one (or offers the hosted assistant). The Origin-rewrite bridge applies to the hosted services only.
+- Assistant engine (`src/engines/`): API key, or the user's own installed `claude` / `codex` CLI, detected with
+  their own `--version` and status commands and handed to the agent as `BESSER_LLM_PROVIDER` & co. The app never
+  signs in or reads the CLIs' credentials. Both CLI engines sit behind build-time feature flags
+  (`scripts/features.mjs`), on in development and **off in release builds** until each vendor has approved the
+  integration; see the README's "Assistant engine" section before changing that.
 - Webapp touch points (inert in a browser): `constant.ts` reads `window.besserDesktop.runtime` for `BACKEND_URL` /
   `UML_BOT_WS_URL`; `shared/types/desktop.ts` mirrors `packages/desktop/src/shared/contract.ts` (change both);
   `app/hooks/useDesktopBridge.tsx` handles File menu commands, opened `.besser` files (the JSON export envelope)
