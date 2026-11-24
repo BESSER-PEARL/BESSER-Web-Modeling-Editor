@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.1.0.
+ * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.2.0.
  * Generated from diagram-v4.schema.json by `npm run api:diagram-types`; do not edit.
  */
 
@@ -754,6 +754,10 @@ export interface AgentActionRow {
   ws_longitude?: number | null;
   ws_message?: string | null;
   ws_options?: string | null;
+  /**
+   * ws_options: the text shown above the buttons (BAF's ws_options label); blank means BAF's default.
+   */
+  ws_options_label?: string | null;
   [k: string]: unknown;
 }
 /**

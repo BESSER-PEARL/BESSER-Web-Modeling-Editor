@@ -54,6 +54,17 @@
           ],
           "default": null
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -188,6 +199,17 @@
           ],
           "default": null
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -310,6 +332,17 @@
           "default": null,
           "title": "Diagramtype"
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -399,6 +432,17 @@
           ],
           "title": "Diagramtype",
           "type": "string"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "message": {
           "default": "",
@@ -530,6 +574,49 @@
       ],
       "title": "ErrorCode",
       "type": "string"
+    },
+    "ExtractedRequirement": {
+      "properties": {
+        "id": {
+          "description": "R1, R2, ... in order.",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "data",
+            "uniqueness",
+            "validation",
+            "rule",
+            "computed",
+            "transition",
+            "action",
+            "ui",
+            "integration",
+            "quality",
+            "technical"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "quote": {
+          "description": "The words of the user's message that state it.",
+          "title": "Quote",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "quote",
+        "kind"
+      ],
+      "title": "ExtractedRequirement",
+      "type": "object"
     },
     "FileAttachmentPayload": {
       "properties": {
@@ -740,6 +827,17 @@
           "title": "Diagramtype",
           "type": "string"
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -772,6 +870,22 @@
           "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
           "title": "Protocolversion"
         },
+        "realizations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Realization"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sent with requirements.",
+          "title": "Realizations"
+        },
         "replaceExisting": {
           "anyOf": [
             {
@@ -796,6 +910,34 @@
           "default": null,
           "description": "Per-turn frame counter, from 1.",
           "title": "Replyseq"
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ExtractedRequirement"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Class diagram only: the requirements the request states, recorded in the project trace.",
+          "title": "Requirements"
+        },
+        "requirementsModel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequirementsModel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sent with requirements: the LLM that extracted them."
         },
         "suggestedActions": {
           "anyOf": [
@@ -895,6 +1037,17 @@
           ],
           "default": null,
           "title": "Element"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "message": {
           "default": "",
@@ -1026,6 +1179,37 @@
       "title": "LastGeneration",
       "type": "object"
     },
+    "LlmUsage": {
+      "description": "The turn's LLM totals so far, on its terminal replies once it made a call.",
+      "properties": {
+        "inputTokens": {
+          "title": "Inputtokens",
+          "type": "integer"
+        },
+        "model": {
+          "description": "The model that used the most tokens this turn.",
+          "title": "Model",
+          "type": "string"
+        },
+        "outputTokens": {
+          "title": "Outputtokens",
+          "type": "integer"
+        },
+        "provider": {
+          "description": "openai (the server), the user's own key's provider, or the assistant engine (claude-code, codex).",
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "provider",
+        "inputTokens",
+        "outputTokens"
+      ],
+      "title": "LlmUsage",
+      "type": "object"
+    },
     "ModifyModel": {
       "additionalProperties": true,
       "properties": {
@@ -1061,6 +1245,17 @@
           ],
           "title": "Diagramtype",
           "type": "string"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "message": {
           "default": "",
@@ -1217,6 +1412,7 @@
           "inject_element": "#/$defs/InjectElement",
           "modify_model": "#/$defs/ModifyModel",
           "progress": "#/$defs/Progress",
+          "show_trace": "#/$defs/ShowTrace",
           "stream_chunk": "#/$defs/StreamChunk",
           "stream_done": "#/$defs/StreamDone",
           "stream_start": "#/$defs/StreamStart",
@@ -1224,6 +1420,7 @@
           "trigger_export": "#/$defs/TriggerExport",
           "trigger_generator": "#/$defs/TriggerGenerator",
           "trigger_github_import": "#/$defs/TriggerGithubImport",
+          "trigger_github_save": "#/$defs/TriggerGithubSave",
           "trigger_smart_generator": "#/$defs/TriggerSmartGenerator"
         },
         "propertyName": "action"
@@ -1261,6 +1458,12 @@
         },
         {
           "$ref": "#/$defs/TriggerDeploy"
+        },
+        {
+          "$ref": "#/$defs/TriggerGithubSave"
+        },
+        {
+          "$ref": "#/$defs/ShowTrace"
         },
         {
           "$ref": "#/$defs/AutoGenerateGui"
@@ -1383,6 +1586,193 @@
       "title": "ProjectMetadata",
       "type": "object"
     },
+    "Realization": {
+      "properties": {
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/RealizingElement"
+          },
+          "title": "Elements",
+          "type": "array"
+        },
+        "requirement": {
+          "title": "Requirement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirement",
+        "elements"
+      ],
+      "title": "Realization",
+      "type": "object"
+    },
+    "RealizingElement": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "type": {
+          "enum": [
+            "Class",
+            "Enumeration",
+            "Property",
+            "EnumerationLiteral",
+            "Method",
+            "BinaryAssociation",
+            "Constraint"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "title": "RealizingElement",
+      "type": "object"
+    },
+    "RequirementsModel": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "provider"
+      ],
+      "title": "RequirementsModel",
+      "type": "object"
+    },
+    "ShowTrace": {
+      "additionalProperties": true,
+      "description": "After a streamed answer to a trace question: open the Traceability page.",
+      "properties": {
+        "action": {
+          "const": "show_trace",
+          "title": "Action",
+          "type": "string"
+        },
+        "artifactId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only ever a context.traceDigest.focus artifactId.",
+          "title": "Artifactid"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        },
+        "view": {
+          "enum": [
+            "lineage",
+            "coverage",
+            "timeline"
+          ],
+          "title": "View",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "view"
+      ],
+      "title": "ShowTrace",
+      "type": "object"
+    },
     "StreamChunk": {
       "additionalProperties": true,
       "properties": {
@@ -1469,6 +1859,17 @@
           "default": "",
           "title": "Fulltext",
           "type": "string"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "protocolVersion": {
           "anyOf": [
@@ -1599,6 +2000,774 @@
       "title": "SuggestedAction",
       "type": "object"
     },
+    "TraceChange": {
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "By"
+        },
+        "feature": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Feature"
+        },
+        "kind": {
+          "enum": [
+            "CREATED",
+            "UPDATED",
+            "DELETED"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "new": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "New"
+        },
+        "old": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Old"
+        },
+        "via": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Via"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TraceChange",
+      "type": "object"
+    },
+    "TraceCounts": {
+      "properties": {
+        "artifacts": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifacts"
+        },
+        "links": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Links"
+        },
+        "operations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TraceOperationCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "outOfDateLinks": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outofdatelinks"
+        }
+      },
+      "title": "TraceCounts",
+      "type": "object"
+    },
+    "TraceDerived": {
+      "properties": {
+        "lines": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lines"
+        },
+        "outOfDate": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "SOURCE_CHANGED",
+                  "TARGET_CHANGED",
+                  "UPSTREAM_CHANGED"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outofdate"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        }
+      },
+      "title": "TraceDerived",
+      "type": "object"
+    },
+    "TraceDigest": {
+      "description": "Sent only while trace recording is on and a trace exists (caps: ``agent_config.TRACE_DIGEST_*``).",
+      "properties": {
+        "counts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TraceCounts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceFocus"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus"
+        },
+        "generations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceGeneration"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generations"
+        },
+        "outOfDate": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceOutOfDate"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outofdate"
+        },
+        "recentOperations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceOperation"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recentoperations"
+        },
+        "recording": {
+          "default": true,
+          "title": "Recording",
+          "type": "boolean"
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceRequirement"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requirements"
+        },
+        "schemaVersion": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Schemaversion",
+          "type": "integer"
+        }
+      },
+      "title": "TraceDigest",
+      "type": "object"
+    },
+    "TraceFocus": {
+      "properties": {
+        "artifactId": {
+          "description": "The only id a show_trace reply may name.",
+          "title": "Artifactid",
+          "type": "string"
+        },
+        "derived": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceDerived"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Derived"
+        },
+        "derivedFrom": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceSource"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Derivedfrom"
+        },
+        "elementType": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elementtype"
+        },
+        "history": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TraceChange"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "History"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifactId",
+        "name"
+      ],
+      "title": "TraceFocus",
+      "type": "object"
+    },
+    "TraceGeneration": {
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At"
+        },
+        "files": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Files"
+        },
+        "generator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generator"
+        },
+        "outOfDateFiles": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outofdatefiles"
+        }
+      },
+      "title": "TraceGeneration",
+      "type": "object"
+    },
+    "TraceOperation": {
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "By"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "startedAt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Startedat"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "tools": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tools"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "enum": [
+                "ModelingSession",
+                "CodeGeneration",
+                "RequirementExtraction",
+                "Conversation"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "title": "TraceOperation",
+      "type": "object"
+    },
+    "TraceOperationCounts": {
+      "properties": {
+        "CodeGeneration": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Codegeneration"
+        },
+        "Conversation": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conversation"
+        },
+        "ModelingSession": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modelingsession"
+        },
+        "RequirementExtraction": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requirementextraction"
+        }
+      },
+      "title": "TraceOperationCounts",
+      "type": "object"
+    },
+    "TraceOutOfDate": {
+      "properties": {
+        "generation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generation"
+        },
+        "reasons": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "SOURCE_CHANGED",
+                  "TARGET_CHANGED",
+                  "UPSTREAM_CHANGED"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reasons"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        }
+      },
+      "title": "TraceOutOfDate",
+      "type": "object"
+    },
+    "TraceRequirement": {
+      "properties": {
+        "covered": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Covered"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kind"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "realizedBy": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Realizedby"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        }
+      },
+      "title": "TraceRequirement",
+      "type": "object"
+    },
+    "TraceSource": {
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        }
+      },
+      "title": "TraceSource",
+      "type": "object"
+    },
     "TriggerDeploy": {
       "additionalProperties": true,
       "properties": {
@@ -1619,6 +2788,17 @@
           ],
           "default": null,
           "title": "Config"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "message": {
           "default": "",
@@ -1718,6 +2898,17 @@
           "default": null,
           "title": "Format"
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -1809,6 +3000,17 @@
           "title": "Generatortype",
           "type": "string"
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -1896,6 +3098,17 @@
           "default": null,
           "title": "Branch"
         },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "message": {
           "default": "",
           "title": "Message",
@@ -1972,6 +3185,92 @@
       "title": "TriggerGithubImport",
       "type": "object"
     },
+    "TriggerGithubSave": {
+      "additionalProperties": true,
+      "description": "Open the editor's Save to GitHub (the last generated app, else the model).",
+      "properties": {
+        "action": {
+          "const": "trigger_github_save",
+          "title": "Action",
+          "type": "string"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        },
+        "protocolVersion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.",
+          "title": "Protocolversion"
+        },
+        "replySeq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-turn frame counter, from 1.",
+          "title": "Replyseq"
+        },
+        "suggestedActions": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SuggestedAction"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactions"
+        },
+        "turnId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Echo of the request's turnId.",
+          "title": "Turnid"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "TriggerGithubSave",
+      "type": "object"
+    },
     "TriggerSmartGenerator": {
       "additionalProperties": true,
       "properties": {
@@ -1984,6 +3283,17 @@
           "description": "Required non-empty: the editor aborts on an empty value.",
           "title": "Instructions",
           "type": "string"
+        },
+        "llmUsage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmUsage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "message": {
           "default": "",
@@ -2027,6 +3337,20 @@
           ],
           "default": null,
           "title": "Provider"
+        },
+        "remember_newest": {
+          "anyOf": [
+            {
+              "const": false,
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Sent only as false: the last later-request section states nothing new; do not keep it.",
+          "title": "Remember Newest"
         },
         "replySeq": {
           "anyOf": [
@@ -2405,6 +3729,30 @@
           "default": null,
           "description": "Legacy place of the payload's sessionId.",
           "title": "Sessionid"
+        },
+        "traceDigest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TraceDigest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "traceabilityEnabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The project records traces (opt-in); anything but true reads as off.",
+          "title": "Traceabilityenabled"
         }
       },
       "title": "WorkspaceContext",
@@ -2428,6 +3776,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.2",
+  "protocolVersion": "2.3",
   "title": "AgentProtocol"
 }

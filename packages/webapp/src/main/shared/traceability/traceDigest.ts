@@ -64,7 +64,7 @@ export type TraceDigestReason = 'SOURCE_CHANGED' | 'TARGET_CHANGED' | 'UPSTREAM_
 
 export interface TraceDigestOperation {
   id: string;
-  type: string;
+  type: TraceOperation['type'];
   status: string;
   startedAt: string;
   by?: string[];

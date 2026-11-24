@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.2.
+ * The modeling agent's WebSocket protocol, version 2.3.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -23,6 +23,8 @@ export type OutboundMessage =
   | TriggerGithubImport
   | TriggerExport
   | TriggerDeploy
+  | TriggerGithubSave
+  | ShowTrace
   | AutoGenerateGui
   | Progress
   | StreamStart
@@ -148,6 +150,11 @@ export interface WorkspaceContext {
    * Legacy place of the payload's sessionId.
    */
   sessionId?: string | null;
+  traceDigest?: TraceDigest | null;
+  /**
+   * The project records traces (opt-in); anything but true reads as off.
+   */
+  traceabilityEnabled?: boolean | null;
 }
 export interface DiagramSummary {
   diagramId?: string | null;
@@ -198,6 +205,90 @@ export interface ProjectMetadata {
   diagramTypes?: string[] | null;
   totalDiagrams?: number | null;
 }
+/**
+ * Sent only while trace recording is on and a trace exists (caps: ``agent_config.TRACE_DIGEST_*``).
+ */
+export interface TraceDigest {
+  counts?: TraceCounts | null;
+  focus?: TraceFocus[] | null;
+  generations?: TraceGeneration[] | null;
+  outOfDate?: TraceOutOfDate[] | null;
+  recentOperations?: TraceOperation[] | null;
+  recording?: boolean;
+  requirements?: TraceRequirement[] | null;
+  schemaVersion?: number;
+}
+export interface TraceCounts {
+  artifacts?: number | null;
+  links?: number | null;
+  operations?: TraceOperationCounts | null;
+  outOfDateLinks?: number | null;
+}
+export interface TraceOperationCounts {
+  CodeGeneration?: number | null;
+  Conversation?: number | null;
+  ModelingSession?: number | null;
+  RequirementExtraction?: number | null;
+}
+export interface TraceFocus {
+  /**
+   * The only id a show_trace reply may name.
+   */
+  artifactId: string;
+  derived?: TraceDerived[] | null;
+  derivedFrom?: TraceSource[] | null;
+  elementType?: string | null;
+  history?: TraceChange[] | null;
+  name: string;
+}
+export interface TraceDerived {
+  lines?: string | null;
+  outOfDate?: ('SOURCE_CHANGED' | 'TARGET_CHANGED' | 'UPSTREAM_CHANGED')[] | null;
+  path?: string | null;
+}
+export interface TraceSource {
+  evidence?: string | null;
+  name?: string | null;
+  type?: string | null;
+}
+export interface TraceChange {
+  at?: string | null;
+  by?: string | null;
+  feature?: string | null;
+  kind: 'CREATED' | 'UPDATED' | 'DELETED';
+  new?: string | null;
+  old?: string | null;
+  via?: string | null;
+}
+export interface TraceGeneration {
+  at?: string | null;
+  files?: number | null;
+  generator?: string | null;
+  outOfDateFiles?: number | null;
+}
+export interface TraceOutOfDate {
+  generation?: string | null;
+  reasons?: ('SOURCE_CHANGED' | 'TARGET_CHANGED' | 'UPSTREAM_CHANGED')[] | null;
+  source?: string | null;
+  target?: string | null;
+}
+export interface TraceOperation {
+  by?: string[] | null;
+  id?: string | null;
+  startedAt?: string | null;
+  status?: string | null;
+  summary?: string | null;
+  tools?: string[] | null;
+  type?: ('ModelingSession' | 'CodeGeneration' | 'RequirementExtraction' | 'Conversation') | null;
+}
+export interface TraceRequirement {
+  covered?: boolean | null;
+  id?: string | null;
+  kind?: string | null;
+  quote?: string | null;
+  realizedBy?: string[] | null;
+  text?: string | null;
+}
 export interface HistoryTurn {
   content: string;
   role: 'user' | 'assistant';
@@ -221,6 +312,7 @@ export interface AssistantMessage {
   diagramType?: string | null;
   error?: boolean | null;
   errorCode?: ErrorCode | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -240,6 +332,21 @@ export interface AssistantMessage {
   [k: string]: unknown;
 }
 /**
+ * The turn's LLM totals so far, on its terminal replies once it made a call.
+ */
+export interface LlmUsage {
+  inputTokens: number;
+  /**
+   * The model that used the most tokens this turn.
+   */
+  model: string;
+  outputTokens: number;
+  /**
+   * openai (the server), the user's own key's provider, or the assistant engine (claude-code, codex).
+   */
+  provider: string;
+}
+/**
  * A quick-reply chip: clicking it sends ``prompt`` as the next message.
  */
 export interface SuggestedAction {
@@ -257,6 +364,7 @@ export interface AgentError {
    */
   engineStatus?: ('not-installed' | 'needs-sign-in' | 'rate-limited') | null;
   errorCode?: ErrorCode | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -292,6 +400,7 @@ export interface InjectElement {
   element?: {
     [k: string]: unknown;
   } | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * Quantum Circuit / GUI: the editor model itself.
@@ -329,6 +438,7 @@ export interface InjectCompleteSystem {
     | 'UserDiagram'
     | 'ComponentDiagram'
     | 'DeploymentDiagram';
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * Quantum Circuit / GUI: the editor model itself.
@@ -340,11 +450,23 @@ export interface InjectCompleteSystem {
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
    */
   protocolVersion?: string | null;
+  /**
+   * Sent with requirements.
+   */
+  realizations?: Realization[] | null;
   replaceExisting?: boolean | null;
   /**
    * Per-turn frame counter, from 1.
    */
   replySeq?: number | null;
+  /**
+   * Class diagram only: the requirements the request states, recorded in the project trace.
+   */
+  requirements?: ExtractedRequirement[] | null;
+  /**
+   * Sent with requirements: the LLM that extracted them.
+   */
+  requirementsModel?: RequirementsModel | null;
   suggestedActions?: SuggestedAction[] | null;
   /**
    * The handler's simple format, per diagram type.
@@ -357,6 +479,42 @@ export interface InjectCompleteSystem {
    */
   turnId?: string | null;
   [k: string]: unknown;
+}
+export interface Realization {
+  elements: RealizingElement[];
+  requirement: string;
+}
+export interface RealizingElement {
+  name: string;
+  owner?: string | null;
+  type: 'Class' | 'Enumeration' | 'Property' | 'EnumerationLiteral' | 'Method' | 'BinaryAssociation' | 'Constraint';
+}
+export interface ExtractedRequirement {
+  /**
+   * R1, R2, ... in order.
+   */
+  id: string;
+  kind:
+    | 'data'
+    | 'uniqueness'
+    | 'validation'
+    | 'rule'
+    | 'computed'
+    | 'transition'
+    | 'action'
+    | 'ui'
+    | 'integration'
+    | 'quality'
+    | 'technical';
+  /**
+   * The words of the user's message that state it.
+   */
+  quote: string;
+  text: string;
+}
+export interface RequirementsModel {
+  name: string;
+  provider: string;
 }
 export interface ModifyModel {
   action: 'modify_model';
@@ -372,6 +530,7 @@ export interface ModifyModel {
     | 'UserDiagram'
     | 'ComponentDiagram'
     | 'DeploymentDiagram';
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * Quantum Circuit / GUI: the editor model itself.
@@ -415,6 +574,7 @@ export interface CreateDiagramTab {
     | 'UserDiagram'
     | 'ComponentDiagram'
     | 'DeploymentDiagram';
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -437,6 +597,7 @@ export interface TriggerGenerator {
     [k: string]: unknown;
   } | null;
   generatorType: string;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -459,6 +620,7 @@ export interface TriggerSmartGenerator {
    * Required non-empty: the editor aborts on an empty value.
    */
   instructions: string;
+  llmUsage?: LlmUsage | null;
   message?: string;
   mode?: 'generate' | null;
   /**
@@ -466,6 +628,10 @@ export interface TriggerSmartGenerator {
    */
   protocolVersion?: string | null;
   provider?: string | null;
+  /**
+   * Sent only as false: the last later-request section states nothing new; do not keep it.
+   */
+  remember_newest?: false | null;
   /**
    * Per-turn frame counter, from 1.
    */
@@ -480,6 +646,7 @@ export interface TriggerSmartGenerator {
 export interface TriggerGithubImport {
   action: 'trigger_github_import';
   branch?: string | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   owner: string;
   /**
@@ -501,6 +668,7 @@ export interface TriggerGithubImport {
 export interface TriggerExport {
   action: 'trigger_export';
   format?: string | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -522,6 +690,7 @@ export interface TriggerDeploy {
   config?: {
     [k: string]: unknown;
   } | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   platform?: string | null;
   /**
@@ -537,6 +706,55 @@ export interface TriggerDeploy {
    * Echo of the request's turnId.
    */
   turnId?: string | null;
+  [k: string]: unknown;
+}
+/**
+ * Open the editor's Save to GitHub (the last generated app, else the model).
+ */
+export interface TriggerGithubSave {
+  action: 'trigger_github_save';
+  llmUsage?: LlmUsage | null;
+  message?: string;
+  /**
+   * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
+   */
+  protocolVersion?: string | null;
+  /**
+   * Per-turn frame counter, from 1.
+   */
+  replySeq?: number | null;
+  suggestedActions?: SuggestedAction[] | null;
+  /**
+   * Echo of the request's turnId.
+   */
+  turnId?: string | null;
+  [k: string]: unknown;
+}
+/**
+ * After a streamed answer to a trace question: open the Traceability page.
+ */
+export interface ShowTrace {
+  action: 'show_trace';
+  /**
+   * Only ever a context.traceDigest.focus artifactId.
+   */
+  artifactId?: string | null;
+  llmUsage?: LlmUsage | null;
+  message?: string;
+  /**
+   * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
+   */
+  protocolVersion?: string | null;
+  /**
+   * Per-turn frame counter, from 1.
+   */
+  replySeq?: number | null;
+  suggestedActions?: SuggestedAction[] | null;
+  /**
+   * Echo of the request's turnId.
+   */
+  turnId?: string | null;
+  view: 'lineage' | 'coverage' | 'timeline';
   [k: string]: unknown;
 }
 export interface AutoGenerateGui {
@@ -555,6 +773,7 @@ export interface AutoGenerateGui {
         | 'DeploymentDiagram'
       )
     | null;
+  llmUsage?: LlmUsage | null;
   message?: string;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
@@ -630,6 +849,7 @@ export interface StreamDone {
   action: 'stream_done';
   done?: boolean;
   fullText?: string;
+  llmUsage?: LlmUsage | null;
   /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
    */

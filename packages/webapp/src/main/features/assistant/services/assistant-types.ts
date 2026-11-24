@@ -129,9 +129,8 @@ export interface AssistantClientOptions {
   contextProvider?: (message?: string) => AssistantWorkspaceContext | undefined;
 }
 
-/** Every action the agent sends (protocol 2.2 removed `switch_diagram`; the editor ignores it). The two
- *  traceability-round actions are listed until the agent's schema that declares them is copied in. */
-export type AssistantActionName = OutboundMessage['action'] | 'trigger_github_save' | 'show_trace';
+/** Every action the agent sends (protocol 2.2 removed `switch_diagram`; the editor ignores it). */
+export type AssistantActionName = OutboundMessage['action'];
 
 export interface AssistantActionPayload {
   action: AssistantActionName | string;

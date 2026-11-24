@@ -19,7 +19,7 @@ It talks to the BESSER Python/FastAPI backend for generation, validation, GitHub
   `schemas/diagram-v4.schema.json`) is copied to `packages/webapp/src/main/shared/api/generated/`;
   `npm run api:diagram-types --workspace=webapp` regenerates `diagram-v4.d.ts` (CI checks it), and
   `shared/api/__tests__/diagramSchema.test.ts` validates every shipped UML template and the library's fixtures
-  against it (Ajv, strict). The copy is schema version 1.1.0 (`DIAGRAM_SCHEMA_VERSION` in the generated
+  against it (Ajv, strict). The copy is schema version 1.2.0 (`DIAGRAM_SCHEMA_VERSION` in the generated
   `diagram-v4-version.ts`)
 
 ## Monorepo
@@ -184,11 +184,12 @@ First-class part of the app, with two independent backends.
 - The wire types come from the agent's JSON Schema: `services/generated/agent-protocol.schema.json` is a copy of the
   modeling-agent's `schemas/agent-protocol.schema.json`; `npm run api:agent-types --workspace=webapp` regenerates
   `agent-protocol.d.ts` and `agent-protocol-version.ts` from it (CI fails when they are stale), and
-  `assistant-types.ts` derives from them. That generated version is the *schema* version (2.2); on the wire the client
+  `assistant-types.ts` derives from them. That generated version is the *schema* version (2.3); on the wire the client
   sends `WIRE_PROTOCOL_VERSION` (`"2.0"`: released 8.1.x agents unwrap the v2 envelope only for exactly `"2.0"`,
   newer ones accept any 2.x) and warns (console, Sentry breadcrumb) only when the agent announces another major
   (`isCompatibleAgentProtocol`).
-- Incoming payloads are filtered by `KNOWN_ACTIONS` (the schema's actions; `switch_diagram`, which 2.2 removed, is
+- Incoming payloads are filtered by `KNOWN_ACTIONS` (the schema's actions, `show_trace` (opens the Traceability
+  page) and `trigger_github_save` included; `switch_diagram`, which 2.2 removed, is
   ignored like any unknown action). `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
   structured reply, never scraped out of prose (prompt-injection guard; see
   `services/__tests__/AssistantClient.injection.test.ts`).
