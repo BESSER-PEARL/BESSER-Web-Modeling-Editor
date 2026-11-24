@@ -15,6 +15,10 @@ import type { Translate } from "@/i18n"
 export const DEFAULT_PYTHON_BODY = "def body_name(session: Session):\n    pass\n"
 
 /** Placeholder the old converters wrote on the name of an LLM row. */
+/** Text shown with the option buttons of a new options reply: BAF's own
+ *  default, kept in English (agent personalization translates it). */
+export const DEFAULT_OPTIONS_LABEL = "Choose an option"
+
 export const LLM_PLACEHOLDER_NAME = "AI response 🪄"
 
 export const WS_REPLY_TYPES: ReadonlySet<string> = new Set([

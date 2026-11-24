@@ -64,9 +64,11 @@ import {
   agentDiagramLinkerContext,
   elementPickerContext,
   lineageContext,
+  traceabilityContext,
   type AgentDiagramLinker,
   type ElementPickerProvider,
   type LineageProvider,
+  type TraceabilityProvider,
 } from "@/components/hostProviders/contexts"
 
 // Re-export the warning channel from the editor
@@ -126,6 +128,8 @@ export class BesserEditor {
     new HostProviderSlot<ElementPickerProvider>(elementPickerContext)
   private readonly agentDiagramLinkerSlot =
     new HostProviderSlot<AgentDiagramLinker>(agentDiagramLinkerContext)
+  private readonly traceabilitySlot =
+    new HostProviderSlot<TraceabilityProvider>(traceabilityContext)
   constructor(element: HTMLElement, options?: Besser.BesserOptions) {
     if (!(element instanceof HTMLElement)) {
       throw new Error("Element is required to initialize BesserEditor")
@@ -241,12 +245,14 @@ export class BesserEditor {
               <AlignmentGuidesStoreContext.Provider
                 value={this.alignmentGuidesStore}
               >
-                {this.elementPickerSlot.wrap(
-                  this.lineageSlot.wrap(
-                    this.agentDiagramLinkerSlot.wrap(
-                      <AppWithProvider
-                        onReactFlowInit={this.setReactFlowInstance.bind(this)}
-                      />
+                {this.traceabilitySlot.wrap(
+                  this.elementPickerSlot.wrap(
+                    this.lineageSlot.wrap(
+                      this.agentDiagramLinkerSlot.wrap(
+                        <AppWithProvider
+                          onReactFlowInit={this.setReactFlowInstance.bind(this)}
+                        />
+                      )
                     )
                   )
                 )}
@@ -1097,6 +1103,15 @@ export class BesserEditor {
    */
   public setLineageProvider(provider: LineageProvider | null): void {
     this.lineageSlot.set(provider)
+  }
+
+  /**
+   * Register a traceability provider so the inspector shows a "Show
+   * traceability" link for elements the host's trace knows. Pass `null` to
+   * clear. Safe before or after mount.
+   */
+  public setTraceabilityProvider(provider: TraceabilityProvider | null): void {
+    this.traceabilitySlot.set(provider)
   }
 
   /**

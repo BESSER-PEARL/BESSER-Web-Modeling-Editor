@@ -27,6 +27,7 @@ import { getAgentComponentLists } from "./agentComponentLists"
 import {
   ActionSection,
   actionTypeLabel,
+  DEFAULT_OPTIONS_LABEL,
   DEFAULT_PYTHON_BODY,
   getDbDisplayName,
   getDefaultDbReplyValues,
@@ -116,6 +117,7 @@ const seedRow = (t: Translate, replyType: string): Partial<AgentStateBodyRow> =>
     case "ws_options":
       return {
         ws_options: "",
+        ws_options_label: DEFAULT_OPTIONS_LABEL,
         name: t("packages.AgentDiagram.optionsNoOptions", "Options (no options)"),
       }
     case "ws_location":

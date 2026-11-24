@@ -80,6 +80,7 @@ import {
 } from "../inspectors/registry"
 import "../inspectors/nodeTypeInspectorAliases"
 import { InspectorLockGate } from "../inspectors/_shared/InspectorLockGate"
+import { TraceabilityLink } from "../inspectors/shared/TraceabilityLink"
 import {
   ElementGiveFeedbackPopover,
   ElementSeeFeedbackPopover,
@@ -787,6 +788,7 @@ const OpenPopoverManager = ({
       {isEditing ? (
         <InspectorLockGate elementId={elementId}>
           <Component elementId={elementId} />
+          <TraceabilityLink elementId={elementId} />
         </InspectorLockGate>
       ) : (
         <Component elementId={elementId} />

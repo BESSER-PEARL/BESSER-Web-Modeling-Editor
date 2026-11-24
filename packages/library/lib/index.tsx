@@ -98,9 +98,11 @@ export type { GovPolicyType } from "./services/bpmnCollaborationBlocks"
 export * from "./utils/agenticTokens"
 
 // Host providers registered through the BesserEditor setters
-// (setLineageProvider / setElementPickerProvider / setAgentDiagramLinker).
+// (setLineageProvider / setElementPickerProvider / setAgentDiagramLinker /
+// setTraceabilityProvider).
 export type {
   LineageProvider,
+  TraceabilityProvider,
   ResolvedSource,
   ElementPickerProvider,
   PickableElement,

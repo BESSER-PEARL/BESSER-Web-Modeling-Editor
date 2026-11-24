@@ -25,6 +25,22 @@ export interface LineageProvider {
 export const lineageContext = createHostProviderContext<LineageProvider>()
 export const useLineage = lineageContext.useValue
 
+/**
+ * Whether an element has a recorded trace, and how to show it. The trace lives
+ * in the host; the inspector only renders the "Show traceability" link and
+ * calls back.
+ */
+export interface TraceabilityProvider {
+  /** Whether the project's trace knows the element (so the link leads somewhere). */
+  hasTrace: (elementId: string) => boolean
+  /** Show the element's traceability (the host opens its Traceability page). */
+  onShowTrace: (elementId: string) => void
+}
+
+export const traceabilityContext =
+  createHostProviderContext<TraceabilityProvider>()
+export const useTraceability = traceabilityContext.useValue
+
 /** An element of another diagram offered by a cross-diagram picker. */
 export interface PickableElement {
   /** Stable model id of the target element. Stored on the ref. */
