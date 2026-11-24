@@ -15,6 +15,7 @@ import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { isGrapesJSProjectData, normalizeToGrapesJSProjectData, getActiveDiagram } from '../../../shared/types/project';
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
+import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { applyVariantFieldsToSerializedPages, setupProjectStorageIntegration } from './setup/storageIntegration';
@@ -194,6 +195,7 @@ export const GraphicalUIEditor: React.FC = () => {
                   model: normalized,
                   lastUpdate: new Date().toISOString(),
                 });
+                guiTraceRecorderOf(editor).recordLoaded(project, currentGuiDiagram, 'assistant');
               }
             }
 

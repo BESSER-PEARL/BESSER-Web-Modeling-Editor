@@ -363,6 +363,7 @@ export class UMLModelingService {
       await this.dispatch(
         updateDiagramModelThunk({
           model: updatedModel as any,
+          traceSource: 'assistant',
         }),
       ).unwrap();
 
@@ -428,6 +429,7 @@ export class UMLModelingService {
     await this.dispatch(
       updateDiagramModelThunk({
         model: mergedModel as any,
+        traceSource: 'assistant',
       }),
     ).unwrap();
 

@@ -9,6 +9,7 @@ import {
   getActiveDiagram,
 } from '../../../../shared/types/project';
 import { track, trackFailure } from '../../../../shared/services/analytics/events';
+import { guiTraceRecorderOf } from '../guiTraceRecording';
 
 // Personalization variant data lives on live GrapesJS page objects (set via
 // page.set(...) in setupPageSystem.ts). It must survive into the STORED GUI
@@ -142,6 +143,7 @@ export function setupProjectStorageIntegration(
         if (updated) {
           // Redux sync happens automatically via useStorageSync
           setSaveStatus('saved');
+          if (targetDiagram) guiTraceRecorderOf(editor).record(project, targetDiagram, grapesData);
         } else {
           console.error('[Storage] Failed to save data');
           setSaveStatus('error');
@@ -174,6 +176,10 @@ export function setupProjectStorageIntegration(
   editor.on('load', () => {
     // Add a delay to ensure everything is fully initialized
     setTimeout(() => {
+      // The project trace compares each save with the model as it loaded (ids given to traced components).
+      const traceRecorder = guiTraceRecorderOf(editor, () => ProjectStorageRepository.getCurrentProject());
+      traceRecorder.start();
+      editor.on('component:add', (component: any) => traceRecorder.added(component));
       isEditorReady = true;
       // console.log('[Storage] Editor fully loaded, auto-save enabled');
 

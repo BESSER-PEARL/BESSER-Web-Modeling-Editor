@@ -23,6 +23,7 @@ import {
   StoredAgentProfileConfigurationMapping,
   StoredUserProfile,
 } from '../storage/local-storage-types';
+import { readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
 import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
@@ -83,6 +84,8 @@ interface V2ExportData {
   agentProfileMappings?: StoredAgentProfileConfigurationMapping[];
   activeAgentConfigurationId?: string | null;
   agentBaseModels?: Record<string, UMLModel>;
+  /** The project trace, when it was exported with the project (validated on import). */
+  trace?: unknown;
 }
 
 // Interface for legacy import validation (V1 format)
@@ -389,6 +392,24 @@ interface ImportedPersonalization {
   agentBaseModels?: Record<string, UMLModel>;
 }
 
+/**
+ * Store an imported project with the trace its file carried, under the project's new id. The trace is checked
+ * first and stored only once the project itself is (a project that fails to import leaves no orphan trace). A
+ * B-UML file has no project settings, so a project imported from one with a trace goes on recording traces.
+ */
+function storeImportedProjectWithTrace(
+  project: BesserProject,
+  imported: unknown,
+  fromBuml: boolean,
+  personalization?: ImportedPersonalization,
+): BesserProject {
+  const trace = imported == null ? undefined : readImportedTrace(imported);
+  if (trace && fromBuml) project.settings = { ...project.settings, traceabilityEnabled: true };
+  const stored = storeImportedProject(project, personalization);
+  if (trace) void replaceProjectTrace(stored.id, { ...trace, projectId: stored.id });
+  return stored;
+}
+
 // Store imported project using the project storage system
 /**
  * Migrate an imported project to the current schema (v3 models lifted to v4)
@@ -485,7 +506,7 @@ export async function importProjectFromBUML(file: File): Promise<BesserProject> 
       name: `${jsonData.project.name}`,
       createdAt: new Date().toISOString(),
     });
-    return storeImportedProject(project, extractPersonalization(jsonData));
+    return storeImportedProjectWithTrace(project, jsonData.trace, true, extractPersonalization(jsonData));
   } else if (validateLegacyImportData(jsonData)) {
     return storeImportedProject(fillMissingDiagrams(convertLegacyToProject(jsonData)));
   } else {
@@ -556,13 +577,15 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
 
           // Generate new ID for the project to avoid conflicts
           const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const importedProject = storeImportedProject(
+          const importedProject = storeImportedProjectWithTrace(
             fillMissingDiagrams({
               ...project,
               id: newProjectId,
               name: `${project.name}`,
               createdAt: new Date().toISOString(),
             }),
+            jsonData.trace,
+            false,
             extractPersonalization(jsonData),
           );
 

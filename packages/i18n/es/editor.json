@@ -426,7 +426,8 @@
     },
     "multiplicityInvalidER": "Use (mín,máx), p. ej. (0,1), (1,N) — o 1, 0..1, 1..*",
     "multiplicityInvalid": "Use p. ej. 1, 0..1, *, 1..* o 2..5",
-    "associationNameHiddenHint": "Oculto en el lienzo. Active «Mostrar nombres de asociación» en Configuración."
+    "associationNameHiddenHint": "Oculto en el lienzo. Active «Mostrar nombres de asociación» en Configuración.",
+    "showTraceability": "Mostrar trazabilidad"
   },
   "assessment": {
     "assessment": "Evaluación de",
@@ -993,7 +994,8 @@
         "maxSteps": "≤ {{count}} pasos",
         "planning": "planificación",
         "defaultLlm": "predeterminado"
-      }
+      },
+      "optionsLabel": "Texto mostrado con los botones (opcional)"
     },
     "UserDiagram": {
       "UserModelName": "Usuario",

@@ -9,6 +9,7 @@ import {
   BesserProject,
   getActiveDiagram,
 } from '../../../../shared/types/project';
+import { recordDiagramUpdate } from '../../../../shared/traceability/traceStore';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -67,13 +68,17 @@ export function useCircuitPersistence(
           version: '1.0.0',
         };
 
-        const updated = ProjectStorageRepository.updateDiagram(project.id, 'QuantumCircuitDiagram', {
-          ...activeDiagram,
+        const previous = activeDiagram;
+        const saved = {
+          ...previous,
           model: quantumData,
           lastUpdate: new Date().toISOString(),
-        });
+        };
+        const updated = ProjectStorageRepository.updateDiagram(project.id, 'QuantumCircuitDiagram', saved);
 
         if (updated) {
+          // The circuit editor saves straight to storage: its edits are recorded here.
+          recordDiagramUpdate(project, 'QuantumCircuitDiagram', saved, previous.model, quantumData, 'user');
           // Redux sync happens automatically via useStorageSync
           setSaveStatus('saved');
         } else {

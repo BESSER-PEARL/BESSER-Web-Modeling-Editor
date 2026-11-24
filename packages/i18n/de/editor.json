@@ -426,7 +426,8 @@
     },
     "multiplicityInvalidER": "Verwenden Sie (min,max), z. B. (0,1), (1,N) – oder 1, 0..1, 1..*",
     "multiplicityInvalid": "Verwenden Sie z. B. 1, 0..1, *, 1..* oder 2..5",
-    "associationNameHiddenHint": "Auf der Arbeitsfläche ausgeblendet. Aktivieren Sie „Assoziationsnamen anzeigen“ in den Einstellungen."
+    "associationNameHiddenHint": "Auf der Arbeitsfläche ausgeblendet. Aktivieren Sie „Assoziationsnamen anzeigen“ in den Einstellungen.",
+    "showTraceability": "Rückverfolgbarkeit anzeigen"
   },
   "assessment": {
     "assessment": "Bewertung für",
@@ -993,7 +994,8 @@
         "maxSteps": "≤ {{count}} Schritte",
         "planning": "Planung",
         "defaultLlm": "Standard"
-      }
+      },
+      "optionsLabel": "Text zu den Schaltflächen (optional)"
     },
     "UserDiagram": {
       "UserModelName": "Benutzer",

@@ -19,7 +19,11 @@ import { cn } from "@/lib/utils"
 import { badgeVariants } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppSelector } from "@/main/app/store/hooks"
-import { selectLiveSpecDrivenRun } from "@/main/features/spec-driven/state/specDrivenSlice"
+import {
+  phaseStats,
+  selectLiveSpecDrivenRun,
+  unresolvedBlockerCount,
+} from "@/main/features/spec-driven/state/specDrivenSlice"
 import type { SpecDrivenMessageState } from "@/main/features/spec-driven/types"
 import { fetchSpecDrivenArtifactBlob } from "@/main/shared/utils/specDrivenDownload"
 import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
@@ -29,10 +33,10 @@ import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-action
 import { useSpecDrivenCardActions } from "@/components/chatbot-kit/hooks/use-spec-driven-card-actions"
 import {
   SpecDrivenNoticeList,
-  SpecDrivenPhaseRow,
   SpecDrivenStatusPill,
   StreamingCursor,
 } from "@/components/chatbot-kit/ui/spec-driven-parts"
+import { SpecDrivenPhaseRow } from "@/components/chatbot-kit/ui/spec-driven-phase-row"
 import {
   RunChangesSummary,
   SpecDrivenVerificationPanel,
@@ -46,6 +50,9 @@ import {
   renderRunCost,
   useExpired,
 } from "@/components/chatbot-kit/ui/spec-driven-run-meta"
+
+/** A step shorter than this needs no timer; past it, a user starts to wonder. */
+const STEP_SECONDS_SHOWN_FROM = 20
 
 // Lazy: JSZip and the highlighter load only when someone opens the files.
 const GeneratedFilesDialog = React.lazy(
@@ -126,15 +133,21 @@ export function SpecDrivenCard({
     provider,
     model,
     phases,
+    step,
     warnings,
     text,
     status,
     incomplete,
     incompleteReason,
     blockerCount,
+    notConfirmedCount,
+    unverified,
+    unverifiedReason,
+    checksOff,
     verification,
     costUsd,
     elapsedSeconds,
+    turns,
     maxRuntime,
     fileName,
     isZip,
@@ -206,11 +219,22 @@ export function SpecDrivenCard({
     (status === "running" || status === "done") &&
     typeof elapsedSeconds === "number"
   const showStop = status === "running" && typeof runId === "string"
-  // The action in flight, named in the running card's activity strip.
+  // The action in flight, named in the running card's activity strip. One made
+  // before the current step started is over: the step is what runs now.
   const lastCall = phases[phases.length - 1]?.toolCalls.slice(-1)[0]
-  const lastAction = lastCall
-    ? describeToolCall(lastCall.tool, lastCall.detail, lastCall.summary)
-    : null
+  const toolCallCount = phases.reduce((n, p) => n + p.toolCalls.length, 0)
+  const lastAction =
+    lastCall && (!step || toolCallCount > step.toolCallsBefore)
+      ? describeToolCall(lastCall.tool, lastCall.detail, lastCall.summary)
+      : null
+  // How long the current step has run, from the server's cost heartbeat (so it
+  // freezes if the stream dies). Shown once a step is long enough to wonder about.
+  const stepSeconds =
+    step && typeof step.startedAt === "number" && typeof elapsedSeconds === "number"
+      ? Math.max(0, elapsedSeconds - step.startedAt)
+      : undefined
+  // Prose written before the current step is finished: no typing cursor on it.
+  const proseIsLive = !step || text.length > step.textBefore
   const serverResult =
     status === "done" &&
     typeof runId === "string" &&
@@ -252,12 +276,27 @@ export function SpecDrivenCard({
     // blockers and still ship an app that does not enforce what was asked
     // for. Never let such a run render as "Application ready".
     const unenforcedCount = verification?.counts.shippedUnenforced ?? 0
+    // A whole class of checks left no evidence: never "Application ready".
+    const isUnverified = unverified === true && !isIncomplete
+    // An older backend's blockerCount mixes blockers with findings not confirmed.
+    const splitsNotConfirmed = typeof notConfirmedCount === "number"
+    const unresolved =
+      unresolvedBlockerCount({
+        incomplete: isIncomplete,
+        blockerCount,
+        notConfirmedCount,
+        unresolvedBlockerCount: specDriven.unresolvedBlockerCount,
+        unverified: isUnverified,
+      }) ?? 0
+    // Only a backend that sends the real count: an older one's stays "Application ready".
+    const hasBlockers =
+      !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
           {unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
-          ) : isIncomplete ? (
+          ) : isIncomplete || isUnverified || hasBlockers ? (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           ) : (
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -267,9 +306,17 @@ export function SpecDrivenCard({
               ? "Delivered — rules not enforced"
               : isIncomplete
                 ? "Generated — incomplete"
-                : deterministic
-                  ? "Generated deterministically"
-                  : "Application ready"}
+                : isUnverified
+                  ? runMode === "modify"
+                    ? "Updated — not verified"
+                    : "Generated — not verified"
+                  : hasBlockers
+                    ? runMode === "modify"
+                      ? "Updated — blockers remain"
+                      : "Generated — blockers remain"
+                    : deterministic
+                      ? "Generated deterministically"
+                      : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-2xs font-semibold text-red-700 dark:text-red-400">
@@ -277,14 +324,19 @@ export function SpecDrivenCard({
               enforced
             </span>
           ) : null}
-          {isIncomplete && (blockerCount ?? 0) > 0 ? (
+          {unresolved > 0 ? (
             <span className="text-2xs text-amber-700 dark:text-amber-400">
-              · {blockerCount} unresolved blocker{blockerCount === 1 ? "" : "s"}
+              · {unresolved} unresolved blocker{unresolved === 1 ? "" : "s"}
             </span>
           ) : null}
-          {!isIncomplete && (blockerCount ?? 0) > 0 ? (
+          {!splitsNotConfirmed && !isIncomplete && (blockerCount ?? 0) > 0 ? (
             <span className="text-2xs text-muted-foreground">
               · {blockerCount} could not be verified
+            </span>
+          ) : null}
+          {splitsNotConfirmed && !isUnverified && (notConfirmedCount ?? 0) > 0 ? (
+            <span className="text-2xs text-muted-foreground">
+              · {notConfirmedCount} could not be confirmed
             </span>
           ) : null}
           {generatorUsed ? (
@@ -436,10 +488,24 @@ export function SpecDrivenCard({
         {verification ? (
           <SpecDrivenVerificationPanel verification={verification} />
         ) : null}
+        {/* Switched off by the server's configuration: a fact, not a finding of this run. */}
+        {checksOff && checksOff.length > 0 ? (
+          <p className="border-t border-border px-3 py-1.5 text-2xs text-muted-foreground">
+            {t("assistant.chatKit.verification.checksOff", {
+              defaultValue: "Not checked on this server: {{checks}}",
+              checks: checksOff.join(", "),
+            })}
+          </p>
+        ) : null}
 
         {isIncomplete && incompleteReason && !warnings.some((warning) => warning.code === "INCOMPLETE") ? (
           <p className="border-t border-border px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {incompleteReason}
+          </p>
+        ) : null}
+        {isUnverified && unverifiedReason ? (
+          <p className="border-t border-border px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+            {unverifiedReason}
           </p>
         ) : null}
 
@@ -540,6 +606,8 @@ export function SpecDrivenCard({
                 key={`${phase.phase}-${i}`}
                 phase={phase}
                 isActivePhase={false}
+                stats={phaseStats(phases, i, { costUsd, turns, elapsedSeconds })}
+                showCost
               />
             ))}
           </ol>
@@ -573,6 +641,7 @@ export function SpecDrivenCard({
               }
               fileName={fileName || "generated_code.zip"}
               meta={generatorUsed}
+              runId={runId}
               onDownload={
                 canDetDownload
                   ? handleDeterministicDownload
@@ -618,6 +687,8 @@ export function SpecDrivenCard({
                 key={`${phase.phase}-${i}`}
                 phase={phase}
                 isActivePhase={isActivePhase}
+                stats={phaseStats(phases, i, { costUsd, turns, elapsedSeconds })}
+                showCost={status !== "running"}
               />
             )
           })}
@@ -638,7 +709,12 @@ export function SpecDrivenCard({
       {status === "running" ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border bg-background/40 px-3 py-2 text-xs">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-          <span className="font-medium text-foreground">Working…</span>
+          <span className="min-w-0 font-medium text-foreground">{step ? step.message : "Working…"}</span>
+          {stepSeconds !== undefined && stepSeconds >= STEP_SECONDS_SHOWN_FROM ? (
+            <span className="font-mono text-2xs tabular-nums text-muted-foreground">
+              · {t("assistant.runTrace.stepElapsed", { duration: formatDuration(stepSeconds) })}
+            </span>
+          ) : null}
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
             <span className="text-2xs text-muted-foreground">
               Big steps can take a few minutes — the timer keeps moving while
@@ -662,7 +738,7 @@ export function SpecDrivenCard({
       {text ? (
         <div className="border-t border-border bg-background/40 px-3 py-2">
           <MarkdownRenderer>{text}</MarkdownRenderer>
-          {isStreaming ? <StreamingCursor /> : null}
+          {isStreaming && proseIsLive ? <StreamingCursor /> : null}
         </div>
       ) : null}
 

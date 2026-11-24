@@ -26,6 +26,14 @@ import { track, trackFailure } from '../../shared/services/analytics/events';
 import { DeepPartial } from '../../shared/utils/types';
 import { getUserMetaModelV4 } from '@besser/wme';
 import i18n from '../../shared/i18n';
+import {
+  recordDiagramCreated,
+  recordDiagramDeleted,
+  recordDiagramRenamed,
+  recordDiagramUpdate,
+  recordElementLineage,
+} from '../../shared/traceability/traceStore';
+import type { DiagramChangeSource } from '../../shared/traceability/traceStore';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -289,9 +297,15 @@ export const openDiagramThunk = createAsyncThunk(
   },
 );
 
+export type DiagramModelUpdate = Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>> & {
+  /** Who made the change, for the project trace: the user on the canvas (default), the assistant, or a model
+   *  generator (a template, an import, a derivation from another diagram). */
+  traceSource?: DiagramChangeSource;
+};
+
 export const updateDiagramModelThunk = createAsyncThunk(
   'workspace/updateDiagramModel',
-  async (updates: Partial<Pick<ProjectDiagram, 'model' | 'title' | 'description'>>, { getState }) => {
+  async ({ traceSource = 'user', ...updates }: DiagramModelUpdate, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project, activeDiagramType, activeDiagramIndex } = state.workspace;
     if (!project) return null;
@@ -324,13 +338,39 @@ export const updateDiagramModelThunk = createAsyncThunk(
       success = ProjectStorageRepository.updateDiagram(project.id, activeDiagramType, updated, activeDiagramIndex);
     });
     if (!success) throw new Error('Failed to update diagram');
+    // Every diagram type is recorded, except the user's GUI edits, which the GUI editor records from its own saves
+    // (an assistant's or a generator's GUI written here is compared with the same baseline, so none is recorded twice).
+    if (updates.model && !(activeDiagramType === 'GUINoCodeDiagram' && traceSource === 'user')) {
+      recordDiagramUpdate(project, activeDiagramType, updated, current.model, updated.model, traceSource);
+    }
+    if (updates.title !== undefined) recordDiagramRenamed(project, current.id, current.title, updates.title);
     return updated;
+  },
+);
+
+/** Turn trace recording on or off for the open project (view-only, no revision bump). */
+export const setTraceabilityEnabledThunk = createAsyncThunk(
+  'workspace/setTraceabilityEnabled',
+  async (enabled: boolean, { getState }) => {
+    const { project } = (getState() as { workspace: WorkspaceState }).workspace;
+    if (!project) throw new Error('No active project');
+    const updatedProject: BesserProject = {
+      ...project,
+      settings: { ...project.settings, traceabilityEnabled: enabled },
+    };
+    ProjectStorageRepository.withoutNotify(() => {
+      ProjectStorageRepository.saveProject(updatedProject);
+    });
+    return enabled;
   },
 );
 
 export const updateQuantumDiagramThunk = createAsyncThunk(
   'workspace/updateQuantumDiagram',
-  async ({ model }: { model: QuantumCircuitData }, { getState }) => {
+  async (
+    { model, traceSource = 'user' }: { model: QuantumCircuitData; traceSource?: DiagramChangeSource },
+    { getState },
+  ) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
@@ -351,6 +391,7 @@ export const updateQuantumDiagramThunk = createAsyncThunk(
       success = ProjectStorageRepository.updateDiagram(project.id, 'QuantumCircuitDiagram', updated, safeIndex);
     });
     if (!success) throw new Error('Failed to update quantum diagram');
+    recordDiagramUpdate(project, 'QuantumCircuitDiagram', updated, current.model, model, traceSource);
     return updated;
   },
 );
@@ -581,11 +622,14 @@ export const addDiagramThunk = createAsyncThunk(
       diagramType,
       title,
       derivedFrom,
+      traceSource = 'user',
     }: {
       diagramType: SupportedDiagramType;
       title?: string;
       /** Lineage metadata set by inter-diagram derivation hooks. */
       derivedFrom?: DiagramLineage;
+      /** Who added the diagram, for the project trace (the user by default). */
+      traceSource?: DiagramChangeSource;
     },
     { getState },
   ) => {
@@ -609,6 +653,7 @@ export const addDiagramThunk = createAsyncThunk(
     if (!result) throw new Error('Failed to add diagram');
 
     const { index: newIndex, diagram } = result as { index: number; diagram: ProjectDiagram };
+    recordDiagramCreated(project, diagramType, diagram, traceSource);
     return { diagramType, index: newIndex, diagram };
   },
 );
@@ -637,6 +682,7 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
       diagramType,
       title,
       initialModel,
+      traceSource = 'user',
     }: {
       diagramType: SupportedDiagramType;
       title?: string;
@@ -645,6 +691,8 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
        * editorRevision bump in the fulfilled reducer, so the editor
        * sets up exactly once with the seeded model. */
       initialModel?: ProjectDiagram['model'];
+      /** Who added the diagram (and its initial model), for the project trace (the user by default). */
+      traceSource?: DiagramChangeSource;
     },
     { getState },
   ) => {
@@ -658,9 +706,11 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
     }
 
     let result: { index: number; diagram: ProjectDiagram } | null = null;
+    let created: ProjectDiagram | null = null;
     ProjectStorageRepository.withoutNotify(() => {
       result = ProjectStorageRepository.addDiagram(project.id, diagramType, title);
       if (result) {
+        created = result.diagram;
         // A tab of another type also switches the active type, or the editor
         // remounts as the old type and saves into its tab.
         ProjectStorageRepository.switchDiagramType(project.id, diagramType);
@@ -683,6 +733,11 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
     if (!result) throw new Error('Failed to add diagram');
 
     const { index: newIndex, diagram } = result as { index: number; diagram: ProjectDiagram };
+    const empty = created as ProjectDiagram | null;
+    if (empty) {
+      recordDiagramCreated(project, diagramType, empty, traceSource);
+      if (initialModel) recordDiagramUpdate(project, diagramType, diagram, empty.model, initialModel, traceSource);
+    }
     if (diagramType !== state.workspace.activeDiagramType) {
       await setupBridgeForActiveDiagram(project, diagram, diagramType);
     }
@@ -697,17 +752,38 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
  */
 export const setElementLineageThunk = createAsyncThunk(
   'workspace/setElementLineage',
-  async ({ derivedDiagramId, mapping }: { derivedDiagramId: string; mapping: ElementLineageMap }, { getState }) => {
+  async (
+    {
+      derivedDiagramId,
+      mapping,
+      generator,
+      sourceDiagramId,
+    }: {
+      derivedDiagramId: string;
+      mapping: ElementLineageMap;
+      /** The diagram the mapping's source elements are in, when the derived diagram has no `derivedFrom`. */
+      sourceDiagramId?: string;
+      /** The model generator that derived the diagram (`MODEL_GENERATORS`), recorded in the project trace. */
+      generator?: string;
+    },
+    { getState },
+  ) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
 
+    let saved: BesserProject | null = null;
     ProjectStorageRepository.withoutNotify(() => {
       const p = ProjectStorageRepository.loadProject(project.id);
       if (!p) return;
       p.elementLineage = { ...(p.elementLineage ?? {}), [derivedDiagramId]: mapping };
       ProjectStorageRepository.saveProject(p);
+      saved = p;
     });
+    // The lineage is also the trace's: each derived element is linked from its source element.
+    const savedProject = saved as BesserProject | null;
+    if (savedProject && generator)
+      recordElementLineage(savedProject, derivedDiagramId, mapping, generator, sourceDiagramId);
 
     return { derivedDiagramId, mapping };
   },
@@ -720,6 +796,7 @@ export const removeDiagramThunk = createAsyncThunk(
     const { project } = state.workspace;
     if (!project) throw new Error('No active project');
 
+    const removed = project.diagrams[diagramType]?.[index];
     let success = false;
     let updatedProject: BesserProject | null = null;
     ProjectStorageRepository.withoutNotify(() => {
@@ -730,6 +807,7 @@ export const removeDiagramThunk = createAsyncThunk(
     });
     if (!success) throw new Error('Cannot remove diagram');
     if (!updatedProject) throw new Error('Failed to reload project after removal');
+    if (removed) recordDiagramDeleted(project, removed.id, removed.title);
     return { project: updatedProject as BesserProject, diagramType };
   },
 );
@@ -767,6 +845,7 @@ export const renameDiagramThunk = createAsyncThunk(
     ProjectStorageRepository.withoutNotify(() => {
       ProjectStorageRepository.updateDiagram(project.id, diagramType, updated, index);
     });
+    recordDiagramRenamed(project, updated.id, diagrams[index].title, newTitle);
     return { diagramType, index, diagram: updated };
   },
 );
@@ -1080,6 +1159,14 @@ const workspaceSlice = createSlice({
             perspectives,
           };
         }
+      })
+      .addCase(setTraceabilityEnabledThunk.fulfilled, (state, action) => {
+        if (state.project) {
+          state.project.settings = { ...state.project.settings, traceabilityEnabled: action.payload };
+        }
+      })
+      .addCase(setTraceabilityEnabledThunk.rejected, (state, action) => {
+        state.error = action.error.message || 'Failed to update traceability';
       })
       .addCase(applyPerspectivePresetThunk.rejected, (state, action) => {
         state.error = action.error.message || 'Failed to apply perspective preset';

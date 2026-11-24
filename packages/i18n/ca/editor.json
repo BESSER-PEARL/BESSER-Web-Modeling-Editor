@@ -426,7 +426,8 @@
     },
     "multiplicityInvalidER": "Feu servir (mín,màx), p. ex. (0,1), (1,N) — o 1, 0..1, 1..*",
     "multiplicityInvalid": "Feu servir p. ex. 1, 0..1, *, 1..* o 2..5",
-    "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració."
+    "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració.",
+    "showTraceability": "Mostra la traçabilitat"
   },
   "assessment": {
     "assessment": "Avaluació de",
@@ -993,7 +994,8 @@
         "maxSteps": "≤ {{count}} passos",
         "planning": "planificació",
         "defaultLlm": "per defecte"
-      }
+      },
+      "optionsLabel": "Text mostrat amb els botons (opcional)"
     },
     "UserDiagram": {
       "UserModelName": "Usuari",

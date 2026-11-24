@@ -33,6 +33,10 @@ export interface ApplyImportedDiagramResult {
   project: BesserProject;
   diagramType: SupportedDiagramType;
   diagramTitle: string;
+  /** The diagram the import created. */
+  diagram: ProjectDiagram;
+  /** The diagram it replaced, if the project had one of that type. */
+  replaced?: ProjectDiagram;
 }
 
 /**
@@ -84,6 +88,7 @@ export function applyImportedDiagramToProject(
   const existingDiagrams = project.diagrams[diagramType] ?? [];
   const activeIndex = project.currentDiagramIndices?.[diagramType] ?? 0;
   const updatedDiagrams = [...existingDiagrams];
+  const replaced = existingDiagrams[Math.min(activeIndex, existingDiagrams.length - 1)];
 
   if (updatedDiagrams.length === 0) {
     updatedDiagrams.push(newDiagram);
@@ -101,5 +106,7 @@ export function applyImportedDiagramToProject(
     },
     diagramType,
     diagramTitle: newDiagram.title,
+    diagram: newDiagram,
+    replaced,
   };
 }

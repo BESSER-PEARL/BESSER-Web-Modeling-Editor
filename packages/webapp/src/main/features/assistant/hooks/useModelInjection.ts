@@ -470,6 +470,7 @@ export function useModelInjection({
             addAndSwitchDiagramThunk({
               diagramType: targetDiagramType as SupportedDiagramType,
               initialModel: newModelForTab ?? undefined,
+              traceSource: 'assistant',
             }),
           ).unwrap();
           createdTab = created ? { index: created.index, diagram: created.diagram } : null;
@@ -744,7 +745,7 @@ export function useModelInjection({
               // Another diagram (the tab was just switched): the editor is
               // re-created from storage, which starts a fresh undo history.
               staleEditor = editorRef.current;
-              await dispatch(updateDiagramModelThunk({ model: newModel }));
+              await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
               dispatch(bumpEditorRevision());
             }
           }
@@ -787,7 +788,9 @@ export function useModelInjection({
           // bypasses the GUI editor's load path, so mark agent text editable
           // before persisting so the reloaded GUI is double-click editable.
           if (targetDiagramIsGui) markTextEditable(command.model as any);
-          const result = await dispatch(updateDiagramModelThunk({ model: command.model as any }));
+          const result = await dispatch(
+            updateDiagramModelThunk({ model: command.model as any, traceSource: 'assistant' }),
+          );
           if (updateDiagramModelThunk.rejected.match(result)) {
             throw new Error(result.error.message || 'Failed to persist assistant model update');
           }
@@ -891,7 +894,9 @@ export function useModelInjection({
       if (editor) {
         applyModelToEditor(editor, snapshot.model);
       }
-      dispatch(updateDiagramModelThunk({ model: snapshot.model }));
+      // The user undoes the assistant's edit: the reverting changes are the user's, not the assistant's, and they
+      // answer no request.
+      dispatch(updateDiagramModelThunk({ model: snapshot.model, traceSource: 'user' }));
 
       setMessages((prev) => [...prev, toKitMessage('assistant', `Undone: ${snapshot.description}`)]);
     } catch (error) {

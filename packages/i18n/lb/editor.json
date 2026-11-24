@@ -426,7 +426,8 @@
     },
     "multiplicityInvalidER": "Benotzt (min,max), z. B. (0,1), (1,N) – oder 1, 0..1, 1..*",
     "multiplicityInvalid": "Benotzt z. B. 1, 0..1, *, 1..* oder 2..5",
-    "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen."
+    "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen.",
+    "showTraceability": "Réckverfolgbarkeet weisen"
   },
   "assessment": {
     "assessment": "Bewäertung fir",
@@ -993,7 +994,8 @@
         "maxSteps": "≤ {{count}} Schrëtt",
         "planning": "Planung",
         "defaultLlm": "Standard"
-      }
+      },
+      "optionsLabel": "Text bei de Knäppchen (optional)"
     },
     "UserDiagram": {
       "UserModelName": "Benotzer",

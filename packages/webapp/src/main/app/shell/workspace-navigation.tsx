@@ -6,6 +6,7 @@ import {
   Bot,
   Component,
   Brain,
+  GitBranch,
   Layers3,
   Network,
   PackageOpen,
@@ -160,7 +161,14 @@ export const DIAGRAM_ROUTE_ITEMS: Partial<Record<SupportedDiagramType, readonly 
   KnowledgeGraphDiagram: KG_ROUTE_ITEMS,
 };
 
+/** Project-wide pages, below the diagram editors: they concern every diagram of the project. */
 export const ROUTE_ITEMS = [
+  {
+    path: '/traceability',
+    label: 'Traceability',
+    labelKey: 'nav.route.traceability',
+    icon: <GitBranch className="size-4" />,
+  },
   {
     path: '/project-settings',
     label: 'Settings',

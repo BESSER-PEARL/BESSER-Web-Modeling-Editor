@@ -34,6 +34,7 @@ import { notifyError, reportError } from '../../../shared/services/errors/report
 import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
+import { useTraceabilityProvider } from '../../traceability';
 
 /**
  * Identifies the (project, diagram type, diagram index) tuple that the
@@ -97,6 +98,11 @@ export const BesserEditorComponent: React.FC = () => {
   const elementPicker = useElementPickerProvider();
   const elementPickerRef = useRef(elementPicker);
   elementPickerRef.current = elementPicker;
+
+  // Host-side traceability provider: "Show traceability" in the popups of traced elements.
+  const traceability = useTraceabilityProvider(project);
+  const traceabilityRef = useRef(traceability);
+  traceabilityRef.current = traceability;
 
   // Lineage provider for derived diagrams: resolves a derived element to its
   // source element and opens the source diagram with that element selected.
@@ -449,6 +455,7 @@ export const BesserEditorComponent: React.FC = () => {
       nextEditor.setAgentDiagramLinker(linkerRef.current);
       nextEditor.setLineageProvider(lineageProviderRef.current);
       nextEditor.setElementPickerProvider(elementPickerRef.current);
+      nextEditor.setTraceabilityProvider(traceabilityRef.current);
 
       setEditor!(nextEditor);
     };
@@ -476,6 +483,10 @@ export const BesserEditorComponent: React.FC = () => {
   useEffect(() => {
     editorRef.current?.setElementPickerProvider(elementPicker);
   }, [elementPicker]);
+
+  useEffect(() => {
+    editorRef.current?.setTraceabilityProvider(traceability);
+  }, [traceability]);
 
   useEffect(() => {
     editorRef.current?.setAgentDiagramLinker(linker);

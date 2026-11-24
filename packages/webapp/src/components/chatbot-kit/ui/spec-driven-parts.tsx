@@ -1,12 +1,10 @@
 /**
- * Small pieces of the Spec-Driven run card: the status pill, a phase row,
- * the notice list and the streaming cursor. Split out of chat-message.tsx.
+ * Small pieces of the Spec-Driven run card: the status pill, the notice list
+ * and the streaming cursor (the phase row is in spec-driven-phase-row.tsx). Split out of chat-message.tsx.
  */
-import { useState } from "react"
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronRight,
   Info,
   Loader2,
   XCircle,
@@ -14,11 +12,8 @@ import {
 import { cn } from "@/lib/utils"
 import type {
   SpecDrivenMessageState,
-  SpecDrivenPhaseView,
   SpecDrivenWarningView,
 } from "@/main/features/spec-driven/types"
-import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
-import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
 
 export function StreamingCursor() {
   return (
@@ -48,83 +43,6 @@ export function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageStat
       <XCircle className="h-2.5 w-2.5" />
       Error
     </span>
-  )
-}
-
-export function SpecDrivenPhaseRow({
-  phase,
-  isActivePhase,
-}: {
-  phase: SpecDrivenPhaseView
-  isActivePhase: boolean
-}) {
-  const hasTools = phase.toolCalls.length > 0
-  const hasDetails = typeof phase.details === "string" && phase.details.length > 0
-  const isExpandable = hasTools || hasDetails
-  const [expanded, setExpanded] = useState(false)
-
-  // Toggle label: prefer the action count (familiar metric); otherwise
-  // a generic "details" link for phases that only carry prose (e.g.
-  // gap analyser surfacing its task list).
-  const toggleLabel = hasTools
-    ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? "action" : "actions"}`
-    : "details"
-
-  return (
-    <li className="border-b border-border last:border-b-0">
-      <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
-          {phase.phase}
-        </span>
-        <span className="text-xs font-medium text-foreground">
-          {phase.label}
-        </span>
-        {phase.message && phase.message !== phase.label ? (
-          <span className="truncate text-xs text-muted-foreground">
-            — {phase.message}
-          </span>
-        ) : null}
-        {isActivePhase ? (
-          <Loader2 className="ml-1 h-3 w-3 animate-spin text-muted-foreground" />
-        ) : null}
-        {isExpandable ? (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-label={expanded ? "Hide details" : "Show details"}
-            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <span>{toggleLabel}</span>
-            <ChevronRight
-              className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
-            />
-          </button>
-        ) : null}
-      </div>
-      {expanded && hasDetails ? (
-        <div className="border-t border-border bg-background/40 px-3 py-2 pl-6 text-xs text-muted-foreground">
-          <MarkdownRenderer>{phase.details!}</MarkdownRenderer>
-        </div>
-      ) : null}
-      {expanded && hasTools ? (
-        <ul className="flex flex-col px-3 pb-2 pl-6 font-mono text-2xs leading-[1.75]">
-          {phase.toolCalls.map((tc, j) => {
-            const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
-            return (
-              <li
-                key={`${tc.turn}-${tc.tool}-${j}`}
-                title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
-                className="flex min-w-0 gap-2.5"
-              >
-                <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
-                <span className="truncate text-muted-foreground">{target}</span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : null}
-    </li>
   )
 }
 

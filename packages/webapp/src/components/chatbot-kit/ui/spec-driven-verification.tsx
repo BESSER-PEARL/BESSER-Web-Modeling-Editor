@@ -6,10 +6,12 @@ import React, { useState } from "react"
 import {
   ChevronRight,
   Code2,
+  FileSearch,
   HelpCircle,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  XCircle,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
@@ -32,7 +34,7 @@ const VERIFICATION_KIND_LABELS: Record<
   check: "Check",
 }
 
-type VerificationTone = "unenforced" | "unchecked" | "verified"
+type VerificationTone = "unenforced" | "failed" | "unchecked" | "found" | "verified"
 
 const VERIFICATION_TONES: Record<
   VerificationTone,
@@ -43,10 +45,20 @@ const VERIFICATION_TONES: Record<
     chip: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200",
     rule: "border-red-200 dark:border-red-900/50",
   },
+  failed: {
+    body: "bg-orange-50/70 text-orange-900 dark:bg-orange-950/20 dark:text-orange-100",
+    chip: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200",
+    rule: "border-orange-200 dark:border-orange-900/40",
+  },
   unchecked: {
     body: "bg-amber-50/70 text-amber-900 dark:bg-amber-950/20 dark:text-amber-100",
     chip: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
     rule: "border-amber-200 dark:border-amber-900/40",
+  },
+  found: {
+    body: "bg-sky-50/70 text-sky-900 dark:bg-sky-950/20 dark:text-sky-100",
+    chip: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200",
+    rule: "border-sky-200 dark:border-sky-900/40",
   },
   verified: {
     body: "bg-emerald-50/70 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-100",
@@ -122,7 +134,7 @@ function VerificationCapNote({
 }
 
 /**
- * A ledger row for the two NON-headline states. Collapsed by default, but
+ * A ledger row for the four NON-headline states. Collapsed by default, but
  * the count is always on the row: the number is never hidden, only the
  * detail behind it.
  */
@@ -303,7 +315,7 @@ export function RunChangesSummary({
 }
 
 /**
- * The verification report: three visually distinct states, each labelled
+ * The verification report: five visually distinct states, each labelled
  * with the TRUE total from `counts` rather than the capped list length.
  *
  * `shippedUnenforced` is the headline and is never collapsed: rules the user
@@ -315,9 +327,16 @@ export function SpecDrivenVerificationPanel({
 }: {
   verification: SpecDrivenVerificationView
 }) {
-  const { verified, notVerified, shippedUnenforced, counts } = verification
+  const { t } = useTranslation()
+  const { verified, foundInCode, notVerified, shippedUnenforced, failed, counts } =
+    verification
   const unenforced = counts.shippedUnenforced
   const alarm = VERIFICATION_TONES.unenforced
+  // Cards saved before this state existed counted source citations as verified.
+  const splitsFoundInCode = foundInCode !== undefined
+  const foundInCodeCount = counts.foundInCode ?? foundInCode?.length ?? 0
+  // Older backends listed a failed test workflow under Could not verify.
+  const failedCount = counts.failed ?? failed?.length ?? 0
 
   // Three always-open sections cost ~10 lines of card to say "0 / 1 / 1". They
   // collapse to one summary row the user can open.
@@ -339,9 +358,31 @@ export function SpecDrivenVerificationPanel({
             Verification
           </span>
           <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+            {failedCount > 0 ? (
+              <>
+                <span className="text-foreground">
+                  {t("assistant.chatKit.verification.summaryFailed", {
+                    defaultValue: "{{count}} ran and failed",
+                    count: failedCount,
+                  })}
+                </span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
             <span className={counts.verified > 0 ? "text-foreground" : undefined}>
               {counts.verified} verified
             </span>
+            {splitsFoundInCode ? (
+              <>
+                <span aria-hidden>·</span>
+                <span className={foundInCodeCount > 0 ? "text-foreground" : undefined}>
+                  {t("assistant.chatKit.verification.summaryFoundInCode", {
+                    defaultValue: "{{count}} found in code",
+                    count: foundInCodeCount,
+                  })}
+                </span>
+              </>
+            ) : null}
             <span aria-hidden>·</span>
             <span className={counts.notVerified > 0 ? "text-foreground" : undefined}>
               {counts.notVerified} unverified
@@ -416,6 +457,25 @@ export function SpecDrivenVerificationPanel({
         />
       )}
 
+      {failed !== undefined ? (
+        <VerificationSection
+          label={t("assistant.chatKit.verification.failed.label", {
+            defaultValue: "Ran and failed",
+          })}
+          count={failedCount}
+          items={failed}
+          tone="failed"
+          icon={XCircle}
+          blurb={t("assistant.chatKit.verification.failed.blurb", {
+            defaultValue:
+              "A test the agent wrote ran against the app and failed; the test or the app may be wrong.",
+          })}
+          emptyNote={t("assistant.chatKit.verification.failed.empty", {
+            defaultValue: "No test that ran against the app failed.",
+          })}
+        />
+      ) : null}
+
       <VerificationSection
         label="Could not verify"
         count={counts.notVerified}
@@ -426,20 +486,47 @@ export function SpecDrivenVerificationPanel({
         emptyNote="Everything in scope reached a verdict."
       />
 
+      {foundInCode !== undefined ? (
+        <VerificationSection
+          label={t("assistant.chatKit.verification.foundInCode.label", {
+            defaultValue: "Found in the code, not run",
+          })}
+          count={foundInCodeCount}
+          items={foundInCode}
+          tone="found"
+          icon={FileSearch}
+          blurb={t("assistant.chatKit.verification.foundInCode.blurb", {
+            defaultValue: "Its source is cited, but no call to the running app reached it.",
+          })}
+          emptyNote={t("assistant.chatKit.verification.foundInCode.empty", {
+            defaultValue: "Nothing rests on a source citation alone.",
+          })}
+        />
+      ) : null}
+
       <VerificationSection
         label="Verified"
         count={counts.verified}
         items={verified}
         tone="verified"
         icon={ShieldCheck}
-        blurb="Checked against the delivered code, with the evidence."
+        blurb={
+          splitsFoundInCode
+            ? t("assistant.chatKit.verification.verifiedBlurb", {
+                defaultValue: "Exercised by a call to the running app, with the evidence.",
+              })
+            : "Checked against the delivered code, with the evidence."
+        }
         emptyNote="Nothing was confirmed working in this run."
       />
 
       <p className="border-t border-border px-3 py-1.5 text-2xs text-muted-foreground">
-        Verified means we ran or re-checked it against the delivered code.
-        Could not verify means there is no evidence either way — it is not a
-        pass.
+        {splitsFoundInCode
+          ? t("assistant.chatKit.verification.footer", {
+              defaultValue:
+                "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass.",
+            })
+          : "Verified means we ran or re-checked it against the delivered code. Could not verify means there is no evidence either way — it is not a pass."}
       </p>
     </div>
   )

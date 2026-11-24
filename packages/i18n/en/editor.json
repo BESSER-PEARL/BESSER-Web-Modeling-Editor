@@ -426,7 +426,8 @@
     },
     "multiplicityInvalidER": "Use (min,max), e.g. (0,1), (1,N) — or 1, 0..1, 1..*",
     "multiplicityInvalid": "Use e.g. 1, 0..1, *, 1..* or 2..5",
-    "associationNameHiddenHint": "Hidden on the canvas. Turn on “Show Association Names” in Settings."
+    "associationNameHiddenHint": "Hidden on the canvas. Turn on “Show Association Names” in Settings.",
+    "showTraceability": "Show traceability"
   },
   "assessment": {
     "assessment": "Assessment for",
@@ -993,7 +994,8 @@
         "maxSteps": "≤ {{count}} steps",
         "planning": "planning",
         "defaultLlm": "default"
-      }
+      },
+      "optionsLabel": "Text shown with the buttons (optional)"
     },
     "UserDiagram": {
       "UserModelName": "User",
