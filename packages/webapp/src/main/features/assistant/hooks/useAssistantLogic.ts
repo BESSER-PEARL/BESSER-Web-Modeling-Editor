@@ -1395,15 +1395,6 @@ export function useAssistantLogic({
       // in place with the real transcribed text instead of appending a second
       // user bubble (which would leave a duplicate). This keeps exactly ONE
       // user bubble for the voice message.
-      // A transcribed voice message is the user's request. The agent's replies, its errors included, are recorded
-      // from the action handler, which also sees those that are not displayed; an `agent_error` that comes as a
-      // message is the client's own (a reply it could not read): it ends the turn in error, and carries no usage.
-      // The "still running" notice is not a failure: the reply can still come.
-      if (message.isUser) void recordAssistantRequest(currentProjectRef.current, toAssistantText(message.message));
-      else if (message.action === 'agent_error' && message.message !== RESPONSE_STILL_RUNNING_MESSAGE) {
-        recordAssistantReply(currentProjectRef.current, 'error', toAssistantText(message.message));
-      }
-
       if (message.isUser && voicePlaceholderIdRef.current) {
         const placeholderId = voicePlaceholderIdRef.current;
         voicePlaceholderIdRef.current = null;
@@ -1469,6 +1460,15 @@ export function useAssistantLogic({
     const onMessage = (message: ChatMessage) => {
       const responseTiming = stopTimer('response');
       const totalTiming = stopTimer('total');
+      // Recorded as it arrives (the display below may wait in the task queue). A transcribed voice message is the
+      // user's request. The agent's replies, its errors included, are recorded from the action handler, which also
+      // sees those that are not displayed; an `agent_error` that comes as a message is the client's own (a reply it
+      // could not read): it ends the turn in error, and carries no usage. The "still running" notice is not a
+      // failure: the reply can still come.
+      if (message.isUser) void recordAssistantRequest(currentProjectRef.current, toAssistantText(message.message));
+      else if (message.action === 'agent_error' && message.message !== RESPONSE_STILL_RUNNING_MESSAGE) {
+        recordAssistantReply(currentProjectRef.current, 'error', toAssistantText(message.message));
+      }
       if (message.isUser) {
         appendIncomingMessage(message, responseTiming, totalTiming);
         return;

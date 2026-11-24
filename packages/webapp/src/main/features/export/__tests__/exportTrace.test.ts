@@ -28,8 +28,9 @@ async function tracedProject(): Promise<{ project: BesserProject; trace: TraceFi
   const cd = project.diagrams.ClassDiagram[0];
   const sm = project.diagrams.StateMachineDiagram[0];
   // Give both content, so the export keeps them.
-  cd.model = { ...(cd.model as object), elements: { b: { id: 'b', type: 'Class', name: 'Book', owner: null } } } as never;
-  sm.model = { ...(sm.model as object), elements: { s: { id: 's', type: 'State', name: 'Idle', owner: null } } } as never;
+  const node = (id: string, type: string, name: string) => ({ id, type, position: { x: 0, y: 0 }, data: { name } });
+  cd.model = { ...(cd.model as object), nodes: [node('b', 'class', 'Book')] } as never;
+  sm.model = { ...(sm.model as object), nodes: [node('s', 'State', 'Idle')] } as never;
   const trace: TraceFile = {
     ...emptyTraceFile(project.id),
     artifacts: [

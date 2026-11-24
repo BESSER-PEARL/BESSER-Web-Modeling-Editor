@@ -1,6 +1,7 @@
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, getActiveDiagram } from '../../../../shared/types/project';
@@ -33,6 +34,7 @@ vi.mock('@besser/wme', async (importOriginal) => {
     setAgentDiagramLinker() {}
     setLineageProvider() {}
     setElementPickerProvider() {}
+    setTraceabilityProvider() {}
     destroy() {}
   }
   return { ...actual, BesserEditor: FakeEditor };
@@ -65,11 +67,13 @@ const mount = (model: unknown) => {
   };
   const store = configureStore({ reducer: { workspace: workspaceReducer }, preloadedState: { workspace } });
   render(
-    <Provider store={store}>
-      <BesserEditorProvider value={{ setEditor: () => {} }}>
-        <BesserEditorComponent />
-      </BesserEditorProvider>
-    </Provider>,
+    <MemoryRouter>
+      <Provider store={store}>
+        <BesserEditorProvider value={{ setEditor: () => {} }}>
+          <BesserEditorComponent />
+        </BesserEditorProvider>
+      </Provider>
+    </MemoryRouter>,
   );
 };
 

@@ -29,7 +29,15 @@ vi.mock('../../../shared/api/generation', async (importOriginal) => ({
   generateFromDiagram: vi.fn(),
 }));
 
-const CLASS_MODEL = { version: '3.0.0', type: 'ClassDiagram', elements: { c1: { id: 'c1', type: 'Class', name: 'Book' } }, relationships: {} };
+const CLASS_MODEL = {
+  version: '4.0.0',
+  id: 'cd',
+  title: 'Classes',
+  type: 'ClassDiagram',
+  nodes: [{ id: 'c1', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book', attributes: [], methods: [] } }],
+  edges: [],
+  assessments: {},
+};
 
 function projectWithClassDiagram(): BesserProject {
   const created = createDefaultProject('Library', '', 'Ada');

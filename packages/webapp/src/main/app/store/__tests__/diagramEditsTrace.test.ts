@@ -14,12 +14,15 @@ import { flushTraceSaves, loadProjectTrace, MODEL_GENERATORS, setTraceStorage } 
 import { memoryTraceStorage } from '../../../shared/traceability/traceDatabase';
 import { isModelArtifact, isModelingSession } from '../../../shared/types/traceability';
 import type { TraceFile } from '../../../shared/types/traceability';
+import { migrateUMLModelV3ToV4 } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 
 const bounds = { x: 0, y: 0, width: 10, height: 10 };
-const apollon = (type: string, elements: Array<{ id: string; type: string; name: string; owner?: string | null }>) => ({
-  version: '3.0.0', type, size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} },
-  elements: Object.fromEntries(elements.map((e) => [e.id, { owner: null, bounds, ...e }])), relationships: {}, assessments: {},
-});
+/** A diagram model as the editor stores it (v4), written here in the compact element form and lifted. */
+const apollon = (type: string, elements: Array<{ id: string; type: string; name: string; owner?: string | null }>) =>
+  migrateUMLModelV3ToV4({
+    version: '3.0.0', type, size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} },
+    elements: Object.fromEntries(elements.map((e) => [e.id, { owner: null, bounds, ...e }])), relationships: {}, assessments: {},
+  });
 
 async function recordingProject() {
   const store = configureStore({ reducer: { workspace: workspaceReducer } });

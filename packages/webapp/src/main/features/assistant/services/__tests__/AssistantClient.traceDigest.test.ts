@@ -105,6 +105,6 @@ describe('show_trace', () => {
     expect((client as any).extractActionPayload(payload)).toMatchObject({ action: 'show_trace', view: 'lineage' });
     const source = readFileSync(resolve(__dirname, '..', 'AssistantClient.ts'), 'utf-8');
     expect(source.match(/SIDE_EFFECT_ACTIONS = new Set\(\[[\s\S]*?\]\)/)![0]).not.toContain('show_trace');
-    expect(source).toMatch(/KNOWN_ACTIONS = new Set\(\[[\s\S]*?'show_trace'[\s\S]*?\]\)/);
+    expect(source).toMatch(/KNOWN_ACTION_NAMES = \[[\s\S]*?'show_trace'[\s\S]*?\]/);
   });
 });
