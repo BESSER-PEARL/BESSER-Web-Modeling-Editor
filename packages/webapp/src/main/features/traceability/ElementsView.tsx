@@ -181,7 +181,7 @@ const TreeNode: React.FC<{ artifact: ModelArtifact; tree: TreeContext }> = ({ ar
         </button>
       </div>
       {open && (
-        <ul role="group" className="ml-2.5 space-y-0.5 border-l border-border/60 pl-1">
+        <ul role="group" className="ml-2.5 space-y-0.5 border-l border-border pl-1">
           {children.map((child) => (
             <TreeNode key={child.id} artifact={child} tree={tree} />
           ))}
@@ -297,7 +297,7 @@ const CodeFragment: React.FC<{ entry: GeneratedFragment; index: TraceIndex; loca
         !lines && <p className="px-3 py-2 text-xs text-muted-foreground">{t('traceability.elements.contentNotKept')}</p>
       )}
       {rule && rule.type === 'RuleEvidence' && (
-        <div className="border-t border-border px-3 py-1 text-[11px] text-muted-foreground">
+        <div className="border-t border-border px-3 py-1 text-2xs text-muted-foreground">
           {t('traceability.elements.evidence', { rule: rule.rule, confidence: entry.link.confidence?.value ?? '–' })}
         </div>
       )}

@@ -48,7 +48,7 @@ export const TraceSummaryHeader: React.FC<TraceSummaryHeaderProps> = ({ summary,
   const { t, i18n } = useTranslation();
   const stale = summary.outOfDateLinks > 0;
   return (
-    <section aria-label={t('traceability.summary.label')} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <section aria-label={t('traceability.summary.label')} className="overflow-hidden rounded-xl border border-border bg-card">
       {/* 1px gaps over the border colour draw the dividers, in two rows or one. */}
       <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4 [&>*]:bg-card">
         <Figure icon={<Workflow className="size-4" />} label={t('traceability.summary.operations', { count: summary.operations })} value={summary.operations} />

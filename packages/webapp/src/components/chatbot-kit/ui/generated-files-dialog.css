@@ -34,10 +34,6 @@
 }
 
 .gfd-ai-tag {
-  color: #6b46c1;
-  background: rgba(180, 140, 232, 0.18);
-}
-
-.dark .gfd-ai-tag {
-  color: #c9aef0;
+  color: var(--ai);
+  background: color-mix(in srgb, var(--ai) 15%, transparent);
 }

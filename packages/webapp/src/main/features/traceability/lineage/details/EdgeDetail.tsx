@@ -93,7 +93,7 @@ export const EvidenceLogs: React.FC<{ logs: TraceLogRecord[] }> = ({ logs }) => 
     <ol className="space-y-1 border-l-2 border-border pl-2">
       {logs.map((log) => (
         <li key={log.id}>
-          <span className="block text-[10px] uppercase text-muted-foreground">
+          <span className="block text-3xs uppercase text-muted-foreground">
             {t(`traceability.timeline.logTypes.${log.logType}`, { defaultValue: log.logType })}
           </span>
           <p className="max-h-32 overflow-auto whitespace-pre-wrap break-words">{log.content}</p>

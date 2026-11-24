@@ -105,7 +105,7 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
             {layout.columns.map((cards, column) => (
               <div key={column} className="flex w-64 flex-col gap-4">
                 {cards.map((card) => (
-                  <div key={card.subject.id} className="rounded-md border border-border bg-card shadow-sm">
+                  <div key={card.subject.id} className="rounded-md border border-border bg-card">
                     {card.rows.map((row) => (
                       <LineageRowView
                         key={row.subject.id}
@@ -138,7 +138,7 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                 onClick={() => (bundled && openable.length > 0 ? onExpand(openable) : onSelectEdge(look.link.id))}
                 title={bundled ? t('traceability.lineage.expandBundle', { count: bundle.edges.length }) : t('traceability.lineage.linkTitle')}
                 className={cn(
-                  'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-1.5 text-[10px] font-medium tabular-nums shadow-sm',
+                  'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-1.5 text-3xs font-medium tabular-nums',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   faded(bundle) && 'opacity-40',
                   isSelectedEdge(bundle)

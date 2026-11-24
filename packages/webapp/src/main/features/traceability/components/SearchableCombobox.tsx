@@ -153,13 +153,13 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
             setOpen(true);
           }
         }}
-        className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm shadow-sm transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="truncate">{valueLabel}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-[min(26rem,90vw)] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg">
+        <div className="absolute left-0 top-full z-50 mt-1 w-[min(26rem,90vw)] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-popover">
           <div className="flex items-center gap-2 border-b border-border px-3">
             <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             <input
@@ -174,7 +174,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={onKeyDown}
               placeholder={searchPlaceholder}
-              className="h-9 w-full border-0 bg-transparent text-sm shadow-none outline-none ring-0 placeholder:text-muted-foreground focus:border-0 focus:shadow-none focus:outline-none focus:ring-0"
+              className="h-8 w-full border-0 bg-transparent text-sm shadow-none outline-none ring-0 placeholder:text-muted-foreground focus:border-0 focus:shadow-none focus:outline-none focus:ring-0"
             />
           </div>
           <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="max-h-[min(60vh,26rem)] overflow-y-auto p-1">
@@ -186,7 +186,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                   role="presentation"
                   className={
                     item.level === 1
-                      ? 'px-2 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground first:pt-1'
+                      ? 'px-2 pb-1 pt-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground first:pt-1'
                       : 'pb-0.5 pl-4 pr-2 pt-1.5 text-xs font-medium text-muted-foreground'
                   }
                 >

@@ -57,6 +57,8 @@
   --success-foreground: #ffffff;
   --info: hsl(201 90% 31%);
   --info-foreground: #ffffff;
+  /* What an AI decided or wrote (trace links, generated lines): text on the page and on its /15 tint. */
+  --ai: hsl(262 52% 47%);
   /* 1px low-contrast hairlines. */
   --border: #e7e7ea;
   --input: #dcdce0;
@@ -158,6 +160,7 @@
   --success-foreground: #0a0a0a;
   --info: hsl(198 88% 62%);
   --info-foreground: #0a0a0a;
+  --ai: hsl(265 70% 80%);
   --border: rgb(255 255 255 / 8%);
   --input: rgb(255 255 255 / 11%);
   --ring: #4fb3c4;
@@ -244,6 +247,7 @@
   --color-success-foreground: var(--success-foreground);
 
   --color-info: var(--info);
+  --color-ai: var(--ai);
   --color-info-foreground: var(--info-foreground);
 
   --color-popover: var(--popover);

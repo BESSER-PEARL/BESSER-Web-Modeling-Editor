@@ -259,7 +259,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                     </label>
                   ))}
                   {traceOperationCount > 0 && (
-                    <label className="mt-1 flex cursor-pointer items-start gap-2.5 rounded-md border-t border-border/40 px-1.5 pb-1 pt-2.5 text-sm transition-colors hover:bg-muted/30">
+                    <label className="mt-1 flex cursor-pointer items-start gap-2.5 rounded-md border-t border-border px-1.5 pb-1 pt-2.5 text-sm transition-colors hover:bg-muted/30">
                       <span className="mt-0.5 inline-flex">
                         <Checkbox checked={includeTrace} onCheckedChange={() => setIncludeTrace((value) => !value)} />
                       </span>

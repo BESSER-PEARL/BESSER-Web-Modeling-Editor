@@ -82,7 +82,7 @@ export const TraceabilityPage: React.FC = () => {
 
   return (
     <div className="h-full overflow-auto">
-      <header className="border-b border-border/40 px-6 py-5 sm:px-10">
+      <header className="border-b border-border px-6 py-5 sm:px-10">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
@@ -98,7 +98,7 @@ export const TraceabilityPage: React.FC = () => {
               <Checkbox id="trace-enabled" checked={enabled} onCheckedChange={(checked) => setEnabled(checked === true)} />
               <Label htmlFor="trace-enabled" className="text-sm font-normal">{t('traceability.toggle.label')}</Label>
               <span
-                className={`ml-1 rounded-full px-2 py-px text-[10px] font-semibold uppercase tracking-wide ${
+                className={`ml-1 rounded-full px-2 py-px text-3xs font-semibold uppercase tracking-wide ${
                   enabled ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
                 }`}
               >

@@ -5,8 +5,8 @@ import type { LineageBundle, LineageEdge } from '../../../shared/traceability/li
 
 /** Stroke colour per evidence kind; a link that may no longer hold is amber whatever its evidence. */
 export const EVIDENCE_STROKES: Record<TraceEvidence['type'], string> = {
-  RuleEvidence: 'stroke-slate-400 dark:stroke-slate-500',
-  AIEvidence: 'stroke-violet-500',
+  RuleEvidence: 'stroke-muted-foreground',
+  AIEvidence: 'stroke-ai',
 };
 export const OUT_OF_DATE_STROKE = 'stroke-warning';
 

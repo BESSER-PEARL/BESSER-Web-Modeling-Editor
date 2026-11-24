@@ -259,7 +259,7 @@ const OperationCard: React.FC<OperationCardProps> = ({ operation, index, open, o
   const failed = operation.status !== 'SUCCEEDED';
 
   return (
-    <div className="rounded-lg border border-border bg-card shadow-sm">
+    <div className="rounded-lg border border-border bg-card">
       <button
         type="button"
         onClick={onToggle}
@@ -318,7 +318,7 @@ const OperationCard: React.FC<OperationCardProps> = ({ operation, index, open, o
             <ol className="space-y-1.5">
               {logsOf(operation).map((log) => (
                 <li key={log.id} className="text-sm">
-                  <span className="mr-2 text-[10px] font-medium uppercase text-muted-foreground">
+                  <span className="mr-2 text-3xs font-medium uppercase text-muted-foreground">
                     {t(`traceability.timeline.logTypes.${log.logType}`, { defaultValue: log.logType })}
                   </span>
                   <span className="whitespace-pre-wrap break-words">{log.content}</span>

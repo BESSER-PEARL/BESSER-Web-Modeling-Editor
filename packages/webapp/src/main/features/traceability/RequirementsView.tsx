@@ -81,7 +81,7 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({ index, onOpe
       {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.requirements.noMatch')}</p>}
 
       {groups.map((group) => (
-        <section key={group.extraction.id} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <section key={group.extraction.id} className="overflow-hidden rounded-xl border border-border bg-card">
           <header className="space-y-1 border-b border-border bg-muted/40 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold">

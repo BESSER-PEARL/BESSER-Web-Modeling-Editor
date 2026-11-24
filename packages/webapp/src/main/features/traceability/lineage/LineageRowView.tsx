@@ -29,7 +29,7 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
   const deleted = subject.kind === 'artifact' && isDeleted(index, subject.id);
   // What opening the row shows. It goes on the line under the name when there is one, so the name keeps the width.
   const count = row.parts > 0 && !row.expanded && (
-    <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] font-normal normal-case tabular-nums text-muted-foreground">
+    <span className="shrink-0 rounded-full bg-muted px-1.5 text-3xs font-normal normal-case tabular-nums text-muted-foreground">
       {partsLabel(t, subject, row.parts)}
     </span>
   );
@@ -75,7 +75,7 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
         </span>
         {subtitle && (
           <span className="flex items-center gap-1.5">
-            <span className="min-w-0 truncate text-[10px] font-normal uppercase text-muted-foreground">{subtitle}</span>
+            <span className="min-w-0 truncate text-3xs font-normal uppercase text-muted-foreground">{subtitle}</span>
             {count}
           </span>
         )}

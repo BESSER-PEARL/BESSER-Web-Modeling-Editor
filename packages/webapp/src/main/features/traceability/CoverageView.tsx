@@ -85,7 +85,7 @@ export const CoverageView: React.FC<CoverageViewProps> = ({ index, onOpenElement
         />
       </div>
       {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.coverage.noMatch')}</p>}
-      <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-muted/50 text-left text-xs">
@@ -163,7 +163,7 @@ const CoverageTableRow: React.FC<CoverageTableRowProps> = ({ row, onOpen, lead, 
     <tr
       ref={rowRef}
       aria-current={highlighted ? 'true' : undefined}
-      className={`border-t border-border/70 transition-colors hover:bg-muted/30 ${highlighted ? 'bg-brand/10 ring-1 ring-inset ring-brand/40' : ''} ${className}`}
+      className={`border-t border-border transition-colors hover:bg-muted/30 ${highlighted ? 'bg-brand/10 ring-1 ring-inset ring-brand/40' : ''} ${className}`}
     >
       <th scope="row" className="px-3 py-1.5 text-left font-normal">
         {lead}
