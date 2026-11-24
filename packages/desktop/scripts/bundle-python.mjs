@@ -33,9 +33,9 @@
 //   BUNDLE_WITH_TF=1    same as --with-tensorflow
 //   PIP_CACHE_DIR       reuse pip's download cache (CI caches it); without it pip caches nothing
 //
-// TensorFlow is optional: without it the agent's local intent classifier (BAF's offline
-// fallback for voice/plain-text turns and LLM outages) is replaced at launch by a small
-// lexical classifier (python/besser_lexical_ic.py). See packages/desktop/README.md.
+// TensorFlow is optional and off by default. The modeling agent 8.2.0 and later gives no state an
+// intent, so BAF builds and trains no intent classifier and nothing imports TensorFlow; it only matters
+// for an older agent (whose start it slows by minutes). See packages/desktop/README.md.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

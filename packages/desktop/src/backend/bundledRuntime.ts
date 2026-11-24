@@ -162,7 +162,6 @@ export function agentArgs(runtime: BundledRuntime, launcher: string): { command:
       runtime.agent.site,
       '--path',
       path.join(runtime.agent.dir, 'src'),
-      ...(runtime.tensorflow ? [] : ['--lexical-ic-fallback']),
       '--script',
       path.join(runtime.agent.dir, 'modeling_agent.py'),
     ],

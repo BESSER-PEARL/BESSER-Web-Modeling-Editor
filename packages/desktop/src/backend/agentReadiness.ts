@@ -9,7 +9,8 @@
  *
  * An older agent (a runtime built before that change) has no `/health`: its WebSocket server
  * answers a plain GET with an upgrade error. For it, a TCP accept is the signal, as before (BAF
- * opens the socket only after it has loaded and, with TensorFlow, trained its classifiers).
+ * opens the socket only after it has loaded, and an agent older than 8.2.0 after training its
+ * intent classifiers).
  */
 import net from 'node:net';
 

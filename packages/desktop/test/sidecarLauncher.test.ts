@@ -129,4 +129,32 @@ describe.skipIf(!PYTHON)('besser_sidecar.py', () => {
     expect(bad.stdout).not.toContain('started');
     expect(bad.stderr).toContain('JSON object of strings');
   });
+
+  it('puts --path directories first, in order, and --site directories after the standard library', () => {
+    const dir = tmpDir();
+    const [first, second, siteDir] = ['src-a', 'src-b', 'site'].map((name) => path.join(dir, name));
+    for (const d of [first, second, siteDir]) fs.mkdirSync(d);
+    // A source module that shadows a standard-library name wins, as the agent's `src/` modules must.
+    fs.writeFileSync(path.join(first, 'shadowtest_mod.py'), 'WHERE = "a"\n');
+    fs.writeFileSync(path.join(second, 'shadowtest_mod.py'), 'WHERE = "b"\n');
+    const script = path.join(dir, 'paths.py');
+    fs.writeFileSync(
+      script,
+      ['import json, sys, shadowtest_mod', 'print(json.dumps({"path": sys.path, "where": shadowtest_mod.WHERE}))'].join('\n'),
+    );
+    const run = spawnSync(PYTHON!, ['-I', LAUNCHER, '--no-watchdog', '--site', siteDir, '--path', first, '--path', second, '--script', script], {
+      input: '',
+      encoding: 'utf8',
+    });
+    expect(run.status).toBe(0);
+    const parsed = JSON.parse(run.stdout) as { path: string[]; where: string };
+    expect(parsed.where).toBe('a');
+    // Python < 3.11 has no -P, so -I still puts the launcher's own directory first there.
+    const sysPath = parsed.path.filter((entry) => entry !== path.dirname(LAUNCHER));
+    expect(sysPath.slice(0, 2)).toEqual([first, second]);
+    expect(sysPath.indexOf(siteDir)).toBeGreaterThan(2);
+    // The flag is gone with the classifier: an old command line is refused, not silently ignored.
+    const old = spawnSync(PYTHON!, ['-I', LAUNCHER, '--no-watchdog', '--lexical-ic-fallback', '--script', script], { input: '', encoding: 'utf8' });
+    expect(old.status).not.toBe(0);
+  });
 });

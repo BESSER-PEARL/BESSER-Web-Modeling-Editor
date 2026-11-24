@@ -97,14 +97,15 @@ describe('sidecar command lines', () => {
     expect(backendArgs({ python: { command: 'py', prefixArgs: ['-3'] }, launcher: '/l.py', port: 1 }).args.slice(0, 5)).toEqual(['-3', '-u', '/l.py', '--secrets-on-stdin', '--module']);
   });
 
-  it('agent: the lexical classifier only without TensorFlow', () => {
+  it('agent: secrets on stdin, the script last, no launcher patches', () => {
     const args = agentArgs(runtime, '/l.py').args;
-    expect(args).toContain('--lexical-ic-fallback');
     expect(args).toContain('--secrets-on-stdin');
     // The agent reads BESSER_DESKTOP_LLM_KEY itself: no launcher monkeypatches any more.
     expect(args).not.toContain('--agent-key');
     expect(args.slice(-2)).toEqual(['--script', path.join(RT, 'agent', 'modeling_agent.py')]);
-    expect(agentArgs({ ...runtime, tensorflow: true }, '/l.py').args).not.toContain('--lexical-ic-fallback');
+    // Agent 8.2.0 trains no intent classifier: no lexical stand-in, with or without TensorFlow.
+    expect(args).not.toContain('--lexical-ic-fallback');
+    expect(agentArgs({ ...runtime, tensorflow: true }, '/l.py').args).toEqual(args);
   });
 
   it("agent env: caches under the profile, the user's shell keys removed, the desktop key passed", () => {

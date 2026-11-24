@@ -5,7 +5,7 @@ interpreter or the user's own Python, in isolated mode (``python -I``), so neith
 ``PYTHONPATH`` nor their user site-packages leak in:
 
     python -I besser_sidecar.py [--secrets-on-stdin] --site <dir> [--site <dir>] [--path <dir>]
-                                [--lexical-ic-fallback] (--module <name> | --script <file>) -- <args>
+                                (--module <name> | --script <file>) -- <args>
 
 It only uses the standard library, and it:
 
@@ -25,9 +25,7 @@ It only uses the standard library, and it:
   terminated (uvicorn, the Spec-Driven Agent's subprocesses, ...). Windows has no process
   groups: there the launcher puts itself in a Job object that kills every process in it when
   its last handle closes, i.e. when this launcher exits for any reason (a normal quit, the
-  app's taskkill, or the app dying), so no grandchild outlives it;
-* with ``--lexical-ic-fallback``, when Keras/TensorFlow is not installed, replaces BAF's
-  TensorFlow intent classifier with ``besser_lexical_ic`` (see that module).
+  app's taskkill, or the app dying), so no grandchild outlives it.
 """
 
 from __future__ import annotations
@@ -200,67 +198,6 @@ def read_secrets(fd: int = 0) -> dict[str, str]:
     return secrets
 
 
-class _AfterImport:
-    """A meta-path finder that runs ``callback(module)`` once ``name`` has been imported.
-
-    The agent must import ``baf.core.agent`` itself (its BAF patch refuses to install
-    otherwise), so the launcher hooks the import instead of importing the module early.
-    """
-
-    def __init__(self, name: str, callback) -> None:
-        self.name = name
-        self.callback = callback
-
-    def find_spec(self, fullname, path=None, target=None):
-        if fullname != self.name:
-            return None
-        import importlib.util
-
-        sys.meta_path.remove(self)
-        spec = importlib.util.find_spec(fullname)
-        if spec is None or spec.loader is None:
-            return spec
-        exec_module = spec.loader.exec_module
-        callback = self.callback
-
-        def exec_and_patch(module):
-            exec_module(module)
-            callback(module)
-
-        spec.loader.exec_module = exec_and_patch
-        return spec
-
-
-def after_import(name: str, callback) -> None:
-    sys.meta_path.insert(0, _AfterImport(name, callback))
-
-
-def install_lexical_ic_fallback() -> bool:
-    """Use the lexical intent classifier when Keras is not installed. True when installed."""
-    import importlib.util
-
-    if importlib.util.find_spec("keras") is not None:
-        return False
-    name = "baf.nlp.intent_classifier.simple_intent_classifier_tensorflow"
-
-    def register(_nlp_engine) -> None:
-        # BAF imports the TensorFlow classifier lazily, when the agent starts; by then the
-        # package is loaded and the stand-in can import it.
-        import types
-
-        import besser_lexical_ic
-
-        module = types.ModuleType(name)
-        module.SimpleIntentClassifierTF = besser_lexical_ic.LexicalIntentClassifier
-        sys.modules[name] = module
-
-    after_import("baf.nlp.nlp_engine", register)
-    sys.stderr.write(
-        "[besser-sidecar] TensorFlow is not bundled: BAF's local intent classifier is the lexical one\n"
-    )
-    return True
-
-
 def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     rest: list[str] = []
     if "--" in argv:
@@ -269,7 +206,6 @@ def parse_args(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
     parser = argparse.ArgumentParser(prog="besser_sidecar")
     parser.add_argument("--site", action="append", default=[])
     parser.add_argument("--path", action="append", default=[])
-    parser.add_argument("--lexical-ic-fallback", action="store_true")
     parser.add_argument(
         "--secrets-on-stdin", action="store_true", help="read secret environment variables from stdin's first line"
     )
@@ -293,15 +229,12 @@ def main(argv: list[str] | None = None) -> None:
         os.environ.update(read_secrets())
     if not args.no_watchdog:
         start_watchdogs()
-    # This file's directory (besser_lexical_ic), then the site and source directories.
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    # The site directories after the standard library, the source directories before it
+    # (``-I`` puts no script directory on ``sys.path``).
     for directory in args.site:
         site.addsitedir(directory)
     for directory in reversed(args.path):
-        sys.path.insert(1, directory)
-
-    if args.lexical_ic_fallback:
-        install_lexical_ic_fallback()
+        sys.path.insert(0, directory)
 
     if args.module:
         sys.argv = [args.module, *rest]
