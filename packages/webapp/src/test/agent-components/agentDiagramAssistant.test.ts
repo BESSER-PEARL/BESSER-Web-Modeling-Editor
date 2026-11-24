@@ -266,8 +266,9 @@ describe('AgentDiagramModifier on old-format models (components on the canvas)',
 
 describe('agent transition triggers from the assistant', () => {
   const CODE = "def came_from_q1(session):\n    return session.get('came_from') == 'q1'";
+  // v4: a transition's trigger is on its edge's data.
   const transitionsOf = (model: AgentTestModel) =>
-    Object.values(model.relationships ?? {}).filter((rel: any) => rel.type === 'AgentStateTransition') as any[];
+    model.edges.filter((edge) => edge.type === 'AgentStateTransition').map((edge) => edge.data) as any[];
 
   it('the converter keeps a custom condition as a custom transition with its code', () => {
     const model = new AgentDiagramConverter().convertCompleteSystem({

@@ -5,6 +5,7 @@ import { snapshotClassModel } from './classModelDiff';
 import { COLUMN_METACLASSES } from './guiModelDiff';
 import type { ClassModelLike } from './classModelDiff';
 import { diffSnapshots, value } from './modelDiff';
+import { elementView } from './v4ModelView';
 import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
 
 /**
@@ -20,6 +21,8 @@ import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
  *   is layout, and not traced. An element's features are its own scalar fields, minus the layout ones.
  * - A quantum circuit (`QuantumCircuitData`) and a knowledge graph (`KnowledgeGraphData`) are not Apollon models:
  *   each has a small builder of its own.
+ * - The editor stores v4 models (`{nodes, edges}`); the builders read every UML model through its element view
+ *   (`v4ModelView.ts`), the "Apollon" (v3) form keyed by the same ids, so the tables name v3 element types.
  */
 
 /** The B-UML model class a diagram of each type is: the type of the diagram's own artifact in the trace. */
@@ -726,7 +729,7 @@ export function alignDiagramArtifacts(
 export function snapshotDiagramModel(diagramType: SupportedDiagramType, model: unknown, diagramId: string): Map<string, Snapshot> {
   switch (diagramType) {
     case 'ClassDiagram':
-      return snapshotClassModel(model as ClassModelLike);
+      return snapshotClassModel(elementView(diagramType, model) as ClassModelLike);
     case 'QuantumCircuitDiagram':
       return snapshotQuantumModel(model as QuantumModelLike, diagramId);
     case 'KnowledgeGraphDiagram':
@@ -734,7 +737,7 @@ export function snapshotDiagramModel(diagramType: SupportedDiagramType, model: u
     case 'GUINoCodeDiagram':
       return new Map();
     default:
-      return snapshotApollonModel(diagramType, model as ApollonModelLike);
+      return snapshotApollonModel(diagramType, elementView(diagramType, model) as ApollonModelLike);
   }
 }
 

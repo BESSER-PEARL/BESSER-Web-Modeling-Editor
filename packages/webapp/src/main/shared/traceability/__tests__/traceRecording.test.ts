@@ -92,12 +92,12 @@ describe('recording edits of any diagram type', () => {
   });
 
   it('links derived elements from their source elements (the element lineage) through the generator’s session', async () => {
-    const bpmn = { id: 'bp', title: 'Order', lastUpdate: at(0), model: apollon(el('task', 'BPMNTask', 'Pay')) } as ProjectDiagram;
+    const bpmn = { id: 'bp', title: 'Order', lastUpdate: at(0), model: apollon(el('task', 'BPMNTask', 'Pay')) } as unknown as ProjectDiagram;
     const derivedModel = apollon(el('comp', 'Component', 'Payment'));
     const components = {
       id: 'cp', title: 'Order — Components', lastUpdate: at(0), model: derivedModel,
       derivedFrom: { sourceDiagramId: 'bp', sourceDiagramType: 'BPMN', derivationKind: 'bpmn-to-component', derivedAt: at(0), sourceModelHash: 'h' },
-    } as ProjectDiagram;
+    } as unknown as ProjectDiagram;
     const project = projectWith({ BPMN: [bpmn], ComponentDiagram: [components] });
     const generator = MODEL_GENERATORS.bpmnToComponent;
     recordDiagramUpdate(project, 'ComponentDiagram', components, apollon(), derivedModel, { generator });
