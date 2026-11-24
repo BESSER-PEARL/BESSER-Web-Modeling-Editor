@@ -122,15 +122,16 @@ resources may be read-only (AppImage, signed `.app`) and their mtimes change on 
 bytecode must not depend on them. Generator templates are not compiled (a `__pycache__` there
 would be copied into generated projects).
 
-Sizes on Linux x64 (measured 2026-11-18; BESSER `da4c3763` and modeling-agent `2e23695`, both
-hash-locked; sizes in MiB as the script prints them):
+Sizes on Linux x64 (measured 2026-11-24; BESSER 8.11.0 `10a6e9c7` and modeling-agent 8.2.0 `d7f87fe`,
+both hash-locked; sizes in MiB as the script prints them):
 
 |                         | Runtime on disk                                           | gzip of it (≈ installer share) | Agent cold start                                 |
 | ----------------------- | --------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| default (no TensorFlow) | 943 MiB (python 75 MiB, backend 211 MiB, agent 656 MiB)   | 295 MiB                        | ~4 s (both sidecars ready 3.6–5.4 s after launch) |
-| `--with-tensorflow`     | earlier build: 2.36 GB (tensorflow 939 MB); not rebuilt   | earlier build: 659 MB          | ~160 s (BAF trains one network per state)        |
+| default (no TensorFlow) | 945 MiB (python 75 MiB, backend 213 MiB, agent 656 MiB)   | 295 MiB                        | ~4.5 s (both sidecars ready 4.4–5.0 s after launch) |
+| `--with-tensorflow`     | earlier build: 2.36 GB (tensorflow 939 MB); not rebuilt   | earlier build: 659 MB          | agent 8.2.0: as without (nothing trains); older agents ~160 s |
 
-The Linux AppImage with the default runtime is 432 MiB (453 MB), the deb 318 MiB. The
+The Linux AppImage with the default runtime is 433 MiB (454 MB). BESSER 8.11.0 added 2 MiB
+(the traceability metamodel and the Spec-Driven Agent's new modules); agent 8.2.0 none. The
 agent's lock leaves out `pyarrow`, `onnxruntime` and `kubernetes` (required by streamlit and
 chromadb, never imported by the agent), which took the runtime down from 1.25 GB / 379 MB
 compressed before. Pruning saves ~86 MiB; bytecode adds ~213 MiB on disk and saves ~0.5 s
@@ -138,13 +139,35 @@ compressed before. Pruning saves ~86 MiB; bytecode adds ~213 MiB on disk and sav
 remaining agent dependencies: chromadb's Rust bindings 56 MiB, pandas 38 MiB, numpy 60 MiB,
 streamlit 26 MiB.
 
-**TensorFlow is optional, and off by default.** The agent routes every turn with one LLM call;
-BAF's own intent classifier is only its local safety net (voice transcripts, plain-text events,
-turns where the LLM classifier failed). Upstream that classifier is a Keras network trained at
-every start. Without Keras, the launcher swaps in `python/besser_lexical_ic.py`, a bag-of-words
-cosine match against the same training sentences under the same `intent_threshold`: unclear
-messages fall to the state's fallback instead of a guess. What you lose is the network's
-generalisation on that fallback path only. What you gain: about 1.1 GB less on disk (~280 MB less compressed, measured on an earlier build), and an agent that is ready in seconds instead of ~2.5 minutes at every launch.
+**TensorFlow is optional, off by default, and unused by modeling-agent 8.2.0.** From 8.2.0 the agent
+gives no state an intent: every message, typed or spoken, is routed by its own LLM classifier, so BAF
+builds and trains no intent classifier and nothing imports TensorFlow (its log says "training
+started" and "training finished" in the same millisecond). Bundling it only adds about 1.1 GB. It
+still matters for an older agent, which trained a Keras network per state at every start; the
+launcher's lexical stand-in for that classifier (`besser_lexical_ic.py`) was removed with 8.2.0,
+so an older agent without TensorFlow needs it back (see git history).
+
+**What the bundled runtime does not ship** (the Spec-Driven Agent's build and check tools). The
+runtime holds Python and the two services, nothing else. The Spec-Driven Agent runs the user's own
+tools for the apps it builds, found on the `PATH` the app inherited:
+
+- **Node.js and npm** to install and build a generated web frontend (as before).
+- **The screen check** (new in BESSER 8.11.0, `besser/spec_driven_agent/validation/ui_probe.py` and
+  its `ui_probe_driver.mjs`, which the runtime does ship): after a frontend build passes, it opens
+  every screen in a headless browser. It needs **Node.js 22 or later** (the driver uses Node's global
+  `WebSocket` for the DevTools protocol) and a **Chromium-family browser** on `PATH`
+  (`chromium`, `chromium-browser`, `google-chrome`, `microsoft-edge`, …; on Windows also the usual
+  Chrome/Edge install folders). It never downloads a browser. On Linux it also needs the run sandbox
+  (bubblewrap), like the agent's other checks.
+- Without them the check does not run and says so, in the run's verification report, as one
+  warning: `screens: not run (no browser available)`, `screens: not run (Node.js is not available)`,
+  or, with an older Node, `this Node.js has no WebSocket client (Node 22 or later is needed)`.
+  Nothing fails; the run is simply not screen-checked. Verified with the bundled runtime and an
+  empty `PATH`. The server setting `BESSER_LLM_SCREEN_CHECK=0` turns it off.
+- An app opened from the Finder, the Start menu or a desktop launcher gets the session's default
+  `PATH`, not the shell profile's (nvm, Homebrew on macOS): `node`, `npm` and a browser installed
+  there are not found, and Chrome in `/Applications` never is on macOS. Not fixed here (see
+  Follow-ups).
 
 ## Modes
 
@@ -178,9 +201,9 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 
 |             | Backend                                                                                                                                                 | Agent                                                                                                                                                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Command     | `python -I -u -X utf8 -B besser_sidecar.py --secrets-on-stdin --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src [--lexical-ic-fallback] --script agent/modeling_agent.py`                                                                                                                                                           |
+| Command     | `python -I -u -X utf8 -B besser_sidecar.py --secrets-on-stdin --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --script agent/modeling_agent.py`                                                                                                                                                           |
 | Port        | 19000–19002, else any free port                                                                                                                         | 19010–19012, else any free port                                                                                                                                                                                                                                        |
-| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; BAF opens it after training; 180 s limit, 600 s with TensorFlow)                                                                                  |
+| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; 180 s limit, 600 s with TensorFlow). Agent 8.2.0 answers `"protocolVersion": "2.3"`                                                                                  |
 | Working dir | `<userData>/backend` (generated output)                                                                                                                 | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`)                                                          |
 | Env         | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine); shell `*_API_KEY` variables are removed |
 | Log         | `logs/backend.log`                                                                                                                                      | `logs/agent.log`                                                                                                                                                                                                                                                       |
@@ -482,7 +505,8 @@ editor that does not answer within 3 s does not hold the quit.
   `X-BESSER-Local-Token`. Only the editor window gets it, as `window.besserDesktop.runtime.localToken`
   (the Settings/About pages and `getRuntimeInfo` never do). The webapp
   (`shared/api/localServiceAuth.ts`) adds the header to every request to the _local_ backend
-  (apiClient, the SSE streams, the raw GitHub/Spec-Driven fetches; a run cancel on unload uses a
+  (apiClient, which carries the traceability endpoints `/traceability/*` too, the SSE streams, the
+  raw GitHub/Spec-Driven fetches; a run cancel on unload uses a
   keepalive fetch instead of a beacon, which cannot carry headers) and `token=<token>` to the local
   agent's and the local backend's WebSockets, and to nothing else (not the hosted services, not a
   custom backend URL). The token lives in memory only and appears in no log or argument list. A
@@ -504,7 +528,9 @@ Updates… says that no desktop release has been published yet (`no-release`). O
 **Release checklist** (a release is what installed apps update to):
 1. **Pin the bundled sources** in a reviewed pull request: set `besser.commit` and `agent.commit` in
    `packages/desktop/runtime-sources.json` to full 40-character SHAs of the BESSER and
-   modeling-agent commits this editor was tested with. Both commits must be on GitHub (the release
+   modeling-agent commits this editor was tested with (last end-to-end run, 2026-11-24: BESSER 8.11.0
+   `10a6e9c79559cb4b40899243a2418210cc159dbf` and modeling-agent 8.2.0
+   `d7f87fee5228ac4041e237f6638d0bfcd636b674`, both local commits at the time). Both commits must be on GitHub (the release
    job fetches them from `BESSER-PEARL/BESSER` and `BESSER-PEARL/modeling-agent`) and carry
    `requirements-desktop.lock`. Check offline:
    `node packages/desktop/scripts/bundle-python.mjs --release --check-sources` prints the two
@@ -514,7 +540,8 @@ Updates… says that no desktop release has been published yet (`no-release`). O
 3. **Dry run**: Actions › Desktop release › Run workflow, _publish_ unticked. It builds the three
    OSes and keeps the installers as workflow artifacts for 14 days. Install each one and check at
    least: the editor opens with "Local backend running (bundled runtime)" in Settings, a template
-   loads, a code generation downloads, the assistant connects.
+   loads, a code generation downloads, the assistant connects, and with _Record traces_ on (the
+   Traceability page) the template and the generation appear in its timeline.
 4. Push the `v<version>` tag: `desktop-release.yml` builds again and uploads the installers
    **and** `latest.yml`, `latest-mac.yml`, `latest-linux.yml` (+ `.blockmap`s) to a draft release.
 5. Check the draft has all of them, then publish it (a draft is invisible to the updater). Every
@@ -587,6 +614,11 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
 - The agent's site still carries what BAF imports at module level but never uses here
   (streamlit → pyarrow, chromadb's onnxruntime and kubernetes clients): stubbing those would
   save a few hundred MB.
+- **The Spec-Driven Agent's tools on a launcher's `PATH`**: an app started outside a shell does not
+  see `node`/`npm`/a browser installed through a shell profile (nvm, Homebrew), and the screen check
+  never looks in `/Applications` on macOS. Giving the backend the login shell's `PATH` (as other
+  Electron apps do) and pointing BESSER at the installed Chrome would make the Spec-Driven Agent's
+  builds and screen check work there; until then they say they did not run.
 - The Express server's assistant rate limiter (`/api/uml-agent/rate-limit/check`) does not
   exist in the app; the assistant falls back to its client-side limiter.
 - Code signing/notarization certificates; Apple Silicon/Intel universal build if wanted.

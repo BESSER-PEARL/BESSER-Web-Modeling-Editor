@@ -513,8 +513,10 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   engine keys, the GitHub client secret) are not in the sidecars' environment: the app writes them as one JSON
   line on the launcher's stdin, which sets `os.environ` before the agent or backend starts (the agent's
   `app/desktop_key.py` reads and pops `BESSER_DESKTOP_LLM_KEY` itself); after that line stdin is the
-  parent-death watchdog. `python/besser_lexical_ic.py` replaces BAF's TensorFlow classifier when TF is not
-  bundled.
+  parent-death watchdog. The agent (8.2.0+) trains no intent classifier, so TensorFlow is not needed. The runtime
+  ships Python only: the Spec-Driven Agent's frontend builds and its screen check (Node.js 22+ and a Chromium-family
+  browser) use the user's own tools on `PATH` and report "not run" without them (README, "What the bundled runtime
+  does not ship").
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
   origin the webapp loads from must be added to `window/security.ts` too. In local mode the app makes no
   third-party request (`BESSER_DESKTOP_LOG_REQUESTS=1` logs every request to `logs/requests.log`).
