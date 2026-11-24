@@ -357,10 +357,15 @@ A project that records traces (`settings.traceabilityEnabled`) records into its 
 (`shared/traceability/`, format in `shared/types/traceability.ts`, schema version 6; full description in
 `docs/source/webapp/traceability-recording.rst`):
 - **Edits of every diagram type**, diffed by B-UML metaclass: class (`classModelDiff.ts`), GUI (`guiModelDiff.ts`),
-  every other Apollon type through one table-driven builder (`APOLLON_TABLES` in `diagramModelDiff.ts`; a new
+  every other UML type through one table-driven builder (`APOLLON_TABLES` in `diagramModelDiff.ts`; a new
   element type that reaches B-UML needs a row there, with the metaclass the backend's `json_to_buml` processor
-  builds; one the backend gives no id is `traceable: false`, history only), quantum and KG builders in the same file. Code that writes a
-  diagram model outside `updateDiagramModelThunk` must call `recordDiagramUpdate` itself.
+  builds; one the backend gives no id is `traceable: false`, history only), quantum and KG builders in
+  `nonUmlModelDiff.ts`. The builders read the old element form (`elements` / `relationships`); a v4 model reaches
+  them through `v4ModelView.ts` (the library's v4 → v3 converters, or node/edge one-to-one for BPMN, component and
+  deployment), keyed by the same ids. Code that writes a diagram model outside `updateDiagramModelThunk` (or
+  `addAndSwitchDiagramThunk`, which records its initial model) must call `recordDiagramUpdate` itself.
+- **In the editor**: `useTraceabilityProvider` feeds `BesserEditor.setTraceabilityProvider`; the library shows a
+  "Show traceability" link under every inspector body for an element the trace knows (`TraceabilityLink`).
 - **Who**: `traceSource` on `updateDiagramModelThunk`/`addDiagramThunk` is `'user'` (default), `'assistant'`, or
   `{ generator }` (`MODEL_GENERATORS` in `traceStore.ts`) for anything the editor writes that the user did not
   draw (templates, imports, derivations: pass `generator` to `setElementLineageThunk` so the lineage becomes trace

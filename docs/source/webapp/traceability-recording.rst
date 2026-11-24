@@ -41,8 +41,18 @@ model, named by their B-UML metaclass (``Class``, ``State``, ``Task``, ``Conv2D`
   generic builder, ``snapshotApollonModel`` in ``diagramModelDiff.ts``, driven by a table per type
   (``APOLLON_TABLES``: element type to metaclass, and members folded into their owner, such as an
   intent's training sentences or a layer's attribute elements);
-* quantum circuits and knowledge graphs: their own builders in the same file (a gate is known by its
+* quantum circuits and knowledge graphs: their own builders (``nonUmlModelDiff.ts``; a gate is known by its
   cell, so moving it is a deletion and a creation).
+
+The editor stores UML diagrams in the v4 form (``{nodes, edges}``, a class's attributes and methods folded into
+its node). The builders read every UML model through its *element view* (``v4ModelView.ts``): each element
+(members included, which keep their ids) in an ``elements`` record with its ``owner``, each relationship in a
+``relationships`` record, which is why the tables name the old element types (``Class``, ``BPMNTask``, ...). A
+class, object, state machine, agent, user or neural network diagram is read through the diagram library's own
+v4-to-v3 converters, a BPMN, component or deployment diagram node by node and edge by edge.
+
+In the diagram editor, the inspector of an element the trace knows ends with a **Show traceability** link, which
+opens the element in the page's Diagrams view (``BesserEditor.setTraceabilityProvider``).
 
 What is recorded follows what the backend's ``json_to_buml`` processors build, since a generation's trace refers
 to model elements by the editor's element id and B-UML metaclass:
