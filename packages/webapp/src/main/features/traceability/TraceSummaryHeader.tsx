@@ -28,7 +28,12 @@ const Figure: React.FC<FigureProps> = ({ icon, label, value, hint, tone = 'defau
         {icon}
       </span>
       <div className="min-w-0">
-        <div className={cn('text-xl font-semibold leading-none tracking-tight tabular-nums', tone === 'warning' && 'text-warning')}>
+        <div
+          className={cn(
+            'text-xl font-semibold leading-none tracking-tight tabular-nums',
+            tone === 'warning' && 'text-warning',
+          )}
+        >
           {value.toLocaleString(i18n.language)}
         </div>
         <div className="mt-1 text-xs leading-snug text-muted-foreground">{label}</div>
@@ -48,11 +53,22 @@ export const TraceSummaryHeader: React.FC<TraceSummaryHeaderProps> = ({ summary,
   const { t, i18n } = useTranslation();
   const stale = summary.outOfDateLinks > 0;
   return (
-    <section aria-label={t('traceability.summary.label')} className="overflow-hidden rounded-xl border border-border bg-card">
+    <section
+      aria-label={t('traceability.summary.label')}
+      className="overflow-hidden rounded-xl border border-border bg-card"
+    >
       {/* 1px gaps over the border colour draw the dividers, in two rows or one. */}
       <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4 [&>*]:bg-card">
-        <Figure icon={<Workflow className="size-4" />} label={t('traceability.summary.operations', { count: summary.operations })} value={summary.operations} />
-        <Figure icon={<ListTree className="size-4" />} label={t('traceability.summary.artifacts', { count: summary.artifacts })} value={summary.artifacts} />
+        <Figure
+          icon={<Workflow className="size-4" />}
+          label={t('traceability.summary.operations', { count: summary.operations })}
+          value={summary.operations}
+        />
+        <Figure
+          icon={<ListTree className="size-4" />}
+          label={t('traceability.summary.artifacts', { count: summary.artifacts })}
+          value={summary.artifacts}
+        />
         <Figure
           icon={<Link2 className="size-4" />}
           label={t('traceability.summary.links', { count: summary.links })}
@@ -74,7 +90,9 @@ export const TraceSummaryHeader: React.FC<TraceSummaryHeaderProps> = ({ summary,
               <span className="min-w-0 flex-1">
                 <span className="font-medium">
                   {t('traceability.summary.staleFiles', {
-                    generator: entry.tool ? generatorLabel(t, entry.tool.name) : t('traceability.summary.unknownGenerator'),
+                    generator: entry.tool
+                      ? generatorLabel(t, entry.tool.name)
+                      : t('traceability.summary.unknownGenerator'),
                     count: entry.files.length,
                   })}
                 </span>
@@ -82,12 +100,24 @@ export const TraceSummaryHeader: React.FC<TraceSummaryHeaderProps> = ({ summary,
                   {' — '}
                   {t('traceability.summary.regenerate', { time: formatTime(entry.operation.startedAt, i18n.language) })}
                 </span>
-                <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground" title={entry.files.map((f) => f.path).join('\n')}>
-                  {entry.files.slice(0, 3).map((f) => f.path).join(', ')}
-                  {entry.files.length > 3 && ` ${t('traceability.lineage.moreLinks', { count: entry.files.length - 3 })}`}
+                <span
+                  className="mt-0.5 block truncate font-mono text-xs text-muted-foreground"
+                  title={entry.files.map((f) => f.path).join('\n')}
+                >
+                  {entry.files
+                    .slice(0, 3)
+                    .map((f) => f.path)
+                    .join(', ')}
+                  {entry.files.length > 3 &&
+                    ` ${t('traceability.lineage.moreLinks', { count: entry.files.length - 3 })}`}
                 </span>
               </span>
-              <Button size="sm" variant="ghost" className="h-7 gap-1 text-xs text-warning hover:bg-warning/10 hover:text-warning" onClick={onShowOutOfDate}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 gap-1 text-xs text-warning hover:bg-warning/10 hover:text-warning"
+                onClick={onShowOutOfDate}
+              >
                 {t('traceability.summary.showCoverage')}
                 <ArrowRight className="size-3.5" aria-hidden />
               </Button>

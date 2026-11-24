@@ -37,15 +37,25 @@ const MODEL = { version: '3.0.0', type: 'ClassDiagram', elements: {}, relationsh
 let project: BesserProject;
 
 const tracedResponse = () =>
-  new Response(JSON.stringify({
-    fileName: 'classes.py', mediaType: 'text/x-python', contentBase64: btoa('class Book: pass'),
-    trace: { ...emptyTraceFile('x'), projectId: null },
-  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  new Response(
+    JSON.stringify({
+      fileName: 'classes.py',
+      mediaType: 'text/x-python',
+      contentBase64: btoa('class Book: pass'),
+      trace: { ...emptyTraceFile('x'), projectId: null },
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
 const plainResponse = () =>
-  new Response('class Book: pass', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="classes.py"' } });
+  new Response('class Book: pass', {
+    status: 200,
+    headers: { 'Content-Disposition': 'attachment; filename="classes.py"' },
+  });
 
-const urls = (fetchMock: ReturnType<typeof vi.fn>) => fetchMock.mock.calls.map(([url]) => String(url).replace(/^.*besser_api/, ''));
-const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) => JSON.parse(String((fetchMock.mock.calls[call][1] as RequestInit).body));
+const urls = (fetchMock: ReturnType<typeof vi.fn>) =>
+  fetchMock.mock.calls.map(([url]) => String(url).replace(/^.*besser_api/, ''));
+const bodyOf = (fetchMock: ReturnType<typeof vi.fn>, call: number) =>
+  JSON.parse(String((fetchMock.mock.calls[call][1] as RequestInit).body));
 
 async function generate(generator: string, opts?: GenerationOptions): Promise<GenerationResult> {
   const { result } = renderHook(() => useGenerateCode());
@@ -76,9 +86,20 @@ describe('traced generation', () => {
     const outcome = await generate('python', { traceDiagramId: 'stored-class-diagram' });
     expect(outcome).toEqual({ ok: true, filename: 'classes.py' });
     expect(urls(fetchMock)).toEqual(['/traceability/generate-output']);
-    expect(bodyOf(fetchMock, 0)).toMatchObject({ id: 'stored-class-diagram', generator: 'python', actorName: 'Ada', title: 'Library' });
-    expect(trace.recordGenerationTrace).toHaveBeenCalledWith(project.id, expect.objectContaining({ projectId: project.id }));
-    expect(traced.toastTraced).toHaveBeenCalledWith(expect.any(String), { tab: 'lineage', root: 'stored-class-diagram' });
+    expect(bodyOf(fetchMock, 0)).toMatchObject({
+      id: 'stored-class-diagram',
+      generator: 'python',
+      actorName: 'Ada',
+      title: 'Library',
+    });
+    expect(trace.recordGenerationTrace).toHaveBeenCalledWith(
+      project.id,
+      expect.objectContaining({ projectId: project.id }),
+    );
+    expect(traced.toastTraced).toHaveBeenCalledWith(expect.any(String), {
+      tab: 'lineage',
+      root: 'stored-class-diagram',
+    });
     expect(download).toHaveBeenCalledTimes(1);
   });
 
@@ -95,11 +116,15 @@ describe('traced generation', () => {
     const outcome = await generate('web_app');
     expect(outcome.ok).toBe(true);
     expect(urls(fetchMock)).toEqual(['/traceability/generate-output-from-project']);
-    expect(bodyOf(fetchMock, 0)).toMatchObject({ actorName: 'Ada', settings: expect.objectContaining({ generator: 'web_app' }) });
+    expect(bodyOf(fetchMock, 0)).toMatchObject({
+      actorName: 'Ada',
+      settings: expect.objectContaining({ generator: 'web_app' }),
+    });
   });
 
   it('falls back to the plain endpoint when the traced one fails, and says the trace was not recorded', async () => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ detail: 'Not Found' }), { status: 404 }))
       .mockResolvedValueOnce(plainResponse());
     vi.stubGlobal('fetch', fetchMock);
@@ -117,11 +142,15 @@ describe('traced generation', () => {
     [405, 'Method Not Allowed'],
     [501, 'Not Implemented'],
     [400, 'A traced generation needs the diagram id: the trace refers to the model by it.'],
-    [400, 'A traced generation needs the id of every diagram it reads: the trace refers to each model by it. Without an id: GUI.'],
+    [
+      400,
+      'A traced generation needs the id of every diagram it reads: the trace refers to each model by it. Without an id: GUI.',
+    ],
     [422, 'actorName: String should have at most 200 characters'],
     [422, [{ type: 'string_too_long', loc: ['body', 'actorName'], msg: 'String should have at most 200 characters' }]],
   ])('falls back on %s %j, which only the traced endpoint answers', async (status, detail) => {
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ detail }), { status }))
       .mockResolvedValueOnce(plainResponse());
     vi.stubGlobal('fetch', fetchMock);

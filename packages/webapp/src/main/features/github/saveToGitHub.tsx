@@ -39,7 +39,9 @@ export function openSaveToGitHub(dispatch: AppDispatch, projectId: string | null
 }
 
 const SaveGeneratedCodeToast: React.FC<{ file: Blob; fileName: string; closeToast?: () => void }> = ({
-  file, fileName, closeToast,
+  file,
+  fileName,
+  closeToast,
 }) => {
   const dispatch = useAppDispatch();
   const [busy, setBusy] = useState(false);
@@ -60,7 +62,11 @@ const SaveGeneratedCodeToast: React.FC<{ file: Blob; fileName: string; closeToas
         disabled={busy}
         className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium text-brand-dark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 dark:text-brand-light"
       >
-        {busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Github className="size-3.5" aria-hidden="true" />}
+        {busy ? (
+          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+        ) : (
+          <Github className="size-3.5" aria-hidden="true" />
+        )}
         {i18n.t('github.generatedCode.save', { defaultValue: 'Save to GitHub' })}
       </button>
     </div>

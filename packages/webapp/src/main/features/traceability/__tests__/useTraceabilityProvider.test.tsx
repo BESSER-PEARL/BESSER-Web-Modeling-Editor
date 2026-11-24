@@ -21,7 +21,14 @@ describe('useTraceabilityProvider', () => {
     await loadProjectTrace(project.id);
     await act(async () => {
       await updateProjectTrace(project.id, (trace) => {
-        trace.artifacts.push({ id: 'b', type: 'ModelArtifact', name: 'Book', elementId: 'c1', elementType: 'Class', timestamp: now });
+        trace.artifacts.push({
+          id: 'b',
+          type: 'ModelArtifact',
+          name: 'Book',
+          elementId: 'c1',
+          elementType: 'Class',
+          timestamp: now,
+        });
       });
     });
     const { result } = renderHook(() => useTraceabilityProvider(project), {
@@ -33,7 +40,14 @@ describe('useTraceabilityProvider', () => {
     // An edit of a known element (a new change, a new code file): same elements, same provider.
     await act(async () => {
       await updateProjectTrace(project.id, (trace) => {
-        trace.artifacts.push({ id: 'f', type: 'CodeArtifact', name: 'app.py', path: 'app.py', contentHash: 'h', timestamp: now });
+        trace.artifacts.push({
+          id: 'f',
+          type: 'CodeArtifact',
+          name: 'app.py',
+          path: 'app.py',
+          contentHash: 'h',
+          timestamp: now,
+        });
       });
     });
     expect(result.current).toBe(first);
@@ -41,7 +55,14 @@ describe('useTraceabilityProvider', () => {
     // A new element: a new provider that knows it.
     await act(async () => {
       await updateProjectTrace(project.id, (trace) => {
-        trace.artifacts.push({ id: 'm', type: 'ModelArtifact', name: 'Member', elementId: 'c2', elementType: 'Class', timestamp: now });
+        trace.artifacts.push({
+          id: 'm',
+          type: 'ModelArtifact',
+          name: 'Member',
+          elementId: 'c2',
+          elementType: 'Class',
+          timestamp: now,
+        });
       });
     });
     expect(result.current).not.toBe(first);

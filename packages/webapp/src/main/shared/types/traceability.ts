@@ -99,7 +99,17 @@ export type RequirementKind =
   | 'technical';
 
 export const REQUIREMENT_KINDS: readonly RequirementKind[] = [
-  'data', 'uniqueness', 'validation', 'rule', 'computed', 'transition', 'action', 'ui', 'integration', 'quality', 'technical',
+  'data',
+  'uniqueness',
+  'validation',
+  'rule',
+  'computed',
+  'transition',
+  'action',
+  'ui',
+  'integration',
+  'quality',
+  'technical',
 ];
 
 /** One atomic requirement stated in a prompt: the statement is its `name`; `quote` is the prompt's words that state it. */
@@ -198,10 +208,13 @@ export const isModelingSession = (operation: TraceOperation | undefined): operat
   operation?.type === 'ModelingSession';
 
 /** The changes of an operation: only a ModelingSession has any. */
-export const changesOf = (operation: TraceOperation): TraceChangeEvent[] => (isModelingSession(operation) ? operation.changes : []);
+export const changesOf = (operation: TraceOperation): TraceChangeEvent[] =>
+  isModelingSession(operation) ? operation.changes : [];
 
 /** `Operation./tools`, derived: the ids of the distinct tools its calls invoked, in call order. */
-export const toolIdsOf = (operation: TraceOperation): string[] => [...new Set(operation.toolCalls.map((call) => call.toolId))];
+export const toolIdsOf = (operation: TraceOperation): string[] => [
+  ...new Set(operation.toolCalls.map((call) => call.toolId)),
+];
 
 /** An operation's messages, call by call, each call's in order. */
 export const logsOf = (operation: TraceOperation): TraceLogRecord[] =>

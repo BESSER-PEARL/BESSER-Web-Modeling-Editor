@@ -12,9 +12,16 @@ afterEach(cleanup);
 describe('readShowTrace', () => {
   it('accepts the three views, with or without an artifact', () => {
     for (const view of ['lineage', 'coverage', 'timeline']) {
-      expect(readShowTrace({ view, message: 'Open it' }, 'fallback')).toEqual({ label: 'Open it', prompt: '', action: 'show-trace', traceView: view });
+      expect(readShowTrace({ view, message: 'Open it' }, 'fallback')).toEqual({
+        label: 'Open it',
+        prompt: '',
+        action: 'show-trace',
+        traceView: view,
+      });
     }
-    expect(readShowTrace({ view: 'coverage', artifactId: ' r1 ', message: 'Go' }, 'f')).toMatchObject({ traceArtifactId: 'r1' });
+    expect(readShowTrace({ view: 'coverage', artifactId: ' r1 ', message: 'Go' }, 'f')).toMatchObject({
+      traceArtifactId: 'r1',
+    });
   });
 
   it('refuses an unknown view and ignores an artifact id that is not a short string', () => {
@@ -22,7 +29,9 @@ describe('readShowTrace', () => {
     expect(readShowTrace({ view: 'LINEAGE', message: 'x' }, 'f')).toBeNull();
     expect(readShowTrace({ message: 'x' }, 'f')).toBeNull();
     expect(readShowTrace({ view: 'lineage', artifactId: 42, message: 'x' }, 'f')).not.toHaveProperty('traceArtifactId');
-    expect(readShowTrace({ view: 'lineage', artifactId: 'a'.repeat(300), message: 'x' }, 'f')).not.toHaveProperty('traceArtifactId');
+    expect(readShowTrace({ view: 'lineage', artifactId: 'a'.repeat(300), message: 'x' }, 'f')).not.toHaveProperty(
+      'traceArtifactId',
+    );
   });
 
   it('falls back to a default label and cuts a long one', () => {
@@ -33,11 +42,20 @@ describe('readShowTrace', () => {
 
 describe('traceTargetOf', () => {
   it('maps a show-trace chip to the page target and nothing else', () => {
-    expect(traceTargetOf({ action: 'show-trace', traceView: 'lineage', traceArtifactId: 'book' })).toEqual({ tab: 'lineage', root: 'book' });
+    expect(traceTargetOf({ action: 'show-trace', traceView: 'lineage', traceArtifactId: 'book' })).toEqual({
+      tab: 'lineage',
+      root: 'book',
+    });
     expect(traceTargetOf({ action: 'show-trace', traceView: 'timeline' })).toEqual({ tab: 'timeline' });
     // "Open the history of Book": the element's own history, not the project's timeline.
-    expect(traceTargetOf({ action: 'show-trace', traceView: 'timeline', traceArtifactId: 'book' })).toEqual({ tab: 'elements', element: 'book' });
-    expect(traceTargetOf({ action: 'show-trace', traceView: 'coverage', traceArtifactId: 'book' })).toEqual({ tab: 'coverage', element: 'book' });
+    expect(traceTargetOf({ action: 'show-trace', traceView: 'timeline', traceArtifactId: 'book' })).toEqual({
+      tab: 'elements',
+      element: 'book',
+    });
+    expect(traceTargetOf({ action: 'show-trace', traceView: 'coverage', traceArtifactId: 'book' })).toEqual({
+      tab: 'coverage',
+      element: 'book',
+    });
     expect(traceTargetOf({ action: 'show-trace', traceView: 'coverage' })).toEqual({ tab: 'coverage' });
     expect(traceTargetOf({ action: 'show-trace', traceView: 'bogus' })).toBeNull(); // e.g. a stored chip, tampered with
     expect(traceTargetOf({ action: 'open-gui' })).toBeNull();
@@ -64,17 +82,33 @@ function Harness({ chip }: { chip: GuiActionRouteInput & { label: string; prompt
 }
 
 describe('the chip in the chat', () => {
-  const chip = { label: 'Open the lineage of Book', prompt: '', action: 'show-trace', traceView: 'lineage', traceArtifactId: 'book' };
+  const chip = {
+    label: 'Open the lineage of Book',
+    prompt: '',
+    action: 'show-trace',
+    traceView: 'lineage',
+    traceArtifactId: 'book',
+  };
 
   it('shows the label, does not navigate until clicked, then opens the view on the artifact', () => {
-    render(<MemoryRouter initialEntries={['/']}><Harness chip={chip} /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Harness chip={chip} />
+      </MemoryRouter>,
+    );
     expect(screen.getByTestId('url').textContent).toBe('/');
     fireEvent.click(screen.getByRole('button', { name: /Open the lineage of Book/ }));
     expect(screen.getByTestId('url').textContent).toBe('/traceability?tab=lineage&root=book');
   });
 
   it('opens a view without an artifact', () => {
-    render(<MemoryRouter><Harness chip={{ label: 'Open the project timeline', prompt: '', action: 'show-trace', traceView: 'timeline' }} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Harness
+          chip={{ label: 'Open the project timeline', prompt: '', action: 'show-trace', traceView: 'timeline' }}
+        />
+      </MemoryRouter>,
+    );
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByTestId('url').textContent).toBe('/traceability?tab=timeline');
   });

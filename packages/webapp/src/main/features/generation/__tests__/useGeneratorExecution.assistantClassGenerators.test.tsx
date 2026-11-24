@@ -17,7 +17,9 @@ const project = vi.hoisted(() => ({ current: null as unknown }));
 const download = vi.hoisted(() => vi.fn());
 
 vi.mock('react-router-dom', () => ({ useLocation: () => ({ pathname: '/' }), useNavigate: () => vi.fn() }));
-vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() } }));
+vi.mock('react-toastify', () => ({
+  toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn(), warn: vi.fn() },
+}));
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => vi.fn(), useAppSelector: vi.fn() }));
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: project.current }) }));
 vi.mock('../hooks/useDeployLocally', () => ({ useDeployLocally: () => vi.fn() }));
@@ -63,11 +65,14 @@ describe('class-diagram generators the assistant requests', () => {
     vi.mocked(generateFromDiagram).mockResolvedValue({ blob: new Blob(['code']), headers: new Headers() } as never);
   });
 
-  it.each(['rest_api', 'rdf'])('generates %s from the stored class diagram when no UML editor is open', async (generator) => {
-    const outcome = await generate(null, generator);
-    expect(outcome).toMatchObject({ ok: true, fromStoredModel: true });
-    expect(vi.mocked(generateFromDiagram).mock.calls[0][0]).toMatchObject({ generator, model: CLASS_MODEL });
-  });
+  it.each(['rest_api', 'rdf'])(
+    'generates %s from the stored class diagram when no UML editor is open',
+    async (generator) => {
+      const outcome = await generate(null, generator);
+      expect(outcome).toMatchObject({ ok: true, fromStoredModel: true });
+      expect(vi.mocked(generateFromDiagram).mock.calls[0][0]).toMatchObject({ generator, model: CLASS_MODEL });
+    },
+  );
 
   it('defers the Spring download to the assistant card', async () => {
     const editor = { model: CLASS_MODEL };

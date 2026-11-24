@@ -49,7 +49,11 @@ export const OverviewDetail: React.FC<{
       <h3 className="font-semibold">{t('traceability.lineage.overviewTitle')}</h3>
       <p className="text-xs text-muted-foreground">
         {t('traceability.lineage.overviewSummary', {
-          cards: cardCounts(t, layout.columns.flat().map((card) => card.subject), i18n.language),
+          cards: cardCounts(
+            t,
+            layout.columns.flat().map((card) => card.subject),
+            i18n.language,
+          ),
           count: lineage.edges.length,
         })}
       </p>
@@ -81,9 +85,15 @@ export const OverviewDetail: React.FC<{
                       <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
                       {end(bundle.targetId, 'flex-1')}
                     </span>
-                    {bundle.edges.length > 1 && <span className="shrink-0 tabular-nums text-muted-foreground">×{bundle.edges.length}</span>}
+                    {bundle.edges.length > 1 && (
+                      <span className="shrink-0 tabular-nums text-muted-foreground">×{bundle.edges.length}</span>
+                    )}
                     {stale && (
-                      <AlertTriangle className="size-3 shrink-0 text-warning" role="img" aria-label={t('traceability.status.outOfDate')} />
+                      <AlertTriangle
+                        className="size-3 shrink-0 text-warning"
+                        role="img"
+                        aria-label={t('traceability.status.outOfDate')}
+                      />
                     )}
                   </button>
                 </li>
@@ -91,7 +101,9 @@ export const OverviewDetail: React.FC<{
             })}
           </ul>
           {layout.bundles.length > LISTED_CONNECTORS && (
-            <p className="text-xs text-muted-foreground">{t('traceability.lineage.moreLinks', { count: layout.bundles.length - LISTED_CONNECTORS })}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('traceability.lineage.moreLinks', { count: layout.bundles.length - LISTED_CONNECTORS })}
+            </p>
           )}
         </DetailSection>
       )}

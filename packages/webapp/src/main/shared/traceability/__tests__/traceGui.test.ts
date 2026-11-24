@@ -21,31 +21,45 @@ const LIBRARY: ClassModelLike = {
     authorName: { id: 'authorName', type: 'ClassAttribute', name: 'name', owner: 'author' },
   },
   relationships: {
-    writtenBy: { id: 'writtenBy', type: 'ClassBidirectional', source: { element: 'book', role: 'books' }, target: { element: 'author', role: 'author' } },
+    writtenBy: {
+      id: 'writtenBy',
+      type: 'ClassBidirectional',
+      source: { element: 'book', role: 'books' },
+      target: { element: 'author', role: 'author' },
+    },
   },
 };
 
 const page = (id: string, name: string, components: GuiComponentLike[]) => ({
-  id, name, frames: [{ component: { type: 'wrapper', components } }],
+  id,
+  name,
+  frames: [{ component: { type: 'wrapper', components } }],
 });
 const table = (id: string, extra: Record<string, unknown> = {}): GuiComponentLike => ({
   type: 'table',
   attributes: {
-    id, 'data-source': 'book',
+    id,
+    'data-source': 'book',
     // Stored as JSON text, as the table registrar may write it.
-    columns: JSON.stringify([{ field: 'title', columnType: 'field' }, { field: 'author', columnType: 'lookup', lookupEntity: 'author' }]),
+    columns: JSON.stringify([
+      { field: 'title', columnType: 'field' },
+      { field: 'author', columnType: 'lookup', lookupEntity: 'author' },
+    ]),
     ...extra,
   },
 });
 const BUTTON: GuiComponentLike = {
-  type: 'action-button', attributes: { id: 'b1', 'button-label': 'Borrow', 'method-class': 'book', method: 'borrow' },
+  type: 'action-button',
+  attributes: { id: 'b1', 'button-label': 'Borrow', 'method-class': 'book', method: 'borrow' },
 };
 const GUI: GuiModelLike = {
-  pages: [page('p1', 'Book', [
-    { tagName: 'h1', type: 'text', attributes: { id: 'h1' } }, // not traced: text
-    { type: 'line-chart', attributes: { 'data-source': 'book' } }, // not traced: no persistent id
-    { tagName: 'main', components: [table('t1'), BUTTON] }, // a layout container is skipped, its content is not
-  ])],
+  pages: [
+    page('p1', 'Book', [
+      { tagName: 'h1', type: 'text', attributes: { id: 'h1' } }, // not traced: text
+      { type: 'line-chart', attributes: { 'data-source': 'book' } }, // not traced: no persistent id
+      { tagName: 'main', components: [table('t1'), BUTTON] }, // a layout container is skipped, its content is not
+    ]),
+  ],
 };
 
 describe('the GUI diff', () => {
@@ -73,9 +87,15 @@ describe('the GUI diff', () => {
 
   it('reports a column replaced by another as one deleted and one created', () => {
     const before: GuiModelLike = { pages: [page('p1', 'Book', [table('t1')])] };
-    const after: GuiModelLike = { pages: [page('p1', 'Book', [table('t1', { columns: [{ field: 'pages', columnType: 'field', label: 'Pages' }] })])] };
+    const after: GuiModelLike = {
+      pages: [
+        page('p1', 'Book', [table('t1', { columns: [{ field: 'pages', columnType: 'field', label: 'Pages' }] })]),
+      ],
+    };
     expect(diffGuiModel(before, after, LIBRARY).map((c) => [c.kind, c.elementType, c.name])).toEqual([
-      ['CREATED', 'FieldColumn', 'Pages'], ['DELETED', 'LookupColumn', 'author'], ['DELETED', 'FieldColumn', 'title'],
+      ['CREATED', 'FieldColumn', 'Pages'],
+      ['DELETED', 'LookupColumn', 'author'],
+      ['DELETED', 'FieldColumn', 'title'],
     ]);
   });
 
@@ -84,39 +104,84 @@ describe('the GUI diff', () => {
     expect(bindings.get('t1')?.map((b) => b.elementId)).toEqual(['book']);
     expect(bindings.get('t1#field:title')?.map((b) => b.elementId)).toEqual(['title']);
     // A lookup column follows the association end its field names.
-    expect(bindings.get('t1#lookup:author')?.map((b) => [b.elementType, b.elementId])).toEqual([['BinaryAssociation', 'writtenBy']]);
+    expect(bindings.get('t1#lookup:author')?.map((b) => [b.elementType, b.elementId])).toEqual([
+      ['BinaryAssociation', 'writtenBy'],
+    ]);
     expect(bindings.get('b1')?.map((b) => b.elementId)).toEqual(['book', 'borrow']);
-    const byName = guiBindings({ pages: [page('p1', 'Book', [{ type: 'bar-chart', attributes: { id: 'c1', 'data-source': 'Book', 'data-field': 'pages' } }])] }, LIBRARY);
-    expect(byName.get('c1')?.map((b) => [b.elementId, b.parent?.name])).toEqual([['book', undefined], ['pages', 'Book']]);
+    const byName = guiBindings(
+      {
+        pages: [
+          page('p1', 'Book', [
+            { type: 'bar-chart', attributes: { id: 'c1', 'data-source': 'Book', 'data-field': 'pages' } },
+          ]),
+        ],
+      },
+      LIBRARY,
+    );
+    expect(byName.get('c1')?.map((b) => [b.elementId, b.parent?.name])).toEqual([
+      ['book', undefined],
+      ['pages', 'Book'],
+    ]);
     expect(bindings.has('p1')).toBe(false); // a page binds to nothing itself
   });
 
   it('resolves a lookup column without a role by the class it leads to, and the attribute it displays', () => {
     const lookup = (column: Record<string, unknown>) =>
-      guiBindings({ pages: [page('p1', 'Book', [table('t1', { columns: [{ columnType: 'lookup', ...column }] })])] }, LIBRARY);
+      guiBindings(
+        { pages: [page('p1', 'Book', [table('t1', { columns: [{ columnType: 'lookup', ...column }] })])] },
+        LIBRARY,
+      );
     const unnamed = lookup({ field: 'Author', lookupEntity: 'author', lookupField: 'name' });
     expect(unnamed.get('t1#lookup:Author')?.map((b) => b.name)).toEqual(['Book – Author', 'name']);
     // An end the class diagram does not have still shows its class.
-    const missing = guiBindings({ pages: [page('p1', 'Book', [table('t1', { 'data-source': 'author', columns: [{ columnType: 'lookup', field: 'x', lookupEntity: 'author' }] })])] }, LIBRARY);
+    const missing = guiBindings(
+      {
+        pages: [
+          page('p1', 'Book', [
+            table('t1', {
+              'data-source': 'author',
+              columns: [{ columnType: 'lookup', field: 'x', lookupEntity: 'author' }],
+            }),
+          ]),
+        ],
+      },
+      LIBRARY,
+    );
     expect(missing.get('t1#lookup:x')?.map((b) => b.name)).toEqual(['Author']);
   });
 
   it('derives each page from the classes its components show, not from what a column looks up', () => {
-    expect(pageSources(GUI, LIBRARY).get('p1')?.map((b) => b.elementId)).toEqual(['book']);
+    expect(
+      pageSources(GUI, LIBRARY)
+        .get('p1')
+        ?.map((b) => b.elementId),
+    ).toEqual(['book']);
   });
 });
 
 const ctx = {
-  diagramId: 'gui', diagramTitle: 'Library GUI', modelType: 'GUIModel', actorName: 'Ada', source: 'user' as const,
+  diagramId: 'gui',
+  diagramTitle: 'Library GUI',
+  modelType: 'GUIModel',
+  actorName: 'Ada',
+  source: 'user' as const,
   now: '2026-11-11T10:00:00.000Z',
   bindings: guiBindings(GUI, LIBRARY),
   boundModel: { id: 'cd', title: 'Library', modelType: 'DomainModel' },
 };
 /** A run of the GUI generator, which also derives each page from the classes it shows (as the store records it). */
-const derivedCtx = { ...ctx, generatorName: GUI_GENERATOR_NAME, bindings: new Map([...ctx.bindings, ...pageSources(GUI, LIBRARY)]) };
+const derivedCtx = {
+  ...ctx,
+  generatorName: GUI_GENERATOR_NAME,
+  bindings: new Map([...ctx.bindings, ...pageSources(GUI, LIBRARY)]),
+};
 const nameOf = (trace: TraceFile, artifactId: string) => trace.artifacts.find((a) => a.id === artifactId)?.name;
 const linksOf = (trace: TraceFile) =>
-  trace.traceLinks.map((l) => [nameOf(trace, l.sourceId), nameOf(trace, l.targetId), l.evidence[0].type === 'RuleEvidence' && l.evidence[0].rule]);
+  trace.traceLinks.map((l) => [
+    nameOf(trace, l.sourceId),
+    nameOf(trace, l.targetId),
+    l.evidence[0].type === 'RuleEvidence' && l.evidence[0].rule,
+  ]);
 
 describe('recording GUI edits', () => {
   it('records the edits as a session on the GUI model, each element linked from what it is bound to', () => {
@@ -125,9 +190,12 @@ describe('recording GUI edits', () => {
     const gui = trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 'gui');
     expect(gui).toMatchObject({ elementType: 'GUIModel', name: 'Library GUI' });
     expect(linksOf(trace)).toEqual([
-      ['Book', 'Table of Book', GUI_BINDING_RULE], ['Book', 'Borrow', GUI_BINDING_RULE], ['borrow()', 'Borrow', GUI_BINDING_RULE],
+      ['Book', 'Table of Book', GUI_BINDING_RULE],
+      ['Book', 'Borrow', GUI_BINDING_RULE],
+      ['borrow()', 'Borrow', GUI_BINDING_RULE],
       // Each column from what it shows: an attribute, the association a lookup follows.
-      ['title', 'title', GUI_BINDING_RULE], ['Book – Author', 'author', GUI_BINDING_RULE],
+      ['title', 'title', GUI_BINDING_RULE],
+      ['Book – Author', 'author', GUI_BINDING_RULE],
     ]);
     const [session] = trace.operations;
     expect(session.type).toBe('ModelingSession');
@@ -146,7 +214,11 @@ describe('recording GUI edits', () => {
     const [run] = trace.operations;
     expect(run.type).toBe('ModelingSession');
     expect(run.type === 'ModelingSession' && run.changes.map((c) => [c.kind, nameOf(trace, c.artifactId)])).toEqual([
-      ['CREATED', 'Book'], ['CREATED', 'Table of Book'], ['CREATED', 'Borrow'], ['CREATED', 'title'], ['CREATED', 'author'],
+      ['CREATED', 'Book'],
+      ['CREATED', 'Table of Book'],
+      ['CREATED', 'Borrow'],
+      ['CREATED', 'title'],
+      ['CREATED', 'author'],
       ['DELETED', 'Home'],
     ]);
     expect(run.toolCalls).toHaveLength(1);
@@ -191,7 +263,10 @@ describe('recording a GUI diagram in the project trace', () => {
 
   it('links the GUI to the class diagram it references', async () => {
     const project = {
-      id: 'p-gui', name: 'Library', owner: 'Ada', settings: { traceabilityEnabled: true },
+      id: 'p-gui',
+      name: 'Library',
+      owner: 'Ada',
+      settings: { traceabilityEnabled: true },
       currentDiagramIndices: {},
       diagrams: {
         ClassDiagram: [{ id: 'cd', title: 'Library', model: LIBRARY }],

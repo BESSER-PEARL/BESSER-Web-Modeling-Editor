@@ -1,6 +1,11 @@
 import type { TFunction } from 'i18next';
 import type {
-  ExecutionStatus, RequirementKind, TraceArtifact, TraceChangeEvent, TraceOperation, TraceTool,
+  ExecutionStatus,
+  RequirementKind,
+  TraceArtifact,
+  TraceChangeEvent,
+  TraceOperation,
+  TraceTool,
 } from '../../shared/types/traceability';
 import { isModelArtifact, toolIdsOf } from '../../shared/types/traceability';
 import type { TraceIndex } from '../../shared/traceability/traceQueries';
@@ -33,7 +38,9 @@ export const byAgent = (operation: TraceOperation, index: TraceIndex): boolean =
  *  in the editor. */
 export const derivedBy = (operation: TraceOperation, index: TraceIndex): TraceTool | undefined =>
   operation.type === 'ModelingSession'
-    ? toolIdsOf(operation).map((id) => index.toolsById.get(id)).find((tool) => tool?.type === 'ModelGenerator')
+    ? toolIdsOf(operation)
+        .map((id) => index.toolsById.get(id))
+        .find((tool) => tool?.type === 'ModelGenerator')
     : undefined;
 
 /** A generator as the Generate menu names it ("sqlalchemy" -> "SQLAlchemy DDL"); a tool the menu does not offer
@@ -46,7 +53,9 @@ export const generatorLabel = (t: TFunction, name: string): string => {
 
 export const operationLabel = (t: TFunction, operation: TraceOperation, index: TraceIndex): string => {
   if (operation.type === 'CodeGeneration') {
-    const generator = toolIdsOf(operation).map((id) => index.toolsById.get(id)?.name).find(Boolean);
+    const generator = toolIdsOf(operation)
+      .map((id) => index.toolsById.get(id)?.name)
+      .find(Boolean);
     return generator
       ? t('traceability.operations.generation', { generator: generatorLabel(t, generator) })
       : t('traceability.operations.generationUnknown');
@@ -60,9 +69,7 @@ export const operationLabel = (t: TFunction, operation: TraceOperation, index: T
 };
 
 export const actorNames = (operation: TraceOperation, index: TraceIndex, t: TFunction): string =>
-  operation.performedBy
-    .map((id) => index.actorsById.get(id)?.name ?? t('traceability.unknownActor'))
-    .join(', ');
+  operation.performedBy.map((id) => index.actorsById.get(id)?.name ?? t('traceability.unknownActor')).join(', ');
 
 /** The tools an operation's calls invoked, each with its version: "sqlalchemy 8.5.0, gpt-6-luna". */
 export const toolNames = (operation: TraceOperation, index: TraceIndex): string =>

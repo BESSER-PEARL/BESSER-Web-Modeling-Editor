@@ -26,18 +26,34 @@ describe('useGenerateComponentDiagram', () => {
   it('creates the derived diagram as the derivation, not as the user', async () => {
     // Live: an empty Pizza Store derivation was recorded as the user's modeling session.
     const dispatch = vi.fn(() => ({ unwrap: async () => ({ diagram: { id: 'cp' }, index: 0 }) }));
-    const state = { workspace: { activeDiagramType: 'BPMN', activeDiagram: { id: 'bpmn', title: 'Pizza', model: minimalAgentic }, project: { diagrams: {} } } };
+    const state = {
+      workspace: {
+        activeDiagramType: 'BPMN',
+        activeDiagram: { id: 'bpmn', title: 'Pizza', model: minimalAgentic },
+        project: { diagrams: {} },
+      },
+    };
     vi.mocked(useAppDispatch).mockReturnValue(dispatch as never);
-    vi.mocked(useAppSelector).mockImplementation((selector) => selector(state as unknown as Parameters<typeof selector>[0]));
+    vi.mocked(useAppSelector).mockImplementation((selector) =>
+      selector(state as unknown as Parameters<typeof selector>[0]),
+    );
     vi.mocked(bpmnModelToComponentModel).mockReturnValue({
-      ok: true, model: { elements: {}, relationships: {} } as unknown as UMLModel, elementMapping: {}, warnings: [],
+      ok: true,
+      model: { elements: {}, relationships: {} } as unknown as UMLModel,
+      elementMapping: {},
+      warnings: [],
     } as unknown as ReturnType<typeof bpmnModelToComponentModel>);
 
     const { result } = renderHook(() => useGenerateComponentDiagram());
-    await act(async () => { await result.current(); });
+    await act(async () => {
+      await result.current();
+    });
 
     expect(vi.mocked(addDiagramThunk)).toHaveBeenCalledWith(
-      expect.objectContaining({ diagramType: 'ComponentDiagram', traceSource: { generator: MODEL_GENERATORS.bpmnToComponent } }),
+      expect.objectContaining({
+        diagramType: 'ComponentDiagram',
+        traceSource: { generator: MODEL_GENERATORS.bpmnToComponent },
+      }),
     );
   });
 

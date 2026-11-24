@@ -4,7 +4,12 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Crosshair, ExternalLink } from 'l
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { TraceArtifact } from '../../../../shared/types/traceability';
-import { isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact } from '../../../../shared/types/traceability';
+import {
+  isCodeArtifact,
+  isModelArtifact,
+  isPromptArtifact,
+  isRequirementArtifact,
+} from '../../../../shared/types/traceability';
 import type { TraceIndex } from '../../../../shared/traceability/traceQueries';
 import { fragmentLines, historyOf } from '../../../../shared/traceability/traceQueries';
 import type { Lineage } from '../../../../shared/traceability/lineage';
@@ -38,7 +43,9 @@ export const NodeDetail: React.FC<{
     <DetailPane>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">{nodeLabel(t, index, artifact)}</h3>
-        <Badge variant="soft" size="sm">{artifactKindLabel(t, artifact)}</Badge>
+        <Badge variant="soft" size="sm">
+          {artifactKindLabel(t, artifact)}
+        </Badge>
         {outdated && (
           <Badge variant="destructive" size="sm">
             <AlertTriangle className="mr-1 size-3" aria-hidden />
@@ -46,9 +53,13 @@ export const NodeDetail: React.FC<{
           </Badge>
         )}
       </div>
-      {isCodeArtifact(artifact) && <code className="block truncate text-xs text-muted-foreground">{artifact.path}</code>}
+      {isCodeArtifact(artifact) && (
+        <code className="block truncate text-xs text-muted-foreground">{artifact.path}</code>
+      )}
       {isPromptArtifact(artifact) && (
-        <blockquote className="max-h-48 overflow-auto whitespace-pre-wrap border-l-2 border-border pl-2 text-xs">{artifact.content}</blockquote>
+        <blockquote className="max-h-48 overflow-auto whitespace-pre-wrap border-l-2 border-border pl-2 text-xs">
+          {artifact.content}
+        </blockquote>
       )}
       {isRequirementArtifact(artifact) && (
         <blockquote className="whitespace-pre-wrap border-l-2 border-border pl-2 text-xs">{artifact.quote}</blockquote>
@@ -69,7 +80,11 @@ export const NodeDetail: React.FC<{
       </div>
       {lines && (
         <div className="overflow-hidden rounded border border-border">
-          <CodeLines lines={lines} firstLine={isCodeArtifact(artifact) ? artifact.startLine ?? 1 : 1} className="max-h-64" />
+          <CodeLines
+            lines={lines}
+            firstLine={isCodeArtifact(artifact) ? (artifact.startLine ?? 1) : 1}
+            className="max-h-64"
+          />
         </div>
       )}
       <DetailSection title={t('traceability.lineage.links', { count: links.length })}>
@@ -86,11 +101,21 @@ export const NodeDetail: React.FC<{
                   onClick={() => onSelectEdge(link.id)}
                   className="flex w-full items-center gap-1 rounded px-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Arrow className="size-3 shrink-0 text-muted-foreground" role="img" aria-label={t(outgoing ? 'traceability.lineage.derivedTo' : 'traceability.lineage.derivedFrom')} />
+                  <Arrow
+                    className="size-3 shrink-0 text-muted-foreground"
+                    role="img"
+                    aria-label={t(outgoing ? 'traceability.lineage.derivedTo' : 'traceability.lineage.derivedFrom')}
+                  />
                   <span className="truncate">{nodeLabel(t, index, other)}</span>
-                  {isCodeArtifact(other) && other.parentId && <span className="truncate text-muted-foreground">{other.path}</span>}
+                  {isCodeArtifact(other) && other.parentId && (
+                    <span className="truncate text-muted-foreground">{other.path}</span>
+                  )}
                   {outOfDate.length > 0 && (
-                    <AlertTriangle className="ml-auto size-3 shrink-0 text-warning" role="img" aria-label={t('traceability.status.outOfDate')} />
+                    <AlertTriangle
+                      className="ml-auto size-3 shrink-0 text-warning"
+                      role="img"
+                      aria-label={t('traceability.status.outOfDate')}
+                    />
                   )}
                 </button>
               </li>
@@ -98,19 +123,26 @@ export const NodeDetail: React.FC<{
           })}
         </ul>
         {links.length > LISTED_LINKS && (
-          <p className="text-xs text-muted-foreground">{t('traceability.lineage.moreLinks', { count: links.length - LISTED_LINKS })}</p>
+          <p className="text-xs text-muted-foreground">
+            {t('traceability.lineage.moreLinks', { count: links.length - LISTED_LINKS })}
+          </p>
         )}
       </DetailSection>
       {isModelArtifact(artifact) && (
         <DetailSection title={t('traceability.elements.history')}>
-          {history.length === 0 && <p className="text-xs text-muted-foreground">{t('traceability.elements.noHistory')}</p>}
+          {history.length === 0 && (
+            <p className="text-xs text-muted-foreground">{t('traceability.elements.noHistory')}</p>
+          )}
           <ol className="space-y-0.5 text-xs">
-            {[...history].reverse().slice(0, LISTED_CHANGES).map(({ change }) => (
-              <li key={change.id}>
-                {describeChange(t, change, index)}
-                <span className="ml-1 text-muted-foreground">{formatTime(change.timestamp, i18n.language)}</span>
-              </li>
-            ))}
+            {[...history]
+              .reverse()
+              .slice(0, LISTED_CHANGES)
+              .map(({ change }) => (
+                <li key={change.id}>
+                  {describeChange(t, change, index)}
+                  <span className="ml-1 text-muted-foreground">{formatTime(change.timestamp, i18n.language)}</span>
+                </li>
+              ))}
           </ol>
           {history.length > LISTED_CHANGES && (
             <p className="text-xs text-muted-foreground">

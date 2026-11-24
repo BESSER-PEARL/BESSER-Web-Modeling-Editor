@@ -7,7 +7,9 @@ import type { BesserProject, ProjectDiagram } from '../../../../shared/types/pro
 
 /** A GrapesJS component, as far as the recorder reads it. */
 class FakeComponent {
-  constructor(private readonly props: { type?: string; tagName?: string; id: string; attributes?: Record<string, unknown> }) {}
+  constructor(
+    private readonly props: { type?: string; tagName?: string; id: string; attributes?: Record<string, unknown> },
+  ) {}
   get(name: string) {
     return name === 'type' ? this.props.type : name === 'tagName' ? this.props.tagName : undefined;
   }
@@ -31,14 +33,24 @@ function fakeEditor(components: FakeComponent[]) {
   const editor = {
     Pages: { getAll: () => [{ getMainComponent: () => wrapper }] },
     getProjectData: () => ({
-      pages: [{ id: 'p1', name: 'Home', frames: [{ component: { type: 'wrapper', components: components.map((c) => c.toJSON()) } }] }],
+      pages: [
+        {
+          id: 'p1',
+          name: 'Home',
+          frames: [{ component: { type: 'wrapper', components: components.map((c) => c.toJSON()) } }],
+        },
+      ],
     }),
   };
   return editor as unknown as Editor;
 }
 
 const project = {
-  id: 'p-gui-editor', name: 'Shop', owner: 'Ada', settings: { traceabilityEnabled: true }, currentDiagramIndices: {},
+  id: 'p-gui-editor',
+  name: 'Shop',
+  owner: 'Ada',
+  settings: { traceabilityEnabled: true },
+  currentDiagramIndices: {},
   diagrams: { GUINoCodeDiagram: [{ id: 'gui', title: 'Shop GUI', model: {} }] },
 } as unknown as BesserProject;
 const diagram = project.diagrams.GUINoCodeDiagram[0] as ProjectDiagram;
@@ -89,7 +101,8 @@ describe('recording a GUI editor in the project trace', () => {
     await flushTraceSaves();
     const trace = await loadProjectTrace(project.id);
     expect(trace.operations.map((o) => o.type)).toEqual(['ModelingSession', 'ModelingSession', 'ModelingSession']);
-    const actorsOf = (i: number) => trace.operations[i].performedBy.map((id) => trace.actors.find((a) => a.id === id)?.type);
+    const actorsOf = (i: number) =>
+      trace.operations[i].performedBy.map((id) => trace.actors.find((a) => a.id === id)?.type);
     expect(actorsOf(0)).toEqual(['Person']);
     expect(actorsOf(1)).toEqual(['Person', 'Agent']);
     const run = trace.operations[2];

@@ -125,11 +125,17 @@ describe('the trace reads v4 models through the element view', () => {
       'DeploymentDiagram',
       v3(
         'DeploymentDiagram',
-        [el('n1', 'DeploymentNode', 'Server'), el('n2', 'DeploymentNode', 'DB'), el('a1', 'DeploymentArtifact', 'app.war')],
+        [
+          el('n1', 'DeploymentNode', 'Server'),
+          el('n2', 'DeploymentNode', 'DB'),
+          el('a1', 'DeploymentArtifact', 'app.war'),
+        ],
         [rel('c1', 'DeploymentAssociation', 'n1', 'n2'), rel('c2', 'DeploymentAssociation', 'a1', 'n1')],
       ),
     );
-    const kinds = new Map([...snapshotDiagramModel('DeploymentDiagram', v4, 'd')].map(([id, s]) => [id, s.elementType]));
+    const kinds = new Map(
+      [...snapshotDiagramModel('DeploymentDiagram', v4, 'd')].map(([id, s]) => [id, s.elementType]),
+    );
     expect(kinds.get('c1')).toBe('CommunicationPath');
     expect(kinds.get('c2')).toBe('DeploymentRelation');
   });

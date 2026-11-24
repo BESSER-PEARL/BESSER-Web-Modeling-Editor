@@ -16,23 +16,89 @@ function trace(): TraceFile {
     actors: [{ id: 'ada', type: 'Person', name: 'Ada', timestamp: time }],
     tools: [{ id: 'gen', type: 'CodeGenerator', name: 'sqlalchemy', timestamp: time }],
     artifacts: [
-      { id: 'cd', type: 'ModelArtifact', name: 'Class Diagram', elementId: 'd1', elementType: 'DomainModel', timestamp: time },
-      { id: 'book', type: 'ModelArtifact', name: 'Book', elementId: 'c1', elementType: 'Class', parentId: 'cd', timestamp: time },
-      { id: 'file', type: 'CodeArtifact', name: 'sql_alchemy.py', path: 'sql_alchemy.py', contentHash: 'h', content: 'a\nclass Book:\n  pass\n', timestamp: time },
-      { id: 'lines', type: 'CodeArtifact', name: 'Book (2-3)', path: 'sql_alchemy.py', contentHash: 'h2', startLine: 2, endLine: 3, parentId: 'file', timestamp: time },
+      {
+        id: 'cd',
+        type: 'ModelArtifact',
+        name: 'Class Diagram',
+        elementId: 'd1',
+        elementType: 'DomainModel',
+        timestamp: time,
+      },
+      {
+        id: 'book',
+        type: 'ModelArtifact',
+        name: 'Book',
+        elementId: 'c1',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: time,
+      },
+      {
+        id: 'file',
+        type: 'CodeArtifact',
+        name: 'sql_alchemy.py',
+        path: 'sql_alchemy.py',
+        contentHash: 'h',
+        content: 'a\nclass Book:\n  pass\n',
+        timestamp: time,
+      },
+      {
+        id: 'lines',
+        type: 'CodeArtifact',
+        name: 'Book (2-3)',
+        path: 'sql_alchemy.py',
+        contentHash: 'h2',
+        startLine: 2,
+        endLine: 3,
+        parentId: 'file',
+        timestamp: time,
+      },
     ],
     operations: [
-      { id: 'run', type: 'CodeGeneration', status: 'SUCCEEDED', startedAt: time, endedAt: time, performedBy: ['ada'],
+      {
+        id: 'run',
+        type: 'CodeGeneration',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        endedAt: time,
+        performedBy: ['ada'],
         toolCalls: [{ id: 'rc', toolId: 'gen', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: time, logs: [] }],
-        reads: ['cd', 'book'], writes: ['file', 'lines'] },
-      { id: 'edit', type: 'ModelingSession', status: 'SUCCEEDED', startedAt: later, endedAt: later, performedBy: ['ada'], toolCalls: [],
-        reads: [], writes: [],
-        changes: [{ id: 'ch', kind: 'UPDATED', artifactId: 'book', feature: 'name', oldValue: 'Libro', newValue: 'Book', timestamp: later }] },
+        reads: ['cd', 'book'],
+        writes: ['file', 'lines'],
+      },
+      {
+        id: 'edit',
+        type: 'ModelingSession',
+        status: 'SUCCEEDED',
+        startedAt: later,
+        endedAt: later,
+        performedBy: ['ada'],
+        toolCalls: [],
+        reads: [],
+        writes: [],
+        changes: [
+          {
+            id: 'ch',
+            kind: 'UPDATED',
+            artifactId: 'book',
+            feature: 'name',
+            oldValue: 'Libro',
+            newValue: 'Book',
+            timestamp: later,
+          },
+        ],
+      },
     ],
-    traceLinks: [{
-      id: 'link', sourceId: 'book', targetId: 'lines', operationId: 'run', timestamp: time,
-      evidence: [{ id: 'ev', type: 'RuleEvidence', rule: 'class', timestamp: time }],
-    }],
+    traceLinks: [
+      {
+        id: 'link',
+        sourceId: 'book',
+        targetId: 'lines',
+        operationId: 'run',
+        timestamp: time,
+        evidence: [{ id: 'ev', type: 'RuleEvidence', rule: 'class', timestamp: time }],
+      },
+    ],
   };
 }
 
@@ -82,7 +148,17 @@ describe('TraceabilityPage', () => {
     state.trace = trace();
     state.enabled = true;
     clearTraceLoadProblem('p1');
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      right: 10,
+      top: 0,
+      bottom: 10,
+      width: 10,
+      height: 10,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
   });
 
   it('opens the tab, root and element the URL names, from an editor element id too', () => {

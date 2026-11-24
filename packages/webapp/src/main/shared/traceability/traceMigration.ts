@@ -24,7 +24,11 @@ export function migrateTraceFile(value: unknown): unknown {
   let trace = value as { schemaVersion?: unknown; operations?: unknown };
   if (!Array.isArray(trace.operations) || ![1, 2, 3, 4, 5].includes(trace.schemaVersion as number)) return value;
   if (trace.schemaVersion === 1) {
-    trace = { ...(trace as object), schemaVersion: 2, operations: (trace.operations as Record<string, unknown>[]).map(operationV1toV2) };
+    trace = {
+      ...(trace as object),
+      schemaVersion: 2,
+      operations: (trace.operations as Record<string, unknown>[]).map(operationV1toV2),
+    };
   }
   if (trace.schemaVersion === 2) trace = traceV2toV3(trace as unknown as V2Trace);
   if (trace.schemaVersion === 3) trace = traceV3toV4(trace as unknown as V3Trace);
@@ -54,7 +58,13 @@ function traceV2toV3(trace: V2Trace): V3Trace {
   const assistantLlm = (startedAt: string): TraceTool => {
     let tool = tools.find((t) => t.type === 'LLM' && t.name === V2_ASSISTANT_LLM_NAME);
     if (!tool) {
-      tool = { id: 'assistant-llm', type: 'LLM', name: V2_ASSISTANT_LLM_NAME, provider: V2_ASSISTANT_LLM_PROVIDER, timestamp: startedAt };
+      tool = {
+        id: 'assistant-llm',
+        type: 'LLM',
+        name: V2_ASSISTANT_LLM_NAME,
+        provider: V2_ASSISTANT_LLM_PROVIDER,
+        timestamp: startedAt,
+      };
       tools.push(tool);
     }
     return tool;
@@ -81,8 +91,15 @@ function traceV2toV3(trace: V2Trace): V3Trace {
 }
 
 function traceV3toV4(trace: V3Trace): TraceFile {
-  const operations = trace.operations.map(({ type, consumes = [], produces = [], ...rest }) =>
-    ({ ...rest, type: type === 'Modeling' ? 'ModelingSession' : type, reads: consumes, writes: produces }) as TraceOperation);
+  const operations = trace.operations.map(
+    ({ type, consumes = [], produces = [], ...rest }) =>
+      ({
+        ...rest,
+        type: type === 'Modeling' ? 'ModelingSession' : type,
+        reads: consumes,
+        writes: produces,
+      }) as TraceOperation,
+  );
   return { ...trace, schemaVersion: 4, operations };
 }
 

@@ -27,8 +27,18 @@ interface LineageToolbarProps {
 
 /** The lineage's controls: where it starts, history, folding, zoom and full screen, and the legend. */
 export const LineageToolbar: React.FC<LineageToolbarProps> = ({
-  index, projectLineage, root, onRootChange, history, onHistoryChange, onExpandAll, onCollapseAll, zoom, onZoomChange,
-  fullScreen, onToggleFullScreen,
+  index,
+  projectLineage,
+  root,
+  onRootChange,
+  history,
+  onHistoryChange,
+  onExpandAll,
+  onCollapseAll,
+  zoom,
+  onZoomChange,
+  fullScreen,
+  onToggleFullScreen,
 }) => {
   const { t } = useTranslation();
   const zoomBy = (step: number) => {
@@ -40,8 +50,16 @@ export const LineageToolbar: React.FC<LineageToolbarProps> = ({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <LineageRootPicker index={index} projectLineage={projectLineage} rootId={root} onChange={onRootChange} />
         <div className="flex items-center gap-2">
-          <Checkbox id="lineage-history" checked={history} onCheckedChange={(checked) => onHistoryChange(checked === true)} />
-          <Label htmlFor="lineage-history" className="text-xs font-normal" title={t('traceability.lineage.historyHint')}>
+          <Checkbox
+            id="lineage-history"
+            checked={history}
+            onCheckedChange={(checked) => onHistoryChange(checked === true)}
+          />
+          <Label
+            htmlFor="lineage-history"
+            className="text-xs font-normal"
+            title={t('traceability.lineage.historyHint')}
+          >
             {t('traceability.lineage.history')}
           </Label>
         </div>
@@ -55,7 +73,14 @@ export const LineageToolbar: React.FC<LineageToolbarProps> = ({
             {t('traceability.lineage.collapseAll')}
           </Button>
           <span className="mx-1 h-5 w-px bg-border" aria-hidden />
-          <Button size="icon" variant="outline" className="size-8" onClick={() => zoomBy(-1)} disabled={zoom === ZOOM_LEVELS[0]} aria-label={t('traceability.lineage.zoomOut')}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            onClick={() => zoomBy(-1)}
+            disabled={zoom === ZOOM_LEVELS[0]}
+            aria-label={t('traceability.lineage.zoomOut')}
+          >
             <ZoomOut className="size-4" />
           </Button>
           <button
@@ -66,7 +91,14 @@ export const LineageToolbar: React.FC<LineageToolbarProps> = ({
           >
             {Math.round(zoom * 100)}%
           </button>
-          <Button size="icon" variant="outline" className="size-8" onClick={() => zoomBy(1)} disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]} aria-label={t('traceability.lineage.zoomIn')}>
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-8"
+            onClick={() => zoomBy(1)}
+            disabled={zoom === ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
+            aria-label={t('traceability.lineage.zoomIn')}
+          >
             <ZoomIn className="size-4" />
           </Button>
           <Button size="sm" variant="outline" className="ml-1 h-8 gap-1" onClick={onToggleFullScreen}>
@@ -85,15 +117,36 @@ const LineageLegend: React.FC = () => {
   const { t } = useTranslation();
   const line = (className: string, dashed = false) => (
     <svg width="22" height="8" aria-hidden className="shrink-0">
-      <line x1="1" y1="4" x2="21" y2="4" strokeWidth="2.5" strokeDasharray={dashed ? '4 3' : undefined} className={className} />
+      <line
+        x1="1"
+        y1="4"
+        x2="21"
+        y2="4"
+        strokeWidth="2.5"
+        strokeDasharray={dashed ? '4 3' : undefined}
+        className={className}
+      />
     </svg>
   );
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1">{line(EVIDENCE_STROKES.RuleEvidence)}{t('traceability.lineage.legend.rule')}</span>
-      <span className="flex items-center gap-1">{line(EVIDENCE_STROKES.AIEvidence)}{t('traceability.lineage.legend.aiLabelled')}</span>
-      <span className="flex items-center gap-1">{line(OUT_OF_DATE_STROKE)}<AlertTriangle className="size-3 text-warning" aria-hidden />{t('traceability.lineage.legend.outOfDate')}</span>
-      <span className="flex items-center gap-1">{line(OUT_OF_DATE_STROKE, true)}{t('traceability.lineage.legend.upstreamChanged')}</span>
+      <span className="flex items-center gap-1">
+        {line(EVIDENCE_STROKES.RuleEvidence)}
+        {t('traceability.lineage.legend.rule')}
+      </span>
+      <span className="flex items-center gap-1">
+        {line(EVIDENCE_STROKES.AIEvidence)}
+        {t('traceability.lineage.legend.aiLabelled')}
+      </span>
+      <span className="flex items-center gap-1">
+        {line(OUT_OF_DATE_STROKE)}
+        <AlertTriangle className="size-3 text-warning" aria-hidden />
+        {t('traceability.lineage.legend.outOfDate')}
+      </span>
+      <span className="flex items-center gap-1">
+        {line(OUT_OF_DATE_STROKE, true)}
+        {t('traceability.lineage.legend.upstreamChanged')}
+      </span>
       <span>{t('traceability.lineage.legend.width')}</span>
     </div>
   );

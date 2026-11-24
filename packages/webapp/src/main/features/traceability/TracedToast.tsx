@@ -6,7 +6,9 @@ import { useOpenTraceability } from './navigation';
 
 /** A success message with a "View trace" link into the Traceability page. */
 const TracedToastContent: React.FC<{ message: string; target: TraceabilityTarget; closeToast?: () => void }> = ({
-  message, target, closeToast,
+  message,
+  target,
+  closeToast,
 }) => {
   const open = useOpenTraceability();
   return (

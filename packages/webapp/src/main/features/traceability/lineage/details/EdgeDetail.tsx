@@ -24,7 +24,11 @@ const LinkEnd: React.FC<{ label: string; onClick: () => void }> = ({ label, onCl
 );
 
 /** A selected link: its ends, confidence, evidence, the operation that made it and whether it still holds. */
-export const EdgeDetail: React.FC<{ index: TraceIndex; edge: LineageEdge; onSelectNode: (id: string) => void }> = ({ index, edge, onSelectNode }) => {
+export const EdgeDetail: React.FC<{ index: TraceIndex; edge: LineageEdge; onSelectNode: (id: string) => void }> = ({
+  index,
+  edge,
+  onSelectNode,
+}) => {
   const { t, i18n } = useTranslation();
   const { link } = edge;
   const operation = index.operations.get(link.operationId);
@@ -41,7 +45,9 @@ export const EdgeDetail: React.FC<{ index: TraceIndex; edge: LineageEdge; onSele
         <ArrowRight className="size-3 shrink-0 text-muted-foreground" aria-hidden />
         <LinkEnd label={nodeLabel(t, index, target)} onClick={() => onSelectNode(target.id)} />
       </div>
-      {isCodeArtifact(target) && target.parentId && <code className="block truncate text-xs text-muted-foreground">{target.path}</code>}
+      {isCodeArtifact(target) && target.parentId && (
+        <code className="block truncate text-xs text-muted-foreground">{target.path}</code>
+      )}
 
       <DetailSection title={t('traceability.lineage.confidence')}>
         {confidence === undefined ? (
@@ -65,14 +71,18 @@ export const EdgeDetail: React.FC<{ index: TraceIndex; edge: LineageEdge; onSele
               <EvidenceLogs logs={(evidence.logIds ?? []).flatMap((id) => index.logs.get(id) ?? [])} />
             </li>
           ))}
-          {link.evidence.length === 0 && <li className="text-muted-foreground">{t('traceability.lineage.noEvidence')}</li>}
+          {link.evidence.length === 0 && (
+            <li className="text-muted-foreground">{t('traceability.lineage.noEvidence')}</li>
+          )}
         </ul>
       </DetailSection>
 
       {operation && (
         <section className="space-y-0.5 text-xs">
           <h4 className="font-semibold">{t('traceability.lineage.madeBy')}</h4>
-          <p>{operationLabel(t, operation, index)} · {formatTime(link.timestamp, i18n.language)}</p>
+          <p>
+            {operationLabel(t, operation, index)} · {formatTime(link.timestamp, i18n.language)}
+          </p>
           <p className="text-muted-foreground">
             {actorNames(operation, index, t)}
             {tools && ` · ${tools}`}
@@ -116,7 +126,9 @@ const OutOfDateNote: React.FC<{ index: TraceIndex; edge: LineageEdge }> = ({ ind
     );
   }
   const changesFor = (reason: OutOfDateReason) =>
-    reason === 'UPSTREAM_CHANGED' ? [] : changedSince(index, reason === 'SOURCE_CHANGED' ? link.sourceId : link.targetId, link);
+    reason === 'UPSTREAM_CHANGED'
+      ? []
+      : changedSince(index, reason === 'SOURCE_CHANGED' ? link.sourceId : link.targetId, link);
   return (
     <section className="space-y-2">
       {edge.outOfDate.map((reason) => (
@@ -128,7 +140,8 @@ const OutOfDateNote: React.FC<{ index: TraceIndex; edge: LineageEdge }> = ({ ind
           <ul className="list-disc space-y-0.5 pl-4 text-xs">
             {changesFor(reason).map(({ change }) => (
               <li key={change.id}>
-                {describeChange(t, change, index)} <span className="text-muted-foreground">{formatTime(change.timestamp, i18n.language)}</span>
+                {describeChange(t, change, index)}{' '}
+                <span className="text-muted-foreground">{formatTime(change.timestamp, i18n.language)}</span>
               </li>
             ))}
           </ul>

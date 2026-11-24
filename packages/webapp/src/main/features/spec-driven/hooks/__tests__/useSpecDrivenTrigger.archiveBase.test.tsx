@@ -79,7 +79,13 @@ async function trigger() {
       abort: () => {},
       events: (async function* () {
         yield { event: 'start', runId: RUN, provider: 'anthropic' } as SpecDrivenEvent;
-        yield { event: 'done', runId: RUN, downloadUrl: `/spec-driven/download/${RUN}`, fileName: 'app.zip', isZip: true } as SpecDrivenEvent;
+        yield {
+          event: 'done',
+          runId: RUN,
+          downloadUrl: `/spec-driven/download/${RUN}`,
+          fileName: 'app.zip',
+          isZip: true,
+        } as SpecDrivenEvent;
       })(),
     } as ReturnType<typeof sseClient.startSpecDrivenRun>;
   });
@@ -90,7 +96,11 @@ async function trigger() {
     </Provider>,
   );
   await act(async () => {
-    await api.current!({ action: 'trigger_smart_generator', instructions: 'Add a due date to tasks.', planApproved: true });
+    await api.current!({
+      action: 'trigger_smart_generator',
+      instructions: 'Add a due date to tasks.',
+      planApproved: true,
+    });
   });
   await waitFor(() => expect(store.getState().specDriven.runStatus).toBe('idle'));
   return vi.mocked(sseClient.startSpecDrivenRun).mock.calls[0][0];
@@ -98,13 +108,13 @@ async function trigger() {
 
 const preview = (fields: Record<string, unknown>) => ({ model_change: null, ...fields }) as never;
 
-const notices = () =>
-  conversationStore.getMessages().find((m) => m.specDriven)?.specDriven?.warnings ?? [];
+const notices = () => conversationStore.getMessages().find((m) => m.specDriven)?.specDriven?.warnings ?? [];
 
 const REBUILD_NOTICE = {
   code: 'BASE_EXPIRED',
   severity: 'info',
-  message: 'The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.',
+  message:
+    'The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.',
 };
 
 beforeEach(() => {
@@ -129,7 +139,8 @@ describe('a request after the workspace expired, within the download lifetime', 
     const params = await trigger();
 
     expect(vi.mocked(previewSpecDrivenRun)).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'modify', base_run_id: BASE }), expect.anything(),
+      expect.objectContaining({ mode: 'modify', base_run_id: BASE }),
+      expect.anything(),
     );
     expect(params).toMatchObject({ mode: 'modify', baseRunId: BASE });
     expect(notices()).toEqual([]);

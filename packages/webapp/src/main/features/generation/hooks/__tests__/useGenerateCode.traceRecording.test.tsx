@@ -10,7 +10,12 @@ import { useGenerateCode } from '../useGenerateCode';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { emptyTraceFile } from '../../../../shared/types/traceability';
-import { flushTraceSaves, getProjectTrace, loadProjectTrace, setTraceStorage } from '../../../../shared/traceability/traceStore';
+import {
+  flushTraceSaves,
+  getProjectTrace,
+  loadProjectTrace,
+  setTraceStorage,
+} from '../../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
 import type { GenerationResult } from '../../types';
 
@@ -30,8 +35,15 @@ vi.mock('../../../traceability', () => ({ toastTraced: vi.fn() }));
 const MODEL = { version: '3.0.0', type: 'ClassDiagram', elements: {}, relationships: {} };
 
 const responseWith = (trace: unknown) =>
-  new Response(JSON.stringify({ fileName: 'classes.py', mediaType: 'text/x-python', contentBase64: btoa('class Book: pass'), trace }),
-    { status: 200, headers: { 'Content-Type': 'application/json' } });
+  new Response(
+    JSON.stringify({
+      fileName: 'classes.py',
+      mediaType: 'text/x-python',
+      contentBase64: btoa('class Book: pass'),
+      trace,
+    }),
+    { status: 200, headers: { 'Content-Type': 'application/json' } },
+  );
 
 describe('a generation whose trace cannot be recorded', () => {
   beforeEach(() => {
@@ -56,9 +68,13 @@ describe('a generation whose trace cannot be recorded', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     // A schema-valid fragment whose operation lacks its lists.
-    const fetchMock = vi.fn().mockResolvedValue(responseWith({
-      ...emptyTraceFile('x'), projectId: null, operations: [{ id: 'o', type: 'CodeGeneration', status: 'SUCCEEDED' }],
-    }));
+    const fetchMock = vi.fn().mockResolvedValue(
+      responseWith({
+        ...emptyTraceFile('x'),
+        projectId: null,
+        operations: [{ id: 'o', type: 'CodeGeneration', status: 'SUCCEEDED' }],
+      }),
+    );
     vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => useGenerateCode());
     let outcome: GenerationResult | undefined;

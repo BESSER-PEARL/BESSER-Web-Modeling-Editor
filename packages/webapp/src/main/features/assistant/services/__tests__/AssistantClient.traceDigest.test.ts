@@ -15,7 +15,11 @@ import { emptyTraceFile } from '../../../../shared/types/traceability';
 import type { BesserProject } from '../../../../shared/types/project';
 import type { TraceDigest } from '../../../../shared/traceability/traceDigest';
 
-const recording = { id: 'p-digest', name: 'Library', settings: { traceabilityEnabled: true } } as unknown as BesserProject;
+const recording = {
+  id: 'p-digest',
+  name: 'Library',
+  settings: { traceabilityEnabled: true },
+} as unknown as BesserProject;
 const notRecording = { ...recording, settings: {} } as unknown as BesserProject;
 
 const at = '2026-10-29T10:00:00.000Z';
@@ -23,22 +27,42 @@ const withOperation = () => ({
   ...emptyTraceFile('p-digest'),
   actors: [{ id: 'ada', type: 'Person' as const, name: 'Ada', timestamp: at }],
   artifacts: [
-    { id: 'book', type: 'ModelArtifact' as const, name: 'Book', elementId: 'e-book', elementType: 'Class', timestamp: at },
+    {
+      id: 'book',
+      type: 'ModelArtifact' as const,
+      name: 'Book',
+      elementId: 'e-book',
+      elementType: 'Class',
+      timestamp: at,
+    },
   ],
-  operations: [{
-    id: 'm', type: 'ModelingSession' as const, status: 'SUCCEEDED' as const, startedAt: at, performedBy: ['ada'], toolCalls: [], reads: [], writes: [],
-    changes: [{ id: 'c', kind: 'CREATED' as const, artifactId: 'book', newValue: 'Book', timestamp: at }],
-  }],
+  operations: [
+    {
+      id: 'm',
+      type: 'ModelingSession' as const,
+      status: 'SUCCEEDED' as const,
+      startedAt: at,
+      performedBy: ['ada'],
+      toolCalls: [],
+      reads: [],
+      writes: [],
+      changes: [{ id: 'c', kind: 'CREATED' as const, artifactId: 'book', newValue: 'Book', timestamp: at }],
+    },
+  ],
 });
 
 beforeEach(() => setTraceStorage(memoryTraceStorage()));
 
 describe('buildAssistantTraceDigest: when a digest is sent', () => {
-  it('sends one for a recording project with a recorded operation, with the message\'s focus and English summaries', async () => {
+  it("sends one for a recording project with a recorded operation, with the message's focus and English summaries", async () => {
     await replaceProjectTrace(recording.id, withOperation());
     const digest = buildAssistantTraceDigest(recording, 'Who created Book?')!;
     expect(digest.recording).toBe(true);
-    expect(digest.recentOperations![0]).toMatchObject({ type: 'ModelingSession', by: ['Person:Ada'], summary: expect.stringContaining('Created class Book') });
+    expect(digest.recentOperations![0]).toMatchObject({
+      type: 'ModelingSession',
+      by: ['Person:Ada'],
+      summary: expect.stringContaining('Created class Book'),
+    });
     expect(digest.focus!.map((f) => f.name)).toEqual(['Book']);
   });
 
@@ -59,7 +83,16 @@ describe('buildAssistantTraceDigest: when a digest is sent', () => {
 });
 
 describe('AssistantClient sends the digest', () => {
-  const digest: TraceDigest = { schemaVersion: 1, recording: true, counts: { artifacts: 1, links: 0, outOfDateLinks: 0, operations: { ModelingSession: 1, CodeGeneration: 0, RequirementExtraction: 0, Conversation: 0 } } };
+  const digest: TraceDigest = {
+    schemaVersion: 1,
+    recording: true,
+    counts: {
+      artifacts: 1,
+      links: 0,
+      outOfDateLinks: 0,
+      operations: { ModelingSession: 1, CodeGeneration: 0, RequirementExtraction: 0, Conversation: 0 },
+    },
+  };
 
   it('gives the context provider the message and keeps traceDigest in the merged context (the whitelist)', () => {
     const provider = vi.fn(() => ({ activeDiagramType: 'ClassDiagram', traceDigest: digest }));
@@ -70,8 +103,13 @@ describe('AssistantClient sends the digest', () => {
   });
 
   it('lets a digest in the override win, and omits the field when there is none', () => {
-    const client = new AssistantClient('ws://never-connect.invalid', { contextProvider: () => ({ activeDiagramType: 'ClassDiagram' }) });
-    expect('traceDigest' in (client as any).buildUserPayload('hi', 'ClassDiagram').context && (client as any).buildUserPayload('hi', 'ClassDiagram').context.traceDigest).toBeFalsy();
+    const client = new AssistantClient('ws://never-connect.invalid', {
+      contextProvider: () => ({ activeDiagramType: 'ClassDiagram' }),
+    });
+    expect(
+      'traceDigest' in (client as any).buildUserPayload('hi', 'ClassDiagram').context &&
+        (client as any).buildUserPayload('hi', 'ClassDiagram').context.traceDigest,
+    ).toBeFalsy();
     const withOverride = (client as any).buildUserPayload('hi', 'ClassDiagram', { traceDigest: digest });
     expect(withOverride.context.traceDigest).toEqual(digest);
     expect(JSON.stringify((client as any).buildUserPayload('hi', 'ClassDiagram'))).not.toContain('traceDigest');

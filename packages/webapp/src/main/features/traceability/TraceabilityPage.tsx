@@ -12,7 +12,12 @@ import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import { lineageOf } from '../../shared/traceability/lineage';
 import { indexTrace, resolveArtifactId } from '../../shared/traceability/traceQueries';
 import { clearTraceLoadProblem, useTraceLoadProblem } from '../../shared/traceability/traceLoadStatus';
-import { deleteProjectTrace, isTraceabilityEnabled, loadProjectTrace, useProjectTrace } from '../../shared/traceability/traceStore';
+import {
+  deleteProjectTrace,
+  isTraceabilityEnabled,
+  loadProjectTrace,
+  useProjectTrace,
+} from '../../shared/traceability/traceStore';
 import { traceSummary } from '../../shared/traceability/traceSummary';
 import { CoverageView } from './CoverageView';
 import { ElementsView } from './ElementsView';
@@ -37,7 +42,10 @@ export const TraceabilityPage: React.FC = () => {
   const index = useMemo(() => (trace ? indexTrace(trace) : null), [trace]);
   // The whole project's lineage, as it is now: the header's figures, the Lineage view and its picker share it.
   const projectLineage = useMemo(() => (index ? lineageOf(index, null, { history: false }) : null), [index]);
-  const summary = useMemo(() => (index && projectLineage ? traceSummary(index, projectLineage) : null), [index, projectLineage]);
+  const summary = useMemo(
+    () => (index && projectLineage ? traceSummary(index, projectLineage) : null),
+    [index, projectLineage],
+  );
   const url = useTraceabilityUrlState(projectId);
 
   if (!currentProject) {
@@ -56,13 +64,18 @@ export const TraceabilityPage: React.FC = () => {
   // Ids from the URL: a trace artifact id or an editor element id; one the trace does not hold is ignored.
   const root = resolveArtifactId(index, url.root);
   const element = resolveArtifactId(index, url.element);
-  const unknownIds = [url.root && !root ? url.root : null, url.element && !element ? url.element : null].filter(Boolean);
+  const unknownIds = [url.root && !root ? url.root : null, url.element && !element ? url.element : null].filter(
+    Boolean,
+  );
 
   const openElement = (artifactId: string) => url.navigate({ tab: 'elements', element: artifactId });
   const selectElement = (artifactId: string) => url.navigate({ element: artifactId }, { replace: true });
   const showLineage = (artifactId: string | null) => url.navigate({ tab: 'lineage', root: artifactId });
   const dismissUnknown = () =>
-    url.navigate({ root: url.root && !root ? null : url.root, element: url.element && !element ? null : url.element }, { replace: true });
+    url.navigate(
+      { root: url.root && !root ? null : url.root, element: url.element && !element ? null : url.element },
+      { replace: true },
+    );
 
   const clearTrace = async () => {
     const confirmed = await globalConfirm({
@@ -95,8 +108,14 @@ export const TraceabilityPage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5">
-              <Checkbox id="trace-enabled" checked={enabled} onCheckedChange={(checked) => setEnabled(checked === true)} />
-              <Label htmlFor="trace-enabled" className="text-sm font-normal">{t('traceability.toggle.label')}</Label>
+              <Checkbox
+                id="trace-enabled"
+                checked={enabled}
+                onCheckedChange={(checked) => setEnabled(checked === true)}
+              />
+              <Label htmlFor="trace-enabled" className="text-sm font-normal">
+                {t('traceability.toggle.label')}
+              </Label>
               <span
                 className={`ml-1 rounded-full px-2 py-px text-3xs font-semibold uppercase tracking-wide ${
                   enabled ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
@@ -105,7 +124,13 @@ export const TraceabilityPage: React.FC = () => {
                 {t(enabled ? 'traceability.toggle.on' : 'traceability.toggle.off')}
               </span>
             </div>
-            <Button variant="outline" size="sm" onClick={clearTrace} disabled={isEmpty && !loadProblem} className="gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearTrace}
+              disabled={isEmpty && !loadProblem}
+              className="gap-1"
+            >
               <Trash2 className="size-4" />
               {t('traceability.clear.button')}
             </Button>
@@ -136,7 +161,13 @@ export const TraceabilityPage: React.FC = () => {
           <Alert variant="info" className="flex items-center gap-3 [&>svg~*]:pl-0">
             <SearchX className="!static size-4 shrink-0 text-info" aria-hidden />
             <AlertDescription className="min-w-0 flex-1">{t('traceability.unknownTarget')}</AlertDescription>
-            <Button size="icon" variant="ghost" className="size-7" onClick={dismissUnknown} aria-label={t('traceability.dismiss')}>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-7"
+              onClick={dismissUnknown}
+              aria-label={t('traceability.dismiss')}
+            >
               <X className="size-4" />
             </Button>
           </Alert>
@@ -162,7 +193,10 @@ export const TraceabilityPage: React.FC = () => {
         <TabPanel id={TABS_ID} value={url.tab}>
           {isEmpty ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-14 text-center">
-              <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+              <span
+                className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                aria-hidden
+              >
                 {enabled ? <GitBranch className="size-5" /> : <CircleOff className="size-5" />}
               </span>
               <p className="max-w-md text-sm text-muted-foreground">
@@ -175,7 +209,9 @@ export const TraceabilityPage: React.FC = () => {
               {url.tab === 'elements' && (
                 <ElementsView index={index} selectedId={element} onSelect={selectElement} onShowLineage={showLineage} />
               )}
-              {url.tab === 'coverage' && <CoverageView index={index} onOpenElement={openElement} highlightId={element} />}
+              {url.tab === 'coverage' && (
+                <CoverageView index={index} onOpenElement={openElement} highlightId={element} />
+              )}
               {url.tab === 'lineage' && (
                 <LineageView
                   index={index}

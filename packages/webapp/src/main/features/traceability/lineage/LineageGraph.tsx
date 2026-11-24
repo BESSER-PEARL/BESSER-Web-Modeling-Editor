@@ -6,7 +6,16 @@ import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import type { LineageBundle, LineageLayout, LineageRow } from '../../../shared/traceability/lineage';
 import { pathTo } from '../../../shared/traceability/lineage';
 import {
-  EVIDENCE_STROKES, OUT_OF_DATE_STROKE, PILL_HEIGHT, bundleLook, formatConfidence, hasPill, isAiEdge, lookOf, pillWidth, placePills,
+  EVIDENCE_STROKES,
+  OUT_OF_DATE_STROKE,
+  PILL_HEIGHT,
+  bundleLook,
+  formatConfidence,
+  hasPill,
+  isAiEdge,
+  lookOf,
+  pillWidth,
+  placePills,
 } from './lineageLook';
 import { LineageRowView } from './LineageRowView';
 import type { LineageSelection } from './types';
@@ -26,7 +35,15 @@ interface LineageGraphProps {
 
 /** The lineage canvas: cards in columns, connectors between their rows, and pills on the connectors. */
 export const LineageGraph: React.FC<LineageGraphProps> = ({
-  index, layout, root, selected, zoom, onSelectNode, onSelectEdge, onToggle, onExpand,
+  index,
+  layout,
+  root,
+  selected,
+  zoom,
+  onSelectNode,
+  onSelectEdge,
+  onToggle,
+  onExpand,
 }) => {
   const { t } = useTranslation();
   const { content, register, connectors, size } = useConnectorLayout(layout, zoom);
@@ -37,20 +54,29 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
 
   const selectedNode = selected?.kind === 'node' ? selected.id : null;
   const selectedLinkId = selected?.kind === 'edge' ? selected.id : undefined;
-  const isSelectedEdge = (bundle: LineageBundle) => selected?.kind === 'edge' && bundle.edges.some((e) => e.link.id === selected.id);
+  const isSelectedEdge = (bundle: LineageBundle) =>
+    selected?.kind === 'edge' && bundle.edges.some((e) => e.link.id === selected.id);
   const selectedLink =
-    selected?.kind === 'edge' ? layout.bundles.flatMap((b) => b.edges).find((e) => e.link.id === selected.id)?.link : undefined;
+    selected?.kind === 'edge'
+      ? layout.bundles.flatMap((b) => b.edges).find((e) => e.link.id === selected.id)?.link
+      : undefined;
   // With a row selected, its links stand out and the others fade.
-  const touches = (bundle: LineageBundle) => selectedNode !== null && (bundle.sourceId === selectedNode || bundle.targetId === selectedNode);
+  const touches = (bundle: LineageBundle) =>
+    selectedNode !== null && (bundle.sourceId === selectedNode || bundle.targetId === selectedNode);
   const faded = (bundle: LineageBundle) =>
-    selected?.kind === 'edge' ? !isSelectedEdge(bundle) : selectedNode !== null && rowsById.has(selectedNode) && !touches(bundle);
+    selected?.kind === 'edge'
+      ? !isSelectedEdge(bundle)
+      : selectedNode !== null && rowsById.has(selectedNode) && !touches(bundle);
 
   // A pill's text: how many links a bundle holds, else its link's confidence (and "AI" for an AI decision).
-  const pillText = useCallback((bundle: LineageBundle) => {
-    const look = bundleLook(bundle.edges);
-    if (bundle.edges.length > 1) return `×${bundle.edges.length}`;
-    return `${isAiEdge(look) ? `${t('traceability.lineage.legend.ai')} ` : ''}${formatConfidence(look.link.confidence?.value)}`;
-  }, [t]);
+  const pillText = useCallback(
+    (bundle: LineageBundle) => {
+      const look = bundleLook(bundle.edges);
+      if (bundle.edges.length > 1) return `×${bundle.edges.length}`;
+      return `${isAiEdge(look) ? `${t('traceability.lineage.legend.ai')} ` : ''}${formatConfidence(look.link.confidence?.value)}`;
+    },
+    [t],
+  );
   // Pills on connectors with something to say (`hasPill`), plus the selected link's. Placed apart without regard to
   // the selection, the selected-only pill last, so selecting a link moves no pill.
   const pills = useMemo(() => {
@@ -59,9 +85,13 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
       ({ bundle }) => !hasPill(bundle) && bundle.edges.some((e) => e.link.id === selectedLinkId),
     );
     const all = [...shown, ...selectedOnly];
-    const places = placePills(all.map(({ bundle, at }) => ({
-      at, width: pillWidth(pillText(bundle), lookOf(bundleLook(bundle.edges)) !== 'upToDate'), height: PILL_HEIGHT,
-    })));
+    const places = placePills(
+      all.map(({ bundle, at }) => ({
+        at,
+        width: pillWidth(pillText(bundle), lookOf(bundleLook(bundle.edges)) !== 'upToDate'),
+        height: PILL_HEIGHT,
+      })),
+    );
     return all.map((connector, i) => ({ bundle: connector.bundle, place: places[i] }));
   }, [connectors, selectedLinkId, pillText]);
 
@@ -69,7 +99,11 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
     <div className="relative h-full min-h-0 overflow-auto rounded-lg border border-border bg-muted/20">
       <div style={{ width: size.width * zoom, height: size.height * zoom }}>
         {/* Zoom scales the drawing; its size and the connector positions are measured, hence inline styles. */}
-        <div ref={content} className="relative w-max p-6" style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}>
+        <div
+          ref={content}
+          className="relative w-max p-6"
+          style={{ transform: `scale(${zoom})`, transformOrigin: '0 0' }}
+        >
           <svg className="pointer-events-none absolute left-0 top-0 h-full w-full overflow-visible" aria-hidden>
             {connectors.map(({ bundle, path }) => {
               const look = bundleLook(bundle.edges);
@@ -83,7 +117,11 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                     strokeWidth={(1 + 2.5 * confidence) * emphasis * (bundle.edges.length > 1 ? 1.3 : 1)}
                     strokeOpacity={faded(bundle) ? 0.15 : 0.35 + 0.65 * confidence}
                     strokeDasharray={lookOf(look) === 'upstreamChanged' ? '6 4' : undefined}
-                    className={lookOf(look) === 'upToDate' ? EVIDENCE_STROKES[look.link.evidence[0]?.type ?? 'RuleEvidence'] : OUT_OF_DATE_STROKE}
+                    className={
+                      lookOf(look) === 'upToDate'
+                        ? EVIDENCE_STROKES[look.link.evidence[0]?.type ?? 'RuleEvidence']
+                        : OUT_OF_DATE_STROKE
+                    }
                   />
                   {/* A wide invisible hit area. Keyboard users reach the same link from the overview's list of
                       links or from either end's list of links. */}
@@ -129,14 +167,20 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
             const stale = lookOf(look) !== 'upToDate';
             // A bundle opens everything that holds its links' ends, so each link gets its own connector.
             const openable = [
-              ...new Set(bundle.edges.flatMap((e) => [...pathTo(index, e.link.sourceId), ...pathTo(index, e.link.targetId)])),
+              ...new Set(
+                bundle.edges.flatMap((e) => [...pathTo(index, e.link.sourceId), ...pathTo(index, e.link.targetId)]),
+              ),
             ].filter((id) => !rowsById.get(id)?.expanded);
             return (
               <button
                 key={bundle.key}
                 type="button"
                 onClick={() => (bundled && openable.length > 0 ? onExpand(openable) : onSelectEdge(look.link.id))}
-                title={bundled ? t('traceability.lineage.expandBundle', { count: bundle.edges.length }) : t('traceability.lineage.linkTitle')}
+                title={
+                  bundled
+                    ? t('traceability.lineage.expandBundle', { count: bundle.edges.length })
+                    : t('traceability.lineage.linkTitle')
+                }
                 className={cn(
                   'absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-1.5 text-3xs font-medium tabular-nums',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -153,7 +197,9 @@ export const LineageGraph: React.FC<LineageGraphProps> = ({
                 {stale && <AlertTriangle className="mr-0.5 inline size-2.5 -translate-y-px" aria-hidden />}
                 {pillText(bundle)}
                 {/* The selected link's own value, when it sits in a bundle. */}
-                {bundled && selectedLink && bundle.edges.some((e) => e.link.id === selectedLink.id) &&
+                {bundled &&
+                  selectedLink &&
+                  bundle.edges.some((e) => e.link.id === selectedLink.id) &&
                   ` · ${formatConfidence(selectedLink.confidence?.value)}`}
                 {stale && <span className="sr-only">{t('traceability.status.outOfDate')}</span>}
               </button>

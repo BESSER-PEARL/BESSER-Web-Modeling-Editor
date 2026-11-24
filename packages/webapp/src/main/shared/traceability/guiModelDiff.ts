@@ -102,7 +102,9 @@ function listOf(raw: unknown): Record<string, unknown>[] {
       return [];
     }
   }
-  return Array.isArray(list) ? list.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object') : [];
+  return Array.isArray(list)
+    ? list.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+    : [];
 }
 
 function bindingsOf(attributes: Record<string, unknown>): Binding[] {
@@ -135,7 +137,9 @@ function columnBindings(column: Record<string, unknown>, dataSource: string): Bi
     const target = text(column.lookupEntity);
     return [
       ...(field || target ? [{ kind: 'association' as const, ref: field, inClass: dataSource, target }] : []),
-      ...(text(column.lookupField) ? [{ kind: 'attribute' as const, ref: text(column.lookupField), inClass: target }] : []),
+      ...(text(column.lookupField)
+        ? [{ kind: 'attribute' as const, ref: text(column.lookupField), inClass: target }]
+        : []),
     ];
   }
   if (column.columnType === 'expression' || !field) return [];
@@ -162,9 +166,12 @@ class ClassIndex {
   resolve(binding: Binding): BoundElement | undefined {
     if (binding.kind === 'association') {
       // An end the class diagram does not have still shows the class it leads to.
-      return this.association(binding) ?? (binding.target ? this.resolve({ kind: 'class', ref: binding.target }) : undefined);
+      return (
+        this.association(binding) ?? (binding.target ? this.resolve({ kind: 'class', ref: binding.target }) : undefined)
+      );
     }
-    const wanted = binding.kind === 'class' ? ['Class', 'Enumeration'] : binding.kind === 'attribute' ? ['Property'] : ['Method'];
+    const wanted =
+      binding.kind === 'class' ? ['Class', 'Enumeration'] : binding.kind === 'attribute' ? ['Property'] : ['Method'];
     const byId = this.snapshots.get(binding.ref);
     if (byId && wanted.includes(byId.elementType)) return this.bound(binding.ref);
     const classId = binding.inClass ? this.classId(binding.inClass) : undefined;
@@ -186,7 +193,10 @@ class ClassIndex {
     const leading: string[] = [];
     for (const relationship of Object.values(this.classModel?.relationships ?? {})) {
       if (this.snapshots.get(relationship.id)?.elementType !== 'BinaryAssociation') continue;
-      for (const [own, other] of [[relationship.source, relationship.target], [relationship.target, relationship.source]]) {
+      for (const [own, other] of [
+        [relationship.source, relationship.target],
+        [relationship.target, relationship.source],
+      ]) {
         if (own?.element !== from || !other) continue;
         const role = text(other.role) || this.snapshots.get(other.element)?.name;
         if (binding.ref && role === binding.ref) return this.bound(relationship.id);
@@ -211,8 +221,12 @@ class ClassIndex {
     const found = this.snapshots.get(id)!;
     const owner = found.parentElementId ? this.snapshots.get(found.parentElementId) : undefined;
     return {
-      elementId: id, elementType: found.elementType, name: found.name,
-      ...(owner ? { parent: { elementId: found.parentElementId!, elementType: owner.elementType, name: owner.name } } : {}),
+      elementId: id,
+      elementType: found.elementType,
+      name: found.name,
+      ...(owner
+        ? { parent: { elementId: found.parentElementId!, elementType: owner.elementType, name: owner.name } }
+        : {}),
     };
   }
 }
@@ -225,7 +239,15 @@ interface GuiElement {
 /** The traced elements of a GUI model, by id: its pages and their traced components. */
 function guiElements(model: GuiModelLike | null | undefined, classes: ClassIndex): Map<string, GuiElement> {
   const result = new Map<string, GuiElement>();
-  const add = (id: string, elementType: string, titled: string, fallbackName: string, parentId: string, rank: number, bindings: Binding[]) => {
+  const add = (
+    id: string,
+    elementType: string,
+    titled: string,
+    fallbackName: string,
+    parentId: string,
+    rank: number,
+    bindings: Binding[],
+  ) => {
     const bound = bindings
       .map((binding) => classes.resolve(binding))
       .filter((element): element is BoundElement => element !== undefined)
@@ -233,12 +255,18 @@ function guiElements(model: GuiModelLike | null | undefined, classes: ClassIndex
     result.set(id, {
       bindings,
       snapshot: {
-        elementType, name: titled || fallbackName, parentElementId: parentId, rank,
+        elementType,
+        name: titled || fallbackName,
+        parentElementId: parentId,
+        rank,
         features: {
           name: value(titled),
           // Compared by what the GUI names, shown by what that resolves to in the class diagram.
           bindings: {
-            key: bindings.map((b) => `${b.kind}:${b.inClass ?? ''}:${b.ref}:${b.target ?? ''}`).sort().join('|'),
+            key: bindings
+              .map((b) => `${b.kind}:${b.inClass ?? ''}:${b.ref}:${b.target ?? ''}`)
+              .sort()
+              .join('|'),
             display: [...new Set(bound)].sort().join(', '),
           },
         },
@@ -247,7 +275,9 @@ function guiElements(model: GuiModelLike | null | undefined, classes: ClassIndex
   };
   const visit = (component: GuiComponentLike, parentId: string, depth: number) => {
     const metaclass = metaclassOf(component);
-    const attributes = (component.attributes && typeof component.attributes === 'object' ? component.attributes : {}) as Record<string, unknown>;
+    const attributes = (
+      component.attributes && typeof component.attributes === 'object' ? component.attributes : {}
+    ) as Record<string, unknown>;
     const id = text(attributes.id);
     let ownerId = parentId;
     let childDepth = depth;
@@ -263,7 +293,15 @@ function guiElements(model: GuiModelLike | null | undefined, classes: ClassIndex
         const shows = columnType === 'expression' ? text(column.label) : text(column.field);
         const columnId = `${id}#${columnType}:${shows}`;
         if (!COLUMN_METACLASSES[columnType] || !shows || result.has(columnId)) continue;
-        add(columnId, COLUMN_METACLASSES[columnType], text(column.label), shows, id, depth + 1, columnBindings(column, dataSource));
+        add(
+          columnId,
+          COLUMN_METACLASSES[columnType],
+          text(column.label),
+          shows,
+          id,
+          depth + 1,
+          columnBindings(column, dataSource),
+        );
       }
       ownerId = id;
       childDepth = depth + 1;
@@ -326,7 +364,11 @@ export function pageSources(
   const elements = guiElements(model, classes);
   const pageOf = (id: string): string => {
     let current = id;
-    for (let parent = elements.get(current)?.snapshot.parentElementId; parent; parent = elements.get(current)?.snapshot.parentElementId) {
+    for (
+      let parent = elements.get(current)?.snapshot.parentElementId;
+      parent;
+      parent = elements.get(current)?.snapshot.parentElementId
+    ) {
       current = parent;
     }
     return current;

@@ -29,7 +29,13 @@ interface LineageViewProps {
  * Overview first; a card or row expands to show its parts that take part in links, and the model elements
  * the trace links nothing to, muted (see `lineage.ts`).
  */
-export const LineageView: React.FC<LineageViewProps> = ({ index, projectLineage, rootId, onRootChange, onOpenElement }) => {
+export const LineageView: React.FC<LineageViewProps> = ({
+  index,
+  projectLineage,
+  rootId,
+  onRootChange,
+  onOpenElement,
+}) => {
   const root = rootId && index.artifacts.has(rootId) ? rootId : null;
   const whole = useMemo(() => projectLineage ?? lineageOf(index, null, { history: false }), [projectLineage, index]);
   // Full screen and zoom are the view's: a new starting point keeps them.
@@ -65,7 +71,15 @@ interface LineageExplorerProps {
 }
 
 const LineageExplorer: React.FC<LineageExplorerProps> = ({
-  index, projectLineage, root, onRootChange, onOpenElement, fullScreen, setFullScreen, zoom, setZoom,
+  index,
+  projectLineage,
+  root,
+  onRootChange,
+  onOpenElement,
+  fullScreen,
+  setFullScreen,
+  zoom,
+  setZoom,
 }) => {
   const { t } = useTranslation();
   const [history, setHistory] = useState(false);
@@ -95,7 +109,9 @@ const LineageExplorer: React.FC<LineageExplorerProps> = ({
   const selectedEdge = selection?.kind === 'edge' ? lineage.edges.find((e) => e.link.id === selection.id) : undefined;
   const shown =
     selection &&
-    (selection.kind === 'node' ? index.artifacts.has(selection.id) || runOfSubjectId(index, selection.id) !== undefined : selectedEdge !== undefined);
+    (selection.kind === 'node'
+      ? index.artifacts.has(selection.id) || runOfSubjectId(index, selection.id) !== undefined
+      : selectedEdge !== undefined);
   const selected = shown ? selection : null;
   const selectedRun = selected?.kind === 'node' ? runOfSubjectId(index, selected.id) : undefined;
 
@@ -119,7 +135,9 @@ const LineageExplorer: React.FC<LineageExplorerProps> = ({
         fullScreen={fullScreen}
         onToggleFullScreen={() => setFullScreen((value) => !value)}
       />
-      <div className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] ${fullScreen ? 'min-h-0 flex-1' : 'h-[68vh] min-h-[440px]'}`}>
+      <div
+        className={`grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] ${fullScreen ? 'min-h-0 flex-1' : 'h-[68vh] min-h-[440px]'}`}
+      >
         <LineageGraph
           index={index}
           layout={layout}

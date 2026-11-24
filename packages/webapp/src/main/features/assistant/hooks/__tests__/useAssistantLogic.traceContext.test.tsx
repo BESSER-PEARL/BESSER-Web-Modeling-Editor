@@ -21,7 +21,11 @@ type Provider = (message?: string) => AssistantWorkspaceContext | undefined;
 
 const _client = vi.hoisted(() => ({
   provider: undefined as ((message?: string) => unknown) | undefined,
-  sent: [] as Array<{ message: string; override: Record<string, unknown> | undefined; base: Record<string, unknown> | undefined }>,
+  sent: [] as Array<{
+    message: string;
+    override: Record<string, unknown> | undefined;
+    base: Record<string, unknown> | undefined;
+  }>,
 }));
 
 vi.mock('../../services', async (importOriginal) => {
@@ -31,27 +35,55 @@ vi.mock('../../services', async (importOriginal) => {
     constructor(options?: { contextProvider?: Provider }) {
       if (options?.contextProvider) _client.provider = options.contextProvider;
     }
-    onMessage() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
-    onAction() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
+    onAction() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
     resetSession() {}
-    setContextProvider(provider: Provider) { _client.provider = provider; }
+    setContextProvider(provider: Provider) {
+      _client.provider = provider;
+    }
     setHistoryProvider() {}
-    get turnId() { return null; }
+    get turnId() {
+      return null;
+    }
     // Like the real client: the context provider is called with the message when the payload is built.
     sendMessage(message: string, _type?: string, override?: Record<string, unknown>): SendStatus {
-      _client.sent.push({ message, override, base: _client.provider?.(message) as Record<string, unknown> | undefined });
+      _client.sent.push({
+        message,
+        override,
+        base: _client.provider?.(message) as Record<string, unknown> | undefined,
+      });
       return 'sent';
     }
-    sendVoiceMessage(): SendStatus { return 'sent'; }
-    sendFrontendEvent(): SendStatus { return 'sent'; }
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
+    sendVoiceMessage(): SendStatus {
+      return 'sent';
+    }
+    sendFrontendEvent(): SendStatus {
+      return 'sent';
+    }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
   }
   const sharedFake = new FakeAssistantClient();
   return { ...actual, AssistantClient: FakeAssistantClient, getSharedAssistantClient: () => sharedFake };

@@ -117,14 +117,20 @@ interface SurfaceAPI {
 
 function Surface({ apiRef }: { apiRef: { current: SurfaceAPI | null } }) {
   const hook = useAssistantLogic({ isActive: true, switchDiagram: async () => true, surface: 'workspace' });
-  apiRef.current = { submit: (text) => hook.handleSubmit(undefined, { overrideText: text }), clear: hook.clearConversation, meta: () => hook.messageMeta as any };
+  apiRef.current = {
+    submit: (text) => hook.handleSubmit(undefined, { overrideText: text }),
+    clear: hook.clearConversation,
+    meta: () => hook.messageMeta as any,
+  };
   return null;
 }
 
 /** The widget and the drawer, sharing one client. */
 function renderTwoSurfaces() {
   const drawer: { current: SurfaceAPI | null } = { current: null };
-  const store = configureStore({ reducer: { workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer } });
+  const store = configureStore({
+    reducer: { workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer },
+  });
   render(
     <Provider store={store}>
       <BesserEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
@@ -138,14 +144,21 @@ function renderTwoSurfaces() {
 
 const emitMessage = (message: Partial<ChatMessage>) =>
   act(() => {
-    const msg = { id: `m_${Math.random()}`, action: 'assistant_message', timestamp: new Date(), isUser: false, ...message } as ChatMessage;
+    const msg = {
+      id: `m_${Math.random()}`,
+      action: 'assistant_message',
+      timestamp: new Date(),
+      isUser: false,
+      ...message,
+    } as ChatMessage;
     _client.messageHandlers.forEach((h) => h(msg));
   });
 const emitAction = (payload: AssistantActionPayload) =>
   act(async () => {
     _client.actionHandlers.forEach((h) => h(payload));
   });
-const chips = (api: { current: SurfaceAPI | null }) => Object.values(api.current!.meta()).flatMap((m) => m.suggestedActions ?? []);
+const chips = (api: { current: SurfaceAPI | null }) =>
+  Object.values(api.current!.meta()).flatMap((m) => m.suggestedActions ?? []);
 
 beforeEach(() => {
   conversationStore.clear();
@@ -167,23 +180,43 @@ describe('show_trace', () => {
     return drawer;
   };
 
-  it('attaches a button to the answer, labelled with the action\'s message, and does not navigate or edit the model', async () => {
+  it("attaches a button to the answer, labelled with the action's message, and does not navigate or edit the model", async () => {
     const api = await setup();
-    await emitAction({ action: 'show_trace', view: 'lineage', artifactId: 'book', message: 'Open the lineage of Book' });
-    await waitFor(() => expect(chips(api)).toEqual([
-      { label: 'Open the lineage of Book', prompt: '', action: 'show-trace', traceView: 'lineage', traceArtifactId: 'book' },
-    ]));
+    await emitAction({
+      action: 'show_trace',
+      view: 'lineage',
+      artifactId: 'book',
+      message: 'Open the lineage of Book',
+    });
+    await waitFor(() =>
+      expect(chips(api)).toEqual([
+        {
+          label: 'Open the lineage of Book',
+          prompt: '',
+          action: 'show-trace',
+          traceView: 'lineage',
+          traceArtifactId: 'book',
+        },
+      ]),
+    );
     // Not an answer, and so not recorded as one (it carries no llmUsage here).
     expect(trace.recordAssistantReply).not.toHaveBeenCalled();
   });
 
-  it('takes the artifact as optional, shows a replay once, and records the turn\'s usage like any terminal reply', async () => {
+  it("takes the artifact as optional, shows a replay once, and records the turn's usage like any terminal reply", async () => {
     const api = await setup();
     const usage = { model: 'm', provider: 'openai', inputTokens: 1, outputTokens: 2 };
     await emitAction({ action: 'show_trace', view: 'timeline', message: 'Open the project timeline', llmUsage: usage });
     await emitAction({ action: 'show_trace', view: 'timeline', message: 'Open the project timeline', llmUsage: usage });
-    await waitFor(() => expect(chips(api)).toEqual([{ label: 'Open the project timeline', prompt: '', action: 'show-trace', traceView: 'timeline' }]));
-    expect(trace.recordAssistantReply.mock.calls.map(([, kind, text]) => [kind, text])).toEqual([['answer', ''], ['answer', '']]);
+    await waitFor(() =>
+      expect(chips(api)).toEqual([
+        { label: 'Open the project timeline', prompt: '', action: 'show-trace', traceView: 'timeline' },
+      ]),
+    );
+    expect(trace.recordAssistantReply.mock.calls.map(([, kind, text]) => [kind, text])).toEqual([
+      ['answer', ''],
+      ['answer', ''],
+    ]);
   });
 
   it('ignores an unknown view or a payload that is not an object of strings', async () => {

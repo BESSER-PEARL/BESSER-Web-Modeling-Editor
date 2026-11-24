@@ -15,7 +15,10 @@ const asFile = (value: unknown) => new File([JSON.stringify(value)], 'project.js
 function envelopeWithTrace() {
   const project = createDefaultProject('Library', '', 'Ada');
   const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
-  const trace = { ...emptyTraceFile(project.id), actors: [{ id: 'a', type: 'Person' as const, name: 'Ada', timestamp: '2026-01-01T00:00:00.000Z' }] };
+  const trace = {
+    ...emptyTraceFile(project.id),
+    actors: [{ id: 'a', type: 'Person' as const, name: 'Ada', timestamp: '2026-01-01T00:00:00.000Z' }],
+  };
   return { ...envelope, trace };
 }
 
@@ -25,7 +28,13 @@ describe('importing a project with its trace', () => {
     localStorage.clear();
     writes = [];
     const inner = memoryTraceStorage();
-    const storage: TraceStorage = { ...inner, write: (id, trace, expected) => { writes.push(id); return inner.write(id, trace, expected); } };
+    const storage: TraceStorage = {
+      ...inner,
+      write: (id, trace, expected) => {
+        writes.push(id);
+        return inner.write(id, trace, expected);
+      },
+    };
     setTraceStorage(storage);
   });
   afterEach(() => vi.restoreAllMocks());

@@ -16,11 +16,19 @@ const recordingProject = (...args: Parameters<typeof createDefaultProject>) => {
 };
 
 const done = (extra: Partial<DoneEvent> = {}): DoneEvent => ({
-  event: 'done', runId: 'r1', downloadUrl: '/download/r1', fileName: 'app.zip', isZip: true,
-  recipe: { generator_used: 'web_app' }, tokensUsed: 4200, changedFiles: ['src/App.tsx'], changedFileCount: 1,
+  event: 'done',
+  runId: 'r1',
+  downloadUrl: '/download/r1',
+  fileName: 'app.zip',
+  isZip: true,
+  recipe: { generator_used: 'web_app' },
+  tokensUsed: 4200,
+  changedFiles: ['src/App.tsx'],
+  changedFileCount: 1,
   verification: {
     verified: [{ kind: 'requirement', id: 'R1', what: 'Books have titles', how: 'pytest' }],
-    notVerified: [], shippedUnenforced: [],
+    notVerified: [],
+    shippedUnenforced: [],
     counts: { verified: 1, notVerified: 0, shippedUnenforced: 0 },
   },
   ...extra,
@@ -31,16 +39,30 @@ describe('what the trace records of a Spec-Driven run', () => {
 
   it('follows the model the run was served by, and builds the run from its events', () => {
     const state = newRunTraceState(['call:R1']);
-    noteRunEvent(state, { event: 'start', runId: 'r1', provider: 'openai', llmModel: 'gpt-a', maxCost: 1, maxRuntime: 60 });
+    noteRunEvent(state, {
+      event: 'start',
+      runId: 'r1',
+      provider: 'openai',
+      llmModel: 'gpt-a',
+      maxCost: 1,
+      maxRuntime: 60,
+    });
     noteRunEvent(state, { event: 'model_update', model: 'gpt-b' });
     noteRunEvent(state, { event: 'cost', usd: 0.25, turns: 3, elapsedSeconds: 9, servedModel: 'gpt-b-2026' } as never);
     const summary = runSummary(state, 'r1', done(), []);
     expect(summary).toMatchObject({
-      status: 'SUCCEEDED', llm: { model: 'gpt-b-2026', provider: 'openai' }, tokensUsed: 4200, costUsd: 0.25,
-      generator: 'web_app', changedFiles: ['src/App.tsx'], requirementIds: ['call:R1'],
+      status: 'SUCCEEDED',
+      llm: { model: 'gpt-b-2026', provider: 'openai' },
+      tokensUsed: 4200,
+      costUsd: 0.25,
+      generator: 'web_app',
+      changedFiles: ['src/App.tsx'],
+      requirementIds: ['call:R1'],
       verification: [{ state: 'verified', kind: 'requirement', id: 'R1', what: 'Books have titles', detail: 'pytest' }],
     });
-    expect(runSummary(state, 'r1', { event: 'error', code: 'CANCELLED', message: 'stopped' }, []).status).toBe('CANCELLED');
+    expect(runSummary(state, 'r1', { event: 'error', code: 'CANCELLED', message: 'stopped' }, []).status).toBe(
+      'CANCELLED',
+    );
     expect(runSummary(state, 'r1', { event: 'error', code: 'UPSTREAM_LLM', message: 'x' }, []).status).toBe('FAILED');
   });
 
@@ -54,16 +76,41 @@ describe('what the trace records of a Spec-Driven run', () => {
   });
 
   it('carries a requirement item’s traceRef into the summary', () => {
-    const item = { kind: 'requirement' as const, id: 'R1', traceRef: 'r1:R1', what: 'Books have titles', how: 'pytest' };
-    const summary = runSummary(newRunTraceState(), 'r1', done({ verification: { ...done().verification!, verified: [item] } }), []);
+    const item = {
+      kind: 'requirement' as const,
+      id: 'R1',
+      traceRef: 'r1:R1',
+      what: 'Books have titles',
+      how: 'pytest',
+    };
+    const summary = runSummary(
+      newRunTraceState(),
+      'r1',
+      done({ verification: { ...done().verification!, verified: [item] } }),
+      [],
+    );
     expect(summary.verification[0]).toMatchObject({ id: 'R1', traceRef: 'r1:R1' });
   });
 
   it('records the run once when done.trace arrives after the fallback has recorded it', async () => {
     const project = recordingProject('Shop', '', 'Ada');
     vi.spyOn(ProjectStorageRepository, 'loadProject').mockReturnValue(project);
-    const fragment = { ...emptyTraceFile('x'), projectId: null, operations: [{ id: specDrivenOperationId('r1'), type: 'CodeGeneration',
-      status: 'SUCCEEDED', startedAt: '2026-01-01T00:00:00.000Z', performedBy: [], toolCalls: [], reads: [], writes: [] }] };
+    const fragment = {
+      ...emptyTraceFile('x'),
+      projectId: null,
+      operations: [
+        {
+          id: specDrivenOperationId('r1'),
+          type: 'CodeGeneration',
+          status: 'SUCCEEDED',
+          startedAt: '2026-01-01T00:00:00.000Z',
+          performedBy: [],
+          toolCalls: [],
+          reads: [],
+          writes: [],
+        },
+      ],
+    };
     recordRunInTrace(project.id, 'r1', newRunTraceState(), done()); // the stream fallback
     recordRunInTrace(project.id, 'r1', newRunTraceState(), done({ trace: fragment })); // the backend's trace, later
     await flushTraceSaves();
@@ -80,8 +127,22 @@ describe('what the trace records of a Spec-Driven run', () => {
   it('merges the trace the done event carries', async () => {
     const project = recordingProject('Shop', '', 'Ada');
     vi.spyOn(ProjectStorageRepository, 'loadProject').mockReturnValue(project);
-    const fragment = { ...emptyTraceFile('x'), projectId: null, operations: [{ id: 'backend-run', type: 'CodeGeneration', status: 'SUCCEEDED',
-      startedAt: '2026-01-01T00:00:00.000Z', performedBy: [], toolCalls: [], reads: [], writes: [] }] };
+    const fragment = {
+      ...emptyTraceFile('x'),
+      projectId: null,
+      operations: [
+        {
+          id: 'backend-run',
+          type: 'CodeGeneration',
+          status: 'SUCCEEDED',
+          startedAt: '2026-01-01T00:00:00.000Z',
+          performedBy: [],
+          toolCalls: [],
+          reads: [],
+          writes: [],
+        },
+      ],
+    };
     recordRunInTrace(project.id, 'r2', newRunTraceState(), done({ runId: 'r2', trace: fragment }));
     await flushTraceSaves();
     expect((await loadProjectTrace(project.id)).operations.map((o) => o.id)).toEqual(['backend-run']);

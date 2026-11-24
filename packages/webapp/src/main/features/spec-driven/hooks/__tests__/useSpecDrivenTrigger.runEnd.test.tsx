@@ -385,7 +385,12 @@ describe('a run whose previous result expired', () => {
 });
 
 describe('the summary after a run', () => {
-  const summary = () => conversationStore.getMessages().filter((m) => !m.specDriven).map((m) => m.content).pop();
+  const summary = () =>
+    conversationStore
+      .getMessages()
+      .filter((m) => !m.specDriven)
+      .map((m) => m.content)
+      .pop();
 
   it.each([
     [3, 'Updated **3** files of your application'],
@@ -395,7 +400,10 @@ describe('the summary after a run', () => {
   ])('an edit of the app with %s changed files says what it changed', async (changed, lead) => {
     const id = '8'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'modify', fileCount: 40, changedFileCount: changed, recipe: { generator_used: 'fastapi' } }, id)],
+      [
+        start(id),
+        done({ mode: 'modify', fileCount: 40, changedFileCount: changed, recipe: { generator_used: 'fastapi' } }, id),
+      ],
       'Fix the save button.',
       id,
     );
@@ -405,13 +413,21 @@ describe('the summary after a run', () => {
 
   it('an edit that stopped early says so after what it changed', async () => {
     const id = '9'.repeat(32);
-    await runWith([start(id), done({ mode: 'modify', changedFileCount: 2, incomplete: true }, id)], 'Fix the save button.', id);
+    await runWith(
+      [start(id), done({ mode: 'modify', changedFileCount: 2, incomplete: true }, id)],
+      'Fix the save button.',
+      id,
+    );
     expect(summary()).toMatch(/^⚠️ Updated \*\*2\*\* files of your application, but the run \*\*stopped early/);
   });
 
   it('a generation keeps saying what it generated', async () => {
     const id = 'a'.repeat(32);
-    await runWith([start(id), done({ mode: 'create', fileCount: 40, changedFileCount: 40 }, id)], 'Build a task board.', id);
+    await runWith(
+      [start(id), done({ mode: 'create', fileCount: 40, changedFileCount: 40 }, id)],
+      'Build a task board.',
+      id,
+    );
     expect(summary()).toMatch(/^✅ Generated \*\*40\*\* files\./);
   });
 
@@ -423,9 +439,9 @@ describe('the summary after a run', () => {
       id,
     );
     expect(summary()).toBe(
-      '⚠️ Updated **2** files of your application, but the run **finished with 2 unresolved implementation or '
-      + 'verification issues**. The updated app is **not verified complete**. Start a follow-up run to address '
-      + 'them, or use the **Download** button on the run card to save the code as-is.',
+      '⚠️ Updated **2** files of your application, but the run **finished with 2 unresolved implementation or ' +
+        'verification issues**. The updated app is **not verified complete**. Start a follow-up run to address ' +
+        'them, or use the **Download** button on the run card to save the code as-is.',
     );
     expect(vi.mocked(toast.warning)).toHaveBeenCalledWith('Update incomplete — output available to inspect');
     expect(finished).toHaveBeenCalledWith(expect.objectContaining({ ok: true, mode: 'modify' }));
@@ -433,7 +449,11 @@ describe('the summary after a run', () => {
 
   it('an edit that stopped early suggests another run', async () => {
     const id = 'c'.repeat(32);
-    await runWith([start(id), done({ mode: 'modify', changedFileCount: 1, incomplete: true }, id)], 'Fix the save button.', id);
+    await runWith(
+      [start(id), done({ mode: 'modify', changedFileCount: 1, incomplete: true }, id)],
+      'Fix the save button.',
+      id,
+    );
     expect(summary()).toContain('Start another run to finish the remaining changes');
     expect(summary()).not.toMatch(/generat/i);
   });
@@ -446,9 +466,9 @@ describe('the summary after a run', () => {
       id,
     );
     expect(summary()).toBe(
-      '⚠️ Generated **40** files, but the run **finished with 2 unresolved implementation or verification '
-      + 'issues**. The generated app is **not verified complete**. Start a follow-up generation to address them, '
-      + 'or use the **Download** button on the run card to save the code as-is.',
+      '⚠️ Generated **40** files, but the run **finished with 2 unresolved implementation or verification ' +
+        'issues**. The generated app is **not verified complete**. Start a follow-up generation to address them, ' +
+        'or use the **Download** button on the run card to save the code as-is.',
     );
     expect(vi.mocked(toast.warning)).toHaveBeenCalledWith('Generation incomplete — output available to inspect');
     expect(finished).toHaveBeenCalledWith(expect.objectContaining({ ok: true, mode: 'create' }));
@@ -456,39 +476,80 @@ describe('the summary after a run', () => {
 });
 
 describe('the summary after a run that could not show it works', () => {
-  const summary = () => conversationStore.getMessages().filter((m) => !m.specDriven).map((m) => m.content).pop();
-  const REASON =
-    'The app was generated, but it was never started, so nothing shows it runs (its startup timed out).';
+  const summary = () =>
+    conversationStore
+      .getMessages()
+      .filter((m) => !m.specDriven)
+      .map((m) => m.content)
+      .pop();
+  const REASON = 'The app was generated, but it was never started, so nothing shows it runs (its startup timed out).';
 
   it('says a generation is not verified and why, never that it is ready', async () => {
     const id = '1'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'create', fileCount: 40, incomplete: false, blockerCount: 1, notConfirmedCount: 0, unresolvedBlockerCount: 0, unverified: true, unverifiedReason: REASON }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'create',
+            fileCount: 40,
+            incomplete: false,
+            blockerCount: 1,
+            notConfirmedCount: 0,
+            unresolvedBlockerCount: 0,
+            unverified: true,
+            unverifiedReason: REASON,
+          },
+          id,
+        ),
+      ],
       'Build a task board.',
       id,
     );
     expect(summary()).toBe(
-      `⚠️ Generated **40** files, but the generated app is **not verified**. ${REASON} `
-      + 'Use the **Download** button on the run card to save the code as-is.',
+      `⚠️ Generated **40** files, but the generated app is **not verified**. ${REASON} ` +
+        'Use the **Download** button on the run card to save the code as-is.',
     );
     expect(vi.mocked(toast.warning)).toHaveBeenCalledWith('Generation not verified — output available to inspect');
     expect(vi.mocked(toast.success)).not.toHaveBeenCalled();
-    expect(finished).toHaveBeenCalledWith(expect.objectContaining({
-      ok: true, unverified: true, unverifiedReason: REASON, notConfirmedCount: 0, unresolvedBlockerCount: 0, blockerCount: 1,
-    }));
+    expect(finished).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ok: true,
+        unverified: true,
+        unverifiedReason: REASON,
+        notConfirmedCount: 0,
+        unresolvedBlockerCount: 0,
+        blockerCount: 1,
+      }),
+    );
   });
 
   it('says an edit is an update that was not verified, in the reason the server words', async () => {
     const id = '2'.repeat(32);
     const updated = 'The app was updated, but it was never started, so nothing shows it runs (its startup timed out).';
     await runWith(
-      [start(id), done({ mode: 'modify', changedFileCount: 2, incomplete: false, blockerCount: 1, notConfirmedCount: 1, unresolvedBlockerCount: 0, unverified: true, unverifiedReason: updated }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'modify',
+            changedFileCount: 2,
+            incomplete: false,
+            blockerCount: 1,
+            notConfirmedCount: 1,
+            unresolvedBlockerCount: 0,
+            unverified: true,
+            unverifiedReason: updated,
+          },
+          id,
+        ),
+      ],
       'Fix the save button.',
       id,
     );
     expect(summary()).toBe(
-      `⚠️ Updated **2** files of your application, but the updated app is **not verified**. ${updated} `
-      + 'Use the **Download** button on the run card to save the code as-is.',
+      `⚠️ Updated **2** files of your application, but the updated app is **not verified**. ${updated} ` +
+        'Use the **Download** button on the run card to save the code as-is.',
     );
     expect(vi.mocked(toast.warning)).toHaveBeenCalledWith('Update not verified — output available to inspect');
   });
@@ -496,21 +557,51 @@ describe('the summary after a run that could not show it works', () => {
   it('states the real blocker of a run that is not verified too', async () => {
     const id = '6'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'create', fileCount: 40, incomplete: false, blockerCount: 2, notConfirmedCount: 0, unresolvedBlockerCount: 1, unverified: true, unverifiedReason: REASON }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'create',
+            fileCount: 40,
+            incomplete: false,
+            blockerCount: 2,
+            notConfirmedCount: 0,
+            unresolvedBlockerCount: 1,
+            unverified: true,
+            unverifiedReason: REASON,
+          },
+          id,
+        ),
+      ],
       'Build a task board.',
       id,
     );
     expect(summary()).toBe(
-      `⚠️ Generated **40** files, but the generated app is **not verified**. ${REASON} `
-      + '**1 unresolved implementation or verification issue** remains. '
-      + 'Use the **Download** button on the run card to save the code as-is.',
+      `⚠️ Generated **40** files, but the generated app is **not verified**. ${REASON} ` +
+        '**1 unresolved implementation or verification issue** remains. ' +
+        'Use the **Download** button on the run card to save the code as-is.',
     );
   });
 
   it('does not count a check switched off on the server as a blocker', async () => {
     const id = '7'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'create', fileCount: 40, incomplete: false, blockerCount: 1, notConfirmedCount: 0, unresolvedBlockerCount: 0, checksOff: ['build'], unverified: false }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'create',
+            fileCount: 40,
+            incomplete: false,
+            blockerCount: 1,
+            notConfirmedCount: 0,
+            unresolvedBlockerCount: 0,
+            checksOff: ['build'],
+            unverified: false,
+          },
+          id,
+        ),
+      ],
       'Build a task board.',
       id,
     );
@@ -522,7 +613,20 @@ describe('the summary after a run that could not show it works', () => {
   it('counts findings not confirmed apart, with no blocker', async () => {
     const id = '3'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'create', fileCount: 40, incomplete: false, blockerCount: 3, notConfirmedCount: 3, unresolvedBlockerCount: 0 }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'create',
+            fileCount: 40,
+            incomplete: false,
+            blockerCount: 3,
+            notConfirmedCount: 3,
+            unresolvedBlockerCount: 0,
+          },
+          id,
+        ),
+      ],
       'Build a task board.',
       id,
     );
@@ -534,13 +638,26 @@ describe('the summary after a run that could not show it works', () => {
   it('names the real blockers as unresolved issues and the rest as not confirmed', async () => {
     const id = '4'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'create', fileCount: 40, incomplete: false, blockerCount: 5, notConfirmedCount: 3, unresolvedBlockerCount: 2 }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'create',
+            fileCount: 40,
+            incomplete: false,
+            blockerCount: 5,
+            notConfirmedCount: 3,
+            unresolvedBlockerCount: 2,
+          },
+          id,
+        ),
+      ],
       'Build a task board.',
       id,
     );
     expect(summary()).toBe(
-      '⚠️ Generated **40** files, but **2 unresolved implementation or verification issues** remain. '
-      + '3 checks could not be confirmed. Use the **Download** button on the run card to save the code as-is.',
+      '⚠️ Generated **40** files, but **2 unresolved implementation or verification issues** remain. ' +
+        '3 checks could not be confirmed. Use the **Download** button on the run card to save the code as-is.',
     );
     expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(
       'Generation finished with 2 unresolved blockers — output available to inspect',
@@ -551,7 +668,20 @@ describe('the summary after a run that could not show it works', () => {
   it('warns of the real blocker of an edit, not that it is ready', async () => {
     const id = '8'.repeat(32);
     await runWith(
-      [start(id), done({ mode: 'modify', changedFileCount: 2, incomplete: false, blockerCount: 1, notConfirmedCount: 0, unresolvedBlockerCount: 1 }, id)],
+      [
+        start(id),
+        done(
+          {
+            mode: 'modify',
+            changedFileCount: 2,
+            incomplete: false,
+            blockerCount: 1,
+            notConfirmedCount: 0,
+            unresolvedBlockerCount: 1,
+          },
+          id,
+        ),
+      ],
       'Fix the save button.',
       id,
     );

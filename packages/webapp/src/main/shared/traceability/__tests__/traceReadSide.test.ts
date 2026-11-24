@@ -9,25 +9,72 @@ import type { TraceArtifact, TraceFile, TraceLink, TraceOperation } from '../../
 const at = (minute: number) => new Date(Date.UTC(2026, 9, 29, 10, minute)).toISOString();
 
 const model = (id: string, name: string, elementType: string, parentId?: string): TraceArtifact => ({
-  id, type: 'ModelArtifact', name, elementId: `e-${id}`, elementType, timestamp: at(0), ...(parentId ? { parentId } : {}),
+  id,
+  type: 'ModelArtifact',
+  name,
+  elementId: `e-${id}`,
+  elementType,
+  timestamp: at(0),
+  ...(parentId ? { parentId } : {}),
 });
 const code = (id: string, path: string, parentId?: string, lines?: [number, number]): TraceArtifact => ({
-  id, type: 'CodeArtifact', name: id, path, contentHash: 'h', timestamp: at(0),
-  ...(parentId ? { parentId } : {}), ...(lines ? { startLine: lines[0], endLine: lines[1] } : {}),
+  id,
+  type: 'CodeArtifact',
+  name: id,
+  path,
+  contentHash: 'h',
+  timestamp: at(0),
+  ...(parentId ? { parentId } : {}),
+  ...(lines ? { startLine: lines[0], endLine: lines[1] } : {}),
 });
 const requirement = (id: string, name: string): TraceArtifact => ({
-  id, type: 'RequirementArtifact', name, quote: name, kind: 'data', timestamp: at(0),
+  id,
+  type: 'RequirementArtifact',
+  name,
+  quote: name,
+  kind: 'data',
+  timestamp: at(0),
 });
-const operation = (id: string, type: TraceOperation['type'], minute: number, extra: Record<string, unknown> = {}): TraceOperation =>
+const operation = (
+  id: string,
+  type: TraceOperation['type'],
+  minute: number,
+  extra: Record<string, unknown> = {},
+): TraceOperation =>
   ({
-    id, type, status: 'SUCCEEDED', startedAt: at(minute), endedAt: at(minute), performedBy: ['ada'], toolCalls: [], reads: [], writes: [],
+    id,
+    type,
+    status: 'SUCCEEDED',
+    startedAt: at(minute),
+    endedAt: at(minute),
+    performedBy: ['ada'],
+    toolCalls: [],
+    reads: [],
+    writes: [],
     ...(type === 'ModelingSession' ? { changes: [] } : {}),
     ...extra,
   }) as TraceOperation;
-const call = (toolId: string, minute: number) =>
-  ({ id: `${toolId}-${minute}`, toolId, sequenceNumber: 0, status: 'SUCCEEDED' as const, startedAt: at(minute), logs: [] });
-const link = (id: string, sourceId: string, targetId: string, operationId: string, minute: number, extra: Partial<TraceLink> = {}): TraceLink => ({
-  id, sourceId, targetId, operationId, timestamp: at(minute),
+const call = (toolId: string, minute: number) => ({
+  id: `${toolId}-${minute}`,
+  toolId,
+  sequenceNumber: 0,
+  status: 'SUCCEEDED' as const,
+  startedAt: at(minute),
+  logs: [],
+});
+const link = (
+  id: string,
+  sourceId: string,
+  targetId: string,
+  operationId: string,
+  minute: number,
+  extra: Partial<TraceLink> = {},
+): TraceLink => ({
+  id,
+  sourceId,
+  targetId,
+  operationId,
+  timestamp: at(minute),
   evidence: [{ id: `${id}-e`, type: 'RuleEvidence', rule: 'r', timestamp: at(minute) }],
   ...extra,
 });
@@ -46,11 +93,16 @@ function library(): TraceFile {
       { id: 'sd', type: 'LLM', name: 'spec-driven', timestamp: at(0) },
     ],
     artifacts: [
-      model('cd', 'Library', 'DomainModel'), model('book', 'Book', 'Class', 'cd'), model('title', 'title', 'Property', 'book'),
-      code('f1', 'models.py'), code('b1', 'models.py', 'f1', [3, 9]),
-      code('f2', 'models.py'), code('b2', 'models.py', 'f2', [3, 11]),
+      model('cd', 'Library', 'DomainModel'),
+      model('book', 'Book', 'Class', 'cd'),
+      model('title', 'title', 'Property', 'book'),
+      code('f1', 'models.py'),
+      code('b1', 'models.py', 'f1', [3, 9]),
+      code('f2', 'models.py'),
+      code('b2', 'models.py', 'f2', [3, 11]),
       code('api', 'api.py'),
-      requirement('r1', 'Books have a title'), requirement('r2', 'Members can borrow books'),
+      requirement('r1', 'Books have a title'),
+      requirement('r2', 'Members can borrow books'),
     ],
     operations: [
       operation('x', 'RequirementExtraction', 0, { writes: ['r1', 'r2'] }),
@@ -61,13 +113,26 @@ function library(): TraceFile {
       operation('run2', 'CodeGeneration', 4, { toolCalls: [call('gen', 4)], writes: ['f2', 'b2'] }),
       operation('sdrun', 'CodeGeneration', 5, { toolCalls: [call('sd', 5)], writes: ['api'] }),
       operation('rename', 'ModelingSession', 6, {
-        changes: [{ id: 'c1', kind: 'UPDATED', artifactId: 'book', feature: 'name', oldValue: 'Volume', newValue: 'Book', timestamp: at(6) }],
+        changes: [
+          {
+            id: 'c1',
+            kind: 'UPDATED',
+            artifactId: 'book',
+            feature: 'name',
+            oldValue: 'Volume',
+            newValue: 'Book',
+            timestamp: at(6),
+          },
+        ],
       }),
     ],
     traceLinks: [
-      link('real1', 'r1', 'book', 'm', 1), link('real2', 'r1', 'title', 'm', 1),
-      link('g1', 'book', 'b1', 'run1', 2), link('d1', 'cd', 'f1', 'run1', 2),
-      link('g2', 'book', 'b2', 'run2', 4), link('d2', 'cd', 'f2', 'run2', 4),
+      link('real1', 'r1', 'book', 'm', 1),
+      link('real2', 'r1', 'title', 'm', 1),
+      link('g1', 'book', 'b1', 'run1', 2),
+      link('d1', 'cd', 'f1', 'run1', 2),
+      link('g2', 'book', 'b2', 'run2', 4),
+      link('d2', 'cd', 'f2', 'run2', 4),
       link('v', 'r1', 'api', 'sdrun', 5, {
         evidence: [{ id: 'v-e', type: 'AIEvidence', algorithm: 'spec-driven', timestamp: at(5) }],
         confidence: { id: 'v-c', value: 0.72, explanation: 'The API exposes the title', timestamp: at(5) },
@@ -156,9 +221,11 @@ describe('requirementCoverage', () => {
     file.traceLinks = file.traceLinks.filter((l) => !['g1', 'g2', 'v'].includes(l.id));
     expect(requirementCoverage(indexTrace(file)).groups[0].rows[0].status).toBe('modeled');
 
-    file.operations.push(operation('del', 'ModelingSession', 7, {
-      changes: [{ id: 'c2', kind: 'DELETED', artifactId: 'book', oldValue: 'Book', timestamp: at(7) }],
-    }));
+    file.operations.push(
+      operation('del', 'ModelingSession', 7, {
+        changes: [{ id: 'c2', kind: 'DELETED', artifactId: 'book', oldValue: 'Book', timestamp: at(7) }],
+      }),
+    );
     const [row] = requirementCoverage(indexTrace(file)).groups[0].rows;
     expect(row.status).toBe('uncovered');
     expect(row.realizations.every((r) => r.deleted)).toBe(true);

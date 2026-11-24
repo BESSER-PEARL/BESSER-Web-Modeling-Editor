@@ -66,14 +66,12 @@ import type { MessageMeta } from './messageMeta';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { RootState } from '../../../app/store/store';
 import {
-  updateDiagramModelThunk,
   selectActiveDiagram,
   selectActiveDiagramType,
   selectProject,
   selectProjectId,
   loadProjectThunk,
   addAndSwitchDiagramThunk,
-  bumpEditorRevision,
   setProjectConversation,
 } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../../editors';

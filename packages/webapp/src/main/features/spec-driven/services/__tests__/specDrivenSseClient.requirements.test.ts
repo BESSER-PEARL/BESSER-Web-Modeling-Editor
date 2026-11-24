@@ -10,11 +10,19 @@ import * as sse from '../../../../shared/api/sseClient';
 
 async function bodyOf(requirements: RequirementInput[] | undefined, actorName?: string, traceabilityEnabled?: boolean) {
   const spy = vi.spyOn(sse, 'streamSse');
-  spy.mockImplementation(() => (async function* () {
-    yield { event: 'done', sequence: 1 };
-  })() as ReturnType<typeof sse.streamSse>);
+  spy.mockImplementation(
+    () =>
+      (async function* () {
+        yield { event: 'done', sequence: 1 };
+      })() as ReturnType<typeof sse.streamSse>,
+  );
   const handle = startSpecDrivenRun({
-    project: { id: 'p1' }, instructions: 'Build a hotel app', provider: 'anthropic', apiKey: 'sk-test', requirements, actorName,
+    project: { id: 'p1' },
+    instructions: 'Build a hotel app',
+    provider: 'anthropic',
+    apiKey: 'sk-test',
+    requirements,
+    actorName,
     ...(traceabilityEnabled !== undefined ? { traceabilityEnabled } : {}),
   } as Parameters<typeof startSpecDrivenRun>[0]);
   // Drain the run; the body is read from the spy.
@@ -30,7 +38,9 @@ afterEach(() => {
 
 describe('a run with the assistant’s requirements', () => {
   it('sends them as the backend’s requirements', async () => {
-    const requirements: RequirementInput[] = [{ id: 'call-1:R1', text: 'A room is identified by its number', kind: 'uniqueness' }];
+    const requirements: RequirementInput[] = [
+      { id: 'call-1:R1', text: 'A room is identified by its number', kind: 'uniqueness' },
+    ];
     expect((await bodyOf(requirements)).requirements).toEqual(requirements);
   });
 

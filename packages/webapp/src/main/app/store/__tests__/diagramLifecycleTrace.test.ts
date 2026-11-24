@@ -16,9 +16,15 @@ import type { ModelArtifact } from '../../../shared/types/traceability';
 import { changesOf } from '../../../shared/types/traceability';
 
 const book = {
-  version: '3.0.0', type: 'ClassDiagram', size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} },
-  elements: { c1: { id: 'c1', type: 'Class', name: 'Book', owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 } } },
-  relationships: {}, assessments: {},
+  version: '3.0.0',
+  type: 'ClassDiagram',
+  size: { width: 0, height: 0 },
+  interactive: { elements: {}, relationships: {} },
+  elements: {
+    c1: { id: 'c1', type: 'Class', name: 'Book', owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 } },
+  },
+  relationships: {},
+  assessments: {},
 };
 
 /** A project that records traces, with one class diagram the trace knows (Book was drawn on it). */
@@ -34,7 +40,9 @@ const tracedProject = async (recording = true) => {
 
 // Reading through loadProjectTrace waits for the updates queued while the trace was loading.
 const diagramArtifact = async (projectId: string, diagramId: string) =>
-  (await loadProjectTrace(projectId)).artifacts.find((a): a is ModelArtifact => a.type === 'ModelArtifact' && a.elementId === diagramId)!;
+  (await loadProjectTrace(projectId)).artifacts.find(
+    (a): a is ModelArtifact => a.type === 'ModelArtifact' && a.elementId === diagramId,
+  )!;
 
 const diagramChanges = async (projectId: string, diagramId: string) => {
   const artifact = await diagramArtifact(projectId, diagramId);
@@ -49,9 +57,11 @@ describe('diagram renames and deletions in the trace', () => {
 
   it('records a rename from the diagram tabs', async () => {
     const { store, projectId, diagramId } = await tracedProject();
-    await store.dispatch(renameDiagramThunk({ diagramType: 'ClassDiagram', index: 0, newTitle: 'Library model' })).unwrap();
+    await store
+      .dispatch(renameDiagramThunk({ diagramType: 'ClassDiagram', index: 0, newTitle: 'Library model' }))
+      .unwrap();
     expect((await diagramArtifact(projectId, diagramId)).name).toBe('Library model');
-    expect((await diagramChanges(projectId, diagramId))).toEqual([
+    expect(await diagramChanges(projectId, diagramId)).toEqual([
       expect.objectContaining({ kind: 'UPDATED', feature: 'name', newValue: 'Library model' }),
     ]);
   });
@@ -67,7 +77,7 @@ describe('diagram renames and deletions in the trace', () => {
     await store.dispatch(addDiagramThunk({ diagramType: 'ClassDiagram', title: 'Spare' })).unwrap();
     await store.dispatch(removeDiagramThunk({ diagramType: 'ClassDiagram', index: 0 })).unwrap();
     expect((await diagramChanges(projectId, diagramId)).map((c) => c.kind)).toEqual(['DELETED']);
-    const index = indexTrace((await loadProjectTrace(projectId)));
+    const index = indexTrace(await loadProjectTrace(projectId));
     const bookArtifact = (await loadProjectTrace(projectId)).artifacts.find((a) => a.name === 'Book')!;
     expect(isDeleted(index, bookArtifact.id)).toBe(true);
   });
@@ -75,13 +85,17 @@ describe('diagram renames and deletions in the trace', () => {
   it('records nothing while recording is off', async () => {
     const { store, projectId, diagramId } = await tracedProject(false);
     await store.dispatch(renameDiagramThunk({ diagramType: 'ClassDiagram', index: 0, newTitle: 'Renamed' })).unwrap();
-    expect((await diagramChanges(projectId, diagramId))).toEqual([]);
+    expect(await diagramChanges(projectId, diagramId)).toEqual([]);
 
     await store.dispatch(setTraceabilityEnabledThunk(true)).unwrap();
     // A diagram added while recording is known to the trace from its creation: a rename right after it is folded
     // into the creation, as for any element.
-    const added = await store.dispatch(addDiagramThunk({ diagramType: 'ClassDiagram', title: 'Never edited' })).unwrap();
-    await store.dispatch(renameDiagramThunk({ diagramType: 'ClassDiagram', index: 1, newTitle: 'Still never edited' })).unwrap();
+    const added = await store
+      .dispatch(addDiagramThunk({ diagramType: 'ClassDiagram', title: 'Never edited' }))
+      .unwrap();
+    await store
+      .dispatch(renameDiagramThunk({ diagramType: 'ClassDiagram', index: 1, newTitle: 'Still never edited' }))
+      .unwrap();
     expect((await diagramChanges(projectId, added.diagram.id)).map((c) => [c.kind, c.newValue])).toEqual([
       ['CREATED', 'Still never edited'],
     ]);

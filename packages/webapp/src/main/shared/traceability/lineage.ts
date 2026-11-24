@@ -1,7 +1,19 @@
 import type {
-  CodeArtifact, ModelArtifact, PromptArtifact, RequirementArtifact, TraceArtifact, TraceLink, TraceOperation,
+  CodeArtifact,
+  ModelArtifact,
+  PromptArtifact,
+  RequirementArtifact,
+  TraceArtifact,
+  TraceLink,
+  TraceOperation,
 } from '../types/traceability';
-import { isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact, toolIdsOf } from '../types/traceability';
+import {
+  isCodeArtifact,
+  isModelArtifact,
+  isPromptArtifact,
+  isRequirementArtifact,
+  toolIdsOf,
+} from '../types/traceability';
 import type { TraceIndex } from './traceQueries';
 import type { OutOfDateReason } from './traceQueries';
 import { isDeleted, outOfDate, withDescendants } from './traceQueries';
@@ -102,7 +114,9 @@ export function lineageOf(index: TraceIndex, rootId: string | null, options: Lin
   } else {
     // The root and its parts that take part in links (a diagram's elements, a file's fragments).
     const linked = (a: TraceArtifact) => index.linksBySource.has(a.id) || index.linksByTarget.has(a.id);
-    const seeds = withDescendants(index, rootId).filter(linked).map((a) => a.id);
+    const seeds = withDescendants(index, rootId)
+      .filter(linked)
+      .map((a) => a.id);
     const walk = (next: (id: string) => TraceLink[], end: (link: TraceLink) => string) => {
       const pending = [...seeds];
       const seen = new Set(seeds);
@@ -193,14 +207,16 @@ function cardKind(subject: LineageSubject): number {
   const { artifact } = subject;
   return isModelArtifact(artifact) ? 0 : isPromptArtifact(artifact) || isRequirementArtifact(artifact) ? 1 : 3;
 }
-const subjectName = (subject: LineageSubject) => (subject.kind === 'run' ? subject.operation.startedAt : subject.artifact.name);
+const subjectName = (subject: LineageSubject) =>
+  subject.kind === 'run' ? subject.operation.startedAt : subject.artifact.name;
 /** Elements before their members, attributes before methods and constraints. */
 const MEMBER_RANK: Record<string, number> = { Property: 1, EnumerationLiteral: 1, Method: 2, Constraint: 3 };
 
 function partOrder(a: LineageSubject, b: LineageSubject): number {
   if (a.kind === 'run' || b.kind === 'run') return 0;
   const [x, y] = [a.artifact, b.artifact];
-  if (isCodeArtifact(x) && isCodeArtifact(y)) return (x.startLine ?? 0) - (y.startLine ?? 0) || x.path.localeCompare(y.path);
+  if (isCodeArtifact(x) && isCodeArtifact(y))
+    return (x.startLine ?? 0) - (y.startLine ?? 0) || x.path.localeCompare(y.path);
   const rank = (z: TraceArtifact) => (isModelArtifact(z) ? (MEMBER_RANK[z.elementType] ?? 0) : 0);
   return rank(x) - rank(y) || x.name.localeCompare(y.name);
 }
@@ -281,7 +297,10 @@ function involvementOf(index: TraceIndex, lineage: Lineage) {
 
 /** The ids of the subjects holding the artifact, without the artifact: what to expand to show it. */
 export function pathTo(index: TraceIndex, artifactId: string): string[] {
-  return new LineageTree(index).chainOf(artifactId).slice(0, -1).map((subject) => subject.id);
+  return new LineageTree(index)
+    .chainOf(artifactId)
+    .slice(0, -1)
+    .map((subject) => subject.id);
 }
 
 /**
@@ -316,7 +335,14 @@ export function lineageLayout(index: TraceIndex, lineage: Lineage, expanded: Rea
     const parts = partsOf(subject);
     const open = expanded.has(subject.id) && parts.length > 0;
     const stale = open ? lineage.nodes.get(subject.id)?.outOfDate === true : outOfDateBelow.has(subject.id);
-    rows.push({ subject, depth, parts: parts.length, expanded: open, outOfDate: stale, traced: involved.has(subject.id) });
+    rows.push({
+      subject,
+      depth,
+      parts: parts.length,
+      expanded: open,
+      outOfDate: stale,
+      traced: involved.has(subject.id),
+    });
     if (open) for (const part of parts) rowsOf(part, depth + 1, rows);
     return rows;
   };
@@ -388,7 +414,12 @@ export interface LineageStartingPoints {
 
 /** Classes first, then enumerations, associations, generalizations and constraints. */
 const ELEMENT_RANK: Record<string, number> = {
-  Class: 0, AssociationClass: 0, Enumeration: 1, BinaryAssociation: 2, Generalization: 3, Constraint: 4,
+  Class: 0,
+  AssociationClass: 0,
+  Enumeration: 1,
+  BinaryAssociation: 2,
+  Generalization: 3,
+  Constraint: 4,
 };
 
 /** The artifacts of `lineage` (the whole project's) a lineage can start from, by kind. */
@@ -408,9 +439,13 @@ export function lineageStartingPoints(index: TraceIndex, lineage: Lineage): Line
     .sort(byName)
     .map((model) => ({
       model,
-      elements: artifacts.filter((a): a is ModelArtifact => isModelArtifact(a) && a.parentId === model.id).sort(elementOrder),
+      elements: artifacts
+        .filter((a): a is ModelArtifact => isModelArtifact(a) && a.parentId === model.id)
+        .sort(elementOrder),
     }));
-  const prompts = artifacts.filter((a): a is PromptArtifact => isPromptArtifact(a)).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  const prompts = artifacts
+    .filter((a): a is PromptArtifact => isPromptArtifact(a))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
   const recorded = new Map([...index.artifacts.keys()].map((id, position) => [id, position]));
   const requirements = artifacts
     .filter((a): a is RequirementArtifact => isRequirementArtifact(a))
@@ -419,7 +454,9 @@ export function lineageStartingPoints(index: TraceIndex, lineage: Lineage): Line
     .flatMap((s) => (s.kind === 'run' ? [s] : []))
     .map((run) => ({
       operation: run.operation,
-      files: tree.partsOf(run, involved).flatMap((part) => (part.kind === 'artifact' && isCodeArtifact(part.artifact) ? [part.artifact] : [])),
+      files: tree
+        .partsOf(run, involved)
+        .flatMap((part) => (part.kind === 'artifact' && isCodeArtifact(part.artifact) ? [part.artifact] : [])),
     }))
     .sort((a, b) => b.operation.startedAt.localeCompare(a.operation.startedAt));
   return { models, prompts, requirements, runs };

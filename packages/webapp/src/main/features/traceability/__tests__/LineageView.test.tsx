@@ -16,32 +16,102 @@ function trace(): TraceFile {
     actors: [{ id: 'ada', type: 'Person', name: 'Ada', timestamp: time }],
     tools: [{ id: 'gen', type: 'CodeGenerator', name: 'sqlalchemy', version: '8.5.0', timestamp: time }],
     artifacts: [
-      { id: 'cd', type: 'ModelArtifact', name: 'Class Diagram', elementId: 'd1', elementType: 'DomainModel', timestamp: time },
-      { id: 'book', type: 'ModelArtifact', name: 'Book', elementId: 'c1', elementType: 'Class', parentId: 'cd', timestamp: time },
-      { id: 'file', type: 'CodeArtifact', name: 'sql_alchemy.py', path: 'sql_alchemy.py', contentHash: 'h', content: 'a\nclass Book:\n  pass\n', timestamp: time },
-      { id: 'lines', type: 'CodeArtifact', name: 'Book (2-3)', path: 'sql_alchemy.py', contentHash: 'h2', startLine: 2, endLine: 3, parentId: 'file', timestamp: time },
+      {
+        id: 'cd',
+        type: 'ModelArtifact',
+        name: 'Class Diagram',
+        elementId: 'd1',
+        elementType: 'DomainModel',
+        timestamp: time,
+      },
+      {
+        id: 'book',
+        type: 'ModelArtifact',
+        name: 'Book',
+        elementId: 'c1',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: time,
+      },
+      {
+        id: 'file',
+        type: 'CodeArtifact',
+        name: 'sql_alchemy.py',
+        path: 'sql_alchemy.py',
+        contentHash: 'h',
+        content: 'a\nclass Book:\n  pass\n',
+        timestamp: time,
+      },
+      {
+        id: 'lines',
+        type: 'CodeArtifact',
+        name: 'Book (2-3)',
+        path: 'sql_alchemy.py',
+        contentHash: 'h2',
+        startLine: 2,
+        endLine: 3,
+        parentId: 'file',
+        timestamp: time,
+      },
     ],
     operations: [
-      { id: 'run', type: 'CodeGeneration', status: 'SUCCEEDED', startedAt: time, endedAt: time, performedBy: ['ada'],
+      {
+        id: 'run',
+        type: 'CodeGeneration',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        endedAt: time,
+        performedBy: ['ada'],
         toolCalls: [{ id: 'rc', toolId: 'gen', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: time, logs: [] }],
-        reads: ['cd', 'book'], writes: ['file', 'lines'] },
-      { id: 'edit', type: 'ModelingSession', status: 'SUCCEEDED', startedAt: later, endedAt: later, performedBy: ['ada'], toolCalls: [],
-        reads: [], writes: [],
-        changes: [{ id: 'ch', kind: 'UPDATED', artifactId: 'book', feature: 'name', oldValue: 'Libro', newValue: 'Book', timestamp: later }] },
+        reads: ['cd', 'book'],
+        writes: ['file', 'lines'],
+      },
+      {
+        id: 'edit',
+        type: 'ModelingSession',
+        status: 'SUCCEEDED',
+        startedAt: later,
+        endedAt: later,
+        performedBy: ['ada'],
+        toolCalls: [],
+        reads: [],
+        writes: [],
+        changes: [
+          {
+            id: 'ch',
+            kind: 'UPDATED',
+            artifactId: 'book',
+            feature: 'name',
+            oldValue: 'Libro',
+            newValue: 'Book',
+            timestamp: later,
+          },
+        ],
+      },
     ],
-    traceLinks: [{
-      id: 'link', sourceId: 'book', targetId: 'lines', operationId: 'run', timestamp: time,
-      evidence: [{ id: 'ev', type: 'RuleEvidence', rule: 'sql_alchemy_template.py.j2#class', timestamp: time }],
-      confidence: { id: 'cf', value: 1, timestamp: time },
-    }],
+    traceLinks: [
+      {
+        id: 'link',
+        sourceId: 'book',
+        targetId: 'lines',
+        operationId: 'run',
+        timestamp: time,
+        evidence: [{ id: 'ev', type: 'RuleEvidence', rule: 'sql_alchemy_template.py.j2#class', timestamp: time }],
+        confidence: { id: 'cf', value: 1, timestamp: time },
+      },
+    ],
   };
 }
 
 // Plain DOM queries: role queries walk the accessibility tree and are slow on this large view.
 const view = (file: TraceFile, rootId: string | null = null) => {
-  const { container } = render(<LineageView index={indexTrace(file)} rootId={rootId} onRootChange={() => {}} onOpenElement={() => {}} />);
-  const rowLabels = () => [...container.querySelectorAll('[aria-pressed] > span:first-child')].map((e) => e.textContent);
-  const button = (text: string) => [...container.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+  const { container } = render(
+    <LineageView index={indexTrace(file)} rootId={rootId} onRootChange={() => {}} onOpenElement={() => {}} />,
+  );
+  const rowLabels = () =>
+    [...container.querySelectorAll('[aria-pressed] > span:first-child')].map((e) => e.textContent);
+  const button = (text: string) =>
+    [...container.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
   const labelled = (label: string) => container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
   return { container, rowLabels, button, labelled };
 };
@@ -49,7 +119,17 @@ const view = (file: TraceFile, rootId: string | null = null) => {
 describe('LineageView', () => {
   beforeEach(() => {
     // jsdom has no layout, so give every row a size for the connectors to be measured.
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      right: 10,
+      top: 0,
+      bottom: 10,
+      width: 10,
+      height: 10,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
   });
 
   it('starts with the diagrams and generation runs, and shows their parts on demand', () => {
@@ -62,7 +142,13 @@ describe('LineageView', () => {
     expect(rowLabels()).toEqual(['Class Diagram', 'Book', 'Generated SQLAlchemy DDL']);
     fireEvent.click(labelled('Show the parts of Generated SQLAlchemy DDL')!);
     fireEvent.click(labelled('Show the parts of sql_alchemy.py')!);
-    expect(rowLabels()).toEqual(['Class Diagram', 'Book', 'Generated SQLAlchemy DDL', 'sql_alchemy.py', 'Book · lines 2–3']);
+    expect(rowLabels()).toEqual([
+      'Class Diagram',
+      'Book',
+      'Generated SQLAlchemy DDL',
+      'sql_alchemy.py',
+      'Book · lines 2–3',
+    ]);
     fireEvent.click(labelled('Hide the parts of Generated SQLAlchemy DDL')!);
     expect(rowLabels()).toEqual(['Class Diagram', 'Book', 'Generated SQLAlchemy DDL']);
   });
@@ -73,7 +159,15 @@ describe('LineageView', () => {
     const edit = file.operations[1];
     if (edit.type === 'ModelingSession') {
       for (let i = 0; i < 10; i += 1) {
-        edit.changes.push({ id: `more${i}`, kind: 'UPDATED', artifactId: 'book', feature: 'name', oldValue: `B${i}`, newValue: `B${i + 1}`, timestamp: later });
+        edit.changes.push({
+          id: `more${i}`,
+          kind: 'UPDATED',
+          artifactId: 'book',
+          feature: 'name',
+          oldValue: `B${i}`,
+          newValue: `B${i + 1}`,
+          timestamp: later,
+        });
       }
     }
     const { container } = view(file);
@@ -84,7 +178,9 @@ describe('LineageView', () => {
   it('keeps the name of a closed row whole, with its count on the line under it', () => {
     // Live: "Generated Python Cla…", "Generated SQLAlche…": the "1 file" count beside the name took its room.
     const { container } = view(trace());
-    const run = [...container.querySelectorAll('[aria-pressed]')].find((b) => b.textContent?.startsWith('Generated SQLAlchemy DDL'))!;
+    const run = [...container.querySelectorAll('[aria-pressed]')].find((b) =>
+      b.textContent?.startsWith('Generated SQLAlchemy DDL'),
+    )!;
     const count = [...run.querySelectorAll('span')].find((s) => s.textContent === '1 file');
     expect(count?.parentElement?.textContent).toMatch(/2026.*1 file$/); // on the line of the run's time
   });
@@ -92,7 +188,8 @@ describe('LineageView', () => {
   it('names each end of a connector with its kind', () => {
     // Live: "Library" twice (the diagram and the class) and "books" twice (two associations) could not be told apart.
     const { container, labelled } = view(trace());
-    const connectors = () => [...container.querySelectorAll('li > button')].map((b) => b.querySelector('.sr-only')?.textContent);
+    const connectors = () =>
+      [...container.querySelectorAll('li > button')].map((b) => b.querySelector('.sr-only')?.textContent);
     expect(connectors()[0]).toMatch(/^Class Diagram \(class diagram\) → Generated SQLAlchemy DDL · /);
     fireEvent.click(labelled('Show the parts of Class Diagram')!); // its class gets its own connector
     expect(connectors()).toContainEqual(expect.stringMatching(/^Book \(class\) → Generated SQLAlchemy DDL · /));
@@ -121,13 +218,32 @@ describe('LineageView', () => {
   it('fades the other links while a link is selected', () => {
     const file = trace();
     file.artifacts.push(
-      { id: 'author', type: 'ModelArtifact', name: 'Author', elementId: 'c2', elementType: 'Class', parentId: 'cd', timestamp: time },
-      { id: 'alines', type: 'CodeArtifact', name: 'Author (5-6)', path: 'sql_alchemy.py', contentHash: 'h3', startLine: 5, endLine: 6, parentId: 'file', timestamp: time },
+      {
+        id: 'author',
+        type: 'ModelArtifact',
+        name: 'Author',
+        elementId: 'c2',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: time,
+      },
+      {
+        id: 'alines',
+        type: 'CodeArtifact',
+        name: 'Author (5-6)',
+        path: 'sql_alchemy.py',
+        contentHash: 'h3',
+        startLine: 5,
+        endLine: 6,
+        parentId: 'file',
+        timestamp: time,
+      },
     );
     file.traceLinks.push({ ...file.traceLinks[0], id: 'link2', sourceId: 'author', targetId: 'alines' });
     const { container, button } = view(file);
     fireEvent.click(button('Expand all'));
-    const opacities = () => [...container.querySelectorAll('svg path[stroke-opacity]')].map((p) => Number(p.getAttribute('stroke-opacity')));
+    const opacities = () =>
+      [...container.querySelectorAll('svg path[stroke-opacity]')].map((p) => Number(p.getAttribute('stroke-opacity')));
     expect(opacities().every((o) => o > 0.3)).toBe(true);
     fireEvent.click(container.querySelectorAll('svg path.cursor-pointer')[0]); // a line
     expect(opacities().filter((o) => o <= 0.15)).toHaveLength(1); // the other link
@@ -138,14 +254,37 @@ describe('LineageView', () => {
     // As with the assistant: the messages are the conversation's, the link is the edits'.
     file.tools.push({ id: 'llm', type: 'LLM', name: 'gpt-6-luna', provider: 'openai', timestamp: time });
     file.operations.push({
-      id: 'chat', type: 'Conversation', status: 'SUCCEEDED', startedAt: time, endedAt: time, performedBy: ['ada'],
-      reads: [], writes: [],
-      toolCalls: [{ id: 'call', toolId: 'llm', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: time, logs: [
-        { id: 'l1', content: 'Add a Book class', sequenceNumber: 0, logType: 'INPUT_REQUEST', timestamp: time },
-        { id: 'l2', content: 'Added the class Book.', sequenceNumber: 1, logType: 'OUTPUT_RESPONSE', timestamp: time },
-      ] }],
+      id: 'chat',
+      type: 'Conversation',
+      status: 'SUCCEEDED',
+      startedAt: time,
+      endedAt: time,
+      performedBy: ['ada'],
+      reads: [],
+      writes: [],
+      toolCalls: [
+        {
+          id: 'call',
+          toolId: 'llm',
+          sequenceNumber: 0,
+          status: 'SUCCEEDED',
+          startedAt: time,
+          logs: [
+            { id: 'l1', content: 'Add a Book class', sequenceNumber: 0, logType: 'INPUT_REQUEST', timestamp: time },
+            {
+              id: 'l2',
+              content: 'Added the class Book.',
+              sequenceNumber: 1,
+              logType: 'OUTPUT_RESPONSE',
+              timestamp: time,
+            },
+          ],
+        },
+      ],
     });
-    file.traceLinks[0].evidence = [{ id: 'ev', type: 'AIEvidence', algorithm: 'gpt-6-luna', logIds: ['l1', 'l2'], timestamp: time }];
+    file.traceLinks[0].evidence = [
+      { id: 'ev', type: 'AIEvidence', algorithm: 'gpt-6-luna', logIds: ['l1', 'l2'], timestamp: time },
+    ];
     const { container, button } = view(file, 'book');
     fireEvent.click(button('Lines 2–3'));
     const detail = container.querySelector('aside')!.textContent;
@@ -166,13 +305,39 @@ describe('LineageView', () => {
   it('opens a bundle of links down to their ends', () => {
     const file = trace();
     file.artifacts.push(
-      { id: 'author', type: 'ModelArtifact', name: 'Author', elementId: 'c2', elementType: 'Class', parentId: 'cd', timestamp: time },
-      { id: 'alines', type: 'CodeArtifact', name: 'Author (5-6)', path: 'sql_alchemy.py', contentHash: 'h3', startLine: 5, endLine: 6, parentId: 'file', timestamp: time },
+      {
+        id: 'author',
+        type: 'ModelArtifact',
+        name: 'Author',
+        elementId: 'c2',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: time,
+      },
+      {
+        id: 'alines',
+        type: 'CodeArtifact',
+        name: 'Author (5-6)',
+        path: 'sql_alchemy.py',
+        contentHash: 'h3',
+        startLine: 5,
+        endLine: 6,
+        parentId: 'file',
+        timestamp: time,
+      },
     );
     file.traceLinks.push({ ...file.traceLinks[0], id: 'link2', sourceId: 'author', targetId: 'alines' });
     const { rowLabels, button } = view(file);
     fireEvent.click(button('×2'));
-    expect(rowLabels()).toEqual(['Class Diagram', 'Author', 'Book', 'Generated SQLAlchemy DDL', 'sql_alchemy.py', 'Book · lines 2–3', 'Author · lines 5–6']);
+    expect(rowLabels()).toEqual([
+      'Class Diagram',
+      'Author',
+      'Book',
+      'Generated SQLAlchemy DDL',
+      'sql_alchemy.py',
+      'Book · lines 2–3',
+      'Author · lines 5–6',
+    ]);
     expect(button('×2')).toBeUndefined();
   });
 

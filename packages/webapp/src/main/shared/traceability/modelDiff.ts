@@ -67,7 +67,10 @@ export function diffSnapshots(before: Map<string, Snapshot>, after: Map<string, 
   for (const [id, now] of after) {
     const old = before.get(id);
     const base = {
-      elementId: id, elementType: now.elementType, name: now.name, parentElementId: now.parentElementId,
+      elementId: id,
+      elementType: now.elementType,
+      name: now.name,
+      parentElementId: now.parentElementId,
       ...ownerOf(now.parentElementId, after),
     };
     if (!old) {
@@ -78,8 +81,15 @@ export function diffSnapshots(before: Map<string, Snapshot>, after: Map<string, 
     if (retyped) {
       // The same element under another metaclass (a class made an enumeration, an attribute a literal): one
       // update of its metaclass, so it stays the live element it is, and the links from it go out of date.
-      updated.push({ ...base, kind: 'UPDATED', feature: RETYPE_FEATURE, oldValue: old.elementType, newValue: now.elementType });
-      if (old.name !== now.name) updated.push({ ...base, kind: 'UPDATED', feature: 'name', oldValue: old.name, newValue: now.name });
+      updated.push({
+        ...base,
+        kind: 'UPDATED',
+        feature: RETYPE_FEATURE,
+        oldValue: old.elementType,
+        newValue: now.elementType,
+      });
+      if (old.name !== now.name)
+        updated.push({ ...base, kind: 'UPDATED', feature: 'name', oldValue: old.name, newValue: now.name });
     }
     // A feature one version has and the other does not (a value set for the first time, or cleared) is
     // compared with an empty value: it changed unless the present value is empty too. After a retype, only the
@@ -98,8 +108,13 @@ export function diffSnapshots(before: Map<string, Snapshot>, after: Map<string, 
   for (const [id, old] of before) {
     if (!after.has(id)) {
       deleted.push({
-        kind: 'DELETED', elementId: id, elementType: old.elementType, name: old.name,
-        parentElementId: old.parentElementId, oldValue: old.name, ...ownerOf(old.parentElementId, before),
+        kind: 'DELETED',
+        elementId: id,
+        elementType: old.elementType,
+        name: old.name,
+        parentElementId: old.parentElementId,
+        oldValue: old.name,
+        ...ownerOf(old.parentElementId, before),
       });
     }
   }

@@ -54,7 +54,8 @@ export const CoverageView: React.FC<CoverageViewProps> = ({ index, onOpenElement
   const groups = useMemo(() => {
     if (!needle) return matrix.groups;
     const hit = (row: CoverageRow) =>
-      row.element.name.toLowerCase().includes(needle) || elementTypeLabel(t, row.element.elementType).toLowerCase().includes(needle);
+      row.element.name.toLowerCase().includes(needle) ||
+      elementTypeLabel(t, row.element.elementType).toLowerCase().includes(needle);
     return matrix.groups.flatMap((group) => {
       if (hit(group.diagram)) return [group];
       const elements = group.elements.filter(hit);
@@ -71,7 +72,12 @@ export const CoverageView: React.FC<CoverageViewProps> = ({ index, onOpenElement
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
         {(['generated', 'outOfDate', 'none'] as const).map((cell) => (
           <span key={cell} className="flex items-center gap-1">
-            <span aria-hidden className={`inline-flex size-5 items-center justify-center rounded-md ${CELL_STYLES[cell]}`}>{CELL_ICONS[cell]}</span>
+            <span
+              aria-hidden
+              className={`inline-flex size-5 items-center justify-center rounded-md ${CELL_STYLES[cell]}`}
+            >
+              {CELL_ICONS[cell]}
+            </span>
             {t(`traceability.coverage.legend.${cell}`)}
           </span>
         ))}
@@ -84,24 +90,32 @@ export const CoverageView: React.FC<CoverageViewProps> = ({ index, onOpenElement
           className="h-8 w-full sm:ml-auto sm:w-64"
         />
       </div>
-      {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.coverage.noMatch')}</p>}
+      {groups.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.coverage.noMatch')}</p>
+      )}
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-muted/50 text-left text-xs">
-              <th scope="col" className="min-w-[18rem] px-3 py-2.5 font-medium text-muted-foreground">{t('traceability.coverage.element')}</th>
+              <th scope="col" className="min-w-[18rem] px-3 py-2.5 font-medium text-muted-foreground">
+                {t('traceability.coverage.element')}
+              </th>
               {matrix.generations.map((generation) => (
                 <th key={generation.id} scope="col" className="min-w-[6.5rem] px-2 py-2.5 text-center font-medium">
                   <div>{operationLabel(t, generation, index)}</div>
-                  <div className="font-normal tabular-nums text-muted-foreground">{formatTime(generation.startedAt, i18n.language)}</div>
+                  <div className="font-normal tabular-nums text-muted-foreground">
+                    {formatTime(generation.startedAt, i18n.language)}
+                  </div>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {groups.map(({ diagram, elements }) => {
-              const open = needle !== '' || !collapsed.has(diagram.element.id)
-                || (highlighted !== null && elements.some((row) => row.element.id === highlighted));
+              const open =
+                needle !== '' ||
+                !collapsed.has(diagram.element.id) ||
+                (highlighted !== null && elements.some((row) => row.element.id === highlighted));
               return (
                 <React.Fragment key={diagram.element.id}>
                   <CoverageTableRow
@@ -156,7 +170,14 @@ interface CoverageTableRowProps {
   className?: string;
 }
 
-const CoverageTableRow: React.FC<CoverageTableRowProps> = ({ row, onOpen, lead, highlighted = false, rowRef, className = '' }) => {
+const CoverageTableRow: React.FC<CoverageTableRowProps> = ({
+  row,
+  onOpen,
+  lead,
+  highlighted = false,
+  rowRef,
+  className = '',
+}) => {
   const { t } = useTranslation();
   const { element, deleted, cells } = row;
   return (

@@ -145,7 +145,11 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
       } else if (format === 'JSON') {
         await exportProjectById(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
       } else if (format === 'BUML') {
-        outcome = await exportProjectAsSingleBUMLFile(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
+        outcome = await exportProjectAsSingleBUMLFile(
+          currentProject,
+          selectedDiagrams,
+          includeTrace && traceOperationCount > 0,
+        );
       } else if (format === 'SINGLE_BUML') {
         // Include the referenced ClassDiagram data for diagram types that depend on it
         let refData: UMLModel | undefined;

@@ -29,7 +29,11 @@ export const CodeLines: React.FC<CodeLinesProps> = ({ lines, firstLine = 1, clas
           </div>
         ))}
       </pre>
-      {redacted && <p className="border-t border-border bg-muted/40 px-3 py-1 text-xs text-muted-foreground">{t('traceability.redactedCodeNote')}</p>}
+      {redacted && (
+        <p className="border-t border-border bg-muted/40 px-3 py-1 text-xs text-muted-foreground">
+          {t('traceability.redactedCodeNote')}
+        </p>
+      )}
     </>
   );
 };

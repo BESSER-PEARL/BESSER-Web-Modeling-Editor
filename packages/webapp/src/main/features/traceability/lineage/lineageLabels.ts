@@ -1,6 +1,11 @@
 import type { TFunction } from 'i18next';
 import type { TraceArtifact, TraceEvidence } from '../../../shared/types/traceability';
-import { isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact } from '../../../shared/types/traceability';
+import {
+  isCodeArtifact,
+  isModelArtifact,
+  isPromptArtifact,
+  isRequirementArtifact,
+} from '../../../shared/types/traceability';
 import type { TraceIndex } from '../../../shared/traceability/traceQueries';
 import { isDiagram, qualifiedName } from '../../../shared/traceability/traceQueries';
 import type { LineageRow, LineageSubject } from '../../../shared/traceability/lineage';
@@ -26,7 +31,9 @@ export function partsLabel(t: TFunction, subject: LineageSubject, count: number)
 
 /** The model element a code fragment was generated from (the source of a link into it). */
 export function fragmentSource(index: TraceIndex, fragment: TraceArtifact): TraceArtifact | undefined {
-  const link = (index.linksByTarget.get(fragment.id) ?? []).find((l) => isModelArtifact(index.artifacts.get(l.sourceId)));
+  const link = (index.linksByTarget.get(fragment.id) ?? []).find((l) =>
+    isModelArtifact(index.artifacts.get(l.sourceId)),
+  );
   return link ? index.artifacts.get(link.sourceId) : undefined;
 }
 
@@ -64,21 +71,38 @@ export function cardCounts(t: TFunction, cards: LineageSubject[], locale: string
 }
 
 /** A row's name and the line under it. */
-export function describeRow(t: TFunction, index: TraceIndex, row: LineageRow, locale: string): { label: string; subtitle?: string } {
+export function describeRow(
+  t: TFunction,
+  index: TraceIndex,
+  row: LineageRow,
+  locale: string,
+): { label: string; subtitle?: string } {
   const { subject, depth } = row;
-  if (subject.kind === 'run') return { label: operationLabel(t, subject.operation, index), subtitle: formatTime(subject.operation.startedAt, locale) };
+  if (subject.kind === 'run')
+    return {
+      label: operationLabel(t, subject.operation, index),
+      subtitle: formatTime(subject.operation.startedAt, locale),
+    };
   const { artifact } = subject;
   const fragment = isCodeArtifact(artifact) && artifact.startLine !== undefined ? artifact : undefined;
   const source = fragment && fragmentSource(index, fragment);
   const label =
     fragment && source
-      ? t('traceability.lineage.fragmentOf', { name: qualifiedName(index, source), start: fragment.startLine, end: fragment.endLine })
+      ? t('traceability.lineage.fragmentOf', {
+          name: qualifiedName(index, source),
+          start: fragment.startLine,
+          end: fragment.endLine,
+        })
       : nodeLabel(t, index, artifact, depth > 0);
   if (isModelArtifact(artifact)) return { label, subtitle: elementTypeLabel(t, artifact.elementType) };
   if (isPromptArtifact(artifact)) return { label, subtitle: t('traceability.lineage.prompt') };
   if (isRequirementArtifact(artifact)) return { label, subtitle: requirementLabel(t, artifact.kind) };
   // A file outside a run card says when it was generated; inside one, the run says it.
-  if (depth === 0) return { label, subtitle: [t('traceability.lineage.file'), codeRun(index, artifact, locale)].filter(Boolean).join(' · ') };
+  if (depth === 0)
+    return {
+      label,
+      subtitle: [t('traceability.lineage.file'), codeRun(index, artifact, locale)].filter(Boolean).join(' · '),
+    };
   return { label };
 }
 

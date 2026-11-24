@@ -21,26 +21,48 @@ vi.mock('../../services', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../services')>();
   const noopUnsub = () => {};
   class FakeAssistantClient {
-    onMessage() { return noopUnsub; }
-    onConnection() { return noopUnsub; }
-    onTyping() { return noopUnsub; }
-    onInjection() { return noopUnsub; }
+    onMessage() {
+      return noopUnsub;
+    }
+    onConnection() {
+      return noopUnsub;
+    }
+    onTyping() {
+      return noopUnsub;
+    }
+    onInjection() {
+      return noopUnsub;
+    }
     onAction(handler: (payload: Record<string, unknown>) => void) {
       fake.onAction.push(handler);
       return noopUnsub;
     }
     clearHandlers() {}
-    connect() { return Promise.resolve(); }
+    connect() {
+      return Promise.resolve();
+    }
     disconnect() {}
     resetSession() {}
     setContextProvider() {}
     setHistoryProvider() {}
-    sendMessage() { return 'sent' as const; }
-    sendVoiceMessage() { return 'sent' as const; }
-    sendFrontendEvent() { return 'sent' as const; }
-    get connected() { return true; }
-    get connectionState() { return 'connected'; }
-    get turnId() { return null; }
+    sendMessage() {
+      return 'sent' as const;
+    }
+    sendVoiceMessage() {
+      return 'sent' as const;
+    }
+    sendFrontendEvent() {
+      return 'sent' as const;
+    }
+    get connected() {
+      return true;
+    }
+    get connectionState() {
+      return 'connected';
+    }
+    get turnId() {
+      return null;
+    }
   }
   const sharedFake = new FakeAssistantClient();
   return { ...actual, AssistantClient: FakeAssistantClient, getSharedAssistantClient: () => sharedFake };
@@ -85,7 +107,9 @@ async function trigger(payload: Record<string, unknown>) {
   renderHarness();
   await waitFor(() => expect(fake.onAction.length).toBeGreaterThan(0));
   await act(async () => {
-    fake.onAction.forEach((handler) => handler({ action: 'trigger_smart_generator', instructions: 'try again', ...payload }));
+    fake.onAction.forEach((handler) =>
+      handler({ action: 'trigger_smart_generator', instructions: 'try again', ...payload }),
+    );
   });
   await waitFor(() => expect(fake.handleTrigger).toHaveBeenCalled());
   return fake.handleTrigger.mock.calls[0][0];

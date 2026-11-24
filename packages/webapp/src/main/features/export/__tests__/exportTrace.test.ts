@@ -63,7 +63,13 @@ describe('exporting a project with its trace', () => {
     const { project } = await tracedProject();
     vi.spyOn(ProjectStorageRepository, 'loadProject').mockReturnValue(project);
     conversion.exportProjectAsBuml
-      .mockRejectedValueOnce(new ApiError(400, 'Bad Request', `Unsupported trace schemaVersion ${TRACE_SCHEMA_VERSION}; expected one of [1, 2, 3, 4, 5].`))
+      .mockRejectedValueOnce(
+        new ApiError(
+          400,
+          'Bad Request',
+          `Unsupported trace schemaVersion ${TRACE_SCHEMA_VERSION}; expected one of [1, 2, 3, 4, 5].`,
+        ),
+      )
       .mockResolvedValueOnce({ blob: new Blob(['# TRACEABILITY']), headers: new Headers() });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -77,7 +83,10 @@ describe('exporting a project with its trace', () => {
   it('tells the user when the backend left the trace out of the file', async () => {
     const { project } = await tracedProject();
     vi.spyOn(ProjectStorageRepository, 'loadProject').mockReturnValue(project);
-    conversion.exportProjectAsBuml.mockResolvedValueOnce({ blob: new Blob(['# no trace here']), headers: new Headers() });
+    conversion.exportProjectAsBuml.mockResolvedValueOnce({
+      blob: new Blob(['# no trace here']),
+      headers: new Headers(),
+    });
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     expect(await exportProjectAsSingleBUMLFile(project, undefined, true)).toEqual({ ok: true });
@@ -106,7 +115,10 @@ describe('exporting a project with its trace', () => {
     conversion.exportProjectAsBuml.mockRejectedValueOnce(new ApiError(400, 'Bad Request', message));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    expect(await exportProjectAsSingleBUMLFile(project, undefined, true)).toMatchObject({ ok: false, reason: 'request' });
+    expect(await exportProjectAsSingleBUMLFile(project, undefined, true)).toMatchObject({
+      ok: false,
+      reason: 'request',
+    });
     expect(vi.mocked(toast.error).mock.calls.flat().join(' ')).toContain(message);
   });
 });

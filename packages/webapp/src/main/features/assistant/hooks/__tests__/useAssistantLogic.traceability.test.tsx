@@ -119,14 +119,19 @@ interface SurfaceAPI {
 
 function Surface({ apiRef }: { apiRef: { current: SurfaceAPI | null } }) {
   const hook = useAssistantLogic({ isActive: true, switchDiagram: async () => true, surface: 'workspace' });
-  apiRef.current = { submit: (text) => hook.handleSubmit(undefined, { overrideText: text }), clear: hook.clearConversation };
+  apiRef.current = {
+    submit: (text) => hook.handleSubmit(undefined, { overrideText: text }),
+    clear: hook.clearConversation,
+  };
   return null;
 }
 
 /** The widget and the drawer, sharing one client. */
 function renderTwoSurfaces() {
   const drawer: { current: SurfaceAPI | null } = { current: null };
-  const store = configureStore({ reducer: { workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer } });
+  const store = configureStore({
+    reducer: { workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer },
+  });
   render(
     <Provider store={store}>
       <BesserEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
@@ -140,7 +145,13 @@ function renderTwoSurfaces() {
 
 const emitMessage = (message: Partial<ChatMessage>) =>
   act(() => {
-    const msg = { id: `m_${Math.random()}`, action: 'assistant_message', timestamp: new Date(), isUser: false, ...message } as ChatMessage;
+    const msg = {
+      id: `m_${Math.random()}`,
+      action: 'assistant_message',
+      timestamp: new Date(),
+      isUser: false,
+      ...message,
+    } as ChatMessage;
     _client.messageHandlers.forEach((h) => h(msg));
   });
 const emitAction = (payload: AssistantActionPayload) =>
@@ -200,7 +211,10 @@ describe('useAssistantLogic records the conversation in the trace', () => {
 
     emitMessage({ action: 'user_message', message: 'add a Book class', isUser: true });
     // A reply the client could not read: its own error message, which ends the turn in error.
-    emitMessage({ action: 'agent_error', message: 'Received a malformed response from the assistant. Please try again.' });
+    emitMessage({
+      action: 'agent_error',
+      message: 'Received a malformed response from the assistant. Please try again.',
+    });
     // The "still running" notice is not a failure: the reply can still come.
     emitMessage({ action: 'agent_error', message: RESPONSE_STILL_RUNNING_MESSAGE });
     act(() => drawer.current!.clear());
@@ -218,7 +232,11 @@ describe('useAssistantLogic records the conversation in the trace', () => {
     });
 
     const llmUsage = { model: 'claude-x', provider: 'anthropic', inputTokens: 5, outputTokens: 1 };
-    await emitAction({ action: 'agent_error', message: 'The model failed: provider error', llmUsage } as AssistantActionPayload);
+    await emitAction({
+      action: 'agent_error',
+      message: 'The model failed: provider error',
+      llmUsage,
+    } as AssistantActionPayload);
     await emitAction({ action: 'agent_error', message: 'Second failure without usage' } as AssistantActionPayload);
 
     await waitFor(() =>
@@ -240,7 +258,11 @@ describe('useAssistantLogic records the conversation in the trace', () => {
     await emitAction({ action: 'stream_done', streamId: 's1', fullText: 'Done.', llmUsage });
     await act(async () => {
       _client.injectionHandlers.forEach((h) =>
-        h({ action: 'modify_model', message: 'Added Book.', llmUsage: { model: '', inputTokens: -1 } } as InjectionCommand),
+        h({
+          action: 'modify_model',
+          message: 'Added Book.',
+          llmUsage: { model: '', inputTokens: -1 },
+        } as InjectionCommand),
       );
     });
     await emitAction({ action: 'trigger_export', llmUsage: { ...llmUsage, outputTokens: 350 } });

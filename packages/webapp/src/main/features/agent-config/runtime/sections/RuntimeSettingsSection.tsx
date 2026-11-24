@@ -97,7 +97,12 @@ export function RuntimeSettingsSection({
                   <Trans
                     i18nKey="agentConfig.runtime.defineLlmsHint"
                     components={{
-                      components: <Link to="/agent-components" className="font-semibold text-brand underline-offset-2 hover:underline" />,
+                      components: (
+                        <Link
+                          to="/agent-components"
+                          className="font-semibold text-brand underline-offset-2 hover:underline"
+                        />
+                      ),
                     }}
                   />
                 </p>

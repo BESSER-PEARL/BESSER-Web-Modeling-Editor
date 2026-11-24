@@ -41,7 +41,10 @@ const VERIFICATION_STATES = ['verified', 'notVerified', 'shippedUnenforced'] as 
 
 /** The trace's summary of a run that ended with `terminal`, from what the stream carried. */
 export function runSummary(
-  state: RunTraceState, runId: string, terminal: DoneEvent | SpecDrivenErrorEvent, diagrams: SpecDrivenRunSummary['diagrams'],
+  state: RunTraceState,
+  runId: string,
+  terminal: DoneEvent | SpecDrivenErrorEvent,
+  diagrams: SpecDrivenRunSummary['diagrams'],
 ): Omit<SpecDrivenRunSummary, 'actorName'> {
   const endedAt = new Date().toISOString();
   const done = terminal.event === 'done' ? terminal : undefined;
@@ -60,11 +63,16 @@ export function runSummary(
     ...(typeof done?.tokensUsed === 'number' ? { tokensUsed: done.tokensUsed } : {}),
     ...(state.costUsd !== undefined ? { costUsd: state.costUsd } : {}),
     ...(generator ? { generator } : {}),
-    changedFiles: Array.isArray(done?.changedFiles) ? done!.changedFiles.filter((f): f is string => typeof f === 'string') : [],
+    changedFiles: Array.isArray(done?.changedFiles)
+      ? done!.changedFiles.filter((f): f is string => typeof f === 'string')
+      : [],
     ...(typeof done?.changedFileCount === 'number' ? { changedFileCount: done.changedFileCount } : {}),
     verification: VERIFICATION_STATES.flatMap((verificationState) =>
       (done?.verification?.[verificationState] ?? []).map((item) => ({
-        state: verificationState, kind: item.kind, id: item.id ?? '', what: item.what,
+        state: verificationState,
+        kind: item.kind,
+        id: item.id ?? '',
+        what: item.what,
         ...(item.traceRef ? { traceRef: item.traceRef } : {}),
         ...(item.how || item.why ? { detail: (item.how || item.why)! } : {}),
       })),
@@ -75,11 +83,18 @@ export function runSummary(
 }
 
 /** Record a run that ended with `terminal` in its project's trace (when the project records traces). */
-export function recordRunInTrace(projectId: string, runId: string, state: RunTraceState, terminal: DoneEvent | SpecDrivenErrorEvent): void {
+export function recordRunInTrace(
+  projectId: string,
+  runId: string,
+  state: RunTraceState,
+  terminal: DoneEvent | SpecDrivenErrorEvent,
+): void {
   const project = ProjectStorageRepository.loadProject(projectId);
   if (!project) return;
   const diagrams = ALL_DIAGRAM_TYPES.flatMap((type) =>
-    (project.diagrams[type] ?? []).filter(diagramHasContent).map((d) => ({ id: d.id, title: d.title, modelType: DIAGRAM_MODEL_TYPES[type] })),
+    (project.diagrams[type] ?? [])
+      .filter(diagramHasContent)
+      .map((d) => ({ id: d.id, title: d.title, modelType: DIAGRAM_MODEL_TYPES[type] })),
   );
   const fragment = terminal.event === 'done' ? terminal.trace : undefined;
   recordSpecDrivenOutcome(project, fragment, runSummary(state, runId, terminal, diagrams));

@@ -16,26 +16,86 @@ function largeTrace(): TraceFile {
   const ts = (i: number) => new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString();
   trace.actors.push({ id: 'u', type: 'Person', name: 'Ada', timestamp: ts(0) });
   trace.tools.push({ id: 'ed', type: 'Editor', name: 'Editor', timestamp: ts(0) });
-  for (let g = 0; g < 10; g += 1) trace.tools.push({ id: `g${g}`, type: 'CodeGenerator', name: `gen${g}`, timestamp: ts(0) });
-  for (let d = 0; d < 10; d += 1) trace.artifacts.push({ id: `D${d}`, type: 'ModelArtifact', name: `Diagram${d}`, elementId: `d${d}`, elementType: 'DomainModel', timestamp: ts(0) });
+  for (let g = 0; g < 10; g += 1)
+    trace.tools.push({ id: `g${g}`, type: 'CodeGenerator', name: `gen${g}`, timestamp: ts(0) });
+  for (let d = 0; d < 10; d += 1)
+    trace.artifacts.push({
+      id: `D${d}`,
+      type: 'ModelArtifact',
+      name: `Diagram${d}`,
+      elementId: `d${d}`,
+      elementType: 'DomainModel',
+      timestamp: ts(0),
+    });
   for (let i = 0; i < 25000; i += 1) {
-    trace.artifacts.push({ id: `M${i}`, type: 'ModelArtifact', name: `Elem${i}`, elementId: `e${i}`, elementType: 'Class', parentId: `D${i % 10}`, timestamp: ts(i) });
-    trace.artifacts.push({ id: `C${i}`, type: 'CodeArtifact', name: `f${i}`, path: `f${i % 500}.py`, contentHash: 'h', startLine: 1, endLine: 2, timestamp: ts(i) });
+    trace.artifacts.push({
+      id: `M${i}`,
+      type: 'ModelArtifact',
+      name: `Elem${i}`,
+      elementId: `e${i}`,
+      elementType: 'Class',
+      parentId: `D${i % 10}`,
+      timestamp: ts(i),
+    });
+    trace.artifacts.push({
+      id: `C${i}`,
+      type: 'CodeArtifact',
+      name: `f${i}`,
+      path: `f${i % 500}.py`,
+      contentHash: 'h',
+      startLine: 1,
+      endLine: 2,
+      timestamp: ts(i),
+    });
   }
   for (let o = 0; o < 5000; o += 1) {
     const call = { id: `tc${o}`, sequenceNumber: 0, status: 'SUCCEEDED' as const, startedAt: ts(o * 10), logs: [] };
     if (o % 2 === 0) {
-      trace.operations.push({ id: `O${o}`, type: 'ModelingSession', status: 'SUCCEEDED', startedAt: ts(o * 10), endedAt: ts(o * 10), performedBy: ['u'], reads: [], writes: [],
-        changes: [{ id: `ch${o}`, kind: 'UPDATED', artifactId: `M${(o * 7) % 25000}`, feature: 'name', oldValue: 'a', newValue: 'b', timestamp: ts(o * 10) }],
-        toolCalls: [{ ...call, toolId: 'ed' }] });
+      trace.operations.push({
+        id: `O${o}`,
+        type: 'ModelingSession',
+        status: 'SUCCEEDED',
+        startedAt: ts(o * 10),
+        endedAt: ts(o * 10),
+        performedBy: ['u'],
+        reads: [],
+        writes: [],
+        changes: [
+          {
+            id: `ch${o}`,
+            kind: 'UPDATED',
+            artifactId: `M${(o * 7) % 25000}`,
+            feature: 'name',
+            oldValue: 'a',
+            newValue: 'b',
+            timestamp: ts(o * 10),
+          },
+        ],
+        toolCalls: [{ ...call, toolId: 'ed' }],
+      });
     } else {
-      trace.operations.push({ id: `O${o}`, type: 'CodeGeneration', status: 'SUCCEEDED', startedAt: ts(o * 10), endedAt: ts(o * 10), performedBy: ['u'],
-        reads: [`D${o % 10}`], writes: [`C${o % 25000}`], toolCalls: [{ ...call, toolId: `g${o % 10}` }] });
+      trace.operations.push({
+        id: `O${o}`,
+        type: 'CodeGeneration',
+        status: 'SUCCEEDED',
+        startedAt: ts(o * 10),
+        endedAt: ts(o * 10),
+        performedBy: ['u'],
+        reads: [`D${o % 10}`],
+        writes: [`C${o % 25000}`],
+        toolCalls: [{ ...call, toolId: `g${o % 10}` }],
+      });
     }
   }
   for (let l = 0; l < 100000; l += 1) {
-    trace.traceLinks.push({ id: `L${l}`, sourceId: `M${l % 25000}`, targetId: `C${(l * 3) % 25000}`, operationId: `O${2 * (l % 2500) + 1}`, timestamp: ts(l),
-      evidence: [{ id: `ev${l}`, type: 'RuleEvidence', rule: 'r', timestamp: ts(l) }] });
+    trace.traceLinks.push({
+      id: `L${l}`,
+      sourceId: `M${l % 25000}`,
+      targetId: `C${(l * 3) % 25000}`,
+      operationId: `O${2 * (l % 2500) + 1}`,
+      timestamp: ts(l),
+      evidence: [{ id: `ev${l}`, type: 'RuleEvidence', rule: 'r', timestamp: ts(l) }],
+    });
   }
   return trace;
 }

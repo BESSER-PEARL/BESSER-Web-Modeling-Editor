@@ -30,7 +30,10 @@ export type TracedGenerationResponse = Omit<components['schemas']['TracedGenerat
 
 /** `POST /traceability/generate-output`: one diagram in, the generated file (the bytes `/generate-output`
  *  delivers) and the trace of the run out. */
-export const generateWithTrace = (body: TracedGenerationRequest, timeout: number = GENERATION_TIMEOUT_MS): Promise<TracedGenerationResponse> =>
+export const generateWithTrace = (
+  body: TracedGenerationRequest,
+  timeout: number = GENERATION_TIMEOUT_MS,
+): Promise<TracedGenerationResponse> =>
   apiClient.post<TracedGenerationResponse>('/traceability/generate-output', body, { timeout });
 
 /**
@@ -39,9 +42,15 @@ export const generateWithTrace = (body: TracedGenerationRequest, timeout: number
  * (web app, docker compose, quantum, neural networks, ...). Same response as {@link generateWithTrace}.
  */
 export const generateFromProjectWithTrace = (
-  project: Record<string, unknown>, actorName: string, timeout: number = GENERATION_TIMEOUT_MS,
+  project: Record<string, unknown>,
+  actorName: string,
+  timeout: number = GENERATION_TIMEOUT_MS,
 ): Promise<TracedGenerationResponse> =>
-  apiClient.post<TracedGenerationResponse>('/traceability/generate-output-from-project', { ...project, actorName }, { timeout });
+  apiClient.post<TracedGenerationResponse>(
+    '/traceability/generate-output-from-project',
+    { ...project, actorName },
+    { timeout },
+  );
 
 /** The generated file of a traced generation, as a download blob. */
 export function tracedFileBlob(response: TracedGenerationResponse): Blob {

@@ -741,13 +741,15 @@ describe('a done event that tells findings not confirmed and missing evidence ap
       notConfirmedCount: 1,
       unresolvedBlockerCount: 0,
       unverified: true,
-      unverifiedReason: ' The app was generated, but its frontend was never built or type-checked (the build did not run). ',
+      unverifiedReason:
+        ' The app was generated, but its frontend was never built or type-checked (the build did not run). ',
     });
     expect(card).toMatchObject({
       notConfirmedCount: 1,
       unresolvedBlockerCount: 0,
       unverified: true,
-      unverifiedReason: 'The app was generated, but its frontend was never built or type-checked (the build did not run).',
+      unverifiedReason:
+        'The app was generated, but its frontend was never built or type-checked (the build did not run).',
     });
   });
 

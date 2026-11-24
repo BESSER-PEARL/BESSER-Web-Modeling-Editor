@@ -56,8 +56,12 @@ export const LineageRootPicker: React.FC<LineageRootPickerProps> = ({ index, pro
         option({ kind: 'option', value: model.id, label: model.name, detail: type, emphasis: true });
         for (const element of elements) {
           option({
-            kind: 'option', value: element.id, label: element.name, detail: elementTypeLabel(t, element.elementType),
-            keywords: model.name, indent: true,
+            kind: 'option',
+            value: element.id,
+            label: element.name,
+            detail: elementTypeLabel(t, element.elementType),
+            keywords: model.name,
+            indent: true,
           });
         }
       }
@@ -65,20 +69,39 @@ export const LineageRootPicker: React.FC<LineageRootPickerProps> = ({ index, pro
     if (points.prompts.length > 0) {
       list.push({ kind: 'heading', key: 'prompts', label: t('traceability.lineage.picker.prompts'), level: 1 });
       for (const prompt of points.prompts) {
-        option({ kind: 'option', value: prompt.id, label: prompt.name, detail: formatTime(prompt.timestamp, i18n.language), keywords: prompt.content });
+        option({
+          kind: 'option',
+          value: prompt.id,
+          label: prompt.name,
+          detail: formatTime(prompt.timestamp, i18n.language),
+          keywords: prompt.content,
+        });
       }
     }
     if (points.requirements.length > 0) {
-      list.push({ kind: 'heading', key: 'requirements', label: t('traceability.lineage.picker.requirements'), level: 1 });
+      list.push({
+        kind: 'heading',
+        key: 'requirements',
+        label: t('traceability.lineage.picker.requirements'),
+        level: 1,
+      });
       for (const requirement of points.requirements) {
-        option({ kind: 'option', value: requirement.id, label: requirement.name, detail: requirementKindLabel(t, requirement.kind), keywords: requirement.quote });
+        option({
+          kind: 'option',
+          value: requirement.id,
+          label: requirement.name,
+          detail: requirementKindLabel(t, requirement.kind),
+          keywords: requirement.quote,
+        });
       }
     }
     if (points.runs.length > 0) {
       list.push({ kind: 'heading', key: 'code', label: t('traceability.lineage.picker.code'), level: 1 });
       for (const { operation, files } of points.runs) {
         list.push({
-          kind: 'heading', key: operation.id, level: 2,
+          kind: 'heading',
+          key: operation.id,
+          level: 2,
           label: `${operationLabel(t, operation, index)} · ${formatTime(operation.startedAt, i18n.language)}`,
         });
         for (const file of files) option({ kind: 'option', value: file.id, label: file.path, indent: true });
@@ -87,10 +110,13 @@ export const LineageRootPicker: React.FC<LineageRootPickerProps> = ({ index, pro
     // An artifact reached from the graph (a member, a code fragment) is not in the sections above.
     if (root && !listed.has(root.id)) {
       list.splice(
-        1, 0,
+        1,
+        0,
         { kind: 'heading', key: 'selected', label: t('traceability.lineage.picker.selected'), level: 1 },
         {
-          kind: 'option', value: root.id, label: artifactLabel(t, index, root),
+          kind: 'option',
+          value: root.id,
+          label: artifactLabel(t, index, root),
           detail: isModelArtifact(root) ? elementTypeLabel(t, root.elementType) : undefined,
         },
       );

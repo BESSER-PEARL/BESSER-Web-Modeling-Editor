@@ -15,9 +15,23 @@ const BLOCKER = 'import [backend/sql_alchemy.py]: name _sa_event is used before 
 
 const EVENTS: SpecDrivenEvent[] = [
   { event: 'phase', phase: 'select', message: 'Selecting generator', usd: 0, turns: 0, elapsedSeconds: 0 },
-  { event: 'phase', phase: 'generate', message: 'running generate_fastapi_backend', usd: 0, turns: 0, elapsedSeconds: 4.0 },
+  {
+    event: 'phase',
+    phase: 'generate',
+    message: 'running generate_fastapi_backend',
+    usd: 0,
+    turns: 0,
+    elapsedSeconds: 4.0,
+  },
   { event: 'phase', phase: 'gap', message: 'Analysing gaps', usd: 0, turns: 0, elapsedSeconds: 6.0 },
-  { event: 'phase', phase: 'customize', message: 'LLM customising generator output', usd: 0.0143, turns: 0, elapsedSeconds: 9.7 },
+  {
+    event: 'phase',
+    phase: 'customize',
+    message: 'LLM customising generator output',
+    usd: 0.0143,
+    turns: 0,
+    elapsedSeconds: 9.7,
+  },
   { event: 'tool_call', turn: 1, tool: 'read_file', status: 'executing', detail: 'path=backend/sql_alchemy.py' },
   { event: 'phase', phase: 'validate', message: 'Validating', usd: 0.1105, turns: 7, elapsedSeconds: 26.0 },
   { event: 'phase_update', phase: 'validate', details: '', message: '1 blockers / 1 total' },
@@ -32,7 +46,7 @@ const EVENTS: SpecDrivenEvent[] = [
 const replay = (events: SpecDrivenEvent[]) => events.reduce(applySpecDrivenEvent, CARD);
 
 describe('per-phase cost, turns and duration', () => {
-  it('keeps each phase\'s start and measures it to the next phase', () => {
+  it("keeps each phase's start and measures it to the next phase", () => {
     const card = replay(EVENTS);
     expect(card.phases[3].startedAt).toEqual({ usd: 0.0143, turns: 0, elapsedSeconds: 9.7 });
     const customize = phaseStats(card.phases, 3, card)!;
@@ -41,7 +55,7 @@ describe('per-phase cost, turns and duration', () => {
     expect(customize.usd).toBeCloseTo(0.0962);
   });
 
-  it('measures the last phase to the run\'s latest totals', () => {
+  it("measures the last phase to the run's latest totals", () => {
     const card = replay(EVENTS);
     expect(card.turns).toBe(10);
     const validate = phaseStats(card.phases, 4, card)!;
@@ -57,11 +71,7 @@ describe('per-phase cost, turns and duration', () => {
   });
 
   it('skips an unstamped client-side row when measuring', () => {
-    const card = replay([
-      EVENTS[0],
-      { event: 'model_update', model: 'qwen3-coder:30b' },
-      EVENTS[1],
-    ]);
+    const card = replay([EVENTS[0], { event: 'model_update', model: 'qwen3-coder:30b' }, EVENTS[1]]);
     expect(phaseStats(card.phases, 0, card)!.elapsedSeconds).toBe(4);
     expect(phaseStats(card.phases, 1, card)).toBeUndefined();
   });
@@ -87,7 +97,10 @@ describe('validation findings and the repairs that followed', () => {
   });
 
   it('drops findings that arrive before any validate row', () => {
-    const card = replay([EVENTS[0], { event: 'findings', attempt: 0, blockers: ['x'], blockerCount: 1, issueCount: 1 }]);
+    const card = replay([
+      EVENTS[0],
+      { event: 'findings', attempt: 0, blockers: ['x'], blockerCount: 1, issueCount: 1 },
+    ]);
     expect(card.phases[0].findings).toBeUndefined();
   });
 });

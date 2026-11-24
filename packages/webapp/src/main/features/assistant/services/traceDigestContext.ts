@@ -15,7 +15,10 @@ import { operationSummary } from '../../traceability';
  * are computed once per trace revision (`traceIndexOf`, kept with the trace object the store publishes), so a send
  * costs only the focus lookup.
  */
-export function buildAssistantTraceDigest(project: BesserProject | null | undefined, message?: string): TraceDigest | undefined {
+export function buildAssistantTraceDigest(
+  project: BesserProject | null | undefined,
+  message?: string,
+): TraceDigest | undefined {
   if (!project || !isTraceabilityEnabled(project)) return undefined;
   const trace = getProjectTrace(project.id);
   if (!trace || trace.operations.length === 0) return undefined;

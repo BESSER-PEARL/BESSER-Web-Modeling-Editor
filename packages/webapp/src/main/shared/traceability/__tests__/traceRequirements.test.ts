@@ -40,28 +40,45 @@ const HOTEL: ClassModelLike = {
     status: { id: 'status', type: 'Enumeration', name: 'BookingStatus', owner: null },
     confirmed: { id: 'confirmed', type: 'ClassAttribute', name: 'CONFIRMED', owner: 'status' },
     ocl: {
-      id: 'ocl', type: 'ClassOCLConstraint', name: '', owner: null,
+      id: 'ocl',
+      type: 'ClassOCLConstraint',
+      name: '',
+      owner: null,
       constraint: 'context Booking inv guestsWithinCapacity: self.guestCount <= 4\n\ncontext Booking inv other: true',
     },
   },
   relationships: {
-    rooms: { id: 'rooms', type: 'ClassBidirectional', name: 'rooms', source: { element: 'booking' }, target: { element: 'room' } },
+    rooms: {
+      id: 'rooms',
+      type: 'ClassBidirectional',
+      name: 'rooms',
+      source: { element: 'booking' },
+      target: { element: 'room' },
+    },
   },
 };
 
 const PROMPT = 'A hotel. Each room is identified by its number. Guests must not exceed the capacity. Use FastAPI.';
 const REPLY = {
   requirements: [
-    { id: 'R1', text: 'A room is identified by its number', quote: 'Each room is identified by its   NUMBER', kind: 'uniqueness' },
+    {
+      id: 'R1',
+      text: 'A room is identified by its number',
+      quote: 'Each room is identified by its   NUMBER',
+      kind: 'uniqueness',
+    },
     { id: 'R2', text: 'Guests never exceed the capacity', quote: 'must not exceed the capacity', kind: 'rule' },
     { id: 'R3', text: 'The backend uses FastAPI', quote: 'Use FastAPI', kind: 'technical' },
   ],
   realizations: [
     { requirement: 'R1', elements: [{ type: 'Property', name: 'number', owner: 'Room' }] },
-    { requirement: 'R2', elements: [
-      { type: 'Constraint', name: 'guestsWithinCapacity', owner: 'Booking' },
-      { type: 'Property', name: 'price', owner: 'Room' }, // not in the model
-    ] },
+    {
+      requirement: 'R2',
+      elements: [
+        { type: 'Constraint', name: 'guestsWithinCapacity', owner: 'Booking' },
+        { type: 'Property', name: 'price', owner: 'Room' }, // not in the model
+      ],
+    },
   ],
   requirementsModel: { name: 'claude-haiku-5-5', provider: 'anthropic' },
 };
@@ -79,7 +96,12 @@ describe('the requirements an assistant reply carries', () => {
 
   it('leaves out what is malformed, and realizations of requirements it does not carry', () => {
     const read = readAssistantRequirements({
-      requirements: [REPLY.requirements[0], { id: 'R2', text: 'x', quote: 'y', kind: 'feature' }, 'R3', { id: 'R4', text: ' ', quote: 'q', kind: 'rule' }],
+      requirements: [
+        REPLY.requirements[0],
+        { id: 'R2', text: 'x', quote: 'y', kind: 'feature' },
+        'R3',
+        { id: 'R4', text: ' ', quote: 'q', kind: 'rule' },
+      ],
       realizations: [
         { requirement: 'R1', elements: [{ type: 'Class', name: 'Room' }, { type: 'Class' }, 42] },
         { requirement: 'R2', elements: [{ type: 'Class', name: 'Booking' }] },
@@ -154,11 +176,21 @@ const builtFrom = (trace: TraceFile, promptId: string) =>
 describe('recording the requirements of an assistant edit', () => {
   const record = (requirements: AssistantRequirements) => {
     const trace = emptyTraceFile('p1');
-    const { callId, logId } = recordConversationRequest(trace, PROMPT, { actorName: 'Ada', now: '2026-11-06T10:00:00.000Z' });
+    const { callId, logId } = recordConversationRequest(trace, PROMPT, {
+      actorName: 'Ada',
+      now: '2026-11-06T10:00:00.000Z',
+    });
     const request = { callId, logId, text: PROMPT, contentHash: 'h' };
     recordElementChanges(trace, diffClassModel({}, HOTEL), {
-      diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'assistant', now: '2026-11-06T10:00:05.000Z',
-      request, requirements, requirementsRequest: request, model: HOTEL,
+      diagramId: 'd1',
+      diagramTitle: 'Hotel',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T10:00:05.000Z',
+      request,
+      requirements,
+      requirementsRequest: request,
+      model: HOTEL,
     });
     return { trace, callId, logId };
   };
@@ -175,8 +207,11 @@ describe('recording the requirements of an assistant edit', () => {
     expect(chat.writes).toEqual([`${callId}:prompt`]);
     const [extraction] = operations(trace, 'RequirementExtraction');
     expect(extraction).toMatchObject({
-      reads: [`${callId}:prompt`], writes: requirements.map((r) => r.id), status: 'SUCCEEDED',
-      startedAt: '2026-11-06T10:00:00.000Z', endedAt: '2026-11-06T10:00:05.000Z',
+      reads: [`${callId}:prompt`],
+      writes: requirements.map((r) => r.id),
+      status: 'SUCCEEDED',
+      startedAt: '2026-11-06T10:00:00.000Z',
+      endedAt: '2026-11-06T10:00:05.000Z',
     });
     const agent = trace.actors.find((a) => a.type === 'Agent')!;
     expect(extraction.performedBy).toEqual([agent.id]);
@@ -194,7 +229,11 @@ describe('recording the requirements of an assistant edit', () => {
     const first = recordConversationRequest(trace, PROMPT, { actorName: 'Ada', now: '2026-11-06T10:00:00.000Z' });
     const second = recordConversationRequest(trace, 'replace', { actorName: 'Ada', now: '2026-11-06T10:01:00.000Z' });
     recordElementChanges(trace, diffClassModel({}, HOTEL), {
-      diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'assistant', now: '2026-11-06T10:01:05.000Z',
+      diagramId: 'd1',
+      diagramTitle: 'Hotel',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T10:01:05.000Z',
       request: { ...second, text: 'replace', contentHash: 'h2' },
       requirements: readAssistantRequirements(REPLY)!,
       requirementsRequest: { ...first, text: PROMPT, contentHash: 'h1' },
@@ -216,17 +255,28 @@ describe('recording the requirements of an assistant edit', () => {
   it('records requirements no recorded request states without a prompt', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const trace = emptyTraceFile('p1');
-    const { callId, logId } = recordConversationRequest(trace, 'replace', { actorName: 'Ada', now: '2026-11-06T10:00:00.000Z' });
+    const { callId, logId } = recordConversationRequest(trace, 'replace', {
+      actorName: 'Ada',
+      now: '2026-11-06T10:00:00.000Z',
+    });
     recordElementChanges(trace, diffClassModel({}, HOTEL), {
-      diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'assistant', now: '2026-11-06T10:00:05.000Z',
-      request: { callId, logId, text: 'replace', contentHash: 'h' }, requirements: readAssistantRequirements(REPLY)!, model: HOTEL,
+      diagramId: 'd1',
+      diagramTitle: 'Hotel',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T10:00:05.000Z',
+      request: { callId, logId, text: 'replace', contentHash: 'h' },
+      requirements: readAssistantRequirements(REPLY)!,
+      model: HOTEL,
     });
     const [extraction] = operations(trace, 'RequirementExtraction');
     expect(extraction.reads).toEqual([]);
     expect(extraction.writes).toHaveLength(3);
     expect(trace.traceLinks.some((l) => l.operationId === extraction.id)).toBe(false);
     // The requirements do not reach a prompt, so every element keeps its link from the turn's own.
-    expect(builtFrom(trace, `${callId}:prompt`)).toEqual(expect.arrayContaining(['number', 'guestsWithinCapacity, other', 'Room']));
+    expect(builtFrom(trace, `${callId}:prompt`)).toEqual(
+      expect.arrayContaining(['number', 'guestsWithinCapacity, other', 'Room']),
+    );
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('without their prompt'));
     warn.mockRestore();
   });
@@ -258,13 +308,19 @@ describe('recording the requirements of an assistant edit', () => {
     const realized = trace.traceLinks
       .filter((l) => l.sourceId.startsWith(`${callId}:R`))
       .map((l) => [l.sourceId.slice(callId.length + 1), elementOf(l.targetId)?.name]);
-    expect(realized).toEqual([['R1', 'number'], ['R2', 'guestsWithinCapacity, other']]); // the box holding the invariant
+    expect(realized).toEqual([
+      ['R1', 'number'],
+      ['R2', 'guestsWithinCapacity, other'],
+    ]); // the box holding the invariant
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Property price'));
     const [session] = operations(trace, 'ModelingSession');
     expect(session.reads).toEqual(expect.arrayContaining([`${callId}:R1`, `${callId}:R2`]));
     expect(session.reads).not.toContain(`${callId}:R3`); // realized by no element: not modeled
     const link = trace.traceLinks.find((l) => l.sourceId === `${callId}:R1`)!;
-    expect(link).toMatchObject({ operationId: session.id, evidence: [{ type: 'AIEvidence', algorithm: UNKNOWN_ASSISTANT_LLM_NAME, logIds: [logId] }] });
+    expect(link).toMatchObject({
+      operationId: session.id,
+      evidence: [{ type: 'AIEvidence', algorithm: UNKNOWN_ASSISTANT_LLM_NAME, logIds: [logId] }],
+    });
     warn.mockRestore();
   });
 
@@ -277,11 +333,21 @@ describe('recording the requirements of an assistant edit', () => {
 
   it('offers the newest extraction to a generation run', () => {
     const { trace, callId } = record(readAssistantRequirements(REPLY)!);
-    const second = recordConversationRequest(trace, LIBRARY_REQUEST, { actorName: 'Ada', now: '2026-11-06T11:00:00.000Z' });
+    const second = recordConversationRequest(trace, LIBRARY_REQUEST, {
+      actorName: 'Ada',
+      now: '2026-11-06T11:00:00.000Z',
+    });
     const request = { ...second, text: LIBRARY_REQUEST, contentHash: 'h2' };
     recordElementChanges(trace, diffClassModel(HOTEL, LIBRARY), {
-      diagramId: 'd1', diagramTitle: 'Library', actorName: 'Ada', source: 'assistant', now: '2026-11-06T11:00:05.000Z',
-      request, requirementsRequest: request, requirements: LIBRARY_REQUIREMENTS, model: LIBRARY,
+      diagramId: 'd1',
+      diagramTitle: 'Library',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T11:00:05.000Z',
+      request,
+      requirementsRequest: request,
+      requirements: LIBRARY_REQUIREMENTS,
+      model: LIBRARY,
     });
     expect(latestRequirements(trace).map((r) => r.id)).toEqual([`${second.callId}:R1`]);
     expect(latestRequirements(emptyTraceFile('p1'))).toEqual([]);
@@ -299,8 +365,13 @@ describe('recording the requirements of an assistant edit', () => {
     expect(latestRequirements(trace).map((r) => r.kind)).toEqual(['ui', 'technical']);
     const second = recordConversationRequest(trace, 'a library', { actorName: 'Ada', now: '2026-11-06T11:00:00.000Z' });
     recordElementChanges(trace, diffClassModel(HOTEL, LIBRARY), {
-      diagramId: 'd1', diagramTitle: 'Library', actorName: 'Ada', source: 'assistant', now: '2026-11-06T11:00:05.000Z',
-      request: { ...second, text: 'a library', contentHash: 'h2' }, model: LIBRARY,
+      diagramId: 'd1',
+      diagramTitle: 'Library',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T11:00:05.000Z',
+      request: { ...second, text: 'a library', contentHash: 'h2' },
+      model: LIBRARY,
     });
     expect(latestRequirements(trace)).toEqual([]);
   });
@@ -311,31 +382,55 @@ describe('recording the requirements of an assistant edit', () => {
     // A short request (no extraction) replaces the hotel with a library: the hotel's requirements are gone.
     const second = recordConversationRequest(trace, 'a library', { actorName: 'Ada', now: '2026-11-06T11:00:00.000Z' });
     recordElementChanges(trace, diffClassModel(HOTEL, LIBRARY), {
-      diagramId: 'd1', diagramTitle: 'Library', actorName: 'Ada', source: 'assistant', now: '2026-11-06T11:00:05.000Z',
-      request: { ...second, text: 'a library', contentHash: 'h2' }, model: LIBRARY,
+      diagramId: 'd1',
+      diagramTitle: 'Library',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T11:00:05.000Z',
+      request: { ...second, text: 'a library', contentHash: 'h2' },
+      model: LIBRARY,
     });
     expect(latestRequirements(trace)).toEqual([]);
   });
 
   it('offers an earlier extraction the model still realizes when the newest is no longer realized', () => {
     const { trace, callId } = record(readAssistantRequirements(REPLY)!);
-    const second = recordConversationRequest(trace, LIBRARY_REQUEST, { actorName: 'Ada', now: '2026-11-06T11:00:00.000Z' });
+    const second = recordConversationRequest(trace, LIBRARY_REQUEST, {
+      actorName: 'Ada',
+      now: '2026-11-06T11:00:00.000Z',
+    });
     const request = { ...second, text: LIBRARY_REQUEST, contentHash: 'h2' };
     const merged: ClassModelLike = { ...HOTEL, elements: { ...HOTEL.elements, ...LIBRARY.elements } };
     recordElementChanges(trace, diffClassModel(HOTEL, merged), {
-      diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'assistant', now: '2026-11-06T11:00:05.000Z',
-      request, requirementsRequest: request, requirements: LIBRARY_REQUIREMENTS, model: merged,
+      diagramId: 'd1',
+      diagramTitle: 'Hotel',
+      actorName: 'Ada',
+      source: 'assistant',
+      now: '2026-11-06T11:00:05.000Z',
+      request,
+      requirementsRequest: request,
+      requirements: LIBRARY_REQUIREMENTS,
+      model: merged,
     });
     // The user deletes the books again: the hotel's requirements are the ones the model realizes.
     recordElementChanges(trace, diffClassModel(merged, HOTEL), {
-      diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'user', now: '2026-11-06T11:30:00.000Z',
+      diagramId: 'd1',
+      diagramTitle: 'Hotel',
+      actorName: 'Ada',
+      source: 'user',
+      now: '2026-11-06T11:30:00.000Z',
     });
     expect(latestRequirements(trace).map((r) => r.id)).toEqual(['R1', 'R2', 'R3'].map((id) => `${callId}:${id}`));
   });
 });
 
 describe('recording the requirements in the project trace', () => {
-  const project = { id: 'p-req', name: 'Hotel', owner: 'Ada', settings: { traceabilityEnabled: true } } as unknown as BesserProject;
+  const project = {
+    id: 'p-req',
+    name: 'Hotel',
+    owner: 'Ada',
+    settings: { traceabilityEnabled: true },
+  } as unknown as BesserProject;
   const diagram = { id: 'd1', title: 'Hotel' } as unknown as ProjectDiagram;
 
   beforeEach(() => setTraceStorage(memoryTraceStorage()));
@@ -380,7 +475,13 @@ describe('recording the requirements in the project trace', () => {
     recordClassDiagramUpdate(resumed, diagram, {}, HOTEL, 'assistant');
     // A later edit of the same reply (a layout or repair pass) adds an element.
     const guest = { id: 'guest', type: 'Class', name: 'Guest', owner: null };
-    recordClassDiagramUpdate(resumed, diagram, HOTEL, { ...HOTEL, elements: { ...HOTEL.elements, guest } }, 'assistant');
+    recordClassDiagramUpdate(
+      resumed,
+      diagram,
+      HOTEL,
+      { ...HOTEL, elements: { ...HOTEL.elements, guest } },
+      'assistant',
+    );
     await flushTraceSaves();
 
     const trace = await loadProjectTrace(resumed.id);

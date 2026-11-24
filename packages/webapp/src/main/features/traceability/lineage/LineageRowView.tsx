@@ -21,7 +21,15 @@ interface LineageRowViewProps {
 }
 
 /** One row of a lineage card: its fold button, its name (which selects it) and its out-of-date mark. */
-export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root, selected, anchor, onSelect, onToggle }) => {
+export const LineageRowView: React.FC<LineageRowViewProps> = ({
+  index,
+  row,
+  root,
+  selected,
+  anchor,
+  onSelect,
+  onToggle,
+}) => {
   const { t, i18n } = useTranslation();
   const { subject, depth } = row;
   const header = depth === 0;
@@ -49,7 +57,9 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
           type="button"
           onClick={onToggle}
           aria-expanded={row.expanded}
-          aria-label={t(row.expanded ? 'traceability.lineage.collapse' : 'traceability.lineage.expand', { name: label })}
+          aria-label={t(row.expanded ? 'traceability.lineage.collapse' : 'traceability.lineage.expand', {
+            name: label,
+          })}
           className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {row.expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
@@ -68,7 +78,10 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
         )}
       >
         <span
-          className={cn('block truncate', deleted ? 'text-muted-foreground line-through' : !row.traced && 'italic text-muted-foreground')}
+          className={cn(
+            'block truncate',
+            deleted ? 'text-muted-foreground line-through' : !row.traced && 'italic text-muted-foreground',
+          )}
           title={row.traced ? undefined : t('traceability.lineage.untraced')}
         >
           {label}
@@ -82,7 +95,11 @@ export const LineageRowView: React.FC<LineageRowViewProps> = ({ index, row, root
       </button>
       {!subtitle && count}
       {row.outOfDate && (
-        <AlertTriangle className="size-3.5 shrink-0 text-warning" role="img" aria-label={t('traceability.status.outOfDate')} />
+        <AlertTriangle
+          className="size-3.5 shrink-0 text-warning"
+          role="img"
+          aria-label={t('traceability.status.outOfDate')}
+        />
       )}
     </div>
   );

@@ -135,11 +135,25 @@ function ensureActor(trace: TraceFile, type: TraceActor['type'], name: string, n
 /** The tool of this type, name, version and provider, made on first use: the same model name served by two
  *  providers is two tools. */
 function ensureTool(
-  trace: TraceFile, type: TraceTool['type'], name: string, now: string, version?: string, provider?: string,
+  trace: TraceFile,
+  type: TraceTool['type'],
+  name: string,
+  now: string,
+  version?: string,
+  provider?: string,
 ): TraceTool {
-  let tool = trace.tools.find((t) => t.type === type && t.name === name && t.version === version && t.provider === provider);
+  let tool = trace.tools.find(
+    (t) => t.type === type && t.name === name && t.version === version && t.provider === provider,
+  );
   if (!tool) {
-    tool = { id: newId(), type, name, timestamp: now, ...(version ? { version } : {}), ...(provider ? { provider } : {}) };
+    tool = {
+      id: newId(),
+      type,
+      name,
+      timestamp: now,
+      ...(version ? { version } : {}),
+      ...(provider ? { provider } : {}),
+    };
     trace.tools.push(tool);
   }
   return tool;
@@ -151,12 +165,22 @@ export function findModelArtifact(trace: TraceFile, elementId: string): ModelArt
 }
 
 function ensureModelArtifact(
-  trace: TraceFile, elementId: string, elementType: string, name: string, parentId: string | undefined, now: string,
+  trace: TraceFile,
+  elementId: string,
+  elementType: string,
+  name: string,
+  parentId: string | undefined,
+  now: string,
 ): ModelArtifact {
   let artifact = findModelArtifact(trace, elementId);
   if (!artifact) {
     artifact = {
-      id: newId(), type: 'ModelArtifact', name: name || elementType, elementId, elementType, timestamp: now,
+      id: newId(),
+      type: 'ModelArtifact',
+      name: name || elementType,
+      elementId,
+      elementType,
+      timestamp: now,
       ...(parentId ? { parentId } : {}),
     };
     trace.artifacts.push(artifact);
@@ -171,7 +195,12 @@ function sameIds(a: string[], b: string[]): boolean {
 /** The open editor session of these actors, or a new one (with one call to `tool`, which lasts as long as the
  *  session) when the last operation is another one or idle. A generator's run is a session of its own: edits
  *  made after it are not part of it, so they mark its links out of date. */
-function sessionFor(trace: TraceFile, ctx: RecordContext, actorIds: string[], tool: TraceTool): ModelingSessionOperation {
+function sessionFor(
+  trace: TraceFile,
+  ctx: RecordContext,
+  actorIds: string[],
+  tool: TraceTool,
+): ModelingSessionOperation {
   const last = trace.operations[trace.operations.length - 1];
   const lastActivity = last ? ms(last.endedAt ?? last.startedAt) : 0;
   if (
@@ -184,15 +213,35 @@ function sessionFor(trace: TraceFile, ctx: RecordContext, actorIds: string[], to
     return last;
   }
   const session: ModelingSessionOperation = {
-    id: newId(), type: 'ModelingSession', status: 'SUCCEEDED', startedAt: ctx.now, endedAt: ctx.now,
-    performedBy: actorIds, reads: [], writes: [], changes: [],
-    toolCalls: [{ id: newId(), toolId: tool.id, sequenceNumber: 0, status: 'SUCCEEDED', startedAt: ctx.now, endedAt: ctx.now, logs: [] }],
+    id: newId(),
+    type: 'ModelingSession',
+    status: 'SUCCEEDED',
+    startedAt: ctx.now,
+    endedAt: ctx.now,
+    performedBy: actorIds,
+    reads: [],
+    writes: [],
+    changes: [],
+    toolCalls: [
+      {
+        id: newId(),
+        toolId: tool.id,
+        sequenceNumber: 0,
+        status: 'SUCCEEDED',
+        startedAt: ctx.now,
+        endedAt: ctx.now,
+        logs: [],
+      },
+    ],
   };
   trace.operations.push(session);
   return session;
 }
 
-function lastChange(session: ModelingSessionOperation, match: (c: TraceChangeEvent) => boolean): TraceChangeEvent | undefined {
+function lastChange(
+  session: ModelingSessionOperation,
+  match: (c: TraceChangeEvent) => boolean,
+): TraceChangeEvent | undefined {
   for (let i = session.changes.length - 1; i >= 0; i -= 1) {
     if (match(session.changes[i])) return session.changes[i];
   }
@@ -200,7 +249,12 @@ function lastChange(session: ModelingSessionOperation, match: (c: TraceChangeEve
 }
 
 /** Fold an update into an earlier change of the session when the merging rules say so. Returns true when folded. */
-function foldUpdate(session: ModelingSessionOperation, artifactId: string, change: ElementChange, now: string): boolean {
+function foldUpdate(
+  session: ModelingSessionOperation,
+  artifactId: string,
+  change: ElementChange,
+  now: string,
+): boolean {
   // The element's latest creation or deletion: an update folds into a creation only while it still stands.
   const lifecycle = lastChange(session, (c) => c.artifactId === artifactId && c.kind !== 'UPDATED');
   const created = lifecycle?.kind === 'CREATED' ? lifecycle : undefined;
@@ -226,27 +280,55 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
   const tool = ctx.generatorName
     ? ensureTool(trace, 'ModelGenerator', ctx.generatorName, ctx.now)
     : ensureTool(trace, 'Editor', EDITOR_TOOL_NAME, ctx.now);
-  const model = ensureModelArtifact(trace, ctx.diagramId, ctx.modelType ?? 'DomainModel', ctx.diagramTitle, undefined, ctx.now);
+  const model = ensureModelArtifact(
+    trace,
+    ctx.diagramId,
+    ctx.modelType ?? 'DomainModel',
+    ctx.diagramTitle,
+    undefined,
+    ctx.now,
+  );
   model.name = ctx.diagramTitle || model.name;
-  const session = sessionFor(trace, ctx, actors.map((a) => a.id), tool);
+  const session = sessionFor(
+    trace,
+    ctx,
+    actors.map((a) => a.id),
+    tool,
+  );
 
   for (const change of changes) {
     // An owner that existed before recording started is recorded now, so its members are filed under it.
     const parent = change.parentElementId
-      ? findModelArtifact(trace, change.parentElementId) ??
+      ? (findModelArtifact(trace, change.parentElementId) ??
         (change.parent &&
-          ensureModelArtifact(trace, change.parentElementId, change.parent.elementType, change.parent.name, model.id, ctx.now))
+          ensureModelArtifact(
+            trace,
+            change.parentElementId,
+            change.parent.elementType,
+            change.parent.name,
+            model.id,
+            ctx.now,
+          )))
       : undefined;
     const artifact = ensureModelArtifact(
-      trace, change.elementId, change.elementType, change.name, (parent ?? model).id, ctx.now,
+      trace,
+      change.elementId,
+      change.elementType,
+      change.name,
+      (parent ?? model).id,
+      ctx.now,
     );
     if (change.kind !== 'DELETED' && change.name) artifact.name = change.name;
     // The artifact has the element's current metaclass (it changes when the element is retyped).
-    if (change.kind !== 'DELETED' && change.elementType && artifact.elementType !== change.elementType) artifact.elementType = change.elementType;
+    if (change.kind !== 'DELETED' && change.elementType && artifact.elementType !== change.elementType)
+      artifact.elementType = change.elementType;
     if (change.feature === 'owner' && parent) artifact.parentId = parent.id;
     if (change.kind === 'UPDATED' && foldUpdate(session, artifact.id, change, ctx.now)) continue;
     session.changes.push({
-      id: newId(), kind: change.kind, artifactId: artifact.id, timestamp: ctx.now,
+      id: newId(),
+      kind: change.kind,
+      artifactId: artifact.id,
+      timestamp: ctx.now,
       ...(change.feature !== undefined ? { feature: change.feature } : {}),
       ...(change.oldValue !== undefined ? { oldValue: change.oldValue } : {}),
       ...(change.newValue !== undefined ? { newValue: change.newValue } : {}),
@@ -258,7 +340,12 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
     trace.operations.splice(trace.operations.indexOf(session), 1);
     return;
   }
-  linkBindings(trace, session, changes.filter((c) => c.kind === 'CREATED' || c.feature === 'bindings'), ctx);
+  linkBindings(
+    trace,
+    session,
+    changes.filter((c) => c.kind === 'CREATED' || c.feature === 'bindings'),
+    ctx,
+  );
   if (ctx.source === 'assistant' && ctx.request) {
     const touched = changes.filter((c) => c.kind !== 'DELETED').map((c) => findModelArtifact(trace, c.elementId)!);
     if (ctx.requirements) linkRequirements(trace, session, ctx, ctx.request, ctx.requirements);
@@ -267,7 +354,13 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
     const realized = realizedInTurn(trace, ctx.request);
     const builtFrom =
       ctx.requirementsRequest && conversationOf(trace, ctx.requirementsRequest) ? ctx.requirementsRequest : ctx.request;
-    linkRequest(trace, session, builtFrom, touched.filter((a) => !realized.has(a.id)), ctx.now);
+    linkRequest(
+      trace,
+      session,
+      builtFrom,
+      touched.filter((a) => !realized.has(a.id)),
+      ctx.now,
+    );
   }
 }
 
@@ -279,17 +372,40 @@ export function recordElementChanges(trace: TraceFile, changes: ElementChange[],
  */
 function linkBindings(trace: TraceFile, operation: TraceOperation, changes: ElementChange[], ctx: RecordContext): void {
   if (!ctx.bindings || !ctx.boundModel) return;
-  const boundModel = ensureModelArtifact(trace, ctx.boundModel.id, ctx.boundModel.modelType, ctx.boundModel.title, undefined, ctx.now);
+  const boundModel = ensureModelArtifact(
+    trace,
+    ctx.boundModel.id,
+    ctx.boundModel.modelType,
+    ctx.boundModel.title,
+    undefined,
+    ctx.now,
+  );
   for (const change of changes) {
     const target = findModelArtifact(trace, change.elementId);
     if (!target) continue;
     for (const bound of ctx.bindings.get(change.elementId) ?? []) {
       const owner = bound.parent
-        ? ensureModelArtifact(trace, bound.parent.elementId, bound.parent.elementType, bound.parent.name, boundModel.id, ctx.now)
+        ? ensureModelArtifact(
+            trace,
+            bound.parent.elementId,
+            bound.parent.elementType,
+            bound.parent.name,
+            boundModel.id,
+            ctx.now,
+          )
         : undefined;
-      const source = ensureModelArtifact(trace, bound.elementId, bound.elementType, bound.name, (owner ?? boundModel).id, ctx.now);
+      const source = ensureModelArtifact(
+        trace,
+        bound.elementId,
+        bound.elementType,
+        bound.name,
+        (owner ?? boundModel).id,
+        ctx.now,
+      );
       if (!operation.reads.includes(source.id)) operation.reads.push(source.id);
-      const evidence = [{ id: newId(), type: 'RuleEvidence' as const, rule: ctx.bindingRule ?? GUI_BINDING_RULE, timestamp: ctx.now }];
+      const evidence = [
+        { id: newId(), type: 'RuleEvidence' as const, rule: ctx.bindingRule ?? GUI_BINDING_RULE, timestamp: ctx.now },
+      ];
       const existing = trace.traceLinks.find((link) => link.sourceId === source.id && link.targetId === target.id);
       if (existing && ctx.generatorName) {
         // A generator run that derives the element again makes the link again: it holds from this run on.
@@ -298,13 +414,16 @@ function linkBindings(trace: TraceFile, operation: TraceOperation, changes: Elem
       }
       if (existing) continue;
       trace.traceLinks.push({
-        id: newId(), sourceId: source.id, targetId: target.id, operationId: operation.id, timestamp: ctx.now, evidence,
+        id: newId(),
+        sourceId: source.id,
+        targetId: target.id,
+        operationId: operation.id,
+        timestamp: ctx.now,
+        evidence,
       });
     }
   }
 }
-
-
 
 /* ------------------------------------------------------------------ conversations with the assistant */
 
@@ -351,7 +470,9 @@ function closeConversation(conversation: ConversationOperation): void {
  * The conversation goes on until it is ended (a new chat) or idle as long as a modeling session.
  */
 export function recordConversationRequest(
-  trace: TraceFile, text: string, ctx: { actorName: string; now: string },
+  trace: TraceFile,
+  text: string,
+  ctx: { actorName: string; now: string },
 ): { callId: string; logId: string } {
   let conversation = openConversation(trace);
   if (conversation && ms(ctx.now) - ms(lastActivity(conversation)) > SESSION_IDLE_MS) {
@@ -359,18 +480,38 @@ export function recordConversationRequest(
     conversation = undefined;
   }
   if (!conversation) {
-    const actors = [ensureActor(trace, 'Person', ctx.actorName, ctx.now), ensureActor(trace, 'Agent', ASSISTANT_AGENT_NAME, ctx.now)];
+    const actors = [
+      ensureActor(trace, 'Person', ctx.actorName, ctx.now),
+      ensureActor(trace, 'Agent', ASSISTANT_AGENT_NAME, ctx.now),
+    ];
     conversation = {
-      id: newId(), type: 'Conversation', status: 'RUNNING', startedAt: ctx.now,
-      performedBy: actors.map((a) => a.id), toolCalls: [], reads: [], writes: [],
+      id: newId(),
+      type: 'Conversation',
+      status: 'RUNNING',
+      startedAt: ctx.now,
+      performedBy: actors.map((a) => a.id),
+      toolCalls: [],
+      reads: [],
+      writes: [],
     };
     trace.operations.push(conversation);
   }
   cancelUnanswered(conversation);
   const llm = ensureTool(trace, 'LLM', UNKNOWN_ASSISTANT_LLM_NAME, ctx.now);
-  const log = { id: newId(), content: capped(text), sequenceNumber: 0, logType: 'INPUT_REQUEST' as const, timestamp: ctx.now };
+  const log = {
+    id: newId(),
+    content: capped(text),
+    sequenceNumber: 0,
+    logType: 'INPUT_REQUEST' as const,
+    timestamp: ctx.now,
+  };
   const call: TraceToolCall = {
-    id: newId(), toolId: llm.id, sequenceNumber: conversation.toolCalls.length, status: 'RUNNING', startedAt: ctx.now, logs: [log],
+    id: newId(),
+    toolId: llm.id,
+    sequenceNumber: conversation.toolCalls.length,
+    status: 'RUNNING',
+    startedAt: ctx.now,
+    logs: [log],
   };
   conversation.toolCalls.push(call);
   return { callId: call.id, logId: log.id };
@@ -380,14 +521,24 @@ export function recordConversationRequest(
  *  reply of the same turn, such as the message after an edit, is still added to it). `usage`, which a terminal
  *  reply may carry, is the turn's LLM and token totals: see {@link recordTurnUsage}. */
 export function recordConversationReply(
-  trace: TraceFile, kind: AssistantReplyKind, text: string, now: string, usage?: LlmUsage,
+  trace: TraceFile,
+  kind: AssistantReplyKind,
+  text: string,
+  now: string,
+  usage?: LlmUsage,
 ): boolean {
   const calls = openConversation(trace)?.toolCalls ?? [];
   const call = calls[calls.length - 1];
   // A reply before any request (a greeting when the assistant connects) belongs to no turn.
   if (!call) return false;
   if (text.trim()) {
-    call.logs.push({ id: newId(), content: capped(text), sequenceNumber: call.logs.length, logType: REPLY_LOG_TYPES[kind], timestamp: now });
+    call.logs.push({
+      id: newId(),
+      content: capped(text),
+      sequenceNumber: call.logs.length,
+      logType: REPLY_LOG_TYPES[kind],
+      timestamp: now,
+    });
   }
   if (kind !== 'progress') {
     call.status = kind === 'error' ? 'FAILED' : 'SUCCEEDED';
@@ -421,7 +572,11 @@ function recordTurnUsage(trace: TraceFile, call: TraceToolCall, usage: LlmUsage,
   const turnLogs = new Set(call.logs.map((log) => log.id));
   for (const link of trace.traceLinks) {
     for (const evidence of link.evidence) {
-      if (evidence.type === 'AIEvidence' && evidence.algorithm === previous.name && evidence.logIds?.some((id) => turnLogs.has(id))) {
+      if (
+        evidence.type === 'AIEvidence' &&
+        evidence.algorithm === previous.name &&
+        evidence.logIds?.some((id) => turnLogs.has(id))
+      ) {
         evidence.algorithm = llm.name;
       }
     }
@@ -463,7 +618,10 @@ function ensurePrompt(trace: TraceFile, request: AssistantRequest): string | und
     const content = capped(request.text);
     const firstLine = content.trim().split('\n')[0];
     const prompt: PromptArtifact = {
-      id: promptId, type: 'PromptArtifact', contentHash: request.contentHash, content,
+      id: promptId,
+      type: 'PromptArtifact',
+      contentHash: request.contentHash,
+      content,
       name: firstLine.length > PROMPT_NAME_CHARS ? `${firstLine.slice(0, PROMPT_NAME_CHARS)}…` : firstLine,
       timestamp: conversation.toolCalls.find((call) => call.id === request.callId)!.startedAt,
     };
@@ -491,7 +649,11 @@ function realizedInTurn(trace: TraceFile, request: AssistantRequest): Set<string
  * claimed, since the assistant reports none.
  */
 function linkRequest(
-  trace: TraceFile, session: ModelingSessionOperation, request: AssistantRequest, targets: ModelArtifact[], now: string,
+  trace: TraceFile,
+  session: ModelingSessionOperation,
+  request: AssistantRequest,
+  targets: ModelArtifact[],
+  now: string,
 ): void {
   const promptId = ensurePrompt(trace, request);
   if (!promptId) return; // the turn is not in this project's trace
@@ -499,8 +661,20 @@ function linkRequest(
   for (const target of new Set(targets)) {
     if (trace.traceLinks.some((link) => link.sourceId === promptId && link.targetId === target.id)) continue;
     trace.traceLinks.push({
-      id: newId(), sourceId: promptId, targetId: target.id, operationId: session.id, timestamp: now,
-      evidence: [{ id: newId(), type: 'AIEvidence', algorithm: turnLlmName(trace, request), logIds: [request.logId], timestamp: now }],
+      id: newId(),
+      sourceId: promptId,
+      targetId: target.id,
+      operationId: session.id,
+      timestamp: now,
+      evidence: [
+        {
+          id: newId(),
+          type: 'AIEvidence',
+          algorithm: turnLlmName(trace, request),
+          logIds: [request.logId],
+          timestamp: now,
+        },
+      ],
     });
   }
 }
@@ -511,23 +685,36 @@ function linkRequest(
  * when no recorded request does). Made on the first reply that carries them; a replayed reply finds it by id.
  */
 function ensureExtraction(
-  trace: TraceFile, conversation: ConversationOperation, request: AssistantRequest, stated: AssistantRequirements,
-  promptId: string | undefined, now: string,
+  trace: TraceFile,
+  conversation: ConversationOperation,
+  request: AssistantRequest,
+  stated: AssistantRequirements,
+  promptId: string | undefined,
+  now: string,
 ): RequirementExtractionOperation {
   const id = turnExtractionId(request.callId);
-  const existing = trace.operations.find((o): o is RequirementExtractionOperation => o.id === id && o.type === 'RequirementExtraction');
+  const existing = trace.operations.find(
+    (o): o is RequirementExtractionOperation => o.id === id && o.type === 'RequirementExtraction',
+  );
   if (existing) return existing;
   // An agent that does not name the extraction's model ran the one its turn is filed under.
   const turnCall = conversation.toolCalls.find((call) => call.id === request.callId);
   const llm = stated.model
     ? ensureTool(trace, 'LLM', stated.model.name, now, undefined, stated.model.provider)
-    : trace.tools.find((t) => t.id === turnCall?.toolId) ?? ensureTool(trace, 'LLM', UNKNOWN_ASSISTANT_LLM_NAME, now);
+    : (trace.tools.find((t) => t.id === turnCall?.toolId) ?? ensureTool(trace, 'LLM', UNKNOWN_ASSISTANT_LLM_NAME, now));
   const startedAt = conversation.toolCalls.find((call) => call.id === request.callId)!.startedAt;
   const extraction: RequirementExtractionOperation = {
-    id, type: 'RequirementExtraction', status: 'SUCCEEDED', startedAt, endedAt: now,
+    id,
+    type: 'RequirementExtraction',
+    status: 'SUCCEEDED',
+    startedAt,
+    endedAt: now,
     performedBy: [ensureActor(trace, 'Agent', ASSISTANT_AGENT_NAME, now).id],
-    toolCalls: [{ id: newId(), toolId: llm.id, sequenceNumber: 0, status: 'SUCCEEDED', startedAt, endedAt: now, logs: [] }],
-    reads: promptId ? [promptId] : [], writes: [],
+    toolCalls: [
+      { id: newId(), toolId: llm.id, sequenceNumber: 0, status: 'SUCCEEDED', startedAt, endedAt: now, logs: [] },
+    ],
+    reads: promptId ? [promptId] : [],
+    writes: [],
   };
   trace.operations.push(extraction);
   return extraction;
@@ -544,7 +731,10 @@ function ensureExtraction(
  * element the model does not have is left out with a warning, so the requirement reads as not modeled.
  */
 function linkRequirements(
-  trace: TraceFile, session: ModelingSessionOperation, ctx: RecordContext, request: AssistantRequest,
+  trace: TraceFile,
+  session: ModelingSessionOperation,
+  ctx: RecordContext,
+  request: AssistantRequest,
   stated: AssistantRequirements,
 ): void {
   const conversation = conversationOf(trace, request);
@@ -552,7 +742,9 @@ function linkRequirements(
   const { now } = ctx;
   const promptId = ctx.requirementsRequest && ensurePrompt(trace, ctx.requirementsRequest);
   if (!promptId) {
-    console.warn('No recorded request to the assistant states the requirements it extracted; they are recorded without their prompt.');
+    console.warn(
+      'No recorded request to the assistant states the requirements it extracted; they are recorded without their prompt.',
+    );
   }
   const extraction = ensureExtraction(trace, conversation, request, stated, promptId, now);
   const artifactIds = new Map(stated.requirements.map((r) => [r.id, `${request.callId}:${r.id}`]));
@@ -561,16 +753,29 @@ function linkRequirements(
     const id = artifactIds.get(requirement.id)!;
     if (trace.artifacts.some((a) => a.id === id)) continue; // a replayed reply
     const artifact: RequirementArtifact = {
-      id, type: 'RequirementArtifact', name: requirement.text, quote: requirement.quote, kind: requirement.kind, timestamp: now,
+      id,
+      type: 'RequirementArtifact',
+      name: requirement.text,
+      quote: requirement.quote,
+      kind: requirement.kind,
+      timestamp: now,
     };
     trace.artifacts.push(artifact);
     extraction.writes.push(id);
     if (!promptId) continue;
     const evidence = [{ id: newId(), type: 'RuleEvidence' as const, rule: REQUIREMENT_QUOTE_RULE, timestamp: now }];
-    trace.traceLinks.push({ id: newId(), sourceId: promptId, targetId: id, operationId: extraction.id, evidence, timestamp: now });
+    trace.traceLinks.push({
+      id: newId(),
+      sourceId: promptId,
+      targetId: id,
+      operationId: extraction.id,
+      evidence,
+      timestamp: now,
+    });
   }
-  const aiEvidence = (algorithm: string) =>
-    [{ id: newId(), type: 'AIEvidence' as const, algorithm, logIds: [request.logId], timestamp: now }];
+  const aiEvidence = (algorithm: string) => [
+    { id: newId(), type: 'AIEvidence' as const, algorithm, logIds: [request.logId], timestamp: now },
+  ];
 
   const diagram = findModelArtifact(trace, ctx.diagramId);
   for (const realization of stated.realizations) {
@@ -579,7 +784,9 @@ function linkRequirements(
     for (const ref of realization.elements) {
       const elementId = findNamedElement(ctx.model, ref);
       if (!elementId) {
-        console.warn(`Requirement ${realization.requirement} names ${ref.type} ${ref.name}, which the model does not have; it is not linked.`);
+        console.warn(
+          `Requirement ${realization.requirement} names ${ref.type} ${ref.name}, which the model does not have; it is not linked.`,
+        );
         continue;
       }
       // An element the edits did not touch (a merge into an existing model) enters the trace here.
@@ -587,7 +794,12 @@ function linkRequirements(
       if (trace.traceLinks.some((link) => link.sourceId === sourceId && link.targetId === target.id)) continue;
       if (!session.reads.includes(sourceId)) session.reads.push(sourceId);
       trace.traceLinks.push({
-        id: newId(), sourceId, targetId: target.id, operationId: session.id, evidence: aiEvidence(turnLlmName(trace, request)), timestamp: now,
+        id: newId(),
+        sourceId,
+        targetId: target.id,
+        operationId: session.id,
+        evidence: aiEvidence(turnLlmName(trace, request)),
+        timestamp: now,
       });
     }
   }
@@ -622,10 +834,12 @@ export function mergeTraceFragment(trace: TraceFile, fragment: TraceFile): void 
   const byId = new Map(trace.artifacts.map((a) => [a.id, a]));
   const byElementId = new Map<string, ModelArtifact>();
   for (const artifact of trace.artifacts) {
-    if (isModelArtifact(artifact) && !byElementId.has(artifact.elementId)) byElementId.set(artifact.elementId, artifact);
+    if (isModelArtifact(artifact) && !byElementId.has(artifact.elementId))
+      byElementId.set(artifact.elementId, artifact);
   }
 
-  for (const actor of fragment.actors ?? []) idMap.set(actor.id, ensureActor(trace, actor.type, actor.name, actor.timestamp).id);
+  for (const actor of fragment.actors ?? [])
+    idMap.set(actor.id, ensureActor(trace, actor.type, actor.name, actor.timestamp).id);
   for (const tool of fragment.tools ?? []) {
     idMap.set(tool.id, ensureTool(trace, tool.type, tool.name, tool.timestamp, tool.version, tool.provider).id);
   }
@@ -657,9 +871,11 @@ export function mergeTraceFragment(trace: TraceFile, fragment: TraceFile): void 
       reads: [...new Set(op.reads.map(mapped))],
       writes: [...new Set(op.writes.map(mapped))],
     };
-    if (merged.type === 'ModelingSession') merged.changes = merged.changes.map((c) => ({ ...c, artifactId: mapped(c.artifactId) }));
+    if (merged.type === 'ModelingSession')
+      merged.changes = merged.changes.map((c) => ({ ...c, artifactId: mapped(c.artifactId) }));
     const position = replaced.has(op.id) ? trace.operations.findIndex((o) => o.id === op.id) : -1;
-    if (position >= 0) trace.operations[position] = merged; // where the run was, in the history
+    if (position >= 0)
+      trace.operations[position] = merged; // where the run was, in the history
     else trace.operations.push(merged);
   }
   if (replaced.size > 0) dropUnusedActorsAndTools(trace, [...replaced.values()]);
@@ -699,7 +915,9 @@ function supersededOperations(trace: TraceFile, fragment: TraceFile): Map<string
 /** Remove from `trace` what `operation` wrote and nothing else uses, other than model artifacts, and its links. */
 function removeOperationOutput(trace: TraceFile, operation: TraceOperation): void {
   const usedElsewhere = new Set(
-    trace.operations.filter((o) => o.id !== operation.id).flatMap((o) => [...o.reads, ...o.writes, ...changesOf(o).map((c) => c.artifactId)]),
+    trace.operations
+      .filter((o) => o.id !== operation.id)
+      .flatMap((o) => [...o.reads, ...o.writes, ...changesOf(o).map((c) => c.artifactId)]),
   );
   const removed = new Set(operation.writes.filter((id) => !usedElsewhere.has(id)));
   for (const artifact of trace.artifacts) {
@@ -709,7 +927,12 @@ function removeOperationOutput(trace: TraceFile, operation: TraceOperation): voi
   for (let grew = removed.size > 0; grew; ) {
     grew = false;
     for (const artifact of trace.artifacts) {
-      if (artifact.parentId && removed.has(artifact.parentId) && !isModelArtifact(artifact) && !removed.has(artifact.id)) {
+      if (
+        artifact.parentId &&
+        removed.has(artifact.parentId) &&
+        !isModelArtifact(artifact) &&
+        !removed.has(artifact.id)
+      ) {
         removed.add(artifact.id);
         grew = true;
       }
@@ -717,7 +940,8 @@ function removeOperationOutput(trace: TraceFile, operation: TraceOperation): voi
   }
   trace.artifacts = trace.artifacts.filter((a) => !removed.has(a.id));
   for (const artifact of trace.artifacts) {
-    if (isCodeArtifact(artifact) && artifact.revisionOfId && removed.has(artifact.revisionOfId)) delete artifact.revisionOfId;
+    if (isCodeArtifact(artifact) && artifact.revisionOfId && removed.has(artifact.revisionOfId))
+      delete artifact.revisionOfId;
   }
   trace.traceLinks = trace.traceLinks.filter(
     (link) => link.operationId !== operation.id && !removed.has(link.sourceId) && !removed.has(link.targetId),
@@ -808,11 +1032,16 @@ export function pruneOldGenerations(
     if (artifact.parentId && dropped.has(artifact.parentId)) dropped.add(artifact.id);
   }
   trace.traceLinks = trace.traceLinks.filter(
-    (link) => !compact.has(link.operationId) && !remove.has(link.operationId) && !dropped.has(link.sourceId) && !dropped.has(link.targetId),
+    (link) =>
+      !compact.has(link.operationId) &&
+      !remove.has(link.operationId) &&
+      !dropped.has(link.sourceId) &&
+      !dropped.has(link.targetId),
   );
   trace.artifacts = trace.artifacts.filter((a) => !dropped.has(a.id));
   for (const artifact of trace.artifacts) {
-    if (isCodeArtifact(artifact) && artifact.revisionOfId && dropped.has(artifact.revisionOfId)) delete artifact.revisionOfId;
+    if (isCodeArtifact(artifact) && artifact.revisionOfId && dropped.has(artifact.revisionOfId))
+      delete artifact.revisionOfId;
   }
   trace.operations = trace.operations.filter((o) => !remove.has(o.id));
   for (const operation of trace.operations) {
@@ -869,32 +1098,69 @@ export function linkDerivedElements(
   trace: TraceFile,
   derived: DerivedElement[],
   ctx: {
-    diagramId: string; diagramTitle: string; modelType: string;
+    diagramId: string;
+    diagramTitle: string;
+    modelType: string;
     sourceModel: { id: string; title: string; modelType: string };
-    generatorName: string; rule: string; actorName: string; now: string;
+    generatorName: string;
+    rule: string;
+    actorName: string;
+    now: string;
   },
 ): boolean {
   const diagram = ensureModelArtifact(trace, ctx.diagramId, ctx.modelType, ctx.diagramTitle, undefined, ctx.now);
-  const sourceRoot = ensureModelArtifact(trace, ctx.sourceModel.id, ctx.sourceModel.modelType, ctx.sourceModel.title, undefined, ctx.now);
+  const sourceRoot = ensureModelArtifact(
+    trace,
+    ctx.sourceModel.id,
+    ctx.sourceModel.modelType,
+    ctx.sourceModel.title,
+    undefined,
+    ctx.now,
+  );
   const artifactsById = new Map(trace.artifacts.map((a) => [a.id, a]));
   const inDiagram = (artifactId: string): boolean => {
     let steps = 0;
-    for (let a = artifactsById.get(artifactId); a && steps <= MAX_PARENT_DEPTH; a = a.parentId ? artifactsById.get(a.parentId) : undefined, steps += 1) {
+    for (
+      let a = artifactsById.get(artifactId);
+      a && steps <= MAX_PARENT_DEPTH;
+      a = a.parentId ? artifactsById.get(a.parentId) : undefined, steps += 1
+    ) {
       if (a.id === diagram.id) return true;
     }
     return false;
   };
   const generatorTools = new Set(trace.tools.filter((t) => t.type === 'ModelGenerator').map((t) => t.id));
-  let session = [...trace.operations].reverse().find(
-    (o): o is ModelingSessionOperation =>
-      isModelingSession(o) && toolIdsOf(o).some((id) => generatorTools.has(id)) && o.changes.some((c) => inDiagram(c.artifactId)),
-  );
+  let session = [...trace.operations]
+    .reverse()
+    .find(
+      (o): o is ModelingSessionOperation =>
+        isModelingSession(o) &&
+        toolIdsOf(o).some((id) => generatorTools.has(id)) &&
+        o.changes.some((c) => inDiagram(c.artifactId)),
+    );
   if (!session) {
     const tool = ensureTool(trace, 'ModelGenerator', ctx.generatorName, ctx.now);
     session = {
-      id: newId(), type: 'ModelingSession', status: 'SUCCEEDED', startedAt: ctx.now, endedAt: ctx.now,
-      performedBy: [ensureActor(trace, 'Person', ctx.actorName, ctx.now).id], reads: [], writes: [], changes: [],
-      toolCalls: [{ id: newId(), toolId: tool.id, sequenceNumber: 0, status: 'SUCCEEDED', startedAt: ctx.now, endedAt: ctx.now, logs: [] }],
+      id: newId(),
+      type: 'ModelingSession',
+      status: 'SUCCEEDED',
+      startedAt: ctx.now,
+      endedAt: ctx.now,
+      performedBy: [ensureActor(trace, 'Person', ctx.actorName, ctx.now).id],
+      reads: [],
+      writes: [],
+      changes: [],
+      toolCalls: [
+        {
+          id: newId(),
+          toolId: tool.id,
+          sequenceNumber: 0,
+          status: 'SUCCEEDED',
+          startedAt: ctx.now,
+          endedAt: ctx.now,
+          logs: [],
+        },
+      ],
     };
     trace.operations.push(session);
   }
@@ -903,13 +1169,31 @@ export function linkDerivedElements(
     const target = findModelArtifact(trace, elementId) ?? undefined;
     if (!target) continue;
     const owner = source.parent
-      ? ensureModelArtifact(trace, source.parent.elementId, source.parent.elementType, source.parent.name, sourceRoot.id, ctx.now)
+      ? ensureModelArtifact(
+          trace,
+          source.parent.elementId,
+          source.parent.elementType,
+          source.parent.name,
+          sourceRoot.id,
+          ctx.now,
+        )
       : undefined;
-    const from = ensureModelArtifact(trace, source.elementId, source.elementType, source.name, (owner ?? sourceRoot).id, ctx.now);
+    const from = ensureModelArtifact(
+      trace,
+      source.elementId,
+      source.elementType,
+      source.name,
+      (owner ?? sourceRoot).id,
+      ctx.now,
+    );
     if (!session.reads.includes(from.id)) session.reads.push(from.id);
     if (trace.traceLinks.some((link) => link.sourceId === from.id && link.targetId === target.id)) continue;
     trace.traceLinks.push({
-      id: newId(), sourceId: from.id, targetId: target.id, operationId: session.id, timestamp: ctx.now,
+      id: newId(),
+      sourceId: from.id,
+      targetId: target.id,
+      operationId: session.id,
+      timestamp: ctx.now,
       evidence: [{ id: newId(), type: 'RuleEvidence', rule: ctx.rule, timestamp: ctx.now }],
     });
     recorded = true;
@@ -935,7 +1219,14 @@ export interface SpecDrivenRunSummary {
   generator?: string;
   changedFiles: string[];
   changedFileCount?: number;
-  verification: Array<{ state: 'verified' | 'notVerified' | 'shippedUnenforced'; kind: string; id: string; traceRef?: string; what: string; detail?: string }>;
+  verification: Array<{
+    state: 'verified' | 'notVerified' | 'shippedUnenforced';
+    kind: string;
+    id: string;
+    traceRef?: string;
+    what: string;
+    detail?: string;
+  }>;
   /** The diagrams the run read: id, title and B-UML model type. */
   diagrams: Array<{ id: string; title: string; modelType: string }>;
   /** The RequirementArtifact ids sent with the run. */
@@ -949,7 +1240,8 @@ export const specDrivenOperationId = (runId: string): string => `spec-driven:${r
  * operation as a stream summary, which the backend's trace of the run replaces whenever it arrives. A log record,
  * so the mark is part of the trace file and survives export and import.
  */
-export const SPEC_DRIVEN_STREAM_SUMMARY = 'Recorded from the Spec-Driven run\'s stream: the backend sent no trace of this run.';
+export const SPEC_DRIVEN_STREAM_SUMMARY =
+  "Recorded from the Spec-Driven run's stream: the backend sent no trace of this run.";
 
 /**
  * Whether `operation` is a Spec-Driven run recorded from its stream: marked {@link SPEC_DRIVEN_STREAM_SUMMARY}, or,
@@ -958,7 +1250,8 @@ export const SPEC_DRIVEN_STREAM_SUMMARY = 'Recorded from the Spec-Driven run\'s 
  */
 export function isStreamSummary(operation: TraceOperation, linked: Set<string>): boolean {
   if (operation.type !== 'CodeGeneration' || !operation.id.startsWith(specDrivenOperationId(''))) return false;
-  if (operation.toolCalls.some((call) => call.logs.some((log) => log.content === SPEC_DRIVEN_STREAM_SUMMARY))) return true;
+  if (operation.toolCalls.some((call) => call.logs.some((log) => log.content === SPEC_DRIVEN_STREAM_SUMMARY)))
+    return true;
   return operation.writes.length === 0 && !linked.has(operation.id);
 }
 
@@ -976,21 +1269,50 @@ export function recordSpecDrivenRun(trace: TraceFile, run: SpecDrivenRunSummary)
     ensureActor(trace, 'Person', run.actorName, run.startedAt).id,
     ensureActor(trace, 'Agent', SPEC_DRIVEN_AGENT_NAME, run.startedAt).id,
   ];
-  const reads = run.diagrams.map((d) => ensureModelArtifact(trace, d.id, d.modelType, d.title, undefined, run.startedAt).id);
+  const reads = run.diagrams.map(
+    (d) => ensureModelArtifact(trace, d.id, d.modelType, d.title, undefined, run.startedAt).id,
+  );
   const known = new Set(trace.artifacts.map((a) => a.id));
   // The run's own requirements, and the artifacts its verification items name (`traceRef`).
   const refs = run.verification.flatMap((v) => (v.traceRef ? [v.traceRef] : []));
   reads.push(...[...run.requirementIds, ...refs].filter((rid) => known.has(rid)));
   const toolCalls: TraceToolCall[] = [];
   const log = (call: TraceToolCall, content: string, logType: LogType = 'INFO') =>
-    call.logs.push({ id: newId(), content: capped(content), sequenceNumber: call.logs.length, logType, timestamp: run.endedAt });
+    call.logs.push({
+      id: newId(),
+      content: capped(content),
+      sequenceNumber: call.logs.length,
+      logType,
+      timestamp: run.endedAt,
+    });
   if (run.generator) {
     const tool = ensureTool(trace, 'CodeGenerator', run.generator, run.startedAt);
-    toolCalls.push({ id: newId(), toolId: tool.id, sequenceNumber: toolCalls.length, status: 'SUCCEEDED', startedAt: run.startedAt, endedAt: run.endedAt, logs: [] });
+    toolCalls.push({
+      id: newId(),
+      toolId: tool.id,
+      sequenceNumber: toolCalls.length,
+      status: 'SUCCEEDED',
+      startedAt: run.startedAt,
+      endedAt: run.endedAt,
+      logs: [],
+    });
   }
-  const llmTool = ensureTool(trace, 'LLM', run.llm?.model ?? UNKNOWN_ASSISTANT_LLM_NAME, run.startedAt, undefined, run.llm?.provider);
+  const llmTool = ensureTool(
+    trace,
+    'LLM',
+    run.llm?.model ?? UNKNOWN_ASSISTANT_LLM_NAME,
+    run.startedAt,
+    undefined,
+    run.llm?.provider,
+  );
   const llmCall: TraceToolCall = {
-    id: newId(), toolId: llmTool.id, sequenceNumber: toolCalls.length, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt, logs: [],
+    id: newId(),
+    toolId: llmTool.id,
+    sequenceNumber: toolCalls.length,
+    status: run.status,
+    startedAt: run.startedAt,
+    endedAt: run.endedAt,
+    logs: [],
   };
   toolCalls.push(llmCall);
   log(llmCall, SPEC_DRIVEN_STREAM_SUMMARY);
@@ -998,14 +1320,28 @@ export function recordSpecDrivenRun(trace: TraceFile, run: SpecDrivenRunSummary)
   if (run.costUsd !== undefined) log(llmCall, `Cost: ${run.costUsd.toFixed(4)} USD`);
   if (run.changedFiles.length > 0) {
     const more = (run.changedFileCount ?? run.changedFiles.length) - run.changedFiles.length;
-    log(llmCall, `Files written or edited:\n${run.changedFiles.join('\n')}${more > 0 ? `\n… and ${more} more` : ''}`, 'TOOL_RESULT');
+    log(
+      llmCall,
+      `Files written or edited:\n${run.changedFiles.join('\n')}${more > 0 ? `\n… and ${more} more` : ''}`,
+      'TOOL_RESULT',
+    );
   }
   for (const item of run.verification) {
-    log(llmCall, `${item.state} ${item.kind}${item.id ? ` ${item.id}` : ''}: ${item.what}${item.detail ? ` (${item.detail})` : ''}`);
+    log(
+      llmCall,
+      `${item.state} ${item.kind}${item.id ? ` ${item.id}` : ''}: ${item.what}${item.detail ? ` (${item.detail})` : ''}`,
+    );
   }
   trace.operations.push({
-    id, type: 'CodeGeneration', status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
-    performedBy, toolCalls, reads: [...new Set(reads)], writes: [],
+    id,
+    type: 'CodeGeneration',
+    status: run.status,
+    startedAt: run.startedAt,
+    endedAt: run.endedAt,
+    performedBy,
+    toolCalls,
+    reads: [...new Set(reads)],
+    writes: [],
   });
   return true;
 }

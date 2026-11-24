@@ -29,9 +29,14 @@ import type { TraceFile } from '../types/traceability';
  * The project's trace for an export of `payload`; the caller loads it first (`loadProjectTrace`). An export of
  * some diagram types carries only the part of the trace about the diagrams it holds (`traceOfDiagrams`).
  */
-function loadedTrace(projectId: string, payload: ExportableProjectPayload, selectedDiagramTypes?: SupportedDiagramType[]): TraceFile {
+function loadedTrace(
+  projectId: string,
+  payload: ExportableProjectPayload,
+  selectedDiagramTypes?: SupportedDiagramType[],
+): TraceFile {
   const trace = getProjectTrace(projectId);
-  if (!trace) throw new Error(`The trace of project ${projectId} is not loaded: call loadProjectTrace before exporting it.`);
+  if (!trace)
+    throw new Error(`The trace of project ${projectId} is not loaded: call loadProjectTrace before exporting it.`);
   if (!selectedDiagramTypes?.length) return trace;
   const exported = new Set(Object.values(payload.diagrams).flatMap((diagrams) => diagrams.map((d) => d.id)));
   return traceOfDiagrams(trace, exported);

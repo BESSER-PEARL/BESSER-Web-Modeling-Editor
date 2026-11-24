@@ -62,9 +62,11 @@ function readModel(raw: unknown): AssistantModel | undefined {
 }
 
 /** The requirements a reply carries, or undefined when it carries none that can be used. */
-export function readAssistantRequirements(
-  reply: { requirements?: unknown; realizations?: unknown; requirementsModel?: unknown },
-): AssistantRequirements | undefined {
+export function readAssistantRequirements(reply: {
+  requirements?: unknown;
+  realizations?: unknown;
+  requirementsModel?: unknown;
+}): AssistantRequirements | undefined {
   if (!Array.isArray(reply.requirements)) return undefined;
   const requirements = reply.requirements.map(readRequirement).filter((r): r is StatedRequirement => r !== undefined);
   const ids = new Set(requirements.map((r) => r.id));
@@ -87,11 +89,15 @@ const normalised = (value: string): string => value.replace(/\s+/g, ' ').trim().
 
 /** Whether `quote` is in `prompt`, ignoring case and whitespace differences: the check the assistant
  *  applies before it sends a requirement, repeated here because its word is not evidence. */
-export const quoteIsInPrompt = (quote: string, prompt: string): boolean => normalised(prompt).includes(normalised(quote));
+export const quoteIsInPrompt = (quote: string, prompt: string): boolean =>
+  normalised(prompt).includes(normalised(quote));
 
 /** The first of `requests` whose text has every quote of `stated`: the request they were extracted from.
  *  The assistant extracts from one request and sends only quotes found in it, so a request stating some
  *  quotes and not others is not it. */
-export function requestStating<T extends { text: string }>(stated: AssistantRequirements, requests: T[]): T | undefined {
+export function requestStating<T extends { text: string }>(
+  stated: AssistantRequirements,
+  requests: T[],
+): T | undefined {
   return requests.find((request) => stated.requirements.every((r) => quoteIsInPrompt(r.quote, request.text)));
 }

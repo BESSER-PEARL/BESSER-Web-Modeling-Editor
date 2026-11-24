@@ -27,34 +27,138 @@ function trace(): TraceFile {
       { id: 'llm', type: 'LLM', name: 'gpt-6-luna', timestamp: at(1) },
     ],
     artifacts: [
-      { id: 'cd', type: 'ModelArtifact', name: 'Library', elementId: 'd1', elementType: 'DomainModel', timestamp: at(1) },
-      { id: 'book', type: 'ModelArtifact', name: 'Book', elementId: 'c1', elementType: 'Class', parentId: 'cd', timestamp: at(1) },
-      { id: 'member', type: 'ModelArtifact', name: 'Member', elementId: 'c2', elementType: 'Class', parentId: 'cd', timestamp: at(1) },
-      { id: 'file', type: 'CodeArtifact', name: 'models.py', path: 'app/models.py', contentHash: 'h', timestamp: at(5) },
-      { id: 'lines', type: 'CodeArtifact', name: 'Book', path: 'app/models.py', contentHash: 'h', startLine: 2, endLine: 4, parentId: 'file', timestamp: at(5) },
-      { id: 'r1', type: 'RequirementArtifact', name: 'Books have an ISBN', quote: 'each book has an ISBN', kind: 'uniqueness', timestamp: at(3) },
-      { id: 'r2', type: 'RequirementArtifact', name: 'Members pay fines', quote: 'late members pay a fine', kind: 'rule', timestamp: at(3) },
+      {
+        id: 'cd',
+        type: 'ModelArtifact',
+        name: 'Library',
+        elementId: 'd1',
+        elementType: 'DomainModel',
+        timestamp: at(1),
+      },
+      {
+        id: 'book',
+        type: 'ModelArtifact',
+        name: 'Book',
+        elementId: 'c1',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: at(1),
+      },
+      {
+        id: 'member',
+        type: 'ModelArtifact',
+        name: 'Member',
+        elementId: 'c2',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: at(1),
+      },
+      {
+        id: 'file',
+        type: 'CodeArtifact',
+        name: 'models.py',
+        path: 'app/models.py',
+        contentHash: 'h',
+        timestamp: at(5),
+      },
+      {
+        id: 'lines',
+        type: 'CodeArtifact',
+        name: 'Book',
+        path: 'app/models.py',
+        contentHash: 'h',
+        startLine: 2,
+        endLine: 4,
+        parentId: 'file',
+        timestamp: at(5),
+      },
+      {
+        id: 'r1',
+        type: 'RequirementArtifact',
+        name: 'Books have an ISBN',
+        quote: 'each book has an ISBN',
+        kind: 'uniqueness',
+        timestamp: at(3),
+      },
+      {
+        id: 'r2',
+        type: 'RequirementArtifact',
+        name: 'Members pay fines',
+        quote: 'late members pay a fine',
+        kind: 'rule',
+        timestamp: at(3),
+      },
     ],
     operations: [
-      { ...base, id: 'm', type: 'ModelingSession', startedAt: at(1), performedBy: ['ada'],
-        changes: [{ id: 'c', kind: 'CREATED', artifactId: 'book', newValue: 'Book', timestamp: at(1) }] },
-      { ...base, id: 'chat', type: 'Conversation', startedAt: at(3), performedBy: ['ada', 'bot'],
-        toolCalls: [{ id: 't', toolId: 'llm', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: at(3), logs: [
-          { id: 'l1', content: 'Build me a lending library', sequenceNumber: 0, logType: 'INPUT_REQUEST', timestamp: at(3) },
-        ] }] },
-      { ...base, id: 'x', type: 'RequirementExtraction', startedAt: at(3, 11), performedBy: ['bot'], writes: ['r1', 'r2'] },
-      { ...base, id: 'g', type: 'CodeGeneration', startedAt: at(5), performedBy: ['ada'], writes: ['file', 'lines'],
-        toolCalls: [{ id: 'gc', toolId: 'gen', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: at(5), logs: [] }] },
+      {
+        ...base,
+        id: 'm',
+        type: 'ModelingSession',
+        startedAt: at(1),
+        performedBy: ['ada'],
+        changes: [{ id: 'c', kind: 'CREATED', artifactId: 'book', newValue: 'Book', timestamp: at(1) }],
+      },
+      {
+        ...base,
+        id: 'chat',
+        type: 'Conversation',
+        startedAt: at(3),
+        performedBy: ['ada', 'bot'],
+        toolCalls: [
+          {
+            id: 't',
+            toolId: 'llm',
+            sequenceNumber: 0,
+            status: 'SUCCEEDED',
+            startedAt: at(3),
+            logs: [
+              {
+                id: 'l1',
+                content: 'Build me a lending library',
+                sequenceNumber: 0,
+                logType: 'INPUT_REQUEST',
+                timestamp: at(3),
+              },
+            ],
+          },
+        ],
+      },
+      {
+        ...base,
+        id: 'x',
+        type: 'RequirementExtraction',
+        startedAt: at(3, 11),
+        performedBy: ['bot'],
+        writes: ['r1', 'r2'],
+      },
+      {
+        ...base,
+        id: 'g',
+        type: 'CodeGeneration',
+        startedAt: at(5),
+        performedBy: ['ada'],
+        writes: ['file', 'lines'],
+        toolCalls: [{ id: 'gc', toolId: 'gen', sequenceNumber: 0, status: 'SUCCEEDED', startedAt: at(5), logs: [] }],
+      },
     ],
     traceLinks: [
       { id: 'real', sourceId: 'r1', targetId: 'book', operationId: 'm', timestamp: at(3), evidence: [] },
-      { id: 'gen', sourceId: 'book', targetId: 'lines', operationId: 'g', timestamp: at(5),
-        evidence: [{ id: 'e', type: 'RuleEvidence', rule: 'class', timestamp: at(5) }] },
+      {
+        id: 'gen',
+        sourceId: 'book',
+        targetId: 'lines',
+        operationId: 'g',
+        timestamp: at(5),
+        evidence: [{ id: 'e', type: 'RuleEvidence', rule: 'class', timestamp: at(5) }],
+      },
     ],
   };
 }
 
-const titles = () => screen.queryAllByText(/^(Modeling session|Generated|Conversation with|Requirements extracted)/).map((e) => e.textContent);
+const titles = () =>
+  screen
+    .queryAllByText(/^(Modeling session|Generated|Conversation with|Requirements extracted)/)
+    .map((e) => e.textContent);
 
 describe('TimelineView search and filters', () => {
   it('searches conversation messages, requirements and file paths', () => {
@@ -112,9 +216,19 @@ describe('CoverageView search', () => {
 describe('CoverageView highlight', () => {
   it('points out the row of the artifact a link names, a member by its element’s row', () => {
     const t = trace();
-    t.artifacts.push({ id: 'isbn', type: 'ModelArtifact', name: 'isbn', elementId: 'a1', elementType: 'Property', parentId: 'book', timestamp: at(1) });
+    t.artifacts.push({
+      id: 'isbn',
+      type: 'ModelArtifact',
+      name: 'isbn',
+      elementId: 'a1',
+      elementType: 'Property',
+      parentId: 'book',
+      timestamp: at(1),
+    });
     const current = (highlightId: string) => {
-      const { container, unmount } = render(<CoverageView index={indexTrace(t)} onOpenElement={() => {}} highlightId={highlightId} />);
+      const { container, unmount } = render(
+        <CoverageView index={indexTrace(t)} onOpenElement={() => {}} highlightId={highlightId} />,
+      );
       const row = container.querySelector('tr[aria-current="true"] th button:not([aria-label])')?.textContent;
       unmount();
       return row;
@@ -129,7 +243,9 @@ describe('RequirementsView', () => {
   it('shows each requirement with its elements and code, uncovered ones marked, and jumps to lineage', () => {
     const onShowLineage = vi.fn();
     const onOpenElement = vi.fn();
-    const { container } = render(<RequirementsView index={indexTrace(trace())} onOpenElement={onOpenElement} onShowLineage={onShowLineage} />);
+    const { container } = render(
+      <RequirementsView index={indexTrace(trace())} onOpenElement={onOpenElement} onShowLineage={onShowLineage} />,
+    );
     const rows = [...container.querySelectorAll('tbody tr')] as HTMLElement[];
     expect(rows.map((r) => r.dataset.status)).toEqual(['generated', 'uncovered']);
     expect(rows[0].textContent).toContain('Books have an ISBN');
@@ -157,7 +273,17 @@ describe('RequirementsView', () => {
 
 describe('LineageView, keyboard access', () => {
   it('lists the drawn connectors as buttons that select their link', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10, x: 0, y: 0, toJSON: () => ({}) });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      right: 10,
+      top: 0,
+      bottom: 10,
+      width: 10,
+      height: 10,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
     render(<LineageView index={indexTrace(trace())} rootId={null} onRootChange={() => {}} onOpenElement={() => {}} />);
     const connector = screen.getByRole('button', { name: /^Library \(class diagram\) → Generated SQLAlchemy DDL/ });
     fireEvent.click(connector);
@@ -177,8 +303,15 @@ describe('SearchableCombobox', () => {
   ];
 
   it('keeps the matches under their headings', () => {
-    expect(filterComboItems(items, 'models.py').map((i) => (i.kind === 'option' ? i.value : i.key))).toEqual(['code', 'run', 'file']);
-    expect(filterComboItems(items, 'book').map((i) => (i.kind === 'option' ? i.value : i.key))).toEqual(['models', 'book']);
+    expect(filterComboItems(items, 'models.py').map((i) => (i.kind === 'option' ? i.value : i.key))).toEqual([
+      'code',
+      'run',
+      'file',
+    ]);
+    expect(filterComboItems(items, 'book').map((i) => (i.kind === 'option' ? i.value : i.key))).toEqual([
+      'models',
+      'book',
+    ]);
     expect(filterComboItems(items, '')).toBe(items);
   });
 
@@ -186,8 +319,14 @@ describe('SearchableCombobox', () => {
     const onChange = vi.fn();
     render(
       <SearchableCombobox
-        items={items} value="all" onChange={onChange} valueLabel="Whole project" label="Lineage of"
-        searchPlaceholder="Search" emptyText="Nothing" moreText={(n) => `${n} more`}
+        items={items}
+        value="all"
+        onChange={onChange}
+        valueLabel="Whole project"
+        label="Lineage of"
+        searchPlaceholder="Search"
+        emptyText="Nothing"
+        moreText={(n) => `${n} more`}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Lineage of: Whole project' }));

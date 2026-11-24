@@ -32,7 +32,11 @@ export const RunDetail: React.FC<{
         <ul className="space-y-0.5 text-xs">
           {files.map((file) => (
             <li key={file.id}>
-              <button type="button" onClick={() => onSelectNode(file.id)} className="w-full truncate rounded px-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button
+                type="button"
+                onClick={() => onSelectNode(file.id)}
+                className="w-full truncate rounded px-1 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 {file.name}
               </button>
             </li>

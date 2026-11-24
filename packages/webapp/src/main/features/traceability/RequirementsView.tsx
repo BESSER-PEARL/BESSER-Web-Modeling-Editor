@@ -46,7 +46,9 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({ index, onOpe
         `${row.requirement.name}\n${row.requirement.quote}\n${row.realizations.map((r) => r.element.name).join('\n')}\n${row.code.map((c) => c.file.path).join('\n')}`
           .toLowerCase()
           .includes(needle));
-    return coverage.groups.map((group) => ({ ...group, rows: group.rows.filter(keep) })).filter((group) => group.rows.length > 0);
+    return coverage.groups
+      .map((group) => ({ ...group, rows: group.rows.filter(keep) }))
+      .filter((group) => group.rows.length > 0);
   }, [coverage, filter, needle]);
 
   if (coverage.groups.length === 0) {
@@ -78,14 +80,18 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({ index, onOpe
         />
       </div>
 
-      {groups.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.requirements.noMatch')}</p>}
+      {groups.length === 0 && (
+        <p className="py-6 text-center text-sm text-muted-foreground">{t('traceability.requirements.noMatch')}</p>
+      )}
 
       {groups.map((group) => (
         <section key={group.extraction.id} className="overflow-hidden rounded-xl border border-border bg-card">
           <header className="space-y-1 border-b border-border bg-muted/40 px-4 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold">
-                {t('traceability.requirements.extractedAt', { time: formatTime(group.extraction.startedAt, i18n.language) })}
+                {t('traceability.requirements.extractedAt', {
+                  time: formatTime(group.extraction.startedAt, i18n.language),
+                })}
               </h3>
               <Badge variant={group.current ? 'soft' : 'outline'} size="sm">
                 {t(group.current ? 'traceability.requirements.current' : 'traceability.requirements.earlier')}
@@ -101,11 +107,21 @@ export const RequirementsView: React.FC<RequirementsViewProps> = ({ index, onOpe
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
-                  <th scope="col" className="w-[34%] px-4 py-2 font-medium">{t('traceability.requirements.columns.requirement')}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{t('traceability.requirements.columns.elements')}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{t('traceability.requirements.columns.code')}</th>
-                  <th scope="col" className="px-3 py-2 font-medium">{t('traceability.requirements.columns.verdict')}</th>
-                  <th scope="col" className="w-10 px-3 py-2"><span className="sr-only">{t('traceability.lineage.show')}</span></th>
+                  <th scope="col" className="w-[34%] px-4 py-2 font-medium">
+                    {t('traceability.requirements.columns.requirement')}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {t('traceability.requirements.columns.elements')}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {t('traceability.requirements.columns.code')}
+                  </th>
+                  <th scope="col" className="px-3 py-2 font-medium">
+                    {t('traceability.requirements.columns.verdict')}
+                  </th>
+                  <th scope="col" className="w-10 px-3 py-2">
+                    <span className="sr-only">{t('traceability.lineage.show')}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -137,10 +153,7 @@ const RequirementTableRow: React.FC<{
   const { requirement, realizations, code, verdicts, status } = row;
   const uncovered = status === 'uncovered';
   return (
-    <tr
-      data-status={status}
-      className={cn('border-t border-border align-top', uncovered && 'bg-warning/[0.06]')}
-    >
+    <tr data-status={status} className={cn('border-t border-border align-top', uncovered && 'bg-warning/[0.06]')}>
       <th scope="row" className="px-4 py-2.5 text-left font-normal">
         <div className="font-medium leading-snug">{requirement.name}</div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -194,11 +207,19 @@ const RequirementTableRow: React.FC<{
                   {entry.code.startLine !== undefined && `:${entry.code.startLine}–${entry.code.endLine}`}
                 </code>
                 {entry.outOfDate.length > 0 && (
-                  <AlertTriangle className="size-3 shrink-0 text-warning" role="img" aria-label={t('traceability.status.outOfDate')} />
+                  <AlertTriangle
+                    className="size-3 shrink-0 text-warning"
+                    role="img"
+                    aria-label={t('traceability.status.outOfDate')}
+                  />
                 )}
               </li>
             ))}
-            {code.length > 4 && <li className="text-muted-foreground">{t('traceability.lineage.moreLinks', { count: code.length - 4 })}</li>}
+            {code.length > 4 && (
+              <li className="text-muted-foreground">
+                {t('traceability.lineage.moreLinks', { count: code.length - 4 })}
+              </li>
+            )}
           </ul>
         )}
       </td>
@@ -210,8 +231,15 @@ const RequirementTableRow: React.FC<{
             {verdicts.slice(0, 3).map((verdict) => (
               <li key={verdict.link.id}>
                 <span className="font-medium tabular-nums">{formatConfidence(verdict.confidence?.value)}</span>
-                <span className="text-muted-foreground"> · {verdict.evidence.map((e) => describeEvidence(t, e)).join('; ') || t('traceability.lineage.noEvidence')}</span>
-                {verdict.confidence?.explanation && <p className="text-muted-foreground">{verdict.confidence.explanation}</p>}
+                <span className="text-muted-foreground">
+                  {' '}
+                  ·{' '}
+                  {verdict.evidence.map((e) => describeEvidence(t, e)).join('; ') ||
+                    t('traceability.lineage.noEvidence')}
+                </span>
+                {verdict.confidence?.explanation && (
+                  <p className="text-muted-foreground">{verdict.confidence.explanation}</p>
+                )}
               </li>
             ))}
           </ul>

@@ -26,7 +26,12 @@ describe('step events', () => {
   it('keep the current step with when it started and what came before it', () => {
     const card = replay([
       ...UNTIL_VALIDATION,
-      { event: 'step', phase: 'validate', message: 'First check: checking 35 requirements against the code', elapsedSeconds: 412.5 },
+      {
+        event: 'step',
+        phase: 'validate',
+        message: 'First check: checking 35 requirements against the code',
+        elapsedSeconds: 412.5,
+      },
     ]);
     expect(card.step).toEqual({
       message: 'First check: checking 35 requirements against the code',
@@ -40,7 +45,12 @@ describe('step events', () => {
     const card = replay([
       ...UNTIL_VALIDATION,
       { event: 'step', phase: 'validate', message: 'First check: checking the code for errors', elapsedSeconds: 380 },
-      { event: 'step', phase: 'validate', message: 'Fix attempt 1: fixing 24 blockers (20 about requirements)', elapsedSeconds: 520 },
+      {
+        event: 'step',
+        phase: 'validate',
+        message: 'Fix attempt 1: fixing 24 blockers (20 about requirements)',
+        elapsedSeconds: 520,
+      },
     ]);
     expect(card.step?.message).toBe('Fix attempt 1: fixing 24 blockers (20 about requirements)');
     expect(card.step?.startedAt).toBe(520);
@@ -52,12 +62,14 @@ describe('step events', () => {
       { event: 'step', phase: 'validate', message: 'Packaging the result', elapsedSeconds: 900 },
     ]);
     expect(replay([{ event: 'phase', phase: 'validate', message: 'Validating' }], stepped).step).toBeUndefined();
-    expect(replay([{ event: 'done', downloadUrl: '/d', fileName: 'app.zip', isZip: true, recipe: {} }], stepped).step)
-      .toBeUndefined();
+    expect(
+      replay([{ event: 'done', downloadUrl: '/d', fileName: 'app.zip', isZip: true, recipe: {} }], stepped).step,
+    ).toBeUndefined();
     expect(replay([{ event: 'error', code: 'CANCELLED', message: 'Cancelled' }], stepped).step).toBeUndefined();
     // A non-terminal warning does not end the step.
-    expect(replay([{ event: 'error', code: 'TIMEOUT', message: 'Runtime cap' }], stepped).step?.message)
-      .toBe('Packaging the result');
+    expect(replay([{ event: 'error', code: 'TIMEOUT', message: 'Runtime cap' }], stepped).step?.message).toBe(
+      'Packaging the result',
+    );
   });
 
   it('do not add a tool call or a phase row', () => {

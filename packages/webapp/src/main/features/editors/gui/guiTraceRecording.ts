@@ -50,7 +50,10 @@ interface TracedIdTarget {
 
 /** Give a traced component without a persistent id one: its GrapesJS id, kept in its attributes. */
 function ensureTracedId(component: TracedIdTarget): void {
-  const traced = isTracedComponent({ type: component.get('type') as string, tagName: component.get('tagName') as string } as GuiComponentLike);
+  const traced = isTracedComponent({
+    type: component.get('type') as string,
+    tagName: component.get('tagName') as string,
+  } as GuiComponentLike);
   if (traced && !component.getAttributes().id) component.addAttributes({ id: component.getId() });
 }
 

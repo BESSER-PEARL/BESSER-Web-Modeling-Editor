@@ -28,7 +28,10 @@ const misplacedScrolls = (page: Page) =>
         const overflowY = getComputedStyle(el).overflowY;
         return el.scrollTop > 0 && (overflowY === 'hidden' || overflowY === 'clip');
       })
-      .map((el) => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') || '').slice(0, 60)} scrollTop=${Math.round(el.scrollTop)}`),
+      .map(
+        (el) =>
+          `${el.tagName.toLowerCase()}.${(el.getAttribute('class') || '').slice(0, 60)} scrollTop=${Math.round(el.scrollTop)}`,
+      ),
   );
 
 test('opening a dropdown after using the assistant does not push the page out of place', async ({ context, page }) => {
@@ -56,8 +59,11 @@ test('opening a dropdown after using the assistant does not push the page out of
   // real mouse clicks: Playwright's own click() scrolls ancestors into view and would hide the bug
   await page.evaluate(() => {
     const scroller = document.querySelector('div.overflow-auto.pt-6') as HTMLElement;
-    const card = Array.from(scroller.querySelectorAll('button')).find((b) => (b.textContent || '').trim().startsWith('Presentation')) as HTMLElement;
-    scroller.scrollTop = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
+    const card = Array.from(scroller.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').trim().startsWith('Presentation'),
+    ) as HTMLElement;
+    scroller.scrollTop =
+      card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
   });
   const card = await page.locator('main button', { hasText: 'Presentation' }).first().boundingBox();
   await page.mouse.click(card!.x + 40, card!.y + 20);

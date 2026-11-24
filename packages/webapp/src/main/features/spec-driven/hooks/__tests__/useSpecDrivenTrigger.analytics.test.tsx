@@ -191,10 +191,15 @@ describe('Spec-Driven run analytics', () => {
     `"fileName":"out.zip","isZip":true,"recipe":{},${fields}}\n\n`;
 
   it('tells a run that is not verified apart from a success, with the real counts', async () => {
-    await runOnce(streamOf([START_FRAME, doneWith(
-      '"incomplete":false,"blockerCount":3,"notConfirmedCount":2,"unresolvedBlockerCount":0,' +
-      '"unverified":true,"unverifiedReason":"Acme app never started"',
-    )]));
+    await runOnce(
+      streamOf([
+        START_FRAME,
+        doneWith(
+          '"incomplete":false,"blockerCount":3,"notConfirmedCount":2,"unresolvedBlockerCount":0,' +
+            '"unverified":true,"unverifiedReason":"Acme app never started"',
+        ),
+      ]),
+    );
 
     const completed = sent('spec_run_completed')[0];
     expect(completed).toMatchObject({
@@ -208,9 +213,12 @@ describe('Spec-Driven run analytics', () => {
   });
 
   it('tells a run left with real blockers apart from a success', async () => {
-    await runOnce(streamOf([START_FRAME, doneWith(
-      '"incomplete":false,"blockerCount":5,"notConfirmedCount":3,"unresolvedBlockerCount":2',
-    )]));
+    await runOnce(
+      streamOf([
+        START_FRAME,
+        doneWith('"incomplete":false,"blockerCount":5,"notConfirmedCount":3,"unresolvedBlockerCount":2'),
+      ]),
+    );
 
     expect(sent('spec_run_completed')[0]).toMatchObject({
       outcome: 'unresolved',

@@ -27,7 +27,8 @@ export const STORE_REVISION_FIELD = 'storeRevision';
 
 /** The revision of a stored trace (0 for one stored before revisions, or none). */
 export function storedRevisionOf(stored: unknown): number {
-  const value = stored && typeof stored === 'object' ? (stored as Record<string, unknown>)[STORE_REVISION_FIELD] : undefined;
+  const value =
+    stored && typeof stored === 'object' ? (stored as Record<string, unknown>)[STORE_REVISION_FIELD] : undefined;
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : 0;
 }
 
@@ -41,7 +42,11 @@ export function withoutStoreRevision(stored: unknown): unknown {
 
 /** A write refused because another tab stored the trace since it was read. */
 export class TraceRevisionConflict extends Error {
-  constructor(readonly projectId: string, readonly expected: number, readonly found: number) {
+  constructor(
+    readonly projectId: string,
+    readonly expected: number,
+    readonly found: number,
+  ) {
     super(`The trace of project ${projectId} was saved elsewhere (revision ${found}, expected ${expected}).`);
     this.name = 'TraceRevisionConflict';
   }
@@ -82,7 +87,11 @@ export function indexedDbTraceStorage(factory: IDBFactory = indexedDB): TraceSto
       };
     }));
 
-  const run = <T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore, fail: (error: Error) => void) => IDBRequest<T> | void, result: () => T): Promise<T> =>
+  const run = <T>(
+    mode: IDBTransactionMode,
+    operation: (store: IDBObjectStore, fail: (error: Error) => void) => IDBRequest<T> | void,
+    result: () => T,
+  ): Promise<T> =>
     open().then(
       (db) =>
         new Promise<T>((resolve, reject) => {
@@ -115,7 +124,11 @@ export function indexedDbTraceStorage(factory: IDBFactory = indexedDB): TraceSto
   return {
     read: (projectId) => {
       let request: IDBRequest | undefined;
-      return run('readonly', (store) => (request = store.get(projectId)), () => request?.result);
+      return run(
+        'readonly',
+        (store) => (request = store.get(projectId)),
+        () => request?.result,
+      );
     },
     write: (projectId, trace, expectedRevision) => {
       let revision = 0;
@@ -137,7 +150,12 @@ export function indexedDbTraceStorage(factory: IDBFactory = indexedDB): TraceSto
         () => revision,
       );
     },
-    remove: (projectId) => run('readwrite', (store) => store.delete(projectId), () => undefined),
+    remove: (projectId) =>
+      run(
+        'readwrite',
+        (store) => store.delete(projectId),
+        () => undefined,
+      ),
   };
 }
 
@@ -148,7 +166,8 @@ export function memoryTraceStorage(): TraceStorage {
     read: async (projectId) => (traces.has(projectId) ? structuredClone(traces.get(projectId)) : undefined),
     write: async (projectId, trace, expectedRevision) => {
       const found = storedRevisionOf(traces.get(projectId));
-      if (expectedRevision !== undefined && found !== expectedRevision) throw new TraceRevisionConflict(projectId, expectedRevision, found);
+      if (expectedRevision !== undefined && found !== expectedRevision)
+        throw new TraceRevisionConflict(projectId, expectedRevision, found);
       traces.set(projectId, structuredClone({ ...traceOf(trace), [STORE_REVISION_FIELD]: found + 1 }));
       return found + 1;
     },

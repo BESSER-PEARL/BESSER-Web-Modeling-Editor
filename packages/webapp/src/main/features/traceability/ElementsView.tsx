@@ -94,7 +94,9 @@ export const ElementsView: React.FC<ElementsViewProps> = ({ index, selectedId, o
           className="h-8"
         />
         {diagrams.length === 0 && <p className="text-sm text-muted-foreground">{t('traceability.elements.empty')}</p>}
-        {diagrams.length > 0 && visible?.size === 0 && <p className="text-sm text-muted-foreground">{t('traceability.elements.noMatch')}</p>}
+        {diagrams.length > 0 && visible?.size === 0 && (
+          <p className="text-sm text-muted-foreground">{t('traceability.elements.noMatch')}</p>
+        )}
         <ul role="tree" className="max-h-[60vh] space-y-0.5 overflow-y-auto">
           {diagrams.map((diagram) => (
             <TreeNode key={diagram.id} artifact={diagram} tree={tree} />
@@ -105,7 +107,10 @@ export const ElementsView: React.FC<ElementsViewProps> = ({ index, selectedId, o
         <ElementDetail index={index} artifactId={selected.id} onShowLineage={onShowLineage} />
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border px-6 py-14 text-center">
-          <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
+          <span
+            className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground"
+            aria-hidden
+          >
             <MousePointerClick className="size-5" />
           </span>
           <p className="max-w-xs text-sm text-muted-foreground">{t('traceability.elements.pick')}</p>
@@ -127,7 +132,11 @@ interface TreeContext {
 }
 
 /** The artifacts that match the search or hold one that does, in one walk of the tree; null without a search. */
-function matchingIds(diagrams: ModelArtifact[], childrenOf: Map<string, ModelArtifact[]>, needle: string): Set<string> | null {
+function matchingIds(
+  diagrams: ModelArtifact[],
+  childrenOf: Map<string, ModelArtifact[]>,
+  needle: string,
+): Set<string> | null {
   if (!needle) return null;
   const result = new Set<string>();
   const visit = (artifact: ModelArtifact): boolean => {
@@ -151,7 +160,11 @@ const TreeNode: React.FC<{ artifact: ModelArtifact; tree: TreeContext }> = ({ ar
   const deleted = isDeleted(index, artifact.id);
 
   return (
-    <li role="treeitem" aria-expanded={children.length > 0 ? open : undefined} aria-selected={artifact.id === selectedId}>
+    <li
+      role="treeitem"
+      aria-expanded={children.length > 0 ? open : undefined}
+      aria-selected={artifact.id === selectedId}
+    >
       <div
         className={`flex items-center gap-1 rounded-md pr-2 text-sm ${
           artifact.id === selectedId ? 'bg-brand/10 text-brand-dark dark:text-brand-light' : 'hover:bg-accent'
@@ -161,7 +174,9 @@ const TreeNode: React.FC<{ artifact: ModelArtifact; tree: TreeContext }> = ({ ar
           <button
             type="button"
             onClick={() => tree.toggle(artifact.id)}
-            aria-label={t(open ? 'traceability.elements.collapse' : 'traceability.elements.expand', { name: artifact.name })}
+            aria-label={t(open ? 'traceability.elements.collapse' : 'traceability.elements.expand', {
+              name: artifact.name,
+            })}
             className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
           >
             {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
@@ -174,7 +189,9 @@ const TreeNode: React.FC<{ artifact: ModelArtifact; tree: TreeContext }> = ({ ar
           onClick={() => onSelect(artifact.id)}
           className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1 text-left"
         >
-          <span className={`truncate ${diagram ? 'font-semibold' : ''} ${deleted ? 'text-muted-foreground line-through' : ''}`}>
+          <span
+            className={`truncate ${diagram ? 'font-semibold' : ''} ${deleted ? 'text-muted-foreground line-through' : ''}`}
+          >
             {artifact.name}
           </span>
           <TypeTag>{elementTypeLabel(t, artifact.elementType)}</TypeTag>
@@ -191,17 +208,26 @@ const TreeNode: React.FC<{ artifact: ModelArtifact; tree: TreeContext }> = ({ ar
   );
 };
 
-const ElementDetail: React.FC<{ index: TraceIndex; artifactId: string; onShowLineage: (artifactId: string) => void }> = ({
-  index,
-  artifactId,
-  onShowLineage,
-}) => {
+const ElementDetail: React.FC<{
+  index: TraceIndex;
+  artifactId: string;
+  onShowLineage: (artifactId: string) => void;
+}> = ({ index, artifactId, onShowLineage }) => {
   const { t, i18n } = useTranslation();
   const artifact = index.artifacts.get(artifactId)!;
   const history = useMemo(() => historyOf(index, artifactId), [index, artifactId]);
   const generated = useMemo(() => generatedFrom(index, artifactId), [index, artifactId]);
   // The newest run of each generator: another generator's code is current, not older.
-  const current = useMemo(() => new Set(withoutOlderGenerations(index, generated.map((g) => g.link))), [index, generated]);
+  const current = useMemo(
+    () =>
+      new Set(
+        withoutOlderGenerations(
+          index,
+          generated.map((g) => g.link),
+        ),
+      ),
+    [index, generated],
+  );
   const [showOlder, setShowOlder] = useState(false);
   const shown = showOlder ? generated : generated.filter((g) => current.has(g.link));
 
@@ -226,7 +252,11 @@ const ElementDetail: React.FC<{ index: TraceIndex; artifactId: string; onShowLin
           <CodeFragment key={entry.link.id} entry={entry} index={index} locale={i18n.language} />
         ))}
         {generated.length > shown.length && (
-          <button type="button" className="text-xs text-brand-dark hover:underline dark:text-brand-light" onClick={() => setShowOlder(true)}>
+          <button
+            type="button"
+            className="text-xs text-brand-dark hover:underline dark:text-brand-light"
+            onClick={() => setShowOlder(true)}
+          >
             {t('traceability.elements.showOlder', { count: generated.length - shown.length })}
           </button>
         )}
@@ -234,13 +264,16 @@ const ElementDetail: React.FC<{ index: TraceIndex; artifactId: string; onShowLin
 
       <section className="space-y-2">
         <h4 className="text-sm font-semibold">{t('traceability.elements.history')}</h4>
-        {history.length === 0 && <p className="text-sm text-muted-foreground">{t('traceability.elements.noHistory')}</p>}
+        {history.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t('traceability.elements.noHistory')}</p>
+        )}
         <ol className="space-y-1 text-sm">
           {[...history].reverse().map(({ change, operation }) => (
             <li key={change.id} className="flex flex-wrap items-baseline gap-x-2">
               <span>{describeChange(t, change, index)}</span>
               <span className="text-xs text-muted-foreground">
-                {formatTime(change.timestamp, i18n.language)} · {operationLabel(t, operation, index)} · {actorNames(operation, index, t)}
+                {formatTime(change.timestamp, i18n.language)} · {operationLabel(t, operation, index)} ·{' '}
+                {actorNames(operation, index, t)}
               </span>
             </li>
           ))}
@@ -250,7 +283,11 @@ const ElementDetail: React.FC<{ index: TraceIndex; artifactId: string; onShowLin
   );
 };
 
-const CodeFragment: React.FC<{ entry: GeneratedFragment; index: TraceIndex; locale: string }> = ({ entry, index, locale }) => {
+const CodeFragment: React.FC<{ entry: GeneratedFragment; index: TraceIndex; locale: string }> = ({
+  entry,
+  index,
+  locale,
+}) => {
   const { t } = useTranslation();
   const lines = fragmentLines(entry);
   const rule = entry.link.evidence.find((e) => e.type === 'RuleEvidence');
@@ -261,7 +298,9 @@ const CodeFragment: React.FC<{ entry: GeneratedFragment; index: TraceIndex; loca
     <div className="overflow-hidden rounded-md border border-border">
       <div className="flex flex-wrap items-center gap-2 bg-muted/60 px-3 py-1.5 text-xs">
         <code className="font-medium">
-          {wholeFile ? entry.fragment.path : `${entry.fragment.path}:${entry.fragment.startLine}–${entry.fragment.endLine}`}
+          {wholeFile
+            ? entry.fragment.path
+            : `${entry.fragment.path}:${entry.fragment.startLine}–${entry.fragment.endLine}`}
         </code>
         {entry.operation && (
           <span className="text-muted-foreground">
@@ -270,7 +309,12 @@ const CodeFragment: React.FC<{ entry: GeneratedFragment; index: TraceIndex; loca
         )}
         <span className="ml-auto flex items-center gap-1">
           {entry.outOfDate.length > 0 ? (
-            <Badge variant="outline" size="sm" className="border-warning/40 bg-warning/10 text-warning" title={t('traceability.elements.outOfDateHelp')}>
+            <Badge
+              variant="outline"
+              size="sm"
+              className="border-warning/40 bg-warning/10 text-warning"
+              title={t('traceability.elements.outOfDateHelp')}
+            >
               <AlertTriangle className="mr-1 size-3" aria-hidden />
               {t('traceability.status.outOfDate')}
             </Badge>

@@ -13,7 +13,11 @@ export const OUT_OF_DATE_STROKE = 'stroke-warning';
 /** How a link is drawn: amber, solid when one of its own ends changed, dashed when only something upstream did. */
 export type LinkLook = 'upToDate' | 'endChanged' | 'upstreamChanged';
 export const lookOf = (edge: LineageEdge): LinkLook =>
-  edge.outOfDate.length === 0 ? 'upToDate' : edge.outOfDate.some((r) => r !== 'UPSTREAM_CHANGED') ? 'endChanged' : 'upstreamChanged';
+  edge.outOfDate.length === 0
+    ? 'upToDate'
+    : edge.outOfDate.some((r) => r !== 'UPSTREAM_CHANGED')
+      ? 'endChanged'
+      : 'upstreamChanged';
 
 /** Whether an AI decision made the link (so its pill says so: not by colour alone). */
 export const isAiEdge = (edge: LineageEdge) => edge.link.evidence.some((e) => e.type === 'AIEvidence');
@@ -27,7 +31,9 @@ export function bundleLook(edges: LineageEdge[]): LineageEdge {
 /** Whether a connector carries a pill: a bundle, an AI link, a link below full confidence, or one that may not hold. */
 export function hasPill(bundle: LineageBundle): boolean {
   const look = bundleLook(bundle.edges);
-  return bundle.edges.length > 1 || isAiEdge(look) || (look.link.confidence?.value ?? 1) < 1 || lookOf(look) !== 'upToDate';
+  return (
+    bundle.edges.length > 1 || isAiEdge(look) || (look.link.confidence?.value ?? 1) < 1 || lookOf(look) !== 'upToDate'
+  );
 }
 
 export const formatConfidence = (value: number | undefined) => (value === undefined ? '–' : value.toFixed(2));
@@ -68,12 +74,15 @@ export function placePills(pills: PillSpec[]): Point[] {
     for (const t of PILL_PLACES) {
       const point = at(t);
       const box = {
-        left: point.x - width / 2 - PILL_GAP / 2, right: point.x + width / 2 + PILL_GAP / 2,
-        top: point.y - height / 2 - PILL_GAP / 2, bottom: point.y + height / 2 + PILL_GAP / 2,
+        left: point.x - width / 2 - PILL_GAP / 2,
+        right: point.x + width / 2 + PILL_GAP / 2,
+        top: point.y - height / 2 - PILL_GAP / 2,
+        bottom: point.y + height / 2 + PILL_GAP / 2,
       };
       const overlap = placed.reduce(
         (sum, other) =>
-          sum + Math.max(0, Math.min(box.right, other.right) - Math.max(box.left, other.left)) *
+          sum +
+          Math.max(0, Math.min(box.right, other.right) - Math.max(box.left, other.left)) *
             Math.max(0, Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top)),
         0,
       );

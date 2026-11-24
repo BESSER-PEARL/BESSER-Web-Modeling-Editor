@@ -211,13 +211,19 @@ describe('step events (production wiring)', () => {
     });
     await act(async () => {
       pushEvent({
-        event: 'start', runId: '7c2a0000aaaaaaaaaaaaaaaaaaaaaaaa', provider: 'free',
-        llmModel: 'qwen3-coder:30b', maxCost: 1.0, maxRuntime: 900,
+        event: 'start',
+        runId: '7c2a0000aaaaaaaaaaaaaaaaaaaaaaaa',
+        provider: 'free',
+        llmModel: 'qwen3-coder:30b',
+        maxCost: 1.0,
+        maxRuntime: 900,
       } as SpecDrivenEvent);
       pushEvent({ event: 'phase', phase: 'validate', message: 'Validating', elapsedSeconds: 300 });
       pushEvent({
-        event: 'step', phase: 'validate',
-        message: 'First check: checking 12 requirements against the code', elapsedSeconds: 310,
+        event: 'step',
+        phase: 'validate',
+        message: 'First check: checking 12 requirements against the code',
+        elapsedSeconds: 310,
       });
       await new Promise((r) => setTimeout(r, 10));
     });

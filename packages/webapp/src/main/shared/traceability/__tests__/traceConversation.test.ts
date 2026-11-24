@@ -29,10 +29,12 @@ const T0 = Date.parse('2026-10-29T10:00:00.000Z');
 const at = (ms: number) => new Date(T0 + ms).toISOString();
 const who = { actorName: 'Ada' };
 
-const conversations = (trace: TraceFile) => trace.operations.filter((o): o is ConversationOperation => o.type === 'Conversation');
+const conversations = (trace: TraceFile) =>
+  trace.operations.filter((o): o is ConversationOperation => o.type === 'Conversation');
 const cls = (id: string, name: string) => ({ id, type: 'Class', name, owner: null, bounds: { x: 0, y: 0 } });
 const model = (elements: ReturnType<typeof cls>[]): ClassModelLike => ({
-  elements: Object.fromEntries(elements.map((e) => [e.id, e])), relationships: {},
+  elements: Object.fromEntries(elements.map((e) => [e.id, e])),
+  relationships: {},
 });
 
 describe('conversations with the assistant', () => {
@@ -47,7 +49,12 @@ describe('conversations with the assistant', () => {
     expect(trace.actors.map((a) => a.type)).toEqual(['Person', 'Agent']);
     expect(trace.tools).toEqual([expect.objectContaining({ type: 'LLM', name: UNKNOWN_ASSISTANT_LLM_NAME })]);
     const [turn] = chat.toolCalls;
-    expect(turn).toMatchObject({ toolId: trace.tools[0].id, sequenceNumber: 0, status: 'SUCCEEDED', endedAt: at(2000) });
+    expect(turn).toMatchObject({
+      toolId: trace.tools[0].id,
+      sequenceNumber: 0,
+      status: 'SUCCEEDED',
+      endedAt: at(2000),
+    });
     expect(turn.logs.map((l) => [l.sequenceNumber, l.logType, l.content])).toEqual([
       [0, 'INPUT_REQUEST', 'Add a Book class'],
       [1, 'INTERMEDIATE_MESSAGE', 'Designing the class…'],
@@ -74,7 +81,11 @@ describe('conversations with the assistant', () => {
     recordConversationRequest(trace, 'two', { ...who, now: at(2000) });
     recordConversationRequest(trace, 'three', { ...who, now: at(2000 + SESSION_IDLE_MS + 1) });
     const chats = conversations(trace);
-    expect(chats.map((c) => [c.status, c.toolCalls.length])).toEqual([['SUCCEEDED', 1], ['SUCCEEDED', 1], ['RUNNING', 1]]);
+    expect(chats.map((c) => [c.status, c.toolCalls.length])).toEqual([
+      ['SUCCEEDED', 1],
+      ['SUCCEEDED', 1],
+      ['RUNNING', 1],
+    ]);
     expect(chats[0].endedAt).toBe(at(1000)); // its last message
     expect(chats[1].toolCalls[0].status).toBe('CANCELLED');
   });
@@ -91,30 +102,52 @@ describe('conversations with the assistant', () => {
 
   it('links the elements an assistant edit created or changed to the request that asked for it', () => {
     const trace = emptyTraceFile('p1');
-    const { callId, logId } = recordConversationRequest(trace, 'Add Book and Author\nwith titles', { ...who, now: at(0) });
+    const { callId, logId } = recordConversationRequest(trace, 'Add Book and Author\nwith titles', {
+      ...who,
+      now: at(0),
+    });
     const request = { callId, logId, text: 'Add Book and Author\nwith titles', contentHash: 'h' };
     const edit = (previous: ClassModelLike, next: ClassModelLike, ms: number) =>
       recordElementChanges(trace, diffClassModel(previous, next), {
-        diagramId: 'd1', diagramTitle: 'Library', actorName: 'Ada', source: 'assistant', now: at(ms), request,
+        diagramId: 'd1',
+        diagramTitle: 'Library',
+        actorName: 'Ada',
+        source: 'assistant',
+        now: at(ms),
+        request,
       });
     edit(model([cls('old', 'Old')]), model([cls('c1', 'Book'), cls('c2', 'Author')]), 1000);
     edit(model([cls('c1', 'Book'), cls('c2', 'Author')]), model([cls('c1', 'Volume'), cls('c2', 'Author')]), 2000);
 
     const prompt = trace.artifacts.find((a) => a.type === 'PromptArtifact')!;
-    expect(prompt).toMatchObject({ name: 'Add Book and Author', content: request.text, contentHash: 'h', timestamp: at(0) });
+    expect(prompt).toMatchObject({
+      name: 'Add Book and Author',
+      content: request.text,
+      contentHash: 'h',
+      timestamp: at(0),
+    });
     expect(conversations(trace)[0].writes).toEqual([prompt.id]);
     const session = trace.operations.find((o): o is ModelingSessionOperation => o.type === 'ModelingSession')!;
     expect(session.reads).toEqual([prompt.id]);
     // One link per created or changed element, made by the edits' session; the deleted class gets none.
     const targets = trace.traceLinks.map((l) => trace.artifacts.find((a) => a.id === l.targetId)!.name).sort();
     expect(targets).toEqual(['Author', 'Volume']);
-    expect(trace.traceLinks.every((l) => l.sourceId === prompt.id && l.operationId === session.id && !l.confidence)).toBe(true);
-    expect(trace.traceLinks[0].evidence).toEqual([expect.objectContaining({ type: 'AIEvidence', algorithm: UNKNOWN_ASSISTANT_LLM_NAME, logIds: [logId] })]);
+    expect(
+      trace.traceLinks.every((l) => l.sourceId === prompt.id && l.operationId === session.id && !l.confidence),
+    ).toBe(true);
+    expect(trace.traceLinks[0].evidence).toEqual([
+      expect.objectContaining({ type: 'AIEvidence', algorithm: UNKNOWN_ASSISTANT_LLM_NAME, logIds: [logId] }),
+    ]);
   });
 });
 
 describe('recording a conversation in the project trace', () => {
-  const project = { id: 'p-chat', name: 'Library', owner: 'Ada', settings: { traceabilityEnabled: true } } as unknown as BesserProject;
+  const project = {
+    id: 'p-chat',
+    name: 'Library',
+    owner: 'Ada',
+    settings: { traceabilityEnabled: true },
+  } as unknown as BesserProject;
   const diagram = { id: 'd1', title: 'Library' } as unknown as ProjectDiagram;
 
   beforeEach(() => setTraceStorage(memoryTraceStorage()));
@@ -134,15 +167,20 @@ describe('recording a conversation in the project trace', () => {
     const prompt = trace.artifacts.find((a) => a.type === 'PromptArtifact')!;
     // The hash is the SHA-256 of the request.
     expect(prompt).toMatchObject({ content: 'Add a Book class', contentHash: expect.stringMatching(/^[0-9a-f]{64}$/) });
-    expect(trace.traceLinks.map((l) => [l.sourceId, trace.artifacts.find((a) => a.id === l.targetId)!.name])).toEqual([[prompt.id, 'Book']]);
+    expect(trace.traceLinks.map((l) => [l.sourceId, trace.artifacts.find((a) => a.id === l.targetId)!.name])).toEqual([
+      [prompt.id, 'Book'],
+    ]);
   });
 
   it('never records the stored LLM key the user pasted into the chat', async () => {
     const key = 'sk-test-secret-1234567890';
     writeLlmKey('openai', key);
     try {
-      await recordAssistantRequest(project, `${key}
-Add a Book class, my key is ${key}`);
+      await recordAssistantRequest(
+        project,
+        `${key}
+Add a Book class, my key is ${key}`,
+      );
       recordAssistantReply(project, 'answer', `I will not use ${key}.`);
       recordClassDiagramUpdate(project, diagram, model([]), model([cls('c1', 'Book')]), 'assistant');
       await flushTraceSaves();

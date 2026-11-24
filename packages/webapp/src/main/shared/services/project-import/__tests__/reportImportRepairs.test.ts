@@ -59,7 +59,7 @@ describe('importProjectFromBUML', () => {
     vi.unstubAllGlobals();
   });
 
-  it('imports the project without a trace and shows the backend\'s trace-not-imported warning', async () => {
+  it("imports the project without a trace and shows the backend's trace-not-imported warning", async () => {
     const project = createDefaultProject('algorithme', '', 'me');
     const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
     const warning = {

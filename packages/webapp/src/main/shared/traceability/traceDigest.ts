@@ -1,10 +1,31 @@
-import type { CodeArtifact, ModelArtifact, TraceArtifact, TraceEvidence, TraceFile, TraceOperation } from '../types/traceability';
-import { changesOf, isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact, toolIdsOf } from '../types/traceability';
+import type {
+  CodeArtifact,
+  ModelArtifact,
+  TraceArtifact,
+  TraceEvidence,
+  TraceFile,
+  TraceOperation,
+} from '../types/traceability';
+import {
+  changesOf,
+  isCodeArtifact,
+  isModelArtifact,
+  isPromptArtifact,
+  isRequirementArtifact,
+  toolIdsOf,
+} from '../types/traceability';
 import { lineageOf } from './lineage';
 import { requirementCoverage } from './requirementCoverage';
 import type { TraceIndex } from './traceQueries';
 import {
-  generatedFrom, historyOf, isDeleted, isDiagram, MAX_PARENT_DEPTH, outOfDate, qualifiedName, withDescendants,
+  generatedFrom,
+  historyOf,
+  isDeleted,
+  isDiagram,
+  MAX_PARENT_DEPTH,
+  outOfDate,
+  qualifiedName,
+  withDescendants,
 } from './traceQueries';
 import { traceSummary } from './traceSummary';
 
@@ -131,7 +152,10 @@ export interface TraceDigestOptions {
 }
 
 const OPERATION_TYPES: readonly TraceDigestOperationType[] = [
-  'ModelingSession', 'CodeGeneration', 'RequirementExtraction', 'Conversation',
+  'ModelingSession',
+  'CodeGeneration',
+  'RequirementExtraction',
+  'Conversation',
 ];
 
 const cap = (value: string, max: number): string => (value.length > max ? value.slice(0, max) : value);
@@ -141,7 +165,10 @@ const names = (values: string[]): string[] => values.filter(Boolean).slice(0, TR
 
 const reasonsOf = (reasons: string[]): TraceDigestReason[] => reasons as TraceDigestReason[];
 
-const byNewest = <T>(time: (item: T) => string) => (a: T, b: T) => time(b).localeCompare(time(a));
+const byNewest =
+  <T>(time: (item: T) => string) =>
+  (a: T, b: T) =>
+    time(b).localeCompare(time(a));
 
 /** "Person:Ana", "Agent:modeling-assistant". */
 function actorsOf(index: TraceIndex, operation: TraceOperation): string[] {
@@ -154,13 +181,17 @@ function actorsOf(index: TraceIndex, operation: TraceOperation): string[] {
 }
 
 const toolNamesOf = (index: TraceIndex, operation: TraceOperation): string[] =>
-  names(toolIdsOf(operation).flatMap((id) => {
-    const tool = index.toolsById.get(id);
-    return tool ? [tool.name] : [];
-  }));
+  names(
+    toolIdsOf(operation).flatMap((id) => {
+      const tool = index.toolsById.get(id);
+      return tool ? [tool.name] : [];
+    }),
+  );
 
 const generatorOf = (index: TraceIndex, operation: TraceOperation): string =>
-  toolIdsOf(operation).map((id) => index.toolsById.get(id)).find((tool) => tool?.type === 'CodeGenerator')?.name ?? 'code generator';
+  toolIdsOf(operation)
+    .map((id) => index.toolsById.get(id))
+    .find((tool) => tool?.type === 'CodeGenerator')?.name ?? 'code generator';
 
 /** `Book.isbn`, or a file's path with its lines: `sql_alchemy.py:108-140`. */
 function endName(index: TraceIndex, artifact: TraceArtifact): string {
@@ -175,7 +206,9 @@ const linesOf = (code: CodeArtifact): string | undefined =>
   code.startLine !== undefined ? `${code.startLine}-${code.endLine ?? code.startLine}` : undefined;
 
 function evidenceText(evidence: TraceEvidence[]): string | undefined {
-  const parts = evidence.map((e) => (e.type === 'AIEvidence' ? `AIEvidence: ${e.algorithm}` : `RuleEvidence: ${e.rule}`));
+  const parts = evidence.map((e) =>
+    e.type === 'AIEvidence' ? `AIEvidence: ${e.algorithm}` : `RuleEvidence: ${e.rule}`,
+  );
   return parts.length > 0 ? text(parts.join('; ')) : undefined;
 }
 
@@ -290,7 +323,11 @@ function phrasesIn(lookup: FocusLookup, message: string): Map<string, number> {
  * The message is split into words once and its runs of words looked up in names indexed once per trace index, so
  * the cost is that of the message, not of the trace.
  */
-export function findFocusArtifacts(index: TraceIndex, message: string, max: number = TRACE_DIGEST_CAPS.focus): TraceArtifact[] {
+export function findFocusArtifacts(
+  index: TraceIndex,
+  message: string,
+  max: number = TRACE_DIGEST_CAPS.focus,
+): TraceArtifact[] {
   if (!message.trim()) return [];
   const lookup = focusLookupOf(index);
   const found = phrasesIn(lookup, message.toLowerCase());
@@ -340,9 +377,10 @@ function focusEntry(index: TraceIndex, artifact: TraceArtifact): TraceDigestFocu
 
   // The artifact's own changes and those of its parts (a class's attributes), oldest first; the newest are kept.
   const history = historyOf(index, artifact.id).map(({ change, operation, artifact: changed }): TraceDigestChange => {
-    const feature = changed.id === artifact.id
-      ? change.feature
-      : [qualifiedName(index, changed), change.feature].filter(Boolean).join(change.feature ? '.' : '');
+    const feature =
+      changed.id === artifact.id
+        ? change.feature
+        : [qualifiedName(index, changed), change.feature].filter(Boolean).join(change.feature ? '.' : '');
     const by = actorsOf(index, operation).join(', ');
     const via = toolNamesOf(index, operation).join(', ');
     return {
@@ -388,47 +426,53 @@ function focusEntry(index: TraceIndex, artifact: TraceArtifact): TraceDigestFocu
     }
   }
   if (derived.length > 0) {
-    entry.derived = derived.sort(byNewest((d) => d.at)).slice(0, TRACE_DIGEST_CAPS.focusDerived).map(({ at: _at, ...rest }) => rest);
+    entry.derived = derived
+      .sort(byNewest((d) => d.at))
+      .slice(0, TRACE_DIGEST_CAPS.focusDerived)
+      .map(({ at: _at, ...rest }) => rest);
   }
   return entry;
 }
 
 /* --------------------------------------------------------------- sections */
 
-function recentOperations(index: TraceIndex, newest: TraceOperation[], options: TraceDigestOptions): TraceDigestOperation[] {
-  return newest
-    .map((operation): TraceDigestOperation => {
-      const by = actorsOf(index, operation);
-      const tools = toolNamesOf(index, operation);
-      const summary = options.summarize?.(operation, index);
-      return {
-        id: name(operation.id),
-        type: operation.type,
-        status: operation.status,
-        startedAt: name(operation.startedAt),
-        ...(by.length > 0 ? { by } : {}),
-        ...(tools.length > 0 ? { tools } : {}),
-        ...(summary ? { summary: text(summary) } : {}),
-      };
-    });
+function recentOperations(
+  index: TraceIndex,
+  newest: TraceOperation[],
+  options: TraceDigestOptions,
+): TraceDigestOperation[] {
+  return newest.map((operation): TraceDigestOperation => {
+    const by = actorsOf(index, operation);
+    const tools = toolNamesOf(index, operation);
+    const summary = options.summarize?.(operation, index);
+    return {
+      id: name(operation.id),
+      type: operation.type,
+      status: operation.status,
+      startedAt: name(operation.startedAt),
+      ...(by.length > 0 ? { by } : {}),
+      ...(tools.length > 0 ? { tools } : {}),
+      ...(summary ? { summary: text(summary) } : {}),
+    };
+  });
 }
 
 function requirementsOf(index: TraceIndex): TraceDigestRequirement[] {
   // The requirements of the extraction whose model still stands, as the page shows them.
-  const rows = requirementCoverage(index).groups.filter((g) => g.current).flatMap((g) => g.rows);
-  return rows
-    .slice(0, TRACE_DIGEST_CAPS.requirements)
-    .map((row): TraceDigestRequirement => {
-      const realizedBy = names(row.realizations.filter((r) => !r.deleted).map((r) => qualifiedName(index, r.element)));
-      return {
-        id: name(row.requirement.id),
-        kind: name(row.requirement.kind),
-        text: text(row.requirement.name),
-        ...(row.requirement.quote ? { quote: text(row.requirement.quote) } : {}),
-        ...(realizedBy.length > 0 ? { realizedBy } : {}),
-        covered: row.status !== 'uncovered',
-      };
-    });
+  const rows = requirementCoverage(index)
+    .groups.filter((g) => g.current)
+    .flatMap((g) => g.rows);
+  return rows.slice(0, TRACE_DIGEST_CAPS.requirements).map((row): TraceDigestRequirement => {
+    const realizedBy = names(row.realizations.filter((r) => !r.deleted).map((r) => qualifiedName(index, r.element)));
+    return {
+      id: name(row.requirement.id),
+      kind: name(row.requirement.kind),
+      text: text(row.requirement.name),
+      ...(row.requirement.quote ? { quote: text(row.requirement.quote) } : {}),
+      ...(realizedBy.length > 0 ? { realizedBy } : {}),
+      covered: row.status !== 'uncovered',
+    };
+  });
 }
 
 function generationsOf(index: TraceIndex): TraceDigestGeneration[] {
@@ -473,7 +517,10 @@ function digestBaseOf(trace: TraceFile, index: TraceIndex): DigestBase {
   if (cached) return cached;
   const lineage = lineageOf(index, null, { history: false });
   const summary = traceSummary(index, lineage);
-  const operations = Object.fromEntries(OPERATION_TYPES.map((type) => [type, 0])) as Record<TraceDigestOperationType, number>;
+  const operations = Object.fromEntries(OPERATION_TYPES.map((type) => [type, 0])) as Record<
+    TraceDigestOperationType,
+    number
+  >;
   for (const operation of trace.operations) operations[operation.type] += 1;
 
   const outOfDate = lineage.edges
@@ -483,15 +530,17 @@ function digestBaseOf(trace: TraceFile, index: TraceIndex): DigestBase {
       const target = index.artifacts.get(edge.link.targetId);
       return source && target ? [{ edge, source, target }] : [];
     })
-    .sort((a, b) => b.edge.link.timestamp.localeCompare(a.edge.link.timestamp)
-      || endName(index, a.source).localeCompare(endName(index, b.source))
-      || endName(index, a.target).localeCompare(endName(index, b.target)))
+    .sort(
+      (a, b) =>
+        b.edge.link.timestamp.localeCompare(a.edge.link.timestamp) ||
+        endName(index, a.source).localeCompare(endName(index, b.source)) ||
+        endName(index, a.target).localeCompare(endName(index, b.target)),
+    )
     .slice(0, TRACE_DIGEST_CAPS.outOfDate)
     .map(({ edge, source, target }): TraceDigestOutOfDate => {
       const operation = index.operations.get(edge.link.operationId);
-      const generation = operation?.type === 'CodeGeneration'
-        ? `${generatorOf(index, operation)} @ ${operation.startedAt}`
-        : undefined;
+      const generation =
+        operation?.type === 'CodeGeneration' ? `${generatorOf(index, operation)} @ ${operation.startedAt}` : undefined;
       return {
         source: name(endName(index, source)),
         target: name(endName(index, target)),
@@ -502,7 +551,9 @@ function digestBaseOf(trace: TraceFile, index: TraceIndex): DigestBase {
 
   const base: DigestBase = {
     counts: { artifacts: summary.artifacts, links: summary.links, outOfDateLinks: summary.outOfDateLinks, operations },
-    newestOperations: [...trace.operations].sort(byNewest((o) => o.startedAt)).slice(0, TRACE_DIGEST_CAPS.recentOperations),
+    newestOperations: [...trace.operations]
+      .sort(byNewest((o) => o.startedAt))
+      .slice(0, TRACE_DIGEST_CAPS.recentOperations),
     requirements: requirementsOf(index),
     outOfDate,
     generations: generationsOf(index),

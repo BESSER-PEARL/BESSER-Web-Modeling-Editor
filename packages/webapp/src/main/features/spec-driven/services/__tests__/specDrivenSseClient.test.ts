@@ -81,7 +81,13 @@ describe('startSpecDrivenRun request serialization', () => {
 
   it('says when the newest message states nothing new, and only then', () => {
     const start = (followupStatesNothingNew?: boolean) =>
-      startSpecDrivenRun({ project: {}, instructions: 'x', provider: 'openai', apiKey: 'sk-test', followupStatesNothingNew });
+      startSpecDrivenRun({
+        project: {},
+        instructions: 'x',
+        provider: 'openai',
+        apiKey: 'sk-test',
+        followupStatesNothingNew,
+      });
     start(true);
     start(false);
     start();

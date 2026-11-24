@@ -40,11 +40,13 @@ export function useConnectorLayout(layout: LineageLayout, zoom: number) {
           const ty = local(to.top + to.height / 2, origin.top);
           const bend = Math.max(40, Math.abs(tx - sx) / 2);
           const [x1, x2] = [sx + bend, tx - bend];
-          return [{
-            bundle,
-            path: `M ${sx} ${sy} C ${x1} ${sy}, ${x2} ${ty}, ${tx} ${ty}`,
-            at: (t: number) => ({ x: bezier(sx, x1, x2, tx, t), y: bezier(sy, sy, ty, ty, t) }),
-          }];
+          return [
+            {
+              bundle,
+              path: `M ${sx} ${sy} C ${x1} ${sy}, ${x2} ${ty}, ${tx} ${ty}`,
+              at: (t: number) => ({ x: bezier(sx, x1, x2, tx, t), y: bezier(sy, sy, ty, ty, t) }),
+            },
+          ];
         }),
       );
     };

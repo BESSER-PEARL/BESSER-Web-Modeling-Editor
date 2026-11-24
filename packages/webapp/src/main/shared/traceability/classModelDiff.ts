@@ -41,7 +41,12 @@ export interface ClassModelLike {
 }
 
 const CLASS_TYPES = new Set(['Class', 'AbstractClass', 'Interface']);
-const ASSOCIATION_TYPES = new Set(['ClassBidirectional', 'ClassUnidirectional', 'ClassComposition', 'ClassAggregation']);
+const ASSOCIATION_TYPES = new Set([
+  'ClassBidirectional',
+  'ClassUnidirectional',
+  'ClassComposition',
+  'ClassAggregation',
+]);
 /** Editor field -> recorded feature, with the value the editor assumes when the field is absent
  *  (a model written by the assistant may omit what the canvas fills in, and that is not a change). */
 const PROPERTY_FIELDS: Record<string, { feature: string; absent: unknown }> = {
@@ -86,14 +91,26 @@ export function snapshotClassModel(model: ClassModelLike | null | undefined): Ma
     const ownerType = element.owner ? elements[element.owner]?.type : undefined;
     if (CLASS_TYPES.has(element.type)) {
       result.set(element.id, {
-        elementType: 'Class', name, parentElementId: null, rank: 0,
+        elementType: 'Class',
+        name,
+        parentElementId: null,
+        rank: 0,
         features: { name: value(name), isAbstract: value(element.type === 'AbstractClass') },
       });
     } else if (element.type === 'Enumeration') {
-      result.set(element.id, { elementType: 'Enumeration', name, parentElementId: null, rank: 0, features: { name: value(name) } });
+      result.set(element.id, {
+        elementType: 'Enumeration',
+        name,
+        parentElementId: null,
+        rank: 0,
+        features: { name: value(name) },
+      });
     } else if (element.type === 'ClassAttribute' && ownerType === 'Enumeration') {
       result.set(element.id, {
-        elementType: 'EnumerationLiteral', name, parentElementId: element.owner ?? null, rank: 1,
+        elementType: 'EnumerationLiteral',
+        name,
+        parentElementId: element.owner ?? null,
+        rank: 1,
         features: { name: value(name), owner: reference(element.owner, names) },
       });
     } else if (element.type === 'ClassAttribute') {
@@ -101,18 +118,32 @@ export function snapshotClassModel(model: ClassModelLike | null | undefined): Ma
       for (const [field, { feature, absent }] of Object.entries(PROPERTY_FIELDS)) {
         features[feature] = value(element[field], absent);
       }
-      result.set(element.id, { elementType: 'Property', name, parentElementId: element.owner ?? null, rank: 1, features });
+      result.set(element.id, {
+        elementType: 'Property',
+        name,
+        parentElementId: element.owner ?? null,
+        rank: 1,
+        features,
+      });
     } else if (element.type === 'ClassMethod') {
       result.set(element.id, {
-        elementType: 'Method', name, parentElementId: element.owner ?? null, rank: 1,
+        elementType: 'Method',
+        name,
+        parentElementId: element.owner ?? null,
+        rank: 1,
         features: {
-          name: value(name), owner: reference(element.owner, names),
-          visibility: value(element.visibility, 'public'), code: value(element.code),
+          name: value(name),
+          owner: reference(element.owner, names),
+          visibility: value(element.visibility, 'public'),
+          code: value(element.code),
         },
       });
     } else if (element.type === 'ClassOCLConstraint') {
       result.set(element.id, {
-        elementType: 'Constraint', name: constraintName(name, element.constraint), parentElementId: null, rank: 1,
+        elementType: 'Constraint',
+        name: constraintName(name, element.constraint),
+        parentElementId: null,
+        rank: 1,
         features: { name: value(name), constraint: value(element.constraint) },
       });
     }
@@ -123,7 +154,10 @@ export function snapshotClassModel(model: ClassModelLike | null | undefined): Ma
     const target = names.get(rel.target.element) ?? '';
     if (ASSOCIATION_TYPES.has(rel.type)) {
       result.set(rel.id, {
-        elementType: 'BinaryAssociation', name: rel.name || `${source} – ${target}`, parentElementId: null, rank: 2,
+        elementType: 'BinaryAssociation',
+        name: rel.name || `${source} – ${target}`,
+        parentElementId: null,
+        rank: 2,
         features: {
           name: value(rel.name),
           associationKind: value(rel.type),
@@ -139,7 +173,10 @@ export function snapshotClassModel(model: ClassModelLike | null | undefined): Ma
       });
     } else if (rel.type === 'ClassInheritance') {
       result.set(rel.id, {
-        elementType: 'Generalization', name: `${source} → ${target}`, parentElementId: null, rank: 2,
+        elementType: 'Generalization',
+        name: `${source} → ${target}`,
+        parentElementId: null,
+        rank: 2,
         features: { specific: reference(rel.source.element, names), general: reference(rel.target.element, names) },
       });
     }

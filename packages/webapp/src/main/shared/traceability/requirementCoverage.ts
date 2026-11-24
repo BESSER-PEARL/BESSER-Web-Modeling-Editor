@@ -1,7 +1,20 @@
 import type {
-  CodeArtifact, ModelArtifact, PromptArtifact, RequirementArtifact, TraceConfidence, TraceEvidence, TraceLink, TraceOperation,
+  CodeArtifact,
+  ModelArtifact,
+  PromptArtifact,
+  RequirementArtifact,
+  TraceConfidence,
+  TraceEvidence,
+  TraceLink,
+  TraceOperation,
 } from '../types/traceability';
-import { isCodeArtifact, isModelArtifact, isPromptArtifact, isRequirementArtifact, toolIdsOf } from '../types/traceability';
+import {
+  isCodeArtifact,
+  isModelArtifact,
+  isPromptArtifact,
+  isRequirementArtifact,
+  toolIdsOf,
+} from '../types/traceability';
 import type { OutOfDateReason, TraceIndex } from './traceQueries';
 import { isDeleted, latestRequirements, outOfDate, topLevelOf } from './traceQueries';
 
@@ -113,7 +126,13 @@ function rowOf(index: TraceIndex, requirement: RequirementArtifact): Requirement
     for (const link of links) {
       const target = index.artifacts.get(link.targetId);
       if (!isCodeArtifact(target) || code.has(target.id)) continue;
-      code.set(target.id, { code: target, file: fileOf(index, target), via: holder, link, outOfDate: outOfDate(index, link) });
+      code.set(target.id, {
+        code: target,
+        file: fileOf(index, target),
+        via: holder,
+        link,
+        outOfDate: outOfDate(index, link),
+      });
     }
   }
 
@@ -123,7 +142,13 @@ function rowOf(index: TraceIndex, requirement: RequirementArtifact): Requirement
     if (!isCodeArtifact(target)) continue;
     verdicts.push({ link, code: target, confidence: link.confidence, evidence: link.evidence });
     if (!code.has(target.id)) {
-      code.set(target.id, { code: target, file: fileOf(index, target), via: null, link, outOfDate: outOfDate(index, link) });
+      code.set(target.id, {
+        code: target,
+        file: fileOf(index, target),
+        via: null,
+        link,
+        outOfDate: outOfDate(index, link),
+      });
     }
   }
 

@@ -70,7 +70,15 @@ export function filterComboItems(items: ComboItem[], query: string): ComboItem[]
  * to move, Enter to choose, Escape to close. Made for long lists, where a plain select is unusable.
  */
 export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
-  items, value, onChange, valueLabel, label, searchPlaceholder, emptyText, moreText, className,
+  items,
+  value,
+  onChange,
+  valueLabel,
+  label,
+  searchPlaceholder,
+  emptyText,
+  moreText,
+  className,
 }) => {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -98,7 +106,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   }, [query]);
   useEffect(() => {
     if (!open || !active) return;
-    const node = [...(list.current?.querySelectorAll<HTMLElement>('[data-value]') ?? [])].find((n) => n.dataset.value === active);
+    const node = [...(list.current?.querySelectorAll<HTMLElement>('[data-value]') ?? [])].find(
+      (n) => n.dataset.value === active,
+    );
     node?.scrollIntoView?.({ block: 'nearest' });
   }, [open, active]);
   useEffect(() => {
@@ -177,8 +187,18 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
               className="h-8 w-full border-0 bg-transparent text-sm shadow-none outline-none ring-0 placeholder:text-muted-foreground focus:border-0 focus:shadow-none focus:outline-none focus:ring-0"
             />
           </div>
-          <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="max-h-[min(60vh,26rem)] overflow-y-auto p-1">
-            {options.length === 0 && <li role="presentation" className="px-2 py-6 text-center text-sm text-muted-foreground">{emptyText}</li>}
+          <ul
+            ref={list}
+            id={`${id}-list`}
+            role="listbox"
+            aria-label={label}
+            className="max-h-[min(60vh,26rem)] overflow-y-auto p-1"
+          >
+            {options.length === 0 && (
+              <li role="presentation" className="px-2 py-6 text-center text-sm text-muted-foreground">
+                {emptyText}
+              </li>
+            )}
             {shownItems.map((item) =>
               item.kind === 'heading' ? (
                 <li
@@ -209,13 +229,20 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                     item.value === active && 'bg-accent text-accent-foreground',
                   )}
                 >
-                  <Check className={cn('size-3.5 shrink-0 self-center', item.value === value ? 'opacity-100' : 'opacity-0')} aria-hidden />
+                  <Check
+                    className={cn('size-3.5 shrink-0 self-center', item.value === value ? 'opacity-100' : 'opacity-0')}
+                    aria-hidden
+                  />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {item.detail && <TypeTag>{item.detail}</TypeTag>}
                 </li>
               ),
             )}
-            {hidden > 0 && <li role="presentation" className="px-2 py-2 text-xs text-muted-foreground">{moreText(hidden)}</li>}
+            {hidden > 0 && (
+              <li role="presentation" className="px-2 py-2 text-xs text-muted-foreground">
+                {moreText(hidden)}
+              </li>
+            )}
           </ul>
         </div>
       )}

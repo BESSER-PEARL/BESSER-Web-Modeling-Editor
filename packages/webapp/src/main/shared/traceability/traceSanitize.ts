@@ -90,7 +90,10 @@ export function sanitizeTraceFile(trace: TraceFile, options: SanitizeOptions = {
     }
     return result;
   };
-  const known = (ids: Set<string>) => (id: unknown): id is string => isString(id) && (options.externalReferences || ids.has(id));
+  const known =
+    (ids: Set<string>) =>
+    (id: unknown): id is string =>
+      isString(id) && (options.externalReferences || ids.has(id));
 
   const actorIds = new Set<string>();
   const actors = keep<TraceActor>(trace.actors, readActor, actorIds);
@@ -102,11 +105,15 @@ export function sanitizeTraceFile(trace: TraceFile, options: SanitizeOptions = {
   dropped += fixParents(artifacts, isArtifact);
 
   const operationIds = new Set<string>();
-  const operations = keep<TraceOperation>(trace.operations, (raw) => {
-    const operation = readOperation(raw, known(actorIds), known(toolIds), isArtifact);
-    if (operation) dropped += operation.dropped;
-    return operation?.operation;
-  }, operationIds);
+  const operations = keep<TraceOperation>(
+    trace.operations,
+    (raw) => {
+      const operation = readOperation(raw, known(actorIds), known(toolIds), isArtifact);
+      if (operation) dropped += operation.dropped;
+      return operation?.operation;
+    },
+    operationIds,
+  );
   const isOperation = known(operationIds);
   const traceLinks = keep<TraceLink>(trace.traceLinks, (raw) => readLink(raw, isArtifact, isOperation), new Set());
   // Built from the known fields only: an unknown key (an own `__proto__` from JSON.parse) is not carried along.
@@ -115,7 +122,13 @@ export function sanitizeTraceFile(trace: TraceFile, options: SanitizeOptions = {
 }
 
 function readActor(raw: Raw): TraceActor | undefined {
-  if (!ACTOR_TYPES.has(raw.type as string) || !isString(raw.name) || !isString(raw.timestamp) || !optional(raw.version, isString)) return undefined;
+  if (
+    !ACTOR_TYPES.has(raw.type as string) ||
+    !isString(raw.name) ||
+    !isString(raw.timestamp) ||
+    !optional(raw.version, isString)
+  )
+    return undefined;
   return { ...(raw as unknown as TraceActor), name: text(raw.name) };
 }
 
@@ -133,7 +146,8 @@ function readArtifact(raw: Raw): TraceArtifact | undefined {
       return isString(raw.elementId) && isString(raw.elementType) ? (base as unknown as TraceArtifact) : undefined;
     case 'CodeArtifact': {
       if (!isString(raw.path) || !isString(raw.contentHash)) return undefined;
-      if (!optional(raw.content, isString) || !optional(raw.startLine, isNumber) || !optional(raw.endLine, isNumber)) return undefined;
+      if (!optional(raw.content, isString) || !optional(raw.startLine, isNumber) || !optional(raw.endLine, isNumber))
+        return undefined;
       if (!optional(raw.revisionOfId, isString)) return undefined;
       if (isString(raw.content) && raw.content.length > MAX_CONTENT_CHARS) delete base.content;
       return base as unknown as TraceArtifact;
@@ -142,7 +156,9 @@ function readArtifact(raw: Raw): TraceArtifact | undefined {
       if (!isString(raw.content) || !isString(raw.contentHash)) return undefined;
       return { ...base, content: text(raw.content, MAX_CONTENT_CHARS) } as unknown as TraceArtifact;
     case 'RequirementArtifact':
-      return isString(raw.quote) && KINDS.has(raw.kind as string) ? ({ ...base, quote: text(raw.quote) } as unknown as TraceArtifact) : undefined;
+      return isString(raw.quote) && KINDS.has(raw.kind as string)
+        ? ({ ...base, quote: text(raw.quote) } as unknown as TraceArtifact)
+        : undefined;
     default:
       return undefined;
   }
@@ -189,11 +205,14 @@ function readOperation(
   isTool: (id: unknown) => id is string,
   isArtifact: (id: unknown) => id is string,
 ): { operation: TraceOperation; dropped: number } | undefined {
-  if (!OPERATION_TYPES.has(raw.type as string) || !STATUSES.has(raw.status as string) || !isString(raw.startedAt)) return undefined;
+  if (!OPERATION_TYPES.has(raw.type as string) || !STATUSES.has(raw.status as string) || !isString(raw.startedAt))
+    return undefined;
   if (!optional(raw.endedAt, isString)) return undefined;
   const lists = ['performedBy', 'toolCalls', 'reads', 'writes'] as const;
-  if (!lists.every((key) => Array.isArray(raw[key]) && (raw[key] as unknown[]).length <= TRACE_LIMITS.perItem)) return undefined;
-  if (raw.type === 'ModelingSession' && !(Array.isArray(raw.changes) && raw.changes.length <= TRACE_LIMITS.perItem)) return undefined;
+  if (!lists.every((key) => Array.isArray(raw[key]) && (raw[key] as unknown[]).length <= TRACE_LIMITS.perItem))
+    return undefined;
+  if (raw.type === 'ModelingSession' && !(Array.isArray(raw.changes) && raw.changes.length <= TRACE_LIMITS.perItem))
+    return undefined;
   let dropped = 0;
   const filter = <T>(items: unknown[], accept: (item: unknown) => T | undefined): T[] => {
     const result: T[] = [];
@@ -204,7 +223,9 @@ function readOperation(
     }
     return result;
   };
-  const ids = (items: unknown[], isKnown: (id: unknown) => id is string) => [...new Set(filter(items, (id) => (isKnown(id) ? id : undefined)))];
+  const ids = (items: unknown[], isKnown: (id: unknown) => id is string) => [
+    ...new Set(filter(items, (id) => (isKnown(id) ? id : undefined))),
+  ];
   const callIds = new Set<string>();
   const operation = {
     ...raw,
@@ -218,20 +239,33 @@ function readOperation(
     }),
     reads: ids(raw.reads as unknown[], isArtifact),
     writes: ids(raw.writes as unknown[], isArtifact),
-    ...(raw.type === 'ModelingSession' ? { changes: filter(raw.changes as unknown[], (change) => readChange(change, isArtifact)) } : {}),
+    ...(raw.type === 'ModelingSession'
+      ? { changes: filter(raw.changes as unknown[], (change) => readChange(change, isArtifact)) }
+      : {}),
   } as unknown as TraceOperation;
   setConfidence(operation, raw.confidence);
   return { operation, dropped };
 }
 
-function readToolCall(raw: unknown, isTool: (id: unknown) => id is string): { call: TraceToolCall; dropped: number } | undefined {
+function readToolCall(
+  raw: unknown,
+  isTool: (id: unknown) => id is string,
+): { call: TraceToolCall; dropped: number } | undefined {
   if (!isObject(raw) || !isString(raw.id) || !isTool(raw.toolId) || !isNumber(raw.sequenceNumber)) return undefined;
-  if (!STATUSES.has(raw.status as string) || !isString(raw.startedAt) || !optional(raw.endedAt, isString)) return undefined;
+  if (!STATUSES.has(raw.status as string) || !isString(raw.startedAt) || !optional(raw.endedAt, isString))
+    return undefined;
   if (!Array.isArray(raw.logs) || raw.logs.length > TRACE_LIMITS.perItem) return undefined;
   if (!optional(raw.inputTokens, isNumber) || !optional(raw.outputTokens, isNumber)) return undefined;
   const logs: TraceLogRecord[] = [];
   for (const log of raw.logs) {
-    if (isObject(log) && isString(log.id) && isString(log.content) && isNumber(log.sequenceNumber) && isString(log.logType) && isString(log.timestamp)) {
+    if (
+      isObject(log) &&
+      isString(log.id) &&
+      isString(log.content) &&
+      isNumber(log.sequenceNumber) &&
+      isString(log.logType) &&
+      isString(log.timestamp)
+    ) {
       logs.push({ ...(log as unknown as TraceLogRecord), content: text(log.content) });
     }
   }
@@ -239,8 +273,16 @@ function readToolCall(raw: unknown, isTool: (id: unknown) => id is string): { ca
 }
 
 function readChange(raw: unknown, isArtifact: (id: unknown) => id is string): TraceChangeEvent | undefined {
-  if (!isObject(raw) || !isString(raw.id) || !CHANGE_KINDS.has(raw.kind as string) || !isArtifact(raw.artifactId) || !isString(raw.timestamp)) return undefined;
-  if (!optional(raw.feature, isString) || !optional(raw.oldValue, isString) || !optional(raw.newValue, isString)) return undefined;
+  if (
+    !isObject(raw) ||
+    !isString(raw.id) ||
+    !CHANGE_KINDS.has(raw.kind as string) ||
+    !isArtifact(raw.artifactId) ||
+    !isString(raw.timestamp)
+  )
+    return undefined;
+  if (!optional(raw.feature, isString) || !optional(raw.oldValue, isString) || !optional(raw.newValue, isString))
+    return undefined;
   return {
     ...(raw as unknown as TraceChangeEvent),
     ...(isString(raw.oldValue) ? { oldValue: text(raw.oldValue) } : {}),
@@ -248,12 +290,27 @@ function readChange(raw: unknown, isArtifact: (id: unknown) => id is string): Tr
   };
 }
 
-function readLink(raw: Raw, isArtifact: (id: unknown) => id is string, isOperation: (id: unknown) => id is string): TraceLink | undefined {
-  if (!isArtifact(raw.sourceId) || !isArtifact(raw.targetId) || !isOperation(raw.operationId) || !isString(raw.timestamp)) return undefined;
+function readLink(
+  raw: Raw,
+  isArtifact: (id: unknown) => id is string,
+  isOperation: (id: unknown) => id is string,
+): TraceLink | undefined {
+  if (
+    !isArtifact(raw.sourceId) ||
+    !isArtifact(raw.targetId) ||
+    !isOperation(raw.operationId) ||
+    !isString(raw.timestamp)
+  )
+    return undefined;
   if (!Array.isArray(raw.evidence) || raw.evidence.length > TRACE_LIMITS.perItem) return undefined;
-  const evidence = raw.evidence.filter((e): e is TraceEvidence =>
-    isObject(e) && isString(e.id) && isString(e.timestamp) && optional(e.logIds, (ids) => Array.isArray(ids) && ids.every(isString))
-    && ((e.type === 'RuleEvidence' && isString(e.rule)) || (e.type === 'AIEvidence' && isString(e.algorithm))));
+  const evidence = raw.evidence.filter(
+    (e): e is TraceEvidence =>
+      isObject(e) &&
+      isString(e.id) &&
+      isString(e.timestamp) &&
+      optional(e.logIds, (ids) => Array.isArray(ids) && ids.every(isString)) &&
+      ((e.type === 'RuleEvidence' && isString(e.rule)) || (e.type === 'AIEvidence' && isString(e.algorithm))),
+  );
   const link = { ...(raw as unknown as TraceLink), evidence };
   setConfidence(link, raw.confidence);
   return link;
@@ -262,7 +319,8 @@ function readLink(raw: Raw, isArtifact: (id: unknown) => id is string, isOperati
 /** Keep `raw` as the item's confidence only when the views can show it: a value in [0, 1] and an explanation that
  *  is text, when there is one. Operations and links (and so the requirement verdicts read from them) use it. */
 function setConfidence(item: { confidence?: TraceConfidence }, raw: unknown): void {
-  const valid = isObject(raw) && isNumber(raw.value) && raw.value >= 0 && raw.value <= 1 && optional(raw.explanation, isString);
+  const valid =
+    isObject(raw) && isNumber(raw.value) && raw.value >= 0 && raw.value <= 1 && optional(raw.explanation, isString);
   if (valid) item.confidence = raw as unknown as TraceConfidence;
   else delete item.confidence;
 }

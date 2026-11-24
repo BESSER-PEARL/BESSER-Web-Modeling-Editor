@@ -6,6 +6,8 @@ import { COLUMN_METACLASSES } from './guiModelDiff';
 import type { ClassModelLike } from './classModelDiff';
 import { diffSnapshots, value } from './modelDiff';
 import { elementView } from './v4ModelView';
+import { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
+import type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
 import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
 
 /**
@@ -70,7 +72,10 @@ interface ApollonTable {
   elements: Record<string, ElementRule>;
   /** Relationship type -> metaclass; a function when it depends on the relationship (a BPMN flow's kind) or on the
    *  elements it connects (a deployment association). */
-  relationships: Record<string, string | ((relationship: ApollonRelationship, elements: ApollonElementRecord) => string)>;
+  relationships: Record<
+    string,
+    string | ((relationship: ApollonRelationship, elements: ApollonElementRecord) => string)
+  >;
   /** Relationship metaclasses with no backend element (see {@link ElementRule.traceable}). */
   untraceableRelationships?: string[];
   /**
@@ -116,7 +121,10 @@ const BPMN_FLOW_METACLASSES: Record<string, string> = {
 };
 
 /** An «agentic» BPMN element (`isAgentic`) is the agentic subclass the backend builds. */
-const agenticOr = (agentic: string, plain: string) => (element: ApollonElement): string => (element.isAgentic ? agentic : plain);
+const agenticOr =
+  (agentic: string, plain: string) =>
+  (element: ApollonElement): string =>
+    element.isAgentic ? agentic : plain;
 
 /** NN layer and section element types -> metaclass (`besser/BUML/metamodel/nn/neural_network.py`). */
 const NN_ELEMENTS: Record<string, ElementRule> = {
@@ -152,16 +160,37 @@ function stereotypeTokens(raw: unknown): string[] {
   return raw
     .replace(/\{permission:[^}]*\}/gi, ' ')
     .split(/[,\s]+/)
-    .map((token) => token.trim().replace(/^[«»]+|[«»]+$/g, '').replace(/^["']+|["']+$/g, '').toLowerCase())
+    .map((token) =>
+      token
+        .trim()
+        .replace(/^[«»]+|[«»]+$/g, '')
+        .replace(/^["']+|["']+$/g, '')
+        .toLowerCase(),
+    )
     .filter(Boolean);
 }
 
 /** `COMPONENT_SUBTYPE_TOKENS` in the backend's constants: a component with one of these is that subclass. */
-const COMPONENT_SUBTYPES: Record<string, string> = { skill: 'Skill', tool: 'Tool', llm: 'LLM', db: 'Database', rag: 'RAG' };
+const COMPONENT_SUBTYPES: Record<string, string> = {
+  skill: 'Skill',
+  tool: 'Tool',
+  llm: 'LLM',
+  db: 'Database',
+  rag: 'RAG',
+};
 /** `AgentCategory` values but `none`: a component with one of these is an `AgenticComponent`. */
 const AGENT_CATEGORIES = new Set(['solution', 'supervision', 'consensus', 'collaboration']);
 /** `AgenticEdgeKind` values: a dependency with one of these is an `AgenticEdge`. */
-const AGENTIC_EDGE_KINDS = new Set(['delegates', 'supervises', 'revises', 'collaborates', 'has', 'uses', 'granted', 'implements']);
+const AGENTIC_EDGE_KINDS = new Set([
+  'delegates',
+  'supervises',
+  'revises',
+  'collaborates',
+  'has',
+  'uses',
+  'granted',
+  'implements',
+]);
 
 /** A component's metaclass (`component_diagram_processor.py::_build_component_node`). */
 function componentMetaclass(element: ApollonElement): string {
@@ -213,7 +242,10 @@ export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>>
       AgentState: { metaclass: (element) => (element.stateType === 'reasoning' ? 'ReasoningState' : 'AgentState') },
       AgentReasoningState: { metaclass: 'ReasoningState' },
       AgentStateBody: { metaclass: 'AgentState', fold: { mode: 'list', feature: 'actions', describe: true } },
-      AgentStateFallbackBody: { metaclass: 'AgentState', fold: { mode: 'list', feature: 'fallbackActions', describe: true } },
+      AgentStateFallbackBody: {
+        metaclass: 'AgentState',
+        fold: { mode: 'list', feature: 'fallbackActions', describe: true },
+      },
       AgentIntent: { metaclass: 'Intent' },
       AgentIntentBody: { metaclass: 'Intent', fold: { mode: 'list', feature: 'trainingSentences' } },
       AgentRagElement: { metaclass: 'RAG' },
@@ -264,7 +296,9 @@ export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>>
       ComponentInterfaceProvided: 'InterfaceProvided',
       ComponentInterfaceRequired: 'InterfaceRequired',
       ComponentDependency: (dependency) =>
-        (stereotypeTokens(dependency.stereotype).some((token) => AGENTIC_EDGE_KINDS.has(token)) ? 'AgenticEdge' : 'ComponentDependency'),
+        stereotypeTokens(dependency.stereotype).some((token) => AGENTIC_EDGE_KINDS.has(token))
+          ? 'AgenticEdge'
+          : 'ComponentDependency',
     },
   },
   DeploymentDiagram: {
@@ -284,16 +318,36 @@ export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>>
 };
 
 const metaclassOf = (rule: ElementRule, element: ApollonElement): string =>
-  (typeof rule.metaclass === 'function' ? rule.metaclass(element) : rule.metaclass);
+  typeof rule.metaclass === 'function' ? rule.metaclass(element) : rule.metaclass;
 
 /** An NN attribute element (`KernelDimAttributeConv2D`, `NameAttributeLinear`, ...): a feature of its layer. */
 const NN_ATTRIBUTE = /^[A-Z][A-Za-z]*Attribute[A-Z][A-Za-z0-9]*$/;
 
 /** Fields that are layout or editor state, never compared. */
 const LAYOUT_FIELDS = new Set([
-  'id', 'type', 'owner', 'name', 'bounds', 'path', 'highlight', 'fillColor', 'strokeColor', 'textColor',
-  'lineColor', 'isManuallyLayouted', 'assessmentNote', 'selected', 'hovered', 'resizable', 'movable',
-  'direction', 'element', 'source', 'target', 'attributeName', 'value',
+  'id',
+  'type',
+  'owner',
+  'name',
+  'bounds',
+  'path',
+  'highlight',
+  'fillColor',
+  'strokeColor',
+  'textColor',
+  'lineColor',
+  'isManuallyLayouted',
+  'assessmentNote',
+  'selected',
+  'hovered',
+  'resizable',
+  'movable',
+  'direction',
+  'element',
+  'source',
+  'target',
+  'attributeName',
+  'value',
 ]);
 
 interface ApollonElement {
@@ -356,7 +410,10 @@ function depthOf(element: ApollonElement, elements: Record<string, ApollonElemen
  * The elements of an Apollon model of `diagramType` that reach its B-UML model, by editor element id: the
  * generic builder of every Apollon diagram but the class diagram (which has its own) and the GUI.
  */
-export function snapshotApollonModel(diagramType: SupportedDiagramType, model: ApollonModelLike | null | undefined): Map<string, Snapshot> {
+export function snapshotApollonModel(
+  diagramType: SupportedDiagramType,
+  model: ApollonModelLike | null | undefined,
+): Map<string, Snapshot> {
   const table = APOLLON_TABLES[diagramType];
   const result = new Map<string, Snapshot>();
   if (!table || !model) return result;
@@ -379,9 +436,13 @@ export function snapshotApollonModel(diagramType: SupportedDiagramType, model: A
       continue;
     }
     const name = element.name ?? '';
-    const owner = element.owner && elements[element.owner] && table.elements[elements[element.owner].type] ? element.owner : null;
+    const owner =
+      element.owner && elements[element.owner] && table.elements[elements[element.owner].type] ? element.owner : null;
     result.set(element.id, {
-      elementType: metaclassOf(rule, element), name, parentElementId: owner, rank: depthOf(element, elements),
+      elementType: metaclassOf(rule, element),
+      name,
+      parentElementId: owner,
+      rank: depthOf(element, elements),
       features: { name: value(name), ...(owner ? { owner: reference(owner, names) } : {}), ...scalarFeatures(element) },
     });
   }
@@ -395,10 +456,11 @@ export function snapshotApollonModel(diagramType: SupportedDiagramType, model: A
     if (rule?.fold?.mode === 'list') {
       const feature = rule.fold.feature;
       const previous = owner.features[feature]?.key;
-      const entry = rule.fold.describe ? describeMember(member) : member.name ?? '';
+      const entry = rule.fold.describe ? describeMember(member) : (member.name ?? '');
       owner.features[feature] = value(previous ? `${previous}\n${entry}` : entry);
     } else {
-      const feature = typeof member.attributeName === 'string' && member.attributeName ? member.attributeName : member.type;
+      const feature =
+        typeof member.attributeName === 'string' && member.attributeName ? member.attributeName : member.type;
       owner.features[feature] = value(isScalar(member.value) ? member.value : member.name);
     }
   }
@@ -415,7 +477,8 @@ export function snapshotApollonModel(diagramType: SupportedDiagramType, model: A
       const from = source ? elements[source]?.type : undefined;
       const to = target ? elements[target]?.type : undefined;
       if (from === pseudo.initial || (pseudo.final !== undefined && to === pseudo.final)) {
-        const state = from === pseudo.initial ? (target ? result.get(target) : undefined) : (source ? result.get(source) : undefined);
+        const state =
+          from === pseudo.initial ? (target ? result.get(target) : undefined) : source ? result.get(source) : undefined;
         if (state) state.features[from === pseudo.initial ? 'initial' : 'final'] = value('true');
         continue;
       }
@@ -423,7 +486,10 @@ export function snapshotApollonModel(diagramType: SupportedDiagramType, model: A
     const metaclass = typeof mapped === 'function' ? mapped(rel, elements) : mapped;
     const label = rel.name || `${(source && names.get(source)) || '?'} → ${(target && names.get(target)) || '?'}`;
     result.set(rel.id, {
-      elementType: metaclass, name: label, parentElementId: null, rank: 100,
+      elementType: metaclass,
+      name: label,
+      parentElementId: null,
+      rank: 100,
       features: {
         name: value(rel.name),
         source: reference(source, names),
@@ -443,211 +509,11 @@ function describeMember(member: ApollonElement): string {
     .filter(([, field]) => field.key !== '' && field.key !== 'false')
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([field, entry]) => `${field}=${entry.display}`);
-  return fields.length > 0 ? `${member.name ?? ''} (${fields.join(', ')})` : member.name ?? '';
+  return fields.length > 0 ? `${member.name ?? ''} (${fields.join(', ')})` : (member.name ?? '');
 }
 
-/* ------------------------------------------------------------------ quantum circuits */
-
-export interface QuantumModelLike {
-  cols?: unknown[][];
-  gateMetadata?: Record<string, GateMetadata | undefined>;
-  initialStates?: unknown[];
-}
-
-/** Symbols of a column that are no gate: the column's gates are controlled by them (`ControlState`). */
-const CONTROL_SYMBOLS = new Set(['•', '◦']);
-
-/** Two-wire gates: one gate over the first two wires of the column that carry its symbol, keyed on the first. */
-const PAIR_GATES: Array<[string[], string]> = [
-  [['Swap'], 'SwapGate'],
-  [['RXX', 'rxx'], 'RXXGate'],
-  [['RZZ', 'rzz'], 'RZZGate'],
-  [['RZX', 'rzx'], 'RZXGate'],
-  [['RYY', 'ryy'], 'RYYGate'],
-  [['Bell', 'BELL'], 'BellGate'],
-  [['iSwap', 'ISWAP'], 'iSwapGate'],
-  [['SqrtSwap', 'SQRT_SWAP'], 'SqrtSwapGate'],
-];
-const PAIR_METACLASS = new Map(PAIR_GATES.flatMap(([symbols, metaclass]) => symbols.map((symbol) => [symbol, metaclass] as const)));
-
-/** One-wire symbols -> metaclass, as `quantum_diagram_processor.py::_create_gate` builds them. */
-const GATE_SYMBOLS: Array<[string[], string]> = [
-  [['H'], 'HadamardGate'],
-  [['X'], 'PauliXGate'],
-  [['Y'], 'PauliYGate'],
-  [['Z'], 'PauliZGate'],
-  [['S', 'Z^½'], 'SGate'],
-  [['T', 'Z^¼'], 'TGate'],
-  [['S_DAG', 'Z^-½', 'V', 'X^½', 'V_DAG', 'X^-½', 'SQRT_Y', 'Y^½', 'SQRT_Y_DAG', 'Y^-½', 'T_DAG', 'Z^-¼', 'SQRT_SQRT_X', 'X^¼',
-    'SQRT_SQRT_X_DAG', 'X^-¼', 'SQRT_SQRT_Y', 'Y^¼', 'SQRT_SQRT_Y_DAG', 'Y^-¼'], 'ParametricGate'],
-  [['Phase', 'PHASE'], 'PhaseGate'],
-  [['X_POW'], 'RXGate'],
-  [['Y_POW'], 'RYGate'],
-  [['Z_POW'], 'RZGate'],
-  [['EXP_X', 'exp(iXt)', 'EXP_Y', 'exp(iYt)', 'EXP_Z', 'exp(iZt)', 'Z_POW_T', 'Z^t', 'Z_POW_NEG_T', 'Z^-t', 'Y_POW_T', 'Y^t',
-    'Y_POW_NEG_T', 'Y^-t', 'X_POW_T', 'X^t', 'X_POW_NEG_T', 'X^-t', 'Z_FUNC_T', 'RZ_FUNC_T', 'Y_FUNC_T', 'RY_FUNC_T',
-    'X_FUNC_T', 'RX_FUNC_T'], 'TimeDependentGate'],
-  [['TIME_SHIFT', 'TimeShift', 'TIME_SHIFT_INV', 'TimeShiftInv', 'CYCLE_BITS', 'Cycle', 'INTERLEAVE', 'Interleave',
-    'DEINTERLEAVE', 'Deinterleave', 'REVERSE_BITS', 'Reverse', 'ROTATE_BITS_LEFT', 'RotateLeft', 'ROTATE_BITS_RIGHT',
-    'RotateRight'], 'OrderGate'],
-  [['Bloch', 'BLOCH', 'Density', 'DENSITY', 'Amps', 'Amplitude', 'AMPLITUDE', 'AMP', 'Chance', 'CHANCE', 'SAMPLE', 'Sample',
-    'DETECT', 'Detect', 'AXIS_SAMPLE', 'AxisSample'], 'DisplayOperation'],
-  [['Measure', 'MEASURE', 'MEASURE_X', 'MeasureX', 'Measure X', 'MEASURE_Y', 'MeasureY', 'Measure Y'], 'Measurement'],
-  [['POST_SELECT_OFF', '|0⟩', 'POST_SELECT_ON', '|1⟩', 'POST_SELECT_X_OFF', '|+⟩', 'POST_SELECT_X_ON', '|−⟩',
-    'POST_SELECT_Y_OFF', '|i⟩', 'POST_SELECT_Y_ON', '|-i⟩'], 'PostSelection'],
-  [['RANDOM', 'Random'], 'InputGate'],
-  [['QFT', 'qft', 'QFT_DAG', 'qft†', 'QFT†'], 'QFTGate'],
-  [['PhaseGradient', 'PHASE_GRADIENT', 'PHASE_GRADIENT_DAG', 'PhaseGradient†', 'PHASE_GRADIENT_INV', 'PhaseGradientInv',
-    'PHASE_GRADIENT_INV_DAG', 'PhaseGradientInv†'], 'PhaseGradientGate'],
-  [['+1', 'INC', 'inc', '-1', 'DEC', 'dec', '+A', 'ADD', 'add', '-A', 'SUB', 'sub', '×A', 'MUL', 'mul', '+AB', 'ADD_AB', '-AB',
-    'SUB_AB', '×A⁻¹', 'MUL_INV', 'COUNT_1S', 'Count', 'XOR', 'Xor'], 'ArithmeticGate'],
-  [['MOD_INC', 'ModInc', 'MOD_DEC', 'ModDec', 'MOD_ADD', 'ModAdd', 'MOD_SUB', 'ModSub', 'MOD_MUL', 'ModMul', 'MOD_INV_MUL',
-    'ModInvMul', 'MOD_MUL_B', 'ModMulB', 'MOD_MUL_B_INV', 'ModMulBInv'], 'ModularArithmeticGate'],
-  [['COMPARE', 'compare', '<', 'GREATER_THAN', '>', 'LESS_EQUAL', '<=', '≤', 'GREATER_EQUAL', '>=', '≥', 'EQUAL', '==', '=',
-    'NOT_EQUAL', '!=', '≠', 'COMPARE_A_LT', 'A<', 'COMPARE_A_GT', 'A>', 'COMPARE_A_EQ', 'A='], 'ComparisonGate'],
-  [['ONE', '1', 'MINUS_ONE', 'PHASE_I', 'i', 'PHASE_MINUS_I', '-i', 'PHASE_SQRT_I', '√i', 'PHASE_SQRT_MINUS_I', '√-i'], 'ScalarGate'],
-  [['SPACER', '…', 'spacer'], 'SpacerGate'],
-];
-const GATE_METACLASS = new Map(GATE_SYMBOLS.flatMap(([symbols, metaclass]) => symbols.map((symbol) => [symbol, metaclass] as const)));
-
-/** The metaclass of a one-wire gate symbol, as `_create_gate` decides it (exact symbols, then prefixes); a symbol
- *  it does not know is a `CustomGate`. */
-function gateMetaclass(symbol: string): string {
-  const exact = GATE_METACLASS.get(symbol);
-  if (exact) return exact;
-  if (symbol.startsWith('Rx')) return 'RXGate';
-  if (symbol.startsWith('Ry')) return 'RYGate';
-  if (symbol.startsWith('Rz')) return 'RZGate';
-  if (/^(input|Input|INPUT)/.test(symbol)) return 'InputGate';
-  if (symbol.startsWith('<<') || symbol.startsWith('>>')) return 'OrderGate';
-  return 'CustomGate';
-}
-
-/** A cell's gate metadata (`gateMetadata["<column>_<wire>"]`). */
-interface GateMetadata {
-  label?: unknown;
-  type?: unknown;
-  height?: unknown;
-  isFunctionGate?: unknown;
-  nestedCircuit?: unknown;
-}
-
-/**
- * The qubits and gates of a quantum circuit, as `quantum_diagram_processor.py` builds them. A circuit's cells have no
- * ids: a gate is known by its cell (column and wire, prefixed with the diagram id, as element ids are unique
- * project-wide), the cell the backend keys it on, so moving a gate is recorded as deleting it and creating it
- * elsewhere. A gate over several wires (a swap, a two-qubit rotation, a function gate of some height) is one gate,
- * at its first wire (`wires` lists them all); the control cells of a column are no gate but a feature (`controls`)
- * of each gate of the column. Qubits have no id in the backend: they are recorded for their initial state, never
- * linked to code.
- */
-export function snapshotQuantumModel(model: QuantumModelLike | null | undefined, diagramId: string): Map<string, Snapshot> {
-  const result = new Map<string, Snapshot>();
-  const cols = Array.isArray(model?.cols) ? model!.cols : [];
-  const wires = Math.max(0, ...cols.map((col) => (Array.isArray(col) ? col.length : 0)), model?.initialStates?.length ?? 0);
-  for (let wire = 0; wire < wires; wire += 1) {
-    result.set(`${diagramId}:qubit:${wire}`, {
-      elementType: 'Qubit', name: `q${wire}`, parentElementId: null, rank: 0,
-      // An unset state is the editor's default, |0⟩, which it writes in on load.
-      features: { initialState: value(model?.initialStates?.[wire], '|0⟩') },
-    });
-  }
-  cols.forEach((col, column) => {
-    if (!Array.isArray(col)) return;
-    const symbols = col.map((cell) => (cell === 1 || cell === '1' || cell === null || cell === undefined || cell === ''
-      ? null
-      : typeof cell === 'string' ? cell : JSON.stringify(cell)));
-    const controls = symbols.flatMap((symbol, wire) => (symbol && CONTROL_SYMBOLS.has(symbol) ? [`q${wire} ${symbol}`] : []));
-    const covered = new Set<number>();
-    const gate = (wire: number, metaclass: string, symbol: string, gateWires: number[]) => {
-      gateWires.forEach((w) => covered.add(w));
-      const metadata = model?.gateMetadata?.[`${column}_${wire}`];
-      const label = typeof metadata?.label === 'string' && metadata.label ? metadata.label : symbol;
-      result.set(`${diagramId}:gate:${column}:${wire}`, {
-        elementType: metaclass, name: label, parentElementId: `${diagramId}:qubit:${wire}`, rank: 1,
-        features: {
-          name: value(label),
-          symbol: value(symbol),
-          ...(gateWires.length > 1 ? { wires: value(gateWires.map((w) => `q${w}`).join(', ')) } : {}),
-          ...(controls.length > 0 ? { controls: value(controls.join(', ')) } : {}),
-        },
-      });
-    };
-    // Two-wire gates: one per kind, at the first wire carrying it.
-    for (const [kindSymbols, metaclass] of PAIR_GATES) {
-      const kindWires = symbols.flatMap((symbol, wire) => (symbol && kindSymbols.includes(symbol) ? [wire] : []));
-      if (kindWires.length > 0) gate(kindWires[0], metaclass, symbols[kindWires[0]]!, kindWires.slice(0, 2));
-      kindWires.forEach((w) => covered.add(w));
-    }
-    symbols.forEach((symbol, wire) => {
-      if (!symbol || covered.has(wire) || CONTROL_SYMBOLS.has(symbol) || PAIR_METACLASS.has(symbol)) return;
-      const metadata = model?.gateMetadata?.[`${column}_${wire}`];
-      const isFunction = symbol.startsWith('__FUNC__') || metadata?.isFunctionGate === true;
-      if (metadata?.nestedCircuit || metadata?.isFunctionGate || isFunction) {
-        // A function gate spans `height` wires from this one; without a height, the wires with the same symbol.
-        const height = typeof metadata?.height === 'number' && metadata.height > 1 ? Math.floor(metadata.height) : 0;
-        const gateWires = height > 0
-          ? Array.from({ length: height }, (_, i) => wire + i)
-          : symbols.flatMap((other, w) => (w === wire || (isFunction && !metadata && other === symbol) ? [w] : []));
-        gate(wire, metadata?.nestedCircuit ? 'FunctionGate' : 'CustomGate', symbol, gateWires);
-        return;
-      }
-      gate(wire, gateMetaclass(symbol), symbol, [wire]);
-    });
-  });
-  return result;
-}
-
-/* ------------------------------------------------------------------ knowledge graphs */
-
-export interface KnowledgeGraphModelLike {
-  nodes?: Array<{ id: string; nodeType?: string; label?: string; iri?: string; value?: string; datatype?: string; metadata?: Record<string, unknown> }>;
-  edges?: Array<{ id: string; source: string; target: string; label?: string; iri?: string }>;
-}
-
-/** KG node type -> B-UML metaclass (`besser/BUML/metamodel/kg/knowledge_graph.py`). */
-const KG_METACLASSES: Record<string, string> = {
-  class: 'KGClass',
-  individual: 'KGIndividual',
-  property: 'KGProperty',
-  literal: 'KGLiteral',
-  blank: 'KGBlank',
-  nodeConstraint: 'KGNodeConstraint',
-  propertyConstraint: 'KGPropertyConstraint',
-};
-
-/** The nodes and edges of a knowledge graph; layout (positions) and view settings (`settings`) are left out. */
-export function snapshotKnowledgeGraph(model: KnowledgeGraphModelLike | null | undefined): Map<string, Snapshot> {
-  const result = new Map<string, Snapshot>();
-  const nodes = Array.isArray(model?.nodes) ? model!.nodes : [];
-  const names = new Map(nodes.map((n) => [n.id, n.label ?? '']));
-  for (const node of nodes) {
-    const constraints = node.metadata?.constraintSpecs;
-    result.set(node.id, {
-      elementType: KG_METACLASSES[node.nodeType ?? ''] ?? 'KGNode', name: node.label ?? '', parentElementId: null, rank: 0,
-      features: {
-        name: value(node.label),
-        iri: value(node.iri),
-        value: value(node.value),
-        datatype: value(node.datatype),
-        ...(constraints !== undefined ? { constraints: value(JSON.stringify(constraints)) } : {}),
-      },
-    });
-  }
-  for (const edge of Array.isArray(model?.edges) ? model!.edges : []) {
-    const label = edge.label || `${names.get(edge.source) ?? '?'} → ${names.get(edge.target) ?? '?'}`;
-    result.set(edge.id, {
-      elementType: 'KGEdge', name: label, parentElementId: null, rank: 1,
-      features: {
-        name: value(edge.label),
-        iri: value(edge.iri),
-        source: reference(edge.source, names),
-        target: reference(edge.target, names),
-      },
-    });
-  }
-  return result;
-}
+export { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
+export type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
 
 /* ------------------------------------------------------------------ traceable elements */
 
@@ -661,12 +527,14 @@ export function snapshotKnowledgeGraph(model: KnowledgeGraphModelLike | null | u
 export const UNTRACEABLE_METACLASSES: ReadonlySet<string> = new Set([
   ...Object.values(APOLLON_TABLES).flatMap((table) => [
     ...Object.values(table!.elements).flatMap((rule) =>
-      (rule.traceable === false && typeof rule.metaclass === 'string' ? [rule.metaclass] : [])),
+      rule.traceable === false && typeof rule.metaclass === 'string' ? [rule.metaclass] : [],
+    ),
     ...(table!.untraceableRelationships ?? []),
   ]),
   'Qubit',
   ...Object.values(COLUMN_METACLASSES),
-  'ControlState', 'Composition',
+  'ControlState',
+  'Composition',
 ]);
 
 /** Whether generated code can be linked to an element of this metaclass (see {@link UNTRACEABLE_METACLASSES}). */
@@ -684,15 +552,21 @@ export const isTraceableType = (elementType: string): boolean => !UNTRACEABLE_ME
  * they are. Returns no change on a trace already in line, so it costs one pass over the trace per recorded edit.
  */
 export function alignDiagramArtifacts(
-  trace: TraceFile, diagramId: string, snapshot: Map<string, Snapshot>, previous: Map<string, Snapshot>,
+  trace: TraceFile,
+  diagramId: string,
+  snapshot: Map<string, Snapshot>,
+  previous: Map<string, Snapshot>,
 ): ElementChange[] {
   const byId = new Map(trace.artifacts.map((a) => [a.id, a]));
-  const diagram = trace.artifacts.find((a): a is ModelArtifact => isModelArtifact(a) && a.elementId === diagramId && !a.parentId);
+  const diagram = trace.artifacts.find(
+    (a): a is ModelArtifact => isModelArtifact(a) && a.elementId === diagramId && !a.parentId,
+  );
   if (!diagram) return [];
   const lifecycle = new Map<string, ChangeKind>();
   for (const operation of trace.operations) {
     if (operation.type !== 'ModelingSession') continue;
-    for (const change of operation.changes) if (change.kind !== 'UPDATED') lifecycle.set(change.artifactId, change.kind);
+    for (const change of operation.changes)
+      if (change.kind !== 'UPDATED') lifecycle.set(change.artifactId, change.kind);
   }
   const inDiagram = (artifact: TraceArtifact): boolean => {
     let current: TraceArtifact | undefined = artifact;
@@ -713,8 +587,12 @@ export function alignDiagramArtifacts(
     // Recorded by the editor, still live, and in neither version: an element the recording no longer traces.
     if (lifecycle.get(artifact.id) !== 'CREATED' || previous.has(artifact.elementId)) continue;
     stale.push({
-      kind: 'DELETED', elementId: artifact.elementId, elementType: artifact.elementType, name: artifact.name,
-      parentElementId: null, oldValue: artifact.name,
+      kind: 'DELETED',
+      elementId: artifact.elementId,
+      elementType: artifact.elementType,
+      name: artifact.name,
+      parentElementId: null,
+      oldValue: artifact.name,
     });
   }
   return stale;
@@ -726,7 +604,11 @@ export function alignDiagramArtifacts(
  * The elements of `model`, a model of a `diagramType` diagram, that reach its B-UML model. Empty for a GUI (whose
  * changes are recorded with their bindings, by `recordGuiDiagramUpdate`) and for an unknown type.
  */
-export function snapshotDiagramModel(diagramType: SupportedDiagramType, model: unknown, diagramId: string): Map<string, Snapshot> {
+export function snapshotDiagramModel(
+  diagramType: SupportedDiagramType,
+  model: unknown,
+  diagramId: string,
+): Map<string, Snapshot> {
   switch (diagramType) {
     case 'ClassDiagram':
       return snapshotClassModel(elementView(diagramType, model) as ClassModelLike);
@@ -742,16 +624,29 @@ export function snapshotDiagramModel(diagramType: SupportedDiagramType, model: u
 }
 
 /** The changes that turn `previous` into `next`, two models of a `diagramType` diagram. */
-export function diffDiagramModel(diagramType: SupportedDiagramType, previous: unknown, next: unknown, diagramId: string): ElementChange[] {
-  return diffSnapshots(snapshotDiagramModel(diagramType, previous, diagramId), snapshotDiagramModel(diagramType, next, diagramId));
+export function diffDiagramModel(
+  diagramType: SupportedDiagramType,
+  previous: unknown,
+  next: unknown,
+  diagramId: string,
+): ElementChange[] {
+  return diffSnapshots(
+    snapshotDiagramModel(diagramType, previous, diagramId),
+    snapshotDiagramModel(diagramType, next, diagramId),
+  );
 }
 
 /** The element of `model` with id `elementId`, as the trace names it; undefined when it is not traced. */
 export function tracedElement(
-  diagramType: SupportedDiagramType, model: unknown, diagramId: string, elementId: string,
+  diagramType: SupportedDiagramType,
+  model: unknown,
+  diagramId: string,
+  elementId: string,
 ): { elementType: string; name: string; parentElementId: string | null } | undefined {
   const snapshot = snapshotDiagramModel(diagramType, model, diagramId).get(elementId);
-  return snapshot && { elementType: snapshot.elementType, name: snapshot.name, parentElementId: snapshot.parentElementId };
+  return (
+    snapshot && { elementType: snapshot.elementType, name: snapshot.name, parentElementId: snapshot.parentElementId }
+  );
 }
 
 /** Which source metaclasses a derived element of each metaclass may come from, when a derivation gives no

@@ -13,7 +13,13 @@ import { diffSnapshots } from './modelDiff';
 import { diffGuiModel, guiBindings, pageSources } from './guiModelDiff';
 import type { GuiModelLike } from './guiModelDiff';
 import type { ElementChange } from './modelDiff';
-import { indexedDbTraceStorage, memoryTraceStorage, isRevisionConflict, storedRevisionOf, withoutStoreRevision } from './traceDatabase';
+import {
+  indexedDbTraceStorage,
+  memoryTraceStorage,
+  isRevisionConflict,
+  storedRevisionOf,
+  withoutStoreRevision,
+} from './traceDatabase';
 import type { TraceStorage } from './traceDatabase';
 import {
   endConversation,
@@ -192,7 +198,10 @@ async function reloadTrace(projectId: string): Promise<void> {
     return;
   }
   const pending = pendingOf(projectId);
-  pendingUpdates.set(projectId, pending.filter((update) => applySafely(parsed, update) !== false));
+  pendingUpdates.set(
+    projectId,
+    pending.filter((update) => applySafely(parsed, update) !== false),
+  );
   cache.set(projectId, parsed);
   revisions.set(projectId, revision);
   if (pendingUpdates.get(projectId)!.length > 0 && !unsaved.has(projectId)) scheduleSave(projectId);
@@ -206,7 +215,9 @@ function stopRecording(projectId: string): void {
   clearTimeout(unsaved.get(projectId));
   unsaved.delete(projectId);
   pendingUpdates.delete(projectId);
-  console.warn(`Stored trace of project ${projectId} is unusable; it is kept as it is and nothing is recorded this session.`);
+  console.warn(
+    `Stored trace of project ${projectId} is unusable; it is kept as it is and nothing is recorded this session.`,
+  );
   toast.warn(i18n.t('traceability.toasts.storedTraceUnusable'));
   reportTraceLoadProblem(projectId, 'unusable');
 }
@@ -237,10 +248,16 @@ export function traceFileProblem(value: unknown, projectId?: string): string | n
   const trace = value as Partial<TraceFile>;
   if (typeof trace.schemaVersion === 'number' && trace.schemaVersion > TRACE_SCHEMA_VERSION) {
     // Written by a newer backend or editor: this editor cannot know what its new fields mean.
-    return i18n.t('traceability.errors.newerSchemaVersion', { found: String(trace.schemaVersion), expected: TRACE_SCHEMA_VERSION });
+    return i18n.t('traceability.errors.newerSchemaVersion', {
+      found: String(trace.schemaVersion),
+      expected: TRACE_SCHEMA_VERSION,
+    });
   }
   if (trace.schemaVersion !== TRACE_SCHEMA_VERSION) {
-    return i18n.t('traceability.errors.schemaVersion', { found: String(trace.schemaVersion), expected: TRACE_SCHEMA_VERSION });
+    return i18n.t('traceability.errors.schemaVersion', {
+      found: String(trace.schemaVersion),
+      expected: TRACE_SCHEMA_VERSION,
+    });
   }
   const lists = ['actors', 'tools', 'artifacts', 'operations', 'traceLinks'] as const;
   if (!lists.every((key) => Array.isArray(trace[key]))) return i18n.t('traceability.errors.notATrace');
@@ -254,7 +271,8 @@ export function traceFileProblem(value: unknown, projectId?: string): string | n
  * dangling references and parent cycles dropped, a too large trace refused). Never throws.
  */
 export function readTraceFile(
-  value: unknown, options: { projectId?: string } & SanitizeOptions = {},
+  value: unknown,
+  options: { projectId?: string } & SanitizeOptions = {},
 ): { trace: TraceFile; problem?: undefined } | { problem: string } {
   let migrated: unknown;
   try {
@@ -330,18 +348,20 @@ export function loadProjectTrace(projectId: string): Promise<TraceFile> {
     // Read after the save or delete of the trace under way: a load right after "Clear trace" must not read the
     // trace being deleted.
     const settled = (busy.get(projectId) ?? Promise.resolve()).catch(() => undefined);
-    const load: Promise<TraceFile> = settled.then(() => readStored(projectId)).then(({ trace, revision, unusable }) => {
-      // A delete while it loaded makes this load stale (`loading` forgotten): it must not bring the trace back.
-      const current = loading.get(projectId) === load;
-      if (current) loading.delete(projectId);
-      if (current && from === storage && !cache.has(projectId)) {
-        cache.set(projectId, trace);
-        revisions.set(projectId, revision);
-        if (unusable) stopRecording(projectId);
-      }
-      notify();
-      return cache.get(projectId) ?? trace;
-    });
+    const load: Promise<TraceFile> = settled
+      .then(() => readStored(projectId))
+      .then(({ trace, revision, unusable }) => {
+        // A delete while it loaded makes this load stale (`loading` forgotten): it must not bring the trace back.
+        const current = loading.get(projectId) === load;
+        if (current) loading.delete(projectId);
+        if (current && from === storage && !cache.has(projectId)) {
+          cache.set(projectId, trace);
+          revisions.set(projectId, revision);
+          if (unusable) stopRecording(projectId);
+        }
+        notify();
+        return cache.get(projectId) ?? trace;
+      });
     pending = load;
     loading.set(projectId, pending);
   }
@@ -406,7 +426,10 @@ async function saveNow(projectId: string): Promise<void> {
           pendingOf(projectId).push(pruneContents);
           cache.set(projectId, { ...trace }); // a new reference, so views show the dropped contents
           notify();
-          console.warn(`Trace storage was full; dropping the stored content of ${pruned} older generated files.`, error);
+          console.warn(
+            `Trace storage was full; dropping the stored content of ${pruned} older generated files.`,
+            error,
+          );
           continue;
         }
       }
@@ -420,12 +443,17 @@ async function saveNow(projectId: string): Promise<void> {
       return;
     }
   }
-  console.warn(`The trace of project ${projectId} kept being saved by another tab; it is saved again with the next change.`);
+  console.warn(
+    `The trace of project ${projectId} kept being saved by another tab; it is saved again with the next change.`,
+  );
 }
 
 function scheduleSave(projectId: string): void {
   clearTimeout(unsaved.get(projectId));
-  unsaved.set(projectId, setTimeout(() => void save(projectId), SAVE_DELAY_MS));
+  unsaved.set(
+    projectId,
+    setTimeout(() => void save(projectId), SAVE_DELAY_MS),
+  );
 }
 
 /** Save every trace with updates not yet saved; resolves when they are written. */
@@ -563,7 +591,7 @@ function subscribe(listener: () => void): () => void {
 
 /** The project trace, re-rendering when it changes; null while it loads. */
 export function useProjectTrace(projectId: string | undefined): TraceFile | null {
-  const trace = useSyncExternalStore(subscribe, () => (projectId ? cache.get(projectId) ?? null : null));
+  const trace = useSyncExternalStore(subscribe, () => (projectId ? (cache.get(projectId) ?? null) : null));
   useEffect(() => {
     if (projectId) void loadProjectTrace(projectId);
   }, [projectId]);
@@ -628,7 +656,9 @@ function requestAnswered(projectId: string, now: string): PendingRequest | undef
 
 /** The derived elements of `mapping` (derived element id -> source element id) that both models trace. */
 function derivedElements(
-  sourceType: SupportedDiagramType, source: ProjectDiagram, mapping: ElementLineageMap,
+  sourceType: SupportedDiagramType,
+  source: ProjectDiagram,
+  mapping: ElementLineageMap,
 ): DerivedElement[] {
   const snapshots = snapshotDiagramModel(sourceType, source.model, source.id);
   const result: DerivedElement[] = [];
@@ -639,8 +669,12 @@ function derivedElements(
     result.push({
       elementId: derivedId,
       source: {
-        elementId: sourceId, elementType: found.elementType, name: found.name,
-        ...(owner && found.parentElementId ? { parent: { elementId: found.parentElementId, elementType: owner.elementType, name: owner.name } } : {}),
+        elementId: sourceId,
+        elementType: found.elementType,
+        name: found.name,
+        ...(owner && found.parentElementId
+          ? { parent: { elementId: found.parentElementId, elementType: owner.elementType, name: owner.name } }
+          : {}),
       },
     });
   }
@@ -698,8 +732,14 @@ export function recordDiagramUpdate(
     };
     if (derivedFrom && derivedFromType && generator?.source?.elements) {
       // Each derived element is linked from the element it was derived from, by the generator's session.
-      ctx.bindings = new Map(derivedElements(derivedFromType, derivedFrom, generator.source.elements).map((d) => [d.elementId, [d.source]]));
-      ctx.boundModel = { id: derivedFrom.id, title: derivedFrom.title, modelType: DIAGRAM_MODEL_TYPES[derivedFromType] };
+      ctx.bindings = new Map(
+        derivedElements(derivedFromType, derivedFrom, generator.source.elements).map((d) => [d.elementId, [d.source]]),
+      );
+      ctx.boundModel = {
+        id: derivedFrom.id,
+        title: derivedFrom.title,
+        modelType: DIAGRAM_MODEL_TYPES[derivedFromType],
+      };
       ctx.bindingRule = generator.rule ?? DERIVATION_RULE;
     }
     // What an earlier version recorded differently is brought in line with this edit (`alignDiagramArtifacts`).
@@ -735,10 +775,23 @@ export function recordDiagramCreated(
     if (findModelArtifact(trace, diagram.id)) return false; // already known (a replayed creation)
     recordElementChanges(
       trace,
-      [{ kind: 'CREATED', elementId: diagram.id, elementType: DIAGRAM_MODEL_TYPES[diagramType], name: diagram.title, parentElementId: null, newValue: diagram.title }],
+      [
+        {
+          kind: 'CREATED',
+          elementId: diagram.id,
+          elementType: DIAGRAM_MODEL_TYPES[diagramType],
+          name: diagram.title,
+          parentElementId: null,
+          newValue: diagram.title,
+        },
+      ],
       {
-        diagramId: diagram.id, diagramTitle: diagram.title, modelType: DIAGRAM_MODEL_TYPES[diagramType],
-        actorName: traceActorName(project), source: source === 'assistant' ? 'assistant' : 'user', now,
+        diagramId: diagram.id,
+        diagramTitle: diagram.title,
+        modelType: DIAGRAM_MODEL_TYPES[diagramType],
+        actorName: traceActorName(project),
+        source: source === 'assistant' ? 'assistant' : 'user',
+        now,
         ...(generator ? { generatorName: generator.generator } : {}),
       },
     );
@@ -770,10 +823,17 @@ export function recordElementLineage(
   const now = new Date().toISOString();
   void updateProjectTrace(project.id, (trace) =>
     linkDerivedElements(trace, elements, {
-      diagramId: derived.id, diagramTitle: derived.title, modelType: DIAGRAM_MODEL_TYPES[derivedType],
+      diagramId: derived.id,
+      diagramTitle: derived.title,
+      modelType: DIAGRAM_MODEL_TYPES[derivedType],
       sourceModel: { id: source.id, title: source.title, modelType: DIAGRAM_MODEL_TYPES[sourceType] },
-      generatorName: generator, rule: DERIVATION_RULE, actorName: traceActorName(project), now,
-    }) ? undefined : false,
+      generatorName: generator,
+      rule: DERIVATION_RULE,
+      actorName: traceActorName(project),
+      now,
+    })
+      ? undefined
+      : false,
   );
 }
 
@@ -840,7 +900,9 @@ export function recordGuiDiagramUpdate(
       now,
       request: pending?.request,
       bindings,
-      ...(classDiagram ? { boundModel: { id: classDiagram.id, title: classDiagram.title, modelType: 'DomainModel' } } : {}),
+      ...(classDiagram
+        ? { boundModel: { id: classDiagram.id, title: classDiagram.title, modelType: 'DomainModel' } }
+        : {}),
       ...(generator ? { generatorName: generator } : {}),
     };
     recordElementChanges(trace, changes, ctx);
@@ -873,7 +935,10 @@ let recentRequests: Array<{ projectId: string; request: AssistantRequest }> = []
 
 /** The project's recent requests, newest (the one under way) first. */
 const recentRequestsOf = (projectId: string): AssistantRequest[] =>
-  recentRequests.filter((r) => r.projectId === projectId).map((r) => r.request).reverse();
+  recentRequests
+    .filter((r) => r.projectId === projectId)
+    .map((r) => r.request)
+    .reverse();
 
 /**
  * Keep the requirements an assistant reply carries (`requirements`, `realizations` of an
@@ -926,12 +991,17 @@ export async function projectRequirements(project: BesserProject): Promise<Requi
  * reply: the model and tokens of the turn) files the turn under the model that really ran.
  */
 export function recordAssistantReply(
-  project: BesserProject | null | undefined, kind: AssistantReplyKind, text: string, usage?: LlmUsage,
+  project: BesserProject | null | undefined,
+  kind: AssistantReplyKind,
+  text: string,
+  usage?: LlmUsage,
 ): void {
   if (!project || !isTraceabilityEnabled(project) || (!text.trim() && !usage)) return;
   const now = new Date().toISOString();
   if (kind !== 'progress' && pendingRequest?.projectId === project.id) pendingRequest.endedAt = now;
-  void updateProjectTrace(project.id, (trace) => (recordConversationReply(trace, kind, text, now, usage) ? undefined : false));
+  void updateProjectTrace(project.id, (trace) =>
+    recordConversationReply(trace, kind, text, now, usage) ? undefined : false,
+  );
 }
 
 /** The `llmUsage` a reply of the modeling agent carries, checked field by field (the reply is untrusted), or
@@ -941,7 +1011,8 @@ export function readLlmUsage(raw: unknown): LlmUsage | undefined {
   const usage = raw as Record<string, unknown>;
   const model = typeof usage.model === 'string' ? usage.model.trim().slice(0, 200) : '';
   if (!model) return undefined;
-  const provider = typeof usage.provider === 'string' && usage.provider.trim() ? usage.provider.trim().slice(0, 100) : undefined;
+  const provider =
+    typeof usage.provider === 'string' && usage.provider.trim() ? usage.provider.trim().slice(0, 100) : undefined;
   const tokens = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined);
   const [inputTokens, outputTokens] = [tokens(usage.inputTokens), tokens(usage.outputTokens)];
   return {
@@ -983,9 +1054,19 @@ function recordDiagramChange(
   });
 }
 
-export function recordDiagramRenamed(project: BesserProject, diagramId: string, oldTitle: string, newTitle: string): void {
+export function recordDiagramRenamed(
+  project: BesserProject,
+  diagramId: string,
+  oldTitle: string,
+  newTitle: string,
+): void {
   if (oldTitle.trim() === newTitle.trim()) return;
-  recordDiagramChange(project, diagramId, newTitle, { kind: 'UPDATED', feature: 'name', oldValue: oldTitle, newValue: newTitle });
+  recordDiagramChange(project, diagramId, newTitle, {
+    kind: 'UPDATED',
+    feature: 'name',
+    oldValue: oldTitle,
+    newValue: newTitle,
+  });
 }
 
 export function recordDiagramDeleted(project: BesserProject, diagramId: string, title: string): void {
@@ -998,10 +1079,17 @@ export function recordDiagramDeleted(project: BesserProject, diagramId: string, 
  * never missing from the trace.
  */
 export function recordSpecDrivenOutcome(
-  project: BesserProject | null | undefined, fragment: unknown, summary: Omit<SpecDrivenRunSummary, 'actorName'>,
+  project: BesserProject | null | undefined,
+  fragment: unknown,
+  summary: Omit<SpecDrivenRunSummary, 'actorName'>,
 ): void {
   if (!project || !isTraceabilityEnabled(project)) return;
-  if (fragment !== undefined && fragment !== null && recordGenerationTrace(project.id, { ...(fragment as object), projectId: project.id })) return;
+  if (
+    fragment !== undefined &&
+    fragment !== null &&
+    recordGenerationTrace(project.id, { ...(fragment as object), projectId: project.id })
+  )
+    return;
   void updateProjectTrace(project.id, (trace) =>
     recordSpecDrivenRun(trace, { ...summary, actorName: traceActorName(project) }) ? undefined : false,
   );

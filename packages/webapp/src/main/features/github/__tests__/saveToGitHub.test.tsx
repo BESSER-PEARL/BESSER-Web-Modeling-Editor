@@ -72,7 +72,7 @@ describe('openSaveToGitHub (the chat\'s "save to github")', () => {
     expect(events).toEqual([]);
   });
 
-  it('saves the model when the last run\'s code is gone from the server', () => {
+  it("saves the model when the last run's code is gone from the server", () => {
     config.value = { download_ttl_seconds: 3600 };
     writeProjectLastRun('p1', RUN, Date.now() - 2 * 3600_000);
     auth.status = 'signed-in';
@@ -125,7 +125,10 @@ describe('offerGeneratedCodeOnGitHub (after the Generate menu)', () => {
 
     expect(info).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledTimes(1);
-    const [id, options] = update.mock.calls[0] as [string, { render: React.ReactElement<{ file: Blob; fileName: string }> }];
+    const [id, options] = update.mock.calls[0] as [
+      string,
+      { render: React.ReactElement<{ file: Blob; fileName: string }> },
+    ];
     expect(id).toBe((info.mock.calls[0][1] as { toastId: string }).toastId);
     expect(options.render.props).toMatchObject({ file: next, fileName: 'django.zip' });
   });

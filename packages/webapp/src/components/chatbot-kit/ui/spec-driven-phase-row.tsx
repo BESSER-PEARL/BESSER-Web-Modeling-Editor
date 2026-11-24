@@ -3,115 +3,108 @@
  * on a validate row that repaired, the repair timeline (each check's findings
  * and the fix attempts between them).
  */
-import { useMemo, useState } from "react"
-import { CheckCircle2, ChevronRight, Loader2, ShieldAlert } from "lucide-react"
-import { useTranslation } from "react-i18next"
-import { cn } from "@/lib/utils"
+import { useMemo, useState } from 'react';
+import { CheckCircle2, ChevronRight, Loader2, ShieldAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
 import type {
   SpecDrivenPhaseView,
   SpecDrivenRunTotals,
   SpecDrivenToolCallView,
-} from "@/main/features/spec-driven/types"
-import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
-import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
-import {
-  fixAttemptCount,
-  repairTimeline,
-  type FindingsSegment,
-} from "@/components/chatbot-kit/ui/run-repairs"
-import { formatDuration } from "@/components/chatbot-kit/ui/spec-driven-run-meta"
+} from '@/main/features/spec-driven/types';
+import { MarkdownRenderer } from '@/components/chatbot-kit/ui/markdown-renderer';
+import { describeToolCall } from '@/components/chatbot-kit/ui/spec-driven-actions';
+import { fixAttemptCount, repairTimeline, type FindingsSegment } from '@/components/chatbot-kit/ui/run-repairs';
+import { formatDuration } from '@/components/chatbot-kit/ui/spec-driven-run-meta';
 
 /** A phase's duration, LLM turns and (once the run has ended) estimated cost. */
 function PhaseStats({ stats, showCost }: { stats: SpecDrivenRunTotals; showCost: boolean }) {
-  const { t } = useTranslation()
-  const parts = [stats.elapsedSeconds < 1 ? "<1s" : formatDuration(stats.elapsedSeconds)]
-  if (stats.turns > 0) parts.push(t("assistant.runTrace.turns", { count: stats.turns }))
+  const { t } = useTranslation();
+  const parts = [stats.elapsedSeconds < 1 ? '<1s' : formatDuration(stats.elapsedSeconds)];
+  if (stats.turns > 0) parts.push(t('assistant.runTrace.turns', { count: stats.turns }));
   // Sub-cent phases are common; two decimals would show them as "$0.00".
-  const cost =
-    showCost && stats.usd > 0
-      ? `~$${stats.usd < 0.01 ? stats.usd.toFixed(4) : stats.usd.toFixed(2)}`
-      : null
+  const cost = showCost && stats.usd > 0 ? `~$${stats.usd < 0.01 ? stats.usd.toFixed(4) : stats.usd.toFixed(2)}` : null;
   return (
     <span
       data-testid="phase-stats"
-      title={t("assistant.runTrace.stats")}
+      title={t('assistant.runTrace.stats')}
       className="shrink-0 font-mono text-3xs tabular-nums text-muted-foreground"
     >
-      {parts.join(" · ")}
-      {cost ? <span title={t("assistant.runTrace.costEstimate")}> · {cost}</span> : null}
+      {parts.join(' · ')}
+      {cost ? <span title={t('assistant.runTrace.costEstimate')}> · {cost}</span> : null}
     </span>
-  )
+  );
 }
 
 function ToolCallList({ calls }: { calls: SpecDrivenToolCallView[] }) {
   return (
     <ul className="flex flex-col font-mono text-2xs leading-[1.75]">
       {calls.map((tc, j) => {
-        const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
+        const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary);
         return (
           <li
             key={`${tc.turn}-${tc.tool}-${j}`}
-            title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
+            title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ''}`}
             className="flex min-w-0 gap-2.5"
           >
             <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
             <span className="truncate text-muted-foreground">{target}</span>
           </li>
-        )
+        );
       })}
     </ul>
-  )
+  );
 }
 
-const FINDINGS_SHOWN = 5
+const FINDINGS_SHOWN = 5;
 
-type FindingState = "fixed" | "remaining" | "added" | "open"
+type FindingState = 'fixed' | 'remaining' | 'added' | 'open';
 
 const STATE_CLASS: Record<FindingState, string> = {
-  fixed: "text-emerald-700 dark:text-emerald-400",
-  remaining: "text-red-700 dark:text-red-400",
-  added: "text-amber-700 dark:text-amber-400",
-  open: "",
-}
+  fixed: 'text-emerald-700 dark:text-emerald-400',
+  remaining: 'text-red-700 dark:text-red-400',
+  added: 'text-amber-700 dark:text-amber-400',
+  open: '',
+};
 
 /** One validation round: what failed, and against the round before, what got fixed. */
 function FindingsRound({ segment }: { segment: FindingsSegment }) {
-  const { t } = useTranslation()
-  const { round, diff } = segment
-  const [showAll, setShowAll] = useState(false)
+  const { t } = useTranslation();
+  const { round, diff } = segment;
+  const [showAll, setShowAll] = useState(false);
   const title = round.restored
-    ? t("assistant.runTrace.restored")
+    ? t('assistant.runTrace.restored')
     : round.attempt === 0
-      ? t("assistant.runTrace.firstCheck")
-      : t("assistant.runTrace.recheck", { attempt: round.attempt })
+      ? t('assistant.runTrace.firstCheck')
+      : t('assistant.runTrace.recheck', { attempt: round.attempt });
   const summary =
     round.blockerCount === 0
-      ? t("assistant.runTrace.noBlockers")
+      ? t('assistant.runTrace.noBlockers')
       : [
-          t("assistant.runTrace.blockers", { count: round.blockerCount }),
+          t('assistant.runTrace.blockers', { count: round.blockerCount }),
           round.issueCount > round.blockerCount
-            ? t("assistant.runTrace.ofFindings", { count: round.issueCount })
+            ? t('assistant.runTrace.ofFindings', { count: round.issueCount })
             : null,
         ]
           .filter(Boolean)
-          .join(" ")
+          .join(' ');
   const items: { message: string; state: FindingState }[] = diff
     ? [
-        ...diff.fixed.map((message) => ({ message, state: "fixed" as const })),
-        ...diff.remaining.map((message) => ({ message, state: "remaining" as const })),
-        ...diff.added.map((message) => ({ message, state: "added" as const })),
+        ...diff.fixed.map((message) => ({ message, state: 'fixed' as const })),
+        ...diff.remaining.map((message) => ({ message, state: 'remaining' as const })),
+        ...diff.added.map((message) => ({ message, state: 'added' as const })),
       ]
-    : round.blockers.map((message) => ({ message, state: "open" as const }))
-  const shown = showAll ? items : items.slice(0, FINDINGS_SHOWN)
-  const unshown = items.length - shown.length
+    : round.blockers.map((message) => ({ message, state: 'open' as const }));
+  const shown = showAll ? items : items.slice(0, FINDINGS_SHOWN);
+  const unshown = items.length - shown.length;
   // The backend lists a capped number of blockers; the rest are only counted.
-  const unlisted = round.blockerCount - round.blockers.length
+  const unlisted = round.blockerCount - round.blockers.length;
   const stateLabel: Record<FindingState, string> = {
-    fixed: t("assistant.runTrace.fixed"),
-    remaining: t("assistant.runTrace.stillFailing"),
-    added: t("assistant.runTrace.new"),
-    open: "",
-  }
+    fixed: t('assistant.runTrace.fixed'),
+    remaining: t('assistant.runTrace.stillFailing'),
+    added: t('assistant.runTrace.new'),
+    open: '',
+  };
   return (
     <li data-testid="findings-round" className="py-1">
       <div className="flex items-center gap-1.5">
@@ -128,9 +121,7 @@ function FindingsRound({ segment }: { segment: FindingsSegment }) {
           {shown.map((item, i) => (
             <li key={`${item.state}-${i}`} className="flex min-w-0 gap-2">
               {diff ? (
-                <span
-                  className={cn("w-[84px] shrink-0 font-sans text-3xs font-medium", STATE_CLASS[item.state])}
-                >
+                <span className={cn('w-[84px] shrink-0 font-sans text-3xs font-medium', STATE_CLASS[item.state])}>
                   {stateLabel[item.state]}
                 </span>
               ) : (
@@ -138,8 +129,8 @@ function FindingsRound({ segment }: { segment: FindingsSegment }) {
               )}
               <span
                 className={cn(
-                  "min-w-0 [overflow-wrap:anywhere] text-muted-foreground",
-                  item.state === "fixed" && "line-through",
+                  'min-w-0 [overflow-wrap:anywhere] text-muted-foreground',
+                  item.state === 'fixed' && 'line-through',
                 )}
               >
                 {item.message}
@@ -154,15 +145,15 @@ function FindingsRound({ segment }: { segment: FindingsSegment }) {
           onClick={() => setShowAll(true)}
           className="ml-[18px] mt-0.5 rounded px-1 text-3xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          + {t("assistant.runTrace.more", { count: unshown })}
+          + {t('assistant.runTrace.more', { count: unshown })}
         </button>
       ) : unlisted > 0 && (showAll || items.length <= FINDINGS_SHOWN) ? (
         <span className="ml-[18px] text-3xs text-muted-foreground">
-          + {t("assistant.runTrace.more", { count: unlisted })}
+          + {t('assistant.runTrace.more', { count: unlisted })}
         </span>
       ) : null}
     </li>
-  )
+  );
 }
 
 export function SpecDrivenPhaseRow({
@@ -171,32 +162,32 @@ export function SpecDrivenPhaseRow({
   stats,
   showCost,
 }: {
-  phase: SpecDrivenPhaseView
-  isActivePhase: boolean
+  phase: SpecDrivenPhaseView;
+  isActivePhase: boolean;
   /** What this phase took; absent for rows an older backend did not stamp. */
-  stats?: SpecDrivenRunTotals
-  showCost: boolean
+  stats?: SpecDrivenRunTotals;
+  showCost: boolean;
 }) {
-  const { t } = useTranslation()
-  const hasTools = phase.toolCalls.length > 0
-  const hasDetails = typeof phase.details === "string" && phase.details.length > 0
-  const segments = useMemo(() => repairTimeline(phase), [phase])
-  const attempts = fixAttemptCount(segments)
+  const { t } = useTranslation();
+  const hasTools = phase.toolCalls.length > 0;
+  const hasDetails = typeof phase.details === 'string' && phase.details.length > 0;
+  const segments = useMemo(() => repairTimeline(phase), [phase]);
+  const attempts = fixAttemptCount(segments);
   // Findings are worth opening when a check failed; a clean check is the row's own message.
-  const hasFindings = (phase.findings ?? []).some((r) => r.blockerCount > 0 || r.restored)
-  const isExpandable = hasTools || hasDetails || hasFindings
-  const [expanded, setExpanded] = useState(false)
+  const hasFindings = (phase.findings ?? []).some((r) => r.blockerCount > 0 || r.restored);
+  const isExpandable = hasTools || hasDetails || hasFindings;
+  const [expanded, setExpanded] = useState(false);
 
   // Toggle label: fix attempts on a validate row that repaired; otherwise the
   // action count (familiar metric); otherwise a generic "details" link for
   // phases that only carry prose (e.g. the gap analyser's task list).
   const toggleLabel = hasFindings
     ? attempts > 0
-      ? t("assistant.runTrace.fixAttempts", { count: attempts })
-      : t("assistant.runTrace.findings")
+      ? t('assistant.runTrace.fixAttempts', { count: attempts })
+      : t('assistant.runTrace.findings')
     : hasTools
-      ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? "action" : "actions"}`
-      : "details"
+      ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? 'action' : 'actions'}`
+      : 'details';
 
   return (
     <li className="border-b border-border last:border-b-0">
@@ -208,9 +199,7 @@ export function SpecDrivenPhaseRow({
         {phase.message && phase.message !== phase.label ? (
           <span className="truncate text-xs text-muted-foreground">— {phase.message}</span>
         ) : null}
-        {isActivePhase ? (
-          <Loader2 className="ml-1 h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
-        ) : null}
+        {isActivePhase ? <Loader2 className="ml-1 h-3 w-3 shrink-0 animate-spin text-muted-foreground" /> : null}
         {stats || isExpandable ? (
           <span className="ml-auto flex shrink-0 items-baseline gap-2">
             {stats ? <PhaseStats stats={stats} showCost={showCost} /> : null}
@@ -219,13 +208,11 @@ export function SpecDrivenPhaseRow({
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 aria-expanded={expanded}
-                aria-label={expanded ? "Hide details" : "Show details"}
+                aria-label={expanded ? 'Hide details' : 'Show details'}
                 className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <span>{toggleLabel}</span>
-                <ChevronRight
-                  className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
-                />
+                <ChevronRight className={`h-3 w-3 transition-transform ${expanded ? 'rotate-90' : ''}`} />
               </button>
             ) : null}
           </span>
@@ -239,15 +226,15 @@ export function SpecDrivenPhaseRow({
       {expanded && hasFindings ? (
         <ol data-testid="repair-timeline" className="flex flex-col px-3 pb-2 pl-6 text-2xs">
           {segments.map((segment, i) =>
-            segment.kind === "findings" ? (
+            segment.kind === 'findings' ? (
               <FindingsRound key={`f-${i}`} segment={segment} />
             ) : (
               <li key={`c-${i}`} className="py-1">
                 {segment.attempt !== undefined ? (
                   <div className="font-medium text-foreground">
                     {segment.calls.length > 0
-                      ? t("assistant.runTrace.attempt", { attempt: segment.attempt })
-                      : t("assistant.runTrace.attemptNoCalls", { attempt: segment.attempt })}
+                      ? t('assistant.runTrace.attempt', { attempt: segment.attempt })
+                      : t('assistant.runTrace.attemptNoCalls', { attempt: segment.attempt })}
                   </div>
                 ) : null}
                 {segment.calls.length > 0 ? (
@@ -265,5 +252,5 @@ export function SpecDrivenPhaseRow({
         </div>
       ) : null}
     </li>
-  )
+  );
 }

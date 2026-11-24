@@ -85,7 +85,8 @@ export function indexTrace(trace: TraceFile): TraceIndex {
       if (artifact) push(changesByArtifact, change.artifactId, { change, operation, artifact });
     }
   }
-  for (const list of changesByArtifact.values()) list.sort((a, b) => a.change.timestamp.localeCompare(b.change.timestamp));
+  for (const list of changesByArtifact.values())
+    list.sort((a, b) => a.change.timestamp.localeCompare(b.change.timestamp));
   const linksBySource = new Map<string, TraceLink[]>();
   const linksByTarget = new Map<string, TraceLink[]>();
   const linksByOperation = new Map<string, TraceLink[]>();
@@ -94,21 +95,33 @@ export function indexTrace(trace: TraceFile): TraceIndex {
     push(linksByTarget, link.targetId, link);
     push(linksByOperation, link.operationId, link);
   }
-  const logs = new Map(trace.operations.flatMap((o) => o.toolCalls.flatMap((call) => call.logs.map((log) => [log.id, log] as const))));
+  const logs = new Map(
+    trace.operations.flatMap((o) => o.toolCalls.flatMap((call) => call.logs.map((log) => [log.id, log] as const))),
+  );
   const artifactsByElementId = new Map<string, ModelArtifact>();
   for (const artifact of trace.artifacts) {
-    if (isModelArtifact(artifact) && !artifactsByElementId.has(artifact.elementId)) artifactsByElementId.set(artifact.elementId, artifact);
+    if (isModelArtifact(artifact) && !artifactsByElementId.has(artifact.elementId))
+      artifactsByElementId.set(artifact.elementId, artifact);
   }
   const writerOf = new Map<string, TraceOperation>();
   for (const operation of trace.operations) {
     for (const id of operation.writes) if (!writerOf.has(id)) writerOf.set(id, operation);
   }
   return {
-    trace, artifacts, operations, children, changesByArtifact, linksBySource, linksByTarget,
-    latestChangeBelow: latestChangeBelow(artifacts, changesByArtifact), logs,
+    trace,
+    artifacts,
+    operations,
+    children,
+    changesByArtifact,
+    linksBySource,
+    linksByTarget,
+    latestChangeBelow: latestChangeBelow(artifacts, changesByArtifact),
+    logs,
     actorsById: new Map(trace.actors.map((a) => [a.id, a])),
     toolsById: new Map(trace.tools.map((tool) => [tool.id, tool])),
-    linksByOperation, artifactsByElementId, writerOf,
+    linksByOperation,
+    artifactsByElementId,
+    writerOf,
   };
 }
 
@@ -178,7 +191,11 @@ export const MAX_PARENT_DEPTH = 64;
 /** Whether the artifact was deleted, itself or with what holds it (an element of a deleted diagram). */
 export function isDeleted(index: TraceIndex, artifactId: string): boolean {
   let steps = 0;
-  for (let id: string | undefined = artifactId; id && steps <= MAX_PARENT_DEPTH; id = index.artifacts.get(id)?.parentId, steps += 1) {
+  for (
+    let id: string | undefined = artifactId;
+    id && steps <= MAX_PARENT_DEPTH;
+    id = index.artifacts.get(id)?.parentId, steps += 1
+  ) {
     const lifecycle = (index.changesByArtifact.get(id) ?? []).filter((c) => c.change.kind !== 'UPDATED');
     if (lifecycle.length > 0 && lifecycle[lifecycle.length - 1].change.kind === 'DELETED') return true;
   }
@@ -195,7 +212,9 @@ export type OutOfDateReason = 'SOURCE_CHANGED' | 'TARGET_CHANGED' | 'UPSTREAM_CH
 /** The changes to an artifact (or its fragments) made after the link by another operation than the
  *  link's: that operation's own changes (an assistant's later edits in the same turn) are part of making it. */
 export function changedSince(index: TraceIndex, artifactId: string, link: TraceLink): LocatedChange[] {
-  return historyOf(index, artifactId).filter((c) => c.change.timestamp > link.timestamp && c.operation.id !== link.operationId);
+  return historyOf(index, artifactId).filter(
+    (c) => c.change.timestamp > link.timestamp && c.operation.id !== link.operationId,
+  );
 }
 
 /** Whether `changedSince` has anything, without walking the history when it can be avoided (a diagram
@@ -239,7 +258,8 @@ export function outOfDate(index: TraceIndex, link: TraceLink): OutOfDateReason[]
 }
 
 /** A diagram: a model artifact that is not a fragment of another one. */
-export const isDiagram = (artifact: TraceArtifact | undefined): boolean => isModelArtifact(artifact) && !artifact.parentId;
+export const isDiagram = (artifact: TraceArtifact | undefined): boolean =>
+  isModelArtifact(artifact) && !artifact.parentId;
 
 /** The display path of a model artifact: `Book.title` for an attribute of Book. */
 export function qualifiedName(index: TraceIndex, artifact: TraceArtifact): string {
@@ -273,7 +293,8 @@ export function topLevelOf(index: TraceIndex, artifact: TraceArtifact): TraceArt
 /** The diagram a model artifact belongs to (itself for a diagram); undefined for code. */
 export function diagramOf(index: TraceIndex, artifact: TraceArtifact): ModelArtifact | undefined {
   let current: TraceArtifact | undefined = artifact;
-  for (let steps = 0; current?.parentId && steps < MAX_PARENT_DEPTH; steps += 1) current = index.artifacts.get(current.parentId);
+  for (let steps = 0; current?.parentId && steps < MAX_PARENT_DEPTH; steps += 1)
+    current = index.artifacts.get(current.parentId);
   return isModelArtifact(current) && !current.parentId ? current : undefined;
 }
 
@@ -313,7 +334,10 @@ export function generatedFrom(index: TraceIndex, artifactId: string): GeneratedF
       };
     })
     .filter((entry): entry is GeneratedFragment => entry !== null)
-    .sort((a, b) => b.link.timestamp.localeCompare(a.link.timestamp) || (a.fragment.startLine ?? 0) - (b.fragment.startLine ?? 0));
+    .sort(
+      (a, b) =>
+        b.link.timestamp.localeCompare(a.link.timestamp) || (a.fragment.startLine ?? 0) - (b.fragment.startLine ?? 0),
+    );
 }
 
 /** The lines of a fragment, or of a whole file for a link to the file itself, when the file's content was kept. */

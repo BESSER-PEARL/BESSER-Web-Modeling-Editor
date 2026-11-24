@@ -7,13 +7,26 @@ import type { TraceFile } from '../../types/traceability';
 
 const time = '2026-10-29T10:00:00.000Z';
 const v1Operation = (id: string, operationType: string, changes: unknown[] = []) => ({
-  id, operationType, status: 'SUCCEEDED', startedAt: time, performedBy: ['ada'], uses: [], consumes: [], produces: [],
-  changes, logs: [],
+  id,
+  operationType,
+  status: 'SUCCEEDED',
+  startedAt: time,
+  performedBy: ['ada'],
+  uses: [],
+  consumes: [],
+  produces: [],
+  changes,
+  logs: [],
 });
 
 /** A trace as version 1 wrote it: one Operation shape with an `operationType`. */
 const v1Trace = () => ({
-  schemaVersion: 1, projectId: 'p1', actors: [], tools: [], artifacts: [], traceLinks: [],
+  schemaVersion: 1,
+  projectId: 'p1',
+  actors: [],
+  tools: [],
+  artifacts: [],
+  traceLinks: [],
   operations: [
     v1Operation('m', 'MANUAL_MODELLING', [{ id: 'c', kind: 'CREATED', artifactId: 'a', timestamp: time }]),
     v1Operation('a', 'ASSISTANT_MODELLING'),
@@ -42,7 +55,9 @@ describe('migrateTraceFile', () => {
 describe('recordGenerationTrace', () => {
   it('records the trace of an older backend in the current shape', async () => {
     setTraceStorage(memoryTraceStorage());
-    expect(recordGenerationTrace('p9', { ...v1Trace(), projectId: 'p9', operations: [v1Operation('g', 'CODE_GENERATION')] })).toBe(true);
+    expect(
+      recordGenerationTrace('p9', { ...v1Trace(), projectId: 'p9', operations: [v1Operation('g', 'CODE_GENERATION')] }),
+    ).toBe(true);
     const [operation] = (await loadProjectTrace('p9')).operations;
     expect(operation).toMatchObject({ type: 'CodeGeneration' });
     expect(operation).not.toHaveProperty('operationType');
@@ -55,22 +70,56 @@ describe('recordGenerationTrace', () => {
   });
 });
 
-
 describe('version 2 traces', () => {
   /** A version 2 operation: tools in `uses`, messages in `logs` naming their tool (or none). */
   const v2Trace = () => ({
-    schemaVersion: 2, projectId: 'p1', artifacts: [], traceLinks: [],
-    actors: [{ id: 'ada', type: 'Person', name: 'Ada', timestamp: time }, { id: 'bot', type: 'Agent', name: 'assistant', timestamp: time }],
-    tools: [{ id: 'ed', type: 'Editor', name: 'Editor', timestamp: time }, { id: 'gpt', type: 'LLM', name: 'gpt', provider: 'openai', timestamp: time }],
+    schemaVersion: 2,
+    projectId: 'p1',
+    artifacts: [],
+    traceLinks: [],
+    actors: [
+      { id: 'ada', type: 'Person', name: 'Ada', timestamp: time },
+      { id: 'bot', type: 'Agent', name: 'assistant', timestamp: time },
+    ],
+    tools: [
+      { id: 'ed', type: 'Editor', name: 'Editor', timestamp: time },
+      { id: 'gpt', type: 'LLM', name: 'gpt', provider: 'openai', timestamp: time },
+    ],
     operations: [
-      { id: 'm', type: 'Modeling', status: 'SUCCEEDED', startedAt: time, endedAt: time, performedBy: ['ada', 'bot'], uses: ['ed', 'gpt'],
-        consumes: [], produces: [], changes: [{ id: 'c', kind: 'CREATED', artifactId: 'a', timestamp: time }],
+      {
+        id: 'm',
+        type: 'Modeling',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        endedAt: time,
+        performedBy: ['ada', 'bot'],
+        uses: ['ed', 'gpt'],
+        consumes: [],
+        produces: [],
+        changes: [{ id: 'c', kind: 'CREATED', artifactId: 'a', timestamp: time }],
         logs: [
-          { id: 'l1', content: 'add Book', sequenceNumber: 1, logType: 'INPUT_REQUEST', toolId: 'gpt', timestamp: time },
+          {
+            id: 'l1',
+            content: 'add Book',
+            sequenceNumber: 1,
+            logType: 'INPUT_REQUEST',
+            toolId: 'gpt',
+            timestamp: time,
+          },
           { id: 'l2', content: 'note', sequenceNumber: 2, logType: 'INFO', timestamp: time },
-        ] },
-      { id: 'chat', type: 'Conversation', status: 'SUCCEEDED', startedAt: time, performedBy: ['ada', 'bot'], uses: [],
-        consumes: [], produces: [], logs: [{ id: 'l3', content: 'hi', sequenceNumber: 1, logType: 'INPUT_REQUEST', timestamp: time }] },
+        ],
+      },
+      {
+        id: 'chat',
+        type: 'Conversation',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        performedBy: ['ada', 'bot'],
+        uses: [],
+        consumes: [],
+        produces: [],
+        logs: [{ id: 'l3', content: 'hi', sequenceNumber: 1, logType: 'INPUT_REQUEST', timestamp: time }],
+      },
     ],
   });
 
@@ -101,12 +150,34 @@ describe('version 2 traces', () => {
 
 describe('version 3 traces', () => {
   const v3Trace = () => ({
-    schemaVersion: 3, projectId: 'p1', actors: [], tools: [], artifacts: [], traceLinks: [],
+    schemaVersion: 3,
+    projectId: 'p1',
+    actors: [],
+    tools: [],
+    artifacts: [],
+    traceLinks: [],
     operations: [
-      { id: 'm', type: 'Modeling', status: 'SUCCEEDED', startedAt: time, performedBy: ['ada'], toolCalls: [],
-        consumes: ['prompt'], produces: [], changes: [{ id: 'c', kind: 'CREATED', artifactId: 'a', timestamp: time }] },
-      { id: 'g', type: 'CodeGeneration', status: 'SUCCEEDED', startedAt: time, performedBy: ['ada'], toolCalls: [],
-        consumes: ['cd'], produces: ['f'] },
+      {
+        id: 'm',
+        type: 'Modeling',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        performedBy: ['ada'],
+        toolCalls: [],
+        consumes: ['prompt'],
+        produces: [],
+        changes: [{ id: 'c', kind: 'CREATED', artifactId: 'a', timestamp: time }],
+      },
+      {
+        id: 'g',
+        type: 'CodeGeneration',
+        status: 'SUCCEEDED',
+        startedAt: time,
+        performedBy: ['ada'],
+        toolCalls: [],
+        consumes: ['cd'],
+        produces: ['f'],
+      },
     ],
   });
 
@@ -126,7 +197,15 @@ describe('version 3 traces', () => {
 
 describe('version 4 traces', () => {
   it('are version 5 traces without requirements', () => {
-    const v4 = { schemaVersion: 4, projectId: 'p1', actors: [], tools: [], artifacts: [], traceLinks: [], operations: [] };
+    const v4 = {
+      schemaVersion: 4,
+      projectId: 'p1',
+      actors: [],
+      tools: [],
+      artifacts: [],
+      traceLinks: [],
+      operations: [],
+    };
     const migrated = migrateTraceFile(v4) as TraceFile;
     expect(migrated).toEqual({ ...v4, schemaVersion: TRACE_SCHEMA_VERSION });
     expect(traceFileProblem(migrated, 'p1')).toBeNull();
