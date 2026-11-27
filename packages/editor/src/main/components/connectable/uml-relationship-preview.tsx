@@ -8,6 +8,8 @@ import { ModelState } from '../store/model-state';
 import { getPortsForElement } from '../../services/uml-element/uml-element';
 import { styled } from '../theme/styles';
 import { UMLRelationship } from '../../services/uml-relationship/uml-relationship';
+import { getPortsForRelationship } from '../../services/uml-relationship/uml-relationship-port';
+import { componentSocketOffset } from '../../packages/uml-component-diagram/component-layout';
 
 type OwnProps = {
   port: IUMLElementPort;
@@ -63,11 +65,10 @@ const enhance = connect<StateProps, DispatchProps, OwnProps, ModelState>(
     
     // For relationships, use getPortsForRelationship
     if (isRelationship) {
-      // Import and use the helper function
-      const { getPortsForRelationship } = require('../../services/uml-relationship/uml-relationship-port');
-      return {
-        ports: getPortsForRelationship(element)
-      };
+      const ports = getPortsForRelationship(element);
+      const socket = componentSocketOffset(state.elements, element);
+      if (socket) ports[Direction.Center] = socket;
+      return { ports };
     }
     
     // For regular elements, use standard ports

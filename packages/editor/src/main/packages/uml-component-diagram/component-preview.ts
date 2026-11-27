@@ -4,6 +4,7 @@ import { ComposePreview, PreviewElement } from '../compose-preview';
 import { UMLComponentInterface } from './uml-component-interface/uml-component-interface';
 import { UMLComponentComponent } from './uml-component/uml-component-component';
 import { UMLSubsystem } from './uml-component-subsystem/uml-component-subsystem';
+import { DEFAULT_COMPONENT_AGENT_ROLE } from './component-tokens';
 
 export const composeComponentPreview: ComposePreview = (
   layer: ILayer,
@@ -18,6 +19,7 @@ export const composeComponentPreview: ComposePreview = (
     height: umlComponent.bounds.height,
   };
   elements.push(umlComponent);
+  elements.push(new UMLComponentComponent({ name: 'Agent', stereotype: DEFAULT_COMPONENT_AGENT_ROLE }));
 
   // UML Subsystem
   const umlSubsystem = new UMLSubsystem({ name: 'Subsystem' });

@@ -24,6 +24,7 @@ import { LastActionReducer } from './last-action/last-action-reducer';
 import { RemoteSelectionReducer } from './uml-element/remote-selectable/remote-selection-reducer';
 import { AssociationPopupReducer } from './uml-element/connectable/association-popup-reducer';
 import { PaletteReducer } from './palette/palette-reducer';
+import { componentEditRequest } from '../packages/uml-component-diagram/component-edits';
 
 const reduce =
   <S, T extends Action>(intial: S, ...reducerList: Reducer<S, T>[]): Reducer<S, T> =>
@@ -55,4 +56,5 @@ export const reducers: ReducersMapObject<ModelState, Actions> = {
   ),
   assessments: AssessmentReducer,
   palette: PaletteReducer,
+  componentEditRequest,
 };

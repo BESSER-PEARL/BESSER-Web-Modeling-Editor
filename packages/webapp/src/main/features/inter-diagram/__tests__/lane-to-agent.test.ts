@@ -866,6 +866,24 @@ describe('laneToAgentModel', () => {
       bounds: { x: 10, y: 0, width: 100, height: 60 },
     });
 
+    it.each([
+      ['supervision', 'revises'],
+      ['solution', 'collaborates'],
+    ])('preserves the A2A channel kind to a %s peer', (peerRole, kind) => {
+      const m = bpmn();
+      Object.assign(m.elements, {
+        L: agLane('L', 'Coder', 'solution'),
+        P: agLane('P', 'Reviewer', peerRole),
+        t1: agTask('t1', 'Code', 'L'),
+        p1: agTask('p1', 'Review', 'P'),
+      });
+      Object.assign(m.relationships, { f1: seq('f1', 't1', 'p1') });
+      const result = laneToAgentModel(m, 'L');
+      if (!result.ok) throw new Error('expected ok');
+      const code = Object.values(result.model.elements).find((e) => e.type === 'AgentState' && e.name === 'Code');
+      expect(code?.description).toBe(`a2a:out;peer=Reviewer;ref=;flow=f1;order=1;kind=${kind}`);
+    });
+
     it('A2A-1: zero stereotype states + no fabricated cross wait state; real + reflection intents coexist', () => {
       const m = bpmn();
       Object.assign(m.elements, {

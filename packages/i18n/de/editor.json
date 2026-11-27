@@ -306,6 +306,9 @@
       "Comments": "Kommentare"
     },
     "ComponentDiagram": {
+      "CollaborationDirection": "Richtung der Zusammenarbeit",
+      "DirectedCollaboration": "Gerichtet",
+      "ReciprocalCollaboration": "Wechselseitig",
       "Component": "Komponente",
       "Subsystem": "Subsystem",
       "ComponentDependency": "Abhängigkeit",
@@ -314,7 +317,7 @@
       "ComponentInterfaceRequired": "Benötigte Schnittstelle",
       "Comments": "Kommentare",
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
-      "ComponentDependencyStereotypePlaceholder": "z. B. delegates, has, uses",
+      "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
       "Realizes": "Realisiert"
     },

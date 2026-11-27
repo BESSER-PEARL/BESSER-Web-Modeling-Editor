@@ -22,6 +22,7 @@ import { UMLRelationshipType } from '../../packages/uml-relationship-type';
 import { IUMLCommunicationLink } from '../../packages/uml-communication-diagram/uml-communication-link/uml-communication-link';
 import { UMLDiagramRepository } from '../uml-diagram/uml-diagram-repository';
 import { notEmpty } from '../../utils/not-empty';
+import { componentBindingLayout, componentBindingMovesWith } from '../../packages/uml-component-diagram/component-layout';
 
 export function* UMLRelationshipSaga() {
   yield run([create, reconnect, update, layoutElement, layoutRelationship, deleteElement]);
@@ -176,6 +177,11 @@ function* layoutElement(): SagaIterator {
 
   // First pass: find direct relationships connected to moved elements
   loop: for (const relationship of relationships) {
+    if (componentBindingMovesWith(elements, relationship, action.payload.ids)) {
+      directUpdates.push(relationship.id);
+      allUpdates.add(relationship.id);
+      continue;
+    }
     let source: string | null = relationship.source.element;
     while (source) {
       if (action.payload.ids.includes(source)) {
@@ -269,6 +275,13 @@ export function* recalc(id: string): SagaIterator {
   const layer: ILayer = yield getContext('layer');
   const relationship = UMLRelationshipRepository.get(elements[id]);
   if (!relationship) {
+    return;
+  }
+  const binding = componentBindingLayout(elements, relationship);
+  if (binding) {
+    if (relationship.bounds !== binding.bounds) {
+      yield put(UMLRelationshipRepository.layout(id, binding.path, binding.bounds));
+    }
     return;
   }
 

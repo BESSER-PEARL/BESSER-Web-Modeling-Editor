@@ -173,11 +173,32 @@ describe('metaclasses as the backend builds them', () => {
 
   it('types agentic components and edges by their stereotype, as the backend reads it', () => {
     const components = model(
-      [el('a', 'Component', 'Planner', { stereotype: '«supervision»' }), el('s', 'Component', 'Search', { stereotype: 'skill' }),
+      [el('a', 'Component', 'Planner', { stereotype: '«none»' }), el('s', 'Component', 'Search', { stereotype: 'skill solution' }),
         el('d', 'Component', 'Store', { stereotype: '«db»' }), el('c', 'Component', 'API', { stereotype: '«component»' })],
-      [rel('e', 'ComponentDependency', 'a', 's', { stereotype: 'has {permission: repo:read}' }), rel('u', 'ComponentDependency', 'c', 'd', { stereotype: '«use»' })],
+      [rel('e', 'ComponentDependency', 'a', 's', { stereotype: 'knows' }), rel('u', 'ComponentDependency', 'c', 'd', { stereotype: 'revises' })],
     );
     expect(types('ComponentDiagram', components)).toEqual({ a: 'AgenticComponent', s: 'Skill', d: 'Database', c: 'Component', e: 'AgenticEdge', u: 'ComponentDependency' });
+  });
+
+  it('tracks a capability binding by interface ID even when two interfaces share a name', () => {
+    const elements = [
+      el('agent', 'Component', 'Planner', { stereotype: 'solution' }),
+      el('skill', 'Component', 'Search', { stereotype: 'skill' }),
+      el('query', 'ComponentInterface', 'Query'),
+      el('local', 'ComponentInterface', 'Lookup'),
+      el('remote', 'ComponentInterface', 'Lookup'),
+    ];
+    const capable = (provided: string) => model(elements, [
+      rel('knows', 'ComponentDependency', 'agent', 'skill', {
+        stereotype: 'knows', interfaceBinding: { required: 'query', provided },
+      }),
+    ]);
+    const local = capable('local');
+    const binding = snapshotApollonModel('ComponentDiagram', local).get('knows')?.features;
+    expect(binding?.['interfaceBinding.required']).toEqual({ key: 'query', display: 'Query' });
+    expect(binding?.['interfaceBinding.provided']).toEqual({ key: 'local', display: 'Lookup' });
+    expect(diffDiagramModel('ComponentDiagram', local, capable('remote'), 'cd').map((change) => change.feature))
+      .toEqual(['interfaceBinding.provided']);
   });
 
   it('knows which metaclasses can never be linked to code', () => {
