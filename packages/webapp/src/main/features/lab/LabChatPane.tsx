@@ -16,8 +16,6 @@ type ChatLogic = ReturnType<typeof useAssistantLogic>;
 
 export interface LabChatPaneProps {
   change: LabChangeDetail;
-  /** The signed-in login. */
-  viewer: string;
   /** The chat of the open change (`useAssistantLogic` in the lab build). */
   logic: ChatLogic;
   /** "+ New change": the home, its composer focused. */
@@ -38,11 +36,11 @@ function latestPlanCard(messages: ChatKitMessage[]): string | null {
 
 /**
  * The chat of a change: its thread, rebuilt by the chat engine (`useAssistantLogic` in lab mode) and rendered the
- * way the assistant drawer renders it, with every sender named. A teammate is told that their messages continue the
- * owner's change. While a run of the change is in progress, for any viewer, the composer gives way to who runs it,
- * for how long and at what cost so far, and Stop.
+ * way the assistant drawer renders it, with every sender named. Only the change's owner
+ * opens it: the backend answers another user's change as not found. While a run of the change is in progress, the
+ * composer gives way to who runs it, for how long and at what cost so far, and Stop.
  */
-export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, viewer, logic, onNewChange, onStopRun, className }) => {
+export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, logic, onNewChange, onStopRun, className }) => {
   const { t, i18n } = useTranslation();
   const {
     messages,
@@ -116,14 +114,6 @@ export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, viewer, logic,
           {t('lab.change.newChangeButton', { defaultValue: 'New change' })}
         </Button>
       </div>
-      {change.owner !== viewer && (
-        <p data-testid="lab-change-continuation" className="shrink-0 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
-          {t('lab.change.continuation', {
-            defaultValue: "@{{owner}}'s change. Your messages continue it and are signed with your login.",
-            owner: change.owner,
-          })}
-        </p>
-      )}
 
       <div className="relative min-h-0 flex-1">
         <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain px-4 py-5">

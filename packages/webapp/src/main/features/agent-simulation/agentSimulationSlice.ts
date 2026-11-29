@@ -288,6 +288,9 @@ const agentSimulationSlice = createSlice({
     // stopAgentSimulationThunk
     builder
       .addCase(stopAgentSimulationThunk.pending, (state) => {
+        // Nothing to stop: stays idle. The shell stops the simulation on every project switch, and any other status
+        // reads as a simulation starting, which navigates to /agent-simulation.
+        if (state.status === 'idle') return;
         state.status = 'stopping';
         state.pendingStartId = null;
       })
