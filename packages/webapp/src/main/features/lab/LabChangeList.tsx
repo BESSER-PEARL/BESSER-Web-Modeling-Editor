@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -186,46 +186,22 @@ const ChangeRow: React.FC<{ change: LabChangeSummary }> = ({ change }) => {
   );
 };
 
-/** The open changes and drafts, everyone's or the user's own. */
-export const LabChangeList: React.FC<{ changes: LabChangeSummary[]; login: string }> = ({ changes, login }) => {
+/** The user's open changes and drafts: the backend lists no one else's. */
+export const LabChangeList: React.FC<{ changes: LabChangeSummary[] }> = ({ changes }) => {
   const { t } = useTranslation();
-  const [mine, setMine] = useState(false);
-  const shown = mine ? changes.filter((change) => change.owner === login) : changes;
   return (
     <section aria-labelledby="lab-open-changes" data-testid="lab-open-changes">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="lab-open-changes" className="text-sm font-semibold text-foreground">
-          {t('lab.app.changes.open', { defaultValue: 'Open changes' })}{' '}
-          <span className="font-normal tabular-nums text-muted-foreground">{changes.length}</span>
-        </h2>
-        <div role="group" aria-label={t('lab.app.changes.filter', { defaultValue: 'Whose changes' })} className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
-          {[false, true].map((value) => (
-            <button
-              key={String(value)}
-              type="button"
-              aria-pressed={mine === value}
-              onClick={() => setMine(value)}
-              className={cn(
-                'rounded-md px-2.5 py-1 font-medium transition-colors duration-150',
-                mine === value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {value
-                ? t('lab.app.changes.mine', { defaultValue: 'Mine' })
-                : t('lab.app.changes.everyone', { defaultValue: 'Everyone' })}
-            </button>
-          ))}
-        </div>
-      </div>
-      {shown.length === 0 ? (
+      <h2 id="lab-open-changes" className="mb-3 text-sm font-semibold text-foreground">
+        {t('lab.app.changes.open', { defaultValue: 'Open changes' })}{' '}
+        <span className="font-normal tabular-nums text-muted-foreground">{changes.length}</span>
+      </h2>
+      {changes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-          {mine && changes.length > 0
-            ? t('lab.app.changes.noneMine', { defaultValue: 'You have no open changes.' })
-            : t('lab.app.changes.none', { defaultValue: 'No open changes. Describe the first one above.' })}
+          {t('lab.app.changes.none', { defaultValue: 'No open changes. Describe the first one above.' })}
         </p>
       ) : (
         <ul onKeyDown={onRowKeyDown} className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {shown.map((change) => (
+          {changes.map((change) => (
             <ChangeRow key={change.changeId} change={change} />
           ))}
         </ul>

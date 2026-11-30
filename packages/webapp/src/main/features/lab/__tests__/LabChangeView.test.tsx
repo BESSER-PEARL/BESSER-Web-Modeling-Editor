@@ -247,15 +247,6 @@ describe('LabChangeView chat', () => {
     expect(lab.connectCalls).toBe(0);
   });
 
-  it("shows the continuation line on another user's change only", async () => {
-    await renderView(change({ owner: 'jordi' }), { login: 'ana' });
-    expect(screen.getByTestId('lab-change-continuation')).toHaveTextContent(
-      "@jordi's change. Your messages continue it and are signed with your login.",
-    );
-    cleanup();
-    await renderView(change({ owner: 'ana' }), { login: 'ana' });
-    expect(screen.queryByTestId('lab-change-continuation')).toBeNull();
-  });
 
   it('follows a run of the change in progress, and gives the composer over to it', async () => {
     followSpecDrivenRun.mockReturnValue({ controller: new AbortController(), abort: () => {}, events: (async function* () {})() });
@@ -412,7 +403,8 @@ describe('LabChangeView pages and views', () => {
     expect(screen.getByTestId('router-path').textContent).toBe('/changes');
   });
 
-  it('says a change that does not exist any more may have been dropped, and leads back to the changes', async () => {
+  // BESSER-PEARL/BESSER#848: another user's change answers 404 too, so a link to it never opens the editor.
+  it("says a change that is another user's or was dropped is not there, and leads back to the changes", async () => {
     vi.mocked(getLabHome).mockResolvedValue(HOME('ana'));
     signInToGitHubForTests(SESSION, 'ana');
     vi.mocked(getLabChange).mockRejectedValue(new ApiError(404, 'No change.', 'No change.'));
@@ -425,7 +417,10 @@ describe('LabChangeView pages and views', () => {
         </MemoryRouter>
       </Provider>,
     );
-    expect(await screen.findByTestId('lab-change-not-found')).toHaveTextContent('It may have been dropped.');
+    expect(await screen.findByTestId('lab-change-not-found')).toHaveTextContent(
+      'This change is not one of yours, or it was dropped.',
+    );
+    expect(screen.queryByTestId('editor-shell')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to changes' }));
     expect(leave).toHaveBeenCalledWith('/');
   });

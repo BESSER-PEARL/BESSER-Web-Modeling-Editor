@@ -318,7 +318,7 @@ const Composer: React.FC<{ block: React.ReactNode | null }> = ({ block }) => {
  */
 export const LabHome: React.FC = () => {
   const { t } = useTranslation();
-  const { session, user, home, reloadHome } = useLabShell();
+  const { session, home, reloadHome } = useLabShell();
   const [changes, setChanges] = useState<LabChangeSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -406,7 +406,7 @@ export const LabHome: React.FC = () => {
           )
         ) : (
           <>
-            <LabChangeList changes={open} login={user.login} />
+            <LabChangeList changes={open} />
             <LabClosedChangeList changes={closed} />
           </>
         )}

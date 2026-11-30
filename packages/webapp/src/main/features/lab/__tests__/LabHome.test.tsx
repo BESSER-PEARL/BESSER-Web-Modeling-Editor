@@ -165,12 +165,12 @@ describe('LabHome sections', () => {
     expect(within(unmerged).getByText('Closed')).toBeInTheDocument();
   });
 
-  it("shows only the user's own changes under Mine", async () => {
+  // BESSER-PEARL/BESSER#848: the list is the user's own changes, so it offers no choice of whose to show.
+  it('lists the changes as the backend sends them, with no filter by owner', async () => {
     await renderHome();
     const open = await screen.findByTestId('lab-open-changes');
-    fireEvent.click(within(open).getByRole('button', { name: 'Mine' }));
-    expect(within(open).getAllByTestId('lab-change-row')).toHaveLength(1);
-    expect(within(open).getByRole('link', { name: 'Note element' })).toBeInTheDocument();
+    expect(within(open).queryByRole('button')).toBeNull();
+    expect(within(open).getAllByTestId('lab-change-row')).toHaveLength(2);
   });
 
   it('moves between rows with the arrow keys', async () => {
