@@ -461,6 +461,7 @@
       "BPMNReflectionReviewerLabel": "Reviewer agent",
       "BPMNReflectionReviewerUnspecified": "(Unspecified)",
       "BPMNGovernanceLabel": "Governance policy (DSL)",
+      "BPMNGovernanceEdit": "Edit governance policy",
       "BPMNGovernanceGenerate": "Generate",
       "BPMNGovernanceRegenerate": "Regenerate",
       "BPMNGovernanceOverwriteConfirm": "Replace the current governance DSL with a freshly generated one?",

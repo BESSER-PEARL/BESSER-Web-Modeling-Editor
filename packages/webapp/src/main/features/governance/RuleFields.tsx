@@ -5,6 +5,7 @@ import { AddedEntries, MultiField, NumberField, SelectField, TextField, ToggleFi
 import { GovernanceHelp } from './GovernanceHelp';
 import {
   activityTypes,
+  conditionInput,
   conditionTypes,
   decisionTypes,
   emptyCondition,
@@ -27,15 +28,17 @@ function Conditions({
   update,
   participants,
   kind,
+  editable,
 }: {
   input: RuleInput;
   update: UpdateRule;
   participants: string[];
   kind: RuleKind;
+  editable?: boolean;
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState<string>();
-  const { condition, conditions } = input;
+  const { condition, conditions, conditionIndex } = input;
   const updateCondition = (changes: Partial<RuleInput['condition']>) =>
     update({ condition: { ...condition, ...changes } });
   const timed = condition.type === 'Deadline' || condition.type === 'MinDecisionTime';
@@ -52,9 +55,16 @@ function Conditions({
   const helpSection = kind === 'phase' ? 'phaseConditions' : 'conditions';
 
   function addCondition() {
-    const result = readCondition(condition, conditions, participants);
+    const result = readCondition(condition, conditions.filter((_, index) => index !== conditionIndex), participants);
     setError(result.error);
-    if (result.value) update({ conditions: [...conditions, result.value], condition: emptyCondition });
+    if (!result.value) return;
+    const value = result.value;
+    update({
+      conditions: conditionIndex === undefined ? [...conditions, value] :
+        conditions.map((current, index) => index === conditionIndex ? value : current),
+      condition: emptyCondition,
+      conditionIndex: undefined,
+    });
   }
 
   return (
@@ -174,8 +184,16 @@ function Conditions({
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" onClick={addCondition}>
-            {t('governance.add.condition')}
+            {t(conditionIndex === undefined ? 'governance.add.condition' : 'governance.saveCondition')}
           </Button>
+          {conditionIndex !== undefined && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => {
+              setError(undefined);
+              update({ condition: emptyCondition, conditionIndex: undefined });
+            }}>
+              {t('governance.cancelEdit')}
+            </Button>
+          )}
           <Button
             type="button"
             size="sm"
@@ -183,13 +201,16 @@ function Conditions({
             disabled={!conditions.length}
             onClick={() => {
               setError(undefined);
-              update({ conditions: [] });
+              update({ conditions: [], conditionIndex: undefined });
             }}
           >
             {t('governance.clearConditions')}
           </Button>
         </div>
-        <AddedEntries section={helpSection} entries={conditions.map(serializeCondition)} />
+        <AddedEntries section={helpSection} entries={conditions.map(serializeCondition)} onEdit={editable && conditionIndex === undefined ? (index) => {
+          setError(undefined);
+          update({ condition: conditionInput(conditions[index]), conditionIndex: index });
+        } : undefined} />
       </div>
     </details>
   );
@@ -201,12 +222,16 @@ export function RuleFields({
   update,
   document,
   scope,
+  fixedName,
+  allowConditionEdits,
 }: {
   kind: RuleKind;
   input: RuleInput;
   update: UpdateRule;
   document: GovernanceDocument;
   scope: string;
+  fixedName?: boolean;
+  allowConditionEdits?: boolean;
 }) {
   const { t } = useTranslation();
   const participants = participantNames(document);
@@ -221,6 +246,7 @@ export function RuleFields({
           placeholder={t(`governance.help.placeholders.${kind}Name`)}
           value={input.name}
           onChange={(name) => update({ name })}
+          readOnly={fixedName}
           required
         />
         <SelectField
@@ -268,7 +294,7 @@ export function RuleFields({
             label={t(`governance.fields.${reference}Policy`)}
             helperText={t(`governance.help.fields.${kind}${reference === 'default' ? 'Default' : 'Fallback'}`)}
             value={input.reference}
-            options={policyReferences(document, scope)}
+            options={policyReferences(document, scope).filter((name) => kind === 'phase' || name !== input.name)}
             onChange={(value) => update({ reference: value })}
             optional
           />
@@ -290,7 +316,7 @@ export function RuleFields({
         options={participants}
         onChange={(selected) => update({ participants: selected })}
       />
-      <Conditions input={input} update={update} participants={participants} kind={kind} />
+      <Conditions input={input} update={update} participants={participants} kind={kind} editable={allowConditionEdits} />
     </div>
   );
 }

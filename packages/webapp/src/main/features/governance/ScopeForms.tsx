@@ -6,15 +6,32 @@ import { emptyDraft, scopeNames, taskActions } from './model';
 import type { DraftFieldsProps, TaskKind } from './model';
 import { readRepository, validateName, validateTask } from './validation';
 import { RepositoryFields } from './RepositoryFields';
+import { entryEditing } from './entryEditing';
 
 const taskKinds: TaskKind[] = ['Pull request', 'MemberLifecycle'];
 
-export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
+export function ScopeForms(props: DraftFieldsProps) {
+  const { draft, updateDraft } = props;
   const { t } = useTranslation();
   const { document, project, activity, task } = draft;
-  const scopes = scopeNames(document);
   const projects = document.projects.map(({ name }) => name);
   const activities = document.activities.map(({ name }) => name);
+  const projectEdit = entryEditing(props, 'projects', document.projects, ({ name, repository }) => {
+    if (!repository) return { project: { ...emptyDraft.project, name } };
+    const parts = repository.path.split('/');
+    const repo = parts.pop() ?? '';
+    return {
+      project: {
+        name,
+        repository: { mode: 'manual', platform: repository.platform, owner: parts.join('/'), name: repo, url: '' },
+      },
+    };
+  }, { project: emptyDraft.project });
+  const activityEdit = entryEditing(props, 'activities', document.activities, (activity) => ({
+    activity,
+  }), { activity: emptyDraft.activity });
+  const taskEdit = entryEditing(props, 'tasks', document.tasks, (task) => ({ task }), { task: emptyDraft.task });
+
   return (
     <div className="space-y-4">
       <GovernanceHelp>{t('governance.help.sections.scopes')}</GovernanceHelp>
@@ -22,17 +39,19 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
         section="projects"
         addLabel={t('governance.add.project')}
         entries={document.projects.map(({ name, repository }) => (repository ? `${name} · ${repository.path}` : name))}
-        onClear={() => updateDraft({ document: { ...document, projects: [] }, project: emptyDraft.project })}
+        editing={projectEdit.controls}
+        onClear={() => updateDraft({ ...projectEdit.stop(), document: { ...document, projects: [] } })}
         onAdd={() => {
-          const error = validateName(project.name, scopes);
+          const current = { ...document, projects: projectEdit.others };
+          const error = validateName(project.name, scopeNames(current));
           if (error) return error;
-          const repository = readRepository(project.repository, document);
+          const repository = readRepository(project.repository, current);
           if (repository.error) return repository.error;
           updateDraft({
-            project: emptyDraft.project,
+            ...projectEdit.stop(),
             document: {
               ...document,
-              projects: [...document.projects, { name: project.name.trim(), repository: repository.value }],
+              projects: projectEdit.replace({ name: project.name.trim(), repository: repository.value }),
             },
           });
         }}
@@ -43,6 +62,7 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
           placeholder={t('governance.help.placeholders.projectName')}
           helperText={t('governance.help.fields.projectName')}
           onChange={(name) => updateDraft({ project: { ...project, name } })}
+          readOnly={projectEdit.index !== undefined}
           required
         />
         <RepositoryFields
@@ -56,16 +76,17 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
         section="activities"
         addLabel={t('governance.add.activity')}
         entries={document.activities.map(({ name, project: parent }) => (parent ? `${parent} / ${name}` : name))}
-        onClear={() => updateDraft({ document: { ...document, activities: [] } })}
+        editing={activityEdit.controls}
+        onClear={() => updateDraft({ ...activityEdit.clear(), document: { ...document, activities: [] } })}
         onAdd={() => {
-          const error = validateName(activity.name, scopes);
+          const error = validateName(activity.name, scopeNames({ ...document, activities: activityEdit.others }));
           if (error) return error;
           if (activity.project && !projects.includes(activity.project)) return 'unknownParent';
           updateDraft({
-            activity: emptyDraft.activity,
+            ...activityEdit.stop(),
             document: {
               ...document,
-              activities: [...document.activities, { ...activity, name: activity.name.trim() }],
+              activities: activityEdit.replace({ ...activity, name: activity.name.trim() }),
             },
           });
         }}
@@ -77,6 +98,7 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
             placeholder={t('governance.help.placeholders.activityName')}
             helperText={t('governance.help.fields.activityName')}
             onChange={(name) => updateDraft({ activity: { ...activity, name } })}
+            readOnly={activityEdit.index !== undefined}
             required
           />
           <SelectField
@@ -94,13 +116,14 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
         section="tasks"
         addLabel={t('governance.add.task')}
         entries={document.tasks.map(({ name, kind }) => (kind ? `${name} · ${kind}` : name))}
-        onClear={() => updateDraft({ document: { ...document, tasks: [] } })}
+        editing={taskEdit.controls}
+        onClear={() => updateDraft({ ...taskEdit.clear(), document: { ...document, tasks: [] } })}
         onAdd={() => {
-          const error = validateTask(task, document);
+          const error = validateTask(task, { ...document, tasks: taskEdit.others });
           if (error) return error;
           updateDraft({
-            task: emptyDraft.task,
-            document: { ...document, tasks: [...document.tasks, { ...task, name: task.name.trim() }] },
+            ...taskEdit.stop(),
+            document: { ...document, tasks: taskEdit.replace({ ...task, name: task.name.trim() }) },
           });
         }}
       >
@@ -111,6 +134,7 @@ export function ScopeForms({ draft, updateDraft }: DraftFieldsProps) {
             placeholder={t('governance.help.placeholders.taskName')}
             helperText={t('governance.help.fields.taskName')}
             onChange={(name) => updateDraft({ task: { ...task, name } })}
+            readOnly={taskEdit.index !== undefined}
             required
           />
           <SelectField

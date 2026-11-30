@@ -3,29 +3,36 @@ import { useTranslation } from 'react-i18next';
 import { EntryForm, NumberField, SelectField, TextField } from './fields';
 import { GovernanceHelp } from './GovernanceHelp';
 import { emptyDraft, genders, languages, races } from './model';
-import type { DraftFieldsProps, GovernanceDocument, GovernanceDraft } from './model';
+import type { DraftFieldsProps, GovernanceDocument } from './model';
 import { validateParticipant, validateProfile } from './validation';
+import { entryEditing } from './entryEditing';
 
 const agentScores = ['confidence', 'autonomy', 'explainability'] as const;
 
-export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
+export function ParticipantForms(props: DraftFieldsProps) {
+  const { draft, updateDraft } = props;
   const { t } = useTranslation();
   const { document, profile, role, individual, agent } = draft;
   const roles = document.roles.map(({ name }) => name);
   const profiles = document.profiles.map(({ name }) => name);
+  const roleEdit = entryEditing(props, 'roles', document.roles, (role) => ({ role }), { role: emptyDraft.role });
+  const individualEdit = entryEditing(props, 'individuals', document.individuals,
+    (individual) => ({ individual }), { individual: emptyDraft.individual });
+  const agentEdit = entryEditing(props, 'agents', document.agents, (agent) => ({ agent }), { agent: emptyDraft.agent });
+  const profileEdit = entryEditing(props, 'profiles', document.profiles, (profile) => ({ profile }), { profile: emptyDraft.profile });
 
   const addParticipant = <K extends 'roles' | 'individuals' | 'agents'>(
     collection: K,
     participant: GovernanceDocument[K][number],
-    reset: Partial<GovernanceDraft>,
+    editing: ReturnType<typeof entryEditing<GovernanceDocument[K][number]>>,
   ) => {
-    const error = validateParticipant(participant, document);
+    const error = validateParticipant(participant, { ...document, [collection]: editing.others });
     if (error) return error;
     updateDraft({
-      ...reset,
+      ...editing.stop(),
       document: {
         ...document,
-        [collection]: [...document[collection], { ...participant, name: participant.name.trim() }],
+        [collection]: editing.replace({ ...participant, name: participant.name.trim() }),
       },
     });
   };
@@ -37,8 +44,9 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
         section="roles"
         addLabel={t('governance.add.role')}
         entries={roles}
-        onClear={() => updateDraft({ document: { ...document, roles: [] } })}
-        onAdd={() => addParticipant('roles', role, { role: emptyDraft.role })}
+        editing={roleEdit.controls}
+        onClear={() => updateDraft({ ...roleEdit.clear(), document: { ...document, roles: [] } })}
+        onAdd={() => addParticipant('roles', role, roleEdit)}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -46,6 +54,7 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
             value={role.name}
             placeholder={t('governance.help.placeholders.roleName')}
             onChange={(name) => updateDraft({ role: { ...role, name } })}
+            readOnly={roleEdit.index !== undefined}
             required
           />
           <NumberField
@@ -62,8 +71,9 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
         section="individuals"
         addLabel={t('governance.add.individual')}
         entries={document.individuals.map(({ name, role: roleName }) => (roleName ? `${name} · ${roleName}` : name))}
-        onClear={() => updateDraft({ document: { ...document, individuals: [] } })}
-        onAdd={() => addParticipant('individuals', individual, { individual: emptyDraft.individual })}
+        editing={individualEdit.controls}
+        onClear={() => updateDraft({ ...individualEdit.clear(), document: { ...document, individuals: [] } })}
+        onAdd={() => addParticipant('individuals', individual, individualEdit)}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -71,6 +81,7 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
             value={individual.name}
             placeholder={t('governance.help.placeholders.individualName')}
             onChange={(name) => updateDraft({ individual: { ...individual, name } })}
+            readOnly={individualEdit.index !== undefined}
             required
           />
           <NumberField
@@ -105,8 +116,9 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
         section="agents"
         addLabel={t('governance.add.agent')}
         entries={document.agents.map(({ name, role: roleName }) => (roleName ? `${name} · ${roleName}` : name))}
-        onClear={() => updateDraft({ document: { ...document, agents: [] } })}
-        onAdd={() => addParticipant('agents', agent, { agent: emptyDraft.agent })}
+        editing={agentEdit.controls}
+        onClear={() => updateDraft({ ...agentEdit.clear(), document: { ...document, agents: [] } })}
+        onAdd={() => addParticipant('agents', agent, agentEdit)}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -114,6 +126,7 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
             value={agent.name}
             placeholder={t('governance.help.placeholders.agentName')}
             onChange={(name) => updateDraft({ agent: { ...agent, name } })}
+            readOnly={agentEdit.index !== undefined}
             required
           />
           <NumberField
@@ -150,14 +163,15 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
         section="profiles"
         addLabel={t('governance.add.profile')}
         entries={profiles}
-        onClear={() => updateDraft({ document: { ...document, profiles: [] } })}
+        editing={profileEdit.controls}
+        onClear={() => updateDraft({ ...profileEdit.clear(), document: { ...document, profiles: [] } })}
         onAdd={() => {
           const value = { ...profile, name: profile.name.trim(), language: profile.language?.trim() };
-          const error = validateProfile(value, document);
+          const error = validateProfile(value, { ...document, profiles: profileEdit.others });
           if (error) return error;
           updateDraft({
-            profile: emptyDraft.profile,
-            document: { ...document, profiles: [...document.profiles, value] },
+            ...profileEdit.stop(),
+            document: { ...document, profiles: profileEdit.replace(value) },
           });
         }}
       >
@@ -168,6 +182,7 @@ export function ParticipantForms({ draft, updateDraft }: DraftFieldsProps) {
             helperText={t('governance.help.fields.profileName')}
             placeholder={t('governance.help.placeholders.profileName')}
             onChange={(name) => updateDraft({ profile: { ...profile, name } })}
+            readOnly={profileEdit.index !== undefined}
             required
           />
           <SelectField

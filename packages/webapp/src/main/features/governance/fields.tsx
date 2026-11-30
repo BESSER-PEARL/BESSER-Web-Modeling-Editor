@@ -7,12 +7,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { FormControl, FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { GovernanceHelp } from './GovernanceHelp';
+import type { EntrySection } from './model';
 
 interface TextFieldProps {
   label: string;
   value?: string;
   onChange: (value: string) => void;
   required?: boolean;
+  readOnly?: boolean;
   placeholder?: string;
   helperText?: string;
   suggestions?: readonly string[];
@@ -23,6 +25,7 @@ export function TextField({
   value = '',
   onChange,
   required,
+  readOnly,
   placeholder,
   helperText,
   suggestions,
@@ -37,6 +40,7 @@ export function TextField({
           placeholder={placeholder}
           list={suggestions ? listId : undefined}
           required={required}
+          readOnly={readOnly}
         />
       </FormControl>
       {suggestions && (
@@ -220,24 +224,14 @@ export function ToggleField({
   );
 }
 
-type EntrySection =
-  | 'projects'
-  | 'activities'
-  | 'tasks'
-  | 'roles'
-  | 'individuals'
-  | 'agents'
-  | 'profiles'
-  | 'singlePolicies'
-  | 'composedPolicies'
-  | 'phases';
-
 export function AddedEntries({
   section,
   entries,
+  onEdit,
 }: {
   section: EntrySection | 'conditions' | 'phaseConditions';
   entries: readonly string[];
+  onEdit?: (index: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const entryKey = `governance.help.entries.${section}`;
@@ -251,8 +245,19 @@ export function AddedEntries({
       {entries.length > 0 ? (
         <ul className="divide-y text-sm">
           {entries.map((entry, index) => (
-            <li key={index} className="break-words py-1.5">
-              {entry}
+            <li key={index} className="flex items-center justify-between gap-2 break-words py-1.5">
+              <span className="min-w-0">{entry}</span>
+              {onEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('governance.editEntry', { entry })}
+                  onClick={() => onEdit(index)}
+                >
+                  {t('governance.edit')}
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -270,6 +275,7 @@ export function EntryForm({
   entries,
   onAdd,
   onClear,
+  editing,
   children,
 }: {
   section: EntrySection;
@@ -277,11 +283,26 @@ export function EntryForm({
   entries: readonly string[];
   onAdd: () => string | undefined;
   onClear: () => void;
+  editing?: { index?: number; onEdit: (index: number) => void; onCancel: () => void };
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const id = React.useId();
   const [error, setError] = React.useState<string>();
+  const fields = React.useRef<HTMLDivElement>(null);
+  const isEditing = editing?.index !== undefined;
+  const showListFirst = Boolean(editing && entries.length);
+  const entryList = (
+    <AddedEntries
+      section={section}
+      entries={entries}
+      onEdit={editing && !isEditing ? (index) => {
+        editing.onEdit(index);
+        setError(undefined);
+        fields.current?.querySelector<HTMLElement>('input, select')?.focus();
+      } : undefined}
+    />
+  );
   return (
     <Collapsible asChild>
       <section aria-labelledby={id} className="rounded-lg border bg-card shadow-sm">
@@ -298,8 +319,9 @@ export function EntryForm({
           </CollapsibleTrigger>
         </h2>
         <CollapsibleContent className="space-y-4 border-t p-4">
+          {showListFirst && entryList}
           <GovernanceHelp>{t(`governance.help.sections.${section}`)}</GovernanceHelp>
-          {children}
+          <div ref={fields} className="space-y-4">{children}</div>
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {t(`governance.errors.${error}`)}
@@ -307,8 +329,16 @@ export function EntryForm({
           )}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={() => setError(onAdd())}>
-              {addLabel}
+              {isEditing ? t('governance.saveEntry') : addLabel}
             </Button>
+            {isEditing && (
+              <Button type="button" size="sm" variant="outline" onClick={() => {
+                editing?.onCancel();
+                setError(undefined);
+              }}>
+                {t('governance.cancelEdit')}
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"
@@ -322,7 +352,7 @@ export function EntryForm({
               {t('governance.clearAll')}
             </Button>
           </div>
-          <AddedEntries section={section} entries={entries} />
+          {!showListFirst && entryList}
         </CollapsibleContent>
       </section>
     </Collapsible>

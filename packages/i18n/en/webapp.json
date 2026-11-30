@@ -4269,6 +4269,21 @@
   },
   "governance": {
     "description": "Define governance rules for your software project using our form interface.",
+    "gateway": {
+      "title": "Edit governance policy",
+      "description": "Changes apply to the merging gateway “{{name}}”.",
+      "unnamedDescription": "Changes apply to this merging gateway.",
+      "importError": "The form could not read the policy near line {{line}}. You can edit the original DSL in the gateway panel.",
+      "applyError": "This gateway or its policy changed while you were editing. Close and reopen the editor to load the current policy.",
+      "pendingEdit": "Save or cancel your open form edits before applying.",
+      "apply": "Apply to gateway",
+      "cancel": "Cancel"
+    },
+    "edit": "Edit",
+    "editEntry": "Edit {{entry}}",
+    "saveEntry": "Save changes",
+    "saveCondition": "Save condition",
+    "cancelEdit": "Cancel edit",
     "help": {
       "overviewTitle": "How it works",
       "overview": "1. **Define scopes**: Set up the structure of your project by adding projects, activities, and tasks where governance will apply.\n2. **Add participants**: Specify the roles, individuals, and agents who can take part in governance decisions.\n3. **Create policies**: Build governance policies by selecting from your defined scopes and participants.\n\n**Follow the steps in order. As you complete each section, your options in the next will update automatically.** Each added element can be previewed in the Live Preview panel. When finished, you can download your generated governance policy.",
@@ -4602,6 +4617,9 @@
       "unknownIndividual": "Choose individuals from the current list.",
       "unknownPolicy": "Choose a policy with the same scope.",
       "phasesRequired": "Add at least one phase.",
+      "savePhase": "Save or cancel the open phase edit first.",
+      "saveCondition": "Save or cancel the open condition edit first.",
+      "gatewayIncomplete": "Add a scope, a participant, and a complete policy before applying.",
       "conditionRequired": "Select a condition type.",
       "duplicateCondition": "This condition is already present. Only label conditions can be added more than once.",
       "positiveInteger": "Enter a whole number of at least 1.",

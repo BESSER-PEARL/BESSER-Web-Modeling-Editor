@@ -141,27 +141,24 @@ function policyLines(policy: PolicyRule, scope?: string) {
   ]);
 }
 
-export function serializeGovernance(document: GovernanceDocument): string {
-  const policies = document.policies.flatMap((policy) => policyLines(policy, policy.scope));
-  const composedPolicies = document.composedPolicies.flatMap((policy) =>
-    block(`ComposedPolicy ${policy.name}`, [
+export function serializeGovernance(document: GovernanceDocument, policyOrder: readonly string[] = []): string {
+  const policies = new Map(document.policies.map((policy) => [policy.name, policyLines(policy, policy.scope)]));
+  for (const policy of document.composedPolicies) {
+    policies.set(policy.name, block(`ComposedPolicy ${policy.name}`, [
       `Scope: ${policy.scope}`,
       ...section('Order', [
         `Execution : ${policy.execution}`,
         `RequireAll : ${policy.requireAll}`,
         `CarryOver : ${policy.carryOver}`,
       ]),
-      ...block(
-        'Phases',
-        policy.phases.flatMap((phase) => policyLines(phase)),
-      ),
-    ]),
-  );
+      ...block('Phases', policy.phases.flatMap((phase) => policyLines(phase))),
+    ]));
+  }
+  const orderedNames = new Set([...policyOrder, ...policies.keys()]);
 
   return [
     ...section('Scopes', scopeLines(document)),
     ...section('Participants', participantLines(document)),
-    ...policies,
-    ...composedPolicies,
+    ...Array.from(orderedNames).flatMap((name) => policies.get(name) ?? []),
   ].join('\n');
 }

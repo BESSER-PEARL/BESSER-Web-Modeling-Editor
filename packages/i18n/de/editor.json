@@ -461,6 +461,7 @@
       "BPMNReflectionReviewerLabel": "Prüfender Agent",
       "BPMNReflectionReviewerUnspecified": "(Nicht angegeben)",
       "BPMNGovernanceLabel": "Governance-Richtlinie (DSL)",
+      "BPMNGovernanceEdit": "Governance-Richtlinie bearbeiten",
       "BPMNGovernanceGenerate": "Generieren",
       "BPMNGovernanceRegenerate": "Neu generieren",
       "BPMNGovernanceOverwriteConfirm": "Die aktuelle Governance-DSL durch eine neu generierte Version ersetzen?",

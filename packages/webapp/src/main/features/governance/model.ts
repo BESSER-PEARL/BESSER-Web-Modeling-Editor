@@ -160,11 +160,15 @@ export interface RuleInput extends Omit<PolicyRule, 'options'> {
   stringOptions: string;
   elementOptions: string[];
   condition: ConditionInput;
+  conditionIndex?: number;
 }
+
+export type EntrySection = keyof Omit<GovernanceDocument, 'policies'> | 'singlePolicies' | 'phases';
 
 export interface GovernanceDraft {
   tab: 'templates' | 'scopes' | 'participants' | 'policies';
   document: GovernanceDocument;
+  edits: Partial<Record<EntrySection, number>>;
   template: string;
   templateRepository: RepositoryInput;
   project: { name: string; repository: RepositoryInput };
@@ -182,6 +186,7 @@ export interface GovernanceDraft {
 export interface DraftFieldsProps {
   draft: GovernanceDraft;
   updateDraft: (changes: Partial<GovernanceDraft>) => void;
+  allowEntryEdits?: boolean;
 }
 
 export const emptyDocument: GovernanceDocument = {
@@ -231,6 +236,7 @@ export const emptyParticipant: Role = { name: '', voteValue: 1 };
 export const emptyDraft: GovernanceDraft = {
   tab: 'templates',
   document: emptyDocument,
+  edits: {},
   template: '',
   templateRepository: emptyRepository,
   project: { name: '', repository: emptyRepository },
@@ -244,6 +250,35 @@ export const emptyDraft: GovernanceDraft = {
   composed: emptyComposed,
   phase: emptyRule,
 };
+
+export function ruleInput({ options, ...rule }: PolicyRule): RuleInput {
+  return {
+    ...rule,
+    elementOptions: rule.decision === 'ElementList' ? options : [],
+    stringOptions: rule.decision === 'StringList' ? options.join(', ') : '',
+    condition: emptyCondition,
+  };
+}
+
+export function conditionInput(condition: Condition): ConditionInput {
+  const input = { ...emptyCondition, type: condition.type };
+  switch (condition.type) {
+    case 'Deadline':
+    case 'MinDecisionTime':
+      return { ...input, date: condition.date ?? '', value: condition.offset?.value, unit: condition.offset?.unit ?? input.unit };
+    case 'ParticipantExclusion':
+    case 'VetoRight':
+      return { ...input, participants: condition.participants };
+    case 'MinParticipants':
+      return { ...input, value: condition.count };
+    case 'CheckCiCd':
+      return { ...input, mode: condition.mode, enabled: condition.enabled };
+    case 'MinTime':
+      return { ...input, mode: condition.mode, activity: condition.activity, value: condition.offset.value, unit: condition.offset.unit };
+    case 'LabelCondition':
+      return { ...input, mode: condition.mode, exclude: condition.exclude, labels: condition.labels.join(', ') };
+  }
+}
 
 export const scopeNames = (document: GovernanceDocument) =>
   [...document.projects, ...document.activities, ...document.tasks].map(({ name }) => name).sort();

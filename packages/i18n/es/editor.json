@@ -461,6 +461,7 @@
       "BPMNReflectionReviewerLabel": "Agente revisor",
       "BPMNReflectionReviewerUnspecified": "(No especificado)",
       "BPMNGovernanceLabel": "Política de gobernanza (DSL)",
+      "BPMNGovernanceEdit": "Editar la política de gobernanza",
       "BPMNGovernanceGenerate": "Generar",
       "BPMNGovernanceRegenerate": "Regenerar",
       "BPMNGovernanceOverwriteConfirm": "¿Reemplazar el DSL de gobernanza actual por uno generado de nuevo?",

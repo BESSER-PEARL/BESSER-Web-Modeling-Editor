@@ -461,6 +461,7 @@
       "BPMNReflectionReviewerLabel": "Bewäertenden Agent",
       "BPMNReflectionReviewerUnspecified": "(Net uginn)",
       "BPMNGovernanceLabel": "Governance-Politik (DSL)",
+      "BPMNGovernanceEdit": "Governance-Politik änneren",
       "BPMNGovernanceGenerate": "Generéieren",
       "BPMNGovernanceRegenerate": "Nei generéieren",
       "BPMNGovernanceOverwriteConfirm": "Den aktuelle Governance-DSL duerch en nei generéierten ersetzen?",

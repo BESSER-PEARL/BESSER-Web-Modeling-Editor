@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { ScopeForms } from './ScopeForms';
 import { TemplateForm } from './TemplateForm';
 import { GovernanceHelp } from './GovernanceHelp';
 import { serializeGovernance } from './serialize';
-import type { GovernanceDraft } from './model';
+import type { DraftFieldsProps, GovernanceDraft } from './model';
 
 const sections = {
   templates: TemplateForm,
@@ -25,6 +25,7 @@ const tabs = Object.keys(sections) as Array<keyof typeof sections>;
 
 function PolicyPreview({ dsl }: { dsl: string }) {
   const { t } = useTranslation();
+  const headingId = useId();
   const [copied, setCopied] = useState('');
 
   async function copyPolicy() {
@@ -43,11 +44,11 @@ function PolicyPreview({ dsl }: { dsl: string }) {
 
   return (
     <section
-      aria-labelledby="governance-preview"
+      aria-labelledby={headingId}
       className="min-w-0 space-y-3 rounded-lg border bg-card p-4 shadow-sm lg:sticky lg:top-0"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="governance-preview" className="font-semibold">
+        <h2 id={headingId} className="font-semibold">
           {t('governance.preview.title')}
         </h2>
         <div className="flex flex-wrap gap-1">
@@ -73,21 +74,22 @@ function PolicyPreview({ dsl }: { dsl: string }) {
   );
 }
 
-function GovernanceWorkspace({ projectId }: { projectId: string }) {
+export function GovernanceWorkspace({
+  draft,
+  updateDraft,
+  dsl,
+  embedded = false,
+}: DraftFieldsProps & { dsl: string; embedded?: boolean }) {
   const { t } = useTranslation();
-  const dispatch = useAppDispatch();
-  const draft = useAppSelector((state) => selectGovernanceDraft(state, projectId));
-  const dsl = useMemo(() => serializeGovernance(draft.document), [draft.document]);
-  const updateDraft = (changes: Partial<GovernanceDraft>) => dispatch(updateGovernanceDraft({ projectId, changes }));
   const CurrentSection = sections[draft.tab];
 
   return (
-    <div className="h-full overflow-auto bg-background">
-      <div className="mx-auto max-w-screen-2xl space-y-5 p-4 sm:p-6">
-        <header className="space-y-1">
+    <div className={embedded ? 'min-h-0 overflow-auto' : 'h-full overflow-auto bg-background'}>
+      <div className={embedded ? 'space-y-4 px-1 pb-1' : 'mx-auto max-w-screen-2xl space-y-5 p-4 sm:p-6'}>
+        {!embedded && <header className="space-y-1">
           <h1 className="text-xl font-semibold text-foreground sm:text-2xl">{t('nav.route.governance')}</h1>
           <p className="text-sm text-muted-foreground">{t('governance.description')}</p>
-        </header>
+        </header>}
         <details open={draft.tab === 'templates'} className="rounded-lg border bg-card">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
             {t('governance.help.overviewTitle')}
@@ -111,7 +113,7 @@ function GovernanceWorkspace({ projectId }: { projectId: string }) {
           ))}
         </nav>
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <CurrentSection draft={draft} updateDraft={updateDraft} />
+          <CurrentSection draft={draft} updateDraft={updateDraft} allowEntryEdits={embedded} />
           <PolicyPreview dsl={dsl} />
         </div>
       </div>
@@ -119,7 +121,15 @@ function GovernanceWorkspace({ projectId }: { projectId: string }) {
   );
 }
 
+function ProjectGovernanceWorkspace({ projectId }: { projectId: string }) {
+  const dispatch = useAppDispatch();
+  const draft = useAppSelector((state) => selectGovernanceDraft(state, projectId));
+  const dsl = useMemo(() => serializeGovernance(draft.document), [draft.document]);
+  const updateDraft = (changes: Partial<GovernanceDraft>) => dispatch(updateGovernanceDraft({ projectId, changes }));
+  return <GovernanceWorkspace draft={draft} updateDraft={updateDraft} dsl={dsl} />;
+}
+
 export function GovernanceEditor() {
   const projectId = useAppSelector(selectProjectId);
-  return projectId ? <GovernanceWorkspace key={projectId} projectId={projectId} /> : null;
+  return projectId ? <ProjectGovernanceWorkspace key={projectId} projectId={projectId} /> : null;
 }

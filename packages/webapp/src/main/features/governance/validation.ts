@@ -1,4 +1,4 @@
-import { isVotingPolicy, participantNames, policyReferenceLabel, scopeNames, splitList, taskActions } from './model';
+import { conditionInput, isVotingPolicy, participantNames, policyReferenceLabel, ruleInput, scopeNames, splitList, taskActions } from './model';
 import type {
   Agent,
   ComposedPolicy,
@@ -137,7 +137,8 @@ const reservedIdentifiers = new Set([
   'explainability',
 ]);
 
-const isIdentifier = (value: string) => /^[a-zA-Z_][a-zA-Z0-9_/-]*$/.test(value) && !reservedIdentifiers.has(value);
+export const isIdentifier = (value: string) =>
+  /^[a-zA-Z_][a-zA-Z0-9_/-]*$/.test(value) && !reservedIdentifiers.has(value);
 
 export function validateName(value: string, existing: readonly string[]): ValidationError | undefined {
   const name = value.trim();
@@ -159,8 +160,9 @@ export function validateProfile(profile: Profile, document: GovernanceDocument):
 export function validateParticipant(
   participant: Role | Individual | Agent,
   document: GovernanceDocument,
+  existingNames = participantNames(document),
 ): ValidationError | undefined {
-  const error = validateName(participant.name, participantNames(document));
+  const error = validateName(participant.name, existingNames);
   if (error) return error;
   if (participant.voteValue !== undefined && (!Number.isFinite(participant.voteValue) || participant.voteValue < 0)) {
     return 'invalidVote';
@@ -365,5 +367,37 @@ export function validateComposed(policy: ComposedPolicy, document: GovernanceDoc
     )
       return 'unknownIndividual';
     if (phase.reference && !policyReferences(document, policy.scope).includes(phase.reference)) return 'unknownPolicy';
+  }
+}
+
+export function validateGatewayDocument(document: GovernanceDocument): ValidationError | undefined {
+  const scopes = scopeNames(document);
+  const participants = participantNames(document);
+  for (const entry of [...document.roles, ...document.individuals, ...document.agents]) {
+    const error = validateParticipant(entry, document, []);
+    if (error) return error;
+  }
+  function validateRule(rule: PolicyRule, scope: string, documentForRule: GovernanceDocument) {
+    const result = readRule(ruleInput(rule), documentForRule, scope, []);
+    if (result.error) return result.error;
+    for (const condition of rule.conditions) {
+      const { error } = readCondition(conditionInput(condition), [], participants);
+      if (error) return error;
+    }
+  }
+  for (const policy of document.policies) {
+    if (!scopes.includes(policy.scope)) return 'scopeRequired';
+    const error = validateRule(policy, policy.scope, {
+      ...document,
+      policies: document.policies.filter((other) => other.name !== policy.name),
+    });
+    if (error) return error;
+  }
+  for (const policy of document.composedPolicies) {
+    if (!scopes.includes(policy.scope)) return 'scopeRequired';
+    for (const phase of policy.phases) {
+      const error = validateRule(phase, policy.scope, document);
+      if (error) return error;
+    }
   }
 }
