@@ -184,8 +184,8 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
     void logic.handleSubmit(undefined, { overrideText: start.message, labIssue: start.issue });
   }, [change, location, navigate, logic]);
 
-  // What the re-read thread holds that this tab has not shown yet (a message from another tab, a run that ended),
-  // and a run another tab started, which the chat then follows.
+  // What the re-read thread holds that this tab has not shown yet (a teammate's message, a run that ended), and a
+  // run a teammate started, which the chat then follows.
   const syncedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!change || getOpenLabChange() !== change.changeId) return;
@@ -235,7 +235,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
     return (
       <div data-testid="lab-change-not-found" className="mx-auto flex max-w-xl flex-col items-center gap-4 px-6 py-20 text-center">
         <p className="text-sm text-muted-foreground">
-          {t('lab.change.notFound', { defaultValue: 'This change is not one of yours, or it was dropped.' })}
+          {t('lab.change.notFound', { defaultValue: 'This change does not exist any more. It may have been dropped.' })}
         </p>
         <Button variant="outline" onClick={() => onLeave('/')}>
           {t('lab.change.backToChanges', { defaultValue: 'Back to changes' })}
@@ -484,6 +484,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   const conversation = (
     <LabChatPane
       change={ready}
+      viewer={user.login}
       logic={logic}
       onNewChange={() => onLeave('/')}
       onStopRun={stopRun}

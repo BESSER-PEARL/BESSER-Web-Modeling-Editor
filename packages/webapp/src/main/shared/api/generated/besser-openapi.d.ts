@@ -1919,7 +1919,7 @@ export interface paths {
         };
         /**
          * Lab Changes
-         * @description The user's open changes and drafts, most recently updated first, then their 10 most recently closed ones.
+         * @description Every open change and draft, most recently updated first, then the 10 most recently closed changes.
          */
         get: operations["lab_changes_besser_api_lab_changes_get"];
         put?: never;
@@ -1939,7 +1939,7 @@ export interface paths {
         };
         /**
          * Lab Get Change
-         * @description One of the user's changes: its files, last run, branches, bases, thread and run records.
+         * @description One change: its files, last run, branches, bases, thread and run records.
          */
         get: operations["lab_get_change_besser_api_lab_change_get"];
         put?: never;
