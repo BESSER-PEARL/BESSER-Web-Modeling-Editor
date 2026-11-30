@@ -1286,6 +1286,33 @@
         "connected": "Connectat a GitHub",
         "connect": "Connecta GitHub"
       }
+    },
+    "storageCleanup": {
+      "title": "Allibera emmagatzematge del navegador",
+      "description": "Els projectes es desen a l'emmagatzematge local d'aquest navegador, que admet uns 5 MB. Selecciona projectes antics per eliminar-los. Exporta abans qualsevol projecte que vulguis conservar.",
+      "usage": "{{used}} utilitzats d'uns {{limit}}",
+      "empty": "No hi ha projectes desats.",
+      "openBadge": "Obert",
+      "lastModified": "Editat el {{date}}",
+      "selectAria": "Selecciona el projecte {{name}} per eliminar-lo",
+      "export": "Exporta",
+      "exportAria": "Exporta el projecte {{name}} com a JSON",
+      "hint": "El projecte obert no es pot eliminar aquí. També pots eliminar projectes un per un des de Fitxer › Obre un projecte… (icona de paperera de cada targeta).",
+      "deleteNone": "Elimina la selecció",
+      "deleteSelected_one": "Elimina {{count}} projecte ({{size}})",
+      "deleteSelected_other": "Elimina {{count}} projectes ({{size}})",
+      "confirm": {
+        "title_one": "Vols eliminar {{count}} projecte?",
+        "title_other": "Vols eliminar {{count}} projectes?",
+        "description_one": "Vols eliminar {{names}} d'aquest navegador? S'alliberen uns {{size}} i no es pot desfer. Exporta'l abans si en vols conservar una còpia.",
+        "description_other": "Vols eliminar {{names}} d'aquest navegador? S'alliberen uns {{size}} i no es pot desfer. Exporta'ls abans si en vols conservar una còpia."
+      },
+      "toasts": {
+        "deleted_one": "S'ha eliminat {{count}} projecte i s'han alliberat {{size}}.",
+        "deleted_other": "S'han eliminat {{count}} projectes i s'han alliberat {{size}}.",
+        "deleteFailed": "No s'han pogut eliminar els projectes seleccionats.",
+        "exportFailed": "No s'ha pogut exportar el projecte «{{name}}»."
+      }
     }
   },
   "github": {
@@ -1661,6 +1688,10 @@
       "signInHint": "Connecta GitHub en aquesta pestanya per enviar el codi generat al repositori.",
       "connectFirst": "Connecta GitHub en aquesta pestanya per enviar el codi generat; la targeta de l'execució el pot enviar més tard.",
       "commitMessage": "Afegeix el codi generat pel Spec-Driven Agent de BESSER"
+    },
+    "generatedCode": {
+      "offer": "Vols desar també aquest codi a GitHub?",
+      "save": "Desa a GitHub"
     }
   },
   "assistant": {
@@ -1824,6 +1855,7 @@
     "generationCompleted": "Generació completada correctament.",
     "exportingProject": "S'està exportant el projecte com a {{format}}…",
     "startingDeployment": "S'està iniciant el desplegament…",
+    "openingGitHubSave": "Obrint «Desa a GitHub».",
     "generatingGui": "S'està generant la interfície a partir del teu diagrama de classes…",
     "guiGenerated": "✓ Interfície generada correctament a partir del teu diagrama de classes!",
     "convertThisFile": "Converteix aquest fitxer",
@@ -1901,6 +1933,23 @@
         "filesChanged_other": "{{count}} fitxers modificats",
         "showAll": "Mostra’ls tots ({{count}})",
         "more": "i {{count}} més"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} trobats al codi",
+        "foundInCode": {
+          "label": "Trobat al codi, no executat",
+          "blurb": "La seva font està citada, però cap crida a l’aplicació en execució no l’ha exercitat.",
+          "empty": "Res no es basa només en una cita de la font."
+        },
+        "summaryFailed": "{{count}} executats i fallits",
+        "failed": {
+          "label": "Executat i fallit",
+          "blurb": "Una prova escrita per l’agent s’ha executat contra l’aplicació i ha fallat; la prova o l’aplicació poden estar malament.",
+          "empty": "Cap prova executada contra l’aplicació no ha fallat."
+        },
+        "checksOff": "No es comprova en aquest servidor: {{checks}}",
+        "verifiedBlurb": "Exercitat per una crida a l’aplicació en execució, amb l’evidència.",
+        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat."
       }
     },
     "generationKey": {
@@ -1920,6 +1969,8 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} hores",
       "generateAgain": "Torna a generar",
+      "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
+      "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",
       "downloadUntil": "Baixada disponible fins a les {{time}}.",
       "downloadAndGithubUntil": "Baixada disponible fins a les {{download}}; desar a GitHub fins a les {{github}}.",
@@ -1929,16 +1980,19 @@
       "titleMarker": {
         "success": "(Fet)",
         "incomplete": "(Incomplet)",
+        "unresolved": "(Bloquejos pendents)",
         "failed": "(Error)"
       },
       "notificationTitle": {
         "success": "Generació acabada",
         "incomplete": "Generació incompleta",
+        "unresolved": "Generació acabada amb bloquejos",
         "failed": "La generació ha fallat"
       },
       "notificationBody": {
         "success": "{{project}}: l'aplicació està a punt per baixar.",
         "incomplete": "{{project}}: l'execució s'ha aturat abans d'hora. El resultat es pot revisar.",
+        "unresolved": "{{project}}: l'execució ha acabat amb bloquejos sense resoldre. El resultat es pot revisar.",
         "failed": "{{project}}: l'execució ha fallat. Obre la pestanya per veure'n els detalls."
       },
       "untitledProject": "El teu projecte"
@@ -1969,7 +2023,21 @@
       "turns_one": "{{count}} torn",
       "turns_other": "{{count}} torns",
       "stats": "Durada, torns del LLM i cost estimat d’aquest pas",
-      "costEstimate": "Estimat a partir dels tokens a preus de llista. Aproximat, no és una factura."
+      "costEstimate": "Estimat a partir dels tokens a preus de llista. Aproximat, no és una factura.",
+      "stepElapsed": "{{duration}} en aquest pas"
+    },
+    "changes": {
+      "title": "Canviat per l'assistent",
+      "added": "Afegit: {{items}}",
+      "modified": "Canviat: {{items}}",
+      "deleted": "Eliminat: {{items}}",
+      "earlier": "Els canvis anteriors de l'assistent es marquen més tènues.",
+      "clear": "Esborra les marques",
+      "chip": {
+        "added": "Nou",
+        "modified": "Canviat",
+        "deleted": "Eliminat"
+      }
     }
   },
   "deploy": {
@@ -2497,6 +2565,11 @@
         "freeDefaultModel": "el model gratuït inclòs",
         "keyRemoved": "Clau API eliminada d'aquesta pestanya."
       }
+    },
+    "storageQuota": {
+      "title": "L'emmagatzematge del navegador és gairebé ple ({{used}} MB de {{limit}} MB).",
+      "instructions": "Els teus projectes es desen en aquest navegador, així que has d'eliminar els projectes que ja no facis servir per alliberar espai; si no, és possible que els canvis nous no es desin. Fes clic a «Allibera espai» per veure la mida de cada projecte i eliminar els més antics, o obre Fitxer › Obre un projecte… i fes servir la icona de paperera d'una targeta de projecte. Exporta abans un projecte (Fitxer › Exporta el projecte…) per conservar-ne una còpia.",
+      "action": "Allibera espai"
     }
   },
   "shell": {
@@ -4516,7 +4589,7 @@
     "loading": "S'estan carregant les traces del projecte…",
     "noProject": "Obre un projecte per veure'n les traces.",
     "emptyEnabled": "Encara no s'ha registrat res. Edita un diagrama de classes o genera codi SQLAlchemy i les traces apareixeran aquí.",
-    "emptyDisabled": "El registre de traces està desactivat per a aquest projecte. Activa'l a dalt per registrar les edicions de modelatge i la generació de codi.",
+    "emptyDisabled": "El registre de traces està desactivat per a aquest projecte. Activa'l a sota, o marca «{{label}}» a dalt, per registrar les edicions de modelatge i la generació de codi.",
     "redactedCodeNote": "Els secrets estan ocultats a la còpia desada d'aquest codi.",
     "toggle": {
       "label": "Registra les traces d'aquest projecte",
@@ -4619,7 +4692,7 @@
       },
       "empty": "Encara no hi ha enllaços de traça. Genera codi a partir d'un diagrama, o deriva un diagrama d'un altre, per veure'n el llinatge.",
       "history": "Mostra l'historial",
-      "historyHint": "Mostra també les generacions anteriors i els elements eliminats, amb els seus enllaços de traça",
+      "historyHint": "Desactivat: només el projecte tal com és ara (l'execució més recent de cada generador). Activat: també les generacions anteriors i els elements eliminats, amb els seus enllaços de traça.",
       "file": "Fitxer generat",
       "code": "codi",
       "prompt": "prompt",
@@ -4669,6 +4742,8 @@
       "moreLinks": "i {{count}} més",
       "historyCapped": "Les darreres {{shown}} de {{total}} modificacions. Obre a Diagrames les mostra totes.",
       "expandBundle": "{{count}} enllaços: fes clic per mostrar-los un per un",
+      "pillOutOfDate_one": "{{count}} desactualitzat",
+      "pillOutOfDate_other": "{{count}} desactualitzats",
       "confidence": "Confiança",
       "confidenceNotAssessedNote": "Sense avaluar: l'operació que va crear aquest enllaç no va informar de cap confiança.",
       "evidence": "Evidència",
@@ -4695,6 +4770,13 @@
         "upstreamChanged": "Ha canviat el que ve d'abans",
         "aiLabelled": "Decisió de la IA (la seva etiqueta diu «IA»)",
         "width": "Més gruixut: més confiança"
+      },
+      "legendHints": {
+        "rule": "Creat per una regla determinista de la plantilla d'un generador: el mateix model sempre dona aquest enllaç.",
+        "aiLabelled": "Creat per una decisió de la IA (l'assistent o un generador basat en IA). La seva etiqueta diu «IA» i mostra la seva confiança.",
+        "outOfDate": "Un extrem de l'enllaç ha canviat després de crear-lo, així que potser el codi o el model al qual apunta ja no hi correspon.",
+        "upstreamChanged": "Cap extrem no ha canviat, però sí alguna cosa de la qual deriva l'origen (per exemple, el diagrama a partir del qual s'ha generat). Potser cal tornar a generar l'origen, i aquest enllaç amb ell.",
+        "width": "Com més gruixut és el traç, més confiança té l'enllaç. Un enllaç sense confiança total la mostra a la seva etiqueta."
       },
       "connectors": "Connectors ({{count}})",
       "derivedTo": "Derivat en",
@@ -4961,18 +5043,26 @@
       "label": "Resum de la traça",
       "operations_one": "operació registrada",
       "operations_other": "operacions registrades",
+      "operationsHint": "Tot el que s'ha registrat per a aquest projecte: sessions de modelatge, converses amb l'assistent, extraccions de requisits i generacions de codi.",
       "artifacts_one": "artefacte",
       "artifacts_other": "artefactes",
-      "links_one": "enllaç de traça actual",
-      "links_other": "enllaços de traça actuals",
-      "linksHint": "Els enllaços del projecte tal com és ara: l'execució més recent de cada generador, sense els elements eliminats.",
+      "artifactsHint": "El que coneix la traça: els diagrames i els seus elements, els prompts, els requisits i els fitxers generats.",
+      "links_one": "enllaç de traça entre artefactes",
+      "links_other": "enllaços de traça entre artefactes",
+      "linksHint": "Enllaços entre dos artefactes diferents, com ara una classe i el codi generat a partir d'ella; les edicions dins d'un mateix diagrama no són enllaços. Comptats per al projecte tal com és ara: l'execució més recent de cada generador, sense els elements eliminats.",
       "outOfDate_one": "enllaç pot estar desactualitzat",
       "outOfDate_other": "enllaços poden estar desactualitzats",
+      "outOfDateHint": "Enllaços de traça entre artefactes en què l'origen, la destinació o allò de què deriva l'origen ha canviat després de crear l'enllaç. Torna a generar el codi per actualitzar-los. Les files de sota desglossen el nombre: una per generador i una per als enllaços que no porten a codi.",
       "staleFiles_one": "{{generator}}: {{count}} fitxer desactualitzat",
       "staleFiles_other": "{{generator}}: {{count}} fitxers desactualitzats",
       "regenerate": "torna a generar per actualitzar el codi generat el {{time}}",
       "unknownGenerator": "Un generador",
-      "showCoverage": "Mostra la cobertura"
+      "showCoverage": "Mostra la cobertura",
+      "staleLinks_one": "{{count}} enllaç desactualitzat",
+      "staleLinks_other": "{{count}} enllaços desactualitzats",
+      "otherStale_one": "{{count}} enllaç desactualitzat uneix requisits i models, no codi",
+      "otherStale_other": "{{count}} enllaços desactualitzats uneixen requisits i models, no codi",
+      "showLineage": "Veure el llinatge"
     },
     "recordingOff": {
       "title": "El registre de traces està desactivat",
@@ -4985,7 +5075,7 @@
       "unusable": "No s'ha pogut llegir la traça desada d'aquest projecte (potser està malmesa o escrita per una versió més recent). Es conserva tal com és i no es registra res d'aquest projecte en aquesta sessió; esborra la traça per començar-ne una de nova."
     },
     "requirements": {
-      "empty": "Encara no s'ha registrat cap requisit. Descriu una aplicació a l'assistent: els requisits que extregui apareixeran aquí, amb els elements del model i el codi que els realitzen.",
+      "empty": "Encara no s'ha registrat cap requisit. Descriu una aplicació a l'assistent: registra els requisits que la teva descripció enuncia, com ara «els hostes reserven habitacions» o «cada habitació té un número únic», amb els elements del model i el codi que els realitzen. Una petició que només anomena l'aplicació, com ara «una aplicació d'hotel», no n'enuncia cap.",
       "statusFilter": "Cobertura",
       "filters": {
         "all": "Tots ({{count}})",

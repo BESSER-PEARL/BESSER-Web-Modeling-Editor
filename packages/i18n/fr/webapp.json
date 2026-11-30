@@ -1286,6 +1286,33 @@
         "connected": "Connecté à GitHub",
         "connect": "Connecter GitHub"
       }
+    },
+    "storageCleanup": {
+      "title": "Libérer le stockage du navigateur",
+      "description": "Les projets sont enregistrés dans le stockage local de ce navigateur, qui contient environ 5 Mo. Sélectionnez les projets anciens pour les supprimer. Exportez d'abord tout projet que vous voulez garder.",
+      "usage": "{{used}} utilisés sur environ {{limit}}",
+      "empty": "Aucun projet enregistré.",
+      "openBadge": "Ouvert",
+      "lastModified": "Modifié le {{date}}",
+      "selectAria": "Sélectionner le projet {{name}} pour suppression",
+      "export": "Exporter",
+      "exportAria": "Exporter le projet {{name}} en JSON",
+      "hint": "Le projet ouvert ne peut pas être supprimé ici. Vous pouvez aussi supprimer les projets un par un depuis Fichier › Ouvrir un projet… (icône de corbeille sur chaque carte).",
+      "deleteNone": "Supprimer la sélection",
+      "deleteSelected_one": "Supprimer {{count}} projet ({{size}})",
+      "deleteSelected_other": "Supprimer {{count}} projets ({{size}})",
+      "confirm": {
+        "title_one": "Supprimer {{count}} projet ?",
+        "title_other": "Supprimer {{count}} projets ?",
+        "description_one": "Supprimer {{names}} de ce navigateur ? Cela libère environ {{size}} et est irréversible. Exportez-le d'abord si vous voulez en garder une copie.",
+        "description_other": "Supprimer {{names}} de ce navigateur ? Cela libère environ {{size}} et est irréversible. Exportez-les d'abord si vous voulez en garder une copie."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} projet supprimé, {{size}} libérés.",
+        "deleted_other": "{{count}} projets supprimés, {{size}} libérés.",
+        "deleteFailed": "Impossible de supprimer les projets sélectionnés.",
+        "exportFailed": "Impossible d'exporter le projet « {{name}} »."
+      }
     }
   },
   "github": {
@@ -1661,6 +1688,10 @@
       "signInHint": "Connectez GitHub dans cet onglet pour pousser le code généré dans le dépôt.",
       "connectFirst": "Connectez GitHub dans cet onglet pour pousser le code généré ; la carte de l'exécution peut le pousser plus tard.",
       "commitMessage": "Ajouter le code généré par le Spec-Driven Agent de BESSER"
+    },
+    "generatedCode": {
+      "offer": "Conserver aussi ce code sur GitHub ?",
+      "save": "Enregistrer sur GitHub"
     }
   },
   "assistant": {
@@ -1824,6 +1855,7 @@
     "generationCompleted": "Génération terminée avec succès.",
     "exportingProject": "Exportation du projet au format {{format}}…",
     "startingDeployment": "Démarrage du déploiement…",
+    "openingGitHubSave": "Ouverture de « Enregistrer sur GitHub ».",
     "generatingGui": "Génération de l'interface à partir de votre diagramme de classes…",
     "guiGenerated": "✓ Interface générée avec succès à partir de votre diagramme de classes !",
     "convertThisFile": "Convertir ce fichier",
@@ -1901,6 +1933,23 @@
         "filesChanged_other": "{{count}} fichiers modifiés",
         "showAll": "Tout afficher ({{count}})",
         "more": "et {{count}} de plus"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} trouvés dans le code",
+        "foundInCode": {
+          "label": "Trouvé dans le code, non exécuté",
+          "blurb": "Sa source est citée, mais aucun appel à l’application en cours d’exécution ne l’a atteint.",
+          "empty": "Rien ne repose sur une seule citation de source."
+        },
+        "summaryFailed": "{{count}} exécutés et en échec",
+        "failed": {
+          "label": "Exécuté et en échec",
+          "blurb": "Un test écrit par l’agent a été exécuté contre l’application et a échoué ; le test ou l’application peut être en cause.",
+          "empty": "Aucun test exécuté contre l’application n’a échoué."
+        },
+        "checksOff": "Non vérifié sur ce serveur : {{checks}}",
+        "verifiedBlurb": "Exercé par un appel à l’application en cours d’exécution, avec la preuve.",
+        "footer": "Vérifié signifie qu’un appel à l’application en cours d’exécution l’a exercé. Trouvé dans le code signifie que sa source est citée, mais que rien ne l’a exécuté. Impossible à vérifier signifie qu’il n’y a de preuve ni dans un sens ni dans l’autre — ce n’est pas une réussite."
       }
     },
     "generationKey": {
@@ -1920,6 +1969,8 @@
       "lifetimeHours_one": "{{count}} heure",
       "lifetimeHours_other": "{{count}} heures",
       "generateAgain": "Générer à nouveau",
+      "introModify": "Application des modifications demandées à votre application…",
+      "introGenerate": "Génération de votre application à partir de vos spécifications…",
       "rebuildAfterExpiry": "L'exécution précédente ne peut plus être modifiée sur place : l'application est donc reconstruite à partir du modèle et de la demande d'origine.",
       "downloadUntil": "Téléchargement disponible jusqu'à {{time}}.",
       "downloadAndGithubUntil": "Téléchargement disponible jusqu'à {{download}} ; enregistrement sur GitHub jusqu'à {{github}}.",
@@ -1929,16 +1980,19 @@
       "titleMarker": {
         "success": "(Terminé)",
         "incomplete": "(Incomplet)",
+        "unresolved": "(Blocages restants)",
         "failed": "(Échec)"
       },
       "notificationTitle": {
         "success": "Génération terminée",
         "incomplete": "Génération incomplète",
+        "unresolved": "Génération terminée avec des blocages",
         "failed": "Échec de la génération"
       },
       "notificationBody": {
         "success": "{{project}} : l'application est prête à être téléchargée.",
         "incomplete": "{{project}} : l'exécution s'est arrêtée avant la fin. Son résultat peut être examiné.",
+        "unresolved": "{{project}} : l'exécution s'est terminée avec des blocages non résolus. Son résultat peut être examiné.",
         "failed": "{{project}} : l'exécution a échoué. Ouvrez l'onglet pour les détails."
       },
       "untitledProject": "Votre projet"
@@ -1969,7 +2023,21 @@
       "turns_one": "{{count}} tour",
       "turns_other": "{{count}} tours",
       "stats": "Durée, tours de LLM et coût estimé de cette étape",
-      "costEstimate": "Estimé à partir du nombre de jetons aux prix catalogue. Approximatif, pas une facture."
+      "costEstimate": "Estimé à partir du nombre de jetons aux prix catalogue. Approximatif, pas une facture.",
+      "stepElapsed": "{{duration}} sur cette étape"
+    },
+    "changes": {
+      "title": "Modifié par l'assistant",
+      "added": "Ajouté : {{items}}",
+      "modified": "Modifié : {{items}}",
+      "deleted": "Supprimé : {{items}}",
+      "earlier": "Les modifications précédentes de l'assistant sont marquées plus pâles.",
+      "clear": "Effacer les marques",
+      "chip": {
+        "added": "Nouveau",
+        "modified": "Modifié",
+        "deleted": "Supprimé"
+      }
     }
   },
   "deploy": {
@@ -2497,6 +2565,11 @@
         "freeDefaultModel": "le modèle gratuit inclus",
         "keyRemoved": "Clé API supprimée de cet onglet."
       }
+    },
+    "storageQuota": {
+      "title": "Le stockage du navigateur est presque plein ({{used}} Mo sur {{limit}} Mo).",
+      "instructions": "Vos projets sont enregistrés dans ce navigateur : supprimez les projets que vous n'utilisez plus pour libérer de l'espace, sinon vos nouvelles modifications risquent de ne pas être enregistrées. Cliquez sur « Libérer de l'espace » pour voir la taille de chaque projet et supprimer les plus anciens, ou ouvrez Fichier › Ouvrir un projet… et utilisez l'icône de corbeille sur une carte de projet. Exportez d'abord un projet (Fichier › Exporter le projet…) pour en garder une copie.",
+      "action": "Libérer de l'espace"
     }
   },
   "shell": {
@@ -4516,7 +4589,7 @@
     "loading": "Chargement des traces du projet…",
     "noProject": "Ouvrez un projet pour voir ses traces.",
     "emptyEnabled": "Rien n'a encore été enregistré. Modifiez un diagramme de classes ou générez du code SQLAlchemy et les traces apparaissent ici.",
-    "emptyDisabled": "L'enregistrement des traces est désactivé pour ce projet. Activez-le ci-dessus pour enregistrer les modifications de modélisation et la génération de code.",
+    "emptyDisabled": "L'enregistrement des traces est désactivé pour ce projet. Activez-le ci-dessous, ou cochez « {{label}} » ci-dessus, pour enregistrer les modifications de modélisation et la génération de code.",
     "redactedCodeNote": "Les secrets sont masqués dans la copie conservée de ce code.",
     "toggle": {
       "label": "Enregistrer les traces de ce projet",
@@ -4619,7 +4692,7 @@
       },
       "empty": "Aucun lien de trace pour l'instant. Générez du code à partir d'un diagramme, ou dérivez un diagramme d'un autre, pour voir sa lignée.",
       "history": "Afficher l'historique",
-      "historyHint": "Afficher aussi les générations plus anciennes et les éléments supprimés, avec leurs liens de trace",
+      "historyHint": "Désactivé : seulement le projet tel qu'il est maintenant (l'exécution la plus récente de chaque générateur). Activé : aussi les générations plus anciennes et les éléments supprimés, avec leurs liens de trace.",
       "file": "Fichier généré",
       "code": "code",
       "prompt": "prompt",
@@ -4669,6 +4742,8 @@
       "moreLinks": "et {{count}} de plus",
       "historyCapped": "Les {{shown}} dernières modifications sur {{total}}. Ouvrir dans Diagrammes les affiche toutes.",
       "expandBundle": "{{count}} liens : cliquez pour les afficher un par un",
+      "pillOutOfDate_one": "{{count}} obsolète",
+      "pillOutOfDate_other": "{{count}} obsolètes",
       "confidence": "Confiance",
       "confidenceNotAssessedNote": "Non évaluée : l'opération qui a créé ce lien n'a signalé aucune confiance.",
       "evidence": "Preuve",
@@ -4695,6 +4770,13 @@
         "upstreamChanged": "Amont modifié",
         "aiLabelled": "Décision de l'IA (sa pastille indique « IA »)",
         "width": "Plus épais : plus de confiance"
+      },
+      "legendHints": {
+        "rule": "Créé par une règle déterministe du gabarit d'un générateur : le même modèle donne toujours ce lien.",
+        "aiLabelled": "Créé par une décision de l'IA (l'assistant ou un générateur à base d'IA). Sa pastille indique « IA » et son degré de confiance.",
+        "outOfDate": "Une extrémité du lien a changé après sa création : le code ou le modèle vers lequel il pointe ne correspond peut-être plus.",
+        "upstreamChanged": "Aucune extrémité n'a changé, mais ce dont la source est dérivée a changé (par exemple le diagramme à partir duquel elle a été générée). La source est peut-être à régénérer, et ce lien avec elle.",
+        "width": "Plus le trait est épais, plus le lien est sûr. Un lien dont la confiance n'est pas totale l'affiche sur sa pastille."
       },
       "connectors": "Connecteurs ({{count}})",
       "derivedTo": "Dérivé en",
@@ -4961,18 +5043,26 @@
       "label": "Résumé de la trace",
       "operations_one": "opération enregistrée",
       "operations_other": "opérations enregistrées",
+      "operationsHint": "Tout ce qui a été enregistré pour ce projet : sessions de modélisation, conversations avec l'assistant, extractions d'exigences et générations de code.",
       "artifacts_one": "artefact",
       "artifacts_other": "artefacts",
-      "links_one": "lien de trace actuel",
-      "links_other": "liens de trace actuels",
-      "linksHint": "Les liens du projet tel qu'il est maintenant : l'exécution la plus récente de chaque générateur, sans les éléments supprimés.",
+      "artifactsHint": "Ce que la trace connaît : les diagrammes et leurs éléments, les prompts, les exigences et les fichiers générés.",
+      "links_one": "lien de trace inter-artefacts",
+      "links_other": "liens de trace inter-artefacts",
+      "linksHint": "Les liens entre deux artefacts différents, comme une classe et le code généré à partir d'elle ; les modifications à l'intérieur d'un même diagramme ne sont pas des liens. Comptés pour le projet tel qu'il est maintenant : l'exécution la plus récente de chaque générateur, sans les éléments supprimés.",
       "outOfDate_one": "lien peut-être obsolète",
       "outOfDate_other": "liens peut-être obsolètes",
+      "outOfDateHint": "Les liens de trace inter-artefacts dont la source, la cible ou ce dont la source est dérivée a changé après la création du lien. Régénérez le code pour les mettre à jour. Les lignes ci-dessous détaillent ce nombre : une par générateur, et une pour les liens qui ne mènent pas au code.",
       "staleFiles_one": "{{generator}} : {{count}} fichier obsolète",
       "staleFiles_other": "{{generator}} : {{count}} fichiers obsolètes",
       "regenerate": "régénérez pour mettre à jour le code généré le {{time}}",
       "unknownGenerator": "Un générateur",
-      "showCoverage": "Voir la couverture"
+      "showCoverage": "Voir la couverture",
+      "staleLinks_one": "{{count}} lien obsolète",
+      "staleLinks_other": "{{count}} liens obsolètes",
+      "otherStale_one": "{{count}} lien obsolète relie des exigences et des modèles, pas du code",
+      "otherStale_other": "{{count}} liens obsolètes relient des exigences et des modèles, pas du code",
+      "showLineage": "Voir la lignée"
     },
     "recordingOff": {
       "title": "L'enregistrement des traces est désactivé",
@@ -4985,7 +5075,7 @@
       "unusable": "La trace enregistrée de ce projet n'a pas pu être lue (elle est peut-être endommagée, ou écrite par une version plus récente). Elle est conservée telle quelle, et rien n'est enregistré pour ce projet dans cette session ; effacez la trace pour en commencer une nouvelle."
     },
     "requirements": {
-      "empty": "Aucune exigence enregistrée pour l'instant. Décrivez une application à l'assistant : les exigences qu'il extrait apparaissent ici, avec les éléments du modèle et le code qui les réalisent.",
+      "empty": "Aucune exigence enregistrée pour l'instant. Décrivez une application à l'assistant : il enregistre les exigences que votre description énonce, comme « les clients réservent des chambres » ou « chaque chambre a un numéro unique », avec les éléments du modèle et le code qui les réalisent. Une demande qui ne fait que nommer l'application, comme « une application d'hôtel », n'en énonce aucune.",
       "statusFilter": "Couverture",
       "filters": {
         "all": "Toutes ({{count}})",
