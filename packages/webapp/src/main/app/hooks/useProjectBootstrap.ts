@@ -7,6 +7,7 @@ import { useGitHubBumlImport } from '../../features/import/useGitHubBumlImport';
 import { notifyError } from '../../shared/services/errors/reportError';
 import { trackInterfaceChoice } from '../../shared/services/analytics/interfaceChoice';
 import { track, trackFailure } from '../../shared/services/analytics/events';
+import { GOVERNANCE_EDITOR_PATH } from '../../shared/constants/constant';
 
 const KNOWN_ROUTES = [
   '/',
@@ -14,6 +15,7 @@ const KNOWN_ROUTES = [
   '/agent-config',
   '/agent-personalization',
   '/agent-personalization-2',
+  GOVERNANCE_EDITOR_PATH,
 ];
 
 interface UseProjectBootstrapOptions {

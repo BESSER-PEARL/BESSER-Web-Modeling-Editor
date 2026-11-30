@@ -111,6 +111,7 @@
       "agentPersonalization": "Personnalisation avancée de l'agent",
       "agentMappings": "Correspondances d'agent",
       "agentComponents": "Composants",
+      "governance": "Gouvernance",
       "kgSettings": "Paramètres KG",
       "traceability": "Traçabilité"
     }

@@ -113,6 +113,7 @@
       "agentPersonalization": "Agent Personalization",
       "agentMappings": "Agent Mappings",
       "agentComponents": "Components",
+      "governance": "Governance",
       "kgSettings": "KG Settings",
       "traceability": "Traceability"
     }

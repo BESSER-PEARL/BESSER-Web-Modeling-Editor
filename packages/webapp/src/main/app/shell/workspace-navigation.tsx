@@ -16,11 +16,12 @@ import {
   Repeat2,
   Settings,
   Share2,
+  ShieldCheck,
   SlidersHorizontal,
   User,
   Workflow,
 } from 'lucide-react';
-import { SHOW_AGENT_PERSONALIZATION_BUTTON } from '../../shared/constants/constant';
+import { GOVERNANCE_EDITOR_PATH, SHOW_AGENT_PERSONALIZATION_BUTTON } from '../../shared/constants/constant';
 import type { SupportedDiagramType, BesserProject, ProjectDiagram } from '../../shared/types/project';
 import { diagramHasContent } from '../../shared/types/project';
 
@@ -142,6 +143,14 @@ export interface NavRouteItem {
 export const DIAGRAM_ROUTE_ITEMS: Partial<Record<SupportedDiagramType, readonly NavRouteItem[]>> = {
   AgentDiagram: AGENT_ROUTE_ITEMS,
   KnowledgeGraphDiagram: KG_ROUTE_ITEMS,
+  UserDiagram: [
+    {
+      path: GOVERNANCE_EDITOR_PATH,
+      label: 'Governance',
+      labelKey: 'nav.route.governance',
+      icon: <ShieldCheck className="size-4" />,
+    },
+  ],
 };
 
 /** Project-wide pages, below the diagram editors: they concern every diagram of the project. */
