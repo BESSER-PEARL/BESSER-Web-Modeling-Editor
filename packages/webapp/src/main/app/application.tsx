@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useMatch } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -133,8 +133,6 @@ function AppContentInner() {
 
   const dispatch = useAppDispatch();
   const hasProject = useAppSelector(selectHasProject);
-  const governanceRoute = useMatch(GOVERNANCE_EDITOR_PATH);
-  const showGovernanceEditor = hasProject && governanceRoute !== null;
   const currentDiagramType = useAppSelector(selectCurrentDiagramType);
   const activeDiagramTitle = useAppSelector(selectActiveDiagramTitle);
   const loadProjectForBootstrap = useCallback(
@@ -200,8 +198,7 @@ function AppContentInner() {
       setShowRecommendPersonalizationDialog(true);
     }
   }, [editor, activeDiagramTitle]);
-  // Lazy views and dialogs mount on first open so their chunks are not fetched at startup.
-  const governanceEditorMounted = useHasOpened(showGovernanceEditor);
+  // Lazy dialogs mount on first open so their chunks are not fetched at startup.
   const projectHubMounted = useHasOpened(showProjectHub);
   const templateDialogMounted = useHasOpened(showTemplateDialog);
   const exportDialogMounted = useHasOpened(showExportDialog);
@@ -229,12 +226,6 @@ function AppContentInner() {
         onAssistantGenerate={handleAssistantGenerate}
         onboarding={onboarding}
       >
-        {/* Keep the iframe outside the route switch so returning to it reuses its Python runtime. */}
-        {governanceEditorMounted && (
-          <Suspense fallback={showGovernanceEditor ? <SuspenseFallback showSkeleton /> : null}>
-            <GovernanceEditor visible={showGovernanceEditor} />
-          </Suspense>
-        )}
         <Suspense fallback={<SuspenseFallback showSkeleton />}>
           <Routes>
             <Route path="/" element={<EditorView />} />
@@ -245,7 +236,7 @@ function AppContentInner() {
             <Route path="/kg-settings" element={<KnowledgeGraphSettingsPanel />} />
             <Route path="/traceability" element={<TraceabilityPage />} />
             <Route path="/agent-simulation" element={<AgentSimulationPage />} />
-            <Route path={GOVERNANCE_EDITOR_PATH} element={null} />
+            <Route path={GOVERNANCE_EDITOR_PATH} element={<GovernanceEditor />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

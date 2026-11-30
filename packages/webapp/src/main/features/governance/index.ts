@@ -1,0 +1,1 @@
+export { governanceReducer } from './drafts';
