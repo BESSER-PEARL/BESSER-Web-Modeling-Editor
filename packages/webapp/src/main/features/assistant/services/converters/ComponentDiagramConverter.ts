@@ -9,7 +9,12 @@
  *         components inside subsystems are placed below their subsystem label.
  */
 
-import { DEFAULT_COMPONENT_AGENT_ROLE, getComponentEdgeKind } from '@besser/wme';
+import {
+  DEFAULT_COMPONENT_AGENT_ROLE,
+  getComponentAgentRole,
+  getComponentEdgeKind,
+  isValidComponentRoleEdge,
+} from '@besser/wme';
 import type { CollaborationDirection, ComponentEdgeKind, InterfaceBinding } from '@besser/wme';
 import { DiagramConverter, centerElementsOnOrigin, generateUniqueId } from './base';
 import type { BESSERModel, ModelUpdate } from '../UMLModelingService';
@@ -218,6 +223,18 @@ export class ComponentDiagramConverter implements DiagramConverter {
       if (!srcId || !tgtId) return;
       const relationship = buildRelationship('ComponentDependency', srcId, tgtId);
       const kind = getComponentEdgeKind(dep.stereotype ?? undefined);
+      if (
+        !isValidComponentRoleEdge(
+          kind,
+          getComponentAgentRole(elements[srcId].stereotype),
+          getComponentAgentRole(elements[tgtId].stereotype),
+          srcId !== tgtId,
+        )
+      ) {
+        throw new Error(
+          `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${elements[srcId].name}' and '${elements[tgtId].name}'.`,
+        );
+      }
       if (dep.interfaceBinding && kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');
       }

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+
+import { ComponentDiagramConverter } from '../ComponentDiagramConverter';
+
+const convert = (dependencies: Array<Record<string, string>>, components = [
+  { id: 'writer', name: 'Writer', stereotype: 'solution' },
+  { id: 'retriever', name: 'Retriever', stereotype: 'solution' },
+  { id: 'planner', name: 'Planner', stereotype: 'supervision' },
+]) => new ComponentDiagramConverter().convertCompleteSystem({ components, dependencies });
+
+describe('ComponentDiagramConverter agentic profile', () => {
+  it('refuses a dependency whose endpoint roles the backend rejects', () => {
+    expect(() => convert([{ source: 'writer', target: 'retriever', stereotype: 'supervises' }])).toThrow(/roles/);
+    expect(() => convert([{ source: 'writer', target: 'writer', stereotype: 'collaborates' }])).toThrow(/roles/);
+    expect(() => convert([{ source: 'planner', target: 'writer', stereotype: 'collaborates' }])).toThrow(/roles/);
+  });
+
+  it('checks roles after an unset component stereotype defaults to solution', () => {
+    const model = convert(
+      [{ source: 'a', target: 'b', stereotype: 'collaborates' }],
+      [
+        { id: 'a', name: 'Peer A' },
+        { id: 'b', name: 'Peer B' },
+      ] as any,
+    );
+    expect(Object.values(model.relationships)).toEqual([expect.objectContaining({ stereotype: 'collaborates' })]);
+  });
+});

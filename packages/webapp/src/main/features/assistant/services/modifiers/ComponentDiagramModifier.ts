@@ -133,6 +133,18 @@ export class ComponentDiagramModifier implements DiagramModifier {
     if (!srcId || !tgtId) throw new Error('Could not locate source or target element for the dependency.');
     const { dependencyStereotype, interfaceBinding, collaborationDirection } = m.changes;
     const kind = getComponentEdgeKind(dependencyStereotype);
+    if (
+      !isValidComponentRoleEdge(
+        kind,
+        getComponentAgentRole(model.elements[srcId]?.stereotype),
+        getComponentAgentRole(model.elements[tgtId]?.stereotype),
+        srcId !== tgtId,
+      )
+    ) {
+      throw new Error(
+        `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${model.elements[srcId].name}' and '${model.elements[tgtId].name}'.`,
+      );
+    }
     if (interfaceBinding) {
       if (kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');

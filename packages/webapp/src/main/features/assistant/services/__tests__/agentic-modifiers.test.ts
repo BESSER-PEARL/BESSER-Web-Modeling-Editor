@@ -194,6 +194,21 @@ describe('ComponentDiagramModifier', () => {
       original.relationships,
     );
   });
+
+  it('refuses a dependency whose endpoint roles the agentic profile rejects', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'solution';
+    const add = (changes: Record<string, string>) => () =>
+      modifier.applyModification(original, mod('add_dependency', {}, changes));
+
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'supervises' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Planner', dependencyStereotype: 'collaborates' })).toThrow(/roles/);
+    original.elements.c2.stereotype = 'supervision';
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'collaborates' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).not.toThrow();
+  });
 });
 
 describe('DeploymentDiagramModifier', () => {
