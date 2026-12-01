@@ -9,7 +9,8 @@ export {
 } from '../common/agentic/agentic-tokens';
 
 export const DEFAULT_COMPONENT_AGENT_ROLE = AGENT_CATEGORY_TOKENS[0];
-export type ComponentAgentRole = (typeof AGENT_CATEGORY_TOKENS)[number] | 'none';
+/** consensus and collaboration are BESSER AgentCategory values that are read but not offered as presets. */
+export type ComponentAgentRole = (typeof AGENT_CATEGORY_TOKENS)[number] | 'consensus' | 'collaboration' | 'none';
 
 export const AGENTIC_EDGE_KIND_TOKENS = ['knows', 'uses', 'supervises', 'submits', 'collaborates'] as const;
 export type ComponentEdgeKind = (typeof AGENTIC_EDGE_KIND_TOKENS)[number];
@@ -25,7 +26,7 @@ export function stereotypeTokens(stereotype?: string): string[] {
     .filter(Boolean);
 }
 
-const roles: readonly ComponentAgentRole[] = [...AGENT_CATEGORY_TOKENS, 'none'];
+const roles: readonly ComponentAgentRole[] = [...AGENT_CATEGORY_TOKENS, 'consensus', 'collaboration', 'none'];
 
 export function getComponentAgentRole(stereotype?: string): ComponentAgentRole | undefined {
   const tokens = stereotypeTokens(stereotype);

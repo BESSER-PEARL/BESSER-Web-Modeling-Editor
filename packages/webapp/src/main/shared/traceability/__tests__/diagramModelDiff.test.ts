@@ -180,6 +180,14 @@ describe('metaclasses as the backend builds them', () => {
     expect(types('ComponentDiagram', components)).toEqual({ a: 'AgenticComponent', s: 'Skill', d: 'Database', c: 'Component', e: 'AgenticEdge', u: 'ComponentDependency' });
   });
 
+  it('types consensus and collaboration agents as AgenticComponent, like the backend AgentCategory', () => {
+    const components = model([
+      el('k', 'Component', 'Jury', { stereotype: 'consensus' }),
+      el('c', 'Component', 'Peers', { stereotype: 'collaboration' }),
+    ]);
+    expect(types('ComponentDiagram', components)).toEqual({ k: 'AgenticComponent', c: 'AgenticComponent' });
+  });
+
   it('tracks a capability binding by interface ID even when two interfaces share a name', () => {
     const elements = [
       el('agent', 'Component', 'Planner', { stereotype: 'solution' }),

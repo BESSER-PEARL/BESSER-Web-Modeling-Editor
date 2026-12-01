@@ -201,6 +201,17 @@ describe('Component capability bindings', () => {
     expect(wme.serialize().elements.query).toBeDefined();
   });
 
+  it('does not bind a consensus agent as a USES provider', () => {
+    const model = snapshot(read, write, query);
+    model.elements.repo = { ...model.elements.repo, stereotype: 'consensus' } as UMLElement;
+    const wme = editor(model);
+    wme.connect('query', 'read');
+    const uses = Object.values(wme.serialize().relationships).filter(
+      (edge) => edge.type === 'ComponentDependency' && (edge as UMLComponentDependency).stereotype === 'uses',
+    );
+    expect(uses).toEqual([]);
+  });
+
   it('retains unbound snapshots and valid binding paths through deserialization', () => {
     const ambiguous = editor(snapshot(uses, read, write));
     expect(ambiguous.edge('uses')).not.toHaveProperty('interfaceBinding');

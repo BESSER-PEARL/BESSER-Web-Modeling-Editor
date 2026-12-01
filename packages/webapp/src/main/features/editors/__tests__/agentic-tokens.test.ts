@@ -5,6 +5,7 @@ import {
   CAPABILITY_TOKENS,
   COMPONENT_STEREOTYPE_PRESETS,
   DEFAULT_COMPONENT_AGENT_ROLE,
+  getComponentAgentRole,
   isAgentStereotype,
   isAgenticEdgeStereotype,
   isValidComponentRoleEdge,
@@ -41,6 +42,12 @@ describe('agentic token vocabulary', () => {
     expect(isValidComponentRoleEdge('collaborates', 'solution', 'supervision')).toBe(false);
     expect(isValidComponentRoleEdge('collaborates', 'none', 'solution')).toBe(false);
     expect(isValidComponentRoleEdge('collaborates', undefined, undefined)).toBe(false);
+  });
+
+  it('reads the backend-only consensus and collaboration categories as agent roles', () => {
+    expect(getComponentAgentRole('consensus')).toBe('consensus');
+    expect(getComponentAgentRole('collaboration, external')).toBe('collaboration');
+    expect(isValidComponentRoleEdge('collaborates', getComponentAgentRole('consensus'), getComponentAgentRole('consensus'))).toBe(true);
   });
 
   it('stereotypeTokens splits on commas and whitespace, lowercased', () => {
