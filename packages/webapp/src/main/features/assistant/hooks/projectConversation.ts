@@ -60,19 +60,22 @@ export const projectConversationTurns = (messages: readonly ChatKitMessage[]): P
 };
 
 /**
- * Record a usage report of agent turn `turnId` on the exchange it belongs to (the last user message): each agent
- * turn's latest report replaces its earlier ones. `previous` is the report it replaced.
+ * Record a usage report of agent turn `turnId` on the exchange it belongs to: the user message that holds the
+ * turn's earlier report, else the last user message. Each agent turn's latest report replaces its earlier ones;
+ * `previous` is the report it replaced. `earlier` is the turn's last report seen in this session: when no message
+ * holds it any more (a new chat), the report is filed nowhere and `earlier` is returned as `previous`.
  */
 export const withExchangeUsage = (
-  messages: readonly ChatKitMessage[], turnId: string | undefined, usage: AssistantTurnUsage,
+  messages: readonly ChatKitMessage[], turnId: string | undefined, usage: AssistantTurnUsage, earlier?: AssistantTurnUsage,
 ): { messages: ChatKitMessage[]; previous: AssistantTurnUsage | undefined } => {
-  const index = messages.map((m) => m.role).lastIndexOf('user');
-  if (index < 0) return { messages: [...messages], previous: undefined };
   const key = turnId ?? 'turn';
+  const holder = turnId === undefined ? -1 : messages.findIndex((m) => m.role === 'user' && m.turnUsage?.[key] !== undefined);
+  const index = holder >= 0 || earlier ? holder : messages.map((m) => m.role).lastIndexOf('user');
+  if (index < 0) return { messages: [...messages], previous: earlier };
   const exchange = messages[index];
   const next = [...messages];
   next[index] = { ...exchange, turnUsage: { ...exchange.turnUsage, [key]: usage } };
-  return { messages: next, previous: exchange.turnUsage?.[key] };
+  return { messages: next, previous: exchange.turnUsage?.[key] ?? earlier };
 };
 
 export const sameTurns = (

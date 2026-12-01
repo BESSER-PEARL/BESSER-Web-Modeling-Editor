@@ -82,7 +82,7 @@ import {
   type InjectionCommand,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import { isUMLModel, type AssistantTurnUsage, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -406,6 +406,8 @@ export function useAssistantLogic({
   const messageListContainerRef = useRef<HTMLDivElement>(null);
   const operationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const isSendingRef = useRef(false);
+  /** Each agent turn's last usage report, so a report arriving after its exchange is gone still counts once. */
+  const reportedTurnsRef = useRef(new Map<string, AssistantTurnUsage>());
 
   /**
    * Id of the optimistic "🎤 Transcribing…" user bubble appended the moment a
@@ -991,7 +993,9 @@ export function useAssistantLogic({
     const usage = readLlmUsage(raw);
     const project = selectProject(store.getState());
     if (!usage || !project || project.id !== conversationStore.getProjectId()) return;
-    const { messages, previous } = withExchangeUsage(conversationStore.getMessages(), typeof turnId === 'string' ? turnId : undefined, usage);
+    const id = typeof turnId === 'string' ? turnId : undefined;
+    const { messages, previous } = withExchangeUsage(conversationStore.getMessages(), id, usage, id ? reportedTurnsRef.current.get(id) : undefined);
+    if (id) reportedTurnsRef.current.set(id, usage);
     setMessages(messages);
     dispatch(recordAssistantTurnUsage({ projectId: project.id, previous, usage, at: new Date().toISOString() }));
   };

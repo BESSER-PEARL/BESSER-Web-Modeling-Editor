@@ -168,4 +168,18 @@ describe('assistant turn usage on the project', () => {
     // Saved with the project, so it reaches the repo with it.
     expect(ProjectStorageRepository.loadProject(project().id)?.assistantUsage?.turns).toBe(1);
   });
+
+  it('counts a turn once when its last report arrives after a new chat', async () => {
+    // The agent stamps the turn's totals so far on each terminal reply; before, a report arriving after the
+    // exchange was cleared found no earlier report and was added on top (turns 2, inputTokens 400).
+    const { api, project } = renderOnProject();
+    await waitFor(() => expect(api.current).not.toBeNull());
+    await act(async () => {
+      await api.current!.handleSubmit(undefined, { overrideText: 'A shop with products' });
+    });
+    await emitAction({ action: 'assistant_message', message: 'Working.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 100, costUsd: 0.01 } });
+    act(() => api.current!.clearConversation());
+    await emitAction({ action: 'assistant_message', message: 'Done.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 300, costUsd: 0.03 } });
+    await waitFor(() => expect(project().assistantUsage).toMatchObject({ turns: 1, inputTokens: 300, costUsd: 0.03 }));
+  });
 });

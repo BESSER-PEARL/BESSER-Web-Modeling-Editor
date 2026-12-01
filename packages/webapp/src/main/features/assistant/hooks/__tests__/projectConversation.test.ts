@@ -125,6 +125,25 @@ describe('project conversation', () => {
       expect(projectConversationTurns(third.messages)[1].llmUsage).toEqual({ model: 'gpt-x', inputTokens: 30 });
     });
 
+    it('files a late report of an earlier turn on that turn\'s exchange, not on the newest one', () => {
+      // AssistantClient delivers late frames for an earlier turn; before, it went on the last user message
+      // with no earlier report, so the total counted turn A twice (400 tokens, expected 300).
+      const first = withExchangeUsage([msg('user', 'A shop')], 'turn-A', { model: 'gpt-x', inputTokens: 100 });
+      const later = [...first.messages, msg('assistant', 'Working'), msg('user', 'Add a cart')];
+      const late = withExchangeUsage(later, 'turn-A', { model: 'gpt-x', inputTokens: 300 });
+      expect(late.previous).toEqual({ model: 'gpt-x', inputTokens: 100 });
+      expect((late.messages[2] as { turnUsage?: unknown }).turnUsage).toBeUndefined();
+      expect((late.messages[0] as { turnUsage?: unknown }).turnUsage).toEqual({ 'turn-A': { model: 'gpt-x', inputTokens: 300 } });
+    });
+
+    it('files a report of a turn whose exchange is gone nowhere, and returns its earlier report', () => {
+      // After a new chat the turn's exchange is gone: the report must not land on the new chat's exchange.
+      const earlier = { model: 'gpt-x', inputTokens: 100 };
+      const late = withExchangeUsage([msg('user', 'New chat')], 'turn-A', { model: 'gpt-x', inputTokens: 300 }, earlier);
+      expect(late.previous).toEqual(earlier);
+      expect((late.messages[0] as { turnUsage?: unknown }).turnUsage).toBeUndefined();
+    });
+
     it('keeps the usage when the conversation is restored from the project and saved again', () => {
       const turns = [
         { role: 'user' as const, content: 'A shop', at: t0.toISOString() },
