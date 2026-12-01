@@ -1,10 +1,12 @@
 /**
  * Per-browser preferences in localStorage: the default interface, the one-time
- * GitHub star prompt, the analytics consent and the What's new version last seen.
+ * GitHub star prompt, the analytics consent, the What's new version last seen and
+ * whether the assistant chat follows new messages.
  * Best effort: never throws.
  */
 import {
   localStorageAnalyticsConsent,
+  localStorageAssistantAutoScroll,
   localStorageGitHubStarPrompted,
   localStorageLatestProject,
   localStoragePreferredInterface,
@@ -110,5 +112,22 @@ export function writeWhatsNewSeen(version: string, storage?: Storage): void {
     (storage ?? localStorage).setItem(localStorageWhatsNewSeen, version);
   } catch {
     // storage unavailable
+  }
+}
+
+/** Whether the assistant chat scrolls to new messages; on unless turned off. */
+export function readAssistantAutoScroll(): boolean {
+  try {
+    return localStorage.getItem(localStorageAssistantAutoScroll) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function writeAssistantAutoScroll(on: boolean): void {
+  try {
+    localStorage.setItem(localStorageAssistantAutoScroll, on ? '1' : '0');
+  } catch {
+    // the choice lasts this page only
   }
 }
