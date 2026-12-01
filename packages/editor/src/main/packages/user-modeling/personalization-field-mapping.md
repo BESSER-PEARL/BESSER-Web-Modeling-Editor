@@ -75,7 +75,7 @@ short sentences, clear actions, and consistent labels. It asks for further
 simplification even when wording already meets A1â€“A2, while preserving facts,
 conditions, and exceptions. This is a rewriting objective, not a WCAG assessment.
 Creating a page variant with **Personalize**
-applies this rule. The backend module `besser/generators/gui/gui_personalization.py`
+applies this rule. The backend module `gui_personalization_utils.py` (backend `services/utils`)
 extracts visible text and labels, rewrites them in a batch, and reinserts them
 without changing CSS, component structure, IDs, bindings, or stored data values.
 Original makes no text rewrite.
