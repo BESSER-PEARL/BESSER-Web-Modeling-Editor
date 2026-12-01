@@ -7,7 +7,7 @@
 
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
 import { ChatForm } from '@/components/chatbot-kit/ui/chat';
 import { MessageInput } from '@/components/chatbot-kit/ui/message-input';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
@@ -261,6 +261,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     messageListContainerRef,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,
@@ -1048,6 +1050,22 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <GenerationKeyChip onClick={() => setByokOpen(true)} />
                     </div>
                     <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          'size-7 rounded-lg text-muted-foreground hover:text-foreground',
+                          autoScroll && 'bg-brand/[0.06] text-brand hover:text-brand',
+                        )}
+                        aria-pressed={autoScroll}
+                        aria-label={t('assistant.chat.autoScroll', 'Auto-scroll')}
+                        title={autoScroll
+                          ? t('assistant.chat.autoScrollOn', 'Auto-scroll is on: new messages scroll into view')
+                          : t('assistant.chat.autoScrollOff', 'Auto-scroll is off: the chat stays where you are')}
+                        onClick={toggleAutoScroll}
+                      >
+                        <ArrowDownToLine className="size-3.5" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"
