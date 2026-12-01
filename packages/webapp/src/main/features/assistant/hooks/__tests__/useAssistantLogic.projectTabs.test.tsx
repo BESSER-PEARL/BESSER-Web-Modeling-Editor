@@ -130,6 +130,8 @@ interface Tab {
   newChat: () => void;
   reply: (text: string) => void;
   project: () => BesserProject | null;
+  /** The project's stored copy loaded again, as a pull from its GitHub repository does. */
+  reloadProject: () => Promise<void>;
 }
 
 /** Open the project in a new tab: fresh app modules, the shared localStorage. */
@@ -138,7 +140,7 @@ async function openTab(projectId: string): Promise<Tab> {
   const [
     { useAssistantLogic },
     { conversationStore },
-    { workspaceReducer },
+    { workspaceReducer, loadProjectThunk },
     { errorReducer },
     { specDrivenReducer },
     { ApollonEditorProvider },
@@ -186,6 +188,11 @@ async function openTab(projectId: string): Promise<Tab> {
         client.messageHandlers.forEach((h) => h(msg as ChatMessage));
       }),
     project: () => store.getState().workspace.project,
+    reloadProject: async () => {
+      await act(async () => {
+        await store.dispatch(loadProjectThunk(projectId));
+      });
+    },
   };
 }
 
@@ -379,6 +386,46 @@ describe('the assistant conversation belongs to the project', () => {
     await waitFor(() =>
       expect(contents(back)).toEqual(['A library app with books and loans', 'Created Book and Loan.']),
     );
+  });
+});
+
+describe('loading a GitHub repository into the open project', () => {
+  // A new project linked to an existing repository with "Load the repository
+  // model" kept the welcome screen: the repo's conversation never showed.
+  it("shows the repository's conversation when the project's own chat is empty", async () => {
+    const projectId = saveProject('New_Project');
+    const tab = await openTab(projectId);
+    expect(tab.messages()).toEqual([]);
+
+    const pulled = JSON.parse(localStorage.getItem(`besser_project_${projectId}`)!);
+    pulled.assistantConversation = {
+      turns: [
+        { role: 'user', content: 'A shoe store' },
+        { role: 'assistant', content: 'Created Product and Brand.' },
+      ],
+      updatedAt: new Date().toISOString(),
+    };
+    localStorage.setItem(`besser_project_${projectId}`, JSON.stringify(pulled));
+    await tab.reloadProject();
+
+    await waitFor(() => expect(contents(tab)).toEqual(['A shoe store', 'Created Product and Brand.']));
+    // The restored turns stay on the project: nothing writes an empty chat over them.
+    await new Promise((resolve) => setTimeout(resolve, PROJECT_CONVERSATION_WRITE_DEBOUNCE_MS + 500));
+    expect(tab.project()?.assistantConversation?.turns).toHaveLength(2);
+  });
+
+  it("keeps the project's own chat when it already has one", async () => {
+    const projectId = saveProject('Library');
+    const tab = await openTab(projectId);
+    await tab.submit('A library app');
+
+    const pulled = JSON.parse(localStorage.getItem(`besser_project_${projectId}`)!);
+    pulled.assistantConversation = { turns: [{ role: 'user', content: 'Something else' }], updatedAt: '' };
+    localStorage.setItem(`besser_project_${projectId}`, JSON.stringify(pulled));
+    await tab.reloadProject();
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(contents(tab)).toEqual(['A library app']);
   });
 });
 

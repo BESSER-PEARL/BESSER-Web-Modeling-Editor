@@ -974,6 +974,7 @@
           "toasts": {
             "failed": "Votre projet a été créé, mais son enregistrement sur GitHub a échoué : {{error}}",
             "saved": "Enregistré sur GitHub sous {{repo}}.",
+            "linkedElsewhere": "{{name}} est lié au dépôt que vous avez choisi : il n’a donc pas été enregistré dans un nouveau dépôt.",
             "saving": "Enregistrement de {{name}} sur GitHub…"
           },
           "privateRepo": "Un dépôt privé nommé <repo>{{repo}}</repo> conserve votre modèle et votre code."

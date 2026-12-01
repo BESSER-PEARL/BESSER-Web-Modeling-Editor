@@ -971,6 +971,7 @@
           "toasts": {
             "saving": "Saving {{name}} on GitHub…",
             "saved": "Saved on GitHub as {{repo}}.",
+            "linkedElsewhere": "{{name}} is linked to the repository you chose, so it was not saved to a new one.",
             "failed": "Your project was created, but saving it on GitHub failed: {{error}}"
           },
           "label": "Save it on GitHub",

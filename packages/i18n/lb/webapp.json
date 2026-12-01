@@ -974,6 +974,7 @@
           "toasts": {
             "failed": "Däi Projet gouf erstallt, awer d’Späicheren op GitHub ass feelgeschloen: {{error}}",
             "saved": "Op GitHub als {{repo}} gespäichert.",
+            "linkedElsewhere": "{{name}} ass mam Repository verbonnen, deen Dir gewielt hutt, a gouf dofir net an engem neie gespäichert.",
             "saving": "{{name}} gëtt op GitHub gespäichert…"
           },
           "privateRepo": "E private Repository mam Numm <repo>{{repo}}</repo> hält däi Modell an däi Code."

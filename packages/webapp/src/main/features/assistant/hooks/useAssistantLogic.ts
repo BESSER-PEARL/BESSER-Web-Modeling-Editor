@@ -1974,6 +1974,17 @@ export function useAssistantLogic({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
 
+  // A pull from GitHub ("Load the repository model", "Get latest") replaces the
+  // open project's saved conversation without a project switch: show it when
+  // this chat is empty (the restore keeps a chat that has messages).
+  const savedConversation = useAppSelector((s) => selectProject(s)?.assistantConversation);
+  useEffect(() => {
+    if (currentProjectId !== undefined && conversationStore.getProjectId() === currentProjectId) {
+      restoreProjectConversation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedConversation]);
+
   // Another tab added turns or started a new chat: this session's agent memory is stale.
   useEffect(
     () => conversationStore.onRemoteTurns(() => assistantClient.restartWithHistoryOnNextMessage()),
