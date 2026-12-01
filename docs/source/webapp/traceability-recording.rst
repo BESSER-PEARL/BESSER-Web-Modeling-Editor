@@ -231,4 +231,6 @@ A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace
 records one into ``buml/diagrams.json``, beside ``project``. It is left out, with the assistant
 conversation, when the user unticks "Save the assistant chat in the repository" in the push dialog: the
 trace holds the conversation's requests too. The dialog offers that choice, and names the trace, whenever
-the trace has operations, also when a new chat left the project with no conversation.
+the trace has operations, also when a new chat left the project with no conversation. A pull merges the
+repository's trace into the project trace (``mergeRepoTrace``, as a generation fragment is merged), so the
+next push, which the backend merges three ways, keeps the operations others recorded.

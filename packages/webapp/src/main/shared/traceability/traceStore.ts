@@ -537,6 +537,17 @@ export function readImportedTrace(imported: unknown): TraceFile | undefined {
   return read.trace;
 }
 
+/**
+ * Merge the trace in a repository's project file into the project trace (a pull), so the trace a later push
+ * bundles keeps the operations others recorded. An unusable trace is left out, with a warning.
+ */
+export function mergeRepoTrace(projectId: string, received: unknown): boolean {
+  const trace = readImportedTrace(received);
+  if (!trace) return false;
+  void updateProjectTrace(projectId, (current) => mergeTraceFragment(current, trace));
+  return true;
+}
+
 export function deleteProjectTrace(projectId: string): void {
   clearTimeout(unsaved.get(projectId));
   unsaved.delete(projectId);
