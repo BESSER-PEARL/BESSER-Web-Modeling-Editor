@@ -988,6 +988,33 @@
         "connected": "Mat GitHub verbonnen",
         "connect": "GitHub verbannen"
       }
+    },
+    "storageCleanup": {
+      "title": "Browserspäicher fräimaachen",
+      "description": "Projeten ginn am lokale Späicher vun dësem Browser ofgeluecht, deen ongeféier 5 MB faasst. Wielt eeler Projeten aus, fir se ze läschen. Exportéiert virdrun all Projet, deen Dir behale wëllt.",
+      "usage": "{{used}} vun ongeféier {{limit}} benotzt",
+      "empty": "Keng gespäichert Projete fonnt.",
+      "openBadge": "Op",
+      "lastModified": "Lescht Ännerung {{date}}",
+      "selectAria": "Projet {{name}} fir ze läschen auswielen",
+      "export": "Exportéieren",
+      "exportAria": "Projet {{name}} als JSON exportéieren",
+      "hint": "De Projet, deen elo op ass, kann hei net geläscht ginn. Dir kënnt Projeten och eenzel ënner Datei › Projet opmaachen… läschen (Dreckskëscht-Ikon op all Kaart).",
+      "deleteNone": "Auswiel läschen",
+      "deleteSelected_one": "{{count}} Projet läschen ({{size}})",
+      "deleteSelected_other": "{{count}} Projeten läschen ({{size}})",
+      "confirm": {
+        "title_one": "{{count}} Projet läschen?",
+        "title_other": "{{count}} Projeten läschen?",
+        "description_one": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert e virdrun, wann Dir eng Kopie behale wëllt.",
+        "description_other": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert se virdrun, wann Dir eng Kopie behale wëllt."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} Projet geläscht, {{size}} fräigemaach.",
+        "deleted_other": "{{count}} Projete geläscht, {{size}} fräigemaach.",
+        "deleteFailed": "Déi ausgewielte Projete konnten net geläscht ginn.",
+        "exportFailed": "De Projet „{{name}}“ konnt net exportéiert ginn."
+      }
     }
   },
   "github": {
@@ -1363,6 +1390,10 @@
       "signInHint": "Verbannt GitHub an dësem Tab, fir generéierte Code an de Repository ze pushen.",
       "connectFirst": "Verbannt GitHub an dësem Tab, fir de generéierte Code ze pushen; d'Laf-Kaart kann e méi spéit pushen.",
       "commitMessage": "Code bäifügen, deen de BESSER Spec-Driven Agent generéiert huet"
+    },
+    "generatedCode": {
+      "offer": "Dëse Code och op GitHub halen?",
+      "save": "Op GitHub späicheren"
     }
   },
   "assistant": {
@@ -1526,6 +1557,7 @@
     "generationCompleted": "Generéierung erfollegräich ofgeschloss.",
     "exportingProject": "Projet gëtt als {{format}} exportéiert…",
     "startingDeployment": "Deployment gëtt gestart…",
+    "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "generatingGui": "GUI gëtt aus Ärem Klassendiagramm generéiert…",
     "guiGenerated": "✓ GUI erfollegräich aus Ärem Klassendiagramm generéiert!",
     "convertThisFile": "Dës Datei ëmwandelen",
@@ -1603,6 +1635,23 @@
         "filesChanged_other": "{{count}} Fichieren geännert",
         "showAll": "All {{count}} weisen",
         "more": "an {{count}} aner"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} am Code fonnt",
+        "foundInCode": {
+          "label": "Am Code fonnt, net ausgefouert",
+          "blurb": "Seng Quell ass uginn, mä keen Opruff vun der lafender App huet et erreecht.",
+          "empty": "Näischt baut eleng op enger Quellenugab op."
+        },
+        "summaryFailed": "{{count}} ausgefouert an net gelongen",
+        "failed": {
+          "label": "Ausgefouert an net gelongen",
+          "blurb": "En Test, deen den Agent geschriwwen huet, ass géint d’App gelaf an huet net geklappt; den Test oder d’App kann falsch sinn.",
+          "empty": "Keen Test, deen géint d’App gelaf ass, huet net geklappt."
+        },
+        "checksOff": "Op dësem Server net gepréift: {{checks}}",
+        "verifiedBlurb": "Duerch en Opruff vun der lafender App ausgefouert, mam Beweis.",
+        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen."
       }
     },
     "generationKey": {
@@ -1622,6 +1671,8 @@
       "lifetimeHours_one": "{{count}} Stonn",
       "lifetimeHours_other": "{{count}} Stonnen",
       "generateAgain": "Nach eng Kéier generéieren",
+      "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
+      "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
       "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",
       "downloadUntil": "Download disponibel bis {{time}}.",
       "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
@@ -1631,16 +1682,19 @@
       "titleMarker": {
         "success": "(Fäerdeg)",
         "incomplete": "(Onvollstänneg)",
+        "unresolved": "(Blocker bleiwen)",
         "failed": "(Feeler)"
       },
       "notificationTitle": {
         "success": "Generatioun fäerdeg",
         "incomplete": "Generatioun onvollstänneg",
+        "unresolved": "Generatioun mat oppene Blockeren ofgeschloss",
         "failed": "Generatioun feelgeschloen"
       },
       "notificationBody": {
         "success": "{{project}}: d'Applikatioun ass prett fir erofzelueden.",
         "incomplete": "{{project}}: de Laf ass ze fréi gestoppt. D'Resultat kann iwwerpréift ginn.",
+        "unresolved": "{{project}}: de Laf ass mat oppene Blockeren eriwwer. D'Resultat kann iwwerpréift ginn.",
         "failed": "{{project}}: de Laf ass feelgeschloen. Maacht den Tab op fir d'Detailer."
       },
       "untitledProject": "Äre Projet"
@@ -1671,7 +1725,21 @@
       "turns_one": "{{count}} Ronn",
       "turns_other": "{{count}} Ronnen",
       "stats": "Dauer, LLM-Ronnen a geschate Käschte vun dësem Schrëtt",
-      "costEstimate": "Aus Tokenzuelen zu Lëschtepräisser geschat. Ongeféier, keng Rechnung."
+      "costEstimate": "Aus Tokenzuelen zu Lëschtepräisser geschat. Ongeféier, keng Rechnung.",
+      "stepElapsed": "{{duration}} an dësem Schrëtt"
+    },
+    "changes": {
+      "title": "Vum Assistent geännert",
+      "added": "Derbäigesat: {{items}}",
+      "modified": "Geännert: {{items}}",
+      "deleted": "Ewechgeholl: {{items}}",
+      "earlier": "Méi fréi Ännerunge vum Assistent si méi blass markéiert.",
+      "clear": "Markéierunge läschen",
+      "chip": {
+        "added": "Nei",
+        "modified": "Geännert",
+        "deleted": "Ewechgeholl"
+      }
     }
   },
   "deploy": {
@@ -2199,6 +2267,11 @@
         "freeDefaultModel": "dat abegraffent gratis Modell",
         "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl."
       }
+    },
+    "storageQuota": {
+      "title": "De Browserspäicher ass bal voll ({{used}} MB vun {{limit}} MB).",
+      "instructions": "Är Projeten ginn an dësem Browser gespäichert. Läscht Projeten, déi Dir net méi braucht, fir Plaz fräi ze maachen, soss ginn nei Ännerunge vläicht net gespäichert. Klickt op „Plaz fräimaachen“, fir d'Gréisst vun all Projet ze gesinn an eeler Projeten ze läschen, oder maacht Datei › Projet opmaachen… op a benotzt d'Dreckskëscht-Ikon op enger Projetskaart. Exportéiert e Projet virdrun (Datei › Projet exportéieren…), fir eng Kopie ze behalen.",
+      "action": "Plaz fräimaachen"
     }
   },
   "shell": {
@@ -4219,7 +4292,7 @@
     "loading": "D'Traces vum Projet ginn gelueden…",
     "noProject": "Maach e Projet op, fir seng Traces ze gesinn.",
     "emptyEnabled": "Nach näischt opgeholl. Änner e Klassendiagramm oder generéier SQLAlchemy-Code, an d'Traces erschéngen hei.",
-    "emptyDisabled": "D'Opnam vun Traces ass fir dëse Projet ausgeschalt. Schalt se uewen un, fir Modelléierungsännerungen an d'Codegeneréierung opzehuelen.",
+    "emptyDisabled": "D'Opnam vun Traces ass fir dëse Projet ausgeschalt. Schalt se hei ënnen un, oder maach uewen en Haken bei „{{label}}“, fir Modelléierungsännerungen an d'Codegeneréierung opzehuelen.",
     "redactedCodeNote": "Geheimnisser sinn an der gespäicherter Kopie vun dësem Code ewechgeholl.",
     "toggle": {
       "label": "Traces fir dëse Projet opuehmen",
@@ -4322,7 +4395,7 @@
       },
       "empty": "Nach keng Trace-Verbindungen. Generéier Code aus engem Diagramm, oder leet en Diagramm aus engem anere of, fir seng Hierkonft ze gesinn.",
       "history": "Geschicht weisen",
-      "historyHint": "Och eeler Generatiounen a geläscht Elementer mat hire Trace-Verbindunge weisen",
+      "historyHint": "Aus: just de Projet, wéi e elo ass (dee neisten Laf vun all Generator). Un: och eeler Generatiounen a geläscht Elementer mat hire Trace-Verbindungen.",
       "file": "Generéiert Datei",
       "code": "Code",
       "prompt": "Prompt",
@@ -4372,6 +4445,8 @@
       "moreLinks": "an {{count}} méi",
       "historyCapped": "Déi lescht {{shown}} vun {{total}} Ännerungen. An Diagrammer opmaachen weist se all.",
       "expandBundle": "{{count}} Verbindungen: klick, fir se eenzel ze weisen",
+      "pillOutOfDate_one": "{{count}} net méi aktuell",
+      "pillOutOfDate_other": "{{count}} net méi aktuell",
       "confidence": "Konfidenz",
       "confidenceNotAssessedNote": "Net bewäert: D'Operatioun, déi dës Verbindung erstallt huet, huet keng Konfidenz gemellt.",
       "evidence": "Beleg",
@@ -4398,6 +4473,13 @@
         "upstreamChanged": "Virgelagert geännert",
         "aiLabelled": "KI-Entscheedung (hir Pill huet „KI“)",
         "width": "Décker: méi Konfidenz"
+      },
+      "legendHints": {
+        "rule": "Vun enger deterministescher Regel aus der Virlag vun engem Generator gemaach: Datselwecht Modell gëtt ëmmer dës Verbindung.",
+        "aiLabelled": "Vun enger KI-Entscheedung gemaach (dem Assistent oder engem KI-baséierte Generator). Hir Pill huet „KI“ a weist hir Konfidenz.",
+        "outOfDate": "En Enn vun der Verbindung huet sech geännert, nodeems se gemaach gouf, dofir passt de Code oder d'Modell, op dat se weist, vläicht net méi.",
+        "upstreamChanged": "Keent vun den Enner huet sech geännert, mee eppes, aus deem d'Quell ofgeleet gouf (zum Beispill d'Diagramm, aus deem se generéiert gouf). D'Quell muss vläicht nei generéiert ginn, an dës Verbindung mat hir.",
+        "width": "Wat d'Linn méi déck ass, wat d'Verbindung méi sécher ass. Eng Verbindung ënner voller Konfidenz weist se op hirer Pill."
       },
       "connectors": "Connectoren ({{count}})",
       "derivedTo": "Ofgeleet an",
@@ -4664,18 +4746,26 @@
       "label": "Zesummefaassung vum Trace",
       "operations_one": "Operatioun opgeholl",
       "operations_other": "Operatiounen opgeholl",
+      "operationsHint": "Alles, wat fir dëse Projet opgeholl gouf: Modelléierungssessiounen, Gespréicher mam Assistent, Extraktioune vun Ufuerderungen a Codegeneréierungen.",
       "artifacts_one": "Artefakt",
       "artifacts_other": "Artefakter",
-      "links_one": "aktuell Trace-Verbindung",
-      "links_other": "aktuell Trace-Verbindungen",
-      "linksHint": "D'Verbindunge vum Projet, wéi e elo ass: dee neisten Laf vun all Generator, ouni geläscht Elementer.",
+      "artifactsHint": "Wat d'Trace kennt: Diagrammer an hir Elementer, Prompts, Ufuerderungen a generéiert Fichieren.",
+      "links_one": "artefaktiwwergräifend Trace-Verbindung",
+      "links_other": "artefaktiwwergräifend Trace-Verbindungen",
+      "linksHint": "Verbindungen tëscht zwee verschiddenen Artefakter, wéi eng Klass an de Code, deen draus generéiert gouf; Ännerungen bannent engem Diagramm si keng Verbindungen. Gezielt fir de Projet, wéi e elo ass: dee neisten Laf vun all Generator, ouni geläscht Elementer.",
       "outOfDate_one": "Verbindung vläicht net méi aktuell",
       "outOfDate_other": "Verbindunge vläicht net méi aktuell",
+      "outOfDateHint": "Artefaktiwwergräifend Trace-Verbindungen, bei deenen d'Quell, d'Zil oder eppes, aus deem d'Quell ofgeleet gouf, sech geännert huet, nodeems d'Verbindung gemaach gouf. Generéier de Code nei, fir se ze aktualiséieren. D'Zeilen drënner schlësselen d'Zuel op: eng pro Generator an eng fir d'Linken, déi net zum Code féieren.",
       "staleFiles_one": "{{generator}}: {{count}} Datei net méi aktuell",
       "staleFiles_other": "{{generator}}: {{count}} Dateien net méi aktuell",
       "regenerate": "nei generéieren, fir de Code, deen den {{time}} generéiert gouf, ze aktualiséieren",
       "unknownGenerator": "E Generator",
-      "showCoverage": "Ofdeckung kucken"
+      "showCoverage": "Ofdeckung kucken",
+      "staleLinks_one": "{{count}} veraalte Link",
+      "staleLinks_other": "{{count}} veraalt Linken",
+      "otherStale_one": "{{count}} veraalte Link läit tëscht Ufuerderungen a Modeller, net zum Code",
+      "otherStale_other": "{{count}} veraalt Linke leien tëscht Ufuerderungen a Modeller, net zum Code",
+      "showLineage": "Hierkonft kucken"
     },
     "recordingOff": {
       "title": "D'Opnam vun Traces ass ausgeschalt",
@@ -4688,7 +4778,7 @@
       "unusable": "De gespäichterten Trace vun dësem Projet konnt net gelies ginn (en ass vläicht beschiedegt oder vun enger méi neier Versioun geschriwwen). En bleift, wéi en ass, an an dëser Sessioun gëtt fir dëse Projet näischt opgeholl; läsch den Trace, fir en neien unzefänken."
     },
     "requirements": {
-      "empty": "Nach keng Ufuerderungen opgeholl. Beschreif dem Assistent eng Applikatioun: D'Ufuerderungen, déi en extrahéiert, erschéngen hei, mat de Modellelementer an dem Code, déi se ëmsetzen.",
+      "empty": "Nach keng Ufuerderungen opgeholl. Beschreif dem Assistent eng Applikatioun: En hëlt d'Ufuerderungen op, déi deng Beschreiwung nennt, zum Beispill „Gäscht buchen Zëmmeren“ oder „all Zëmmer huet eng eendeiteg Nummer“, mat de Modellelementer an dem Code, déi se ëmsetzen. Eng Ufro, déi nëmmen d'App nennt, wéi „eng Hotel-App“, nennt keng.",
       "statusFilter": "Ofdeckung",
       "filters": {
         "all": "Alleguer ({{count}})",

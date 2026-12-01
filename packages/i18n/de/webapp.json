@@ -988,6 +988,33 @@
         "connected": "Mit GitHub verbunden",
         "connect": "GitHub verbinden"
       }
+    },
+    "storageCleanup": {
+      "title": "Browserspeicher freigeben",
+      "description": "Projekte werden im lokalen Speicher dieses Browsers abgelegt, der etwa 5 MB fasst. Wählen Sie ältere Projekte aus, um sie zu löschen. Exportieren Sie vorher jedes Projekt, das Sie behalten möchten.",
+      "usage": "{{used}} von etwa {{limit}} belegt",
+      "empty": "Keine gespeicherten Projekte gefunden.",
+      "openBadge": "Geöffnet",
+      "lastModified": "Zuletzt bearbeitet am {{date}}",
+      "selectAria": "Projekt {{name}} zum Löschen auswählen",
+      "export": "Exportieren",
+      "exportAria": "Projekt {{name}} als JSON exportieren",
+      "hint": "Das gerade geöffnete Projekt kann hier nicht gelöscht werden. Sie können Projekte auch einzeln unter Datei › Projekt öffnen… löschen (Papierkorb-Symbol auf jeder Karte).",
+      "deleteNone": "Auswahl löschen",
+      "deleteSelected_one": "{{count}} Projekt löschen ({{size}})",
+      "deleteSelected_other": "{{count}} Projekte löschen ({{size}})",
+      "confirm": {
+        "title_one": "{{count}} Projekt löschen?",
+        "title_other": "{{count}} Projekte löschen?",
+        "description_one": "{{names}} aus diesem Browser löschen? Dadurch werden etwa {{size}} frei. Dies kann nicht rückgängig gemacht werden. Exportieren Sie es vorher, wenn Sie eine Kopie behalten möchten.",
+        "description_other": "{{names}} aus diesem Browser löschen? Dadurch werden etwa {{size}} frei. Dies kann nicht rückgängig gemacht werden. Exportieren Sie sie vorher, wenn Sie eine Kopie behalten möchten."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} Projekt gelöscht, {{size}} freigegeben.",
+        "deleted_other": "{{count}} Projekte gelöscht, {{size}} freigegeben.",
+        "deleteFailed": "Die ausgewählten Projekte konnten nicht gelöscht werden.",
+        "exportFailed": "Projekt „{{name}}“ konnte nicht exportiert werden."
+      }
     }
   },
   "github": {
@@ -1363,6 +1390,10 @@
       "signInHint": "Verbinde GitHub in diesem Tab, um generierten Code in das Repository zu pushen.",
       "connectFirst": "Verbinde GitHub in diesem Tab, um den generierten Code zu pushen; die Laufkarte kann ihn später pushen.",
       "commitMessage": "Vom BESSER Spec-Driven Agent generierten Code hinzufügen"
+    },
+    "generatedCode": {
+      "offer": "Diesen Code auch auf GitHub sichern?",
+      "save": "Auf GitHub speichern"
     }
   },
   "assistant": {
@@ -1526,6 +1557,7 @@
     "generationCompleted": "Generierung erfolgreich abgeschlossen.",
     "exportingProject": "Projekt wird als {{format}} exportiert…",
     "startingDeployment": "Bereitstellung wird gestartet…",
+    "openingGitHubSave": "„Auf GitHub speichern“ wird geöffnet.",
     "generatingGui": "GUI wird aus Ihrem Klassendiagramm generiert…",
     "guiGenerated": "✓ GUI erfolgreich aus Ihrem Klassendiagramm generiert!",
     "convertThisFile": "Diese Datei umwandeln",
@@ -1603,6 +1635,23 @@
         "filesChanged_other": "{{count}} Dateien geändert",
         "showAll": "Alle {{count}} anzeigen",
         "more": "und {{count}} weitere"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} im Code gefunden",
+        "foundInCode": {
+          "label": "Im Code gefunden, nicht ausgeführt",
+          "blurb": "Die Quelle ist angegeben, aber kein Aufruf der laufenden App hat es erreicht.",
+          "empty": "Nichts stützt sich allein auf eine Quellenangabe."
+        },
+        "summaryFailed": "{{count}} ausgeführt und fehlgeschlagen",
+        "failed": {
+          "label": "Ausgeführt und fehlgeschlagen",
+          "blurb": "Ein vom Agenten geschriebener Test lief gegen die App und schlug fehl; der Test oder die App kann falsch sein.",
+          "empty": "Kein Test, der gegen die App lief, ist fehlgeschlagen."
+        },
+        "checksOff": "Auf diesem Server nicht geprüft: {{checks}}",
+        "verifiedBlurb": "Durch einen Aufruf der laufenden App ausgeführt, mit dem Nachweis.",
+        "footer": "Verifiziert heißt, dass ein Aufruf der laufenden App es ausgeführt hat. Im Code gefunden heißt, dass die Quelle angegeben ist, es aber nicht ausgeführt wurde. Nicht verifizierbar heißt, dass es keinen Nachweis in die eine oder andere Richtung gibt — das ist kein Bestehen."
       }
     },
     "generationKey": {
@@ -1622,6 +1671,8 @@
       "lifetimeHours_one": "{{count}} Stunde",
       "lifetimeHours_other": "{{count}} Stunden",
       "generateAgain": "Erneut generieren",
+      "introModify": "Ihre gewünschten Änderungen werden auf Ihre Anwendung angewendet…",
+      "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…",
       "rebuildAfterExpiry": "Der vorherige Lauf kann nicht mehr direkt bearbeitet werden. Die Anwendung wird daher aus dem Modell und der ursprünglichen Anfrage neu erstellt.",
       "downloadUntil": "Download verfügbar bis {{time}}.",
       "downloadAndGithubUntil": "Download verfügbar bis {{download}}; auf GitHub speichern bis {{github}}.",
@@ -1631,16 +1682,19 @@
       "titleMarker": {
         "success": "(Fertig)",
         "incomplete": "(Unvollständig)",
+        "unresolved": "(Blocker offen)",
         "failed": "(Fehlgeschlagen)"
       },
       "notificationTitle": {
         "success": "Generierung abgeschlossen",
         "incomplete": "Generierung unvollständig",
+        "unresolved": "Generierung mit offenen Blockern abgeschlossen",
         "failed": "Generierung fehlgeschlagen"
       },
       "notificationBody": {
         "success": "{{project}}: Die Anwendung steht zum Herunterladen bereit.",
         "incomplete": "{{project}}: Der Lauf wurde vorzeitig beendet. Das Ergebnis kann geprüft werden.",
+        "unresolved": "{{project}}: Der Lauf endete mit ungelösten Blockern. Das Ergebnis kann geprüft werden.",
         "failed": "{{project}}: Der Lauf ist fehlgeschlagen. Öffnen Sie den Tab für Details."
       },
       "untitledProject": "Ihr Projekt"
@@ -1671,7 +1725,21 @@
       "turns_one": "{{count}} Runde",
       "turns_other": "{{count}} Runden",
       "stats": "Dauer, LLM-Runden und geschätzte Kosten dieses Schritts",
-      "costEstimate": "Aus Tokenzahlen zu Listenpreisen geschätzt. Ungefähr, keine Rechnung."
+      "costEstimate": "Aus Tokenzahlen zu Listenpreisen geschätzt. Ungefähr, keine Rechnung.",
+      "stepElapsed": "{{duration}} in diesem Schritt"
+    },
+    "changes": {
+      "title": "Vom Assistenten geändert",
+      "added": "Hinzugefügt: {{items}}",
+      "modified": "Geändert: {{items}}",
+      "deleted": "Entfernt: {{items}}",
+      "earlier": "Frühere Änderungen des Assistenten sind blasser markiert.",
+      "clear": "Markierungen entfernen",
+      "chip": {
+        "added": "Neu",
+        "modified": "Geändert",
+        "deleted": "Entfernt"
+      }
     }
   },
   "deploy": {
@@ -2199,6 +2267,11 @@
         "freeDefaultModel": "das enthaltene kostenlose Modell",
         "keyRemoved": "API-Schlüssel aus diesem Tab entfernt."
       }
+    },
+    "storageQuota": {
+      "title": "Der Browserspeicher ist fast voll ({{used}} MB von {{limit}} MB).",
+      "instructions": "Ihre Projekte werden in diesem Browser gespeichert. Löschen Sie Projekte, die Sie nicht mehr brauchen, um Platz zu schaffen, sonst werden neue Änderungen eventuell nicht gespeichert. Klicken Sie auf „Speicher freigeben“, um die Größe jedes Projekts zu sehen und ältere zu löschen, oder öffnen Sie Datei › Projekt öffnen… und nutzen Sie das Papierkorb-Symbol auf einer Projektkarte. Exportieren Sie ein Projekt vorher (Datei › Projekt exportieren…), um eine Kopie zu behalten.",
+      "action": "Speicher freigeben"
     }
   },
   "shell": {
@@ -4219,7 +4292,7 @@
     "loading": "Die Traces des Projekts werden geladen…",
     "noProject": "Öffne ein Projekt, um seine Traces zu sehen.",
     "emptyEnabled": "Noch nichts aufgezeichnet. Bearbeite ein Klassendiagramm oder generiere SQLAlchemy-Code, dann erscheinen hier die Traces.",
-    "emptyDisabled": "Die Trace-Aufzeichnung ist für dieses Projekt ausgeschaltet. Schalte sie oben ein, um Modellierungsänderungen und Codegenerierung aufzuzeichnen.",
+    "emptyDisabled": "Die Trace-Aufzeichnung ist für dieses Projekt ausgeschaltet. Schalte sie unten ein oder setze oben das Häkchen bei „{{label}}“, um Modellierungsänderungen und Codegenerierung aufzuzeichnen.",
     "redactedCodeNote": "Geheimnisse sind in der gespeicherten Kopie dieses Codes geschwärzt.",
     "toggle": {
       "label": "Traces für dieses Projekt aufzeichnen",
@@ -4322,7 +4395,7 @@
       },
       "empty": "Noch keine Trace-Verknüpfungen. Generiere Code aus einem Diagramm oder leite ein Diagramm aus einem anderen ab, um seine Herkunft zu sehen.",
       "history": "Historie anzeigen",
-      "historyHint": "Auch ältere Generierungen und gelöschte Elemente mit ihren Trace-Verknüpfungen anzeigen",
+      "historyHint": "Aus: nur das Projekt, wie es jetzt ist (der neueste Lauf jedes Generators). Ein: auch ältere Generierungen und gelöschte Elemente mit ihren Trace-Verknüpfungen.",
       "file": "Generierte Datei",
       "code": "Code",
       "prompt": "Prompt",
@@ -4372,6 +4445,8 @@
       "moreLinks": "und {{count}} weitere",
       "historyCapped": "Die letzten {{shown}} von {{total}} Änderungen. In Diagrammen öffnen zeigt alle.",
       "expandBundle": "{{count}} Verknüpfungen: Klicken, um sie einzeln anzuzeigen",
+      "pillOutOfDate_one": "{{count}} veraltet",
+      "pillOutOfDate_other": "{{count}} veraltet",
       "confidence": "Konfidenz",
       "confidenceNotAssessedNote": "Nicht bewertet: Die Operation, die diese Verknüpfung erstellt hat, hat keine Konfidenz gemeldet.",
       "evidence": "Beleg",
@@ -4398,6 +4473,13 @@
         "upstreamChanged": "Vorgelagert geändert",
         "aiLabelled": "KI-Entscheidung (ihre Pille trägt „KI“)",
         "width": "Dicker: höhere Konfidenz"
+      },
+      "legendHints": {
+        "rule": "Von einer deterministischen Regel aus der Vorlage eines Generators erstellt: Dasselbe Modell ergibt immer diese Verknüpfung.",
+        "aiLabelled": "Von einer KI-Entscheidung erstellt (dem Assistenten oder einem KI-basierten Generator). Ihre Pille trägt „KI“ und zeigt ihre Konfidenz.",
+        "outOfDate": "Ein Ende der Verknüpfung hat sich nach ihrem Erstellen geändert, daher passt der Code oder das Modell, auf das sie zeigt, möglicherweise nicht mehr.",
+        "upstreamChanged": "Keines der Enden hat sich geändert, aber etwas, woraus die Quelle abgeleitet wurde (zum Beispiel das Diagramm, aus dem sie generiert wurde). Die Quelle muss vielleicht neu generiert werden, und diese Verknüpfung mit ihr.",
+        "width": "Je dicker die Linie, desto höher die Konfidenz der Verknüpfung. Eine Verknüpfung unter voller Konfidenz zeigt diese auf ihrer Pille."
       },
       "connectors": "Konnektoren ({{count}})",
       "derivedTo": "Abgeleitet zu",
@@ -4664,18 +4746,26 @@
       "label": "Trace-Zusammenfassung",
       "operations_one": "Operation aufgezeichnet",
       "operations_other": "Operationen aufgezeichnet",
+      "operationsHint": "Alles, was für dieses Projekt aufgezeichnet wurde: Modellierungssitzungen, Gespräche mit dem Assistenten, Anforderungsextraktionen und Codegenerierungen.",
       "artifacts_one": "Artefakt",
       "artifacts_other": "Artefakte",
-      "links_one": "aktuelle Trace-Verknüpfung",
-      "links_other": "aktuelle Trace-Verknüpfungen",
-      "linksHint": "Die Verknüpfungen des Projekts, wie es jetzt ist: der neueste Lauf jedes Generators, ohne gelöschte Elemente.",
+      "artifactsHint": "Was die Trace kennt: Diagramme und ihre Elemente, Prompts, Anforderungen und generierte Dateien.",
+      "links_one": "artefaktübergreifende Trace-Verknüpfung",
+      "links_other": "artefaktübergreifende Trace-Verknüpfungen",
+      "linksHint": "Verknüpfungen zwischen zwei verschiedenen Artefakten, etwa einer Klasse und dem daraus generierten Code; Änderungen innerhalb eines Diagramms sind keine Verknüpfungen. Gezählt für das Projekt, wie es jetzt ist: der neueste Lauf jedes Generators, ohne gelöschte Elemente.",
       "outOfDate_one": "Verknüpfung möglicherweise veraltet",
       "outOfDate_other": "Verknüpfungen möglicherweise veraltet",
+      "outOfDateHint": "Artefaktübergreifende Trace-Verknüpfungen, deren Quelle, Ziel oder etwas, woraus die Quelle abgeleitet wurde, sich nach dem Erstellen der Verknüpfung geändert hat. Generiere den Code neu, um sie zu aktualisieren. Die Zeilen darunter schlüsseln die Zahl auf: eine pro Generator und eine für die Links, die nicht zum Code führen.",
       "staleFiles_one": "{{generator}}: {{count}} Datei veraltet",
       "staleFiles_other": "{{generator}}: {{count}} Dateien veraltet",
       "regenerate": "neu generieren, um den am {{time}} generierten Code zu aktualisieren",
       "unknownGenerator": "Ein Generator",
-      "showCoverage": "Abdeckung ansehen"
+      "showCoverage": "Abdeckung ansehen",
+      "staleLinks_one": "{{count}} veralteter Link",
+      "staleLinks_other": "{{count}} veraltete Links",
+      "otherStale_one": "{{count}} veralteter Link liegt zwischen Anforderungen und Modellen, nicht zum Code",
+      "otherStale_other": "{{count}} veraltete Links liegen zwischen Anforderungen und Modellen, nicht zum Code",
+      "showLineage": "Herkunft ansehen"
     },
     "recordingOff": {
       "title": "Die Trace-Aufzeichnung ist ausgeschaltet",
@@ -4688,7 +4778,7 @@
       "unusable": "Der gespeicherte Trace dieses Projekts konnte nicht gelesen werden (er ist möglicherweise beschädigt oder von einer neueren Version geschrieben). Er bleibt unverändert, und in dieser Sitzung wird für dieses Projekt nichts aufgezeichnet; lösche den Trace, um einen neuen zu beginnen."
     },
     "requirements": {
-      "empty": "Noch keine Anforderungen aufgezeichnet. Beschreibe dem Assistenten eine Anwendung: Die Anforderungen, die er extrahiert, erscheinen hier, mit den Modellelementen und dem Code, die sie umsetzen.",
+      "empty": "Noch keine Anforderungen aufgezeichnet. Beschreibe dem Assistenten eine Anwendung: Er zeichnet die Anforderungen auf, die deine Beschreibung nennt, etwa „Gäste buchen Zimmer“ oder „jedes Zimmer hat eine eindeutige Nummer“, mit den Modellelementen und dem Code, die sie umsetzen. Eine Anfrage, die nur die App nennt, wie „eine Hotel-App“, nennt keine.",
       "statusFilter": "Abdeckung",
       "filters": {
         "all": "Alle ({{count}})",

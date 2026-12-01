@@ -988,6 +988,33 @@
         "connected": "Conectado a GitHub",
         "connect": "Conectar GitHub"
       }
+    },
+    "storageCleanup": {
+      "title": "Liberar almacenamiento del navegador",
+      "description": "Los proyectos se guardan en el almacenamiento local de este navegador, que admite unos 5 MB. Selecciona proyectos antiguos para eliminarlos. Exporta antes cualquier proyecto que quieras conservar.",
+      "usage": "{{used}} usados de unos {{limit}}",
+      "empty": "No hay proyectos guardados.",
+      "openBadge": "Abierto",
+      "lastModified": "Editado el {{date}}",
+      "selectAria": "Seleccionar el proyecto {{name}} para eliminarlo",
+      "export": "Exportar",
+      "exportAria": "Exportar el proyecto {{name}} como JSON",
+      "hint": "El proyecto abierto no se puede eliminar aquí. También puedes eliminar proyectos uno a uno desde Archivo › Abrir proyecto… (icono de papelera de cada tarjeta).",
+      "deleteNone": "Eliminar selección",
+      "deleteSelected_one": "Eliminar {{count}} proyecto ({{size}})",
+      "deleteSelected_other": "Eliminar {{count}} proyectos ({{size}})",
+      "confirm": {
+        "title_one": "¿Eliminar {{count}} proyecto?",
+        "title_other": "¿Eliminar {{count}} proyectos?",
+        "description_one": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalo antes si quieres conservar una copia.",
+        "description_other": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalos antes si quieres conservar una copia."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} proyecto eliminado, {{size}} liberados.",
+        "deleted_other": "{{count}} proyectos eliminados, {{size}} liberados.",
+        "deleteFailed": "No se pudieron eliminar los proyectos seleccionados.",
+        "exportFailed": "No se pudo exportar el proyecto «{{name}}»."
+      }
     }
   },
   "github": {
@@ -1363,6 +1390,10 @@
       "signInHint": "Conecta GitHub en esta pestaña para enviar el código generado al repositorio.",
       "connectFirst": "Conecta GitHub en esta pestaña para enviar el código generado; la tarjeta de la ejecución puede enviarlo más tarde.",
       "commitMessage": "Añadir el código generado por el Spec-Driven Agent de BESSER"
+    },
+    "generatedCode": {
+      "offer": "¿Guardar también este código en GitHub?",
+      "save": "Guardar en GitHub"
     }
   },
   "assistant": {
@@ -1526,6 +1557,7 @@
     "generationCompleted": "Generación completada correctamente.",
     "exportingProject": "Exportando el proyecto como {{format}}…",
     "startingDeployment": "Iniciando el despliegue…",
+    "openingGitHubSave": "Abriendo «Guardar en GitHub».",
     "generatingGui": "Generando la interfaz a partir de tu diagrama de clases…",
     "guiGenerated": "✓ ¡Interfaz generada correctamente a partir de tu diagrama de clases!",
     "convertThisFile": "Convertir este archivo",
@@ -1603,6 +1635,23 @@
         "filesChanged_other": "{{count}} archivos modificados",
         "showAll": "Mostrar los {{count}}",
         "more": "y {{count}} más"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} encontrados en el código",
+        "foundInCode": {
+          "label": "Encontrado en el código, no ejecutado",
+          "blurb": "Su fuente está citada, pero ninguna llamada a la aplicación en ejecución lo alcanzó.",
+          "empty": "Nada se apoya solo en una cita de la fuente."
+        },
+        "summaryFailed": "{{count}} ejecutados y fallidos",
+        "failed": {
+          "label": "Ejecutado y fallido",
+          "blurb": "Una prueba escrita por el agente se ejecutó contra la aplicación y falló; la prueba o la aplicación pueden estar mal.",
+          "empty": "Ninguna prueba ejecutada contra la aplicación falló."
+        },
+        "checksOff": "No se comprueba en este servidor: {{checks}}",
+        "verifiedBlurb": "Ejercitado por una llamada a la aplicación en ejecución, con la evidencia.",
+        "footer": "Verificado significa que una llamada a la aplicación en ejecución lo ejercitó. Encontrado en el código significa que su fuente está citada, pero nada lo ejecutó. No se pudo verificar significa que no hay evidencia en ningún sentido — no es un aprobado."
       }
     },
     "generationKey": {
@@ -1622,6 +1671,8 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} horas",
       "generateAgain": "Generar de nuevo",
+      "introModify": "Aplicando los cambios solicitados a tu aplicación…",
+      "introGenerate": "Generando tu aplicación a partir de tus especificaciones…",
       "rebuildAfterExpiry": "La ejecución anterior ya no se puede editar sobre sí misma, así que la aplicación se reconstruye a partir del modelo y de la petición original.",
       "downloadUntil": "Descarga disponible hasta las {{time}}.",
       "downloadAndGithubUntil": "Descarga disponible hasta las {{download}}; guardar en GitHub hasta las {{github}}.",
@@ -1631,16 +1682,19 @@
       "titleMarker": {
         "success": "(Listo)",
         "incomplete": "(Incompleto)",
+        "unresolved": "(Bloqueos pendientes)",
         "failed": "(Error)"
       },
       "notificationTitle": {
         "success": "Generación terminada",
         "incomplete": "Generación incompleta",
+        "unresolved": "Generación terminada con bloqueos",
         "failed": "La generación falló"
       },
       "notificationBody": {
         "success": "{{project}}: la aplicación está lista para descargar.",
         "incomplete": "{{project}}: la ejecución se detuvo antes de tiempo. Su resultado se puede revisar.",
+        "unresolved": "{{project}}: la ejecución terminó con bloqueos sin resolver. Su resultado se puede revisar.",
         "failed": "{{project}}: la ejecución falló. Abre la pestaña para ver los detalles."
       },
       "untitledProject": "Tu proyecto"
@@ -1671,7 +1725,21 @@
       "turns_one": "{{count}} turno",
       "turns_other": "{{count}} turnos",
       "stats": "Duración, turnos del LLM y coste estimado de este paso",
-      "costEstimate": "Estimado a partir de los tokens a precios de lista. Aproximado, no es una factura."
+      "costEstimate": "Estimado a partir de los tokens a precios de lista. Aproximado, no es una factura.",
+      "stepElapsed": "{{duration}} en este paso"
+    },
+    "changes": {
+      "title": "Cambiado por el asistente",
+      "added": "Añadido: {{items}}",
+      "modified": "Cambiado: {{items}}",
+      "deleted": "Eliminado: {{items}}",
+      "earlier": "Los cambios anteriores del asistente se marcan más tenues.",
+      "clear": "Borrar marcas",
+      "chip": {
+        "added": "Nuevo",
+        "modified": "Cambiado",
+        "deleted": "Eliminado"
+      }
     }
   },
   "deploy": {
@@ -2199,6 +2267,11 @@
         "freeDefaultModel": "el modelo gratuito incluido",
         "keyRemoved": "Clave API eliminada de esta pestaña."
       }
+    },
+    "storageQuota": {
+      "title": "El almacenamiento del navegador está casi lleno ({{used}} MB de {{limit}} MB).",
+      "instructions": "Tus proyectos se guardan en este navegador, así que debes eliminar los proyectos que ya no uses para liberar espacio; si no, es posible que los cambios nuevos no se guarden. Haz clic en «Liberar espacio» para ver el tamaño de cada proyecto y eliminar los más antiguos, o abre Archivo › Abrir proyecto… y usa el icono de papelera de una tarjeta de proyecto. Exporta antes un proyecto (Archivo › Exportar proyecto…) para conservar una copia.",
+      "action": "Liberar espacio"
     }
   },
   "shell": {
@@ -4219,7 +4292,7 @@
     "loading": "Cargando las trazas del proyecto…",
     "noProject": "Abre un proyecto para ver sus trazas.",
     "emptyEnabled": "Todavía no se ha registrado nada. Edita un diagrama de clases o genera código SQLAlchemy y las trazas aparecerán aquí.",
-    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo arriba para registrar las ediciones de modelado y la generación de código.",
+    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo abajo, o marca «{{label}}» arriba, para registrar las ediciones de modelado y la generación de código.",
     "redactedCodeNote": "Los secretos están ocultados en la copia guardada de este código.",
     "toggle": {
       "label": "Registrar trazas de este proyecto",
@@ -4322,7 +4395,7 @@
       },
       "empty": "Todavía no hay enlaces de traza. Genera código a partir de un diagrama, o deriva un diagrama de otro, para ver su linaje.",
       "history": "Mostrar historial",
-      "historyHint": "Mostrar también generaciones anteriores y elementos eliminados, con sus enlaces de traza",
+      "historyHint": "Desactivado: solo el proyecto tal como está ahora (la ejecución más reciente de cada generador). Activado: también las generaciones anteriores y los elementos eliminados, con sus enlaces de traza.",
       "file": "Archivo generado",
       "code": "código",
       "prompt": "prompt",
@@ -4372,6 +4445,8 @@
       "moreLinks": "y {{count}} más",
       "historyCapped": "Las últimas {{shown}} de {{total}} modificaciones. Abrir en Diagramas las muestra todas.",
       "expandBundle": "{{count}} enlaces: haz clic para mostrarlos uno a uno",
+      "pillOutOfDate_one": "{{count}} desactualizado",
+      "pillOutOfDate_other": "{{count}} desactualizados",
       "confidence": "Confianza",
       "confidenceNotAssessedNote": "Sin evaluar: la operación que creó este enlace no informó de ninguna confianza.",
       "evidence": "Evidencia",
@@ -4398,6 +4473,13 @@
         "upstreamChanged": "Cambió lo anterior",
         "aiLabelled": "Decisión de la IA (su etiqueta dice «IA»)",
         "width": "Más grueso: más confianza"
+      },
+      "legendHints": {
+        "rule": "Creado por una regla determinista de la plantilla de un generador: el mismo modelo siempre da este enlace.",
+        "aiLabelled": "Creado por una decisión de la IA (el asistente o un generador basado en IA). Su etiqueta dice «IA» y muestra su confianza.",
+        "outOfDate": "Un extremo del enlace cambió después de crearlo, así que puede que el código o el modelo al que apunta ya no coincida.",
+        "upstreamChanged": "Ningún extremo cambió, pero sí algo de lo que se derivó el origen (por ejemplo, el diagrama a partir del que se generó). Puede que haya que volver a generar el origen, y este enlace con él.",
+        "width": "Cuanto más grueso el trazo, más confianza en el enlace. Un enlace sin confianza total la muestra en su etiqueta."
       },
       "connectors": "Conectores ({{count}})",
       "derivedTo": "Derivado en",
@@ -4664,18 +4746,26 @@
       "label": "Resumen de la traza",
       "operations_one": "operación registrada",
       "operations_other": "operaciones registradas",
+      "operationsHint": "Todo lo registrado para este proyecto: sesiones de modelado, conversaciones con el asistente, extracciones de requisitos y generaciones de código.",
       "artifacts_one": "artefacto",
       "artifacts_other": "artefactos",
-      "links_one": "enlace de traza actual",
-      "links_other": "enlaces de traza actuales",
-      "linksHint": "Los enlaces del proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
+      "artifactsHint": "Lo que la traza conoce: los diagramas y sus elementos, los prompts, los requisitos y los archivos generados.",
+      "links_one": "enlace de traza entre artefactos",
+      "links_other": "enlaces de traza entre artefactos",
+      "linksHint": "Enlaces entre dos artefactos distintos, como una clase y el código generado a partir de ella; las ediciones dentro de un mismo diagrama no son enlaces. Contados para el proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
       "outOfDate_one": "enlace puede estar desactualizado",
       "outOfDate_other": "enlaces pueden estar desactualizados",
+      "outOfDateHint": "Enlaces de traza entre artefactos cuyo origen, destino o algo de lo que se derivó el origen ha cambiado después de crear el enlace. Vuelve a generar el código para actualizarlos. Las filas de abajo desglosan el número: una por generador y otra para los enlaces que no llevan a código.",
       "staleFiles_one": "{{generator}}: {{count}} archivo desactualizado",
       "staleFiles_other": "{{generator}}: {{count}} archivos desactualizados",
       "regenerate": "vuelve a generar para actualizar el código generado el {{time}}",
       "unknownGenerator": "Un generador",
-      "showCoverage": "Ver cobertura"
+      "showCoverage": "Ver cobertura",
+      "staleLinks_one": "{{count}} enlace desactualizado",
+      "staleLinks_other": "{{count}} enlaces desactualizados",
+      "otherStale_one": "{{count}} enlace desactualizado une requisitos y modelos, no código",
+      "otherStale_other": "{{count}} enlaces desactualizados unen requisitos y modelos, no código",
+      "showLineage": "Ver el linaje"
     },
     "recordingOff": {
       "title": "El registro de trazas está desactivado",
@@ -4688,7 +4778,7 @@
       "unusable": "No se pudo leer la traza guardada de este proyecto (puede estar dañada o escrita por una versión más reciente). Se conserva tal cual y no se registra nada de este proyecto en esta sesión; borra la traza para empezar una nueva."
     },
     "requirements": {
-      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: los requisitos que extraiga aparecerán aquí, con los elementos del modelo y el código que los realizan.",
+      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: registra los requisitos que tu descripción enuncia, como «los huéspedes reservan habitaciones» o «cada habitación tiene un número único», con los elementos del modelo y el código que los realizan. Una petición que solo nombra la aplicación, como «una aplicación de hotel», no enuncia ninguno.",
       "statusFilter": "Cobertura",
       "filters": {
         "all": "Todos ({{count}})",
