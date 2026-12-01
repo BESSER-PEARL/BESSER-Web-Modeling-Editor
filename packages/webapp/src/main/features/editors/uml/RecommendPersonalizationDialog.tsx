@@ -8,6 +8,7 @@ import {
 } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -114,6 +115,17 @@ function buildSpecFromChanges(changes: ChangeEntry[]): UserPersonalizationSpec {
   return spec;
 }
 
+export function mergeRecommendedChanges(existing: UserPersonalizationSpec | undefined, changes: ChangeEntry[]): UserPersonalizationSpec | undefined {
+  const recommended = buildSpecFromChanges(changes);
+  const sections = Object.keys(recommended) as Array<'presentation' | 'modality' | 'content'>;
+  if (sections.length === 0) return existing;
+  const merged = { ...existing };
+  for (const section of sections) {
+    (merged as Record<string, unknown>)[section] = { ...existing?.[section], ...recommended[section] };
+  }
+  return merged;
+}
+
 export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDialogProps> = ({
   open,
   onOpenChange,
@@ -166,12 +178,16 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
   };
 
   const handleFetchRecommendations = useCallback(async () => {
-    if (!activeDiagram?.model) return;
+    const action = method === 'llm' ? 'recommend_llm' : 'recommend_rules';
+    const startedAt = performance.now();
+    if (!activeDiagram?.model) { track('agent_config_action_failed', { action, reason: 'no_diagram' }); return; }
     if (!githubSession) {
+      track('agent_config_action_failed', { action, reason: 'not_signed_in' });
       reportError(t('agentConfig.toasts.signInGitHub'));
       return;
     }
     if (selectedBoxIds.size === 0) {
+      track('agent_config_action_failed', { action, reason: 'invalid_input' });
       reportError(t('recommendPersonalization.noProfilesSelected'));
       return;
     }
@@ -210,9 +226,11 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
         results.push({ profile, changes: mappableChanges });
       }
 
+      track('agent_config_action', { action, duration_ms: Math.round(performance.now() - startedAt) });
       setProfileRecommendations(results);
       setStep('review');
     } catch (error) {
+      trackFailure('agent_config_action_failed', error, { action, reason: 'exception' });
       const msg = error instanceof Error ? error.message : String(error);
       reportError(t('recommendPersonalization.failed', { message: msg }));
     } finally {
@@ -253,12 +271,9 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
     try {
       for (const { profile, changes } of profileRecommendations) {
         if (elements[profile.rootBoxId]) {
-          elements[profile.rootBoxId].personalization = {
-            ...buildSpecFromChanges(changes),
-            ...(elements[profile.rootBoxId].personalization?.gui
-              ? { gui: elements[profile.rootBoxId].personalization.gui }
-              : {}),
-          };
+          const root = elements[profile.rootBoxId];
+          const merged = mergeRecommendedChanges(root.personalization, changes);
+          if (merged !== undefined) root.personalization = merged;
         }
       }
 

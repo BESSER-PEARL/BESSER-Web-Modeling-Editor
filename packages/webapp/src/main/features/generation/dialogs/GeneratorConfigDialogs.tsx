@@ -44,6 +44,7 @@ import {
 import { useFieldValidation } from '../../../shared/hooks/useFieldValidation';
 import { useProject } from '../../../app/hooks/useProject';
 import { getActiveDiagram } from '../../../shared/types/project';
+import { RUNTIME_CONFIG_KEYS } from '../../agent-config/runtimeConfigKeys';
 
 /**
  * Props for the <GeneratorConfigDialogs /> component.
@@ -294,11 +295,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   const agentConfigIsDefault = useMemo(() => {
     if (!activeAgentDiagram) return false;
     const config = activeAgentDiagram.config as Record<string, unknown> | undefined;
-    const runtimeKeys = [
-      'agentPlatform', 'agentPlatformUseStreamlit', 'intentRecognitionTechnology',
-      'agentLlmProvider', 'agentLlmModel', 'agentCustomLlmModel', 'agentLlmName', 'llm', 'default_llm_name',
-    ];
-    return !runtimeKeys.some((key) => config?.[key] !== undefined) &&
+    return !RUNTIME_CONFIG_KEYS.some((key) => config?.[key] !== undefined) &&
       !activeAgentDiagram.agentConfigForm && !activeAgentDiagram.configYaml && !activeAgentDiagram.agentConfigCustomYaml;
   }, [activeAgentDiagram]);
   const agentSystemConfig = useMemo<AgentRuntimeConfig | null>(() => {

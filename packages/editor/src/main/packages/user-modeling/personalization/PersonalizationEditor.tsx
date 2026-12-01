@@ -12,6 +12,8 @@ import {
   EXPLANATION_STYLE_OPTIONS,
   EXPLANATION_STYLE_HELP,
   isPersonalizationSpecEmpty,
+  cleanPersonalizationSpec as clean,
+  PERSONALIZATION_OPTIONS,
 } from '../personalization-spec';
 import { ALL_PERSONALIZATION_FIELDS, PersonalizationFieldKey } from './personalization-field-config';
 
@@ -271,10 +273,8 @@ type Props = {
 
 /** Content enums default to `original` (no change); everything else to unset. */
 const CONTENT_DEFAULT = 'original';
-const SENTENCE_LENGTH_OPTIONS: NonNullable<UserPresentationSpec['sentenceLength']>[] = ['original', 'concise', 'verbose'];
-const LANGUAGE_OPTIONS: NonNullable<UserPresentationSpec['language']>[] = [
-  'original', 'english', 'spanish', 'french', 'german', 'portuguese', 'luxembourgish', 'italian',
-];
+const SENTENCE_LENGTH_OPTIONS = PERSONALIZATION_OPTIONS.sentenceLength;
+const LANGUAGE_OPTIONS = PERSONALIZATION_OPTIONS.language;
 
 /**
  * Preset text colors shown inline for quick one-click picking — the classic
@@ -379,34 +379,6 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
   );
 };
 
-/** Drop empty dimensions / fields so the stored spec stays sparse; undefined when fully empty. */
-const clean = (spec: UserPersonalizationSpec): UserPersonalizationSpec | undefined => {
-  const prune = <T extends object>(obj?: T): T | undefined => {
-    if (!obj) return undefined;
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(obj)) {
-      if (v === undefined || v === '' || v === null) continue;
-      // `original` is the content dimensions' no-change default (shown selected
-      // by default, matching the old personalization view): equivalent to unset,
-      // so drop it to keep the spec sparse.
-      if (v === 'original') continue;
-      if (Array.isArray(v) && v.length === 0) continue;
-      out[k] = v;
-    }
-    return Object.keys(out).length ? (out as T) : undefined;
-  };
-  const guiPresentation = prune(spec.gui?.presentation);
-  const guiContent = prune(spec.gui?.content);
-  const guiModality = prune(spec.gui?.modality);
-  const next: UserPersonalizationSpec = {
-    presentation: prune(spec.presentation),
-    modality: prune(spec.modality),
-    content: prune(spec.content),
-    ...(guiPresentation || guiContent || guiModality ? { gui: { presentation: guiPresentation, content: guiContent, modality: guiModality } } : {}),
-  };
-  return isPersonalizationSpecEmpty(next) ? undefined : next;
-};
-
 const parseNumber = (raw: string): number | undefined => {
   if (raw.trim() === '') return undefined;
   const n = Number(raw);
@@ -496,7 +468,7 @@ const TextStyleFields: React.FC<{
           onChange={(e) => patchPresentation({ font: (e.target.value || undefined) as UserPresentationSpec['font'] })}
         >
           <option value="">Original</option>
-          {['sans', 'serif', 'monospace', 'neutral', 'grotesque', 'condensed', 'hyperlegible', 'lexend', 'dyslexia', 'verdana', 'fredoka'].map((f) => (
+          {PERSONALIZATION_OPTIONS.font.map((f) => (
             <option key={f} value={f}>{f}</option>
           ))}
         </Select>
@@ -519,7 +491,7 @@ const TextStyleFields: React.FC<{
           onChange={(e) => patchPresentation({ alignment: (e.target.value || undefined) as UserPresentationSpec['alignment'] })}
         >
           <option value="">Original</option>
-          {['left', 'center', 'justify'].map((a) => (
+          {PERSONALIZATION_OPTIONS.alignment.map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
         </Select>
@@ -533,7 +505,7 @@ const TextStyleFields: React.FC<{
           onChange={(e) => patchPresentation({ contrast: (e.target.value || undefined) as UserPresentationSpec['contrast'] })}
         >
           <option value="">Original</option>
-          {['low', 'medium', 'high'].map((c) => (
+          {PERSONALIZATION_OPTIONS.contrast.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </Select>
@@ -730,7 +702,7 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                       value={presentation.conversationalTone ?? presentation.style ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ conversationalTone: (e.target.value || undefined) as UserPresentationSpec['conversationalTone'], style: undefined })}
                     >
-                      {['original', 'formal', 'informal', 'friendly', 'technical'].map((v) => (
+                      {PERSONALIZATION_OPTIONS.conversationalTone.map((v) => (
                         <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
                       ))}
                     </Select>
@@ -760,7 +732,7 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                       value={presentation.languageComplexity ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ languageComplexity: (e.target.value || undefined) as UserPresentationSpec['languageComplexity'] })}
                     >
-                      {['original', 'simple', 'medium', 'complex'].map((v) => (
+                      {PERSONALIZATION_OPTIONS.languageComplexity.map((v) => (
                         <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
                       ))}
                     </Select>
@@ -876,7 +848,7 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                       onChange={(e) => patchModality({ voiceGender: (e.target.value || undefined) as UserModalitySpec['voiceGender'] })}
                     >
                       <option value="">Original</option>
-                      {['male', 'female', 'ambiguous'].map((g) => (
+                      {PERSONALIZATION_OPTIONS.voiceGender.map((g) => (
                         <option key={g} value={g}>{g}</option>
                       ))}
                     </Select>

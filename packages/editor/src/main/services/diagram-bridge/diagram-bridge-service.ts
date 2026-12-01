@@ -116,7 +116,7 @@ export interface IDiagramBridgeService {
   /**
    * Get available associations between two specific classes
    */
-  getAvailableAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[];
+  getAvailableAssociations(sourceClassId: string, targetClassId: string, userProfile?: boolean): IAssociationInfo[];
 
   /**
    * Clear all stored diagram data
@@ -456,12 +456,11 @@ export class DiagramBridgeService implements IDiagramBridgeService {
    * bridging the connection port never appears. For every hidden container `C`
    * that has a direct association to both endpoints, we synthesize an
    * `source→target` association so the connection is offered on the canvas and
-   * labellable in the link popup. Bridging is inert for diagrams without hidden
-   * containers (e.g. object diagrams), so this is safe as a general behaviour.
+   * labellable in the link popup. Bridging is enabled only for user-profile elements.
    */
-  getAvailableAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
+  getAvailableAssociations(sourceClassId: string, targetClassId: string, userProfile = false): IAssociationInfo[] {
     const direct = this.getDirectAssociations(sourceClassId, targetClassId);
-    const bridged = this.getBridgedAssociations(sourceClassId, targetClassId);
+    const bridged = userProfile ? this.getBridgedAssociations(sourceClassId, targetClassId) : [];
     if (bridged.length === 0) return direct;
 
     const seen = new Set(direct.map((a) => a.id));

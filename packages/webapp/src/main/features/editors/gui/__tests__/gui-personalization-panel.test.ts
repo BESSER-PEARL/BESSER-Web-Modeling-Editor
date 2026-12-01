@@ -3,6 +3,7 @@ import { setupPageSystem } from '../setup/setupPageSystem';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { apiClient } from '../../../../shared/api/api-client';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
+import { track } from '../../../../shared/services/analytics/events';
 import {
   GUI_PERSONALIZE_EVENT,
   GUI_VARIANT_SELECT_EVENT,
@@ -18,6 +19,7 @@ vi.mock('../../../../shared/api/api-client', () => ({
   ApiError: class extends Error {},
 }));
 vi.mock('../../../../shared/services/confirm/globalConfirm', () => ({ globalConfirm: vi.fn() }));
+vi.mock('../../../../shared/services/analytics/events', () => ({ track: vi.fn(), trackFailure: vi.fn() }));
 
 const userModel = (size?: number) => ({
   type: 'UserDiagram',
@@ -102,6 +104,7 @@ describe('GUI page personalization panel', () => {
     await confirmChoices();
     expect(editor.getComponents()[0].attributes['data-besser-read-aloud']).toBe('true');
     expect(apiClient.post).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith('editor_action', expect.objectContaining({ editor: 'gui', action: 'personalize_variant', apply_gui_rules: true }));
     expect(document.querySelector('.audio-page-btn')).toBeNull();
     const hint = document.querySelector('.gjs-page-audio-hint')!;
     expect(hint.textContent).toContain('Play in the canvas');
@@ -238,7 +241,7 @@ describe('GUI page personalization panel', () => {
     expect(document.getElementById('gjs-personalization-ai-toggle')).toBeNull();
     expect(document.getElementById('gjs-personalization-rules-toggle')).toBeNull();
     const select = document.getElementById('gjs-personalization-profile-select') as HTMLSelectElement;
-    select.value = 'empty';
+    select.value = 'empty::user';
     select.dispatchEvent(new Event('change'));
     expect(confirmDisabled()).toBe(true);
     expect(document.getElementById('gjs-personalization-rules-status')!.textContent).toContain('No GUI rules defined');

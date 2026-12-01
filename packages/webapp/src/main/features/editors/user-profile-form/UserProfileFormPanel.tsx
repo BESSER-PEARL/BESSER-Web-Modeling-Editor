@@ -19,7 +19,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
-import { isHiddenUserModelAttribute } from '@besser/wme';
+import { isHiddenUserModelAttribute, getSuggestedPersonalizationFields } from '@besser/wme';
 import { Z_INDEX } from '../../../shared/constants/z-index';
 import { useUserProfileForm } from './useUserProfileForm';
 import { createEmptyInstance, USER_NAME_ATTRIBUTE } from './model-serialization';
@@ -80,7 +80,8 @@ const AttributeRow: React.FC<{
   onChange: (patch: Partial<AttrValue>) => void;
   /** Show the attribute-level personalization expander (default true). */
   showPersonalization?: boolean;
-}> = ({ attr, onChange, showPersonalization = true }) => {
+  ownerClassName?: string;
+}> = ({ attr, onChange, showPersonalization = true, ownerClassName }) => {
   const isEnum = Array.isArray(attr.enumValues) && attr.enumValues.length > 0;
   const isNumeric = !isEnum && isNumericType(attr.type);
 
@@ -141,6 +142,7 @@ const AttributeRow: React.FC<{
         <div className="mt-1 pl-[108px]">
           <PersonalizationFields
             value={attr.personalization}
+            suggestedFields={getSuggestedPersonalizationFields(ownerClassName)}
             onChange={(spec) => onChange({ personalization: spec })}
           />
         </div>
@@ -198,6 +200,7 @@ const InstanceCard: React.FC<{
             <AttributeRow
               key={attr.attributeId || attr.name || idx}
               attr={attr}
+              ownerClassName={instance.className}
               onChange={(patch) => cb.setAttr(instance.key, idx, patch)}
             />
           ))}
@@ -368,6 +371,7 @@ const ProfileCard: React.FC<{
                 <AttributeRow
                   key={attr.attributeId || attr.name || idx}
                   attr={attr}
+                  ownerClassName={root.className}
                   onChange={(patch) => cb.setAttr(root.key, idx, patch)}
                 />
               ),
@@ -379,6 +383,7 @@ const ProfileCard: React.FC<{
         <div className="mt-2">
           <PersonalizationFields
             label="Profile personalization"
+            suggestedFields={getSuggestedPersonalizationFields(root.className)}
             value={root.personalization}
             onChange={(spec) => cb.setInstancePersonalization(root.key, spec)}
           />

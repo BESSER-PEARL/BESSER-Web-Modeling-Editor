@@ -7,16 +7,18 @@ export interface GuiProfileOption {
   id: string;
   name: string;
   model: UMLModel;
+  legacyId?: string;
 }
 
-/** Keep single-profile tab IDs compatible with existing saved page variants. */
+/** Use a stable key for each profile, retaining a legacy key for the original profile. */
 export function guiProfileOptions(
   diagrams: { id: string; title: string; model: UMLModel }[],
 ): GuiProfileOption[] {
   return diagrams.flatMap((diagram) => {
     const profiles = splitUserDiagramIntoProfiles(diagram.model);
-    return profiles.map((profile) => ({
-      id: profiles.length === 1 ? diagram.id : `${diagram.id}::${profile.rootBoxId}`,
+    return profiles.map((profile, index) => ({
+      id: `${diagram.id}::${profile.rootBoxId}`,
+      ...(index === 0 ? { legacyId: diagram.id } : {}),
       name: profiles.length === 1
         ? profile.name || diagram.title || 'Unnamed Profile'
         : `${profile.name || 'Unnamed Profile'} (${diagram.title})`,

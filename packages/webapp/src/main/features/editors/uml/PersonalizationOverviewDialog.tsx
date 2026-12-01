@@ -41,6 +41,7 @@ interface ProfileRow {
   agentKey: string;
   /** Same scheme as `guiProfileOptions` (diagram id when it holds one profile). */
   guiKey: string;
+  legacyGuiKey?: string;
   name: string;
   diagramTitle: string;
   /** Number of profile elements carrying a personalization spec. */
@@ -81,11 +82,12 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
     for (const diagram of project?.diagrams?.UserDiagram ?? []) {
       if (!isUMLModel(diagram.model)) continue;
       const split = splitUserDiagramIntoProfiles(diagram.model as UMLModel);
-      split.forEach((profile) => {
+      split.forEach((profile, index) => {
         const aggregated = aggregateProfilePersonalization(profile.model);
         rows.push({
           agentKey: `${diagram.id}::${profile.rootBoxId}`,
-          guiKey: split.length === 1 ? diagram.id : `${diagram.id}::${profile.rootBoxId}`,
+          guiKey: `${diagram.id}::${profile.rootBoxId}`,
+          legacyGuiKey: index === 0 ? diagram.id : undefined,
           name: profile.name || t('personalize.unnamedUser'),
           diagramTitle: diagram.title,
           specCount: aggregated.specs.length,
@@ -130,7 +132,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
 
   const isApplied = (column: TargetColumn, profile: ProfileRow): boolean => {
     const key = column.type === 'AgentDiagram' ? profile.agentKey : profile.guiKey;
-    return column.applied.keys.has(key) || column.applied.names.has(profile.name);
+    return column.applied.keys.has(key) || (column.type === 'GUINoCodeDiagram' && !!profile.legacyGuiKey && column.applied.keys.has(profile.legacyGuiKey)) || column.applied.names.has(profile.name);
   };
 
   const goTo = useCallback(

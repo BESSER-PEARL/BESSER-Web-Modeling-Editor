@@ -106,3 +106,38 @@ export const isPersonalizationSpecEmpty = (spec?: UserPersonalizationSpec | null
   const dims = [spec.presentation, spec.modality, spec.content, spec.gui?.presentation, spec.gui?.content, spec.gui?.modality];
   return dims.every((dim) => !dim || Object.values(dim).every((v) => v === undefined || v === '' || v === null));
 };
+
+/** Shared choices used by the profile personalization editor. */
+export const PERSONALIZATION_OPTIONS = {
+  language: ['original', 'english', 'spanish', 'french', 'german', 'portuguese', 'luxembourgish', 'italian'],
+  conversationalTone: ['original', 'formal', 'informal', 'friendly', 'technical'],
+  languageComplexity: ['original', 'simple', 'medium', 'complex'],
+  sentenceLength: ['original', 'concise', 'verbose'],
+  font: ['sans', 'serif', 'monospace', 'neutral', 'grotesque', 'condensed', 'hyperlegible', 'lexend', 'dyslexia', 'verdana', 'fredoka'],
+  alignment: ['left', 'center', 'justify'],
+  contrast: ['low', 'medium', 'high'],
+  voiceGender: ['male', 'female', 'ambiguous'],
+} as const;
+
+/** Remove unset values without discarding unrelated agent or GUI settings. */
+export const cleanPersonalizationSpec = (spec: UserPersonalizationSpec): UserPersonalizationSpec | undefined => {
+  const prune = <T extends object>(obj?: T): T | undefined => {
+    if (!obj) return undefined;
+    const entries = Object.entries(obj).filter(([, value]) =>
+      value !== undefined && value !== null && value !== '' && value !== 'original' &&
+      !(Array.isArray(value) && value.length === 0),
+    );
+    return entries.length ? Object.fromEntries(entries) as T : undefined;
+  };
+  const presentation = prune(spec.presentation);
+  const modality = prune(spec.modality);
+  const content = prune(spec.content);
+  const guiPresentation = prune(spec.gui?.presentation);
+  const guiContent = prune(spec.gui?.content);
+  const guiModality = prune(spec.gui?.modality);
+  const next: UserPersonalizationSpec = {
+    presentation, modality, content,
+    ...(guiPresentation || guiContent || guiModality ? { gui: { presentation: guiPresentation, content: guiContent, modality: guiModality } } : {}),
+  };
+  return isPersonalizationSpecEmpty(next) ? undefined : next;
+};

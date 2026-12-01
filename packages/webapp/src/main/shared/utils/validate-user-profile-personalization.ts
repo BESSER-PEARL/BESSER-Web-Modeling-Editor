@@ -19,6 +19,7 @@
 import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import { splitUserDiagramIntoProfiles } from './user-profile-graph';
+import i18n from '../i18n';
 
 const ROOT_CLASS_NAME = 'User';
 
@@ -101,8 +102,8 @@ function collectSpecsFromProfile(subModel: UMLModel): SpecEntry[] {
   for (const box of boxes) {
     const isRoot = box.className === ROOT_CLASS_NAME;
     const boxLabel: string = isRoot
-      ? 'User (profile level)'
-      : box.displayLabel || box.className || box.name || 'element';
+      ? i18n.t('validation.personalization.profileLevel')
+      : box.displayLabel || box.className || box.name || i18n.t('validation.personalization.element');
 
     if (isUserPersonalizationSpec(box.personalization) && !isPersonalizationSpecEmpty(box.personalization)) {
       entries.push({ label: boxLabel, fields: extractLeafFields(box.personalization as UserPersonalizationSpec) });
@@ -152,7 +153,7 @@ export function collectPersonalizationConflicts(model: UMLModel | null | undefin
   const errors: string[] = [];
 
   for (const profile of profiles) {
-    const profileName = profile.name ? `"${profile.name}"` : 'unnamed profile';
+    const profileName = profile.name ? `"${profile.name}"` : i18n.t('validation.personalization.unnamedProfile');
     const specEntries = collectSpecsFromProfile(profile.model);
 
     if (specEntries.length < 2) continue;
@@ -175,7 +176,7 @@ export function collectPersonalizationConflicts(model: UMLModel | null | undefin
 
       const details = settings.map((s) => `"${s.source}" → ${s.value}`).join(', ');
       errors.push(
-        `Personalization conflict in profile ${profileName}: field "${friendlyField(path)}" has incompatible values: ${details}.`,
+        i18n.t('validation.personalization.conflict', { profile: profileName, field: friendlyField(path), details }),
       );
     }
   }

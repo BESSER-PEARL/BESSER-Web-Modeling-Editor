@@ -1,4 +1,6 @@
 import { toast } from 'react-toastify';
+import { store } from '../../../app/store/store';
+import { updateDiagramModelThunk } from '../../../app/store/workspaceSlice';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -63,32 +65,18 @@ export async function validateDiagram(
     let model = modelData && modelData._suppressToasts ? { ...modelData } : modelData || editor?.model;
     if (model && model._suppressToasts) delete model._suppressToasts;
 
-    // For UserDiagrams: every root User element must have a name, because that
-    // name is what appears in the personalization profile selector.
-    if (model?.type === 'UserDiagram') {
-      const elements = (model.elements ?? {}) as Record<string, any>;
-      const unnamedUsers = Object.values(elements).filter(
-        (el: any) =>
-          el?.type === 'UserModelName' &&
-          el?.className === 'User' &&
-          !readUserBoxName(el, elements),
-      );
-      if (unnamedUsers.length > 0) {
-        const msg = i18n.t('validation.toasts.unnamedUserProfile');
-        if (!suppressToasts) {
-          reportError(`❌ ${msg}`, {
-            position: 'top-right',
-            autoClose: false,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            theme: 'dark',
-          });
-        }
-        return { isValid: false, errors: [msg] };
-      }
-    }
+    // Send an unmodified diagram when a profile is unnamed so the backend can
+    // identify the original boxes that need a name field.
+    const unnamedUser = model?.type === 'UserDiagram' && Object.values(model.elements ?? {}).some(
+      (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, model.elements),
+    );
+    const originalModel = model;
+    const workspaceAtRequest = store.getState().workspace;
+    const activeAtRequest = {
+      projectId: workspaceAtRequest.project?.id,
+      type: workspaceAtRequest.activeDiagramType,
+      index: workspaceAtRequest.activeDiagramIndex,
+    };
 
     // Check personalization conflicts on the raw model (before backend reshaping).
     // Conflicts are purely a frontend concern — specs are extra fields the backend
@@ -126,7 +114,7 @@ export async function validateDiagram(
     // per object), fuse the `single`-cardinality granular chips (age+nationality
     // → one Personal_Information), and make all object names diagram-wide-unique.
     // No-op for other diagram types.
-    model = flattenUserDiagramForBackend(model);
+    if (!unnamedUser) model = flattenUserDiagramForBackend(model);
 
     if (!model) {
       if (!suppressToasts) reportError(i18n.t('validation.toasts.noDiagramToValidate'));
@@ -183,6 +171,39 @@ export async function validateDiagram(
         });
       }
       return { isValid: false, errors: ['Validation failed'], failure: fetchError };
+    }
+
+    // Apply only the targeted repair to the current editor state: never replace
+    // the canvas with the backend's flattened validation copy.
+    const workspaceNow = store.getState().workspace;
+    const sameDiagram = workspaceNow.project?.id === activeAtRequest.projectId &&
+      workspaceNow.activeDiagramType === activeAtRequest.type && workspaceNow.activeDiagramIndex === activeAtRequest.index;
+    if (editor && sameDiagram && (!modelData || modelData === originalModel) && result.missing_user_name_fields?.length) {
+      const current: any = editor.model;
+      if (current?.type === 'UserDiagram') {
+        const elements = { ...current.elements };
+        let changed = false;
+        for (const id of result.missing_user_name_fields) {
+          const user = elements[id];
+          if (user?.type !== 'UserModelName' || user.className !== 'User') continue;
+          const attrs: string[] = Array.isArray(user.attributes) ? user.attributes : [];
+          if (attrs.some((attrId) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(elements[attrId]?.name ?? ''))) continue;
+          const attrId = crypto.randomUUID();
+          const bounds = user.bounds ?? { x: 0, y: 0, width: 200, height: 50 };
+          elements[attrId] = {
+            id: attrId, type: 'UserModelAttribute', name: 'name = ', owner: id,
+            bounds: { x: bounds.x + 1, y: bounds.y + 40 + attrs.length * 30, width: Math.max(0, bounds.width - 2), height: 30 },
+            attributeOperator: '=',
+          };
+          elements[id] = { ...user, attributes: [...attrs, attrId], bounds: { ...bounds, height: Math.max(bounds.height, 80 + attrs.length * 30) } };
+          changed = true;
+        }
+        if (changed) {
+          const repaired = { ...current, elements };
+          await store.dispatch(updateDiagramModelThunk({ model: repaired })).unwrap();
+          editor.model = repaired;
+        }
+      }
     }
 
     // Small delay to ensure smooth transition

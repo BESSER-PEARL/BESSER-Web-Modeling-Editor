@@ -20,6 +20,7 @@ import { isUMLModel } from '../../../shared/types/project';
 import { ApiError } from '../../../shared/api/api-client';
 import { transformAgentModelJson } from '../../../shared/api/conversion';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { useProject } from '../../../app/hooks/useProject';
 import type { StoredUserProfile, StoredAgentConfiguration } from '../../../shared/services/storage/local-storage-types';
@@ -78,7 +79,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
           userName: p.name,
           tabName,
           showTab: false, // filled in below after counting
-          model: reinjectHiddenContainers(mergeSingletonBoxes(p.model)),
+          model: p.model,
           sourceProfile: { id: tabId, name: tabName, model, savedAt: new Date().toISOString() },
         });
       });
@@ -106,23 +107,28 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
   }, [currentProject]);
 
   const handleApply = useCallback(async () => {
+    const startedAt = performance.now();
     if (!selectedKey) {
+      track('agent_config_action_failed', { action: 'save', reason: 'invalid_input' });
       reportError(t('personalize.selectProfile'));
       return;
     }
 
     if (!activeAgentDiagram || !isUMLModel(activeAgentDiagram.model)) {
+      track('agent_config_action_failed', { action: 'save', reason: 'no_diagram' });
       reportError(t('personalize.noAgentDiagram'));
       return;
     }
 
     if (activeAgentDiagram.model.type !== UMLDiagramType.AgentDiagram) {
+      track('agent_config_action_failed', { action: 'save', reason: 'no_diagram' });
       reportError(t('personalize.notAgentDiagram'));
       return;
     }
 
     const selected = availableProfiles.find((opt) => opt.key === selectedKey);
     if (!selected) {
+      track('agent_config_action_failed', { action: 'save', reason: 'invalid_input' });
       reportError(t('personalize.profileNotFound'));
       return;
     }
@@ -153,10 +159,11 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
       // specs (language, modality, interface style, etc.), then attach the raw
       // user profile model so the backend's generate_user_profile_document can
       // build the full profile document — same structure the old "Save & Apply" sent.
-      const { configuration } = aggregateProfilePersonalization(selected.model);
+      const mergedProfile = reinjectHiddenContainers(mergeSingletonBoxes(selected.model));
+      const { configuration } = aggregateProfilePersonalization(mergedProfile);
       const config: Record<string, any> = {
         ...configuration,
-        userProfileModel: structuredClone(selected.model),
+        userProfileModel: structuredClone(mergedProfile),
       };
 
       const payload = {
@@ -173,10 +180,12 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         transformedModel = await transformAgentModelJson(payload);
       } catch (err) {
         if (err instanceof ApiError) {
+          trackFailure('agent_config_action_failed', err, { action: 'save', reason: 'request' });
           reportError(t('personalize.transformFailed', { message: err.message }));
           return;
         }
         if (err instanceof DOMException && err.name === 'TimeoutError') {
+          trackFailure('agent_config_action_failed', err, { action: 'save', reason: 'timeout' });
           reportError(t('personalize.transformTimeout'));
           return;
         }
@@ -188,6 +197,11 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
           ? ((transformedModel as { model: UMLModel }).model)
           : (transformedModel as UMLModel | undefined);
 
+      if (!snapshotModel || !currentProject) {
+        track('agent_config_action_failed', { action: 'save', reason: 'invalid_response' });
+        reportError(t('personalize.error'));
+        return;
+      }
       if (snapshotModel && currentProject) {
         // Save the base model on first successful personalization.
         // Using !hasBeenPersonalized (not !storedBase) means we also overwrite any
@@ -220,7 +234,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         const existingVariants = readAgentVariants(agentDiagram);
         const updatedVariants = upsertVariantForProfile(existingVariants, nextVariant);
 
-        ProjectStorageRepository.updateDiagram(
+        const saved = ProjectStorageRepository.updateDiagram(
           currentProject.id,
           'AgentDiagram',
           {
@@ -234,6 +248,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
           },
           agentIndex,
         );
+        if (!saved) throw new Error('Failed to save personalized agent diagram');
 
         await dispatch(refreshProjectStateThunk()).unwrap();
         dispatch(bumpEditorRevision());
@@ -250,10 +265,12 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         LocalStorageRepository.saveAgentProfileConfigurationMapping(selected.sourceProfile, configEntry);
       }
 
+      track('agent_config_action', { action: 'save', duration_ms: Math.round(performance.now() - startedAt) });
       toast.success(t('personalize.success'));
       onOpenChange(false);
       setSelectedKey('');
     } catch (error) {
+      trackFailure('agent_config_action_failed', error, { action: 'save', reason: 'exception' });
       console.error('Error personalizing agent:', error);
       reportError(t('personalize.error'));
     } finally {

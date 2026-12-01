@@ -71,6 +71,7 @@ const parseCriterion = (raw?: string): { name: string; operator: Operator; value
 /** Build a fresh, empty instance for a metamodel class (no criteria, no parts). */
 export const createEmptyInstance = (metaNode: MetaNode): Instance => ({
   key: makeInstanceKey(metaNode.className),
+  boxId: crypto.randomUUID(),
   className: metaNode.className,
   classId: metaNode.classId,
   icon: metaNode.icon,
@@ -173,7 +174,18 @@ export const buildUserDiagramModel = (
   const existingBounds = collectExistingBoundsById(existingModel);
 
   let counter = 0;
-  const nextId = (prefix: string) => `up_${prefix}_${counter++}`;
+  const reservedIds = new Set([...Object.keys(existingModel?.elements ?? {}), ...Object.keys(existingModel?.relationships ?? {})]);
+  const reserveBoxes = (instance: Instance): void => {
+    if (instance.boxId) reservedIds.add(instance.boxId);
+    Object.values(instance.children).forEach((children) => children.forEach(reserveBoxes));
+  };
+  roots.forEach(reserveBoxes);
+  const nextId = (prefix: string) => {
+    let id: string;
+    do { id = `up_${prefix}_${counter++}`; } while (reservedIds.has(id));
+    reservedIds.add(id);
+    return id;
+  };
 
   const ordinalByClass: Record<string, number> = {};
   const xCursorByDepth: Record<number, number> = {};
@@ -223,7 +235,7 @@ export const buildUserDiagramModel = (
     const rootName = instance.className === ROOT_CLASS_NAME ? rootNameValue(instance) : '';
     const displayName = rootName || instanceDisplayName(instance.className, ord);
 
-    const boxId = nextId('name');
+    const boxId = instance.boxId || nextId('name');
     if (instance.boxId) emittedByBoxId.set(instance.boxId, boxId);
     const box: any = {
       type: 'UserModelName',

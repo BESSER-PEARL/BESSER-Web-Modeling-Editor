@@ -350,20 +350,20 @@ const openProfilePickerModal = async (
   const modal = editor.Modal;
   const selectId = 'gjs-personalization-profile-select';
   const toggleHtml = `
-      <div style="margin-top:14px; font-size:13px; color:#444; line-height:1.4;">
-        <strong>Defined GUI personalization rules</strong><br/>
-        <span style="color:#777;">The page is adapted with this profile's GUI content, text and styling rules. Content adaptation and text changes use an LLM.</span>
-        <span id="gjs-personalization-rules-status" role="status" style="display:block; color:#777; margin-top:4px;"></span>
+      <div style="margin-top:14px; font-size:13px; color:hsl(var(--foreground)); line-height:1.4;">
+        <strong>${escapeHtml(i18n.t('editors.gui.pages.definedGuiRules'))}</strong><br/>
+        <span style="color:hsl(var(--muted-foreground));">${escapeHtml(i18n.t('editors.gui.pages.definedGuiRulesDescription'))}</span>
+        <span id="gjs-personalization-rules-status" role="status" style="display:block; color:hsl(var(--muted-foreground)); margin-top:4px;"></span>
       </div>`;
   const pageChoices = options.pages && options.pages.length >= 2 ? options.pages : [];
   const pagesHtml = pageChoices.length
     ? `
       <div style="margin-top:14px;">
-        <div style="margin-bottom:6px; font-size:12px; font-weight:600; color:#333; text-transform:uppercase; letter-spacing:0.04em;">Pages</div>
+        <div style="margin-bottom:6px; font-size:12px; font-weight:600; color:hsl(var(--foreground)); text-transform:uppercase; letter-spacing:0.04em;">${escapeHtml(i18n.t('editors.gui.pages.pagesLabel'))}</div>
         <label style="display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; font-size:14px; font-weight:600;">
-          <input type="checkbox" id="gjs-personalization-pages-all" checked /> All pages
+          <input type="checkbox" id="gjs-personalization-pages-all" checked /> ${escapeHtml(i18n.t('editors.gui.pages.allPages'))}
         </label>
-        <div style="max-height:150px; overflow-y:auto; border:1px solid #e5e5e5; border-radius:6px; padding:4px 10px;">
+        <div style="max-height:150px; overflow-y:auto; border:1px solid hsl(var(--border)); border-radius:6px; padding:4px 10px;">
           ${pageChoices.map((choice) => `
           <label style="display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer; font-size:14px;">
             <input type="checkbox" class="gjs-personalization-page-check" value="${escapeHtml(choice.id)}" checked /> ${escapeHtml(choice.name)}
@@ -373,9 +373,9 @@ const openProfilePickerModal = async (
     : '';
   const content = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-width: 320px;">
-      <p style="margin: 0 0 12px; color: #444; line-height: 1.5;">${options.description}</p>
-      <label for="${selectId}" style="display:block; margin-bottom:8px; font-size:12px; font-weight:600; color:#333; text-transform:uppercase; letter-spacing:0.04em;">User profile</label>
-      <select id="${selectId}" style="width:100%; padding:8px 10px; border:1px solid #ccc; border-radius:6px; font-size:14px; background:white;">
+      <p style="margin: 0 0 12px; color: hsl(var(--foreground)); line-height: 1.5;">${options.description}</p>
+      <label for="${selectId}" style="display:block; margin-bottom:8px; font-size:12px; font-weight:600; color:hsl(var(--foreground)); text-transform:uppercase; letter-spacing:0.04em;">${escapeHtml(i18n.t('editors.gui.pages.userProfile'))}</label>
+      <select id="${selectId}" style="width:100%; padding:8px 10px; border:1px solid hsl(var(--input)); border-radius:6px; font-size:14px; background:hsl(var(--background)); color:hsl(var(--foreground));">
         ${profiles.map((profile) => `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}</option>`).join('')}
       </select>
       ${pagesHtml}
@@ -409,7 +409,7 @@ const openProfilePickerModal = async (
       const count = Object.keys(aggregateGuiPresentation(profile.model)).length + Object.keys(aggregateGuiContent(profile.model)).length + (guiReadAloudEnabled(profile.model) ? 1 : 0);
       hasRules = count > 0;
       if (rulesStatus) rulesStatus.textContent = count > 0
-        ? `${count} GUI setting${count === 1 ? '' : 's'} defined for this profile.${guiReadAloudEnabled(profile.model) ? ' Read aloud adds Play controls below text blocks.' : ''}`
+        ? `${i18n.t('editors.gui.pages.guiSettings', { count })}${guiReadAloudEnabled(profile.model) ? i18n.t('editors.gui.pages.readAloudHint') : ''}`
         : 'No GUI rules defined for this profile. Add them under GUI \u2192 Presentation, Content, or Modality in the user profile first.';
       refreshConfirm();
     };
@@ -567,7 +567,7 @@ const createVariantForPage = async (
 
     const closeLoading = openLoadingModal(
       editor,
-      !personalize ? translateText && !simplifyText && !changeSentenceLength && !adaptContent && !summarizeContent ? 'Translating page text' : 'Personalizing page text' : 'Personalizing page with AI',
+      !personalize ? translateText && !simplifyText && !changeSentenceLength && !adaptContent && !summarizeContent ? i18n.t('editors.gui.pages.translatePage') : i18n.t('editors.gui.pages.personalizePageText') : i18n.t('editors.gui.pages.personalizingTitle'),
       `Adapting "${page.getName()}" for ${profile.name}…`,
     );
     let snap: PageSnapshot | null = null;
@@ -582,10 +582,10 @@ const createVariantForPage = async (
         err instanceof ApiError
           ? err.message
           : err instanceof DOMException && err.name === 'TimeoutError'
-            ? 'The request timed out.'
+            ? i18n.t('editors.gui.pages.requestTimedOut')
             : err instanceof Error
               ? err.message
-              : 'Unknown error.';
+              : i18n.t('validation.toasts.unknownError');
     } finally {
       closeLoading();
     }
@@ -598,15 +598,15 @@ const createVariantForPage = async (
     // Personalization failed — show the error and ask whether to fall
     // back to a manual copy.
     const makeCopy = await globalConfirm({
-      title: 'AI personalization failed',
-      description: `${failure ?? 'Something went wrong.'}\n\n${applyRules
-        ? personalizeText ? 'Continue with visual rules only? Text personalization failed, so the original wording will be kept.' : 'Continue by applying the defined GUI rules to the Base page?'
-        : 'Do you still want to create a copy to manually personalize?'}`,
-      confirmLabel: personalizeText ? 'Apply visual rules' : applyRules ? 'Apply rules' : 'Create copy',
-      cancelLabel: 'Cancel',
+      title: i18n.t('editors.gui.pages.personalizationFailed'),
+      description: `${failure ?? i18n.t('editors.gui.pages.somethingWentWrong')}\n\n${applyRules
+        ? personalizeText ? i18n.t('editors.gui.pages.visualFallbackText') : i18n.t('editors.gui.pages.visualFallbackRules')
+        : i18n.t('editors.gui.pages.visualFallbackCopy')}`,
+      confirmLabel: personalizeText ? i18n.t('editors.gui.pages.applyVisualRules') : applyRules ? i18n.t('editors.gui.pages.applyRules') : i18n.t('editors.gui.pages.createCopy'),
+      cancelLabel: i18n.t('common.cancel'),
     });
     if (!makeCopy) {
-
+      track('editor_action_failed', { editor: 'gui', action: 'personalize_variant', reason: 'personalization_failed' });
       return null;
     }
     usedVisualFallback = true;
@@ -614,16 +614,16 @@ const createVariantForPage = async (
   };
 
   const variants = getPageVariants(page);
-  const existing = variants.find((v) => v.profileId === profile.id);
+  const existing = variants.find((v) => v.profileId === profile.id) ?? variants.find((v) => v.profileId === profile.legacyId);
 
   if (existing) {
     // Re-adding an existing profile replaces its content.
     const confirmed = await globalConfirm({
-      title: 'Variant already exists',
+      title: i18n.t('editors.gui.pages.variantExists'),
       description: personalize
-        ? `A variant for "${profile.name}" already exists. Continue to regenerate it with AI? This replaces its current content.`
-        : `A personalized variant for "${profile.name}" already exists. Creating it again will replace its current content with the Base page${applyRules ? ' and apply its defined GUI rules' : ''}. Continue?`,
-      confirmLabel: personalize ? 'Regenerate with AI' : applyRules ? 'Apply rules' : 'Replace with Base',
+        ? i18n.t('editors.gui.pages.variantExistsAiDescription', { name: profile.name })
+        : i18n.t(applyRules ? 'editors.gui.pages.variantExistsRulesDescription' : 'editors.gui.pages.variantExistsBaseDescription', { name: profile.name }),
+      confirmLabel: personalize ? i18n.t('editors.gui.pages.regenerateAi') : applyRules ? i18n.t('editors.gui.pages.applyRules') : i18n.t('editors.gui.pages.replaceWithBase'),
       variant: 'danger',
     });
     if (!confirmed) {
@@ -641,10 +641,11 @@ const createVariantForPage = async (
     }
     applySnapshot(editor, page, snapshot);
     const idx = variants.findIndex((v) => v.id === existing.id);
-    variants[idx] = { ...existing, snapshot, readAloudEnabled: applyRules && guiReadAloudEnabled(profile.model) };
+    variants[idx] = { ...existing, profileId: profile.id, snapshot, readAloudEnabled: applyRules && guiReadAloudEnabled(profile.model) };
     setPageVariants(page, variants);
     setActiveVariantId(page, existing.id);
     updatePagesList(editor);
+    track('editor_action', { editor: 'gui', action: 'personalize_variant', ...eventProperties, visual_fallback: usedVisualFallback });
 
     return;
   }
@@ -669,6 +670,7 @@ const createVariantForPage = async (
   setPageVariants(page, [...variants, newVariant]);
   setActiveVariantId(page, newVariant.id);
   updatePagesList(editor);
+  track('editor_action', { editor: 'gui', action: 'personalize_variant', ...eventProperties, visual_fallback: usedVisualFallback });
 
 
 };
@@ -681,11 +683,11 @@ const openAddVariantModal = async (editor: Editor, pages: any[], options?: { cho
   const choosePages = !!options?.choosePages && pages.length >= 2;
 
   await openProfilePickerModal(editor, {
-    title: choosePages ? 'Create page variants' : 'Create page variant',
+    title: choosePages ? i18n.t('editors.gui.pages.createVariantsTitle') : i18n.t('editors.gui.pages.createVariantTitle'),
     description: choosePages
-      ? 'Choose a user profile and the pages to personalize.'
-      : `Choose a user profile to create a personalized variant of "${pages[0]?.getName?.()}".`,
-    confirmLabel: choosePages ? 'Create variants' : 'Create variant',
+      ? i18n.t('editors.gui.pages.createVariantsDescription')
+      : i18n.t('editors.gui.pages.createVariantDescription', { name: pages[0]?.getName?.() }),
+    confirmLabel: choosePages ? i18n.t('editors.gui.pages.createVariants') : i18n.t('editors.gui.pages.createVariant'),
     pages: choosePages ? pages.map((page) => ({ id: page.getId(), name: page.getName() })) : undefined,
     onConfirm: async (profile, { personalize, applyRules, pageIds }) => {
       const targets = choosePages ? pages.filter((page) => pageIds.includes(page.getId())) : pages;
@@ -696,7 +698,12 @@ const openAddVariantModal = async (editor: Editor, pages: any[], options?: { cho
           editor.Pages.select(target);
           await new Promise((resolve) => setTimeout(resolve, 400));
         }
-        await createVariantForPage(editor, target, profile, { personalize, applyRules });
+        try {
+          await createVariantForPage(editor, target, profile, { personalize, applyRules });
+        } catch (error) {
+          trackFailure('editor_action_failed', error, { editor: 'gui', action: 'personalize_variant', reason: 'exception' });
+          throw error;
+        }
       }
       if (original && editor.Pages?.getSelected() !== original) editor.Pages.select(original);
     },

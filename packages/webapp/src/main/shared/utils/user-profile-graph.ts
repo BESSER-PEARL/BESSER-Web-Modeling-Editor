@@ -282,7 +282,23 @@ export const mergeSingletonBoxes = (model: any): any => {
 
   if (Object.keys(mergeInto).length === 0) return model;
 
-  const hasSpec = (spec: any): boolean => !!spec && typeof spec === 'object' && Object.keys(spec).length > 0;
+  const mergeSpecs = (left: any, right: any, path = ''): any => {
+    if (!right || typeof right !== 'object' || Array.isArray(right)) return left;
+    const result = { ...(left || {}) };
+    for (const [key, value] of Object.entries(right)) {
+      if (value === undefined || value === null) continue;
+      const field = path ? `${path}.${key}` : key;
+      const previous = result[key];
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        result[key] = mergeSpecs(previous, value, field);
+      } else if (previous !== undefined && previous !== null) {
+        throw new Error(`Personalization field "${field}" is set on multiple boxes. Set it on only one box.`);
+      } else {
+        result[key] = value;
+      }
+    }
+    return result;
+  };
 
   // Clone elements, dropping merged boxes; clone each target box so we can grow
   // its attribute list without mutating the input.
@@ -315,8 +331,8 @@ export const mergeSingletonBoxes = (model: any): any => {
       newElements[mBox.icon] = { ...elements[mBox.icon], owner: target };
       tBox.icon = mBox.icon;
     }
-    if (!hasSpec(tBox.personalization) && hasSpec(mBox.personalization)) {
-      tBox.personalization = mBox.personalization;
+    if (mBox.personalization) {
+      tBox.personalization = mergeSpecs(tBox.personalization, mBox.personalization);
     }
   });
 

@@ -292,6 +292,21 @@ describe('mergeSingletonBoxes', () => {
     expect(elements.nat.owner).toBe('piNat');
   });
 
+  it('merges complementary rules and rejects duplicate fields', () => {
+    const elements: Record<string, any> = {
+      u1: box('u1', 'User', []),
+      a: { ...box('a', 'Personal_Information', []), personalization: { presentation: { size: 20 }, gui: { presentation: { color: 'red' } } } },
+      b: { ...box('b', 'Personal_Information', []), personalization: { presentation: { contrast: 'high' }, gui: { presentation: { size: 'large' } } } },
+    };
+    const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
+    expect(mergeSingletonBoxes(model).elements.a.personalization).toEqual({
+      presentation: { size: 20, contrast: 'high' }, gui: { presentation: { color: 'red', size: 'large' } },
+    });
+    expect(elements.a.personalization.presentation).toEqual({ size: 20 });
+    elements.b.personalization.presentation.size = 20;
+    expect(() => mergeSingletonBoxes(model)).toThrow('presentation.size');
+  });
+
   it('does NOT fuse a repeatable (0..*) child class (two Skills stay two objects)', () => {
     // u1 --- comp (Competence) --- skill1, skill2   [Competence→Skill is 0..*]
     const elements: Record<string, any> = {

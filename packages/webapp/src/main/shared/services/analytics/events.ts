@@ -341,6 +341,15 @@ export interface AnalyticsEvents {
     nodes_count?: number;
     edges_count?: number;
     issue_count?: number;
+    ai_profile_adaptation?: boolean;
+    apply_gui_rules?: boolean;
+    language?: string;
+    simple_text?: boolean;
+    sentence_length?: string;
+    adapt_content?: boolean;
+    summarize_content?: boolean;
+    read_aloud?: boolean;
+    visual_fallback?: boolean;
     kind?: string;
   };
   editor_action_failed: { editor: EditorKind; action: string; kind?: string; reason?: string } & Partial<ErrorProperties>;

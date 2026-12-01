@@ -126,8 +126,10 @@ describe('GUI personalization rules', () => {
     model.elements.bobName = { id: 'bobName', type: 'UserModelAttribute', name: 'name = Bob', owner: 'bob' };
     const profiles = guiProfileOptions([{ id: 'tab', title: 'Users', model }]);
     expect(profiles.map((p) => p.id)).toEqual(['tab::user', 'tab::bob']);
+    expect(profiles.map((p) => p.legacyId)).toEqual(['tab', undefined]);
+    expect(guiProfileOptions([{ id: 'tab', title: 'Users', model: profile() }])[0].id).toBe(profiles[0].id);
     expect(profiles.map((p) => aggregateGuiPresentation(p.model).size)).toEqual([24, 16]);
-    expect(guiProfileOptions([{ id: 'old-tab', title: 'Users', model: profile() }])[0].id).toBe('old-tab');
+    expect(guiProfileOptions([{ id: 'old-tab', title: 'Users', model: profile() }])[0].id).toBe('old-tab::user');
   });
 
   it('applies all six text rules without changing structure, content, IDs, or bindings', () => {

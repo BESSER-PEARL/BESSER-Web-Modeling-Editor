@@ -5,7 +5,7 @@ import type { components } from './generated/besser-openapi';
 import type { DiagramInput } from './generation';
 import { streamSse } from './sseClient';
 
-export type ValidationResponse = components['schemas']['ValidationResponse'];
+export type ValidationResponse = components['schemas']['ValidationResponse'] & { missing_user_name_fields?: string[] };
 
 /** Validation converts the model to B-UML and runs its OCL constraints. */
 const VALIDATION_TIMEOUT_MS = 120_000;

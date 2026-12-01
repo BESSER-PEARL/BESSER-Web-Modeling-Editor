@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+﻿import { describe, it, expect, beforeAll } from 'vitest';
 import { diagramBridge } from '@besser/wme';
 import type { UMLModel } from '@besser/wme';
 // The fixed user metamodel shipped with the editor package.
@@ -223,6 +223,18 @@ describe('user-profile-form multi-profile serialization', () => {
     expect(new Set(userXs).size).toBe(2);
   });
 
+  it('preserves both root identities when another profile gains a box', () => {
+    const alice = namedRoot(syntheticTree, 'Alice');
+    const bob = namedRoot(syntheticTree, 'Bob');
+    const before = buildUserDiagramModel([alice, bob], syntheticTree) as any;
+    const profiles = parseUserDiagramProfiles(before, syntheticTree);
+    const bobId = profiles[1].boxId!;
+    profiles[0].children.Accessibility = [createEmptyInstance(syntheticTree.byClassName.Accessibility)];
+    const after = buildUserDiagramModel(profiles, syntheticTree, before) as any;
+    expect(after.elements[bobId]).toMatchObject({ id: bobId, className: 'User' });
+    expect(parseUserDiagramProfiles(after, syntheticTree)[1].boxId).toBe(bobId);
+  });
+
   it('keeps a box shared between two Users as a single element on round-trip', () => {
     // Raw model: a Culture box linked to both Users (a shared "french" culture).
     const model = {
@@ -345,7 +357,7 @@ describe('buildMetamodelTree (real metamodel)', () => {
   it('flattens hidden containers: User directly parents Disability/Skill/Language/Education', () => {
     expect(tree.root?.className).toBe('User');
     const parts = tree.root!.children.map((c) => c.className).sort();
-    // Accessibility/Competence are hidden grouping containers — dropped from
+    // Accessibility/Competence are hidden grouping containers â€” dropped from
     // User's direct children and replaced by their own children (repeatable).
     expect(parts).toEqual(
       ['Culture', 'Disability', 'Education', 'Goal', 'Language', 'Personal_Information', 'Skill'].sort(),

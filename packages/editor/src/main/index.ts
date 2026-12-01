@@ -157,3 +157,7 @@ export {
 // Export the port direction enum used by the public relationship typings, so
 // consumers that build models can type `source.direction` / `target.direction`.
 export { Direction } from './services/uml-element/uml-element-port';
+
+export { PersonalizationEditor } from './packages/user-modeling/personalization/PersonalizationEditor';
+export { getSuggestedPersonalizationFields } from './packages/user-modeling/personalization/personalization-field-config';
+export { PERSONALIZATION_OPTIONS, cleanPersonalizationSpec } from './packages/user-modeling/personalization-spec';

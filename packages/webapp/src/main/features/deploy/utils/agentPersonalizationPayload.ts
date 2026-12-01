@@ -18,15 +18,14 @@ export interface PersonalizationMappingEntry {
   agent_model: Record<string, unknown>;
 }
 
-/**
- * True when the project has at least one UserDiagram profile — personalization
- * is now authored on the profiles themselves, so any profile means there is a
- * personalization mapping to ship (regardless of whether specs are filled in).
- */
+/** True when a project profile contains an authored personalization spec. */
 export const hasPersonalizationVariants = (project: BesserProject | null | undefined): boolean => {
   if (!project) return false;
-  return (project.diagrams?.UserDiagram ?? []).some(
-    (diagram) => isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram,
+  return (project.diagrams?.UserDiagram ?? []).some((diagram) =>
+    isUMLModel(diagram.model) && diagram.model.type === UMLDiagramType.UserDiagram &&
+    splitUserDiagramIntoProfiles(diagram.model).some(
+      (profile) => aggregateProfilePersonalization(profile.model).specs.length > 0,
+    ),
   );
 };
 
