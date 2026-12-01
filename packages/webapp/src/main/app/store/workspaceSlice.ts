@@ -740,14 +740,15 @@ const workspaceSlice = createSlice({
         ProjectStorageRepository.saveProject(state.project!);
       });
     },
-    /** A usage report of an assistant turn: added to the project's running total (`previous`: the turn's earlier report). */
+    /** A usage report of an assistant turn: added to this copy's running total (`previous`: the turn's earlier report). */
     recordAssistantTurnUsage(
       state,
       action: PayloadAction<{ projectId: string; previous?: AssistantTurnUsage; usage: AssistantTurnUsage; at: string }>,
     ) {
       const { projectId, previous, usage, at } = action.payload;
       if (state.project?.id !== projectId) return;
-      state.project.assistantUsage = addTurnUsage(state.project.assistantUsage, previous, usage, at);
+      const totals = state.project.assistantUsage;
+      state.project.assistantUsage = { ...totals, [projectId]: addTurnUsage(totals?.[projectId], previous, usage, at) };
       ProjectStorageRepository.withoutNotify(() => {
         ProjectStorageRepository.saveProject(state.project!);
       });

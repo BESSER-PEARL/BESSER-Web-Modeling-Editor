@@ -380,8 +380,10 @@ export interface BesserProject {
    *  read by no converter and left out of generation requests. Optional, so no
    *  schema bump. */
   assistantConversation?: ProjectConversation;
-  /** What the assistant chat used over the project's life; kept when the chat is cleared or cut. Optional. */
-  assistantUsage?: ProjectAssistantUsage;
+  /** What the assistant chat used over the project's life, kept when the chat is cleared or cut: one total per copy
+   *  of the project, keyed by the local project id that recorded it, so copies pushing to one repository merge
+   *  without a conflict. The project's total is their sum. Optional. */
+  assistantUsage?: Record<string, ProjectAssistantUsage>;
 }
 
 /** The LLM usage of one assistant turn, as the modeling agent reports it (`llmUsage`). */

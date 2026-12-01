@@ -425,7 +425,10 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const { project: base, personalization } = readRepoModel(data);
   const filled = fillMissingDiagrams({ ...base, id: projectId });
   const local = ProjectStorageRepository.loadProject(projectId);
-  const project = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  const restored = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  // This copy's usage is newest here; the repo's copy of it may predate the last turns.
+  const ownUsage = local?.assistantUsage?.[projectId];
+  const project = ownUsage ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } } : restored;
   storeImportedProject(project, personalization);
   return project;
 }

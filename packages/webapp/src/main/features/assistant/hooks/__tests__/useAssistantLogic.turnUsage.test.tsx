@@ -157,7 +157,8 @@ describe('assistant turn usage on the project', () => {
       _client.messageHandlers.forEach((h) => h(reply));
     });
 
-    await waitFor(() => expect(project().assistantUsage).toMatchObject({
+    // Kept under this copy's own id, so two copies pushing to one repo merge without a conflict.
+    await waitFor(() => expect(project().assistantUsage?.[project().id]).toMatchObject({
       turns: 1, inputTokens: 900, outputTokens: 120, cachedTokens: 300, costUsd: 0.0031, unpricedTurns: 0,
     }));
     await waitFor(() => {
@@ -166,7 +167,7 @@ describe('assistant turn usage on the project', () => {
       expect(turns.every((t) => typeof t.at === 'string')).toBe(true);
     }, { timeout: 4000 });
     // Saved with the project, so it reaches the repo with it.
-    expect(ProjectStorageRepository.loadProject(project().id)?.assistantUsage?.turns).toBe(1);
+    expect(ProjectStorageRepository.loadProject(project().id)?.assistantUsage?.[project().id]?.turns).toBe(1);
   });
 
   it('counts a turn once when its last report arrives after a new chat', async () => {
@@ -180,6 +181,6 @@ describe('assistant turn usage on the project', () => {
     await emitAction({ action: 'assistant_message', message: 'Working.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 100, costUsd: 0.01 } });
     act(() => api.current!.clearConversation());
     await emitAction({ action: 'assistant_message', message: 'Done.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 300, costUsd: 0.03 } });
-    await waitFor(() => expect(project().assistantUsage).toMatchObject({ turns: 1, inputTokens: 300, costUsd: 0.03 }));
+    await waitFor(() => expect(project().assistantUsage?.[project().id]).toMatchObject({ turns: 1, inputTokens: 300, costUsd: 0.03 }));
   });
 });

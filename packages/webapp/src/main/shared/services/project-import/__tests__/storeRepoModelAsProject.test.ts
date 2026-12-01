@@ -57,4 +57,15 @@ describe('storeRepoModelAsProject', () => {
     const local = ProjectStorageRepository.loadProject('p1');
     expect(local?.name).toBe('Library');
   });
+
+  it('keeps this copy\'s assistant usage and takes the other copies\' usage from the repo', () => {
+    // One running total on the project made two copies' pushes conflict in the backend's three-way merge
+    // (MergeConflict at project.assistantUsage.turns), and a pull replaced the local total with the repo's.
+    const usage = (turns: number) => ({ turns, inputTokens: turns * 100, outputTokens: 0, cachedTokens: 0, costUsd: 0, unpricedTurns: 0, byModel: {}, updatedAt: '' });
+    ProjectStorageRepository.saveProject({ ...project('k', 'en'), assistantUsage: { p1: usage(3) } } as never);
+
+    const stored = storeRepoModelAsProject({ ...project('k', 'en'), id: 'other', assistantUsage: { p1: usage(1), q7: usage(2) } }, 'p1');
+
+    expect(stored.assistantUsage).toEqual({ p1: usage(3), q7: usage(2) });
+  });
 });
