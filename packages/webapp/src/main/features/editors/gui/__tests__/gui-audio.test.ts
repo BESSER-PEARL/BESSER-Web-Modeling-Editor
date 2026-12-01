@@ -21,7 +21,7 @@ describe('temporary audio requests', () => {
   });
   it('explains an unavailable backend', async () => {
     vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, 'Not Found'));
-    await expect(requestGuiAudio(snapshot)).rejects.toThrow('Restart the updated backend');
+    await expect(requestGuiAudio(snapshot)).rejects.toThrow('not available on this server');
   });
   it('rejects empty or incompatible responses', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ clips: [] });

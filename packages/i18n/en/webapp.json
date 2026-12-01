@@ -200,60 +200,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Working on it…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Preparing your configuration…",
       "rules": "Applying predefined literature-based mapping to recommend a fitting configuration.",
-      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile.",
-      "transform": "This might take a while to cook up the best transformed agent setup and apply it to your diagram."
+      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile."
     },
     "title": "Agent Configuration",
     "subtitle": "Configure the agent runtime, platforms, and connection settings.",
-    "tabsAriaLabel": "Agent configuration sections",
-    "tab": {
-      "runtime": "Agent Runtime",
-      "personalization": "Personalization"
-    },
-    "loadSavedLabel": "Load a saved customization",
-    "activeBadgeTitleFallback": "Unnamed customization",
-    "activeLabel": "Active: {{name}}",
-    "unnamedShort": "Unnamed",
-    "selectAriaLabel": "Load a saved customization",
-    "noSavedYet": "No saved customizations yet",
-    "selectSaved": "Select a saved customization",
-    "load": "Load",
-    "section": {
-      "show": "Show",
-      "hide": "Hide"
-    },
-    "profileMapping": {
-      "title": "User Profile Mapping",
-      "description": "Select the user profile that should guide personalization and automatic configuration proposals.",
-      "label": "User Profile Mapping",
-      "noTabs": "No User Diagram tabs with models available yet",
-      "selectProfile": "Select a user profile",
-      "createFirst": "Create or load a User Diagram tab first.",
-      "statusLine": "Current project User Diagram status: {{status}}.",
-      "statusAvailable": "available",
-      "statusMissing": "missing"
-    },
-    "propose": {
-      "rules": "Automatically propose configuration using predefined rules",
-      "llm": "Automatically propose configuration using LLMs",
-      "rag": "Automatically propose configuration using RAG based"
-    },
-    "recommendation": {
-      "title": "Latest predefined-rule recommendation",
-      "matched_one": "{{count}} literature-based rule matched.",
-      "matched_other": "{{count}} literature-based rules matched.",
-      "none": "No specific literature rule matched. Baseline defaults were preserved.",
-      "signals": "Detected signals: age {{age}}, languages {{languages}}, multilingual {{multilingual}}.",
-      "na": "n/a",
-      "matchedRuleFallback": "Matched rule"
-    },
     "runtime": {
       "title": "Agent Runtime",
-      "description": "Runtime settings for the active agent diagram (platform, intent recognition, LLM provider/model). These values live on the agent diagram itself, not in global storage.",
       "platform": "Platform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -263,7 +217,6 @@
       "intentLlmBased": "LLM-based",
       "llm": "LLM",
       "useDefault": "(use default)",
-      "defineLlmHint": "Define an LLM in the LLMs section below to use it here.",
       "defineLlmsHint": "Define LLMs in the <components>Agent Components</components> page.",
       "enabled": "Enabled",
       "boolTrue": "True",
@@ -373,199 +326,9 @@
       },
       "enablePlatform": "Enable {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs available to the agent.",
-      "empty": "No LLMs defined yet. Click \"Add LLM\" to create one.",
-      "add": "Add LLM"
-    },
     "row": {
       "default": "Default",
-      "name": "Name",
-      "namePlaceholder": "e.g. gpt-4o-mini",
-      "provider": "Provider",
-      "numPrevMessages": "Number of previous messages",
-      "ollamaBaseUrl": "Base URL",
-      "ollamaModel": "Model",
-      "ollamaModelPlaceholder": "e.g. llama3, mistral, qwen2.5",
-      "parameters": "Parameters (JSON)",
-      "globalContext": "Global context (optional)",
-      "globalContextPlaceholder": "System-level context appended to every prompt",
-      "setDefault": "Set as default",
-      "remove": "Remove",
-      "unnamedLlm": "(unnamed LLM)",
-      "errors": {
-        "notObject": "Parameters must be a JSON object",
-        "invalidJson": "Invalid JSON"
-      }
-    },
-    "overview": {
-      "title": "Personalization Overview",
-      "description": "Open one section at a time to keep the same focused editing flow as in the previous version."
-    },
-    "presentation": {
-      "title": "Presentation",
-      "subtitle": "Language, style, readability, voice, and avatar."
-    },
-    "field": {
-      "language": "Language",
-      "style": "Style",
-      "languageComplexity": "Language Complexity",
-      "sentenceLength": "Sentence Length"
-    },
-    "language": {
-      "original": "Original",
-      "english": "English",
-      "spanish": "Spanish",
-      "french": "French",
-      "german": "German",
-      "portuguese": "Portuguese",
-      "luxembourgish": "Luxembourgish",
-      "italian": "Italian"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Friendly",
-      "technical": "Technical"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Medium",
-      "complex": "Complex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Concise",
-      "verbose": "Verbose"
-    },
-    "useAbbreviations": "Use abbreviations",
-    "interface": {
-      "heading": "Style of text in interface",
-      "size": "Size",
-      "font": "Font",
-      "lineSpacing": "Line Spacing",
-      "alignment": "Alignment",
-      "contrast": "Contrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesque",
-      "condensed": "Condensed"
-    },
-    "alignment": {
-      "left": "Left",
-      "center": "Center",
-      "justify": "Justify"
-    },
-    "contrast": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Pick a preset suited to different accessibility needs. The swatch shows the actual rendered color.",
-      "radiogroupAria": "Text color preset",
-      "customPrefix": "Current value:",
-      "customSuffix": "(custom — pick a preset above to replace it).",
-      "options": {
-        "default": {
-          "label": "Default (theme)",
-          "description": "Follows the active theme — adapts to light or dark mode."
-        },
-        "black": {
-          "label": "Black — high contrast",
-          "description": "Maximum readability on light backgrounds (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Dark slate — soft high contrast",
-          "description": "High contrast with reduced visual fatigue for long reading."
-        },
-        "slate": {
-          "label": "Slate — medium contrast",
-          "description": "Lower contrast, gentler for low-vision users on bright screens."
-        },
-        "blue": {
-          "label": "Blue — color-blind safe",
-          "description": "Distinguishable across protan and deutan color vision."
-        },
-        "teal": {
-          "label": "Teal — color-blind safe",
-          "description": "Reads as a clear hue across all common color-vision types."
-        },
-        "white": {
-          "label": "White — for dark backgrounds",
-          "description": "Maximum contrast when the agent renders on a dark surface."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Voice Gender",
-      "male": "Male",
-      "female": "Female",
-      "ambiguous": "Ambiguous",
-      "speed": "Voice Speed"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Remove avatar"
-    },
-    "modality": {
-      "title": "Modality",
-      "subtitle": "Configure text plus optional speech input/output.",
-      "input": "Input Modalities",
-      "inputAlways": "Text input is always enabled.",
-      "enableSpeechInput": "Enable speech input",
-      "output": "Output Modalities",
-      "outputAlways": "Text output is always enabled.",
-      "enableSpeechOutput": "Enable speech output"
-    },
-    "content": {
-      "title": "Content",
-      "subtitle": "Adapt responses using the selected user profile mapping.",
-      "adapt": "Adapt content to user profile",
-      "profileNote": "The profile used for adaptation is selected in User Profile Mapping.",
-      "enableNote": "Enable this option to tailor generated responses to the selected profile and its attributes."
-    },
-    "behavior": {
-      "title": "Behavior",
-      "subtitle": "Define response timing and delivery style.",
-      "responseTiming": "Response Timing"
-    },
-    "timing": {
-      "instant": "Instant",
-      "delayed": "Simulated Thinking"
-    },
-    "save": {
-      "title": "Save this customization",
-      "defaultName": "Default Agent Configuration",
-      "description": "When you're done filling in the form above, name your customization and save it here. Saved customizations show up in the \"Load a saved customization\" picker at the top of the page so you can switch between them later.",
-      "nameLabel": "Customization Name",
-      "namePlaceholder": "Give this setup a name",
-      "activeBadge": "Active",
-      "unnamed": "Unnamed customization",
-      "notLinked": "Not linked to a saved customization yet.",
-      "savedLabel": "Saved Customizations",
-      "selectCustomization": "Select a customization",
-      "lastUpdated": "Last updated {{date}}",
-      "loadSelected": "Load Selected",
-      "applying": "Applying…",
-      "saveAndApply": "Save & Apply Configuration",
-      "resetDefaults": "Reset to Defaults",
-      "errors": {
-        "generic": "Failed to save configuration."
-      }
-    },
-    "yaml": {
-      "title": "Agent Configuration File (config.yaml)",
-      "description": "Edit the config.yaml file that will be included when generating the agent.",
-      "linkText": "Configuration properties reference ↗"
+      "unnamedLlm": "(unnamed LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -653,72 +416,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Download or upload configuration files.",
-      "downloadJson": "Download JSON",
-      "uploadJson": "Upload JSON",
-      "uploadNote": "Uploading replaces the current form values but does not auto-save."
-    },
-    "confirm": {
-      "replace": "Replace",
-      "deleteConfig": "Delete configuration \"{{name}}\"?",
-      "overwrite": {
-        "title": "Replace existing configuration?",
-        "description": "A configuration named \"{{name}}\" already exists. Saving will replace it."
-      },
-      "profile": {
-        "title": "Replace existing user profile mapping?",
-        "description": "User profile \"{{profile}}\" is already mapped to configuration \"{{existing}}\". Saving will replace that mapping with \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "Remove this LLM?",
-        "description": "“{{name}}” will be removed. Anything that uses it will fall back to the default LLM."
-      },
-      "reset": {
-        "title": "Reset to defaults?",
-        "description": "All unsaved changes in this form will be replaced with the default values."
-      },
-      "upload": {
-        "title": "Replace the current configuration?",
-        "description": "Loading “{{name}}” will overwrite the values currently in the form."
-      }
-    },
     "noActiveDiagram": "No active agent diagram. Open an agent diagram first.",
     "toasts": {
-      "persistFailed": "Failed to update agent diagram.",
-      "noActiveDiagram": "No active agent diagram.",
-      "nameBeforeDefault": "Give the LLM a name before marking it as default.",
-      "selectToLoad": "Please select a configuration to load.",
-      "notFound": "The selected configuration could not be found.",
-      "loaded": "Configuration \"{{name}}\" loaded.",
-      "selectToDelete": "Please select a configuration to delete.",
-      "deleted": "Configuration deleted.",
-      "selectProfileFirst": "Please select a user profile mapping first.",
-      "profileUnavailable": "The selected user profile is not available. Please select a valid saved user profile.",
       "signInGitHub": "Sign in to GitHub to use recommendations.",
-      "invalidMappingResponse": "Invalid mapping recommendation response received from backend.",
-      "ruleRecApplied_one": "Predefined-rule recommendation applied ({{count}} rule matched).",
-      "ruleRecApplied_other": "Predefined-rule recommendation applied ({{count}} rules matched).",
-      "ruleRecAppliedNone": "Predefined-rule recommendation applied. No specific rule matched, so defaults were preserved.",
-      "mappingRecFailed": "Failed to get mapping-based recommendation: {{message}}",
-      "mappingRecUnexpected": "An unexpected error occurred while requesting a predefined-rule recommendation.",
-      "ragSoon": "RAG-based automatic configuration proposal will be available soon.",
-      "invalidRecResponse": "Invalid recommendation response received from backend.",
-      "llmRecApplied": "LLM-based recommendation applied to the current configuration.",
-      "llmRecFailed": "Failed to get LLM recommendation: {{message}}",
-      "llmRecUnexpected": "An unexpected error occurred while requesting an LLM-based recommendation.",
-      "resetToDefaults": "Configuration reset to default values.",
-      "nameBeforeSave": "Please provide a configuration name before saving.",
-      "openDiagramFirst": "Please open an Agent diagram before saving and applying.",
-      "selectProfileBeforeApply": "Please select a user profile to map before saving and applying.",
-      "transformFailed": "Failed to transform agent model: {{message}}",
-      "transformTimeout": "Personalization is taking longer than expected. Try again with a shorter agent or fewer transformations.",
-      "transformApplied": "Configuration transformed, saved, and applied successfully.",
-      "saveLocalFailed": "Failed to save configuration locally.",
-      "transformUnexpected": "An unexpected error occurred while transforming the agent model.",
-      "uploadLoaded": "Configuration loaded from file. Remember to save it if you want it in your library.",
-      "invalidFile": "Invalid configuration file."
+      "ragSoon": "RAG-based automatic configuration proposal will be available soon."
     }
   },
   "generation": {
@@ -2470,10 +2171,6 @@
         "errorProviderLinkText": "Sentry Privacy Policy",
         "visitProviderIntro": "Visit statistics go to Google Analytics, only after you accept analytics. Google does not store your IP address, and Google signals and ad personalisation are turned off. See",
         "visitProviderLinkText": "Google Privacy Policy"
-      },
-      "notice": {
-        "text": "This app collects anonymous interaction data to help improve BESSER.",
-        "policy": "Privacy Policy"
       }
     },
     "errors": {
@@ -2778,6 +2475,30 @@
       "armedHint": "Click a circuit cell to place {{gate}}. Press Esc to cancel."
     },
     "gui": {
+      "readAloud": {
+        "play": "Play",
+        "playSummary": "Play summary",
+        "listenText": "Listen to this text",
+        "listenSummary": "Listen to summary",
+        "summaryAudio": "Summary audio",
+        "textAudio": "Text audio",
+        "stop": "Stop",
+        "pause": "Pause",
+        "generating": "Generating…",
+        "generatingAudio": "Generating audio…",
+        "aiVoice": "AI-generated voice",
+        "previewFailed": "Audio preview failed. Press Play to try again.",
+        "playbackFailed": "Audio could not be played. Press Play to generate it again.",
+        "errors": {
+          "unexpectedResponse": "The audio service returned an unexpected response. Try again later.",
+          "noReadableText": "This element has no readable text to preview.",
+          "oneBlockAtATime": "Preview one text block at a time.",
+          "invalidClip": "The audio service returned an invalid clip. Try again.",
+          "unavailable": "Audio preview is not available on this server.",
+          "timeout": "Audio generation timed out. Try again with a shorter text block.",
+          "canceled": "Preview canceled"
+        }
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent Title",
@@ -5101,6 +4822,29 @@
     "howTo": "Clicking a button opens the agent or web UI editor; use its Personalize button to apply the selected profile.",
     "close": "Close"
   },
+  "userProfileForm": {
+    "title": "User Profile Form",
+    "closeAria": "Close user profile form",
+    "metamodelUnavailable": "The user metamodel isn't available yet. Open this on a User Profile diagram once the editor has finished loading.",
+    "addProfile": "Add profile",
+    "footerHint": "Each profile is a User plus its connected elements. Changes sync live with the diagram; fill a value to turn a field into a matching criterion.",
+    "profile": "Profile",
+    "profileName": "Profile name",
+    "profileNamePlaceholder": "Name this profile…",
+    "removeProfile": "Remove profile",
+    "removeNamed": "Remove {{name}}",
+    "profilePersonalization": "Profile personalization",
+    "attributes": "Attributes",
+    "noParts": "No parts are defined in the metamodel.",
+    "include": "Include",
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "notIncluded": "Not included.",
+    "noneAdded": "No {{name}} added yet.",
+    "comparisonOperatorAria": "{{name}} comparison operator",
+    "valueAria": "{{name}} value",
+    "valuePlaceholder": "value"
+  },
   "recommendPersonalization": {
     "title": "Recommend Personalization",
     "description": "Get recommended personalization settings based on the user profile model.",
@@ -5121,11 +4865,31 @@
     "selectAll": "Select all",
     "deselectAll": "Deselect all",
     "apply": "Apply Recommendations",
-    "applySelected": "Apply ({{count}} change(s))",
+    "applySelected_one": "Apply ({{count}} change)",
+    "applySelected_other": "Apply ({{count}} changes)",
     "applied": "Personalization recommendations applied successfully.",
     "failed": "Failed to get recommendation: {{message}}",
     "validating": "Validating...",
-    "validationFailed": "The diagram has validation errors. Please fix them before applying recommendations."
+    "validationFailed": "The diagram has validation errors. Please fix them before applying recommendations.",
+    "fields": {
+      "language": "Language",
+      "conversationalTone": "Conversational tone",
+      "explanationStyle": "Explanation style",
+      "languageComplexity": "Language complexity",
+      "sentenceLength": "Sentence length",
+      "useAbbreviations": "Use abbreviations",
+      "fontSize": "Font size",
+      "fontFamily": "Font family",
+      "lineSpacing": "Line spacing",
+      "alignment": "Alignment",
+      "textColor": "Text color",
+      "contrast": "Contrast",
+      "voiceGender": "Voice gender",
+      "voiceSpeed": "Voice speed",
+      "inputModalities": "Input modalities",
+      "outputModalities": "Output modalities",
+      "adaptContent": "Adapt content"
+    }
   },
   "tutorials": {
     "pageTitle": "Tutorials",

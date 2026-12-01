@@ -43,17 +43,6 @@ export interface UserPresentationSpec {
   useAbbreviations?: boolean;
 }
 
-/** Shared choices and examples for both profile editors. */
-export const EXPLANATION_STYLE_OPTIONS = [
-  { value: 'original', label: 'Original', example: 'Keep the existing way of explaining information.' },
-  { value: 'direct', label: 'Direct', example: 'The fortress protected the city.' },
-  { value: 'step-by-step', label: 'Step-by-step', example: 'First, select a ticket. Then, confirm your booking.' },
-  { value: 'narrative', label: 'Narrative', example: 'Imagine approaching the city: the fortress stands before you, protecting the people inside.' },
-] as const;
-
-export const EXPLANATION_STYLE_HELP =
-  'Changes how information is explained while preserving facts and the core message. Applies where useful; practical answers such as opening hours stay direct.';
-
 export interface UserModalitySpec {
   inputModalities?: string[];
   outputModalities?: string[];
@@ -111,6 +100,7 @@ export const isPersonalizationSpecEmpty = (spec?: UserPersonalizationSpec | null
 export const PERSONALIZATION_OPTIONS = {
   language: ['original', 'english', 'spanish', 'french', 'german', 'portuguese', 'luxembourgish', 'italian'],
   conversationalTone: ['original', 'formal', 'informal', 'friendly', 'technical'],
+  explanationStyle: ['original', 'direct', 'step-by-step', 'narrative'],
   languageComplexity: ['original', 'simple', 'medium', 'complex'],
   sentenceLength: ['original', 'concise', 'verbose'],
   font: ['sans', 'serif', 'monospace', 'neutral', 'grotesque', 'condensed', 'hyperlegible', 'lexend', 'dyslexia', 'verdana', 'fredoka'],

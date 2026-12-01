@@ -3,14 +3,14 @@ import { createPortal } from 'react-dom';
 import { SketchPicker } from 'react-color';
 import styled from 'styled-components';
 import { Divider } from '../../../components/controls/divider/divider';
+import { localized } from '../../../components/i18n/localized';
+import { I18nContext } from '../../../components/i18n/i18n-context';
 import {
   UserContentSpec,
   UserGuiPresentationSpec,
   UserModalitySpec,
   UserPersonalizationSpec,
   UserPresentationSpec,
-  EXPLANATION_STYLE_OPTIONS,
-  EXPLANATION_STYLE_HELP,
   isPersonalizationSpecEmpty,
   cleanPersonalizationSpec as clean,
   PERSONALIZATION_OPTIONS,
@@ -258,7 +258,7 @@ const speechModalities = (on: boolean): string[] | undefined => (on ? ['text', '
 type Props = {
   value?: UserPersonalizationSpec;
   onChange: (next: UserPersonalizationSpec | undefined) => void;
-  /** Optional label for the toggle button (default "Personalization"). */
+  /** Optional label for the toggle button (default: the translated "Personalization"). */
   label?: string;
   /** Start expanded (default: expanded when a spec already exists). */
   defaultOpen?: boolean;
@@ -281,11 +281,11 @@ const LANGUAGE_OPTIONS = PERSONALIZATION_OPTIONS.language;
  * black / red / green / blue set. Anything else goes through the "custom" chip,
  * which opens a modern color picker (saturation/hue/hex).
  */
-const COLOR_PRESETS: { label: string; value: string }[] = [
-  { label: 'black', value: '#000000' },
-  { label: 'red', value: '#ff0000' },
-  { label: 'green', value: '#008000' },
-  { label: 'blue', value: '#0000ff' },
+const COLOR_PRESETS: { key: string; value: string }[] = [
+  { key: 'black', value: '#000000' },
+  { key: 'red', value: '#ff0000' },
+  { key: 'green', value: '#008000' },
+  { key: 'blue', value: '#0000ff' },
 ];
 const PRESET_VALUES = COLOR_PRESETS.map((c) => c.value);
 
@@ -297,12 +297,18 @@ const RAINBOW =
 
 const eqColor = (a?: string, b?: string) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
 
+type Translate = I18nContext['translate'];
+
+/** Translated label for an option value; falls back to the raw value for unknown ones. */
+const optionLabel = (translate: Translate, value: string): string =>
+  translate(`personalizationEditor.options.${value}`) || value;
+
 /**
  * Text-color picker for the canvas popup: preset swatches inline plus a "custom"
  * chip that toggles a modern `SketchPicker` (rendered inline, not in a floating
  * layer, so it can't be clipped by the editor's own popup).
  */
-const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) => void }> = ({ value, onChange }) => {
+const ColorField = localized(({ value, onChange, translate }: { value?: string; onChange: (v: string | undefined) => void } & I18nContext) => {
   const [open, setOpen] = useState(false);
   const isCustom = !!value && !PRESET_VALUES.some((p) => eqColor(value, p));
   const custom = value && HEX_RE.test(value) ? value : '#000000';
@@ -310,10 +316,10 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
   return (
     <div style={{ margin: '6px 0' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-        <RowLabel>Color</RowLabel>
+        <RowLabel>{translate('personalizationEditor.fields.color')}</RowLabel>
         <button
           type="button"
-          title="Keep the original text color"
+          title={translate('personalizationEditor.color.keepOriginal')}
           aria-pressed={!value}
           onClick={() => {
             onChange(undefined);
@@ -321,7 +327,7 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
           }}
           style={{ background: 'transparent', border: 'none', color: 'inherit', opacity: value ? 0.6 : 1, cursor: 'pointer', fontSize: 12 }}
         >
-          Original
+          {translate('personalizationEditor.original')}
         </button>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -329,8 +335,8 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
           <button
             key={c.value}
             type="button"
-            title={c.label}
-            aria-label={c.label}
+            title={translate(`personalizationEditor.color.${c.key}`)}
+            aria-label={translate(`personalizationEditor.color.${c.key}`)}
             onClick={() => {
               onChange(c.value);
               setOpen(false);
@@ -349,8 +355,8 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
         ))}
         <button
           type="button"
-          title="Custom color"
-          aria-label="Custom color"
+          title={translate('personalizationEditor.color.custom')}
+          aria-label={translate('personalizationEditor.color.custom')}
           onClick={() => setOpen((o) => !o)}
           style={{
             width: 20,
@@ -377,7 +383,7 @@ const ColorField: React.FC<{ value?: string; onChange: (v: string | undefined) =
       )}
     </div>
   );
-};
+});
 
 const parseNumber = (raw: string): number | undefined => {
   if (raw.trim() === '') return undefined;
@@ -386,24 +392,33 @@ const parseNumber = (raw: string): number | undefined => {
 };
 
 const FONT_SIZE_PRESETS = [
-  { label: 'Medium (18px)', value: 18 },
-  { label: 'Large (24px)', value: 24 },
-  { label: 'Extra large (32px)', value: 32 },
+  { labelKey: 'presets.fontSize.medium', value: 18 },
+  { labelKey: 'presets.fontSize.large', value: 24 },
+  { labelKey: 'presets.fontSize.extraLarge', value: 32 },
 ];
 
 const LINE_SPACING_PRESETS = [
-  { label: 'Normal (1.2)', value: 1.2 },
-  { label: 'Comfortable (1.5)', value: 1.5 },
-  { label: 'Spacious (1.8)', value: 1.8 },
+  { labelKey: 'presets.lineSpacing.normal', value: 1.2 },
+  { labelKey: 'presets.lineSpacing.comfortable', value: 1.5 },
+  { labelKey: 'presets.lineSpacing.spacious', value: 1.8 },
 ];
 
-const NumberPresetField: React.FC<{
+const NumberPresetField = localized(({
+  label,
+  customLabel,
+  value,
+  presets,
+  step = 1,
+  onChange,
+  translate,
+}: {
   label: string;
+  customLabel: string;
   value?: number;
-  presets: { label: string; value: number }[];
+  presets: { labelKey: string; value: number }[];
   step?: number;
   onChange: (value: number | undefined) => void;
-}> = ({ label, value, presets, step = 1, onChange }) => {
+} & I18nContext) => {
   const [customSelected, setCustomSelected] = useState(false);
   const custom = customSelected || (value !== undefined && !presets.some((preset) => preset.value === value));
   return (
@@ -418,17 +433,19 @@ const NumberPresetField: React.FC<{
             if (selected !== 'custom') onChange(parseNumber(selected));
           }}
         >
-          <option value="">Original</option>
-          {presets.map((preset) => <option key={preset.value} value={preset.value}>{preset.label}</option>)}
-          <option value="custom">Custom</option>
+          <option value="">{translate('personalizationEditor.original')}</option>
+          {presets.map((preset) => (
+            <option key={preset.value} value={preset.value}>{translate(`personalizationEditor.${preset.labelKey}`)}</option>
+          ))}
+          <option value="custom">{translate('personalizationEditor.custom')}</option>
         </Select>
       </Row>
       {custom && (
         <Row>
-          <RowLabel>Custom {label.toLowerCase()}</RowLabel>
+          <RowLabel>{customLabel}</RowLabel>
           <Input
             type="number"
-            placeholder="Original"
+            placeholder={translate('personalizationEditor.original')}
             min={step}
             step={step}
             value={value ?? ''}
@@ -442,19 +459,25 @@ const NumberPresetField: React.FC<{
       )}
     </div>
   );
-};
+});
 
 type TextStylingSpec = Pick<UserPresentationSpec, 'size' | 'font' | 'lineSpacing' | 'alignment' | 'color' | 'contrast'>;
 
-const TextStyleFields: React.FC<{
+const TextStyleFields = localized(({
+  presentation,
+  onChange: patchPresentation,
+  isVisible = () => true,
+  translate,
+}: {
   presentation: TextStylingSpec;
   onChange: (patch: Partial<TextStylingSpec>) => void;
   isVisible?: (key: PersonalizationFieldKey) => boolean;
-}> = ({ presentation, onChange: patchPresentation, isVisible = () => true }) => (
+} & I18nContext) => (
   <>
     {isVisible('presentation.size') && (
       <NumberPresetField
-        label="Font size"
+        label={translate('personalizationEditor.fields.fontSize')}
+        customLabel={translate('personalizationEditor.fields.customFontSize')}
         value={presentation.size}
         presets={FONT_SIZE_PRESETS}
         onChange={(size) => patchPresentation({ size })}
@@ -462,21 +485,22 @@ const TextStyleFields: React.FC<{
     )}
     {isVisible('presentation.font') && (
       <Row>
-        <RowLabel>Font</RowLabel>
+        <RowLabel>{translate('personalizationEditor.fields.font')}</RowLabel>
         <Select
           value={presentation.font ?? ''}
           onChange={(e) => patchPresentation({ font: (e.target.value || undefined) as UserPresentationSpec['font'] })}
         >
-          <option value="">Original</option>
+          <option value="">{translate('personalizationEditor.original')}</option>
           {PERSONALIZATION_OPTIONS.font.map((f) => (
-            <option key={f} value={f}>{f}</option>
+            <option key={f} value={f}>{optionLabel(translate, f)}</option>
           ))}
         </Select>
       </Row>
     )}
     {isVisible('presentation.lineSpacing') && (
       <NumberPresetField
-        label="Line spacing"
+        label={translate('personalizationEditor.fields.lineSpacing')}
+        customLabel={translate('personalizationEditor.fields.customLineSpacing')}
         value={presentation.lineSpacing}
         presets={LINE_SPACING_PRESETS}
         step={0.1}
@@ -485,28 +509,28 @@ const TextStyleFields: React.FC<{
     )}
     {isVisible('presentation.alignment') && (
       <Row>
-        <RowLabel>Alignment</RowLabel>
+        <RowLabel>{translate('personalizationEditor.fields.alignment')}</RowLabel>
         <Select
           value={presentation.alignment ?? ''}
           onChange={(e) => patchPresentation({ alignment: (e.target.value || undefined) as UserPresentationSpec['alignment'] })}
         >
-          <option value="">Original</option>
+          <option value="">{translate('personalizationEditor.original')}</option>
           {PERSONALIZATION_OPTIONS.alignment.map((a) => (
-            <option key={a} value={a}>{a}</option>
+            <option key={a} value={a}>{optionLabel(translate, a)}</option>
           ))}
         </Select>
       </Row>
     )}
     {isVisible('presentation.contrast') && (
       <Row>
-        <RowLabel>Contrast</RowLabel>
+        <RowLabel>{translate('personalizationEditor.fields.contrast')}</RowLabel>
         <Select
           value={presentation.contrast ?? ''}
           onChange={(e) => patchPresentation({ contrast: (e.target.value || undefined) as UserPresentationSpec['contrast'] })}
         >
-          <option value="">Original</option>
+          <option value="">{translate('personalizationEditor.original')}</option>
           {PERSONALIZATION_OPTIONS.contrast.map((c) => (
-            <option key={c} value={c}>{c}</option>
+            <option key={c} value={c}>{optionLabel(translate, c)}</option>
           ))}
         </Select>
       </Row>
@@ -515,52 +539,47 @@ const TextStyleFields: React.FC<{
       <ColorField value={presentation.color} onChange={(color) => patchPresentation({ color })} />
     )}
   </>
-);
+));
 
-const PersonalizationHelp: React.FC<{ onClose: () => void }> = ({ onClose }) =>
-  createPortal(
+const HELP_AGENT_ITEMS = [
+  'language', 'conversationalTone', 'explanationStyle', 'languageComplexity', 'sentenceLength',
+  'useAbbreviations', 'interface', 'adaptContent', 'modality', 'voice',
+] as const;
+const HELP_GUI_ITEMS = ['language', 'complexity', 'styling', 'adaptContent', 'summarize', 'readAloud'] as const;
+
+const PersonalizationHelp = localized(({ onClose, translate }: { onClose: () => void } & I18nContext) => {
+  const t = (key: string) => translate(`personalizationEditor.help.${key}`);
+  return createPortal(
     <HelpOverlay onClick={onClose}>
-      <HelpDialog role="dialog" aria-label="What can I set?" onClick={(e) => e.stopPropagation()}>
-        <HelpClose type="button" aria-label="Close" onClick={onClose}>×</HelpClose>
-        <h3>What can I set?</h3>
-        <p>
-          Describe how the agent and the website should change for this group of users.
-          Leave a setting on <strong>Original</strong> to keep things as they are.
-        </p>
+      <HelpDialog role="dialog" aria-label={t('title')} onClick={(e) => e.stopPropagation()}>
+        <HelpClose type="button" aria-label={translate('personalizationEditor.close')} onClick={onClose}>×</HelpClose>
+        <h3>{t('title')}</h3>
+        <p>{t('intro')}</p>
 
-        <h4>Agent</h4>
+        <h4>{t('agentHeading')}</h4>
         <ul>
-          <li><strong>Language</strong>: the language the agent answers in.</li>
-          <li><strong>Conversational tone</strong>: how the agent talks to the user (formal, friendly, ...).</li>
-          <li><strong>Explanation style</strong>: direct (just the facts), step-by-step, or told as a short story.</li>
-          <li><strong>Language complexity</strong>: simple or complex words.</li>
-          <li><strong>Sentence length</strong>: shorter or longer sentences.</li>
-          <li><strong>Use abbreviations</strong>: allow short forms such as "e.g.".</li>
-          <li><strong>Interface</strong>: text size, font, line spacing, alignment, contrast and color of the chat.</li>
-          <li><strong>Adapt content to this user profile</strong>: the agent adjusts what it says to the profile, using the information it already has.</li>
-          <li><strong>Input / Output</strong>: how the user talks to the agent and how it answers (text or speech).</li>
-          <li><strong>Voice gender / speed</strong>: the voice used when the agent speaks. Needs speech output.</li>
+          {HELP_AGENT_ITEMS.map((item) => (
+            <li key={item}><strong>{t(`agent.${item}.name`)}</strong>: {t(`agent.${item}.desc`)}</li>
+          ))}
         </ul>
 
-        <h4>GUI (website)</h4>
+        <h4>{t('guiHeading')}</h4>
         <ul>
-          <li><strong>Language</strong>: the language of the page text.</li>
-          <li><strong>Text complexity and sentence length</strong>: simpler words and shorter sentences.</li>
-          <li><strong>Text styling</strong>: bigger text, other font, more line spacing, alignment, contrast and color.</li>
-          <li><strong>Adapt content to this user profile</strong>: rewrites parts of the page so they fit the profile.</li>
-          <li><strong>Summarize long content</strong>: adds a short, easy summary above long texts. The full text stays.</li>
-          <li><strong>Read text aloud</strong>: adds Play buttons below the texts so they can be listened to.</li>
+          {HELP_GUI_ITEMS.map((item) => (
+            <li key={item}><strong>{t(`gui.${item}.name`)}</strong>: {t(`gui.${item}.desc`)}</li>
+          ))}
         </ul>
 
-        <p style={{ marginTop: 14, opacity: 0.75 }}>
-          Changes to wording, summaries and content are made automatically by an AI model, keeping the meaning of the text.
-        </p>
+        <p style={{ marginTop: 14, opacity: 0.75 }}>{t('disclaimer')}</p>
       </HelpDialog>
     </HelpOverlay>,
     document.body,
   );
+});
 
-export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label, defaultOpen, suggestedFields }) => {
+const PersonalizationEditorBase = ({ value, onChange, label, defaultOpen, suggestedFields, translate }: Props & I18nContext) => {
+  const t = (key: string) => translate(`personalizationEditor.${key}`);
+  const opt = (v: string) => optionLabel(translate, v);
   const [helpOpen, setHelpOpen] = useState(false);
   const [open, setOpen] = useState<boolean>(defaultOpen ?? !isPersonalizationSpecEmpty(value));
   const [showAll, setShowAll] = useState(false);
@@ -656,11 +675,11 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
         type="button"
         active={active}
         onClick={() => setOpen((o) => !o)}
-        title="Configure agent and GUI personalization for this user group"
+        title={t('toggleTitle')}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ opacity: 0.9, fontSize: 18, lineHeight: 1 }}>✦</span>
-          {label ?? 'Personalization'}
+          {label ?? t('defaultLabel')}
           {active && <Dot />}
         </span>
         <span style={{ opacity: 0.75, fontSize: 14 }}>{open ? '▾' : '▸'}</span>
@@ -669,41 +688,41 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
       {open && (
         <div style={{ marginTop: 6 }}>
           <div style={{ display: 'flex' }}>
-            <InfoButton type="button" onClick={() => setHelpOpen(true)} title="Explains everything you can set">
-              <span aria-hidden>ⓘ</span> What can I set?
+            <InfoButton type="button" onClick={() => setHelpOpen(true)} title={t('helpButtonTitle')}>
+              <span aria-hidden>ⓘ</span> {t('helpButton')}
             </InfoButton>
           </div>
           {helpOpen && <PersonalizationHelp onClose={() => setHelpOpen(false)} />}
-          <TargetSection aria-label="Agent personalization">
-            <TargetTitle>AGENT</TargetTitle>
+          <TargetSection aria-label={t('agentAria')}>
+            <TargetTitle>{t('agent')}</TargetTitle>
             {/* Section 1: language/style/complexity + interface styling */}
             {section1Visible && (
               <Section>
-                <SectionTitle>Presentation</SectionTitle>
+                <SectionTitle>{t('sections.presentation')}</SectionTitle>
                 {isVisible('presentation.language') && (
                   <Row>
-                    <RowLabel>Language</RowLabel>
+                    <RowLabel>{t('fields.language')}</RowLabel>
                     <Select
                       value={presentation.language ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ language: (e.target.value || undefined) as UserPresentationSpec['language'] })}
                     >
                       {LANGUAGE_OPTIONS.map((v) => (
-                        <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
+                        <option key={v} value={v}>{opt(v)}</option>
                       ))}
                     </Select>
                   </Row>
                 )}
                 {isVisible('presentation.conversationalTone') && (
                   <Row>
-                    <RowLabel>Conversational tone</RowLabel>
+                    <RowLabel>{t('fields.conversationalTone')}</RowLabel>
                     <Select
-                      aria-label="Conversational tone"
-                      title="How the agent addresses the user."
+                      aria-label={t('fields.conversationalTone')}
+                      title={t('fields.conversationalToneHelp')}
                       value={presentation.conversationalTone ?? presentation.style ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ conversationalTone: (e.target.value || undefined) as UserPresentationSpec['conversationalTone'], style: undefined })}
                     >
                       {PERSONALIZATION_OPTIONS.conversationalTone.map((v) => (
-                        <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
+                        <option key={v} value={v}>{opt(v)}</option>
                       ))}
                     </Select>
                   </Row>
@@ -711,15 +730,15 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                 {isVisible('presentation.explanationStyle') && (
                   <>
                     <Row>
-                      <RowLabel>Explanation style</RowLabel>
+                      <RowLabel>{t('fields.explanationStyle')}</RowLabel>
                       <Select
-                        aria-label="Explanation style"
-                        title={EXPLANATION_STYLE_HELP}
+                        aria-label={t('fields.explanationStyle')}
+                        title={t('fields.explanationStyleHelp')}
                         value={presentation.explanationStyle ?? CONTENT_DEFAULT}
                         onChange={(e) => patchPresentation({ explanationStyle: e.target.value as UserPresentationSpec['explanationStyle'] })}
                       >
-                        {EXPLANATION_STYLE_OPTIONS.map(({ value, label }) => (
-                          <option key={value} value={value}>{label}</option>
+                        {PERSONALIZATION_OPTIONS.explanationStyle.map((v) => (
+                          <option key={v} value={v}>{opt(v)}</option>
                         ))}
                       </Select>
                     </Row>
@@ -727,33 +746,33 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                 )}
                 {isVisible('presentation.languageComplexity') && (
                   <Row>
-                    <RowLabel>Language complexity</RowLabel>
+                    <RowLabel>{t('fields.languageComplexity')}</RowLabel>
                     <Select
                       value={presentation.languageComplexity ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ languageComplexity: (e.target.value || undefined) as UserPresentationSpec['languageComplexity'] })}
                     >
                       {PERSONALIZATION_OPTIONS.languageComplexity.map((v) => (
-                        <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
+                        <option key={v} value={v}>{opt(v)}</option>
                       ))}
                     </Select>
                   </Row>
                 )}
                 {isVisible('presentation.sentenceLength') && (
                   <Row>
-                    <RowLabel>Sentence length</RowLabel>
+                    <RowLabel>{t('fields.sentenceLength')}</RowLabel>
                     <Select
                       value={presentation.sentenceLength ?? CONTENT_DEFAULT}
                       onChange={(e) => patchPresentation({ sentenceLength: (e.target.value || undefined) as UserPresentationSpec['sentenceLength'] })}
                     >
                       {SENTENCE_LENGTH_OPTIONS.map((v) => (
-                        <option key={v} value={v}>{v === 'original' ? 'Original' : v}</option>
+                        <option key={v} value={v}>{opt(v)}</option>
                       ))}
                     </Select>
                   </Row>
                 )}
                 {isVisible('presentation.useAbbreviations') && (
                   <Row>
-                    <RowLabel>Use abbreviations</RowLabel>
+                    <RowLabel>{t('fields.useAbbreviations')}</RowLabel>
                     <input
                       type="checkbox"
                       checked={presentation.useAbbreviations ?? false}
@@ -778,9 +797,9 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
             {/* Section 2: adapt content flag */}
             {section2Visible && (
               <Section>
-                <SectionTitle>Content</SectionTitle>
+                <SectionTitle>{t('sections.content')}</SectionTitle>
                 <CheckRow style={{ alignItems: 'flex-start' }}>
-                  <RowLabel style={{ whiteSpace: 'normal' }}>Adapt content to this user profile</RowLabel>
+                  <RowLabel style={{ whiteSpace: 'normal' }}>{t('fields.adaptContent')}</RowLabel>
                   <input
                     type="checkbox"
                     checked={content.adaptContentToUserProfile ?? false}
@@ -788,7 +807,7 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                   />
                 </CheckRow>
                 <div style={{ opacity: 0.6, fontSize: 12, marginTop: 2 }}>
-                  When enabled, the agent tailors its responses to this profile.
+                  {t('fields.adaptContentHint')}
                 </div>
               </Section>
             )}
@@ -797,15 +816,15 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
             {/* Section 3: modality */}
             {section3Visible && (
               <Section>
-                <SectionTitle>Modality</SectionTitle>
+                <SectionTitle>{t('sections.modality')}</SectionTitle>
                 {isVisible('modality.inputModalities') && (
                   <CheckRow>
-                    <RowLabel>Input</RowLabel>
+                    <RowLabel>{t('fields.input')}</RowLabel>
                     <CheckGroup>
-                      <CheckLabel disabled title="Text is always enabled">
+                      <CheckLabel disabled title={t('modalities.textAlwaysEnabled')}>
                         <input type="checkbox" checked readOnly disabled />
-                        text
-                        <InfoMark title="Text is always enabled">ⓘ</InfoMark>
+                        {t('modalities.text')}
+                        <InfoMark title={t('modalities.textAlwaysEnabled')}>ⓘ</InfoMark>
                       </CheckLabel>
                       <CheckLabel>
                         <input
@@ -813,19 +832,19 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                           checked={(modality.inputModalities ?? []).includes('speech')}
                           onChange={(e) => patchModality({ inputModalities: speechModalities(e.target.checked) })}
                         />
-                        speech
+                        {t('modalities.speech')}
                       </CheckLabel>
                     </CheckGroup>
                   </CheckRow>
                 )}
                 {isVisible('modality.outputModalities') && (
                   <CheckRow>
-                    <RowLabel>Output</RowLabel>
+                    <RowLabel>{t('fields.output')}</RowLabel>
                     <CheckGroup>
-                      <CheckLabel disabled title="Text is always enabled">
+                      <CheckLabel disabled title={t('modalities.textAlwaysEnabled')}>
                         <input type="checkbox" checked readOnly disabled />
-                        text
-                        <InfoMark title="Text is always enabled">ⓘ</InfoMark>
+                        {t('modalities.text')}
+                        <InfoMark title={t('modalities.textAlwaysEnabled')}>ⓘ</InfoMark>
                       </CheckLabel>
                       <CheckLabel>
                         <input
@@ -833,35 +852,35 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
                           checked={(modality.outputModalities ?? []).includes('speech')}
                           onChange={(e) => patchModality({ outputModalities: speechModalities(e.target.checked) })}
                         />
-                        speech
+                        {t('modalities.speech')}
                       </CheckLabel>
                     </CheckGroup>
                   </CheckRow>
                 )}
                 {isVisible('modality.voiceGender') && (
                   <Row style={{ opacity: speechOutputEnabled ? 1 : 0.45 }}>
-                    <RowLabel>Voice gender</RowLabel>
+                    <RowLabel>{t('fields.voiceGender')}</RowLabel>
                     <Select
                       disabled={!speechOutputEnabled}
-                      title={speechOutputEnabled ? undefined : 'Enable speech in Output to set voice gender.'}
+                      title={speechOutputEnabled ? undefined : t('fields.voiceGenderDisabled')}
                       value={modality.voiceGender ?? ''}
                       onChange={(e) => patchModality({ voiceGender: (e.target.value || undefined) as UserModalitySpec['voiceGender'] })}
                     >
-                      <option value="">Original</option>
+                      <option value="">{t('original')}</option>
                       {PERSONALIZATION_OPTIONS.voiceGender.map((g) => (
-                        <option key={g} value={g}>{g}</option>
+                        <option key={g} value={g}>{opt(g)}</option>
                       ))}
                     </Select>
                   </Row>
                 )}
                 {isVisible('modality.voiceSpeed') && (
                   <Row style={{ opacity: speechOutputEnabled ? 1 : 0.45 }}>
-                    <RowLabel>Voice speed</RowLabel>
+                    <RowLabel>{t('fields.voiceSpeed')}</RowLabel>
                     <Input
                       disabled={!speechOutputEnabled}
-                      title={speechOutputEnabled ? undefined : 'Enable speech in Output to set voice speed.'}
+                      title={speechOutputEnabled ? undefined : t('fields.voiceSpeedDisabled')}
                       type="number"
-                      placeholder="Original"
+                      placeholder={t('original')}
                       step="0.1"
                       value={modality.voiceSpeed ?? ''}
                       onChange={(e) => patchModality({ voiceSpeed: parseNumber(e.target.value) })}
@@ -874,61 +893,61 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
             {/* Show all / recommended toggle — only when a non-trivial filter is active */}
             {hasSuggestions && (
               <ShowAllToggle type="button" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? '▲ Show recommended only' : '▼ Show all options'}
+                {showAll ? t('showRecommended') : t('showAll')}
               </ShowAllToggle>
             )}
           </TargetSection>
-          <TargetSection aria-label="GUI personalization">
-            <TargetTitle>GUI</TargetTitle>
+          <TargetSection aria-label={t('guiAria')}>
+            <TargetTitle>{t('gui')}</TargetTitle>
             <Section>
-              <SectionTitle>Presentation</SectionTitle>
+              <SectionTitle>{t('sections.presentation')}</SectionTitle>
               <Row>
-                <RowLabel>Language</RowLabel>
+                <RowLabel>{t('fields.language')}</RowLabel>
                 <Select
                   value={guiPresentation.language ?? 'original'}
                   onChange={(event) => patchGuiPresentation({ language: event.target.value === 'original' ? undefined : event.target.value as UserGuiPresentationSpec['language'] })}
                 >
                   {LANGUAGE_OPTIONS.map((language) => (
-                    <option key={language} value={language}>{language === 'original' ? 'Original' : language}</option>
+                    <option key={language} value={language}>{opt(language)}</option>
                   ))}
                 </Select>
               </Row>
               <Row>
-                <RowLabel>Text complexity</RowLabel>
+                <RowLabel>{t('fields.textComplexity')}</RowLabel>
                 <Select
                   value={guiPresentation.languageComplexity ?? 'original'}
                   onChange={(event) => patchGuiPresentation({ languageComplexity: event.target.value === 'simple' ? 'simple' : undefined })}
                 >
-                  <option value="original">Original</option>
-                  <option value="simple">Simple text</option>
+                  <option value="original">{t('original')}</option>
+                  <option value="simple">{t('options.simpleText')}</option>
                 </Select>
               </Row>
               <Row>
-                <RowLabel>Sentence length</RowLabel>
+                <RowLabel>{t('fields.sentenceLength')}</RowLabel>
                 <Select
                   value={guiPresentation.sentenceLength ?? 'original'}
                   onChange={(event) => patchGuiPresentation({ sentenceLength: event.target.value === 'original' ? undefined : event.target.value as UserGuiPresentationSpec['sentenceLength'] })}
                 >
                   {SENTENCE_LENGTH_OPTIONS.map((length) => (
-                    <option key={length} value={length}>{length === 'original' ? 'Original' : length}</option>
+                    <option key={length} value={length}>{opt(length)}</option>
                   ))}
                 </Select>
               </Row>
               <TextStyleFields presentation={guiPresentation} onChange={patchGuiPresentation} />
             </Section>
             <Section>
-              <SectionTitle>Content</SectionTitle>
+              <SectionTitle>{t('sections.content')}</SectionTitle>
               <CheckRow style={{ alignItems: 'flex-start' }}>
-                <RowLabel style={{ whiteSpace: 'normal' }}>Adapt content to this user profile</RowLabel>
+                <RowLabel style={{ whiteSpace: 'normal' }}>{t('fields.adaptContent')}</RowLabel>
                 <input
                   type="checkbox"
-                  aria-label="Adapt content to this user profile"
+                  aria-label={t('fields.adaptContent')}
                   checked={guiContent.adaptContentToUserProfile ?? false}
                   onChange={(event) => patchGuiContent({ adaptContentToUserProfile: event.target.checked || undefined })}
                 />
               </CheckRow>
               <CheckRow as="label" style={{ alignItems: 'flex-start' }}>
-                <RowLabel style={{ whiteSpace: 'normal' }}>Summarize long content</RowLabel>
+                <RowLabel style={{ whiteSpace: 'normal' }}>{t('fields.summarizeLongContent')}</RowLabel>
                 <input
                   type="checkbox"
                   checked={guiContent.summarizeLongContent ?? false}
@@ -937,9 +956,9 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
               </CheckRow>
             </Section>
             <Section>
-              <SectionTitle>Modality</SectionTitle>
+              <SectionTitle>{t('sections.modality')}</SectionTitle>
               <CheckRow as="label">
-                <RowLabel>Read text aloud</RowLabel>
+                <RowLabel>{t('fields.readAloud')}</RowLabel>
                 <input type="checkbox" checked={spec.gui?.modality?.readAloud ?? false}
                   onChange={(event) => {
                     onChange(clean({ ...spec, gui: { ...spec.gui, modality: { readAloud: event.target.checked || undefined } } }));
@@ -953,3 +972,5 @@ export const PersonalizationEditor: React.FC<Props> = ({ value, onChange, label,
     </Wrapper>
   );
 };
+
+export const PersonalizationEditor = localized(PersonalizationEditorBase);

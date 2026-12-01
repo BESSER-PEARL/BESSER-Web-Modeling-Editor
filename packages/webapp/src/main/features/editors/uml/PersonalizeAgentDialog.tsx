@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { selectActiveDiagram, selectWorkspaceLoading, bumpEditorRevision, refreshProjectStateThunk } from '../../../app/store/workspaceSlice';
+import { selectActiveDiagram, selectWorkspaceLoading, refreshProjectStateThunk } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +23,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { useProject } from '../../../app/hooks/useProject';
+import { ApollonEditorContext } from './apollon-editor-context';
 import type { StoredUserProfile, StoredAgentConfiguration } from '../../../shared/services/storage/local-storage-types';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import {
@@ -62,6 +63,7 @@ interface FlatProfileOption {
 export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ open, onOpenChange }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { editor } = useContext(ApollonEditorContext);
   const activeAgentDiagram = useAppSelector(selectActiveDiagram);
   const { currentProject } = useProject();
 
@@ -251,7 +253,13 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         if (!saved) throw new Error('Failed to save personalized agent diagram');
 
         await dispatch(refreshProjectStateThunk()).unwrap();
-        dispatch(bumpEditorRevision());
+        // Show the personalized model in the live editor. Remounting it
+        // (bumpEditorRevision) would clear the undo history for a plain model update.
+        if (editor) {
+          await editor.nextRender;
+          editor.model = structuredClone(snapshotModel);
+          await editor.nextRender;
+        }
 
         // Also save the profile↔config mapping for the agent config panel
         const configEntry: StoredAgentConfiguration = {
@@ -276,7 +284,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
     } finally {
       setIsApplying(false);
     }
-  }, [selectedKey, activeAgentDiagram, availableProfiles, currentProject, dispatch, onOpenChange, t]);
+  }, [selectedKey, activeAgentDiagram, availableProfiles, currentProject, dispatch, editor, onOpenChange, t]);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!isApplying) {

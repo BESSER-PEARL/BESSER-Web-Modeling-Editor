@@ -1,5 +1,8 @@
 import type { Editor } from 'grapesjs';
+import i18n from '@/main/shared/i18n';
 import { requestGuiAudio } from './guiAudio';
+
+const tr = (key: string) => i18n.t(`editors.gui.readAloud.${key}`);
 
 const CONTROL_ATTRIBUTE = 'data-besser-read-aloud-preview';
 
@@ -74,17 +77,17 @@ function createControl(element: HTMLElement, summary: boolean, onPlay: () => voi
   group.setAttribute(CONTROL_ATTRIBUTE, 'true');
   group.setAttribute('data-gjs-selectable', 'false');
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', summary ? 'Summary audio' : 'Text audio');
+  group.setAttribute('aria-label', summary ? tr('summaryAudio') : tr('textAudio'));
   group.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 16px;';
   group.style.fontSize = doc.defaultView?.getComputedStyle(element).fontSize || 'inherit';
   const play = doc.createElement('button');
   play.type = 'button';
-  play.textContent = summary ? '▶ Play summary' : '▶ Play';
-  play.setAttribute('aria-label', summary ? 'Listen to summary' : 'Listen to this text');
+  play.textContent = summary ? `▶ ${tr('playSummary')}` : `▶ ${tr('play')}`;
+  play.setAttribute('aria-label', summary ? tr('listenSummary') : tr('listenText'));
   play.style.cssText = 'display:inline-flex;align-items:center;padding:6px 12px;min-height:34px;border:1px solid #1d4ed8;border-radius:6px;background:#fff;color:#1d4ed8;font:600 1em/1.2 system-ui,sans-serif;cursor:pointer;';
   const stop = doc.createElement('button');
-  stop.type = 'button'; stop.textContent = '■ Stop'; stop.disabled = true;
-  stop.setAttribute('aria-label', 'Stop');
+  stop.type = 'button'; stop.textContent = `■ ${tr('stop')}`; stop.disabled = true;
+  stop.setAttribute('aria-label', tr('stop'));
   stop.style.cssText = 'padding:6px 12px;min-height:34px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#334155;font:600 1em/1.2 system-ui,sans-serif;cursor:pointer;';
   const status = doc.createElement('span');
   status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
@@ -121,9 +124,9 @@ export function setupGuiReadAloudControls(editor: Editor) {
     return JSON.stringify([page?.getId(), page?.get('besserActiveVariantId')]);
   };
   const resetLabel = (record: Record) => {
-    record.play.textContent = record.summary ? '▶ Play summary' : '▶ Play';
+    record.play.textContent = record.summary ? `▶ ${tr('playSummary')}` : `▶ ${tr('play')}`;
     record.play.setAttribute('aria-pressed', 'false');
-    record.play.setAttribute('aria-label', record.summary ? 'Listen to summary' : 'Listen to this text');
+    record.play.setAttribute('aria-label', record.summary ? tr('listenSummary') : tr('listenText'));
   };
   const releaseAudio = (record: Record) => {
     record.request?.abort(); record.request = undefined;
@@ -136,7 +139,7 @@ export function setupGuiReadAloudControls(editor: Editor) {
     if (record.disposed) return;
     record.play.disabled = false; resetLabel(record); record.stop.disabled = true;
     record.status.setAttribute('role', 'alert'); record.status.style.color = '#b91c1c';
-    record.status.textContent = error instanceof Error ? error.message : 'Audio preview failed. Press Play to try again.';
+    record.status.textContent = error instanceof Error ? error.message : tr('previewFailed');
   };
   const play = async (record: Record) => {
     if (record.disposed || record.request) return;
@@ -148,22 +151,22 @@ export function setupGuiReadAloudControls(editor: Editor) {
     try {
       if (!record.audio) {
         const request = ownRequest = record.request = new AbortController();
-        record.play.disabled = true; record.play.textContent = 'Generating…'; record.stop.disabled = false;
-        record.group.setAttribute('aria-busy', 'true'); record.status.textContent = 'Generating audio…';
+        record.play.disabled = true; record.play.textContent = tr('generating'); record.stop.disabled = false;
+        record.group.setAttribute('aria-busy', 'true'); record.status.textContent = tr('generatingAudio');
         const blob = await requestGuiAudio({ components: [record.component.toJSON()], css: [] }, record.component.getAttributes?.().lang, request.signal);
         if (record.disposed || request.signal.aborted || getContext() !== context || !isReadAloudVariant(editor.Pages.getSelected()) || JSON.stringify(record.component.toJSON()) !== record.fingerprint) return;
         record.request = undefined;
         record.url = URL.createObjectURL(blob);
         const audio = record.audio = record.group.ownerDocument.createElement('audio');
         audio.src = record.url; audio.preload = 'metadata'; audio.hidden = true;
-        audio.addEventListener('play', () => { if (!record.disposed) { record.play.textContent = 'Ⅱ Pause'; record.play.setAttribute('aria-label', 'Pause'); record.play.setAttribute('aria-pressed', 'true'); record.stop.disabled = false; } });
+        audio.addEventListener('play', () => { if (!record.disposed) { record.play.textContent = `Ⅱ ${tr('pause')}`; record.play.setAttribute('aria-label', tr('pause')); record.play.setAttribute('aria-pressed', 'true'); record.stop.disabled = false; } });
         const paused = () => { if (!record.disposed) resetLabel(record); };
         audio.addEventListener('pause', paused); audio.addEventListener('ended', paused);
-        audio.addEventListener('error', () => { if (!record.disposed && audio.hasAttribute('src')) { releaseAudio(record); showError(record, new Error('Audio could not be played. Press Play to generate it again.')); } });
+        audio.addEventListener('error', () => { if (!record.disposed && audio.hasAttribute('src')) { releaseAudio(record); showError(record, new Error(tr('playbackFailed'))); } });
         record.group.append(audio);
       }
       record.play.disabled = false; resetLabel(record); record.group.setAttribute('aria-busy', 'false');
-      record.status.textContent = 'AI-generated voice'; record.stop.disabled = false;
+      record.status.textContent = tr('aiVoice'); record.stop.disabled = false;
       if (intent === playbackIntent && record.audio) {
         await record.audio.play();
       }
@@ -178,7 +181,7 @@ export function setupGuiReadAloudControls(editor: Editor) {
     if (record.request) { record.request.abort(); record.request = undefined; }
     if (record.audio) { record.audio.pause(); record.audio.currentTime = 0; }
     record.play.disabled = false; resetLabel(record); record.group.setAttribute('aria-busy', 'false');
-    record.stop.disabled = !record.audio; record.status.textContent = record.audio ? 'AI-generated voice' : '';
+    record.stop.disabled = !record.audio; record.status.textContent = record.audio ? tr('aiVoice') : '';
   };
   const refresh = () => {
     const next = getContext();

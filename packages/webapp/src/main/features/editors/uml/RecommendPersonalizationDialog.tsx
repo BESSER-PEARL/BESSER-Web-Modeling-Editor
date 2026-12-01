@@ -1,12 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import {
   selectActiveDiagram,
-  bumpEditorRevision,
   updateDiagramModelThunk,
 } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
+import { ApollonEditorContext } from './apollon-editor-context';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
@@ -63,30 +64,30 @@ const FIELD_TO_SPEC: Record<string, { section: 'presentation' | 'modality' | 'co
   'content.adaptContentToUserProfile': { section: 'content', key: 'adaptContentToUserProfile' },
 };
 
-const FIELD_LABELS: Record<string, string> = {
-  'presentation.agentLanguage':        'Language',
-  'presentation.conversationalTone':   'Conversational tone',
-  'presentation.explanationStyle':     'Explanation style',
-  'presentation.agentStyle':           'Conversational tone',
-  'presentation.languageComplexity':   'Language Complexity',
-  'presentation.sentenceLength':       'Sentence Length',
-  'presentation.useAbbreviations':     'Use Abbreviations',
-  'presentation.interfaceStyle.size':  'Font Size',
-  'presentation.interfaceStyle.font':  'Font Family',
-  'presentation.interfaceStyle.lineSpacing': 'Line Spacing',
-  'presentation.interfaceStyle.alignment':   'Alignment',
-  'presentation.interfaceStyle.color':       'Text Color',
-  'presentation.interfaceStyle.contrast':    'Contrast',
-  'presentation.voiceStyle.gender':    'Voice Gender',
-  'presentation.voiceStyle.speed':     'Voice Speed',
-  'modality.inputModalities':          'Input Modalities',
-  'modality.outputModalities':         'Output Modalities',
-  'content.adaptContentToUserProfile': 'Adapt Content',
+const FIELD_LABEL_KEYS: Record<string, string> = {
+  'presentation.agentLanguage':        'language',
+  'presentation.conversationalTone':   'conversationalTone',
+  'presentation.explanationStyle':     'explanationStyle',
+  'presentation.agentStyle':           'conversationalTone',
+  'presentation.languageComplexity':   'languageComplexity',
+  'presentation.sentenceLength':       'sentenceLength',
+  'presentation.useAbbreviations':     'useAbbreviations',
+  'presentation.interfaceStyle.size':  'fontSize',
+  'presentation.interfaceStyle.font':  'fontFamily',
+  'presentation.interfaceStyle.lineSpacing': 'lineSpacing',
+  'presentation.interfaceStyle.alignment':   'alignment',
+  'presentation.interfaceStyle.color':       'textColor',
+  'presentation.interfaceStyle.contrast':    'contrast',
+  'presentation.voiceStyle.gender':    'voiceGender',
+  'presentation.voiceStyle.speed':     'voiceSpeed',
+  'modality.inputModalities':          'inputModalities',
+  'modality.outputModalities':         'outputModalities',
+  'content.adaptContentToUserProfile': 'adaptContent',
 };
 
-function formatValue(value: unknown): string {
+function formatValue(value: unknown, t: TFunction): string {
   if (Array.isArray(value)) return value.join(', ');
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
   if (value === null || value === undefined) return '—';
   return String(value);
 }
@@ -132,6 +133,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
 }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const { editor } = useContext(ApollonEditorContext);
   const { githubSession } = useGitHubAuth();
   const activeDiagram = useAppSelector(selectActiveDiagram);
 
@@ -206,7 +208,6 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
           userProfileModel: structuredClone(profileModel),
           currentConfig: {},
         };
-        if (method === 'llm') body.model = 'gpt-4o';
 
         const data = await (method === 'llm'
           ? recommendAgentConfigLlm(body, githubSession)
@@ -278,7 +279,13 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
       }
 
       await dispatch(updateDiagramModelThunk({ model: updatedModel })).unwrap();
-      dispatch(bumpEditorRevision());
+      // Push the model to the live editor; remounting it (bumpEditorRevision)
+      // would clear the undo history for a plain model update.
+      if (editor) {
+        await editor.nextRender;
+        editor.model = { ...updatedModel };
+        await editor.nextRender;
+      }
       toast.success(t('recommendPersonalization.applied'));
       onOpenChange(false);
     } catch (error) {
@@ -287,7 +294,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
     } finally {
       setIsApplying(false);
     }
-  }, [activeDiagram, profileRecommendations, dispatch, onOpenChange, t]);
+  }, [activeDiagram, profileRecommendations, dispatch, editor, onOpenChange, t]);
 
   const methodHint =
     method === 'rules'
@@ -402,12 +409,14 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                         />
                         <div className="min-w-0 flex-1">
                           <span className="text-xs font-medium">
-                            {FIELD_LABELS[change.field] ?? change.field}
+                            {FIELD_LABEL_KEYS[change.field]
+                              ? t(`recommendPersonalization.fields.${FIELD_LABEL_KEYS[change.field]}`)
+                              : change.field}
                           </span>
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                            <span className="line-through opacity-60">{formatValue(change.from)}</span>
+                            <span className="line-through opacity-60">{formatValue(change.from, t)}</span>
                             <span>→</span>
-                            <span className="font-medium text-foreground">{formatValue(change.to)}</span>
+                            <span className="font-medium text-foreground">{formatValue(change.to, t)}</span>
                           </div>
                         </div>
                       </label>

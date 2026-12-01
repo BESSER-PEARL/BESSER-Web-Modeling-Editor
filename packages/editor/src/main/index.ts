@@ -40,7 +40,7 @@ export * from './services/diagram-bridge';
 export * from './services/settings/settings-service';
 
 // Export the on-demand loader for non-English UI labels
-export { loadLocale } from './components/i18n/i18n-provider';
+export { loadLocale, I18nProvider } from './components/i18n/i18n-provider';
 
 // Export BPMN flow semantics + validation (consumed by the webapp's BPMN
 // import / export + the Phase C vitest coverage).
@@ -150,8 +150,6 @@ export type {
 } from './packages/user-modeling/personalization-spec';
 export {
   isUserPersonalizationSpec,
-  EXPLANATION_STYLE_OPTIONS,
-  EXPLANATION_STYLE_HELP,
   isPersonalizationSpecEmpty,
 } from './packages/user-modeling/personalization-spec';
 // Export the port direction enum used by the public relationship typings, so

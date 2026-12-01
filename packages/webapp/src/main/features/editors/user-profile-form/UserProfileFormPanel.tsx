@@ -11,6 +11,7 @@
 
 import React, { useCallback, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import type { ApollonEditor } from '@besser/wme';
 import { X, Plus, Trash2, ChevronDown, ChevronRight, UserCircle2, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -82,6 +83,7 @@ const AttributeRow: React.FC<{
   showPersonalization?: boolean;
   ownerClassName?: string;
 }> = ({ attr, onChange, showPersonalization = true, ownerClassName }) => {
+  const { t } = useTranslation();
   const isEnum = Array.isArray(attr.enumValues) && attr.enumValues.length > 0;
   const isNumeric = !isEnum && isNumericType(attr.type);
 
@@ -98,7 +100,7 @@ const AttributeRow: React.FC<{
             className={fieldSelectClass}
             value={attr.operator}
             onChange={(e) => onChange({ operator: e.target.value as Operator })}
-            aria-label={`${attr.name} comparison operator`}
+            aria-label={t('userProfileForm.comparisonOperatorAria', { name: attr.name })}
           >
             {OPERATORS.map((op) => (
               <option key={op} value={op}>
@@ -117,7 +119,7 @@ const AttributeRow: React.FC<{
             className={cn(fieldSelectClass, 'w-full flex-1')}
             value={attr.value}
             onChange={(e) => onChange({ value: e.target.value })}
-            aria-label={`${attr.name} value`}
+            aria-label={t('userProfileForm.valueAria', { name: attr.name })}
           >
             <option value="">—</option>
             {attr.enumValues!.map((v) => (
@@ -131,9 +133,9 @@ const AttributeRow: React.FC<{
             type={isNumeric ? 'number' : 'text'}
             className={valueInputClass}
             value={attr.value}
-            placeholder={attr.type || 'value'}
+            placeholder={attr.type || t('userProfileForm.valuePlaceholder')}
             onChange={(e) => onChange({ value: e.target.value })}
-            aria-label={`${attr.name} value`}
+            aria-label={t('userProfileForm.valueAria', { name: attr.name })}
           />
         )}
       </div>
@@ -169,6 +171,7 @@ const InstanceCard: React.FC<{
   onRemove?: () => void;
   label?: string;
 }> = ({ instance, cb, onRemove, label }) => {
+  const { t } = useTranslation();
   const meta = cb.tree.byClassName[instance.className];
   // Runtime / too-user-specific attributes (firstName, address, ...) are hidden
   // from the form so they don't confuse modellers. They stay in
@@ -186,8 +189,8 @@ const InstanceCard: React.FC<{
           <button
             className="ml-auto rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
             onClick={onRemove}
-            aria-label={`Remove ${instance.className}`}
-            title={`Remove ${instance.className}`}
+            aria-label={t('userProfileForm.removeNamed', { name: instance.className })}
+            title={t('userProfileForm.removeNamed', { name: instance.className })}
           >
             <Trash2 className="size-3" />
           </button>
@@ -228,6 +231,7 @@ const PartSection: React.FC<{
   childRef: MetaChildRef;
   cb: EditorCallbacks;
 }> = ({ parent, childRef, cb }) => {
+  const { t } = useTranslation();
   const meta = cb.tree.byClassName[childRef.className];
   const instances = parent.children[childRef.className] || [];
   const isSingle = childRef.multiplicity === 'single';
@@ -258,16 +262,16 @@ const PartSection: React.FC<{
                 else if (instances[0]) cb.removeChild(parent.key, childRef.className, instances[0].key);
               }}
             />
-            Include
+            {t('userProfileForm.include')}
           </label>
         ) : (
           <button
             className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-sm transition-colors hover:border-brand/30 hover:bg-brand/[0.04]"
             onClick={() => cb.addChild(parent.key, childRef.className)}
-            title={`Add ${childRef.className}`}
+            title={t('userProfileForm.addNamed', { name: childRef.className })}
           >
             <Plus className="size-3" />
-            Add
+            {t('userProfileForm.add')}
           </button>
         )}
       </div>
@@ -290,7 +294,9 @@ const PartSection: React.FC<{
             ))
           ) : (
             <p className="pl-1 text-[12px] italic text-muted-foreground">
-              {isSingle ? 'Not included.' : `No ${childRef.className.toLowerCase()} added yet.`}
+              {isSingle
+                ? t('userProfileForm.notIncluded')
+                : t('userProfileForm.noneAdded', { name: childRef.className.toLowerCase() })}
             </p>
           )}
         </div>
@@ -315,6 +321,7 @@ const ProfileCard: React.FC<{
   index: number;
   onRemove?: () => void;
 }> = ({ root, rootMeta, cb, index, onRemove }) => {
+  const { t } = useTranslation();
   const nameIdx = root.attributes.findIndex((attr) => attr.name === USER_NAME_ATTRIBUTE);
   const nameAttr = nameIdx >= 0 ? root.attributes[nameIdx] : null;
 
@@ -328,14 +335,14 @@ const ProfileCard: React.FC<{
             {nameAttr?.value?.trim() || `${rootMeta.className} ${index + 1}`}
           </span>
           <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand">
-            Profile
+            {t('userProfileForm.profile')}
           </span>
           {onRemove && (
             <button
               className="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
               onClick={onRemove}
-              aria-label="Remove profile"
-              title="Remove profile"
+              aria-label={t('userProfileForm.removeProfile')}
+              title={t('userProfileForm.removeProfile')}
             >
               <Trash2 className="size-3.5" />
             </button>
@@ -348,12 +355,12 @@ const ProfileCard: React.FC<{
         {nameAttr && (
           <div className="mt-2">
             <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Profile name
+              {t('userProfileForm.profileName')}
             </label>
             <input
               type="text"
               value={nameAttr.value ?? ''}
-              placeholder="Name this profile…"
+              placeholder={t('userProfileForm.profileNamePlaceholder')}
               onChange={(e) => cb.setAttr(root.key, nameIdx, { value: e.target.value })}
               className="w-full rounded-md border border-brand/25 bg-background px-2 py-1 text-[13px] text-foreground outline-none focus:border-brand"
             />
@@ -382,7 +389,7 @@ const ProfileCard: React.FC<{
         {/* Profile-level personalization (applies to the whole profile) */}
         <div className="mt-2">
           <PersonalizationFields
-            label="Profile personalization"
+            label={t('userProfileForm.profilePersonalization')}
             suggestedFields={getSuggestedPersonalizationFields(root.className)}
             value={root.personalization}
             onChange={(spec) => cb.setInstancePersonalization(root.key, spec)}
@@ -392,7 +399,7 @@ const ProfileCard: React.FC<{
 
       {/* Quick-access attribute chips (personalization level) */}
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Attributes</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{t('userProfileForm.attributes')}</p>
         <div className="flex flex-wrap gap-2">
           {rootMeta.children.map((childRef) => {
             const childMeta = cb.tree.byClassName[childRef.className];
@@ -434,7 +441,7 @@ const ProfileCard: React.FC<{
           <PartSection key={childRef.className} parent={root} childRef={childRef} cb={cb} />
         ))}
         {rootMeta.children.length === 0 && (
-          <p className="text-[13px] italic text-muted-foreground">No parts are defined in the metamodel.</p>
+          <p className="text-[13px] italic text-muted-foreground">{t('userProfileForm.noParts')}</p>
         )}
       </div>
     </div>
@@ -446,6 +453,7 @@ const ProfileCard: React.FC<{
 /* ------------------------------------------------------------------ */
 
 export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open, onClose, editor }) => {
+  const { t } = useTranslation();
   const { tree, profiles, applyEdit, addProfile, removeProfile, ready } = useUserProfileForm(open, editor);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -554,12 +562,12 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
       {/* Header */}
       <div className="flex items-center gap-2 border-b border-brand/12 px-3 py-2">
         <UserCircle2 className="size-4 text-brand" />
-        <span className="text-[15px] font-semibold text-foreground">User Profile Form</span>
+        <span className="text-[15px] font-semibold text-foreground">{t('userProfileForm.title')}</span>
         <button
           className="ml-auto rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           onClick={onClose}
-          aria-label="Close user profile form"
-          title="Close"
+          aria-label={t('userProfileForm.closeAria')}
+          title={t('common.close')}
         >
           <X className="size-4" />
         </button>
@@ -570,10 +578,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
         {!rootMeta || !cb || !ready ? (
           <div className="flex items-start gap-2 rounded-md border border-dashed border-border bg-muted/30 p-3 text-[13px] text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" />
-            <span>
-              The user metamodel isn&apos;t available yet. Open this on a User Profile diagram once the
-              editor has finished loading.
-            </span>
+            <span>{t('userProfileForm.metamodelUnavailable')}</span>
           </div>
         ) : (
           <>
@@ -595,7 +600,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
               onClick={addProfile}
             >
               <Plus className="size-3.5" />
-              Add profile
+              {t('userProfileForm.addProfile')}
             </Button>
           </>
         )}
@@ -603,8 +608,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
 
       {/* Footer hint */}
       <div className="border-t border-brand/12 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
-        Each profile is a User plus its connected elements. Changes sync live with the diagram; fill a
-        value to turn a field into a matching criterion.
+        {t('userProfileForm.footerHint')}
       </div>
     </div>,
     document.body,

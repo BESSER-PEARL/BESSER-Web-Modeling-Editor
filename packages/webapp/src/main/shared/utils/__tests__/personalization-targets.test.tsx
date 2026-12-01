@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { ThemeProvider } from 'styled-components';
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as baseRender, screen, within } from '@testing-library/react';
+import { I18nProvider } from '../../../../../../editor/src/main/components/i18n/i18n-provider';
 import { PersonalizationEditor } from '../../../../../../editor/src/main/packages/user-modeling/personalization/PersonalizationEditor';
 import {
   isPersonalizationSpecEmpty,
@@ -12,6 +13,10 @@ import {
 import { PersonalizationFields } from '../../../features/editors/user-profile-form/PersonalizationFields';
 import { aggregateProfilePersonalization } from '../personalization-aggregation';
 import { UMLUserModelName } from '../../../../../../editor/src/main/packages/user-modeling/uml-user-model-name/uml-user-model-name';
+
+// The editor takes its labels from the diagram editor's translation context.
+const render = (ui: React.ReactElement) =>
+  baseRender(ui, { wrapper: ({ children }) => <I18nProvider>{children}</I18nProvider> });
 
 function ProfileEditor({ initial }: { initial: UserPersonalizationSpec }) {
   const [spec, setSpec] = useState<UserPersonalizationSpec | undefined>(initial);
