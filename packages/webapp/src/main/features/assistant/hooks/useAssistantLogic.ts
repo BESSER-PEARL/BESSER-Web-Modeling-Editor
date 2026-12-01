@@ -31,6 +31,7 @@ import { errorProperties, track } from '../../../shared/services/analytics/event
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
 import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
+import { AT_BOTTOM_TOLERANCE_PX, followsAfterScroll } from './scrollFollow';
 import { recentHistoryFrom } from './recentHistory';
 import {
   messagesFromProjectConversation,
@@ -569,7 +570,7 @@ export function useAssistantLogic({
       el.scrollTop = el.scrollHeight;
       return;
     }
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
     isAtBottomRef.current = atBottom;
     setShowScrollToBottom(!atBottom);
   }, []);
@@ -593,10 +594,15 @@ export function useAssistantLogic({
     }
     if (scrollListenerTargetRef.current === el) return;
     scrollListenerTargetRef.current = el;
+    let lastScrollTop = el.scrollTop;
     const onScroll = () => {
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
-      isAtBottomRef.current = atBottom;
-      setShowScrollToBottom(!atBottom);
+      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
+      const scrolledUp = el.scrollTop < lastScrollTop;
+      lastScrollTop = el.scrollTop;
+      isAtBottomRef.current = followsAfterScroll({ following: isAtBottomRef.current, atBottom, scrolledUp });
+      setShowScrollToBottom(!isAtBottomRef.current);
+      // Our scroll landed short because content grew in the same frame: finish it.
+      if (isAtBottomRef.current && !atBottom && autoScrollRef.current) el.scrollTop = el.scrollHeight;
     };
     el.addEventListener('scroll', onScroll, { passive: true });
   }, [followBottom]);
