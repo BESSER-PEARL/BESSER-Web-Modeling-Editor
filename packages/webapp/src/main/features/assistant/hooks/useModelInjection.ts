@@ -15,7 +15,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import type { AppDispatch } from '../../../app/store/store';
-import type { InjectionCommand, UMLModelingService, ClassSpec, ModelModification } from '../services';
+import type { InjectionCommand, UMLModelingService, ClassSpec, ModelModification, ModelUpdate } from '../services';
 import {
   updateDiagramModelThunk,
   switchDiagramIndexThunk,
@@ -370,6 +370,7 @@ export function useModelInjection({
         }
 
         let newModel: any = null;
+        let snapshotUpdate: ModelUpdate | undefined;
 
         // A rebuild of the open diagram keeps its element ids;
         // replaceExisting=false keeps its content as well.
@@ -414,6 +415,10 @@ export function useModelInjection({
               throw new Error(
                 'inject_complete_system payload is missing a valid classes/states/objects/intents/nodes array',
               );
+            } else if (targetDiagramType === 'ComponentDiagram' && command.model) {
+              const { prepareComponentSnapshot } = await import('../services/converters/ComponentDiagramConverter');
+              snapshotUpdate = prepareComponentSnapshot(command.model, command.message);
+              newModel = snapshotUpdate?.data;
             }
             break;
 
@@ -554,15 +559,17 @@ export function useModelInjection({
           // being destroyed and re-created. The editor-reinit path
           // (bumpEditorRevision) is only used as a fallback when the service
           // isn't available yet.
-          if (command.action === 'modify_model' && modelingServiceRef.current) {
-            await modelingServiceRef.current.injectToEditor({
-              type: 'modification',
-              data: newModel,
-              message:
-                typeof command.message === 'string' && command.message.trim()
-                  ? command.message
-                  : 'Applied model modification',
-            });
+          if ((command.action === 'modify_model' || snapshotUpdate) && modelingServiceRef.current) {
+            await modelingServiceRef.current.injectToEditor(
+              snapshotUpdate ?? {
+                type: 'modification',
+                data: newModel,
+                message:
+                  typeof command.message === 'string' && command.message.trim()
+                    ? command.message
+                    : 'Applied model modification',
+              },
+            );
           } else {
             await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
             // A freshly generated complete class diagram should be ELK-arranged

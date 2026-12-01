@@ -55,7 +55,7 @@ export * from './packages/bpmn/common/governance-dsl';
 
 // Export the agentic Component-diagram stereotype vocabulary (mirrors the
 // BESSER `uml_component/agentic.py` enums) and its token helpers.
-export * from './packages/common/agentic/agentic-tokens';
+export * from './packages/uml-component-diagram/component-tokens';
 
 // Export the multiplicity helpers used by the ER-notation rendering
 // (parseMultiplicity / toERCardinality). Pure functions, safe to import

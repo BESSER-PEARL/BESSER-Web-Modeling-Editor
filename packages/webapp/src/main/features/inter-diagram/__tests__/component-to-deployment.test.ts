@@ -89,7 +89,7 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       c2: el('c2', 'Component', 'ShippingAgent', 's2', 'solution'),
     });
     Object.assign(m.relationships as Record<string, unknown>, {
-      r1: dep('r1', 'c1', 'c2', 'delegates'),
+      r1: dep('r1', 'c1', 'c2'),
     });
     const r = componentModelToDeploymentModel(m);
 
@@ -295,8 +295,8 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
     });
     Object.assign(m.relationships as Record<string, unknown>, {
       r1: dep('r1', 'sup', 'cod', 'supervises'),
-      r2: dep('r2', 'cod', 'rev', 'collaborates'),
-      r3: dep('r3', 'rev', 'sup', 'revises'),
+      r2: dep('r2', 'cod', 'rev'),
+      r3: dep('r3', 'rev', 'sup', 'submits'),
     });
     const r = componentModelToDeploymentModel(m);
 
@@ -332,7 +332,7 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
         c2: el('c2', 'Component', 'Agent B', 's2', 'solution'),
       });
       Object.assign(m2.relationships as Record<string, unknown>, {
-        r1: dep('r1', 'c1', 'c2', 'delegates'),
+        r1: dep('r1', 'c1', 'c2'),
       });
       const r2 = componentModelToDeploymentModel(m2);
       if (!r2.ok) throw new Error('expected ok');
@@ -353,11 +353,40 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       });
       Object.assign(m3.relationships as Record<string, unknown>, {
         r1: dep('r1', 'c1', 'c2', 'supervises'),
-        r2: dep('r2', 'c2', 'c1', 'revises'),
+        r2: dep('r2', 'c2', 'c1', 'submits'),
       });
       const r3 = componentModelToDeploymentModel(m3);
       if (!r3.ok) throw new Error('expected ok');
       expect(associationsOf(r3)).toHaveLength(1);
+    });
+
+    it('projects a bound dependency through its component endpoints', () => {
+      const source = makeBaseModel();
+      Object.assign(source.elements, {
+        agent: el('agent', 'Component', 'Agent', null, 'solution'),
+        repository: el('repository', 'Component', 'Repository', null),
+        query: el('query', 'ComponentInterface', 'Query', null),
+        read: el('read', 'ComponentInterface', 'Read', null),
+        write: el('write', 'ComponentInterface', 'Write', null),
+      });
+      Object.assign(source.relationships, {
+        uses: {
+          ...dep('uses', 'agent', 'repository', 'uses'),
+          interfaceBinding: { required: 'query', provided: 'read' },
+        },
+        'query-link': { ...dep('query-link', 'agent', 'query'), type: 'ComponentInterfaceRequired' },
+        'read-link': { ...dep('read-link', 'repository', 'read'), type: 'ComponentInterfaceProvided' },
+        'write-link': { ...dep('write-link', 'repository', 'write'), type: 'ComponentInterfaceProvided' },
+      });
+      const result = componentModelToDeploymentModel(source);
+      if (!result.ok) throw new Error('expected ok');
+      expect(componentsOf(result).map((element) => element.name)).toEqual(['Agent', 'Repository']);
+      const associations = associationsOf(result);
+      expect(associations).toHaveLength(1);
+      const [association] = associations;
+      expect(result.model.elements[association.source.element].name).toBe('Agent');
+      expect(result.model.elements[association.target.element].name).toBe('Repository');
+      expect(result.elementMapping[association.id]).toBe('uses');
     });
   });
 
@@ -366,11 +395,11 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
     Object.assign(m.elements as Record<string, unknown>, {
       s1: el('s1', 'Subsystem', 'A', null),
       s2: el('s2', 'Subsystem', 'B', null),
-      c1: el('c1', 'Component', 'Manager', 's1', 'solution'),
+      c1: el('c1', 'Component', 'Manager', 's1', 'supervision'),
       c2: el('c2', 'Component', 'Worker', 's2', 'solution'),
     });
     Object.assign(m.relationships as Record<string, unknown>, {
-      r1: dep('r1', 'c1', 'c2', 'delegates'),
+      r1: dep('r1', 'c1', 'c2', 'supervises'),
     });
     const r = componentModelToDeploymentModel(m);
 

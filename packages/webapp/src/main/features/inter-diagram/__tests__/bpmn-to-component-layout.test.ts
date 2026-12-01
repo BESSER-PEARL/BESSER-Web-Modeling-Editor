@@ -138,7 +138,7 @@ describe('bpmnModelToComponentModel layout, rendered by the Component editor', (
         }
         checked++;
       }
-      if (source === agenticStarter) expect(checked).toBe(2); // «revises» and «supervises»
+      if (source === agenticStarter) expect(checked).toBe(2); // «submits» and «supervises»
     },
   );
 });

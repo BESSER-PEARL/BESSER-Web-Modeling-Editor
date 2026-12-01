@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, type UMLComponentDependency, type UMLModel, type UMLRelationship } from '@besser/wme';
 import { importProjectFromJson } from '../../services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../services/storage/ProjectStorageRepository';
 import {
@@ -452,6 +452,51 @@ describe('buildProjectPayloadForBackend lineage strip', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('buildProjectExportEnvelope', () => {
+  it('preserves Component binding and relationship IDs through export, import, and reopening', async () => {
+    const project = createDefaultProject('Bound components', '', '');
+    const diagram = createEmptyDiagram('Components', UMLDiagramType.ComponentDiagram);
+    const model = diagram.model as UMLModel;
+    const bounds = { x: 0, y: 0, width: 120, height: 80 };
+    const component = { owner: null, bounds, type: 'Component' } as const;
+    const socket = { owner: null, bounds, type: 'ComponentInterface' } as const;
+    const agent = { ...component, id: 'agent', name: 'Agent', stereotype: 'solution' };
+    const skill = { ...component, id: 'skill', name: 'Repository', stereotype: 'skill' };
+    model.elements = {
+      agent,
+      skill,
+      query: { ...socket, id: 'query', name: 'Query' },
+      read: { ...socket, id: 'read', name: 'Read' },
+      write: { ...socket, id: 'write', name: 'Write' },
+    };
+    const relationship = (id: string, type: UMLRelationship['type'], source: string, target: string): UMLRelationship => ({
+      id, type, name: '', owner: null, bounds,
+      source: { element: source, direction: 'Right' as UMLRelationship['source']['direction'] },
+      target: { element: target, direction: 'Left' as UMLRelationship['target']['direction'] },
+      path: [{ x: 0, y: 0 }, { x: 120, y: 0 }],
+    });
+    const dependency: UMLComponentDependency = {
+      ...relationship('agent-knows-repository', 'ComponentDependency', agent.id, skill.id),
+      stereotype: 'knows',
+      interfaceBinding: { required: 'query', provided: 'read' },
+    };
+    model.relationships = {
+      [dependency.id]: dependency,
+      'require-query': relationship('require-query', 'ComponentInterfaceRequired', agent.id, 'query'),
+      'provide-read': relationship('provide-read', 'ComponentInterfaceProvided', skill.id, 'read'),
+      'provide-write': relationship('provide-write', 'ComponentInterfaceProvided', skill.id, 'write'),
+    };
+    project.diagrams.ComponentDiagram = [diagram];
+
+    const backend = buildProjectPayloadForBackend(project, ['ComponentDiagram']) as ExportableProjectPayload;
+    expect(backend.diagrams.ComponentDiagram[0].model).toEqual(model);
+
+    const exported = buildProjectExportEnvelope(project, ['ComponentDiagram'], { includePersonalization: false });
+    const imported = await importProjectFromJson(new File([JSON.stringify(exported)], 'project.json'));
+    expect(imported.diagrams.ComponentDiagram[0].model).toEqual(model);
+    const reopened = ProjectStorageRepository.loadProject(imported.id);
+    expect(reopened?.diagrams.ComponentDiagram[0].model).toEqual(model);
+  });
+
   it('round-trips configured Agent resources and derived element lineage through project JSON', async () => {
     const project = createDefaultProject('Configured resources', '', '');
     const agent = createEmptyDiagram('Agent', UMLDiagramType.AgentDiagram);

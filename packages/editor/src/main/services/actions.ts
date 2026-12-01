@@ -23,6 +23,7 @@ import { PatcherActions } from './patcher';
 import { AssociationPopupActions } from './uml-element/connectable/association-popup-repository';
 import { PreviewElement } from '../packages/compose-preview';
 import { PaletteActions } from './palette/palette-types';
+import type { ComponentEditAction } from '../packages/uml-component-diagram/component-edits';
 
 export type Actions =
   | EditorActions
@@ -48,4 +49,5 @@ export type Actions =
   | UndoActions
   | CopyActions
   | AssociationPopupActions
+  | ComponentEditAction
   | PaletteActions;

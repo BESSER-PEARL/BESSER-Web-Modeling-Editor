@@ -435,8 +435,14 @@ export type UMLAssociation = UMLRelationship & {
   };
 };
 
+export type InterfaceBinding = { required: string; provided: string };
+export type CollaborationDirection = 'directed' | 'reciprocal';
+
 export type UMLComponentDependency = UMLRelationship & {
   stereotype?: string;
+  interfaceBinding?: InterfaceBinding;
+  /** Legacy collaborations omit this field and are reciprocal. */
+  collaborationDirection?: CollaborationDirection;
 };
 
 export type UMLDeploymentAssociation = UMLRelationship & {
