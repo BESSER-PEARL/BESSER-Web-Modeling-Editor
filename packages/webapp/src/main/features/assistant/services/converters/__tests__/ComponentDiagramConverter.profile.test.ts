@@ -15,6 +15,17 @@ describe('ComponentDiagramConverter agentic profile', () => {
     expect(() => convert([{ source: 'planner', target: 'writer', stereotype: 'collaborates' }])).toThrow(/roles/);
   });
 
+  it('keeps one collaboration per pair and folds opposite directions into a reciprocal one', () => {
+    const model = convert([
+      { source: 'writer', target: 'retriever', stereotype: 'collaborates' },
+      { source: 'retriever', target: 'writer', stereotype: 'collaborates' },
+      { source: 'writer', target: 'retriever', stereotype: 'collaborates', collaborationDirection: 'directed' },
+    ]);
+    const edges = Object.values(model.relationships);
+    expect(edges).toHaveLength(1);
+    expect(edges[0]).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
+  });
+
   it('checks roles after an unset component stereotype defaults to solution', () => {
     const model = convert(
       [{ source: 'a', target: 'b', stereotype: 'collaborates' }],

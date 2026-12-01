@@ -209,6 +209,21 @@ describe('ComponentDiagramModifier', () => {
     expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'collaborates' })).toThrow(/roles/);
     expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).not.toThrow();
   });
+
+  it('keeps one collaboration per pair: the reverse direction makes it reciprocal', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'solution';
+    original.relationships.d1.stereotype = 'collaborates';
+    original.relationships.d1.collaborationDirection = 'directed';
+    const add = (source: string, target: string) =>
+      modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype: 'collaborates' }));
+
+    const reversed = add('Planner', 'Gateway');
+    expect(Object.keys(reversed.relationships)).toEqual(['d1']);
+    expect(reversed.relationships.d1).toMatchObject({ source: { element: 'c2' }, collaborationDirection: 'reciprocal' });
+    expect(() => add('Gateway', 'Planner')).toThrow(/already collaborate/);
+  });
 });
 
 describe('DeploymentDiagramModifier', () => {

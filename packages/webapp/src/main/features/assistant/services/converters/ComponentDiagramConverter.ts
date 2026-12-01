@@ -235,6 +235,20 @@ export class ComponentDiagramConverter implements DiagramConverter {
           `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${elements[srcId].name}' and '${elements[tgtId].name}'.`,
         );
       }
+      if (kind === 'collaborates') {
+        // One collaboration per unordered pair, as in the BPMN derivation's EdgeDedup.
+        const existing = Object.values(relationships).find(
+          (rel) =>
+            rel.type === 'ComponentDependency' &&
+            getComponentEdgeKind(rel.stereotype) === 'collaborates' &&
+            ((rel.source.element === srcId && rel.target.element === tgtId) ||
+              (rel.source.element === tgtId && rel.target.element === srcId)),
+        );
+        if (existing) {
+          if (existing.source.element === tgtId) existing.collaborationDirection = 'reciprocal';
+          return;
+        }
+      }
       if (dep.interfaceBinding && kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');
       }

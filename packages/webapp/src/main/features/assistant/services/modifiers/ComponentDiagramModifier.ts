@@ -145,6 +145,23 @@ export class ComponentDiagramModifier implements DiagramModifier {
         `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${model.elements[srcId].name}' and '${model.elements[tgtId].name}'.`,
       );
     }
+    if (kind === 'collaborates') {
+      // One collaboration per unordered pair, as the backend requires.
+      const existing = Object.values(model.relationships).find(
+        (rel) =>
+          rel.type === 'ComponentDependency' &&
+          getComponentEdgeKind(rel.stereotype) === 'collaborates' &&
+          ((rel.source?.element === srcId && rel.target?.element === tgtId) ||
+            (rel.source?.element === tgtId && rel.target?.element === srcId)),
+      );
+      if (existing?.source?.element === srcId) {
+        throw new Error(`'${model.elements[srcId].name}' and '${model.elements[tgtId].name}' already collaborate.`);
+      }
+      if (existing) {
+        existing.collaborationDirection = 'reciprocal';
+        return model;
+      }
+    }
     if (interfaceBinding) {
       if (kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');
