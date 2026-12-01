@@ -48,8 +48,11 @@ Data model
    project id that recorded it: copies that push to one repository each change
    only their own entry, so their pushes merge without a conflict, and a pull
    keeps this copy's entry. The project's total is the sum of the entries. A
-   turn the agent reports several times counts once. It is kept when the chat is
-   cleared or cut to its latest 50 turns.
+   turn the agent reports several times counts once. When several models served
+   a turn (``llmUsage.models``), each model's own tokens and cost go to its
+   ``byModel`` total; otherwise the whole turn goes to its main model. It is kept
+   when the chat is cleared or cut to its latest 50 turns, and still written to
+   ``buml/diagrams.json`` when the chat is left out of the repository.
 
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.
