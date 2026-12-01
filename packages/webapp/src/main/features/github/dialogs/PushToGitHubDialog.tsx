@@ -58,6 +58,12 @@ export interface PushToGitHubDialogProps {
   onChangeRepo: () => void;
   push: (config: SpecDrivenPushConfig) => Promise<SpecDrivenPushOutcome>;
   openConflictPullRequest: () => Promise<string | null>;
+  /** Turns of the assistant chat kept on the project; the chat choice is offered only when there are some. */
+  conversationTurns: number;
+  publishConversation: boolean;
+  onPublishConversationChange: (publish: boolean) => void;
+  /** Names still at the editor's default, which reach the repository and the generated app. */
+  defaultNames: { projectName?: string; diagramTitle?: string };
 }
 
 export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
@@ -71,6 +77,10 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
   onChangeRepo,
   push,
   openConflictPullRequest,
+  conversationTurns,
+  publishConversation,
+  onPublishConversationChange,
+  defaultNames,
 }) => {
   const { t } = useTranslation();
   const [repositories, setRepositories] = useState<RepoListing[]>([]);
@@ -543,6 +553,34 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
                 </>
               )}
             </>
+          )}
+
+          {(defaultNames.projectName !== undefined || defaultNames.diagramTitle !== undefined) && (
+            <div className="flex flex-col gap-1 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+              {defaultNames.projectName !== undefined && (
+                <p>{t('github.push.defaultProjectName', { name: defaultNames.projectName })}</p>
+              )}
+              {defaultNames.diagramTitle !== undefined && (
+                <p>{t('github.push.defaultDiagramTitle', { title: defaultNames.diagramTitle })}</p>
+              )}
+            </div>
+          )}
+
+          {conversationTurns > 0 && (
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="push-include-chat"
+                className="mt-0.5"
+                checked={publishConversation}
+                onCheckedChange={onPublishConversationChange}
+              />
+              <div className="grid gap-0.5">
+                <Label htmlFor="push-include-chat" className="font-normal">
+                  {t('github.push.chatInRepo')}
+                </Label>
+                <p className="text-xs text-muted-foreground">{t('github.push.chatInRepoHint', { count: conversationTurns })}</p>
+              </div>
+            </div>
           )}
 
           {inlineError && (

@@ -56,7 +56,11 @@ import {
   writeSpecDrivenPushIntent,
 } from '../../../shared/services/storage/githubStorage';
 import { emitDeliveryEvent } from '../../../shared/services/telemetry/pilotTelemetry';
+import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } from '../../../shared/types/project';
 import type { BesserProject } from '../../../shared/types/project';
+import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
+import { isDefaultProjectName } from '../../../shared/utils/projectName';
+import { setPublishAssistantConversation } from '../../../app/store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { AppDispatch } from '../../../app/store/store';
 import { useProject } from '../../../app/hooks/useProject';
@@ -352,6 +356,21 @@ export interface SpecDrivenPushDialogState {
   push: (config: SpecDrivenPushConfig) => Promise<SpecDrivenPushOutcome>;
   /** Open a pull request for a push GitHub could not merge; returns its URL. */
   openConflictPullRequest: () => Promise<string | null>;
+  conversationTurns: number;
+  publishConversation: boolean;
+  onPublishConversationChange: (publish: boolean) => void;
+  defaultNames: { projectName?: string; diagramTitle?: string };
+}
+
+/** The project name and the class diagram title (the generated app's name) still at the editor's default. */
+function defaultNamesOf(project: BesserProject): SpecDrivenPushDialogState['defaultNames'] {
+  const classDiagram = project.diagrams && project.currentDiagramIndices ? getActiveDiagram(project, 'ClassDiagram') : undefined;
+  return {
+    ...(isDefaultProjectName(project.name) ? { projectName: project.name } : {}),
+    ...(classDiagram && diagramHasContent(classDiagram) && isDefaultDiagramTitle('ClassDiagram', classDiagram.title)
+      ? { diagramTitle: classDiagram.title }
+      : {}),
+  };
 }
 
 export interface UseSpecDrivenGithubPushReturn {
@@ -506,6 +525,14 @@ export function useSpecDrivenGithubPush(
     }
   }, [result, githubSession]);
 
+  const onPublishConversationChange = useCallback(
+    (publish: boolean) => {
+      const project = projectRef.current;
+      if (project) dispatch(setPublishAssistantConversation({ projectId: project.id, publish }));
+    },
+    [dispatch],
+  );
+
   // The dialog only renders once a run is targeted AND we're authenticated —
   // the connect-first effect handles (and closes) the unauthenticated case.
   const open = pushDialogRunId !== null && isAuthenticated;
@@ -523,6 +550,10 @@ export function useSpecDrivenGithubPush(
       onChangeRepo,
       push,
       openConflictPullRequest,
+      conversationTurns: currentProject?.assistantConversation?.turns?.length ?? 0,
+      publishConversation: !currentProject || publishesAssistantConversation(currentProject),
+      onPublishConversationChange,
+      defaultNames: currentProject ? defaultNamesOf(currentProject) : {},
     },
   };
 }

@@ -752,6 +752,15 @@ const workspaceSlice = createSlice({
         ProjectStorageRepository.saveProject(state.project!);
       });
     },
+    /** Whether the assistant conversation is saved in the project's GitHub repo (`settings.publishAssistantConversation`). */
+    setPublishAssistantConversation(state, action: PayloadAction<{ projectId: string; publish: boolean }>) {
+      const { projectId, publish } = action.payload;
+      if (state.project?.id !== projectId) return;
+      state.project.settings = { ...state.project.settings, publishAssistantConversation: publish };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
     clearError(state) {
       state.error = null;
     },
@@ -1051,6 +1060,7 @@ export const {
   setProjectAttribution,
   setProjectConversation,
   recordAssistantTurnUsage,
+  setPublishAssistantConversation,
   clearError,
   updateProjectInfo,
   changeEditorMode,

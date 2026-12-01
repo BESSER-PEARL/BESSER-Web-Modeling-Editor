@@ -431,6 +431,10 @@ export interface ProjectConversation {
 /** The two ways into the editor, chosen on the first-run landing. */
 export type InterfaceMode = 'model' | 'agent';
 
+/** Whether the assistant conversation goes to the project's GitHub repo: yes unless the user left it out. */
+export const publishesAssistantConversation = (project: BesserProject): boolean =>
+  project.settings?.publishAssistantConversation !== false;
+
 // Helper to get the active diagram for a type
 export const getActiveDiagram = (project: BesserProject, type: SupportedDiagramType): ProjectDiagram | undefined => {
   const diagrams = project.diagrams[type];

@@ -6,6 +6,7 @@ import {
   getActiveDiagram,
   diagramHasContent,
   isUMLModel,
+  publishesAssistantConversation,
   userProjectDescription,
 } from '../types/project';
 import { LocalStorageRepository } from '../services/storage/local-storage-repository';
@@ -288,10 +289,6 @@ export function buildProjectExportEnvelope(
 
   return envelope;
 }
-
-/** Whether the assistant conversation goes to the project's GitHub repo: yes unless the user left it out. */
-export const publishesAssistantConversation = (project: BesserProject): boolean =>
-  project.settings?.publishAssistantConversation !== false;
 
 const fingerprint = (text: string): string => {
   let hash = 5381;

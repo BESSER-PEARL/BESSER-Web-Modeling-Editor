@@ -10,6 +10,7 @@ import {
 } from '../../../../shared/services/storage/projectGitHubLink';
 import { recordRunSeedModel } from '../../../../shared/services/storage/specDrivenRunRecords';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
+import { setPublishAssistantConversation } from '../../../../app/store/workspaceSlice';
 
 const RUN_ID = 'e'.repeat(32);
 const confirm = vi.hoisted(() => ({ answer: false, fn: null as unknown as ReturnType<typeof vi.fn> }));
@@ -29,7 +30,7 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), in
 const stable = vi.hoisted(() => ({
   auth: { isAuthenticated: true, isChecking: false, githubSession: 'session' as string | null, login: vi.fn() },
   project: { loadProject: vi.fn(async () => {}) },
-  dispatch: () => {},
+  dispatch: (() => {}) as (action: unknown) => void,
 }));
 const post = vi.hoisted(() => vi.fn());
 vi.mock('../../../../shared/api/api-client', async (importOriginal) => {
@@ -85,6 +86,33 @@ describe('useSpecDrivenGithubPush — Change repo', () => {
 
     expect(result.current.dialog.linkedRepo).toBeNull();
     expect(getProjectGitHubLink('p1')).toMatchObject(link);
+  });
+});
+
+describe('useSpecDrivenGithubPush — what reaches the repository', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('names the defaults that leak into the app and offers the chat choice (G41, G48)', () => {
+    // quizapplication@53f029a: New_Project, and Class_Diagram_3 in main_api.py, database.py, docker-compose.yml.
+    const classDiagram = { id: 'c3', title: 'Class Diagram 3', model: { type: 'ClassDiagram', version: '3.0.0', elements: { e: { id: 'e', type: 'Class', name: 'Quiz' } }, relationships: {} } };
+    const project = {
+      id: 'p1', name: 'New_Project', settings: {}, currentDiagramIndices: { ClassDiagram: 1 },
+      diagrams: { ClassDiagram: [{ id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', elements: {}, relationships: {} } }, classDiagram] },
+      assistantConversation: { turns: [{ role: 'user', content: 'A quiz' }, { role: 'assistant', content: 'Done' }], updatedAt: '' },
+    } as never;
+    const dispatch = vi.fn();
+    stable.dispatch = dispatch;
+    try {
+      const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
+      expect(result.current.dialog.defaultNames).toEqual({ projectName: 'New_Project', diagramTitle: 'Class Diagram 3' });
+      expect(result.current.dialog.conversationTurns).toBe(2);
+      expect(result.current.dialog.publishConversation).toBe(true);
+
+      act(() => result.current.dialog.onPublishConversationChange(false));
+      expect(dispatch).toHaveBeenCalledWith(setPublishAssistantConversation({ projectId: 'p1', publish: false }));
+    } finally {
+      stable.dispatch = () => {};
+    }
   });
 });
 
