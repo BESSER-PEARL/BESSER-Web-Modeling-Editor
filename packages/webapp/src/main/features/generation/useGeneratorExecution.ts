@@ -55,6 +55,7 @@ import {
   normalizeAgentRuntimeConfig,
 } from '../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
+import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import {
   validateJavaClassName,
   validateJavaPackageName,
@@ -856,7 +857,20 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             }
           }
 
-          const webAppResult = await runGen(null, 'web_app', activeDiagramTitle, config as any);
+          let webAppResult = await runGen(null, 'web_app', activeDiagramTitle, config as any);
+          if (!webAppResult.ok && webAppResult.reason === 'read_aloud_audio_unavailable') {
+            // The audio of the read-aloud texts is made while generating and could not be
+            // (no text-to-speech key, or too much text on a page): let the user decide.
+            const withoutAudio = await globalConfirm({
+              title: t('generation.readAloudAudio.title'),
+              description: t('generation.readAloudAudio.description', { reason: webAppResult.error }),
+              confirmLabel: t('generation.readAloudAudio.confirm'),
+            });
+            if (!withoutAudio) {
+              return { ok: false, error: webAppResult.error, reason: 'read_aloud_audio_declined', cause: webAppResult.cause };
+            }
+            webAppResult = await runGen(null, 'web_app', activeDiagramTitle, { ...(config as object | undefined), readAloudAudio: false } as any);
+          }
           if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
           return webAppResult;
         }

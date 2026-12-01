@@ -423,6 +423,11 @@
     }
   },
   "generation": {
+    "readAloudAudio": {
+      "title": "Generate without audio?",
+      "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
+      "confirm": "Generate without audio"
+    },
     "generate": "Generate",
     "deploy": "Deploy",
     "defaultDiagramTitle": "Diagram",
