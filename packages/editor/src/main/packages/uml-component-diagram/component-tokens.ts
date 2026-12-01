@@ -43,6 +43,43 @@ export function getComponentEdgeKind(stereotype?: string): ComponentEdgeKind | u
   return AGENTIC_EDGE_KIND_TOKENS.find((kind) => tokens.includes(kind));
 }
 
+/** Dependency kinds an older modeling agent or editor wrote. */
+export const RETIRED_EDGE_KIND_TOKENS = ['has', 'delegates', 'revises', 'granted', 'implements'] as const;
+export type RetiredEdgeKind = (typeof RETIRED_EDGE_KIND_TOKENS)[number];
+
+export function getRetiredEdgeKind(stereotype?: string): RetiredEdgeKind | undefined {
+  if (getComponentEdgeKind(stereotype)) return undefined;
+  const tokens = stereotypeTokens(stereotype);
+  return RETIRED_EDGE_KIND_TOKENS.find((kind) => tokens.includes(kind));
+}
+
+/**
+ * The kind a retired token became when the endpoint stereotypes fit it: has -> knows (agent to skill),
+ * revises -> submits, delegates -> supervises. Undefined otherwise, including granted and implements.
+ */
+export function retiredEdgeKindSuccessor(
+  retired: RetiredEdgeKind,
+  source?: string,
+  target?: string,
+  distinct = true,
+): ComponentEdgeKind | undefined {
+  const sourceRole = getComponentAgentRole(source);
+  const targetRole = getComponentAgentRole(target);
+  const capabilities: readonly string[] = CAPABILITY_TOKENS;
+  switch (retired) {
+    case 'has':
+      return sourceRole && stereotypeTokens(target).find((token) => capabilities.includes(token)) === 'skill'
+        ? 'knows'
+        : undefined;
+    case 'revises':
+      return isValidComponentRoleEdge('submits', sourceRole, targetRole, distinct) ? 'submits' : undefined;
+    case 'delegates':
+      return isValidComponentRoleEdge('supervises', sourceRole, targetRole, distinct) ? 'supervises' : undefined;
+    default:
+      return undefined;
+  }
+}
+
 export function isAgenticEdgeStereotype(stereotype?: string): boolean {
   return getComponentEdgeKind(stereotype) !== undefined;
 }

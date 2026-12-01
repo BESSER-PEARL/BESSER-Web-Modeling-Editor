@@ -210,6 +210,40 @@ describe('ComponentDiagramModifier', () => {
     expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).not.toThrow();
   });
 
+  it('reads a retired kind from an older agent as its successor only where the roles fit', () => {
+    const original = components();
+    original.relationships = {};
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'supervision';
+    original.elements.c3 = { id: 'c3', type: 'Component', name: 'Search', stereotype: 'skill', bounds: bounds() };
+    const added = (source: string, target: string, dependencyStereotype: string) =>
+      Object.values(
+        modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype }))
+          .relationships,
+      )[0];
+
+    expect(added('Planner', 'Search', 'has')).toMatchObject({ stereotype: 'knows' });
+    expect(added('Planner', 'Gateway', 'revises')).toMatchObject({ stereotype: 'submits' });
+    expect(added('Gateway', 'Planner', 'delegates')).toMatchObject({ stereotype: 'supervises' });
+    for (const [source, target, retired] of [
+      ['Gateway', 'Planner', 'revises'],
+      ['Planner', 'Gateway', 'delegates'],
+      ['Planner', 'Gateway', 'has'],
+      ['Planner', 'Search', 'granted'],
+      ['Planner', 'Gateway', 'implements'],
+    ]) {
+      expect(added(source, target, retired)).not.toHaveProperty('stereotype');
+    }
+  });
+
+  it('names the stereotype filter the agent can send when several dependencies match', () => {
+    const original = components();
+    original.relationships.d2 = { ...original.relationships.d1, id: 'd2', stereotype: 'uses' };
+    expect(() =>
+      modifier.applyModification(original, mod('remove_dependency', {}, { source: 'Gateway', target: 'Planner' })),
+    ).toThrow(/dependencyStereotype/);
+  });
+
   it('keeps one collaboration per pair: the reverse direction makes it reciprocal', () => {
     const original = components();
     original.elements.c1.stereotype = 'solution';

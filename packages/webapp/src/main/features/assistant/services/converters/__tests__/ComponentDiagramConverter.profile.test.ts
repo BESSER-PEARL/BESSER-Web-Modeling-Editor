@@ -26,6 +26,38 @@ describe('ComponentDiagramConverter agentic profile', () => {
     expect(edges[0]).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
   });
 
+  it('reads the retired kinds an older agent sends as typed edges only where the roles fit', () => {
+    const model = convert(
+      [
+        { source: 'writer', target: 'search', stereotype: 'has' },
+        { source: 'writer', target: 'planner', stereotype: 'revises' },
+        { source: 'planner', target: 'writer', stereotype: 'delegates' },
+        { source: 'writer', target: 'retriever', stereotype: 'revises' },
+        { source: 'retriever', target: 'writer', stereotype: 'delegates' },
+        { source: 'writer', target: 'repo', stereotype: 'has' },
+        { source: 'writer', target: 'repo', stereotype: 'granted' },
+        { source: 'retriever', target: 'repo', stereotype: 'implements' },
+      ],
+      [
+        { id: 'writer', name: 'Writer', stereotype: 'solution' },
+        { id: 'retriever', name: 'Retriever', stereotype: 'solution' },
+        { id: 'planner', name: 'Planner', stereotype: 'supervision' },
+        { id: 'search', name: 'Search', stereotype: 'skill' },
+        { id: 'repo', name: 'Repo', stereotype: 'tool' },
+      ],
+    );
+    expect(Object.values(model.relationships).map((rel: any) => rel.stereotype)).toEqual([
+      'knows',
+      'submits',
+      'supervises',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('checks roles after an unset component stereotype defaults to solution', () => {
     const model = convert(
       [{ source: 'a', target: 'b', stereotype: 'collaborates' }],

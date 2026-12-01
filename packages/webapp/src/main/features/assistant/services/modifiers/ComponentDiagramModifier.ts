@@ -15,6 +15,7 @@ import {
 } from '@besser/wme';
 import type { CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
+import { agentDependencyStereotype } from '../converters/ComponentDiagramConverter';
 import { BESSERModel } from '../UMLModelingService';
 
 const COMPONENT_TYPES = ['Component', 'Subsystem'];
@@ -131,7 +132,13 @@ export class ComponentDiagramModifier implements DiagramModifier {
     const srcId = ModifierHelpers.resolveElementRef(model, m.changes.source, COMPONENT_TYPES);
     const tgtId = ModifierHelpers.resolveElementRef(model, m.changes.target, COMPONENT_TYPES);
     if (!srcId || !tgtId) throw new Error('Could not locate source or target element for the dependency.');
-    const { dependencyStereotype, interfaceBinding, collaborationDirection } = m.changes;
+    const { interfaceBinding, collaborationDirection } = m.changes;
+    const dependencyStereotype = agentDependencyStereotype(
+      m.changes.dependencyStereotype,
+      model.elements[srcId]?.stereotype,
+      model.elements[tgtId]?.stereotype,
+      srcId !== tgtId,
+    );
     const kind = getComponentEdgeKind(dependencyStereotype);
     if (
       !isValidComponentRoleEdge(
@@ -261,7 +268,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
       throw new Error(`No dependency from '${m.changes.source ?? ''}' to '${m.changes.target ?? ''}' found.`);
     }
     if (matches.length > 1) {
-      throw new Error('Several Component dependencies match. Specify the relationship id or interface binding.');
+      throw new Error('Several Component dependencies match. Specify the dependencyStereotype, relationship id or interface binding.');
     }
     delete model.relationships[matches[0][0]];
     return model;

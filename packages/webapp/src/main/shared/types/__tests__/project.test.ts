@@ -419,3 +419,51 @@ describe('ensureProjectMigrated Component collaborations', () => {
     expect(Object.keys(withComponents(relationships).relationships)).toEqual(['ab', 'ba']);
   });
 });
+
+describe('ensureProjectMigrated retired Component dependency kinds', () => {
+  const component = (id: string, stereotype: string) => ({ id, type: 'Component', name: id, owner: null, stereotype });
+  const dependency = (id: string, source: string, target: string, stereotype: string) => ({
+    id,
+    type: 'ComponentDependency',
+    stereotype,
+    source: { element: source, direction: 'Right' },
+    target: { element: target, direction: 'Left' },
+  });
+  const migrate = (project: BesserProject) => ensureProjectMigrated(project).diagrams.ComponentDiagram[0].model as UMLModel;
+
+  it('types a stored has / revises edge whose endpoints fit, once, and keeps the others as plain UML', () => {
+    const project = createDefaultProject('Agents', '', 'me');
+    project.diagrams.ComponentDiagram[0].model = {
+      ...(project.diagrams.ComponentDiagram[0].model as UMLModel),
+      elements: {
+        writer: component('writer', 'solution'),
+        peer: component('peer', 'solution'),
+        lead: component('lead', 'supervision'),
+        search: component('search', 'skill'),
+        repo: component('repo', 'tool'),
+      },
+      relationships: {
+        has: dependency('has', 'writer', 'search', 'has'),
+        revises: dependency('revises', 'writer', 'lead', 'revises'),
+        hasTool: dependency('hasTool', 'writer', 'repo', 'has'),
+        revisesPeer: dependency('revisesPeer', 'writer', 'peer', 'revises'),
+        delegates: dependency('delegates', 'lead', 'writer', 'delegates'),
+        granted: dependency('granted', 'writer', 'repo', 'granted'),
+      },
+    } as any;
+    const stereotypes = () =>
+      Object.fromEntries(
+        Object.entries(migrate(project).relationships).map(([id, rel]) => [id, (rel as { stereotype?: string }).stereotype]),
+      );
+    const expected = {
+      has: 'knows',
+      revises: 'submits',
+      hasTool: 'has',
+      revisesPeer: 'revises',
+      delegates: 'delegates',
+      granted: 'granted',
+    };
+    expect(stereotypes()).toEqual(expected);
+    expect(stereotypes()).toEqual(expected);
+  });
+});

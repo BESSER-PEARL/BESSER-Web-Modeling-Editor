@@ -13,9 +13,11 @@ import {
   DEFAULT_COMPONENT_AGENT_ROLE,
   getComponentAgentRole,
   getComponentEdgeKind,
+  getRetiredEdgeKind,
   isValidComponentRoleEdge,
+  retiredEdgeKindSuccessor,
 } from '@besser/wme';
-import type { CollaborationDirection, ComponentEdgeKind, InterfaceBinding } from '@besser/wme';
+import type { CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import { DiagramConverter, centerElementsOnOrigin, generateUniqueId } from './base';
 import type { BESSERModel, ModelUpdate } from '../UMLModelingService';
 
@@ -30,7 +32,7 @@ interface ComponentInterfaceSpec {
 interface ComponentDependencySpec {
   source: string;
   target: string;
-  stereotype?: ComponentEdgeKind | null;
+  stereotype?: string | null;
   interfaceBinding?: InterfaceBinding | null;
   collaborationDirection?: CollaborationDirection;
 }
@@ -44,6 +46,17 @@ export function prepareComponentSnapshot(model: BESSERModel, message: string): M
     data: model,
     message: typeof message === 'string' && message.trim() ? message : 'Applied model modification',
   };
+}
+
+/** An older agent's retired kind becomes its successor where the roles fit, else a plain dependency. */
+export function agentDependencyStereotype(
+  stereotype: string | null | undefined,
+  source: string | undefined,
+  target: string | undefined,
+  distinct: boolean,
+): string | undefined {
+  const retired = getRetiredEdgeKind(stereotype ?? undefined);
+  return retired ? retiredEdgeKindSuccessor(retired, source, target, distinct) : stereotype ?? undefined;
 }
 
 const SUBSYSTEM_W = 300;
@@ -222,7 +235,13 @@ export class ComponentDiagramConverter implements DiagramConverter {
       const tgtId = idMap[String(dep.target)];
       if (!srcId || !tgtId) return;
       const relationship = buildRelationship('ComponentDependency', srcId, tgtId);
-      const kind = getComponentEdgeKind(dep.stereotype ?? undefined);
+      const stereotype = agentDependencyStereotype(
+        dep.stereotype,
+        elements[srcId].stereotype,
+        elements[tgtId].stereotype,
+        srcId !== tgtId,
+      );
+      const kind = getComponentEdgeKind(stereotype);
       if (
         !isValidComponentRoleEdge(
           kind,
@@ -259,7 +278,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
       }
       relationships[relationship.id] = {
         ...relationship,
-        ...(dep.stereotype ? { stereotype: dep.stereotype } : {}),
+        ...(stereotype ? { stereotype } : {}),
         ...(required && provided ? { interfaceBinding: { required, provided } } : {}),
         ...(kind === 'collaborates' && dep.collaborationDirection !== undefined && {
           collaborationDirection: dep.collaborationDirection,
