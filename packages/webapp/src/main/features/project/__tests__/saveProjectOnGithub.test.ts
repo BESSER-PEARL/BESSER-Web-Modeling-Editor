@@ -5,12 +5,16 @@ import { createDefaultProject } from '../../../shared/types/project';
 import { getProjectGitHubLink, modelFingerprint, setProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
 import { createRepoForProject, listRepos } from '../../../shared/api/github';
 import { resetGitHubAuthForTests, startGitHubAuth } from '../../../shared/services/github/githubAuth';
+import { recordAssistantRequest, setTraceStorage } from '../../../shared/traceability/traceStore';
+import { memoryTraceStorage } from '../../../shared/traceability/traceDatabase';
+import type { ProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 vi.mock('../../../shared/api/github', () => ({
   listRepos: vi.fn(),
   createRepoForProject: vi.fn(),
 }));
+vi.mock('../../../shared/api/apiInfo', () => ({ getApiInfo: async () => ({ besser_version: '8.10.1' }) }));
 
 const repo = (name: string, owner = 'octocat') => ({
   id: 1, name, full_name: `${owner}/${name}`, description: null, html_url: '', private: true,
@@ -143,5 +147,23 @@ describe('saveProjectOnGithub', () => {
 
     expect(await saveProjectOnGithub('session', project)).toBeNull();
     expect(getProjectGitHubLink(project.id)).toMatchObject({ repo: 'ddd' });
+  });
+
+  it('writes the BESSER version, and the trace of a project that records one, into the repo (G14, G40)', async () => {
+    // quizapplication@caedc43 buml/diagrams.json: besserVersion absent, no trace, though the project recorded one.
+    setTraceStorage(memoryTraceStorage());
+    const project = createDefaultProject('Shop', '', 'me');
+    project.settings.traceabilityEnabled = true;
+    await recordAssistantRequest(project, 'A shop');
+    vi.mocked(listRepos).mockResolvedValue(listing());
+    vi.mocked(createRepoForProject).mockResolvedValue({
+      success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/shop', commit_sha: 'abc', branch: 'main', message: '',
+    });
+
+    await saveProjectOnGithub('session', project);
+
+    const sent = vi.mocked(createRepoForProject).mock.calls[0][1].project_export as ProjectExportEnvelope;
+    expect(sent.besserVersion).toBe('8.10.1');
+    expect(sent.trace?.operations.length).toBeGreaterThan(0);
   });
 });

@@ -17,8 +17,9 @@ import {
 } from '../services/storage/local-storage-types';
 import { normalizeProjectName } from './projectName';
 import { EDITOR_VERSION } from '../constants/constant';
-import { getCachedBesserVersion } from '../services/besserVersion';
-import { getProjectTrace } from '../traceability/traceStore';
+import { getCachedBesserVersion, loadBesserVersion } from '../services/besserVersion';
+import { readPushedExportStamp, writePushedExportStamp } from '../services/storage/githubStorage';
+import { getProjectTrace, isTraceabilityEnabled, loadProjectTrace } from '../traceability/traceStore';
 import { traceOfDiagrams } from '../traceability/traceSubset';
 import type { TraceFile } from '../types/traceability';
 
@@ -285,5 +286,36 @@ export function buildProjectExportEnvelope(
     if (Object.keys(agentBaseModels).length > 0) envelope.agentBaseModels = agentBaseModels;
   }
 
+  return envelope;
+}
+
+/** Whether the assistant conversation goes to the project's GitHub repo: yes unless the user left it out. */
+export const publishesAssistantConversation = (project: BesserProject): boolean =>
+  project.settings?.publishAssistantConversation !== false;
+
+const fingerprint = (text: string): string => {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return `${text.length}:${(hash >>> 0).toString(16)}`;
+};
+
+/**
+ * The envelope a GitHub push writes as `buml/diagrams.json`: no personalization, the BESSER version, and the
+ * trace when the project records one. Without the assistant conversation when the user left it out, and then
+ * without the trace too, which holds the conversation's requests. While nothing else changed since the last
+ * push, `exportedAt` stays the same, so a re-push changes no file.
+ */
+export async function buildGitHubExportEnvelope(project: BesserProject): Promise<ProjectExportEnvelope> {
+  await loadBesserVersion();
+  const publishChat = publishesAssistantConversation(project);
+  const includeTrace =
+    publishChat && isTraceabilityEnabled(project) && (await loadProjectTrace(project.id)).operations.length > 0;
+  const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false, includeTrace });
+  if (!publishChat) delete envelope.project.assistantConversation;
+
+  const content = fingerprint(JSON.stringify({ ...envelope, exportedAt: '' }));
+  const last = readPushedExportStamp(project.id);
+  if (last?.fingerprint === content) return { ...envelope, exportedAt: last.exportedAt };
+  writePushedExportStamp(project.id, { fingerprint: content, exportedAt: envelope.exportedAt });
   return envelope;
 }

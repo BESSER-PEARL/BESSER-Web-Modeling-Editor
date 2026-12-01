@@ -34,7 +34,9 @@ Data model
    all. Opening a project that has no conversation in this browser (below)
    restores it; a field that is not
    a list of turns restores nothing. Generation requests and gists leave it
-   out. Each turn has its time (``at``); the last reply of an exchange has the
+   out, and so does a GitHub save or push of a project whose
+   ``settings.publishAssistantConversation`` is ``false`` (the push dialog's
+   "Save the assistant chat in the repository"). Each turn has its time (``at``); the last reply of an exchange has the
    ``model`` and the ``llmUsage`` the modeling agent reported for it (``model``,
    ``provider``, ``inputTokens``, ``outputTokens``, ``cachedTokens``, and
    ``costUsd`` when every call had a price).

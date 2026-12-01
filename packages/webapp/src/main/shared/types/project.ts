@@ -362,6 +362,11 @@ export interface BesserProject {
      * `shared/traceability/traceStore.ts`). Optional, so no schema bump.
      */
     traceabilityEnabled?: boolean;
+    /**
+     * Save the assistant conversation (and the trace, which holds its requests) in the project's GitHub repo.
+     * On when unset; the user turns it off in the push dialog. Optional, so no schema bump.
+     */
+    publishAssistantConversation?: boolean;
   };
   /** derivedDiagramId → ElementLineageMap. Sidecar; populated
    *  by the inter-diagram derivation hooks after the derived diagram

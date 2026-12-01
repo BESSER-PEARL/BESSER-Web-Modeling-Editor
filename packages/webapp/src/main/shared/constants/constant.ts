@@ -86,6 +86,8 @@ export const localStorageSystemConfig = localStoragePrefix + 'systemConfig';
 export const localStorageDeployLinkedRepoPrefix = localStoragePrefix + 'deploy_linked_';
 // the GitHub repo a project is linked to (suffix: `<projectId>`); see projectGitHubLink.ts
 export const localStorageGitHubLinkPrefix = localStoragePrefix + 'github_link_';
+// the last project file built for a GitHub push and its exportedAt (suffix: `<projectId>`); see githubStorage.ts
+export const localStorageGitHubPushedExportPrefix = localStoragePrefix + 'github_pushed_export_';
 // what the assistant changed, marked on the canvas (suffix: `<projectId>`); see agentChangeMarks.ts
 export const localStorageAgentChangesPrefix = localStoragePrefix + 'agent_changes_';
 

@@ -40,7 +40,9 @@ const storeRepoModelAsProject = vi.hoisted(() =>
   vi.fn((data: { name: string }, id: string) => ({ id, name: data.name, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } })),
 );
 vi.mock('../../../../shared/services/project-import/projectImport', () => ({ storeRepoModelAsProject }));
-vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildProjectExportEnvelope: () => ({}) }));
+vi.mock('../../../../shared/utils/projectExportUtils', () => ({
+  buildGitHubExportEnvelope: async (project: { id: string }) => ({ builtForGitHub: project.id }),
+}));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({ useGitHubAuth: () => stable.auth }));
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => stable.project }));
 vi.mock('../../../../app/store/hooks', () => ({
@@ -122,6 +124,14 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
     expect(stable.project.loadProject).toHaveBeenCalledWith('p1');
     // Synced at the pushed commit, its fingerprint taken once the editor settles on the new model.
     expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40), baselinePending: true });
+  });
+
+  it('sends the project file built for GitHub: BESSER version, trace, chat choice (G14, G40, G41)', async () => {
+    post.mockResolvedValue(response(null));
+
+    await push();
+
+    expect(post.mock.calls[0][1]).toMatchObject({ projectExport: { builtForGitHub: 'p1' } });
   });
 
   it('keeps the editor model when the push wrote the model the editor sent', async () => {

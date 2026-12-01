@@ -10,7 +10,7 @@ import {
 } from '../../shared/services/storage/projectGitHubLink';
 import { getGitHubAuthState } from '../../shared/services/github/githubAuth';
 import { sanitizeRepoName } from '../../shared/utils/validation';
-import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../shared/utils/projectExportUtils';
 import type { BesserProject } from '../../shared/types/project';
 
 // GitHub's limit on a repository name.
@@ -61,7 +61,7 @@ export async function saveProjectOnGithub(githubSession: string, project: Besser
     description: project.description,
     is_private: true,
     project_data: project,
-    project_export: buildProjectExportEnvelope(project, undefined, { includePersonalization: false }),
+    project_export: await buildGitHubExportEnvelope(project),
   });
   const link: ProjectGitHubLink = {
     owner: result.owner,

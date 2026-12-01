@@ -226,3 +226,8 @@ part about them (``traceOfDiagrams`` in ``traceSubset.ts``): their elements, the
 read them, the prompts and requirements they come from, and the operations, links, actors and tools
 about those. Importing a project checks its trace first and stores it only once the project itself
 is stored.
+
+A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace of a project that
+records one into ``buml/diagrams.json``, beside ``project``. It is left out, with the assistant
+conversation, when the user unticks "Save the assistant chat in the repository" in the push dialog: the
+trace holds the conversation's requests too.

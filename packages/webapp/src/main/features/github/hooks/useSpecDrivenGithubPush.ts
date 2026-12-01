@@ -27,7 +27,7 @@
  * ``dialog`` bag to spread into that component.
  *
  * Reuses ``useGitHubAuth`` for the OAuth session (same instance pattern as
- * ``useDeployment``) and the shared ``buildProjectExportEnvelope``.
+ * ``useDeployment``) and the shared ``buildGitHubExportEnvelope``.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -37,7 +37,7 @@ import { errorProperties, track } from '../../../shared/services/analytics/event
 import i18n from '../../../shared/i18n';
 
 import { ApiError } from '../../../shared/api/api-client';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
@@ -208,10 +208,7 @@ export async function pushRunToRepo(
     !!linkedRepo && config.useExisting && linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase()
     && (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
   try {
-    // Personalization is user-local state — never publish it into a repo.
-    const projectExport = buildProjectExportEnvelope(project, undefined, {
-      includePersonalization: false,
-    });
+    const projectExport = await buildGitHubExportEnvelope(project);
 
     const response = await pushRunToGitHub(githubSession, {
       run_id: id,
