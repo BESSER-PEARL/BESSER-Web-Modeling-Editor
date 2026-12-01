@@ -7,8 +7,10 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 let mockProject: BesserProject | null = null;
 vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: mockProject }) }));
 vi.mock('../AgentRuntimePanel', () => ({
-  AgentRuntimePanel: ({ updateAgentRuntimeConfig }: { updateAgentRuntimeConfig: (patch: object) => void }) => (
-    <button onClick={() => updateAgentRuntimeConfig({ agentPlatform: 'telegram' })}>Change platform</button>
+  AgentRuntimePanel: ({ updateAgentRuntimeConfig, agentLLMElements, agentRuntimeConfig }: any) => (
+    <><button onClick={() => updateAgentRuntimeConfig({ agentPlatform: 'telegram' })}>Change platform</button>
+      <span data-testid="runtime-llms">{agentLLMElements.map((llm: any) => llm.name).join(',')}</span>
+      <span data-testid="runtime-choice">{agentRuntimeConfig.agentLlmName}</span></>
   ),
 }));
 
@@ -27,6 +29,15 @@ describe('AgentConfigurationPanel', () => {
     expect(screen.queryByRole('tab', { name: /personalization/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save & apply configuration/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/map.*user profile/i)).not.toBeInTheDocument();
+  });
+
+  it('lists LLMs stored as agent components and retains the selected name', () => {
+    const diagram = mockProject!.diagrams.AgentDiagram[0];
+    diagram.model = { ...diagram.model, components: { llm1: { id: 'llm1', type: 'AgentLLM', name: 'museum_llm', provider: 'openai' } } } as any;
+    diagram.config = { agentLlmName: 'museum_llm', intentRecognitionTechnology: 'llm-based' };
+    render(<AgentConfigurationPanel />);
+    expect(screen.getByTestId('runtime-llms')).toHaveTextContent('museum_llm');
+    expect(screen.getByTestId('runtime-choice')).toHaveTextContent('museum_llm');
   });
 
   it('preserves existing variant data when runtime settings change', () => {

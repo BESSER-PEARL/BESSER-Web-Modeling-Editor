@@ -1254,7 +1254,7 @@
             },
             "default_llm_name": "gpt-6-luna"
           },
-          "configYaml": "agent:\n  check_transitions_delay: 5\n\nnlp:\n  language: en\n  region: US\n  timezone: Europe/Madrid\n  pre_processing: True\n  intent_threshold: 0.4\n  huggingface:\n    token: YOUR-TOKEN\n  openai:\n    api_key: YOUR-API-KEY\n  replicate:\n    api_key: YOUR-API-KEY\n\nplatforms:\n  websocket:\n    host: localhost\n    port: 8765\n    streamlit:\n      host: 0.0.0.0\n      port: 5000\n      chat:\n        size: 16\n        font: sans\n        line_spacing: 1.5\n        alignment: left\n        color: inherit\n        contrast: medium\n  telegram:\n    token: YOUR-BOT-TOKEN\n  github:\n    personal_token: YOUR-PERSONAL-TOKEN\n    webhook_token: YOUR-WEBHOOK-TOKEN\n    webhook_port: 8901\n  gitlab:\n    personal_token: YOUR-PERSONAL-TOKEN\n    webhook_token: YOUR-WEBHOOK-TOKEN\n    webhook_port: 8901\n  a2a:\n    port: 8000\n\ndb:\n  monitoring:\n    enabled: True\n    dialect: postgresql\n    host: YOUR-DB-HOST\n    port: 5432\n    database: YOUR-DB-NAME\n    username: YOUR-DB-USERNAME\n    password: YOUR-DB-PASSWORD\n  streamlit:\n    enabled: True\n    dialect: postgresql\n    host: YOUR-DB-HOST\n    port: 5432\n    database: YOUR-DB-NAME\n    username: YOUR-DB-USERNAME\n    password: YOUR-DB-PASSWORD",
+          "configYaml": "agent:\n  check_transitions_delay: 5\n\nnlp:\n  language: en\n  region: US\n  timezone: Europe/Madrid\n  pre_processing: True\n  intent_threshold: 0.4\n  huggingface:\n    token: YOUR-TOKEN\n  openai:\n    api_key: YOUR-API-KEY\n  replicate:\n    api_key: YOUR-API-KEY\n\nplatforms:\n  websocket:\n    host: localhost\n    port: 8765\n    streamlit:\n      host: 0.0.0.0\n      port: 5000\n      chat:\n        size: 16\n        font: sans\n        line_spacing: 1.5\n        alignment: left\n        color: inherit\n        contrast: medium\n\n\ndb:\n  monitoring:\n    enabled: True\n    dialect: postgresql\n    host: YOUR-DB-HOST\n    port: 5432\n    database: YOUR-DB-NAME\n    username: YOUR-DB-USERNAME\n    password: YOUR-DB-PASSWORD\n  streamlit:\n    enabled: True\n    dialect: postgresql\n    host: YOUR-DB-HOST\n    port: 5432\n    database: YOUR-DB-NAME\n    username: YOUR-DB-USERNAME\n    password: YOUR-DB-PASSWORD",
           "agentConfigForm": {
             "agent": {
               "check_transitions_delay": "5"
@@ -1284,23 +1284,23 @@
                 "chat_contrast": "medium"
               },
               "telegram": {
-                "enabled": true,
+                "enabled": false,
                 "token": "YOUR-BOT-TOKEN"
               },
               "github": {
-                "enabled": true,
+                "enabled": false,
                 "personal_token": "YOUR-PERSONAL-TOKEN",
                 "webhook_token": "YOUR-WEBHOOK-TOKEN",
                 "webhook_port": "8901"
               },
               "gitlab": {
-                "enabled": true,
+                "enabled": false,
                 "personal_token": "YOUR-PERSONAL-TOKEN",
                 "webhook_token": "YOUR-WEBHOOK-TOKEN",
                 "webhook_port": "8901"
               },
               "a2a": {
-                "enabled": true,
+                "enabled": false,
                 "port": "8000"
               }
             },

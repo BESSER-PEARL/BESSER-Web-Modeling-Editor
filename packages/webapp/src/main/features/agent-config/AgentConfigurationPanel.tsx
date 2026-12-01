@@ -7,6 +7,7 @@ import { getActiveDiagram, isUMLModel } from '../../shared/types/project';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { DEFAULT_AGENT_RUNTIME_CONFIG, type AgentRuntimeConfig } from '../../shared/services/storage/local-storage-repository';
 import { normalizeStoredPlatform } from './runtimeConfigKeys';
+import { getAgentComponents } from '../../shared/utils/projectExportUtils';
 import { AgentRuntimePanel } from './AgentRuntimePanel';
 
 /** Provider on a diagram AgentLLM element. Canonical keys only — see canonicalizeAgentLLMProvider. */
@@ -121,10 +122,10 @@ export const AgentConfigurationPanel: React.FC = () => {
 
   const agentLLMElements = useMemo(() => {
     if (!currentAgentModel) return [];
-    return Object.entries(currentAgentModel.elements || {})
+    return Object.entries(getAgentComponents(currentAgentDiagram))
       .filter(([, element]) => isAgentLLMElement(element))
       .map(([id, element]) => normalizeAgentLLMElement(element, id));
-  }, [currentAgentModel]);
+  }, [currentAgentModel, currentAgentDiagram]);
 
   const updateAgentRuntimeConfig = useCallback((patch: Partial<AgentRuntimeConfig>) => {
     setAgentRuntimeConfig((previous) => {

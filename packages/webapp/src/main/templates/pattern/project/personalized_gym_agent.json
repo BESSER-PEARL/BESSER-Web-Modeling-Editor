@@ -748,12 +748,11 @@
             "agentLanguage": "original",
             "inputModalities": ["text"],
             "outputModalities": ["text"],
-            "agentPlatform": "streamlit",
+            "agentPlatform": "websocket",
             "responseTiming": "instant",
             "agentStyle": "original",
             "llm": {
-              "provider": "openai",
-              "model": "gpt-6-luna"
+              "name": "gpt-4o-mini"
             },
             "languageComplexity": "original",
             "sentenceLength": "original",
@@ -777,7 +776,7 @@
             "personalizedVariants": [
               {
                 "id": "b8d65359-7826-4ce3-a8dc-da01ce8865d7:75032e14-e116-4f62-8526-0bd8473283d5",
-                "profileId": "b8d65359-7826-4ce3-a8dc-da01ce8865d7",
+                "profileId": "b8d65359-7826-4ce3-a8dc-da01ce8865d7::8b66ecde-05bb-43f9-a5ac-b1e1279e8cb3",
                 "profileName": "Teenager",
                 "configurationId": "75032e14-e116-4f62-8526-0bd8473283d5",
                 "configurationName": "CoolConfig",
@@ -1628,7 +1627,7 @@
               },
               {
                 "id": "8892dc19-bacc-4de4-8f27-9ae32842dbbf:ef384a51-8bd6-45bb-952c-03a0944827d8",
-                "profileId": "8892dc19-bacc-4de4-8f27-9ae32842dbbf",
+                "profileId": "8892dc19-bacc-4de4-8f27-9ae32842dbbf::488449e0-5ad0-44db-a739-d505876ddfcb",
                 "profileName": "ParaplegicUser",
                 "configurationId": "ef384a51-8bd6-45bb-952c-03a0944827d8",
                 "configurationName": "paraplegicprofile",
@@ -2478,7 +2477,12 @@
                 }
               }
             ],
-            "activePersonalizedVariantId": null
+            "activePersonalizedVariantId": null,
+            "agentPlatformUseStreamlit": true,
+            "agentLlmProvider": "openai",
+            "agentLlmModel": "gpt-4o-mini",
+            "agentLlmName": "gpt-4o-mini",
+            "default_llm_name": "gpt-4o-mini"
           }
         }
       ],
@@ -2510,10 +2514,17 @@
                   "height": 146
                 },
                 "icon": "7a88f848-8622-4bea-a17a-ff49a0dfdb96",
-                "attributes": [],
+                "attributes": [
+                  "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c"
+                ],
                 "methods": [],
                 "classId": "ce1e2d59-3d7c-4753-adb7-09ca96797f5a",
-                "className": "User"
+                "className": "User",
+                "personalization": {
+                  "presentation": {
+                    "conversationalTone": "informal"
+                  }
+                }
               },
               "7a88f848-8622-4bea-a17a-ff49a0dfdb96": {
                 "id": "7a88f848-8622-4bea-a17a-ff49a0dfdb96",
@@ -2708,6 +2719,20 @@
                   "height": 96
                 },
                 "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"96\" viewBox=\"0 0 2048 1536\"> \t<path fill=\"#6798bf\" d=\"M896 1084q0-54-7.5-100.5t-24.5-90t-51-68.5t-81-25q-64 64-156 64t-156-64q-47 0-81 25t-51 68.5t-24.5 90T256 1084q0 55 31.5 93.5T363 1216h426q44 0 75.5-38.5T896 1084M768 640q0-80-56-136t-136-56t-136 56t-56 136t56 136t136 56t136-56t56-136m1024 480v-64q0-14-9-23t-23-9h-704q-14 0-23 9t-9 23v64q0 14 9 23t23 9h704q14 0 23-9t9-23m-384-256v-64q0-14-9-23t-23-9h-320q-14 0-23 9t-9 23v64q0 14 9 23t23 9h320q14 0 23-9t9-23m384 0v-64q0-14-9-23t-23-9h-192q-14 0-23 9t-9 23v64q0 14 9 23t23 9h192q14 0 23-9t9-23m0-256v-64q0-14-9-23t-23-9h-704q-14 0-23 9t-9 23v64q0 14 9 23t23 9h704q14 0 23-9t9-23M128 256h1792v-96q0-14-9-23t-23-9H160q-14 0-23 9t-9 23zm1920-96v1216q0 66-47 113t-113 47H160q-66 0-113-47T0 1376V160Q0 94 47 47T160 0h1728q66 0 113 47t47 113\" /> </svg>"
+              },
+              "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c": {
+                "id": "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c",
+                "type": "UserModelAttribute",
+                "name": "name = Teenager",
+                "owner": "8b66ecde-05bb-43f9-a5ac-b1e1279e8cb3",
+                "bounds": {
+                  "x": -419,
+                  "y": -290,
+                  "width": 104,
+                  "height": 30
+                },
+                "attributeId": "c099dfb1-b5ed-4a34-9ede-9593be0a49bc",
+                "attributeOperator": "=="
               }
             },
             "relationships": {
@@ -2786,10 +2811,17 @@
                   "height": 146
                 },
                 "icon": "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea",
-                "attributes": [],
+                "attributes": [
+                  "f67eff0c-0ecc-5215-a61f-63e35447c1f2"
+                ],
                 "methods": [],
                 "classId": "ce1e2d59-3d7c-4753-adb7-09ca96797f5a",
-                "className": "User"
+                "className": "User",
+                "personalization": {
+                  "content": {
+                    "adaptContentToUserProfile": true
+                  }
+                }
               },
               "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea": {
                 "id": "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea",
@@ -2803,36 +2835,6 @@
                   "height": 96
                 },
                 "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 20 20\"> \t<g fill=\"none\"> \t\t<path fill=\"url(#fluentColorPerson200)\" d=\"M5.009 11A2 2 0 0 0 3 13c0 1.691.833 2.966 2.135 3.797C6.417 17.614 8.145 18 10 18s3.583-.386 4.865-1.203C16.167 15.967 17 14.69 17 13a2 2 0 0 0-2-2z\" /> \t\t<path fill=\"url(#fluentColorPerson201)\" d=\"M5.009 11A2 2 0 0 0 3 13c0 1.691.833 2.966 2.135 3.797C6.417 17.614 8.145 18 10 18s3.583-.386 4.865-1.203C16.167 15.967 17 14.69 17 13a2 2 0 0 0-2-2z\" /> \t\t<path fill=\"url(#fluentColorPerson202)\" d=\"M10 2a4 4 0 1 0 0 8a4 4 0 0 0 0-8\" /> \t\t<defs> \t\t\t<linearGradient id=\"fluentColorPerson200\" x1=\"6.329\" x2=\"8.591\" y1=\"11.931\" y2=\"19.153\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop offset=\".125\" stop-color=\"#5baad0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#282233\" /> \t\t\t</linearGradient> \t\t\t<linearGradient id=\"fluentColorPerson201\" x1=\"10\" x2=\"13.167\" y1=\"10.167\" y2=\"22\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop stop-color=\"#537fff\" stop-opacity=\"0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#e362f8\" /> \t\t\t</linearGradient> \t\t\t<linearGradient id=\"fluentColorPerson202\" x1=\"7.902\" x2=\"11.979\" y1=\"3.063\" y2=\"9.574\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop offset=\".125\" stop-color=\"#5baad0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#282233\" /> \t\t\t</linearGradient> \t\t</defs> \t</g> </svg>"
-              },
-              "7b9e7742-9b5f-4ba6-8538-2204e16c29c8": {
-                "id": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8",
-                "name": "accessibility_1",
-                "type": "UserModelName",
-                "owner": null,
-                "bounds": {
-                  "x": -215.5,
-                  "y": -83.5,
-                  "width": 127.16666412353516,
-                  "height": 146
-                },
-                "icon": "ae92fda6-2f7b-4d4e-98fe-093e27a57e04",
-                "attributes": [],
-                "methods": [],
-                "classId": "8ccd65ae-e26d-4d7a-bcd0-ff21a2e2e076",
-                "className": "Accessibility"
-              },
-              "ae92fda6-2f7b-4d4e-98fe-093e27a57e04": {
-                "id": "ae92fda6-2f7b-4d4e-98fe-093e27a57e04",
-                "name": "icon",
-                "type": "UserModelIcon",
-                "owner": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8",
-                "bounds": {
-                  "x": -215,
-                  "y": -38,
-                  "width": 127.16666412353516,
-                  "height": 96
-                },
-                "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 16 16\"> \t<path fill=\"#41779a\" d=\"M8 4.5A1.75 1.75 0 1 0 8 1a1.75 1.75 0 0 0 0 3.5M4.198 3.115a1.6 1.6 0 0 0-2.076.873a1.58 1.58 0 0 0 .87 2.07l1.695.685A.5.5 0 0 1 5 7.206V9.13a.5.5 0 0 1-.058.234l-1.755 3.3a1.591 1.591 0 1 0 2.81 1.495l1.783-3.353a.25.25 0 0 1 .441 0l1.783 3.353a1.591 1.591 0 1 0 2.81-1.494L11.06 9.362a.5.5 0 0 1-.06-.235v-1.92a.5.5 0 0 1 .313-.464l1.695-.685a1.58 1.58 0 0 0 .87-2.07a1.6 1.6 0 0 0-2.076-.873l-.781.316c-.256.103-.44.3-.545.518a2.75 2.75 0 0 1-4.952 0a1.05 1.05 0 0 0-.545-.518z\" /> </svg>"
               },
               "5df48dc0-89d1-4b15-9444-a27668a89966": {
                 "id": "5df48dc0-89d1-4b15-9444-a27668a89966",
@@ -2939,101 +2941,63 @@
                   "height": 96
                 },
                 "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 24 24'> <g fill='none' stroke='#1e4b72' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'><path d='M19.5 18h-1.323c-.328 0-.492 0-.619-.086s-.188-.238-.31-.543l-.497-1.242c-.121-.305-.182-.457-.31-.543c-.126-.086-.29-.086-.618-.086H13.5c-.471 0-.707 0-.854-.146c-.146-.147-.146-.383-.146-.854v-4m0-2.5v2.5m0 0h3.889M12.5 6a2 2 0 1 1 0-4a2 2 0 0 1 0 4' /><path d='M9.558 10c-2.87.48-5.058 2.964-5.058 5.958C4.5 19.295 7.217 22 10.57 22a6.07 6.07 0 0 0 4.93-2.517' /></g></svg>"
+              },
+              "f67eff0c-0ecc-5215-a61f-63e35447c1f2": {
+                "id": "f67eff0c-0ecc-5215-a61f-63e35447c1f2",
+                "type": "UserModelAttribute",
+                "name": "name = ParaplegicUser",
+                "owner": "488449e0-5ad0-44db-a739-d505876ddfcb",
+                "bounds": {
+                  "x": -439,
+                  "y": -120,
+                  "width": 104,
+                  "height": 30
+                },
+                "attributeId": "c099dfb1-b5ed-4a34-9ede-9593be0a49bc",
+                "attributeOperator": "=="
               }
             },
             "relationships": {
               "f3a88064-249c-4f0b-9fb8-9d8dcec56094": {
                 "id": "f3a88064-249c-4f0b-9fb8-9d8dcec56094",
-                "name": "",
                 "type": "ObjectLink",
-                "owner": null,
-                "bounds": {
-                  "x": -387,
-                  "y": -161.75,
-                  "width": 235.08333206176758,
-                  "height": 187.75
-                },
-                "path": [
-                  {
-                    "x": 0,
-                    "y": 147.75
-                  },
-                  {
-                    "x": 0,
-                    "y": 187.75
-                  },
-                  {
-                    "x": 93,
-                    "y": 187.75
-                  },
-                  {
-                    "x": 93,
-                    "y": 0
-                  },
-                  {
-                    "x": 235.08333206176758,
-                    "y": 0
-                  },
-                  {
-                    "x": 235.08333206176758,
-                    "y": 78.25
-                  }
-                ],
                 "source": {
-                  "direction": "Down",
-                  "element": "488449e0-5ad0-44db-a739-d505876ddfcb"
+                  "element": "488449e0-5ad0-44db-a739-d505876ddfcb",
+                  "direction": "Right",
+                  "bounds": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 0,
+                    "height": 0
+                  }
                 },
                 "target": {
-                  "direction": "Up",
-                  "element": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8"
+                  "element": "5df48dc0-89d1-4b15-9444-a27668a89966",
+                  "direction": "Left",
+                  "bounds": {
+                    "x": 0,
+                    "y": 0,
+                    "width": 0,
+                    "height": 0
+                  }
                 },
-                "isManuallyLayouted": false
-              },
-              "6f2a9605-d378-4737-82b8-eab065e12395": {
-                "id": "6f2a9605-d378-4737-82b8-eab065e12395",
-                "name": "",
-                "type": "ObjectLink",
-                "owner": null,
                 "bounds": {
-                  "x": -151.91666793823242,
-                  "y": -91,
-                  "width": 143.41666793823242,
-                  "height": 193.5
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
                 },
+                "name": "",
                 "path": [
                   {
-                    "x": 0,
-                    "y": 153.5
+                    "x": 100,
+                    "y": 10
                   },
                   {
                     "x": 0,
-                    "y": 193.5
-                  },
-                  {
-                    "x": 103.58333206176758,
-                    "y": 193.5
-                  },
-                  {
-                    "x": 103.58333206176758,
-                    "y": 0
-                  },
-                  {
-                    "x": 143.41666793823242,
-                    "y": 0
-                  },
-                  {
-                    "x": 143.41666793823242,
-                    "y": 72.5
+                    "y": 10
                   }
                 ],
-                "source": {
-                  "direction": "Down",
-                  "element": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8"
-                },
-                "target": {
-                  "direction": "Up",
-                  "element": "5df48dc0-89d1-4b15-9444-a27668a89966"
-                },
                 "isManuallyLayouted": false
               }
             },
@@ -7730,10 +7694,17 @@
               "height": 146
             },
             "icon": "7a88f848-8622-4bea-a17a-ff49a0dfdb96",
-            "attributes": [],
+            "attributes": [
+              "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c"
+            ],
             "methods": [],
             "classId": "ce1e2d59-3d7c-4753-adb7-09ca96797f5a",
-            "className": "User"
+            "className": "User",
+            "personalization": {
+              "presentation": {
+                "conversationalTone": "informal"
+              }
+            }
           },
           "7a88f848-8622-4bea-a17a-ff49a0dfdb96": {
             "id": "7a88f848-8622-4bea-a17a-ff49a0dfdb96",
@@ -7928,6 +7899,20 @@
               "height": 96
             },
             "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"96\" viewBox=\"0 0 2048 1536\"> \t<path fill=\"#6798bf\" d=\"M896 1084q0-54-7.5-100.5t-24.5-90t-51-68.5t-81-25q-64 64-156 64t-156-64q-47 0-81 25t-51 68.5t-24.5 90T256 1084q0 55 31.5 93.5T363 1216h426q44 0 75.5-38.5T896 1084M768 640q0-80-56-136t-136-56t-136 56t-56 136t56 136t136 56t136-56t56-136m1024 480v-64q0-14-9-23t-23-9h-704q-14 0-23 9t-9 23v64q0 14 9 23t23 9h704q14 0 23-9t9-23m-384-256v-64q0-14-9-23t-23-9h-320q-14 0-23 9t-9 23v64q0 14 9 23t23 9h320q14 0 23-9t9-23m384 0v-64q0-14-9-23t-23-9h-192q-14 0-23 9t-9 23v64q0 14 9 23t23 9h192q14 0 23-9t9-23m0-256v-64q0-14-9-23t-23-9h-704q-14 0-23 9t-9 23v64q0 14 9 23t23 9h704q14 0 23-9t9-23M128 256h1792v-96q0-14-9-23t-23-9H160q-14 0-23 9t-9 23zm1920-96v1216q0 66-47 113t-113 47H160q-66 0-113-47T0 1376V160Q0 94 47 47T160 0h1728q66 0 113 47t47 113\" /> </svg>"
+          },
+          "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c": {
+            "id": "eda6e3bf-1655-50ed-b4cb-c9a11de7bc6c",
+            "type": "UserModelAttribute",
+            "name": "name = Teenager",
+            "owner": "8b66ecde-05bb-43f9-a5ac-b1e1279e8cb3",
+            "bounds": {
+              "x": -419,
+              "y": -290,
+              "width": 104,
+              "height": 30
+            },
+            "attributeId": "c099dfb1-b5ed-4a34-9ede-9593be0a49bc",
+            "attributeOperator": "=="
           }
         },
         "relationships": {
@@ -8006,10 +7991,17 @@
               "height": 146
             },
             "icon": "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea",
-            "attributes": [],
+            "attributes": [
+              "f67eff0c-0ecc-5215-a61f-63e35447c1f2"
+            ],
             "methods": [],
             "classId": "ce1e2d59-3d7c-4753-adb7-09ca96797f5a",
-            "className": "User"
+            "className": "User",
+            "personalization": {
+              "content": {
+                "adaptContentToUserProfile": true
+              }
+            }
           },
           "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea": {
             "id": "c41ce2a8-2a01-4f1e-9f4d-25908a7f82ea",
@@ -8023,36 +8015,6 @@
               "height": 96
             },
             "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 20 20\"> \t<g fill=\"none\"> \t\t<path fill=\"url(#fluentColorPerson200)\" d=\"M5.009 11A2 2 0 0 0 3 13c0 1.691.833 2.966 2.135 3.797C6.417 17.614 8.145 18 10 18s3.583-.386 4.865-1.203C16.167 15.967 17 14.69 17 13a2 2 0 0 0-2-2z\" /> \t\t<path fill=\"url(#fluentColorPerson201)\" d=\"M5.009 11A2 2 0 0 0 3 13c0 1.691.833 2.966 2.135 3.797C6.417 17.614 8.145 18 10 18s3.583-.386 4.865-1.203C16.167 15.967 17 14.69 17 13a2 2 0 0 0-2-2z\" /> \t\t<path fill=\"url(#fluentColorPerson202)\" d=\"M10 2a4 4 0 1 0 0 8a4 4 0 0 0 0-8\" /> \t\t<defs> \t\t\t<linearGradient id=\"fluentColorPerson200\" x1=\"6.329\" x2=\"8.591\" y1=\"11.931\" y2=\"19.153\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop offset=\".125\" stop-color=\"#5baad0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#282233\" /> \t\t\t</linearGradient> \t\t\t<linearGradient id=\"fluentColorPerson201\" x1=\"10\" x2=\"13.167\" y1=\"10.167\" y2=\"22\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop stop-color=\"#537fff\" stop-opacity=\"0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#e362f8\" /> \t\t\t</linearGradient> \t\t\t<linearGradient id=\"fluentColorPerson202\" x1=\"7.902\" x2=\"11.979\" y1=\"3.063\" y2=\"9.574\" gradientUnits=\"userSpaceOnUse\"> \t\t\t\t<stop offset=\".125\" stop-color=\"#5baad0\" /> \t\t\t\t<stop offset=\"1\" stop-color=\"#282233\" /> \t\t\t</linearGradient> \t\t</defs> \t</g> </svg>"
-          },
-          "7b9e7742-9b5f-4ba6-8538-2204e16c29c8": {
-            "id": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8",
-            "name": "accessibility_1",
-            "type": "UserModelName",
-            "owner": null,
-            "bounds": {
-              "x": -215.5,
-              "y": -83.5,
-              "width": 127.16666412353516,
-              "height": 146
-            },
-            "icon": "ae92fda6-2f7b-4d4e-98fe-093e27a57e04",
-            "attributes": [],
-            "methods": [],
-            "classId": "8ccd65ae-e26d-4d7a-bcd0-ff21a2e2e076",
-            "className": "Accessibility"
-          },
-          "ae92fda6-2f7b-4d4e-98fe-093e27a57e04": {
-            "id": "ae92fda6-2f7b-4d4e-98fe-093e27a57e04",
-            "name": "icon",
-            "type": "UserModelIcon",
-            "owner": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8",
-            "bounds": {
-              "x": -215,
-              "y": -38,
-              "width": 127.16666412353516,
-              "height": 96
-            },
-            "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"96\" height=\"96\" viewBox=\"0 0 16 16\"> \t<path fill=\"#41779a\" d=\"M8 4.5A1.75 1.75 0 1 0 8 1a1.75 1.75 0 0 0 0 3.5M4.198 3.115a1.6 1.6 0 0 0-2.076.873a1.58 1.58 0 0 0 .87 2.07l1.695.685A.5.5 0 0 1 5 7.206V9.13a.5.5 0 0 1-.058.234l-1.755 3.3a1.591 1.591 0 1 0 2.81 1.495l1.783-3.353a.25.25 0 0 1 .441 0l1.783 3.353a1.591 1.591 0 1 0 2.81-1.494L11.06 9.362a.5.5 0 0 1-.06-.235v-1.92a.5.5 0 0 1 .313-.464l1.695-.685a1.58 1.58 0 0 0 .87-2.07a1.6 1.6 0 0 0-2.076-.873l-.781.316c-.256.103-.44.3-.545.518a2.75 2.75 0 0 1-4.952 0a1.05 1.05 0 0 0-.545-.518z\" /> </svg>"
           },
           "5df48dc0-89d1-4b15-9444-a27668a89966": {
             "id": "5df48dc0-89d1-4b15-9444-a27668a89966",
@@ -8159,101 +8121,63 @@
               "height": 96
             },
             "icon": "<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 24 24'> <g fill='none' stroke='#1e4b72' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'><path d='M19.5 18h-1.323c-.328 0-.492 0-.619-.086s-.188-.238-.31-.543l-.497-1.242c-.121-.305-.182-.457-.31-.543c-.126-.086-.29-.086-.618-.086H13.5c-.471 0-.707 0-.854-.146c-.146-.147-.146-.383-.146-.854v-4m0-2.5v2.5m0 0h3.889M12.5 6a2 2 0 1 1 0-4a2 2 0 0 1 0 4' /><path d='M9.558 10c-2.87.48-5.058 2.964-5.058 5.958C4.5 19.295 7.217 22 10.57 22a6.07 6.07 0 0 0 4.93-2.517' /></g></svg>"
+          },
+          "f67eff0c-0ecc-5215-a61f-63e35447c1f2": {
+            "id": "f67eff0c-0ecc-5215-a61f-63e35447c1f2",
+            "type": "UserModelAttribute",
+            "name": "name = ParaplegicUser",
+            "owner": "488449e0-5ad0-44db-a739-d505876ddfcb",
+            "bounds": {
+              "x": -439,
+              "y": -120,
+              "width": 104,
+              "height": 30
+            },
+            "attributeId": "c099dfb1-b5ed-4a34-9ede-9593be0a49bc",
+            "attributeOperator": "=="
           }
         },
         "relationships": {
           "f3a88064-249c-4f0b-9fb8-9d8dcec56094": {
             "id": "f3a88064-249c-4f0b-9fb8-9d8dcec56094",
-            "name": "",
             "type": "ObjectLink",
-            "owner": null,
-            "bounds": {
-              "x": -387,
-              "y": -161.75,
-              "width": 235.08333206176758,
-              "height": 187.75
-            },
-            "path": [
-              {
-                "x": 0,
-                "y": 147.75
-              },
-              {
-                "x": 0,
-                "y": 187.75
-              },
-              {
-                "x": 93,
-                "y": 187.75
-              },
-              {
-                "x": 93,
-                "y": 0
-              },
-              {
-                "x": 235.08333206176758,
-                "y": 0
-              },
-              {
-                "x": 235.08333206176758,
-                "y": 78.25
-              }
-            ],
             "source": {
-              "direction": "Down",
-              "element": "488449e0-5ad0-44db-a739-d505876ddfcb"
+              "element": "488449e0-5ad0-44db-a739-d505876ddfcb",
+              "direction": "Right",
+              "bounds": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0
+              }
             },
             "target": {
-              "direction": "Up",
-              "element": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8"
+              "element": "5df48dc0-89d1-4b15-9444-a27668a89966",
+              "direction": "Left",
+              "bounds": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0
+              }
             },
-            "isManuallyLayouted": false
-          },
-          "6f2a9605-d378-4737-82b8-eab065e12395": {
-            "id": "6f2a9605-d378-4737-82b8-eab065e12395",
-            "name": "",
-            "type": "ObjectLink",
-            "owner": null,
             "bounds": {
-              "x": -151.91666793823242,
-              "y": -91,
-              "width": 143.41666793823242,
-              "height": 193.5
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
             },
+            "name": "",
             "path": [
               {
-                "x": 0,
-                "y": 153.5
+                "x": 100,
+                "y": 10
               },
               {
                 "x": 0,
-                "y": 193.5
-              },
-              {
-                "x": 103.58333206176758,
-                "y": 193.5
-              },
-              {
-                "x": 103.58333206176758,
-                "y": 0
-              },
-              {
-                "x": 143.41666793823242,
-                "y": 0
-              },
-              {
-                "x": 143.41666793823242,
-                "y": 72.5
+                "y": 10
               }
             ],
-            "source": {
-              "direction": "Down",
-              "element": "7b9e7742-9b5f-4ba6-8538-2204e16c29c8"
-            },
-            "target": {
-              "direction": "Up",
-              "element": "5df48dc0-89d1-4b15-9444-a27668a89966"
-            },
             "isManuallyLayouted": false
           }
         },
