@@ -974,6 +974,7 @@
           "toasts": {
             "failed": "El teu projecte s’ha creat, però no s’ha pogut desar a GitHub: {{error}}",
             "saved": "Desat a GitHub com a {{repo}}.",
+            "linkedElsewhere": "{{name}} està vinculat al repositori que heu triat, així que no s’ha desat en un de nou.",
             "saving": "S’està desant {{name}} a GitHub…"
           },
           "privateRepo": "Un repositori privat anomenat <repo>{{repo}}</repo> guarda el teu model i el teu codi."

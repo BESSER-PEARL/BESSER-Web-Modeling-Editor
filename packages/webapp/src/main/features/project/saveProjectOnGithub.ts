@@ -3,7 +3,11 @@
  * project, holding its model, linked so the editor reads it as in sync.
  */
 import { createRepoForProject, listRepos } from '../../shared/api/github';
-import { markProjectGitHubSynced, type ProjectGitHubLink } from '../../shared/services/storage/projectGitHubLink';
+import {
+  getProjectGitHubLink,
+  markProjectGitHubSynced,
+  type ProjectGitHubLink,
+} from '../../shared/services/storage/projectGitHubLink';
 import { getGitHubAuthState } from '../../shared/services/github/githubAuth';
 import { sanitizeRepoName } from '../../shared/utils/validation';
 import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
@@ -33,8 +37,12 @@ export const freeRepoName = (slug: string, takenNames: string[]): string => {
  * The free name is picked against the repositories the user owns (the repo
  * is created in their account); when the listing fails the plain slug is
  * tried and a collision surfaces as the create error.
+ *
+ * The hub runs this after it closes, so the user may link the project to an
+ * existing repository first: then nothing is created, or (linked during the
+ * create) the new repository is left unlinked, and null is returned.
  */
-export async function saveProjectOnGithub(githubSession: string, project: BesserProject): Promise<ProjectGitHubLink> {
+export async function saveProjectOnGithub(githubSession: string, project: BesserProject): Promise<ProjectGitHubLink | null> {
   const slug = repoSlug(project.name);
   let takenNames: string[] = [];
   try {
@@ -46,6 +54,7 @@ export async function saveProjectOnGithub(githubSession: string, project: Besser
     console.warn('Could not list GitHub repositories; trying the plain repository name.', error);
   }
   const repoName = freeRepoName(slug, takenNames);
+  if (getProjectGitHubLink(project.id)) return null;
 
   const result = await createRepoForProject(githubSession, {
     repo_name: repoName,
@@ -59,6 +68,10 @@ export async function saveProjectOnGithub(githubSession: string, project: Besser
     repo: result.repo_url.split('/').pop() || repoName,
     branch: result.branch,
   };
+  if (getProjectGitHubLink(project.id)) {
+    console.warn(`Created ${link.owner}/${link.repo}, but the project was linked to another repository meanwhile.`);
+    return null;
+  }
   markProjectGitHubSynced(link, project, result.commit_sha);
   return link;
 }

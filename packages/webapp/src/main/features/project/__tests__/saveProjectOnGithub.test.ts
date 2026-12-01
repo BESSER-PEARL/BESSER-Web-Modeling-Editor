@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { freeRepoName, repoSlug, saveProjectOnGithub } from '../saveProjectOnGithub';
 import { createDefaultProject } from '../../../shared/types/project';
-import { getProjectGitHubLink, modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
+import { getProjectGitHubLink, modelFingerprint, setProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
 import { createRepoForProject, listRepos } from '../../../shared/api/github';
 import { resetGitHubAuthForTests, startGitHubAuth } from '../../../shared/services/github/githubAuth';
 
@@ -117,5 +117,31 @@ describe('saveProjectOnGithub', () => {
 
     await expect(saveProjectOnGithub('session', project)).rejects.toThrow('An internal error occurred');
     expect(getProjectGitHubLink(project.id)).toBeNull();
+  });
+
+  // The save runs in the background after the hub closes. A user who links the
+  // new project to an existing repository meanwhile keeps that link.
+  it('creates nothing when the project was linked to a repository before the save got to it', async () => {
+    const project = createDefaultProject('New_Project', '', 'me');
+    vi.mocked(listRepos).mockImplementation(async () => {
+      setProjectGitHubLink(project.id, { owner: 'octocat', repo: 'ddd', branch: 'main' });
+      return listing();
+    });
+
+    expect(await saveProjectOnGithub('session', project)).toBeNull();
+    expect(createRepoForProject).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink(project.id)).toMatchObject({ repo: 'ddd' });
+  });
+
+  it('keeps a link made while the repository was being created', async () => {
+    const project = createDefaultProject('New_Project', '', 'me');
+    vi.mocked(listRepos).mockResolvedValue(listing());
+    vi.mocked(createRepoForProject).mockImplementation(async () => {
+      setProjectGitHubLink(project.id, { owner: 'octocat', repo: 'ddd', branch: 'main' });
+      return { success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/new_project', commit_sha: 'abc', branch: 'main', message: '' };
+    });
+
+    expect(await saveProjectOnGithub('session', project)).toBeNull();
+    expect(getProjectGitHubLink(project.id)).toMatchObject({ repo: 'ddd' });
   });
 });

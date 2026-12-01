@@ -974,6 +974,7 @@
           "toasts": {
             "failed": "Ihr Projekt wurde erstellt, aber das Speichern auf GitHub ist fehlgeschlagen: {{error}}",
             "saved": "Auf GitHub als {{repo}} gespeichert.",
+            "linkedElsewhere": "{{name}} ist mit dem gewählten Repository verknüpft und wurde daher nicht in einem neuen gespeichert.",
             "saving": "{{name}} wird auf GitHub gespeichert…"
           },
           "privateRepo": "Ein privates Repository namens <repo>{{repo}}</repo> bewahrt Ihr Modell und Ihren Code auf."
