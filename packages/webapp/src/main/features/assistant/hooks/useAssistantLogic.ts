@@ -29,6 +29,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
+import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
 import { recentHistoryFrom } from './recentHistory';
 import {
@@ -227,6 +228,9 @@ export interface UseAssistantLogicReturn {
   /** Smooth-scroll the message list to the bottom and re-enable
    * auto-follow. */
   scrollMessagesToBottom: () => void;
+  /** Whether new messages scroll the list (a per-browser preference). */
+  autoScroll: boolean;
+  toggleAutoScroll: () => void;
 
   /* actions */
   handleSubmit: (
@@ -545,18 +549,49 @@ export function useAssistantLogic({
   // Streaming runs mutate `messages` on every SSE/WS delta; forcing
   // scrollTop on each one made it impossible to scroll up and read
   // while a generation was running. Follow the bottom only while the
-  // user is already there (within a small tolerance); otherwise leave
-  // their position alone and surface a "scroll to bottom" button.
+  // user is already there (within a small tolerance) and has not turned
+  // following off (BESSER#854); otherwise leave their position alone and
+  // surface a "scroll to bottom" button.
   const isAtBottomRef = useRef(true);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [autoScroll, setAutoScroll] = useState(readAssistantAutoScroll);
+  const autoScrollRef = useRef(autoScroll);
+  autoScrollRef.current = autoScroll;
   // The surfaces (widget / drawer) attach the container ref in their
-  // own JSX, possibly after mount — so the scroll listener is attached
+  // own JSX, possibly after mount — so the listeners are attached
   // lazily from the messages effect, re-attaching if the element changes.
   const scrollListenerTargetRef = useRef<HTMLDivElement | null>(null);
 
+  const followBottom = useCallback(() => {
+    const el = messageListContainerRef.current;
+    if (!el) return;
+    if (autoScrollRef.current && isAtBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
+    isAtBottomRef.current = atBottom;
+    setShowScrollToBottom(!atBottom);
+  }, []);
+
+  // A live Spec-Driven run card grows from the store, not from `messages`:
+  // follow the content's height too. The content element changes when the
+  // widget swaps its empty state for the list, so it is re-observed.
+  const contentObserverRef = useRef<ResizeObserver | null>(null);
+  const observedContentRef = useRef<Element | null>(null);
+  useEffect(() => () => contentObserverRef.current?.disconnect(), []);
+
   const ensureScrollListener = useCallback(() => {
     const el = messageListContainerRef.current;
-    if (!el || scrollListenerTargetRef.current === el) return;
+    if (!el) return;
+    const content = el.firstElementChild;
+    if (content && content !== observedContentRef.current && typeof ResizeObserver !== 'undefined') {
+      contentObserverRef.current ??= new ResizeObserver(followBottom);
+      contentObserverRef.current.disconnect();
+      contentObserverRef.current.observe(content);
+      observedContentRef.current = content;
+    }
+    if (scrollListenerTargetRef.current === el) return;
     scrollListenerTargetRef.current = el;
     const onScroll = () => {
       const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
@@ -564,7 +599,7 @@ export function useAssistantLogic({
       setShowScrollToBottom(!atBottom);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-  }, []);
+  }, [followBottom]);
 
   const scrollMessagesToBottom = useCallback(() => {
     const el = messageListContainerRef.current;
@@ -574,13 +609,18 @@ export function useAssistantLogic({
     setShowScrollToBottom(false);
   }, []);
 
+  const toggleAutoScroll = useCallback(() => {
+    const on = !autoScrollRef.current;
+    autoScrollRef.current = on;
+    setAutoScroll(on);
+    writeAssistantAutoScroll(on);
+    if (on) scrollMessagesToBottom();
+  }, [scrollMessagesToBottom]);
+
   useEffect(() => {
     ensureScrollListener();
-    const el = messageListContainerRef.current;
-    if (el && isAtBottomRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages, ensureScrollListener]);
+    followBottom();
+  }, [messages, ensureScrollListener, followBottom]);
 
   // When the user dismisses the API-key box (clicks outside / Cancel) without
   // a key while a Spec-Driven run was pending, the run cannot start — the
@@ -2019,6 +2059,8 @@ export function useAssistantLogic({
     messageListContainerRef: messageListContainerRef as React.RefObject<HTMLDivElement>,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,

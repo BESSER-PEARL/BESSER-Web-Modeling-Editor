@@ -66,6 +66,8 @@ export const localStoragePreferredInterface = localStoragePrefix + 'preferred_in
  * learns the user already starred the repo. Keeps the prompt to one per browser.
  */
 export const localStorageGitHubStarPrompted = localStoragePrefix + 'github_star_prompted';
+/** '0' when the user turned off following new assistant messages (BESSER#854). */
+export const localStorageAssistantAutoScroll = localStoragePrefix + 'assistant_autoscroll';
 /**
  * BESSER version of the newest "What's new" entry the user has opened the
  * panel on; entries from later versions show as new.
