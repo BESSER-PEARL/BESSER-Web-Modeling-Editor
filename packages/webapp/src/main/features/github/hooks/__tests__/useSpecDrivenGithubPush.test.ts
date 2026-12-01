@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../../../shared/api/api-client';
@@ -10,6 +10,8 @@ import {
 } from '../../../../shared/services/storage/projectGitHubLink';
 import { recordRunSeedModel } from '../../../../shared/services/storage/specDrivenRunRecords';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
+import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
+import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
 import { setPublishAssistantConversation } from '../../../../app/store/workspaceSlice';
 
 const RUN_ID = 'e'.repeat(32);
@@ -113,6 +115,22 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
     } finally {
       stable.dispatch = () => {};
     }
+  });
+});
+
+describe('useSpecDrivenGithubPush — the trace that reaches the repository', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setTraceStorage(memoryTraceStorage());
+  });
+
+  it('counts the operations of a traced project\'s trace, even with no chat', async () => {
+    // A new chat leaves no assistantConversation, while the trace keeps every earlier request and is pushed.
+    const project = { id: 'p-trace', name: 'Shop', settings: { traceabilityEnabled: true }, diagrams: {} } as never;
+    await recordAssistantRequest(project, 'A shop for my cousin');
+    const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
+    await waitFor(() => expect(result.current.dialog.traceOperations).toBeGreaterThan(0));
+    expect(result.current.dialog.conversationTurns).toBe(0);
   });
 });
 

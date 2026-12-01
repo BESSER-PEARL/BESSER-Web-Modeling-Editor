@@ -60,6 +60,8 @@ export interface PushToGitHubDialogProps {
   openConflictPullRequest: () => Promise<string | null>;
   /** Turns of the assistant chat kept on the project; the chat choice is offered only when there are some. */
   conversationTurns: number;
+  /** Operations of the project trace pushed with the chat (it holds the chat's requests); 0 when none is recorded. */
+  traceOperations: number;
   publishConversation: boolean;
   onPublishConversationChange: (publish: boolean) => void;
   /** Names still at the editor's default, which reach the repository and the generated app. */
@@ -78,6 +80,7 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
   push,
   openConflictPullRequest,
   conversationTurns,
+  traceOperations,
   publishConversation,
   onPublishConversationChange,
   defaultNames,
@@ -566,7 +569,7 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
             </div>
           )}
 
-          {conversationTurns > 0 && (
+          {(conversationTurns > 0 || traceOperations > 0) && (
             <div className="flex items-start gap-2">
               <Checkbox
                 id="push-include-chat"
@@ -576,9 +579,22 @@ export const PushToGitHubDialog: React.FC<PushToGitHubDialogProps> = ({
               />
               <div className="grid gap-0.5">
                 <Label htmlFor="push-include-chat" className="font-normal">
-                  {t('github.push.chatInRepo')}
+                  {conversationTurns === 0
+                    ? t('github.push.traceInRepo')
+                    : traceOperations > 0
+                      ? t('github.push.chatAndTraceInRepo')
+                      : t('github.push.chatInRepo')}
                 </Label>
-                <p className="text-xs text-muted-foreground">{t('github.push.chatInRepoHint', { count: conversationTurns })}</p>
+                {conversationTurns > 0 && (
+                  <p className="text-xs text-muted-foreground">{t('github.push.chatInRepoHint', { count: conversationTurns })}</p>
+                )}
+                {traceOperations > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {conversationTurns > 0
+                      ? t('github.push.traceAlsoHint', { count: traceOperations })
+                      : t('github.push.traceInRepoHint', { count: traceOperations })}
+                  </p>
+                )}
               </div>
             </div>
           )}

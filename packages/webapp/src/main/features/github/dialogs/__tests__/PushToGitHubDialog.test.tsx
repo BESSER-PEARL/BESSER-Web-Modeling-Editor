@@ -36,6 +36,7 @@ const baseProps = (): PushToGitHubDialogProps => ({
   push: vi.fn().mockResolvedValue({ ok: true }),
   openConflictPullRequest: vi.fn().mockResolvedValue(null),
   conversationTurns: 0,
+  traceOperations: 0,
   publishConversation: true,
   onPublishConversationChange: () => {},
   defaultNames: {},
@@ -212,6 +213,22 @@ describe('PushToGitHubDialog — what reaches the repository', () => {
     expect(screen.getByText(/12 messages/)).toBeInTheDocument();
     fireEvent.click(box);
     expect(onPublishConversationChange).toHaveBeenCalledWith(false);
+  });
+
+  it('names the trace and offers the choice when only the trace reaches the repository', () => {
+    // After a new chat the conversation is gone but the trace keeps every earlier request; before, the dialog
+    // showed no line at all (the choice rendered only for conversationTurns > 0).
+    const onPublishConversationChange = vi.fn();
+    renderDialog({ conversationTurns: 0, traceOperations: 7, onPublishConversationChange });
+    const box = screen.getByRole('checkbox', { name: /trace/ });
+    expect(screen.getByText(/every request sent to the assistant/)).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(onPublishConversationChange).toHaveBeenCalledWith(false);
+  });
+
+  it('shows no choice when neither the chat nor a trace reaches the repository', () => {
+    renderDialog({ conversationTurns: 0, traceOperations: 0 });
+    expect(screen.queryByRole('checkbox', { name: /assistant chat|trace/ })).toBeNull();
   });
 
   it('warns when the project or the class diagram still has its editor default name (G48)', () => {

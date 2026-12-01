@@ -56,6 +56,7 @@ import {
   writeSpecDrivenPushIntent,
 } from '../../../shared/services/storage/githubStorage';
 import { emitDeliveryEvent } from '../../../shared/services/telemetry/pilotTelemetry';
+import { isTraceabilityEnabled, useProjectTrace } from '../../../shared/traceability/traceStore';
 import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } from '../../../shared/types/project';
 import type { BesserProject } from '../../../shared/types/project';
 import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
@@ -357,6 +358,7 @@ export interface SpecDrivenPushDialogState {
   /** Open a pull request for a push GitHub could not merge; returns its URL. */
   openConflictPullRequest: () => Promise<string | null>;
   conversationTurns: number;
+  traceOperations: number;
   publishConversation: boolean;
   onPublishConversationChange: (publish: boolean) => void;
   defaultNames: { projectName?: string; diagramTitle?: string };
@@ -393,6 +395,8 @@ export function useSpecDrivenGithubPush(
   // stale project without forcing every callback to re-create on each edit.
   const projectRef = useRef(currentProject);
   projectRef.current = currentProject;
+  const traced = isTraceabilityEnabled(currentProject);
+  const trace = useProjectTrace(traced ? currentProject?.id : undefined);
 
   const [linkedRepo, setLinkedRepo] = useState<ProjectGitHubLink | null>(null);
   const [isPushing, setIsPushing] = useState(false);
@@ -551,6 +555,7 @@ export function useSpecDrivenGithubPush(
       push,
       openConflictPullRequest,
       conversationTurns: currentProject?.assistantConversation?.turns?.length ?? 0,
+      traceOperations: traced ? trace?.operations.length ?? 0 : 0,
       publishConversation: !currentProject || publishesAssistantConversation(currentProject),
       onPublishConversationChange,
       defaultNames: currentProject ? defaultNamesOf(currentProject) : {},

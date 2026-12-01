@@ -230,4 +230,5 @@ is stored.
 A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace of a project that
 records one into ``buml/diagrams.json``, beside ``project``. It is left out, with the assistant
 conversation, when the user unticks "Save the assistant chat in the repository" in the push dialog: the
-trace holds the conversation's requests too.
+trace holds the conversation's requests too. The dialog offers that choice, and names the trace, whenever
+the trace has operations, also when a new chat left the project with no conversation.
