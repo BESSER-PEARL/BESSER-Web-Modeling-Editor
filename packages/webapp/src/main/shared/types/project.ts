@@ -1,4 +1,5 @@
-import { UMLDiagramType, UMLModel } from '@besser/wme';
+import { UMLDiagramType, UMLModel, getComponentEdgeKind } from '@besser/wme';
+import type { UMLComponentDependency } from '@besser/wme';
 import type { components } from '../api/generated/besser-openapi';
 // Supported diagram types in projects
 export type SupportedDiagramType =
@@ -845,6 +846,12 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
     }
   }
 
+  // Back-compat: the BPMN derivation drew a direction-less collaboration each way
+  // between two lanes; the backend allows one per pair.
+  for (const diagram of obj.diagrams.ComponentDiagram ?? []) {
+    foldLegacyCollaborations(diagram.model as UMLModel | undefined);
+  }
+
   // Migrate v3 → v4: ensure settings.perspectives exists (all enabled by default)
   if (!obj.schemaVersion || obj.schemaVersion < 4) {
     obj = migratePerspectiveSettings(obj);
@@ -862,6 +869,32 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   }
 
   return obj;
+};
+
+/** Keeps the first of two opposite direction-less collaborations, as reciprocal, and drops the other. */
+const foldLegacyCollaborations = (model?: UMLModel): void => {
+  const relationships = model?.relationships;
+  if (!relationships) return;
+  const legacy = Object.entries(relationships).filter(
+    ([, rel]) =>
+      rel.type === 'ComponentDependency' &&
+      getComponentEdgeKind((rel as UMLComponentDependency).stereotype) === 'collaborates' &&
+      (rel as UMLComponentDependency).collaborationDirection === undefined,
+  ) as [string, UMLComponentDependency][];
+  for (const [id, edge] of legacy) {
+    if (!relationships[id]) continue;
+    const reverse = legacy.find(
+      ([otherId, other]) =>
+        otherId !== id &&
+        relationships[otherId] &&
+        other.source.element === edge.target.element &&
+        other.target.element === edge.source.element,
+    );
+    if (!reverse) continue;
+    edge.collaborationDirection = 'reciprocal';
+    delete relationships[reverse[0]];
+    console.warn(`[project-migration] Merged collaboration ${reverse[0]} into reciprocal ${id}.`);
+  }
 };
 
 /**

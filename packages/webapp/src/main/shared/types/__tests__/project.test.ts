@@ -386,3 +386,36 @@ describe('preset helpers', () => {
     expect(map.AgentDiagram).toBe(false);
   });
 });
+
+describe('ensureProjectMigrated Component collaborations', () => {
+  const collaborates = (id: string, source: string, target: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    type: 'ComponentDependency',
+    stereotype: 'collaborates',
+    source: { element: source, direction: 'Right' },
+    target: { element: target, direction: 'Left' },
+    ...extra,
+  });
+  const withComponents = (relationships: Record<string, unknown>) => {
+    const project = createDefaultProject('Agents', '', 'me');
+    project.diagrams.ComponentDiagram[0].model = {
+      ...(project.diagrams.ComponentDiagram[0].model as UMLModel),
+      relationships,
+    } as any;
+    return ensureProjectMigrated(project).diagrams.ComponentDiagram[0].model as UMLModel;
+  };
+
+  it('folds the two direction-less edges the old BPMN derivation drew into one reciprocal collaboration', () => {
+    const model = withComponents({ ab: collaborates('ab', 'coder', 'tester'), ba: collaborates('ba', 'tester', 'coder') });
+    expect(Object.keys(model.relationships)).toEqual(['ab']);
+    expect(model.relationships.ab).toMatchObject({ collaborationDirection: 'reciprocal' });
+  });
+
+  it('keeps an opposite pair that states a direction for the backend to report', () => {
+    const relationships = {
+      ab: collaborates('ab', 'coder', 'tester', { collaborationDirection: 'directed' }),
+      ba: collaborates('ba', 'tester', 'coder', { collaborationDirection: 'directed' }),
+    };
+    expect(Object.keys(withComponents(relationships).relationships)).toEqual(['ab', 'ba']);
+  });
+});
