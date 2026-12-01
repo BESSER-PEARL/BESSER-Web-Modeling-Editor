@@ -6,8 +6,10 @@ import {
   MAX_PROJECT_CONVERSATION_TURNS,
   messagesFromProjectConversation,
   projectConversationTurns,
+  sameStoredTurns,
   sameTurns,
   toProjectConversation,
+  withExchangeUsage,
 } from '../projectConversation';
 
 const msg = (role: string, content: string, extra: Record<string, unknown> = {}) =>
@@ -90,6 +92,70 @@ describe('project conversation', () => {
     expect(restored).toHaveLength(MAX_PROJECT_CONVERSATION_TURNS);
     expect((restored[0] as { content: string }).content.startsWith('turn 5 ')).toBe(true);
     expect(restored.every((m: { content: string }) => m.content.length === MAX_PROJECT_CONVERSATION_CHARS)).toBe(true);
+  });
+
+  describe('LLM usage of each exchange (G13)', () => {
+    // quizapplication@caedc43 buml/diagrams.json: 50 turns of {role, content}, no time, model or tokens.
+    const usage = { model: 'gpt-x', provider: 'openai', inputTokens: 1200, outputTokens: 300, cachedTokens: 800, costUsd: 0.0042 };
+    const t0 = new Date('2026-11-26T13:00:00.000Z');
+    const t1 = new Date('2026-11-26T13:00:20.000Z');
+
+    it('records the time of every turn, and the model and usage on the last reply of the exchange', () => {
+      const turns = projectConversationTurns([
+        msg('user', 'A shop', { createdAt: t0, turnUsage: { 'turn-1': usage } }),
+        msg('assistant', 'Created Product.', { createdAt: t1 }),
+        msg('assistant', 'Anything else?', { createdAt: t1 }),
+        msg('user', 'No', { createdAt: t1 }),
+      ]);
+      expect(turns).toEqual([
+        { role: 'user', content: 'A shop', at: t0.toISOString() },
+        { role: 'assistant', content: 'Created Product.', at: t1.toISOString() },
+        { role: 'assistant', content: 'Anything else?', at: t1.toISOString(), model: 'gpt-x', llmUsage: usage },
+        { role: 'user', content: 'No', at: t1.toISOString() },
+      ]);
+    });
+
+    it('keeps the latest report of an agent turn, and adds the agent turns of one exchange', () => {
+      const first = withExchangeUsage([msg('user', 'A shop'), msg('assistant', 'Working')], 'turn-1', { model: 'gpt-x', inputTokens: 10 });
+      expect(first.previous).toBeUndefined();
+      const second = withExchangeUsage(first.messages, 'turn-1', { model: 'gpt-x', inputTokens: 25 });
+      expect(second.previous).toEqual({ model: 'gpt-x', inputTokens: 10 });
+      const third = withExchangeUsage(second.messages, undefined, { model: 'gpt-x', inputTokens: 5 });
+      expect(third.previous).toBeUndefined();
+      expect(projectConversationTurns(third.messages)[1].llmUsage).toEqual({ model: 'gpt-x', inputTokens: 30 });
+    });
+
+    it('keeps the usage when the conversation is restored from the project and saved again', () => {
+      const turns = [
+        { role: 'user' as const, content: 'A shop', at: t0.toISOString() },
+        { role: 'assistant' as const, content: 'Created Product.', at: t1.toISOString(), model: 'gpt-x', llmUsage: usage },
+      ];
+      const restored = messagesFromProjectConversation({ turns, updatedAt: '' }, (role, content) => msg(role, content));
+      expect(projectConversationTurns(restored)).toEqual(turns);
+    });
+
+    it('drops a malformed usage or time read from a project file', () => {
+      const restored = messagesFromProjectConversation(
+        {
+          turns: [
+            { role: 'user', content: 'Hello', at: 'yesterday' },
+            { role: 'assistant', content: 'Hi', at: t1.toISOString(), model: 'forged', llmUsage: { provider: 'x' } },
+          ],
+          updatedAt: '',
+        } as never,
+        (role, content) => msg(role, content),
+      );
+      expect(projectConversationTurns(restored)).toEqual([
+        { role: 'user', content: 'Hello' },
+        { role: 'assistant', content: 'Hi', at: t1.toISOString() },
+      ]);
+    });
+
+    it('sees a turn whose usage arrived after its text as changed', () => {
+      const plain = [{ role: 'assistant' as const, content: 'Done' }];
+      expect(sameStoredTurns(plain, [{ role: 'assistant', content: 'Done', model: 'gpt-x', llmUsage: usage }])).toBe(false);
+      expect(sameStoredTurns(plain, [{ role: 'assistant', content: 'Done' }])).toBe(true);
+    });
   });
 
   describe('with a stored API key', () => {

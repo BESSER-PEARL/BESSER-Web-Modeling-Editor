@@ -34,7 +34,16 @@ Data model
    all. Opening a project that has no conversation in this browser (below)
    restores it; a field that is not
    a list of turns restores nothing. Generation requests and gists leave it
-   out.
+   out. Each turn has its time (``at``); the last reply of an exchange has the
+   ``model`` and the ``llmUsage`` the modeling agent reported for it (``model``,
+   ``provider``, ``inputTokens``, ``outputTokens``, ``cachedTokens``, and
+   ``costUsd`` when every call had a price).
+
+``BesserProject.assistantUsage``
+   Optional. The running total of what the assistant chat used in this project
+   (turns, tokens, cost of the priced turns, ``unpricedTurns``), overall and per
+   model in ``byModel``. A turn the agent reports several times counts once. It
+   is kept when the chat is cleared or cut to its latest 50 turns.
 
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.

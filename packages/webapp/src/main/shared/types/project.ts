@@ -375,12 +375,46 @@ export interface BesserProject {
    *  read by no converter and left out of generation requests. Optional, so no
    *  schema bump. */
   assistantConversation?: ProjectConversation;
+  /** What the assistant chat used over the project's life; kept when the chat is cleared or cut. Optional. */
+  assistantUsage?: ProjectAssistantUsage;
+}
+
+/** The LLM usage of one assistant turn, as the modeling agent reports it (`llmUsage`). */
+export interface AssistantTurnUsage {
+  /** The model that used the most tokens. */
+  model: string;
+  provider?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  cachedTokens?: number;
+  /** Absent when a call of the turn had no price. */
+  costUsd?: number;
+}
+
+/** Running totals of assistant turns. `costUsd` sums the priced turns; `unpricedTurns` counts the others. */
+export interface AssistantUsageTotals {
+  turns: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  costUsd: number;
+  unpricedTurns: number;
+}
+
+export interface ProjectAssistantUsage extends AssistantUsageTotals {
+  byModel: Record<string, AssistantUsageTotals & { provider?: string }>;
+  updatedAt: string;
 }
 
 /** One turn of the assistant conversation stored on a project. */
 export interface ProjectConversationTurn {
   role: 'user' | 'assistant';
   content: string;
+  /** When the message was written (ISO). */
+  at?: string;
+  /** On the last reply of an exchange: the model and the usage of the agent turns it took. */
+  model?: string;
+  llmUsage?: AssistantTurnUsage;
 }
 
 /** The assistant conversation stored on a project: its latest turns. */

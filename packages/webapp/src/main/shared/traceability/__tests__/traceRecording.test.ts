@@ -187,6 +187,13 @@ describe('an assistant turn', () => {
     expect(readLlmUsage({ provider: 'openai' })).toBeUndefined();
     expect(readLlmUsage('gpt')).toBeUndefined();
   });
+
+  it('reads the cached tokens and the cost the agent reports, when it reports them', () => {
+    // modeling-agent@b9bf297 TurnUsage.snapshot: cachedTokens always, costUsd only when every call had a price.
+    expect(readLlmUsage({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6.2, costUsd: 0.00125 }))
+      .toEqual({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6, costUsd: 0.00125 });
+    expect(readLlmUsage({ model: 'm', cachedTokens: 'x', costUsd: -1 })).toEqual({ model: 'm' });
+  });
 });
 
 describe('merging trace fragments', () => {

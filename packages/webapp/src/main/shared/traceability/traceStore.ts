@@ -942,12 +942,15 @@ export function readLlmUsage(raw: unknown): LlmUsage | undefined {
   if (!model) return undefined;
   const provider = typeof usage.provider === 'string' && usage.provider.trim() ? usage.provider.trim().slice(0, 100) : undefined;
   const tokens = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined);
-  const [inputTokens, outputTokens] = [tokens(usage.inputTokens), tokens(usage.outputTokens)];
+  const [inputTokens, outputTokens, cachedTokens] = [tokens(usage.inputTokens), tokens(usage.outputTokens), tokens(usage.cachedTokens)];
+  const costUsd = typeof usage.costUsd === 'number' && Number.isFinite(usage.costUsd) && usage.costUsd >= 0 ? usage.costUsd : undefined;
   return {
     model,
     ...(provider ? { provider } : {}),
     ...(inputTokens !== undefined ? { inputTokens } : {}),
     ...(outputTokens !== undefined ? { outputTokens } : {}),
+    ...(cachedTokens !== undefined ? { cachedTokens } : {}),
+    ...(costUsd !== undefined ? { costUsd } : {}),
   };
 }
 

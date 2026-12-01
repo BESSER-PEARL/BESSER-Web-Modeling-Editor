@@ -23,6 +23,7 @@ import type { ClassModelLike } from './classModelDiff';
 import type { ElementChange } from './modelDiff';
 import type { BoundElement } from './guiModelDiff';
 import type { TraceArtifact } from '../types/traceability';
+import type { AssistantTurnUsage } from '../types/project';
 
 /**
  * Writes what happened into a project trace. Every function here updates the
@@ -399,12 +400,7 @@ export function recordConversationReply(
 
 /** The LLM and the tokens of a turn, as the modeling agent reports them (`llmUsage`: the totals of the turn's
  *  LLM calls). */
-export interface LlmUsage {
-  model: string;
-  provider?: string;
-  inputTokens?: number;
-  outputTokens?: number;
-}
+export type LlmUsage = AssistantTurnUsage;
 
 /**
  * File a turn under the LLM the agent reports, with its token totals (the latest report of the turn wins: each
