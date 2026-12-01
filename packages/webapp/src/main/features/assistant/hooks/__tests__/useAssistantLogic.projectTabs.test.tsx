@@ -132,6 +132,8 @@ interface Tab {
   project: () => BesserProject | null;
   /** The project's stored copy loaded again, as a pull from its GitHub repository does. */
   reloadProject: () => Promise<void>;
+  /** The message list element the surface renders (jsdom has no layout: give it metrics). */
+  list: () => HTMLDivElement;
 }
 
 /** Open the project in a new tab: fresh app modules, the shared localStorage. */
@@ -161,7 +163,11 @@ async function openTab(projectId: string): Promise<Tab> {
   const api: { current: ReturnType<typeof useAssistantLogic> | null } = { current: null };
   function Surface() {
     api.current = useAssistantLogic({ isActive: true, switchDiagram: async () => true, surface: 'workspace' });
-    return null;
+    return (
+      <div data-testid="message-list" ref={api.current.messageListContainerRef}>
+        <div />
+      </div>
+    );
   }
   render(
     <Provider store={store}>
@@ -188,6 +194,7 @@ async function openTab(projectId: string): Promise<Tab> {
         client.messageHandlers.forEach((h) => h(msg as ChatMessage));
       }),
     project: () => store.getState().workspace.project,
+    list: () => document.querySelector('[data-testid="message-list"]') as HTMLDivElement,
     reloadProject: async () => {
       await act(async () => {
         await store.dispatch(loadProjectThunk(projectId));
@@ -386,6 +393,49 @@ describe('the assistant conversation belongs to the project', () => {
     await waitFor(() =>
       expect(contents(back)).toEqual(['A library app with books and loans', 'Created Book and Loan.']),
     );
+  });
+});
+
+/** A scrollable list of fixed height whose content is `contentHeight()` tall. */
+function giveScrollMetrics(el: HTMLDivElement, contentHeight: () => number, viewHeight = 200) {
+  let top = 0;
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => viewHeight });
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => contentHeight() });
+  Object.defineProperty(el, 'scrollTop', {
+    configurable: true,
+    get: () => top,
+    set: (v: number) => {
+      const next = Math.max(0, Math.min(v, contentHeight() - viewHeight));
+      if (next === top) return;
+      top = next;
+      // A browser fires `scroll` after any change of position, the code's own included.
+      queueMicrotask(() => el.dispatchEvent(new Event('scroll')));
+    },
+  });
+}
+
+describe('following the chat (BESSER#854)', () => {
+  // Recorded on experimental: the user scrolled to the top, sent a message,
+  // and the chat stayed at the top while the reply arrived below.
+  it('sending a message brings the chat back to the bottom after the user scrolled up', async () => {
+    const projectId = saveProject('Library');
+    const tab = await openTab(projectId);
+    const list = tab.list();
+    giveScrollMetrics(list, () => 400 + tab.messages().length * 100);
+
+    await tab.submit('A library app');
+    tab.reply('Created Book.');
+    // The user scrolls to the top to read.
+    await waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+    await act(async () => {
+      list.scrollTop = 0;
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_COOLDOWN_MS));
+    await tab.submit('Add a Member class');
+
+    await waitFor(() => expect(contents(tab)).toContain('Add a Member class'));
+    await waitFor(() => expect(list.scrollTop).toBe(list.scrollHeight - list.clientHeight));
   });
 });
 
