@@ -396,7 +396,12 @@ export interface AssistantTurnUsage {
   cachedTokens?: number;
   /** Absent when a call of the turn had no price. */
   costUsd?: number;
+  /** Each model's own usage, when more than one model served the turn. */
+  models?: AssistantModelUsage[];
 }
+
+/** One model's share of an assistant turn (a row of `llmUsage.models`). */
+export type AssistantModelUsage = Omit<AssistantTurnUsage, 'models'>;
 
 /** Running totals of assistant turns. `costUsd` sums the priced turns; `unpricedTurns` counts the others. */
 export interface AssistantUsageTotals {

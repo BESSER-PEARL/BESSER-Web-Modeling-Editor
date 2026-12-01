@@ -1,4 +1,4 @@
-import type { AssistantTurnUsage, AssistantUsageTotals, ProjectAssistantUsage } from '../types/project';
+import type { AssistantModelUsage, AssistantTurnUsage, AssistantUsageTotals, ProjectAssistantUsage } from '../types/project';
 
 const roundUsd = (value: number): number => Math.round(value * 1e6) / 1e6;
 
@@ -19,26 +19,38 @@ function apply<T extends AssistantUsageTotals>(totals: T, usage: AssistantTurnUs
   };
 }
 
+/** A report's usage per model: its `models` rows merged by model id, else the whole turn under its main model. */
+function perModel(usage: AssistantTurnUsage): AssistantModelUsage[] {
+  const byId = new Map<string, AssistantModelUsage[]>();
+  for (const row of usage.models?.length ? usage.models : [usage]) byId.set(row.model, [...(byId.get(row.model) ?? []), row]);
+  return [...byId.values()].map((rows) => sumTurnUsages(rows)!);
+}
+
 /**
  * The project's totals with one report of an agent turn added. Every report carries the turn's totals so far,
- * so `previous` (the turn's earlier report, if any) is taken back first: a turn counts once.
+ * so `previous` (the turn's earlier report, if any) is taken back first: a turn counts once. Each model that served
+ * the turn counts it once in its own total.
  */
 export function addTurnUsage(
   total: ProjectAssistantUsage | undefined, previous: AssistantTurnUsage | undefined, next: AssistantTurnUsage, now: string,
 ): ProjectAssistantUsage {
   let result: ProjectAssistantUsage = total ? { ...total, byModel: { ...total.byModel } } : { ...emptyTotals(), byModel: {}, updatedAt: now };
   const byModel = result.byModel;
+  const book = (usage: AssistantTurnUsage, sign: 1 | -1) => {
+    for (const row of perModel(usage)) {
+      const bucket = byModel[row.model] ?? (sign > 0 ? { ...emptyTotals(), ...(row.provider ? { provider: row.provider } : {}) } : undefined);
+      if (!bucket) continue;
+      const updated = apply(bucket, row, sign);
+      if (updated.turns > 0) byModel[row.model] = updated;
+      else delete byModel[row.model];
+    }
+  };
   if (previous) {
     result = apply(result, previous, -1);
-    const bucket = byModel[previous.model];
-    if (bucket) {
-      const reduced = apply(bucket, previous, -1);
-      if (reduced.turns > 0) byModel[previous.model] = reduced;
-      else delete byModel[previous.model];
-    }
+    book(previous, -1);
   }
   result = apply(result, next, 1);
-  byModel[next.model] = apply(byModel[next.model] ?? { ...emptyTotals(), ...(next.provider ? { provider: next.provider } : {}) }, next, 1);
+  book(next, 1);
   return { ...result, byModel, updatedAt: now };
 }
 
