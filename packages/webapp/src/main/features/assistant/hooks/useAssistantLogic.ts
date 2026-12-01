@@ -623,10 +623,25 @@ export function useAssistantLogic({
     if (on) scrollMessagesToBottom();
   }, [scrollMessagesToBottom]);
 
+  // Sending a message brings the chat back to the bottom, wherever the user
+  // had scrolled; so does opening the surface (BESSER#854).
+  const lastUserMessageIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     ensureScrollListener();
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
+    if (lastUserMessage && lastUserMessage.id !== lastUserMessageIdRef.current) {
+      lastUserMessageIdRef.current = lastUserMessage.id;
+      isAtBottomRef.current = true;
+    }
     followBottom();
   }, [messages, ensureScrollListener, followBottom]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    isAtBottomRef.current = true;
+    const frame = requestAnimationFrame(followBottom);
+    return () => cancelAnimationFrame(frame);
+  }, [isActive, followBottom]);
 
   // When the user dismisses the API-key box (clicks outside / Cancel) without
   // a key while a Spec-Driven run was pending, the run cannot start — the
