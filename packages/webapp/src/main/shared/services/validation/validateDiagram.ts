@@ -1,6 +1,5 @@
 import { toast } from 'react-toastify';
-import { store } from '../../../app/store/store';
-import { updateDiagramModelThunk } from '../../../app/store/workspaceSlice';
+import { getProfileRepairHost } from './profileRepairHost';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -71,12 +70,8 @@ export async function validateDiagram(
       (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, model.elements),
     );
     const originalModel = model;
-    const workspaceAtRequest = store.getState().workspace;
-    const activeAtRequest = {
-      projectId: workspaceAtRequest.project?.id,
-      type: workspaceAtRequest.activeDiagramType,
-      index: workspaceAtRequest.activeDiagramIndex,
-    };
+    const repairHost = getProfileRepairHost();
+    const activeAtRequest = repairHost?.currentDiagramKey();
 
     // Check personalization conflicts on the raw model (before backend reshaping).
     // Conflicts are purely a frontend concern — specs are extra fields the backend
@@ -175,9 +170,7 @@ export async function validateDiagram(
 
     // Apply only the targeted repair to the current editor state: never replace
     // the canvas with the backend's flattened validation copy.
-    const workspaceNow = store.getState().workspace;
-    const sameDiagram = workspaceNow.project?.id === activeAtRequest.projectId &&
-      workspaceNow.activeDiagramType === activeAtRequest.type && workspaceNow.activeDiagramIndex === activeAtRequest.index;
+    const sameDiagram = repairHost && activeAtRequest != null && repairHost.currentDiagramKey() === activeAtRequest;
     if (editor && sameDiagram && (!modelData || modelData === originalModel) && result.missing_user_name_fields?.length) {
       const current: any = editor.model;
       if (current?.type === 'UserDiagram') {
@@ -200,7 +193,7 @@ export async function validateDiagram(
         }
         if (changed) {
           const repaired = { ...current, elements };
-          await store.dispatch(updateDiagramModelThunk({ model: repaired })).unwrap();
+          await repairHost.saveModel(repaired);
           editor.model = repaired;
         }
       }

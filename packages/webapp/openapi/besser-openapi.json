@@ -9037,6 +9037,14 @@
             "type": "string",
             "title": "Ocl Message",
             "default": ""
+          },
+          "missing_user_name_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing User Name Fields",
+            "default": []
           }
         },
         "type": "object",
@@ -9047,7 +9055,8 @@
           "message",
           "valid_constraints",
           "invalid_constraints",
-          "ocl_message"
+          "ocl_message",
+          "missing_user_name_fields"
         ],
         "title": "ValidationResponse",
         "description": "Response for validation endpoints."

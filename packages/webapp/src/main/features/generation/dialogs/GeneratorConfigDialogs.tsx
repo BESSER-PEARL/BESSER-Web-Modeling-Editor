@@ -44,7 +44,7 @@ import {
 import { useFieldValidation } from '../../../shared/hooks/useFieldValidation';
 import { useProject } from '../../../app/hooks/useProject';
 import { getActiveDiagram } from '../../../shared/types/project';
-import { RUNTIME_CONFIG_KEYS } from '../../agent-config/runtimeConfigKeys';
+import { RUNTIME_CONFIG_KEYS } from '../../agent-config';
 
 /**
  * Props for the <GeneratorConfigDialogs /> component.

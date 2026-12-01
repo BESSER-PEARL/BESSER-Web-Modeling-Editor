@@ -3995,6 +3995,11 @@ export interface components {
              * @default
              */
             ocl_message: string;
+            /**
+             * Missing User Name Fields
+             * @default []
+             */
+            missing_user_name_fields: string[];
         };
     };
     responses: never;
