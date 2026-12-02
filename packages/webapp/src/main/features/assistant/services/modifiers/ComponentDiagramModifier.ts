@@ -8,8 +8,16 @@
  * Subsystem a new element goes into.
  */
 
-import type { BesserEdge, BesserNode } from '@besser/wme';
+import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
+import {
+  DEFAULT_COMPONENT_AGENT_ROLE,
+  getCollaborationDirection,
+  getComponentAgentRole,
+  getComponentEdgeKind,
+  isValidComponentRoleEdge,
+} from '@besser/wme';
 import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
+import { agentDependencyStereotype } from '../converters/ComponentDiagramConverter';
 import { BESSERModel } from '../UMLModelingService';
 import { buildV4Edge, buildV4Node } from '../shared/v4Builders';
 
@@ -18,6 +26,13 @@ const COMPONENT_TYPES = ['component', 'componentSubsystem'];
 const SUBSYSTEM_PADDING = 30;
 const TOP_PADDING = 70;
 const CHILD_GAP = 20;
+
+type ComponentModification = ModelModification & {
+  changes: {
+    interfaceBinding?: InterfaceBinding | null;
+    collaborationDirection?: CollaborationDirection;
+  };
+};
 
 export class ComponentDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -35,7 +50,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
     ].includes(action);
   }
 
-  applyModification(model: BESSERModel, modification: ModelModification): BESSERModel {
+  applyModification(model: BESSERModel, modification: ComponentModification): BESSERModel {
     const updated = ModifierHelpers.cloneModel(model);
     switch (modification.action) {
       case 'add_component':
@@ -107,7 +122,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
         { width: 160, height: 80 },
         {
           name: m.target.elementName || m.changes.name || 'Component',
-          stereotype: m.changes.stereotype || 'solution',
+          stereotype: m.changes.stereotype || DEFAULT_COMPONENT_AGENT_ROLE,
           isComponentHeaderShown: true,
           realizes: [],
           processModelRefs: [],
@@ -138,26 +153,106 @@ export class ComponentDiagramModifier implements DiagramModifier {
     return model;
   }
 
-  private addDependency(model: BESSERModel, m: ModelModification): BESSERModel {
+  private addDependency(model: BESSERModel, m: ComponentModification): BESSERModel {
     const source = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES);
     const target = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES);
     if (!source || !target) throw new Error('Could not locate source or target element for the dependency.');
+    const srcId = source.id;
+    const tgtId = target.id;
+    const { interfaceBinding, collaborationDirection } = m.changes;
+    const sourceStereotype = source.data?.stereotype as string | undefined;
+    const targetStereotype = target.data?.stereotype as string | undefined;
+    const dependencyStereotype = agentDependencyStereotype(
+      m.changes.dependencyStereotype,
+      sourceStereotype,
+      targetStereotype,
+      srcId !== tgtId,
+    );
+    const kind = getComponentEdgeKind(dependencyStereotype);
+    if (
+      !isValidComponentRoleEdge(
+        kind,
+        getComponentAgentRole(sourceStereotype),
+        getComponentAgentRole(targetStereotype),
+        srcId !== tgtId,
+      )
+    ) {
+      throw new Error(
+        `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${source.data?.name}' and '${target.data?.name}'.`,
+      );
+    }
+    if (kind === 'collaborates') {
+      // One collaboration per unordered pair, as the backend requires.
+      const existing = ModifierHelpers.edges(model).find(
+        (edge) =>
+          edge.type === 'ComponentDependency' &&
+          getComponentEdgeKind(edge.data?.stereotype as string | undefined) === 'collaborates' &&
+          ((edge.source === srcId && edge.target === tgtId) || (edge.source === tgtId && edge.target === srcId)),
+      );
+      if (existing?.source === srcId) {
+        throw new Error(`'${source.data?.name}' and '${target.data?.name}' already collaborate.`);
+      }
+      if (existing) {
+        existing.data.collaborationDirection = 'reciprocal';
+        return model;
+      }
+    }
+    if (interfaceBinding) {
+      if (kind !== 'knows' && kind !== 'uses') {
+        throw new Error('An interface binding requires a KNOWS or USES dependency.');
+      }
+      const isInterface = (id: string) =>
+        ModifierHelpers.nodes(model).some((n) => n.id === id && n.type === 'componentInterface');
+      if (!isInterface(interfaceBinding.required) || !isInterface(interfaceBinding.provided)) {
+        throw new Error('A Component dependency binding must reference two existing interfaces.');
+      }
+    }
     ModifierHelpers.addEdge(
       model,
       buildV4Edge(
         ModifierHelpers.generateUniqueId('cdep'),
         'ComponentDependency',
-        source.id,
-        target.id,
+        srcId,
+        tgtId,
         { source: 'right', target: 'left' },
-        { name: '', label: '', stereotype: m.changes.dependencyStereotype || 'uses' },
+        {
+          name: '',
+          label: '',
+          ...(dependencyStereotype ? { stereotype: dependencyStereotype } : {}),
+          ...(interfaceBinding
+            ? { interfaceBinding: { required: interfaceBinding.required, provided: interfaceBinding.provided } }
+            : {}),
+          ...(kind === 'collaborates' && collaborationDirection !== undefined && { collaborationDirection }),
+        },
       ),
     );
     return model;
   }
 
   private modifyElement(model: BESSERModel, m: ModelModification): BESSERModel {
-    const data = this.requireElement(model, m).data;
+    const node = this.requireElement(model, m);
+    const id = node.id;
+    const data = node.data;
+    const stereotypeOf = (n: BesserNode | undefined) => n?.data?.stereotype as string | undefined;
+    if (m.changes.stereotype && getComponentAgentRole(stereotypeOf(node)) !== getComponentAgentRole(m.changes.stereotype)) {
+      const byId = new Map(ModifierHelpers.nodes(model).map((n) => [n.id, n]));
+      const roleOf = (elementId: string) =>
+        getComponentAgentRole(elementId === id ? m.changes.stereotype : stereotypeOf(byId.get(elementId)));
+      const invalid = ModifierHelpers.edges(model).filter((edge) => {
+        if (edge.type !== 'ComponentDependency') return false;
+        if (edge.source !== id && edge.target !== id) return false;
+        return !isValidComponentRoleEdge(
+          getComponentEdgeKind(edge.data?.stereotype as string | undefined),
+          roleOf(edge.source),
+          roleOf(edge.target),
+          edge.source !== edge.target,
+        );
+      });
+      if (invalid.length) {
+        const ids = invalid.map((edge) => edge.id);
+        throw new Error(`Changing the role would invalidate ${ids.join(', ')}. Use the role picker to review these dependencies.`);
+      }
+    }
     if (m.changes.name) data.name = m.changes.name;
     if (m.changes.stereotype) data.stereotype = m.changes.stereotype;
     return model;
@@ -168,17 +263,44 @@ export class ComponentDiagramModifier implements DiagramModifier {
     return ModifierHelpers.removeNodeWithChildren(model, this.requireElement(model, m).id);
   }
 
-  private removeDependency(model: BESSERModel, m: ModelModification): BESSERModel {
-    const source = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES);
-    const target = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES);
-    const edge =
-      source && target
-        ? ModifierHelpers.edges(model).find((e) => e.source === source.id && e.target === target.id)
-        : undefined;
-    if (!edge) {
+  private removeDependency(model: BESSERModel, m: ComponentModification): BESSERModel {
+    const exactId = m.target.relationshipId;
+    if (exactId) {
+      if (!ModifierHelpers.edges(model).some((e) => e.id === exactId && e.type === 'ComponentDependency')) {
+        throw new Error(`No Component dependency with id '${exactId}' found.`);
+      }
+      model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== exactId);
+      return model;
+    }
+    const srcId = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES)?.id;
+    const tgtId = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES)?.id;
+    const { dependencyStereotype, interfaceBinding } = m.changes;
+    const matches = ModifierHelpers.edges(model).filter((edge) => {
+      if (edge.type !== 'ComponentDependency' || !srcId || !tgtId) return false;
+      const stereotype = edge.data?.stereotype as string | undefined;
+      const binding = edge.data?.interfaceBinding as InterfaceBinding | undefined;
+      const kind = getComponentEdgeKind(stereotype);
+      if (dependencyStereotype && (kind ?? stereotype) !== dependencyStereotype) return false;
+      if (
+        interfaceBinding &&
+        (binding?.required !== interfaceBinding.required || binding?.provided !== interfaceBinding.provided)
+      ) return false;
+      const direction = getCollaborationDirection({
+        stereotype,
+        collaborationDirection: edge.data?.collaborationDirection as CollaborationDirection | undefined,
+      });
+      return (
+        (edge.source === srcId && edge.target === tgtId) ||
+        (direction === 'reciprocal' && edge.source === tgtId && edge.target === srcId)
+      );
+    });
+    if (matches.length === 0) {
       throw new Error(`No dependency from '${m.changes.source ?? ''}' to '${m.changes.target ?? ''}' found.`);
     }
-    model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== edge.id);
+    if (matches.length > 1) {
+      throw new Error('Several Component dependencies match. Specify the dependencyStereotype, relationship id or interface binding.');
+    }
+    model.edges = ModifierHelpers.edges(model).filter((e: BesserEdge) => e.id !== matches[0].id);
     return model;
   }
 }

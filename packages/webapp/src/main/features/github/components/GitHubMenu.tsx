@@ -29,6 +29,7 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -40,7 +41,7 @@ import { cn } from '@/lib/utils';
 import { useProject } from '../../../app/hooks/useProject';
 import { useHasOpened } from '../../../app/hooks/useHasOpened';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { useGetLatest } from '../hooks/useGetLatest';
 import { openRepoChangePreview } from '../hooks/useRepoChangePreview';
@@ -51,6 +52,10 @@ import { useGitHubAuth } from '../../../shared/hooks/useGitHubAuth';
 import { sanitizeRepoName } from '../../../shared/utils/validation';
 import { openHelpGuide } from '../../../shared/dialogs/helpGuide';
 import { useFlushEditorModel } from '../hooks/useFlushEditorModel';
+import { useGitHubAutosave } from '../hooks/useGitHubAutosave';
+import { useAutoPushFinishedRuns } from '../hooks/useAutoPushFinishedRuns';
+import { useAutosaveStatus } from '../autosave/autosaveStatus';
+import { setGitHubAutosave, setGitHubPushRuns, useAutosaveStatusText } from './GitHubAutosaveSetting';
 import { createRepoForProject, OPEN_GITHUB_PANEL_EVENT, OPEN_GITHUB_SAVE_EVENT } from '../../../shared/api/github';
 import { trackGitHubAction } from '../githubAnalytics';
 
@@ -135,6 +140,10 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
   const getLatest = useGetLatest({ pull: sync.pull, hasLocalChanges, setBusy });
   const noticeActions = useRef<(action: TeammateChangeAction) => void>(() => undefined);
   useTeammateChangeNotice({ link, status, state, username, hasLocalChanges, onAction: (action) => noticeActions.current(action) });
+  useGitHubAutosave({ sync, flushEditor });
+  useAutoPushFinishedRuns({ githubSession });
+  const autosaving = useAutosaveStatus(currentProject?.id).phase === 'saving';
+  const autosaveText = useAutosaveStatusText(currentProject?.id);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -299,12 +308,12 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     try {
       const result = await trackGitHubAction(
         'create_repo',
-        () => createRepoForProject(githubSession, {
+        async () => createRepoForProject(githubSession, {
           repo_name: newRepoName.trim(),
           description: newRepoDescription || t('github.defaultRepoDescription', { name: project.name }),
           is_private: isRepoPrivate,
           project_data: project,
-          project_export: buildProjectExportEnvelope(project, undefined, { includePersonalization: false }),
+          project_export: await buildGitHubExportEnvelope(project),
         }),
         () => ({ is_private: isRepoPrivate }),
       );
@@ -329,7 +338,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className={`gap-1.5 ${outlineButtonClass}`} aria-label={triggerLabel}>
-                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
+                {busy || autosaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
                 {link ? (
                   <>
                     <span className="hidden max-w-[10rem] truncate xl:inline">{link.repo}</span>
@@ -344,6 +353,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
           </TooltipTrigger>
           <TooltipContent side="bottom" className={link ? undefined : 'xl:hidden'}>
             {triggerLabel}
+            {link && autosaveText && <span className="block text-muted-foreground">{autosaveText}</span>}
           </TooltipContent>
         </Tooltip>
 
@@ -365,6 +375,12 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                   {stateText[state]}
                 </p>
                 {stateHint && <p className="mt-1 text-xs text-muted-foreground/90">{stateHint}</p>}
+                {autosaveText && (
+                  <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground" role="status" data-testid="github-autosave-status">
+                    <CloudUpload className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                    {autosaveText}
+                  </p>
+                )}
               </div>
               {pending && (
                 <>
@@ -415,6 +431,23 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 <CloudUpload className={cn('size-4 shrink-0', canSave ? 'text-brand' : 'text-muted-foreground')} aria-hidden="true" />
                 {t('github.menu.saveToGitHub', { defaultValue: 'Save to GitHub…' })}
               </DropdownMenuItem>
+              {/* The same setting as the project settings' GitHub card; it needs this tab's session to commit. */}
+              <DropdownMenuCheckboxItem
+                className="py-2"
+                checked={!!link.autoSave && !!githubSession}
+                disabled={!githubSession || !currentProject}
+                onCheckedChange={(next) => currentProject && setGitHubAutosave(currentProject.id, next)}
+              >
+                {t('github.autosave.label', { defaultValue: 'Autosave to GitHub' })}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                className="py-2"
+                checked={!!link.pushRuns && !!githubSession}
+                disabled={!githubSession || !currentProject}
+                onCheckedChange={(next) => currentProject && setGitHubPushRuns(currentProject.id, next)}
+              >
+                {t('github.pushRuns.label', { defaultValue: 'Push generated code to GitHub' })}
+              </DropdownMenuCheckboxItem>
               {(state === 'behind' || state === 'diverged') && (
                 <>
                   <DropdownMenuItem className={itemClass} onSelect={() => void getLatest()}>

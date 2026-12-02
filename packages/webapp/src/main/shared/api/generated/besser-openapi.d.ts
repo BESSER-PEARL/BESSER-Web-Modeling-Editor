@@ -567,11 +567,34 @@ export interface paths {
          *         userProfileModel: <UserDiagram UML model JSON>
          *         pageName: str (optional)
          *         model: str (optional OpenAI model id)
+         *         guiPersonalization: {presentation: {language: "french", languageComplexity: "simple", sentenceLength: "concise"}, content: {adaptContentToUserProfile: true, summarizeLongContent: true}} (optional)
+         *         adaptFromProfile: bool (optional, default true). False uses only explicit
+         *             text rules, without a general LLM rewrite of the page model.
          *
          *     Returns the same ``{components, css}`` shape adapted in style and content,
          *     ready to be imported back into the editor as a page variant.
          */
         post: operations["personalize_gui_page_besser_api_personalize_gui_page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/generate-gui-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Gui Audio Endpoint
+         * @description Explicit design-time generation; provider and credentials come only from server env.
+         */
+        post: operations["generate_gui_audio_endpoint_besser_api_generate_gui_audio_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -681,7 +704,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Export Project As Buml */
+        /**
+         * Export Project As Buml
+         * @description The project as a B-UML file, with its trace when that keeps it importable.
+         *
+         *     When the trace is left out (``project_code_with_trace``), the ``X-BESSER-Warning`` header says so.
+         */
         post: operations["export_project_as_buml_besser_api_export_project_as_buml_post"];
         delete?: never;
         options?: never;
@@ -1190,6 +1218,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/semantic-consistency-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Semantic Consistency Check
+         * @description Searches for an instance of a class diagram and its OCL invariants with the Alloy Analyzer.
+         *
+         *     The search tries increasingly larger scopes (objects per class) and streams its progress as
+         *     Server-Sent Events. A search that finds nothing says in its ``message`` what it searched and
+         *     why it stopped: "No instance within N objects per class, integers in [a, b], ...", "Timed out
+         *     searching within ..." or "Too large to search within ...". While the Alloy Analyzer runs, SSE
+         *     comment lines are sent as heartbeats. Answers 503, without a stream, while
+         *     ``BESSER_ALLOY_MAX_CONCURRENT_CHECKS`` checks are running.
+         */
+        post: operations["semantic_consistency_check_besser_api_semantic_consistency_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/generate-object-diagram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Object Diagram Endpoint
+         * @description Generates an object diagram of a class diagram that satisfies its OCL invariants.
+         *
+         *     Searches as ``/semantic-consistency-check`` does; the event of the instance found carries it
+         *     as an object diagram, in ``object_model``.
+         */
+        post: operations["generate_object_diagram_endpoint_besser_api_generate_object_diagram_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/deploy-app": {
         parameters: {
             query?: never;
@@ -1422,7 +1500,8 @@ export interface paths {
          *           "estimated_duration_seconds": 195,
          *           "notes": [...],
          *           "model_summary": {"primary": "class", "present": [...]},
-         *           "model_change": {"verdict": "large", "gone": 0.54, ...}  # modify only
+         *           "model_change": {"verdict": "large", "gone": 0.54, ...},  # modify only
+         *           "base_available": true  # modify only; false: the run builds from scratch
          *         }
          *
          *     Errors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).
@@ -1510,7 +1589,7 @@ export interface paths {
          * @description Download the output produced by a completed run.
          *
          *     Re-downloadable until the TTL sweep expires the entry
-         *     (``BESSER_LLM_DOWNLOAD_TTL_SECONDS``, default 30 min) — a transient network
+         *     (``BESSER_LLM_ARCHIVE_TTL_SECONDS``, default 24 hours) — a transient network
          *     failure during the blob fetch must not permanently lose an artifact
          *     the user paid minutes and dollars to produce. Cleanup is owned
          *     entirely by ``SmartRunRegistry.periodic_sweep``; this endpoint no
@@ -1784,6 +1863,54 @@ export interface paths {
          * @description Stop one of the caller's simulation sessions.
          */
         delete: operations["stop_simulation_session_besser_api_simulation_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/traceability/generate-output": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Traced Output
+         * @description Generate code from a diagram and return the file together with the trace of the run.
+         *
+         *     Same input as ``/generate-output`` plus ``actorName``, for any generator it accepts;
+         *     the diagram ``id`` is required. The file comes back base64-encoded in JSON, byte for
+         *     byte what ``/generate-output`` delivers, so the trace can travel with it.
+         */
+        post: operations["generate_traced_output_besser_api_traceability_generate_output_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/traceability/generate-output-from-project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Traced Output From Project
+         * @description Generate code from a project and return the file together with the trace of the run.
+         *
+         *     Same input as ``/generate-output-from-project`` plus ``actorName``, for generators that
+         *     read several diagrams; every diagram the generator reads needs its ``id``. The file comes
+         *     back base64-encoded in JSON, byte for byte what ``/generate-output-from-project`` delivers.
+         */
+        post: operations["generate_traced_output_from_project_besser_api_traceability_generate_output_from_project_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2904,6 +3031,10 @@ export interface components {
              * @default 1.0.0
              */
             version: string;
+            /** Trace */
+            trace: {
+                [key: string]: unknown;
+            } | null;
             /** Warnings */
             warnings: {
                 [key: string]: unknown;
@@ -2935,6 +3066,10 @@ export interface components {
             };
             /** Settings */
             settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Trace */
+            trace?: {
                 [key: string]: unknown;
             } | null;
         };
@@ -3149,6 +3284,32 @@ export interface components {
              */
             model_paths: string[];
         };
+        /**
+         * RequirementInput
+         * @description A requirement the modeling assistant extracted from the user's request.
+         *
+         *     ``id`` is the ``RequirementArtifact`` id in the project trace; the frontend
+         *     side of this shape is ``RequirementInput`` in the webapp's
+         *     ``features/spec-driven/services/specDrivenSseClient.ts``.
+         */
+        RequirementInput: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            kind: components["schemas"]["RequirementKind"];
+            /** Met By */
+            met_by?: ("declaration" | "type" | "check") | null;
+        };
+        /**
+         * RequirementKind
+         * @description What a :class:`RequirementArtifact` asks for, which decides the models that can realize it.
+         *
+         *     The values are lowercase because the same words name a requirement's kind in the modeling
+         *     agent's protocol and the Spec-Driven Agent's requirements ledger.
+         * @enum {string}
+         */
+        RequirementKind: "data" | "uniqueness" | "validation" | "rule" | "computed" | "transition" | "action" | "ui" | "integration" | "quality" | "technical";
         /**
          * SaveProjectRequest
          * @description Request to save project to GitHub.
@@ -3380,11 +3541,42 @@ export interface components {
          *         Soft cap for LLM spend in USD. Clamped to the server hard cap.
          *     max_runtime_seconds
          *         Soft cap for total wall-clock runtime. Clamped to the server hard cap.
+         *     requirements
+         *         Optional requirements the modeling assistant extracted from the
+         *         user's request. When given, the requirements ledger is built from
+         *         them instead of extracting its own, and each verdict names its
+         *         requirement's trace id. Left out, the run extracts them.
+         *     followup_states_nothing_new
+         *         True when the modeling assistant judged that the newest message of
+         *         ``instructions`` (a retry, a fix) states nothing new: it does not stop
+         *         ``requirements`` from being used for the request before it.
+         *     actorName
+         *         Optional name of the person starting the run (the project owner), the
+         *         Person the run's trace (``done.trace``) records besides the agent.
+         *         Left out, the trace names only the Spec-Driven Agent.
+         *     traceabilityEnabled
+         *         Whether the project records traces (opt-in, off by default). Only
+         *         then does the run build its trace, send it as ``done.trace`` and ship
+         *         it in the ZIP.
          */
         SmartGenerateRequest: {
             project: components["schemas"]["ProjectInput"];
             /** Instructions */
             instructions: string;
+            /** Requirements */
+            requirements?: components["schemas"]["RequirementInput"][] | null;
+            /**
+             * Followup States Nothing New
+             * @default false
+             */
+            followup_states_nothing_new: boolean;
+            /** Actorname */
+            actorName?: string | null;
+            /**
+             * Traceabilityenabled
+             * @default false
+             */
+            traceabilityEnabled: boolean;
             /** Api Key */
             api_key?: string | null;
             /**
@@ -3515,6 +3707,8 @@ export interface components {
             notes: string[];
             model_summary: components["schemas"]["SmartPreviewModelSummaryResponse"];
             model_change: components["schemas"]["ModelChangeResponse"] | null;
+            /** Base Available */
+            base_available: boolean | null;
         };
         /**
          * SmartPushDeployConfig
@@ -3581,8 +3775,16 @@ export interface components {
          */
         SpecDrivenConfigResponse: {
             caps: components["schemas"]["SpecDrivenCapsResponse"];
-            /** Download Ttl Seconds */
+            /**
+             * Download Ttl Seconds
+             * @description How long a finished run can be modified, pushed or resumed (its workspace).
+             */
             download_ttl_seconds: number;
+            /**
+             * Archive Ttl Seconds
+             * @description How long a finished run's download stays available: at least download_ttl_seconds, at most 24 hours.
+             */
+            archive_ttl_seconds: number;
             /** Cost Emitter Interval Seconds */
             cost_emitter_interval_seconds: number;
             concurrency: components["schemas"]["SpecDrivenConcurrencyResponse"];
@@ -3652,6 +3854,105 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * TracedGenerationInput
+         * @description A ``/generate-output`` request whose response also carries the trace of the run.
+         *
+         *     ``id`` (the diagram id) is required by the endpoint: the trace refers to the
+         *     model by it.
+         */
+        TracedGenerationInput: {
+            /**
+             * Actorname
+             * @default anonymous
+             */
+            actorName: string;
+            /** Id */
+            id?: string | null;
+            /** Title */
+            title: string;
+            /** Model */
+            model: {
+                [key: string]: unknown;
+            };
+            /** Lastupdate */
+            lastUpdate?: string | null;
+            /** Generator */
+            generator?: string | null;
+            /** Config */
+            config?: {
+                [key: string]: unknown;
+            } | null;
+            /** Configyaml */
+            configYaml?: string | null;
+            /** Referencediagramdata */
+            referenceDiagramData?: {
+                [key: string]: unknown;
+            } | null;
+            /** References */
+            references?: {
+                [key: string]: string;
+            } | null;
+        };
+        /**
+         * TracedGenerationResponse
+         * @description The generated file, as the plain download would deliver it, plus the trace fragment of the run.
+         */
+        TracedGenerationResponse: {
+            /** Filename */
+            fileName: string;
+            /** Mediatype */
+            mediaType: string;
+            /** Contentbase64 */
+            contentBase64: string;
+            /** Trace */
+            trace: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * TracedProjectGenerationInput
+         * @description A ``/generate-output-from-project`` request whose response also carries the trace of the run.
+         *
+         *     Every diagram the generator reads needs its ``id``: the trace refers to each model by it.
+         */
+        TracedProjectGenerationInput: {
+            /**
+             * Actorname
+             * @default anonymous
+             */
+            actorName: string;
+            /** Id */
+            id: string;
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Owner */
+            owner?: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Currentdiagramtype */
+            currentDiagramType?: string | null;
+            /** Currentdiagramindices */
+            currentDiagramIndices?: {
+                [key: string]: number;
+            } | null;
+            /** Diagrams */
+            diagrams: {
+                [key: string]: components["schemas"]["DiagramInput"][];
+            };
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Trace */
+            trace?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3702,6 +4003,11 @@ export interface components {
              * @default
              */
             ocl_message: string;
+            /**
+             * Missing User Name Fields
+             * @default []
+             */
+            missing_user_name_fields: string[];
         };
     };
     responses: never;
@@ -4617,6 +4923,41 @@ export interface operations {
             };
         };
     };
+    generate_gui_audio_endpoint_besser_api_generate_gui_audio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_agent_config_manual_mapping_besser_api_agent_config_manual_mapping_get: {
         parameters: {
             query?: never;
@@ -5453,6 +5794,68 @@ export interface operations {
             };
         };
     };
+    semantic_consistency_check_besser_api_semantic_consistency_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_object_diagram_endpoint_besser_api_generate_object_diagram_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     deploy_app_besser_api_deploy_app_post: {
         parameters: {
             query?: never;
@@ -6128,6 +6531,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulationSessionStopResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_traced_output_besser_api_traceability_generate_output_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TracedGenerationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracedGenerationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_traced_output_from_project_besser_api_traceability_generate_output_from_project_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TracedProjectGenerationInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracedGenerationResponse"];
                 };
             };
             /** @description Validation Error */

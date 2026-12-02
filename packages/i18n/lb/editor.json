@@ -426,7 +426,9 @@
     },
     "multiplicityInvalidER": "Benotzt (min,max), z. B. (0,1), (1,N) – oder 1, 0..1, 1..*",
     "multiplicityInvalid": "Benotzt z. B. 1, 0..1, *, 1..* oder 2..5",
-    "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen."
+    "associationNameHiddenHint": "Op der Aarbechtsfläch verstoppt. Aktivéiert „Associatiounsnimm weisen“ an den Astellungen.",
+    "personalization": "Personaliséierung",
+    "showTraceability": "Réckverfolgbarkeet weisen"
   },
   "assessment": {
     "assessment": "Bewäertung fir",
@@ -490,6 +492,28 @@
       "Comments": "Kommentaren"
     },
     "ComponentDiagram": {
+      "CollaborationDirection": "Richtung vun der Zesummenaarbecht",
+      "DirectedCollaboration": "Geriicht",
+      "ReciprocalCollaboration": "Géigesäiteg",
+      "RequiredInterface": "Erfuerderlech Interface",
+      "ProvidedInterface": "Bereetgestallt Interface",
+      "ChooseInterface": "Interface auswielen",
+      "ApplyBinding": "Verbindung uwenden",
+      "UseComponentDependency": "Komponent-Ofhängegkeet benotzen",
+      "AddRequiredSocket": "Füügt der Quellkomponent en erfuerderlecht Interface bäi, fir dës Ofhängegkeet ze verbannen.",
+      "BindingRequired": "Dëse Fournisseur huet méi Interfacen. Wielt dat erfuerderlecht an dat bereetgestallt Interface.",
+      "BindingInvalid": "Déi gespäichert Verbindung passt net zu den Interfacen, déi dës Komponente brauchen oder bereetstellen.",
+      "FlipDependency": "Ofhängegkeet ëmdréinen",
+      "RoleChangeTitle": "Agenteroll änneren",
+      "RoleChangeAffected": "Wann d'Roll geännert gëtt, ginn dës Relatiounen ewechgeholl.",
+      "BindingRemovalTitle": "Interface-Zouuerdnung ewechhuelen",
+      "BindingRemovalAffected": "Dës Ännerung betrëfft dës Konnekteren. Wielt eng nei Bereetstellung, wou et méiglech ass, oder huelt de Konnekter ewech.",
+      "ChooseBindingAction": "Aktioun auswielen",
+      "RemoveConnector": "Konnekter ewechhuelen",
+      "RebindTo": "Nei verbannen mat",
+      "CancelEdit": "Ofbriechen",
+      "ApplyRoleChange": "Roll änneren a Relatiounen ewechhuelen",
+      "ApplyBindingRemoval": "Interface-Ännerung uwenden",
       "Component": "Komponent",
       "Subsystem": "Subsystem",
       "ComponentDependency": "Ofhängegkeet",
@@ -498,7 +522,7 @@
       "ComponentInterfaceRequired": "Erfuerderlech Interface",
       "Comments": "Kommentaren",
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
-      "ComponentDependencyStereotypePlaceholder": "z. B. delegates, has, uses",
+      "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
       "Realizes": "Realiséiert"
     },
@@ -993,7 +1017,8 @@
         "maxSteps": "≤ {{count}} Schrëtt",
         "planning": "Planung",
         "defaultLlm": "Standard"
-      }
+      },
+      "optionsLabel": "Text bei de Knäppchen (optional)"
     },
     "UserDiagram": {
       "UserModelName": "Benotzer",

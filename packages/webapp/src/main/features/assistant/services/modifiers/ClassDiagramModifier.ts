@@ -20,7 +20,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { DiagramModifier, ModelModification, ModifierHelpers } from './base';
+import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
 import {
@@ -646,6 +646,12 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private removeElement(model: BESSERModel, modification: ModelModification): BESSERModel {
     const m = model as any;
+    // An OCL constraint removal is terminal: its className is the constraint's context,
+    // never a class to delete (modeling-agent#98 deleted Book for "remove book_has_title").
+    if (modification.target?.constraintId || modification.target?.constraintName) {
+      return this.removeOclConstraint(model, modification.target);
+    }
+
     let { classId, className, attributeId, attributeName, methodId, methodName, relationshipId, relationshipName } =
       modification.target;
 
@@ -814,6 +820,63 @@ export class ClassDiagramModifier implements DiagramModifier {
       data: { points: [] } as any,
     });
     return model;
+  }
+
+  /**
+   * Remove one OCL constraint. `constraintId` names a whole ClassOCLConstraint box;
+   * `constraintName` names one `context` block inside a box, by the label the agent lists
+   * (modeling-agent `ocl_constraint_blocks`): the block's own name, else `Class::op pre` /
+   * `Class inv`. Only the first matching block goes: invariant names are unique in a model,
+   * and two unnamed blocks sharing a label are removed by one op each. A box keeps its other
+   * blocks and is deleted, with its links, once empty. Nothing matching leaves the model unchanged.
+   */
+  private removeOclConstraint(model: BESSERModel, target: ModificationTarget): BESSERModel {
+    const m = model as unknown as { nodes: BesserNode[]; edges: BesserEdge[] };
+    const deleteBox = (boxId: string) => {
+      m.nodes = m.nodes.filter((node) => node.id !== boxId);
+      m.edges = m.edges.filter((edge) => edge.source !== boxId && edge.target !== boxId);
+    };
+
+    const { constraintId, constraintName } = target;
+    if (constraintId) {
+      if (m.nodes.some((node) => node.id === constraintId && node.type === 'ClassOCLConstraint')) deleteBox(constraintId);
+      else console.warn(`[ClassDiagramModifier] removeElement: no OCL constraint '${constraintId}' — model unchanged.`);
+      return model;
+    }
+
+    const wanted = (constraintName || '').trim().toLowerCase();
+    for (const box of m.nodes) {
+      const data = box.data as { expression?: unknown };
+      if (box.type !== 'ClassOCLConstraint' || typeof data.expression !== 'string') continue;
+      const { preamble, blocks } = ClassDiagramModifier.oclBlocks(data.expression);
+      const index = blocks.findIndex((block) => block.label.toLowerCase() === wanted);
+      if (index < 0) continue;
+      const kept = blocks.filter((_, i) => i !== index);
+      if (kept.length === 0) deleteBox(box.id);
+      else data.expression = [preamble, ...kept.map((block) => block.text)].filter(Boolean).join('\n\n');
+      return model;
+    }
+    console.warn(`[ClassDiagramModifier] removeElement: no OCL constraint named '${constraintName}' — model unchanged.`);
+    return model;
+  }
+
+  /** The `context` blocks of an OCL box, split at each header the way BESSER's ocl_parser reads them,
+   *  and the text before the first one. */
+  private static oclBlocks(text: string): { preamble: string; blocks: Array<{ label: string; text: string }> } {
+    // Python's Unicode \w and \b (the agent labels blocks with them); JS's are ASCII-only.
+    const header =
+      /(?<![\p{L}\p{N}_])context\s+([\p{L}\p{N}_]+)(?:::([\p{L}\p{N}_]+)\s*\([^)]*\))?\s+(inv|pre|post)(?![\p{L}\p{N}_])(?:\s+([\p{L}\p{N}_]+))?\s*:/giu;
+    const matches = [...text.matchAll(header)];
+    const blocks = matches.map((match, i) => {
+      const [, cls, op, kw, name] = match;
+      const end = i + 1 < matches.length ? matches[i + 1].index ?? text.length : text.length;
+      return {
+        label: name || `${op ? `${cls}::${op}` : cls} ${kw.toLowerCase()}`,
+        text: text.slice(match.index ?? 0, end).trim(),
+      };
+    });
+    const preamble = matches.length ? text.slice(0, matches[0].index ?? 0).trim() : text.trim();
+    return { preamble, blocks };
   }
 
   // ─── Refactoring action handlers ───────────────────────────────────────────

@@ -20,9 +20,10 @@ import { useProject } from '../../../app/hooks/useProject';
 /* ------------------------------------------------------------------ */
 
 interface ClassInfo {
+  id: string;
   name: string;
   kind: ClassKind;
-  attributes: { name: string; type: string }[];
+  attributes: { id: string; name: string; type: string }[];
   methods: string[];
 }
 
@@ -36,6 +37,7 @@ type RelationKind =
   | 'dependency';
 
 interface RelationInfo {
+  id: string;
   source: string;
   target: string;
   kind: RelationKind;
@@ -65,7 +67,12 @@ function activeDiagramModel(project: any, type: string): any {
   return (list[idx] ?? list[0])?.model;
 }
 
-export type ParsedClassDiagram = { classes: ClassInfo[]; relations: RelationInfo[]; constraints: string[] };
+interface ConstraintInfo {
+  id: string;
+  text: string;
+}
+
+export type ParsedClassDiagram = { classes: ClassInfo[]; relations: RelationInfo[]; constraints: ConstraintInfo[] };
 
 /** v4 `class` node stereotype (`ClassType` casing; older data may be lowercase). */
 function kindFromStereotype(stereotype: unknown): ClassKind {
@@ -81,7 +88,7 @@ const rows = (value: unknown): any[] => (Array.isArray(value) ? value : []);
 /** Canonical v4 shape: `nodes` / `edges` arrays (React Flow editor). */
 function parseClassDiagramV4(model: any): ParsedClassDiagram {
   const classes: ClassInfo[] = [];
-  const constraints: string[] = [];
+  const constraints: ConstraintInfo[] = [];
   const nameById = new Map<string, string>();
 
   for (const node of rows(model?.nodes)) {
@@ -89,25 +96,27 @@ function parseClassDiagramV4(model: any): ParsedClassDiagram {
     const data = (node.data ?? {}) as Record<string, any>;
     if (node.type === 'ClassOCLConstraint') {
       const text = data.expression ?? data.constraint;
-      if (text) constraints.push(String(text));
+      if (text) constraints.push({ id: node.id, text: String(text) });
       continue;
     }
     if (node.type !== 'class') continue;
     const name = typeof data.name === 'string' ? data.name : '';
     nameById.set(node.id, name);
     classes.push({
+      id: node.id,
       name,
       kind: kindFromStereotype(data.stereotype),
       attributes: rows(data.attributes)
         .filter((a) => a && typeof a === 'object')
-        .map((a) => ({ name: a.name ?? '', type: a.attributeType ?? '' })),
+        .map((a) => ({ id: String(a.id ?? ''), name: a.name ?? '', type: a.attributeType ?? '' })),
       methods: rows(data.methods)
         .map((m) => m?.name)
         .filter(Boolean),
     });
     for (const row of rows(data.oclConstraints)) {
       const text = row?.expression ?? row?.constraint;
-      if (text) constraints.push(String(text));
+      // A constraint row is shown on its class.
+      if (text) constraints.push({ id: node.id, text: String(text) });
     }
   }
 
@@ -122,6 +131,7 @@ function parseClassDiagramV4(model: any): ParsedClassDiagram {
     if (source === undefined || target === undefined) continue;
     const data = (edge.data ?? {}) as Record<string, any>;
     relations.push({
+      id: edge.id,
       source,
       target,
       kind,
@@ -137,23 +147,24 @@ function parseClassDiagramV4(model: any): ParsedClassDiagram {
 function parseClassDiagramV3(model: any): ParsedClassDiagram {
   const elements: Record<string, any> = model?.elements ?? {};
   const classes: ClassInfo[] = [];
-  const constraints: string[] = [];
+  const constraints: ConstraintInfo[] = [];
 
   for (const el of Object.values(elements)) {
     if (!el || typeof el !== 'object') continue;
     if (el.type === 'ClassOCLConstraint' && (el.constraint || el.expression)) {
-      constraints.push(String(el.constraint ?? el.expression));
+      constraints.push({ id: el.id, text: String(el.constraint ?? el.expression) });
       continue;
     }
     if (!['Class', 'AbstractClass', 'Interface', 'Enumeration'].includes(el.type)) continue;
     const attributes = (el.attributes ?? [])
       .map((id: string) => elements[id])
       .filter(Boolean)
-      .map((a: any) => ({ name: a.name ?? '', type: a.attributeType ?? '' }));
+      .map((a: any) => ({ id: a.id, name: a.name ?? '', type: a.attributeType ?? '' }));
     const methods = (el.methods ?? [])
       .map((id: string) => elements[id]?.name)
       .filter(Boolean);
     classes.push({
+      id: el.id,
       name: el.name ?? '',
       kind: el.type === 'Enumeration' ? 'enum'
         : el.type === 'Interface' ? 'interface'
@@ -172,6 +183,7 @@ function parseClassDiagramV3(model: any): ParsedClassDiagram {
     const target = elements[rel.target?.element]?.name;
     if (!source || !target) continue;
     relations.push({
+      id: rel.id,
       source,
       target,
       kind,
@@ -228,7 +240,14 @@ const SectionHeader: React.FC<{ icon: React.ReactNode; title: string; count: num
   </div>
 );
 
-export const ModelOverviewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+// Rows that open the element on the canvas.
+const FOCUSABLE_ROW = 'w-full cursor-pointer text-left transition-colors hover:bg-brand/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
+
+export const ModelOverviewPanel: React.FC<{
+  onClose: () => void;
+  /** Show this class-diagram element (class, attribute, relationship, constraint) on the canvas. */
+  onFocusElement: (elementId: string) => void;
+}> = ({ onClose, onFocusElement }) => {
   const { t } = useTranslation();
   const { currentProject } = useProject();
 
@@ -282,37 +301,55 @@ export const ModelOverviewPanel: React.FC<{ onClose: () => void }> = ({ onClose 
             <SectionHeader icon={<Database className="size-3.5" />} title={t('assistant.modelOverview.dataModel')} count={classes.length} />
             <div className="space-y-2">
               {classes.map((cls, ci) => (
-                <div key={`${cls.name}-${ci}`} className="rounded-lg border border-border/50 bg-card/60 px-3 py-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 truncate text-xs font-semibold tracking-tight" title={cls.name}>{cls.name || t('assistant.modelOverview.unnamed')}</span>
+                <div key={cls.id || `${cls.name}-${ci}`} className="rounded-lg border border-border/50 bg-card/60 px-1.5 py-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onFocusElement(cls.id)}
+                    title={t('assistant.modelOverview.showInDiagram', { name: cls.name })}
+                    className={cn('flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5', FOCUSABLE_ROW)}
+                  >
+                    <span className="min-w-0 truncate text-xs font-semibold tracking-tight">{cls.name || t('assistant.modelOverview.unnamed')}</span>
                     {cls.kind !== 'class' && (
                       <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-px font-mono text-[9px] text-brand">
                         {t(`assistant.modelOverview.kinds.${cls.kind}`)}
                       </span>
                     )}
-                  </div>
+                  </button>
                   {cls.kind === 'enum' ? (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {cls.attributes.map((a) => (
-                        <span key={a.name} className="rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground">
+                    <div className="mt-1 flex flex-wrap gap-1 px-1.5">
+                      {cls.attributes.map((a, ai) => (
+                        <button
+                          key={a.id || `${a.name}-${ai}`}
+                          type="button"
+                          onClick={() => onFocusElement(a.id)}
+                          title={t('assistant.modelOverview.showInDiagram', { name: a.name })}
+                          className={cn(FOCUSABLE_ROW, 'w-auto rounded-full border border-border/50 bg-muted/30 px-1.5 py-px font-mono text-[10px] text-muted-foreground')}
+                        >
                           {a.name}
-                        </span>
+                        </button>
                       ))}
                     </div>
                   ) : (
                     <>
                       {cls.attributes.length > 0 && (
-                        <ul className="mt-1.5 space-y-0.5">
-                          {cls.attributes.map((a) => (
-                            <li key={a.name} className="flex items-baseline justify-between gap-2 text-[11px]">
-                              <span className="min-w-0 truncate text-foreground/85" title={a.name}>{a.name}</span>
-                              <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">{a.type}</span>
+                        <ul className="mt-0.5">
+                          {cls.attributes.map((a, ai) => (
+                            <li key={a.id || `${a.name}-${ai}`}>
+                              <button
+                                type="button"
+                                onClick={() => onFocusElement(a.id)}
+                                title={t('assistant.modelOverview.showInDiagram', { name: `${cls.name}.${a.name}` })}
+                                className={cn('flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-[11px]', FOCUSABLE_ROW)}
+                              >
+                                <span className="min-w-0 truncate text-foreground/85">{a.name}</span>
+                                <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">{a.type}</span>
+                              </button>
                             </li>
                           ))}
                         </ul>
                       )}
                       {cls.methods.length > 0 && (
-                        <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground/60">
+                        <p className="mt-1 truncate px-1.5 font-mono text-[10px] text-muted-foreground/60">
                           {cls.methods.join(' · ')}
                         </p>
                       )}
@@ -330,12 +367,18 @@ export const ModelOverviewPanel: React.FC<{ onClose: () => void }> = ({ onClose 
             <SectionHeader icon={<GitBranch className="size-3.5" />} title={t('assistant.modelOverview.relationships')} count={relations.length} />
             <ul className="space-y-1">
               {relations.map((rel, i) => (
-                <li key={i} className="flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-[11px]">
-                  <span className="font-medium">{rel.source || t('assistant.modelOverview.unnamed')}</span>
-                  {rel.sourceMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.sourceMultiplicity}</span>}
-                  <span className="text-muted-foreground/70">—{t(`assistant.modelOverview.relationKinds.${rel.kind}`)}→</span>
-                  {rel.targetMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.targetMultiplicity}</span>}
-                  <span className="font-medium">{rel.target || t('assistant.modelOverview.unnamed')}</span>
+                <li key={rel.id || i}>
+                  <button
+                    type="button"
+                    onClick={() => onFocusElement(rel.id)}
+                    className={cn('flex min-w-0 flex-wrap items-center gap-1.5 break-all rounded-md border border-border/40 bg-card/40 px-2.5 py-1.5 text-[11px]', FOCUSABLE_ROW)}
+                  >
+                    <span className="font-medium">{rel.source || t('assistant.modelOverview.unnamed')}</span>
+                    {rel.sourceMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.sourceMultiplicity}</span>}
+                    <span className="text-muted-foreground/70">—{t(`assistant.modelOverview.relationKinds.${rel.kind}`)}→</span>
+                    {rel.targetMultiplicity && <span className="font-mono text-[9px] text-muted-foreground">{rel.targetMultiplicity}</span>}
+                    <span className="font-medium">{rel.target || t('assistant.modelOverview.unnamed')}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -369,8 +412,14 @@ export const ModelOverviewPanel: React.FC<{ onClose: () => void }> = ({ onClose 
             <SectionHeader icon={<ShieldCheck className="size-3.5" />} title={t('assistant.modelOverview.constraints')} count={constraints.length} />
             <ul className="space-y-1">
               {constraints.map((c, i) => (
-                <li key={i} className="rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                  {c}
+                <li key={`${c.id}-${i}`}>
+                  <button
+                    type="button"
+                    onClick={() => onFocusElement(c.id)}
+                    className={cn('rounded-md border border-border/40 bg-muted/20 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground', FOCUSABLE_ROW)}
+                  >
+                    {c.text}
+                  </button>
                 </li>
               ))}
             </ul>

@@ -19,7 +19,8 @@ export type GeneratorType =
   | 'test_case'
   | 'forecaster'
   | 'bpmn'
-  | 'kg_to_class';
+  | 'kg_to_class'
+  | 'alloy';
 
 export type GeneratorMenuMode =
   | 'class'

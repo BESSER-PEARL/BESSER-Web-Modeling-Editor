@@ -56,18 +56,18 @@ describe('ModelOverviewPanel parseClassDiagram', () => {
       ['Item', 'abstract'],
     ]);
     expect(classes[0].attributes).toEqual([
-      { name: 'title', type: 'str' },
-      { name: 'pages', type: 'int' },
+      { id: 'a1', name: 'title', type: 'str' },
+      { id: 'a2', name: 'pages', type: 'int' },
     ]);
     expect(classes[0].methods).toEqual(['read()']);
     expect(classes[1].attributes.map((a) => a.name)).toEqual(['Fiction']);
     expect(relations).toEqual([
-      { source: 'Book', target: 'Genre', kind: 'association', sourceMultiplicity: '*', targetMultiplicity: '1' },
-      { source: 'Book', target: 'Item', kind: 'inheritance', sourceMultiplicity: undefined, targetMultiplicity: undefined },
+      { id: 'e1', source: 'Book', target: 'Genre', kind: 'association', sourceMultiplicity: '*', targetMultiplicity: '1' },
+      { id: 'e2', source: 'Book', target: 'Item', kind: 'inheritance', sourceMultiplicity: undefined, targetMultiplicity: undefined },
     ]);
     expect(constraints).toEqual([
-      'context Book inv p: self.pages > 0',
-      'context Book inv q: self.title <> ""',
+      { id: 'c1', text: 'context Book inv p: self.pages > 0' },
+      { id: 'ocl', text: 'context Book inv q: self.title <> ""' },
     ]);
   });
 
@@ -91,9 +91,9 @@ describe('ModelOverviewPanel parseClassDiagram', () => {
       ['A', 'class'],
       ['I', 'interface'],
     ]);
-    expect(classes[0].attributes).toEqual([{ name: 'x', type: 'int' }]);
+    expect(classes[0].attributes).toEqual([{ id: 'a1', name: 'x', type: 'int' }]);
     expect(relations.map((r) => r.kind)).toEqual(['realization']);
-    expect(constraints).toEqual(['context A inv: self.x > 0']);
+    expect(constraints).toEqual([{ id: 'o1', text: 'context A inv: self.x > 0' }]);
   });
 
   it('returns an empty summary for a missing model', () => {

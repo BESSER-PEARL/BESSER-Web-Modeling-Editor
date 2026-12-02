@@ -20,6 +20,7 @@ import {
 import {
   localStorageDeployLinkedRepoPrefix,
   localStorageGitHubLinkPrefix,
+  localStorageGitHubPushedExportPrefix,
   localStorageLegacyGitHubAutoCommit,
   localStorageLegacyGitHubLinkedRepos,
   localStorageProjectPrefix,
@@ -29,6 +30,7 @@ import {
 import i18n from '../../i18n';
 import { reportError } from '../errors/reportError';
 import { clearStoredConversation, clearStoredConversations } from './assistantStorage';
+import { clearProjectRunRecords } from './specDrivenRunRecords';
 import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
 import {
   LOCAL_STORAGE_WARNING_CHARS,
@@ -37,6 +39,8 @@ import {
   isQuotaExceededError,
 } from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
+import { deleteProjectTrace } from '../../traceability/traceStore';
+import { removeAgentChanges } from './agentChangeMarks';
 
 export class ProjectStorageRepository {
 
@@ -547,6 +551,11 @@ export class ProjectStorageRepository {
       // Clean up GitHub-related metadata for this project
       this.cleanupGitHubMetadata(projectId);
       clearStoredConversation(projectId);
+      clearProjectRunRecords(projectId);
+      removeAgentChanges(projectId);
+
+      // The project's trace is stored under its own key
+      deleteProjectTrace(projectId);
 
       // Notify listeners (Redux sync, etc.)
       this.notifyChange();
@@ -599,6 +608,7 @@ export class ProjectStorageRepository {
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}`);
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}_github`);
     localStorage.removeItem(`${localStorageGitHubLinkPrefix}${projectId}`);
+    localStorage.removeItem(`${localStorageGitHubPushedExportPrefix}${projectId}`);
   }
   
   // Helper: Update projects list

@@ -375,6 +375,7 @@ export class UMLModelingService {
       // Persist to Redux store first, then update editor
       await this.dispatch(updateDiagramModelThunk({
         model: updatedModel as any,
+        traceSource: 'assistant',
       })).unwrap();
 
       if (this.editor) {
@@ -440,6 +441,7 @@ export class UMLModelingService {
     // Persist to Redux store first, then update editor
     await this.dispatch(updateDiagramModelThunk({
       model: mergedModel as any,
+      traceSource: 'assistant',
     })).unwrap();
 
     if (this.editor) {

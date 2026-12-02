@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, type BesserEdge, type BesserNode, type UMLModel } from '@besser/wme';
 import { importProjectFromJson } from '../../services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../services/storage/ProjectStorageRepository';
 import {
@@ -455,6 +455,58 @@ describe('buildProjectPayloadForBackend lineage strip', () => {
 // ────────────────────────────────────────────────────────────────────────────
 
 describe('buildProjectExportEnvelope', () => {
+  it('preserves Component binding and relationship IDs through export, import, and reopening', async () => {
+    const project = createDefaultProject('Bound components', '', '');
+    const diagram = createEmptyDiagram('Components', UMLDiagramType.ComponentDiagram);
+    const model = diagram.model as UMLModel;
+    const node = (id: string, type: string, data: Record<string, unknown>, size = 120): BesserNode =>
+      ({
+        id,
+        type,
+        position: { x: 0, y: 0 },
+        width: size,
+        height: size,
+        measured: { width: size, height: size },
+        data,
+      }) as BesserNode;
+    model.nodes = [
+      node('agent', 'component', { name: 'Agent', stereotype: 'solution' }),
+      node('skill', 'component', { name: 'Repository', stereotype: 'skill' }),
+      node('query', 'componentInterface', { name: 'Query' }, 30),
+      node('read', 'componentInterface', { name: 'Read' }, 30),
+      node('write', 'componentInterface', { name: 'Write' }, 30),
+    ];
+    const edge = (id: string, type: string, source: string, target: string, data: Record<string, unknown> = {}): BesserEdge =>
+      ({
+        id,
+        type,
+        source,
+        target,
+        sourceHandle: 'Right',
+        targetHandle: 'Left',
+        data: { ...data, points: [] },
+      }) as BesserEdge;
+    model.edges = [
+      edge('agent-knows-repository', 'ComponentDependency', 'agent', 'skill', {
+        stereotype: 'knows',
+        interfaceBinding: { required: 'query', provided: 'read' },
+      }),
+      edge('require-query', 'ComponentRequiredInterface', 'agent', 'query'),
+      edge('provide-read', 'ComponentProvidedInterface', 'skill', 'read'),
+      edge('provide-write', 'ComponentProvidedInterface', 'skill', 'write'),
+    ];
+    project.diagrams.ComponentDiagram = [diagram];
+
+    const backend = buildProjectPayloadForBackend(project, ['ComponentDiagram']) as ExportableProjectPayload;
+    expect(backend.diagrams.ComponentDiagram[0].model).toEqual(model);
+
+    const exported = buildProjectExportEnvelope(project, ['ComponentDiagram'], { includePersonalization: false });
+    const imported = await importProjectFromJson(new File([JSON.stringify(exported)], 'project.json'));
+    expect(imported.diagrams.ComponentDiagram[0].model).toEqual(model);
+    const reopened = ProjectStorageRepository.loadProject(imported.id);
+    expect(reopened?.diagrams.ComponentDiagram[0].model).toEqual(model);
+  });
+
   it('round-trips configured Agent resources and derived element lineage through project JSON', async () => {
     const project = createDefaultProject('Configured resources', '', '');
     const agent = createEmptyDiagram('Agent', UMLDiagramType.AgentDiagram);

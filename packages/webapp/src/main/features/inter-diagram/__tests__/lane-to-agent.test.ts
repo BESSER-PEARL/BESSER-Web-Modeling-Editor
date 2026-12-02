@@ -583,6 +583,26 @@ describe('laneToAgentModel', () => {
     const agTask = (id: string, name: string, parentId: string) => task(id, name, 10, parentId);
     const coder = () => swimlane('L', 'Coder', { isAgentic: true, role: 'solution' });
 
+    it.each([
+      ['supervision', 'revises'],
+      ['solution', 'collaborates'],
+    ])('preserves the A2A channel kind to a %s peer', (peerRole, kind) => {
+      const m = bpmn(
+        [
+          swimlane('L', 'Coder', { isAgentic: true, role: 'solution' }),
+          agLane('P', 'Reviewer', peerRole),
+          agTask('t1', 'Code', 'L'),
+          agTask('p1', 'Review', 'P'),
+        ],
+        [seq('f1', 't1', 'p1')],
+      );
+      const result = laneToAgentModel(m, 'L');
+      if (!result.ok) throw new Error('expected ok');
+      expect(descriptionOf(stateNamed(result.model, 'Code'))).toBe(
+        `a2a:out;peer=Reviewer;ref=;flow=f1;order=1;kind=${kind}`,
+      );
+    });
+
     it('A2A-1: zero stereotype states + no fabricated cross wait state; real + reflection intents coexist', () => {
       const m = bpmn(
         [

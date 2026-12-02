@@ -1,14 +1,25 @@
-import { toast } from 'react-toastify';
-import i18n from '../../i18n';
-
 /**
  * Approximate localStorage quota. Browsers count it in UTF-16 code units
  * (characters) of keys plus values; Chrome allows ~5.2M per origin.
  */
 const QUOTA_LIMIT_CHARS = 5 * 1024 * 1024;
 
+/** The same quota in bytes (2 per UTF-16 code unit), the unit the storage UI shows. */
+export const QUOTA_LIMIT_BYTES = QUOTA_LIMIT_CHARS * 2;
+
 /** Warning threshold: 80% of the quota. */
 export const LOCAL_STORAGE_WARNING_CHARS = Math.floor(QUOTA_LIMIT_CHARS * 0.8);
+
+/**
+ * Fired on `window` when localStorage is nearly full. The app shell shows the
+ * warning (with its "free up space" action), so this module stays free of UI.
+ */
+export const STORAGE_QUOTA_WARNING_EVENT = 'besser:storage-quota-warning';
+
+export interface StorageQuotaWarningDetail {
+  usageBytes: number;
+  limitBytes: number;
+}
 
 /** Debounce flag to avoid spamming warnings on rapid saves. */
 let warningShownAt = 0;
@@ -26,6 +37,11 @@ export function getLocalStorageUsageChars(): number {
   return total;
 }
 
+/** Bytes used by all localStorage entries (UTF-16: 2 bytes per character). */
+export function getLocalStorageUsageBytes(): number {
+  return getLocalStorageUsageChars() * 2;
+}
+
 /** True for the error a storage write throws when the quota is exhausted. */
 export function isQuotaExceededError(error: unknown): boolean {
   return (
@@ -35,9 +51,9 @@ export function isQuotaExceededError(error: unknown): boolean {
 }
 
 /**
- * Check localStorage usage and show a warning toast if usage exceeds the
- * warning threshold (80% of the quota).  Safe to call frequently -- it
- * rate-limits the toast to at most once per minute.
+ * Check localStorage usage and announce `STORAGE_QUOTA_WARNING_EVENT` if usage
+ * exceeds the warning threshold (80% of the quota).  Safe to call frequently --
+ * it rate-limits the warning to at most once per minute.
  */
 export function checkLocalStorageQuota(): void {
   try {
@@ -46,14 +62,8 @@ export function checkLocalStorageQuota(): void {
 
     if (usage >= LOCAL_STORAGE_WARNING_CHARS && now - warningShownAt > WARNING_COOLDOWN_MS) {
       warningShownAt = now;
-      toast.warning(
-        i18n.t(
-          'shared.storage.nearlyFull',
-          'Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes.',
-          { percent: Math.min(100, Math.round((usage / QUOTA_LIMIT_CHARS) * 100)) },
-        ),
-        { autoClose: 8000, toastId: 'localStorage-quota-warning' },
-      );
+      const detail: StorageQuotaWarningDetail = { usageBytes: usage * 2, limitBytes: QUOTA_LIMIT_BYTES };
+      window.dispatchEvent(new CustomEvent(STORAGE_QUOTA_WARNING_EVENT, { detail }));
     }
   } catch {
     // Silently ignore errors (e.g., in environments where localStorage is restricted)

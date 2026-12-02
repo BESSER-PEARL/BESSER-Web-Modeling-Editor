@@ -7,6 +7,7 @@ import { getJsonModelFromImage } from '../../shared/api/conversion';
 import { ApiError } from '../../shared/api/api-client';
 import { useAppDispatch } from '../../app/store/hooks';
 import { displayError } from '../../app/store/errorManagementSlice';
+import { MODEL_GENERATORS, recordDiagramCreated, recordDiagramDeleted } from '../../shared/traceability/traceStore';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { loadProjectThunk } from '../../app/store/workspaceSlice';
 import { toSupportedDiagramType } from '../../shared/types/project';
@@ -75,6 +76,10 @@ export const useImportDiagramPictureFromImage = () => {
 
       // Save to localStorage and reload the project into Redux to keep them in sync
       ProjectStorageRepository.saveProject(updatedProject);
+      // The picture's diagram replaces the active one: the import created it (an LLM read the picture server-side).
+      const replaced = existingDiagrams[Math.min(activeIndex, existingDiagrams.length - 1)];
+      if (replaced) recordDiagramDeleted(updatedProject, replaced.id, replaced.title);
+      recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.pictureImport });
       await dispatch(loadProjectThunk(currentProject.id));
 
       return {

@@ -426,7 +426,9 @@
     },
     "multiplicityInvalidER": "Feu servir (mín,màx), p. ex. (0,1), (1,N) — o 1, 0..1, 1..*",
     "multiplicityInvalid": "Feu servir p. ex. 1, 0..1, *, 1..* o 2..5",
-    "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració."
+    "associationNameHiddenHint": "Ocult al llenç. Activeu «Mostra els noms d'associació» a Configuració.",
+    "personalization": "Personalització",
+    "showTraceability": "Mostra la traçabilitat"
   },
   "assessment": {
     "assessment": "Avaluació de",
@@ -490,6 +492,28 @@
       "Comments": "Comentaris"
     },
     "ComponentDiagram": {
+      "CollaborationDirection": "Direcció de la col·laboració",
+      "DirectedCollaboration": "Dirigida",
+      "ReciprocalCollaboration": "Recíproca",
+      "RequiredInterface": "Interfície requerida",
+      "ProvidedInterface": "Interfície proporcionada",
+      "ChooseInterface": "Tria una interfície",
+      "ApplyBinding": "Aplica la vinculació",
+      "UseComponentDependency": "Utilitza una dependència de component",
+      "AddRequiredSocket": "Afegeix una interfície requerida al component d'origen per vincular aquesta dependència.",
+      "BindingRequired": "Aquest proveïdor té diverses interfícies. Tria la interfície requerida i la proporcionada.",
+      "BindingInvalid": "La vinculació desada no coincideix amb les interfícies que requereixen o proporcionen aquests components.",
+      "FlipDependency": "Inverteix la dependència",
+      "RoleChangeTitle": "Canvia el rol de l'agent",
+      "RoleChangeAffected": "Canviar el rol eliminarà aquestes relacions.",
+      "BindingRemovalTitle": "Treu la pertinença de la interfície",
+      "BindingRemovalAffected": "Aquesta edició afecta aquests connectors. Tria una nova provisió quan sigui possible, o elimina el connector.",
+      "ChooseBindingAction": "Tria què fer",
+      "RemoveConnector": "Elimina el connector",
+      "RebindTo": "Torna a vincular a",
+      "CancelEdit": "Cancel·la",
+      "ApplyRoleChange": "Canvia el rol i elimina les relacions",
+      "ApplyBindingRemoval": "Aplica l'edició de la interfície",
       "Component": "Component",
       "Subsystem": "Subsistema",
       "ComponentDependency": "Dependència",
@@ -498,7 +522,7 @@
       "ComponentInterfaceRequired": "Interfície requerida",
       "Comments": "Comentaris",
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
-      "ComponentDependencyStereotypePlaceholder": "p. ex. delegates, has, uses",
+      "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
       "Realizes": "Realitza"
     },
@@ -993,7 +1017,8 @@
         "maxSteps": "≤ {{count}} passos",
         "planning": "planificació",
         "defaultLlm": "per defecte"
-      }
+      },
+      "optionsLabel": "Text mostrat amb els botons (opcional)"
     },
     "UserDiagram": {
       "UserModelName": "Usuari",

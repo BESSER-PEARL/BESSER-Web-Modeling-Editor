@@ -9,6 +9,7 @@ import {
   diagramHasContent,
   isUMLModel,
   isV3UMLModel,
+  publishesAssistantConversation,
   userProjectDescription,
 } from '../types/project';
 import { LocalStorageRepository } from '../services/storage/local-storage-repository';
@@ -19,8 +20,25 @@ import {
   StoredUserProfile,
 } from '../services/storage/local-storage-types';
 import { normalizeProjectName } from './projectName';
+import { flattenUserDiagramForBackend } from './user-profile-graph';
 import { EDITOR_VERSION } from '../constants/constant';
-import { getCachedBesserVersion } from '../services/besserVersion';
+import { getCachedBesserVersion, loadBesserVersion } from '../services/besserVersion';
+import { readPushedExportStamp, writePushedExportStamp } from '../services/storage/githubStorage';
+import { getProjectTrace, isTraceabilityEnabled, loadProjectTrace } from '../traceability/traceStore';
+import { traceOfDiagrams } from '../traceability/traceSubset';
+import type { TraceFile } from '../types/traceability';
+
+/**
+ * The project's trace for an export of `payload`; the caller loads it first (`loadProjectTrace`). An export of
+ * some diagram types carries only the part of the trace about the diagrams it holds (`traceOfDiagrams`).
+ */
+function loadedTrace(projectId: string, payload: ExportableProjectPayload, selectedDiagramTypes?: SupportedDiagramType[]): TraceFile {
+  const trace = getProjectTrace(projectId);
+  if (!trace) throw new Error(`The trace of project ${projectId} is not loaded: call loadProjectTrace before exporting it.`);
+  if (!selectedDiagramTypes?.length) return trace;
+  const exported = new Set(Object.values(payload.diagrams).flatMap((diagrams) => diagrams.map((d) => d.id)));
+  return traceOfDiagrams(trace, exported);
+}
 
 export const PROJECT_EXPORT_VERSION = '2.0.0';
 
@@ -155,8 +173,20 @@ export const buildExportableProjectPayload = (
 export const buildProjectPayloadForBackend = (
   project: BesserProject,
   selectedDiagramTypes?: SupportedDiagramType[],
+  options: { includeTrace?: boolean } = {},
 ): Record<string, unknown> => {
-  const payload = buildExportableProjectPayload(project, selectedDiagramTypes);
+  const payload: ExportableProjectPayload & { trace?: TraceFile } = buildExportableProjectPayload(
+    project,
+    selectedDiagramTypes,
+  );
+  if (options.includeTrace) payload.trace = loadedTrace(project.id, payload, selectedDiagramTypes);
+
+  const userDiagrams = payload.diagrams.UserDiagram;
+  if (Array.isArray(userDiagrams)) {
+    payload.diagrams.UserDiagram = userDiagrams.map((diagram) =>
+      isUMLModel(diagram.model) ? { ...diagram, model: flattenUserDiagramForBackend(diagram.model) } : diagram,
+    );
+  }
 
   // The backend reads v4 only: an unmigrated (read-only) v3 diagram stays in
   // the project file export but is left out of backend requests.
@@ -230,6 +260,8 @@ export interface ProjectExportEnvelope {
   agentProfileMappings?: StoredAgentProfileConfigurationMapping[];
   activeAgentConfigurationId?: string | null;
   agentBaseModels?: Record<string, UMLModel>;
+  /** The project trace, when the user exports the project with it. Kept apart from `project`. */
+  trace?: TraceFile;
 }
 
 export interface BuildProjectExportEnvelopeOptions {
@@ -240,6 +272,9 @@ export interface BuildProjectExportEnvelopeOptions {
    * profiles don't end up in a public repo.
    */
   includePersonalization?: boolean;
+  /** Bundle the project trace (kept in IndexedDB, see `traceStore.ts`). Default: ``false``; the user opts in per
+   *  export. An export of some diagram types bundles only the part of the trace about them. */
+  includeTrace?: boolean;
 }
 
 /**
@@ -269,6 +304,8 @@ export function buildProjectExportEnvelope(
     ...versionMetadata(),
   };
 
+  if (options.includeTrace) envelope.trace = loadedTrace(project.id, envelope.project, diagramTypes);
+
   if (includePersonalization) {
     const agentConfigurations = LocalStorageRepository.getAgentConfigurations();
     const userProfiles = LocalStorageRepository.getUserProfiles();
@@ -283,5 +320,35 @@ export function buildProjectExportEnvelope(
     if (Object.keys(agentBaseModels).length > 0) envelope.agentBaseModels = agentBaseModels;
   }
 
+  return envelope;
+}
+
+const fingerprint = (text: string): string => {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return `${text.length}:${(hash >>> 0).toString(16)}`;
+};
+
+/**
+ * The envelope a GitHub push writes as `buml/diagrams.json`: no personalization, the BESSER version, and the
+ * trace when the project records one and the user said yes to publishing the chat in the push dialog (the trace
+ * holds every request, discarded chats' too; the other push paths show no choice). Without the assistant
+ * conversation when the user left it out. While nothing else changed since the last push, `exportedAt` stays
+ * the same, so a re-push changes no file.
+ */
+export async function buildGitHubExportEnvelope(project: BesserProject): Promise<ProjectExportEnvelope> {
+  await loadBesserVersion();
+  const publishChat = publishesAssistantConversation(project);
+  const includeTrace =
+    project.settings?.publishAssistantConversation === true
+    && isTraceabilityEnabled(project)
+    && (await loadProjectTrace(project.id)).operations.length > 0;
+  const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false, includeTrace });
+  if (!publishChat) delete envelope.project.assistantConversation;
+
+  const content = fingerprint(JSON.stringify({ ...envelope, exportedAt: '' }));
+  const last = readPushedExportStamp(project.id);
+  if (last?.fingerprint === content) return { ...envelope, exportedAt: last.exportedAt };
+  writePushedExportStamp(project.id, { fingerprint: content, exportedAt: envelope.exportedAt });
   return envelope;
 }

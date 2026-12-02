@@ -57,6 +57,8 @@ export class UserDiagramConverter implements DiagramConverter {
     };
     if (spec?.className) data.className = spec.className;
     if (spec?.classId) data.classId = spec.classId;
+    // Header override for attribute-level chips; the box stays an instance of its class.
+    if (spec?.displayLabel) data.displayLabel = spec.displayLabel;
     if (typeof spec?.icon === 'string' && spec.icon.trim() !== '') data.icon = spec.icon;
 
     return {

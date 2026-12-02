@@ -14,7 +14,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * Keep the flow here so a UI change is fixed once, not in every spec.
  */
 
-const ANALYTICS_CONSENT = JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() });
+const ANALYTICS_CONSENT = JSON.stringify({ status: 'declined', version: '1.3', timestamp: new Date().toISOString() });
 
 /** Load the app with empty storage and analytics declined, so the first-run hub shows. */
 export async function openFreshApp(page: Page): Promise<void> {

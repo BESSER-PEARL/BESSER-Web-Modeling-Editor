@@ -7,6 +7,7 @@ import { type DeploymentTarget } from '../../../features/github/hooks/useGitHubR
 import { useRenderDeploy } from '../../../features/deploy/hooks/useRenderDeploy';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
+import { getProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
 import type { BesserProject } from '../../../shared/types/project';
 import { elapsedMs, errorProperties, track } from '../../../shared/services/analytics/events';
 import {
@@ -19,6 +20,8 @@ import {
   stripAgentConfigToSystem,
 } from '../../../features/deploy/utils/restoreBaseAgentModels';
 import { sanitizeRepoName } from '../../../shared/utils/validation';
+import { collectPersonalizationConflicts } from '../../../shared/utils/validate-user-profile-personalization';
+import type { UMLModel } from '@besser/wme';
 
 const hasWebAppDeploymentInputs = (project: BesserProject | null): boolean => {
   if (!project) return false;
@@ -43,6 +46,19 @@ const defaultRepoNameForTarget = (projectName: string, target: DeploymentTarget)
     return baseName.endsWith('-agent') ? baseName : `${baseName}-agent`;
   }
   return baseName || 'besser-webapp';
+};
+
+// The repo an earlier deploy used, else, for the web app, the project's own repo when the
+// signed-in user owns it (deploys go to their account): one repository per project.
+const linkedRepoFor = (
+  projectId: string,
+  target: DeploymentTarget,
+  username: string | null | undefined,
+): { owner: string; repo: string } | null => {
+  const deployed = LocalStorageRepository.getDeployLinkedRepo(projectId, target);
+  if (deployed || target !== 'webapp' || !username) return deployed;
+  const link = getProjectGitHubLink(projectId);
+  return link && link.owner.toLowerCase() === username.toLowerCase() ? { owner: link.owner, repo: link.repo } : null;
 };
 
 const defaultDescriptionForTarget = (target: DeploymentTarget): string => (
@@ -75,6 +91,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
   const {
     isAuthenticated,
     githubSession,
+    username,
   } = useGitHubAuth();
   const { deployToRender, isDeploying: isDeployingToRender, deploymentResult } = useRenderDeploy();
 
@@ -116,14 +133,14 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
   // Reset linked repo state when project/target changes.
   useEffect(() => {
     if (currentProject) {
-      const linked = LocalStorageRepository.getDeployLinkedRepo(currentProject.id, deploymentTarget);
+      const linked = linkedRepoFor(currentProject.id, deploymentTarget, username);
       setLinkedRepo(linked);
       setUseExistingRepo(!!linked);
     } else {
       setLinkedRepo(null);
       setUseExistingRepo(false);
     }
-  }, [currentProject?.id, deploymentTarget]);
+  }, [currentProject?.id, deploymentTarget, username]);
 
   const handleOpenDeployDialog = useCallback(() => {
     if (!isDeploymentAvailable) {
@@ -152,7 +169,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     setDeploymentTarget(initialTarget);
 
     setCommitMessage('');
-    const linked = LocalStorageRepository.getDeployLinkedRepo(currentProject.id, initialTarget);
+    const linked = linkedRepoFor(currentProject.id, initialTarget, username);
     if (linked) {
       setLinkedRepo(linked);
       setGithubRepoName(linked.repo);
@@ -165,7 +182,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     setGithubRepoDescription(defaultDescriptionForTarget(initialTarget));
     setGithubRepoPrivate(true);
     setIsDeployDialogOpen(true);
-  }, [isDeploymentAvailable, isAuthenticated, currentProject, availableDeployTargets]);
+  }, [isDeploymentAvailable, isAuthenticated, currentProject, availableDeployTargets, username]);
 
   const handleOpenDeployDialogRef = useRef(handleOpenDeployDialog);
   handleOpenDeployDialogRef.current = handleOpenDeployDialog;
@@ -192,7 +209,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
       return;
     }
 
-    const linked = LocalStorageRepository.getDeployLinkedRepo(currentProject.id, target);
+    const linked = linkedRepoFor(currentProject.id, target, username);
     if (linked) {
       setLinkedRepo(linked);
       setUseExistingRepo(true);
@@ -204,7 +221,7 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
     }
     setGithubRepoDescription(defaultDescriptionForTarget(target));
     setCommitMessage('');
-  }, [currentProject]);
+  }, [currentProject, username]);
 
   const handlePublishToRender = useCallback(async () => {
     if (!currentProject) {
@@ -227,7 +244,19 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
 
     let personalizationMapping: PersonalizationMappingEntry[] | null = null;
     if (deploymentTarget === 'agent' && includePersonalization) {
-      const mapping = buildPersonalizationMapping(projectForDeploy);
+      let mapping: PersonalizationMappingEntry[];
+      try {
+        mapping = buildPersonalizationMapping(projectForDeploy);
+      } catch (error) {
+        // Two merged profile boxes set a field to different values: show the
+        // validator's localized conflicts rather than failing silently.
+        const conflicts = (projectForDeploy.diagrams?.UserDiagram ?? []).flatMap((diagram) =>
+          collectPersonalizationConflicts(diagram.model as UMLModel),
+        );
+        reportError(conflicts.length ? conflicts.join('\n\n') : t('deploy.toasts.personalizationInvalid'), { error });
+        track('render_deploy_blocked', { reason: 'invalid_input' });
+        return;
+      }
       if (mapping.length === 0) {
         reportError(t('deploy.toasts.noPersonalizationMappings'));
         track('render_deploy_blocked', { reason: 'invalid_input' });

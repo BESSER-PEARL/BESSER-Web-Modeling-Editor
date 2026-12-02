@@ -17,7 +17,12 @@ import type {
 } from './assistant-types';
 import { ProtocolError } from './errors';
 import { track } from '../../../shared/services/analytics/events';
-import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
+import {
+  isAssistantKeyProvider,
+  LLM_KEY_ARM_EVENT,
+  readLlmKey,
+  type LlmKeyArmRequest,
+} from '../../../shared/services/llmKeyStorage';
 import { getOrCreateAssistantSessionId, getPilotParticipant } from '../../../shared/services/telemetry/pilotTelemetry';
 import {
   clearAssistantSessionId,
@@ -39,6 +44,7 @@ type QueuedMessage =
     diagramType: string;
     context?: Partial<AssistantWorkspaceContext>;
     attachments?: FileAttachmentPayload[];
+    clientMode?: AssistantClientMode;
   }
   | {
     kind: 'voice';
@@ -47,6 +53,7 @@ type QueuedMessage =
     mimeType: string;
     diagramType: string;
     context?: Partial<AssistantWorkspaceContext>;
+    clientMode?: AssistantClientMode;
   };
 
 const getStableUserId = (): string => {
@@ -145,12 +152,15 @@ const KNOWN_ACTIONS = new Set([
   'trigger_github_import',
   'trigger_export',
   'trigger_deploy',
+  'trigger_github_save',
   'auto_generate_gui',
   'agent_error',
   'progress',
   'stream_start',
   'stream_chunk',
   'stream_done',
+  // A button that opens the Traceability page; never a side effect (the user clicks it).
+  'show_trace',
 ]);
 
 // Actions with real side effects: they mutate the user's model or start a
@@ -170,6 +180,7 @@ const SIDE_EFFECT_ACTIONS = new Set([
   'trigger_github_import',
   'trigger_export',
   'trigger_deploy',
+  'trigger_github_save',
   'auto_generate_gui',
   // Create / switch diagram tabs: they change the workspace, and a scraped
   // switch could redirect the next structured edit onto another diagram.
@@ -212,6 +223,10 @@ const mergeContexts = (
     projectMetadata: override?.projectMetadata || base?.projectMetadata,
     currentDiagramIndices: override?.currentDiagramIndices || base?.currentDiagramIndices,
     githubRepo: override?.githubRepo || base?.githubRepo,
+    traceDigest: override?.traceDigest || base?.traceDigest,
+    traceabilityEnabled: override?.traceabilityEnabled ?? base?.traceabilityEnabled,
+    generationKey: override?.generationKey || base?.generationKey,
+    lastGeneration: override?.lastGeneration || base?.lastGeneration,
   };
 };
 
@@ -360,16 +375,20 @@ const compactContextPayload = (context: AssistantWorkspaceContext): AssistantWor
   return compacted;
 };
 
+/** What an injection says when the agent sent no message with it (written by the client, not the agent). */
+export const INJECTION_FALLBACK_MESSAGE = 'Applied assistant update.';
+
 export class AssistantClient {
   private ws: WebSocket | null = null;
   private isConnected = false;
   private connectingPromise: Promise<void> | null = null;
   private reconnectAttempts = 0;
   private readonly baseReconnectDelay = 2000;
+  /** The backoff's cap, and the retry interval after it: the client never stops
+   *  retrying, so a tab recovers from an agent restart (about 4 min) of any length. */
   private readonly maxReconnectDelay = 30000;
-  private readonly maxReconnectAttempts = 8;
-  /** Analytics: the give-up is reported once, until the next successful connect. */
-  private gaveUpReported = false;
+  /** Failed reconnects reported to analytics; later ones repeat the same fact. */
+  private readonly trackedReconnectFailures = 8;
   private messageQueue: QueuedMessage[] = [];
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private _drainAborted = false;
@@ -415,7 +434,7 @@ export class AssistantClient {
   // Mutable so a shared (singleton) client can be re-pointed at the live
   // workspace context by whichever surface is currently mounted, instead of
   // going stale when the creating surface unmounts.
-  private contextProvider?: () => AssistantWorkspaceContext | undefined;
+  private contextProvider?: (message?: string) => AssistantWorkspaceContext | undefined;
   // The conversation before the message being sent. The agent keeps its memory
   // in its own process, so a restart or an idle expiry loses it; the first
   // message on each new socket carries the recent turns so the agent can
@@ -474,7 +493,7 @@ export class AssistantClient {
   }
 
   /** Re-point the (possibly shared) client at the live workspace-context source. */
-  setContextProvider(provider: () => AssistantWorkspaceContext | undefined): void {
+  setContextProvider(provider: (message?: string) => AssistantWorkspaceContext | undefined): void {
     this.contextProvider = provider;
   }
 
@@ -502,7 +521,6 @@ export class AssistantClient {
             state: this.reconnectAttempts > 0 ? 'reconnected' : 'connected',
             attempt: this.reconnectAttempts,
           });
-          this.gaveUpReported = false;
           this.reconnectAttempts = 0;
           if (this.reconnectTimeout) {
             clearTimeout(this.reconnectTimeout);
@@ -600,14 +618,15 @@ export class AssistantClient {
     diagramType?: string,
     context?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
+    clientMode?: AssistantClientMode,
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments });
+      this.enqueueMessage({ kind: 'text', clientMessageId: '', message, diagramType: type, context, attachments, clientMode });
       return 'queued';
     }
     try {
-      this.sendPayload(this.buildUserPayload(message, type, context, attachments));
+      this.sendPayload(this.buildUserPayload(message, type, context, attachments, clientMode));
       return 'sent';
     } catch (error) {
       console.error('Failed to send assistant message', error);
@@ -620,14 +639,15 @@ export class AssistantClient {
     mimeType: string = 'audio/wav',
     diagramType?: string,
     context?: Partial<AssistantWorkspaceContext>,
+    clientMode?: AssistantClientMode,
   ): SendStatus {
     const type = diagramType || 'ClassDiagram';
     if (!this.isConnected || !this.ws) {
-      this.enqueueMessage({ kind: 'voice', clientMessageId: '', audioBase64, mimeType, diagramType: type, context });
+      this.enqueueMessage({ kind: 'voice', clientMessageId: '', audioBase64, mimeType, diagramType: type, context, clientMode });
       return 'queued';
     }
     try {
-      this.sendPayload(this.buildVoicePayload(audioBase64, mimeType, type, context));
+      this.sendPayload(this.buildVoicePayload(audioBase64, mimeType, type, context, clientMode));
       return 'sent';
     } catch (error) {
       console.error('Failed to send assistant voice message', error);
@@ -716,23 +736,23 @@ export class AssistantClient {
   /**
    * Re-send the stored BYOK key (if any) right after a (re)connect so the
    * agent's session variable survives a fresh socket / reclaimed reply slot.
-   * Best-effort and silent — never logs the key.
+   * Also run when a key is saved where no client is at hand
+   * (`LLM_KEY_ARM_EVENT`). Best-effort and silent — never logs the key.
    */
-  private rearmUserApiKey(): void {
+  rearmUserApiKey(): SendStatus {
     try {
       const stored = readLlmKey();
       // No key in THIS tab: send nothing. Every tab of the browser shares one
       // agent session (keyed by the persistent user id), so a clear here would
       // wipe the key another open tab is using. Removing a key clears it
       // explicitly through the BYOK dialog.
-      if (!stored) return;
+      if (!stored) return 'error';
       if (!isAssistantKeyProvider(stored.provider)) {
         // This tab's key is for a provider the assistant does not take: clear
         // whatever key the shared session still holds rather than keep using it.
-        this.setUserApiKey({ apiKey: '' });
-        return;
+        return this.setUserApiKey({ apiKey: '' });
       }
-      this.setUserApiKey({
+      return this.setUserApiKey({
         apiKey: stored.apiKey,
         provider: stored.provider,
         model: stored.model,
@@ -740,6 +760,7 @@ export class AssistantClient {
       });
     } catch {
       // best-effort — a failed re-arm just means the user re-saves the key
+      return 'error';
     }
   }
 
@@ -861,8 +882,9 @@ export class AssistantClient {
     diagramType: string,
     contextOverride?: Partial<AssistantWorkspaceContext>,
     attachments?: FileAttachmentPayload[],
+    clientMode?: AssistantClientMode,
   ): Record<string, any> {
-    const baseContext = this.contextProvider?.();
+    const baseContext = this.contextProvider?.(message);
     const context = compactContextPayload(
       mergeContexts(baseContext, contextOverride, diagramType),
     );
@@ -885,7 +907,8 @@ export class AssistantClient {
     const payload: Record<string, any> = {
       action: 'user_message',
       protocolVersion: '2.0',
-      clientMode: this.clientMode,
+      // The surface that sent this message: the agent offers generation first only in the drawer.
+      clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
       message,
       context,
@@ -967,6 +990,7 @@ export class AssistantClient {
     mimeType: string,
     diagramType: string,
     contextOverride?: Partial<AssistantWorkspaceContext>,
+    clientMode?: AssistantClientMode,
   ): Record<string, any> {
     const baseContext = this.contextProvider?.();
     const context = compactContextPayload(
@@ -979,7 +1003,7 @@ export class AssistantClient {
     return {
       action: 'user_voice',
       protocolVersion: '2.0',
-      clientMode: this.clientMode,
+      clientMode: clientMode ?? this.clientMode,
       sessionId: this.sessionId,
       message: audioBase64,
       mimeType,
@@ -1060,7 +1084,7 @@ export class AssistantClient {
                 ? directAction.message
                 : payload.message && typeof payload.message === 'string'
                   ? payload.message
-                  : 'Applied assistant update.',
+                  : INJECTION_FALLBACK_MESSAGE,
           });
           // Don't fire the action handler for injection commands —
           // they are fully processed by the injection handler above.
@@ -1191,20 +1215,21 @@ export class AssistantClient {
   }
 
   private attemptReconnect(): void {
-    if (this.shouldReconnect && this.reconnectAttempts >= this.maxReconnectAttempts && !this.gaveUpReported) {
-      this.gaveUpReported = true;
-      track('assistant_connection', { state: 'gave_up', attempt: this.reconnectAttempts });
-    }
-    if (!this.shouldReconnect || this.reconnectAttempts >= this.maxReconnectAttempts || this.reconnectTimeout) {
+    if (!this.shouldReconnect || this.reconnectTimeout) {
       return;
     }
     this.reconnectAttempts += 1;
-    const delay = Math.min(this.baseReconnectDelay * Math.pow(2, this.reconnectAttempts - 1), this.maxReconnectDelay);
+    // The socket's error handler schedules the next attempt before this one's
+    // catch runs, so the counter has moved on by then.
+    const attempt = this.reconnectAttempts;
+    const delay = Math.min(this.baseReconnectDelay * Math.pow(2, attempt - 1), this.maxReconnectDelay);
     this.reconnectTimeout = setTimeout(() => {
       this.reconnectTimeout = null;
       this.connect().catch((error) => {
         console.error('Assistant reconnect failed', error);
-        track('assistant_connection', { state: 'reconnect_failed', attempt: this.reconnectAttempts });
+        if (attempt <= this.trackedReconnectFailures) {
+          track('assistant_connection', { state: 'reconnect_failed', attempt });
+        }
       });
     }, delay);
   }
@@ -1349,9 +1374,9 @@ export class AssistantClient {
 
       try {
         if (item.kind === 'voice') {
-          this.sendPayload(this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context));
+          this.sendPayload(this.buildVoicePayload(item.audioBase64, item.mimeType, item.diagramType, item.context, item.clientMode));
         } else {
-          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments));
+          this.sendPayload(this.buildUserPayload(item.message, item.diagramType, item.context, item.attachments, item.clientMode));
         }
       } catch {
         // Re-queue on failure (with dedup) so it's retried on next reconnect.
@@ -1390,7 +1415,15 @@ export function getSharedAssistantClient(
   options?: AssistantClientOptions,
 ): AssistantClient {
   if (!_sharedAssistantClient) {
-    _sharedAssistantClient = new AssistantClient(url, options);
+    const client = new AssistantClient(url, options);
+    _sharedAssistantClient = client;
+    // A key saved in a dialog that has no client (the chat link, Settings)
+    // reaches the open connection at once instead of on the next reconnect.
+    window.addEventListener(LLM_KEY_ARM_EVENT, (event) => {
+      const request = (event as CustomEvent<LlmKeyArmRequest>).detail;
+      const status = client.rearmUserApiKey();
+      if (request) request.result = status === 'sent' ? 'sent' : 'error';
+    });
   }
   return _sharedAssistantClient;
 }

@@ -3,15 +3,64 @@
  * Converts a simplified ComponentDiagram spec emitted by the modeling agent
  * into a v4 ComponentDiagram model.
  *
- * Nodes: `componentSubsystem` (container), `component`.
- * Edges: `ComponentDependency` with `data.stereotype`.
+ * Nodes: `componentSubsystem` (container), `component`, `componentInterface`.
+ * Edges: `ComponentDependency` with `data.stereotype` (and optional `interfaceBinding` /
+ *        `collaborationDirection`), plus `ComponentProvidedInterface` / `ComponentRequiredInterface`
+ *        ownership links.
  * Layout: subsystems are placed left-to-right; components inside a subsystem
  *         are stacked below its header (positions relative to the subsystem).
  */
 
-import type { BesserEdge, BesserNode } from '@besser/wme';
+import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
+import {
+  DEFAULT_COMPONENT_AGENT_ROLE,
+  getComponentAgentRole,
+  getComponentEdgeKind,
+  getRetiredEdgeKind,
+  isValidComponentRoleEdge,
+  retiredEdgeKindSuccessor,
+} from '@besser/wme';
 import { DiagramConverter, centerNodesOnOrigin, generateUniqueId } from './base';
 import { buildV4Edge, buildV4Node, createEmptyV4Model } from '../shared/v4Builders';
+import type { BESSERModel, ModelUpdate } from '../UMLModelingService';
+
+/** The modeling agent addresses generated interfaces and components by IDs local to the spec. */
+interface ComponentInterfaceSpec {
+  id: string;
+  name: string;
+  requiredBy?: string[];
+  providedBy?: string[];
+}
+
+interface ComponentDependencySpec {
+  source: string;
+  target: string;
+  stereotype?: string | null;
+  interfaceBinding?: InterfaceBinding | null;
+  collaborationDirection?: CollaborationDirection;
+}
+
+/** A serialized Component model already has canvas IDs for its bindings and ownership links. */
+export function prepareComponentSnapshot(model: BESSERModel, message: string): ModelUpdate | undefined {
+  if (model.type !== 'ComponentDiagram') return undefined;
+  return {
+    type: 'complete_system',
+    replaceExisting: true,
+    data: model,
+    message: typeof message === 'string' && message.trim() ? message : 'Applied model modification',
+  };
+}
+
+/** An older agent's retired kind becomes its successor where the roles fit, else a plain dependency. */
+export function agentDependencyStereotype(
+  stereotype: string | null | undefined,
+  source: string | undefined,
+  target: string | undefined,
+  distinct: boolean,
+): string | undefined {
+  const retired = getRetiredEdgeKind(stereotype ?? undefined);
+  return retired ? retiredEdgeKindSuccessor(retired, source, target, distinct) : stereotype ?? undefined;
+}
 
 const SUBSYSTEM_W = 300;
 const SUBSYSTEM_H_MIN = 160;
@@ -22,6 +71,8 @@ const SUBSYSTEM_GAP_X = 60;
 const SUBSYSTEM_PADDING = 30;
 // Children start below the subsystem's «subsystem» stereotype and name.
 const TOP_PADDING = 70;
+// The library's fixed interface size (`INTERFACE.SIZE`).
+const INTERFACE_SIZE = 30;
 
 export class ComponentDiagramConverter implements DiagramConverter {
   getDiagramType() {
@@ -33,7 +84,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
     const { nodes, edges } = this.convertCompleteSystem({
       systemName: name,
       subsystems: [],
-      components: [{ id: 'comp1', name, owner: null, stereotype: spec?.stereotype || 'solution' }],
+      components: [{ id: 'comp1', name, owner: null, stereotype: spec?.stereotype || DEFAULT_COMPONENT_AGENT_ROLE }],
       dependencies: [],
     });
     return { nodes, edges };
@@ -42,7 +93,8 @@ export class ComponentDiagramConverter implements DiagramConverter {
   convertCompleteSystem(systemSpec: any) {
     const subsystems: any[] = Array.isArray(systemSpec?.subsystems) ? systemSpec.subsystems : [];
     const components: any[] = Array.isArray(systemSpec?.components) ? systemSpec.components : [];
-    const deps: any[] = Array.isArray(systemSpec?.dependencies) ? systemSpec.dependencies : [];
+    const interfaces: ComponentInterfaceSpec[] = Array.isArray(systemSpec?.interfaces) ? systemSpec.interfaces : [];
+    const deps: ComponentDependencySpec[] = Array.isArray(systemSpec?.dependencies) ? systemSpec.dependencies : [];
 
     const model = createEmptyV4Model('ComponentDiagram', systemSpec?.systemName || '');
     const nodes: BesserNode[] = model.nodes;
@@ -113,7 +165,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
           { width: COMPONENT_W, height: COMPONENT_H },
           {
             name: typeof comp.name === 'string' ? comp.name : '',
-            stereotype: comp.stereotype || 'solution',
+            stereotype: comp.stereotype || DEFAULT_COMPONENT_AGENT_ROLE,
             isComponentHeaderShown: true,
             realizes: [],
             processModelRefs: [],
@@ -123,19 +175,116 @@ export class ComponentDiagramConverter implements DiagramConverter {
       );
     });
 
-    // 3. Dependencies.
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+    const absolute = (node: BesserNode): { x: number; y: number } => {
+      const parent = node.parentId ? nodeById.get(node.parentId) : undefined;
+      if (!parent) return { ...node.position };
+      const p = absolute(parent);
+      return { x: p.x + node.position.x, y: p.y + node.position.y };
+    };
+    const stereotypeOf = (id: string) => nodeById.get(id)?.data?.stereotype as string | undefined;
+
+    // 3. Interfaces, below the first component that provides (else requires) them.
+    const interfaceIds = new Map<string, string>();
+    const interfaceCountByOwner = new Map<string | undefined, number>();
+    const requireOwnerId = (ref: string) => {
+      const id = idMap[ref];
+      if (!id || nodeById.get(id)?.type !== 'component') {
+        throw new Error(`Unknown component '${ref}' in interface ownership.`);
+      }
+      return id;
+    };
+    for (const iface of interfaces) {
+      if (interfaceIds.has(iface.id) || idMap[iface.id]) {
+        throw new Error(`Duplicate Component interface id '${iface.id}'.`);
+      }
+      const providers = (iface.providedBy ?? []).map(requireOwnerId);
+      const users = (iface.requiredBy ?? []).map(requireOwnerId);
+      const anchor = providers[0] ?? users[0];
+      const anchorNode = anchor ? nodeById.get(anchor) : undefined;
+      const anchorPos = anchorNode ? absolute(anchorNode) : { x: floatingX, y: 0 };
+      const index = interfaceCountByOwner.get(anchor) ?? 0;
+      interfaceCountByOwner.set(anchor, index + 1);
+      const id = generateUniqueId('cinterface');
+      interfaceIds.set(iface.id, id);
+      const node = buildV4Node(
+        id,
+        'componentInterface',
+        { x: anchorPos.x + 20, y: anchorPos.y + (anchorNode?.height ?? 0) + 35 + index * 45 },
+        { width: INTERFACE_SIZE, height: INTERFACE_SIZE },
+        { name: iface.name },
+      );
+      nodes.push(node);
+      nodeById.set(id, node);
+      for (const provider of new Set(providers)) {
+        edges.push(
+          buildV4Edge(generateUniqueId('cinterfacerel'), 'ComponentProvidedInterface', provider, id,
+            { source: 'bottom', target: 'top' }, { name: '' }),
+        );
+      }
+      for (const user of new Set(users)) {
+        edges.push(
+          buildV4Edge(generateUniqueId('cinterfacerel'), 'ComponentRequiredInterface', user, id,
+            { source: 'bottom', target: 'top' }, { name: '' }),
+        );
+      }
+    }
+
+    // 4. Dependencies.
     deps.forEach((dep) => {
-      const source = idMap[String(dep.source)];
-      const target = idMap[String(dep.target)];
-      if (!source || !target) return;
+      const srcId = idMap[String(dep.source)];
+      const tgtId = idMap[String(dep.target)];
+      if (!srcId || !tgtId) return;
+      const stereotype = agentDependencyStereotype(dep.stereotype, stereotypeOf(srcId), stereotypeOf(tgtId), srcId !== tgtId);
+      const kind = getComponentEdgeKind(stereotype);
+      if (
+        !isValidComponentRoleEdge(
+          kind,
+          getComponentAgentRole(stereotypeOf(srcId)),
+          getComponentAgentRole(stereotypeOf(tgtId)),
+          srcId !== tgtId,
+        )
+      ) {
+        throw new Error(
+          `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${nodeById.get(srcId)?.data?.name}' and '${nodeById.get(tgtId)?.data?.name}'.`,
+        );
+      }
+      if (kind === 'collaborates') {
+        // One collaboration per unordered pair, as in the BPMN derivation's EdgeDedup.
+        const existing = edges.find(
+          (edge) =>
+            edge.type === 'ComponentDependency' &&
+            getComponentEdgeKind(edge.data?.stereotype as string | undefined) === 'collaborates' &&
+            ((edge.source === srcId && edge.target === tgtId) || (edge.source === tgtId && edge.target === srcId)),
+        );
+        if (existing) {
+          if (existing.source === tgtId) existing.data.collaborationDirection = 'reciprocal';
+          return;
+        }
+      }
+      if (dep.interfaceBinding && kind !== 'knows' && kind !== 'uses') {
+        throw new Error('An interface binding requires a KNOWS or USES dependency.');
+      }
+      const required = dep.interfaceBinding && interfaceIds.get(dep.interfaceBinding.required);
+      const provided = dep.interfaceBinding && interfaceIds.get(dep.interfaceBinding.provided);
+      if (dep.interfaceBinding && (!required || !provided)) {
+        throw new Error('A Component dependency binding must reference two declared interfaces.');
+      }
       edges.push(
         buildV4Edge(
           generateUniqueId('cdep'),
           'ComponentDependency',
-          source,
-          target,
+          srcId,
+          tgtId,
           { source: 'right', target: 'left' },
-          { name: '', label: '', stereotype: dep.stereotype || 'uses' },
+          {
+            name: '',
+            label: '',
+            ...(stereotype ? { stereotype } : {}),
+            ...(required && provided ? { interfaceBinding: { required, provided } } : {}),
+            ...(kind === 'collaborates' &&
+              dep.collaborationDirection !== undefined && { collaborationDirection: dep.collaborationDirection }),
+          },
         ),
       );
     });

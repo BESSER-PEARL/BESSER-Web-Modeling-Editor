@@ -28,6 +28,7 @@ import {
   buildAgentComponent,
   buildAgentStateBody,
   buildIntentComponents,
+  buildTransitionConditionData,
 } from '../converters/AgentDiagramConverter';
 
 /** Agent actions carry type-specific fields not declared on the shared ModificationChanges. */
@@ -342,27 +343,16 @@ export class AgentDiagramModifier implements DiagramModifier {
       isManuallyLayouted: false,
     };
 
-    const condition: string = changes.condition || 'when_intent_matched';
-    if (condition === 'custom_transition') {
-      transitionData.transitionType = 'custom';
-      transitionData.custom = {
-        event: changes.event || 'WildcardEvent',
-        condition: changes.conditionValue ? [String(changes.conditionValue)] : [],
-      };
-    } else {
-      const predefined: Record<string, unknown> = { predefinedType: condition };
-      if (condition === 'when_intent_matched') {
-        predefined.intentName = changes.intentName || changes.conditionValue || changes.name || '';
-      } else if (condition === 'when_file_received') {
-        predefined.fileType = changes.fileType || changes.conditionValue || '';
-      } else if (condition === 'when_form_submitted') {
-        predefined.formGuiId = changes.formGuiId || changes.guiId || changes.conditionValue || '';
-      } else if (changes.conditionValue !== undefined && condition !== 'auto' && condition !== 'when_no_intent_matched') {
-        predefined.conditionValue = changes.conditionValue;
-      }
-      transitionData.transitionType = 'predefined';
-      transitionData.predefined = predefined;
-    }
+    // A transition that does not say what triggers it continues unconditionally, like a new arrow in the
+    // editor (an intent-matched one with no intent is an error at generation time).
+    Object.assign(
+      transitionData,
+      buildTransitionConditionData({
+        ...changes,
+        condition: changes.condition || 'auto',
+        intentName: changes.intentName || changes.conditionValue || changes.name,
+      }),
+    );
 
     const edge: BesserEdge = {
       id: ModifierHelpers.generateUniqueId('transition'),

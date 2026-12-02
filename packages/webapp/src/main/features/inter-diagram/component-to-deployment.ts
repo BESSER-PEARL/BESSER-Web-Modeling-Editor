@@ -1,5 +1,5 @@
 import type { BesserNode, UMLModel } from '@besser/wme';
-import { UMLDiagramType } from '@besser/wme';
+import { CAPABILITY_TOKENS, UMLDiagramType, stereotypeTokens } from '@besser/wme';
 import type { ElementLineageMap } from '../../shared/types/project';
 import { DiagramBuilder, ModelIndex, nodeName, type Box, type Side } from './diagram-builder';
 import { ceilToGrid, estimateTextWidth } from './text-metrics';
@@ -20,8 +20,8 @@ import type { DeploymentDerivationResult, DeploymentDerivationWarning } from './
  *       no `«manifest»` label because the renderer doesn't paint one
  *       on DeploymentDependency and it isn't serialized anyway).
  * - One DeploymentAssociation per unique cross-Subsystem
- *   ComponentDependency, deduplicated direction-preserving.
- * - Edge stereotypes (`delegates`/`supervises`/etc.) dropped silently.
+ *   ComponentDependency, deduplicated as an unordered pair.
+ * - Edge stereotypes and interface bindings are local to the Component diagram.
  *   No `dropped-*` warnings.
  */
 export function componentModelToDeploymentModel(
@@ -180,9 +180,8 @@ export function componentModelToDeploymentModel(
 
 /** Capability/resource stereotype tokens — these Components represent hosted
  *  services (LLM API, DB, RAG store, skill modules), not deployable containers.
- *  Keep in sync with _CAP_TOKENS in BESSER docker_compose_generator.py and
- *  CAPABILITY_TOKENS in agentic-tokens.ts. */
-const CAPABILITY_STEREOTYPES = new Set(['skill', 'tool', 'llm', 'db', 'rag']);
+ *  Keep in sync with _CAP_TOKENS in BESSER docker_compose_generator.py. */
+const CAPABILITY_STEREOTYPES = new Set<string>(CAPABILITY_TOKENS);
 
 /** The fields read from a `component` / `componentSubsystem` node's data. */
 type ComponentData = {
@@ -199,7 +198,7 @@ const isSubsystem = (node: BesserNode | undefined): node is BesserNode => node?.
 function collectComponents(model: ModelIndex): BesserNode[] {
   return model
     .nodes('component')
-    .filter((c) => !CAPABILITY_STEREOTYPES.has((dataOf(c).stereotype ?? '').toLowerCase().trim()));
+    .filter((c) => !stereotypeTokens(dataOf(c).stereotype).some((token) => CAPABILITY_STEREOTYPES.has(token)));
 }
 
 /**

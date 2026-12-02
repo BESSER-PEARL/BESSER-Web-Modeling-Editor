@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
+import type { BesserEdge, InterfaceBinding } from '@besser/wme';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModelModification } from '../../services';
+import type { BESSERModel, ModelModification, UMLModelingService } from '../../services';
 import { useModelInjection } from '../useModelInjection';
 import { ComponentDiagramConverter } from '../../services/converters/ComponentDiagramConverter';
 import { DeploymentDiagramConverter } from '../../services/converters/DeploymentDiagramConverter';
@@ -20,10 +21,14 @@ vi.mock('../../../../app/store/workspaceSlice', () => ({
 
 interface TaggedAction {
   type: string;
-  payload?: { model?: { type: string; nodes: Array<{ type: string; data: { name: string } }> } };
+  payload?: { model?: BESSERModel };
 }
 
-const renderInjection = (diagramType: string, currentModel: unknown) => {
+const renderInjection = (
+  diagramType: string,
+  currentModel: unknown,
+  modelingService: Pick<UMLModelingService, 'injectToEditor'> | null = null,
+) => {
   const dispatched: TaggedAction[] = [];
   const dispatch = vi.fn((action: TaggedAction) => {
     dispatched.push(action);
@@ -34,7 +39,7 @@ const renderInjection = (diagramType: string, currentModel: unknown) => {
     useModelInjection({
       dispatch: dispatch as unknown as Parameters<typeof useModelInjection>[0]['dispatch'],
       editor: null,
-      modelingServiceRef: { current: null },
+      modelingServiceRef: { current: modelingService as UMLModelingService | null },
       currentModelRef: { current: currentModel },
       currentProjectRef: { current: null },
       currentDiagramTypeRef: { current: diagramType },
@@ -48,15 +53,76 @@ const renderInjection = (diagramType: string, currentModel: unknown) => {
   return { result, appliedModel, setMessages };
 };
 
-const nodeNames = (model: { nodes: Array<{ type: string; data: { name: string } }> } | undefined, type: string) =>
+const nodeNames = (model: BESSERModel | undefined, type: string) =>
   (model?.nodes ?? []).filter((n) => n.type === type).map((n) => n.data.name);
+
+const nameOf = (model: BESSERModel, id: string) => model.nodes.find((n) => n.id === id)?.data.name;
+
+const componentSpec = {
+  subsystems: [{ id: 's1', name: 'Core' }],
+  components: [
+    { id: 'planner', name: 'Planner', owner: 's1', stereotype: 'solution' },
+    { id: 'reviewer', name: 'Reviewer', stereotype: 'supervision' },
+    { id: 'lookup', name: 'Lookup', stereotype: 'skill' },
+  ],
+  interfaces: [
+    { id: 'query', name: 'Query', requiredBy: ['planner'] },
+    { id: 'read', name: 'Read', providedBy: ['lookup'] },
+    { id: 'write', name: 'Write', providedBy: ['lookup'] },
+  ],
+  dependencies: [
+    {
+      source: 'planner',
+      target: 'lookup',
+      stereotype: 'knows',
+      interfaceBinding: { required: 'query', provided: 'read' },
+    },
+    { source: 'planner', target: 'reviewer', stereotype: 'submits' },
+    { source: 'reviewer', target: 'planner' },
+  ],
+};
 
 describe('useModelInjection for Component and Deployment diagrams', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('injects a complete Component diagram', async () => {
+  it('injects Component kinds and binds the generated interface IDs', async () => {
+    const { result, appliedModel } = renderInjection('ComponentDiagram', null);
+    await act(async () => {
+      await result.current.handleInjection({
+        action: 'inject_complete_system',
+        message: 'Done.',
+        diagramType: 'ComponentDiagram',
+        systemSpec: componentSpec,
+      });
+    });
+
+    const model = appliedModel()!;
+    expect(model.type).toBe('ComponentDiagram');
+    const ids = Object.fromEntries(model.nodes.map((n) => [n.data.name as string, n.id]));
+    const edges = model.edges;
+    expect(edges.map((edge) => [edge.type, edge.source, edge.target])).toEqual(
+      expect.arrayContaining([
+        ['ComponentRequiredInterface', ids.Planner, ids.Query],
+        ['ComponentProvidedInterface', ids.Lookup, ids.Read],
+        ['ComponentProvidedInterface', ids.Lookup, ids.Write],
+      ]),
+    );
+    expect(edges.find((edge) => edge.data.stereotype === 'knows')?.data.interfaceBinding).toEqual({
+      required: ids.Query,
+      provided: ids.Read,
+    });
+    expect(edges.find((edge) => edge.data.stereotype === 'submits')).toMatchObject({
+      source: ids.Planner,
+      target: ids.Reviewer,
+    });
+    const plain = edges.find((edge) => edge.type === 'ComponentDependency' && edge.source === ids.Reviewer);
+    expect(plain?.target).toBe(ids.Planner);
+    expect(plain?.data).not.toHaveProperty('stereotype');
+  });
+
+  it('preserves a directed collaboration in an injected Component spec', async () => {
     const { result, appliedModel } = renderInjection('ComponentDiagram', null);
     await act(async () => {
       await result.current.handleInjection({
@@ -64,28 +130,28 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
         message: 'Done.',
         diagramType: 'ComponentDiagram',
         systemSpec: {
-          subsystems: [{ id: 's1', name: 'Core' }],
-          components: [{ id: 'c1', name: 'Planner', owner: 's1', stereotype: 'solution' }],
-          dependencies: [],
+          components: [{ id: 'a', name: 'Peer A' }, { id: 'b', name: 'Peer B' }],
+          dependencies: [{ source: 'a', target: 'b', stereotype: 'collaborates', collaborationDirection: 'directed' }],
         },
       });
     });
-
-    expect(appliedModel()?.type).toBe('ComponentDiagram');
-    expect(nodeNames(appliedModel(), 'component')).toEqual(['Planner']);
+    const model = appliedModel()!;
+    const [edge] = model.edges;
+    expect(edge).toMatchObject({
+      type: 'ComponentDependency',
+      data: { stereotype: 'collaborates', collaborationDirection: 'directed' },
+    });
+    expect(nameOf(model, edge.source)).toBe('Peer A');
+    expect(nameOf(model, edge.target)).toBe('Peer B');
   });
 
-  it('modifies a Component diagram', async () => {
-    const current = new ComponentDiagramConverter().convertCompleteSystem({
-      subsystems: [],
-      components: [{ id: 'c1', name: 'Planner', owner: null }],
-      dependencies: [],
-    });
+  it('preserves bindings and their relationship IDs when editing a Component diagram', async () => {
+    const current = new ComponentDiagramConverter().convertCompleteSystem(componentSpec);
     const { result, appliedModel } = renderInjection('ComponentDiagram', current);
     const modification: ModelModification = {
-      action: 'add_component',
-      target: { elementName: 'Reviewer' },
-      changes: { stereotype: 'supervision' },
+      action: 'modify_element',
+      target: { elementName: 'Lookup' },
+      changes: { name: 'Knowledge search' },
     };
     await act(async () => {
       await result.current.handleInjection({
@@ -96,7 +162,56 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
       });
     });
 
-    expect(nodeNames(appliedModel(), 'component').sort()).toEqual(['Planner', 'Reviewer']);
+    expect(nodeNames(appliedModel(), 'component').sort()).toEqual(['Knowledge search', 'Planner', 'Reviewer']);
+    expect(appliedModel()?.edges).toEqual(current.edges);
+  });
+
+  it('reinjects an existing Component snapshot with the same relationship and interface IDs', async () => {
+    const model = new ComponentDiagramConverter().convertCompleteSystem(componentSpec);
+    const injectToEditor = vi.fn().mockResolvedValue(true);
+    const { result } = renderInjection('ComponentDiagram', null, { injectToEditor });
+
+    await act(async () => {
+      await result.current.handleInjection({
+        action: 'inject_complete_system',
+        message: 'Done.',
+        diagramType: 'ComponentDiagram',
+        model,
+      });
+    });
+
+    expect(injectToEditor).toHaveBeenCalledWith({
+      type: 'complete_system',
+      replaceExisting: true,
+      data: model,
+      message: 'Done.',
+    });
+  });
+
+  it('keeps both interface bindings when adding a generated Component model alongside the open one', async () => {
+    const model = new ComponentDiagramConverter().convertCompleteSystem(componentSpec);
+    const existing = model.edges.find((edge: BesserEdge) => edge.data.interfaceBinding)!;
+    const { result, appliedModel } = renderInjection('ComponentDiagram', model);
+
+    await act(async () => {
+      await result.current.handleInjection({
+        action: 'inject_complete_system',
+        message: 'Done.',
+        diagramType: 'ComponentDiagram',
+        systemSpec: componentSpec,
+        replaceExisting: false,
+      });
+    });
+
+    const merged = appliedModel()!;
+    expect(merged.edges.find((edge) => edge.id === existing.id)).toEqual(existing);
+    const added = merged.edges.find((edge) => edge.data.interfaceBinding && edge.id !== existing.id)!;
+    const { required, provided } = added.data.interfaceBinding as InterfaceBinding;
+    const existingBinding = existing.data.interfaceBinding as InterfaceBinding;
+    expect(required).not.toBe(existingBinding.required);
+    expect(provided).not.toBe(existingBinding.provided);
+    expect(nameOf(merged, required)).toBe('Query');
+    expect(nameOf(merged, provided)).toBe('Read');
   });
 
   it('injects a complete Deployment diagram', async () => {

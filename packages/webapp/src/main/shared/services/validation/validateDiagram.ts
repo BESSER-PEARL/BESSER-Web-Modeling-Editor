@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { getProfileRepairHost } from './profileRepairHost';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -8,6 +9,8 @@ import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { withReferenceDiagramData } from './validationPayload';
 import { prepareAgentModelForBackend } from '../../utils/projectExportUtils';
 import i18n from '../../i18n';
+import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-profile-graph';
+import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
 
@@ -19,7 +22,7 @@ import { stripStatusEmoji } from './stripStatusEmoji';
  * 2. Returns any validation errors from BUML construction
  * 3. For ClassDiagram/ObjectDiagram: also runs OCL constraint checks
  * 4. Returns unified validation results with errors, warnings, and OCL results
- * 
+ *
  * @param editor - BESSER WME editor instance (can be null/undefined for quantum circuits)
  * @param diagramTitle - Title of the diagram being validated
  * @param modelData - Optional: Direct model data (used for quantum circuits that don't use the BESSER WME editor)
@@ -146,6 +149,53 @@ export async function validateDiagram(
     let model = modelData && modelData._suppressToasts ? { ...modelData } : modelData || editor?.model;
     if (model && model._suppressToasts) delete model._suppressToasts;
 
+    // Send an unmodified diagram when a profile is unnamed so the backend can
+    // identify the original boxes that need a name field.
+    const unnamedUser = model?.type === 'UserDiagram' && Array.isArray(model.nodes) && model.nodes.some(
+      (node: any) => node?.type === 'UserModelName' && node.data?.className === 'User' && !readUserBoxName(node, model.nodes),
+    );
+    const originalModel = model;
+    const repairHost = getProfileRepairHost();
+    const activeAtRequest = repairHost?.currentDiagramKey();
+
+    // Check personalization conflicts on the raw model (before backend reshaping).
+    // Conflicts are purely a frontend concern — specs are extra fields the backend
+    // ignores — so we validate them here and fail-fast before calling the server.
+    const personalizationErrors = collectPersonalizationConflicts(model);
+    if (personalizationErrors.length > 0) {
+      if (!suppressToasts) {
+        const errorMessage = `❌ ${i18n.t('validation.toasts.errorsLabel')}\n\n` + personalizationErrors.join('\n\n');
+        reportError(errorMessage, {
+          position: 'top-right',
+          autoClose: false,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          theme: 'dark',
+          style: {
+            fontSize: '16px',
+            padding: '20px',
+            width: '100%',
+            boxSizing: 'border-box' as const,
+            whiteSpace: 'pre-line' as const,
+            maxHeight: '600px',
+            overflow: 'auto',
+            overflowWrap: 'anywhere' as const,
+            wordBreak: 'break-word' as const,
+          },
+        });
+      }
+      return { isValid: false, errors: personalizationErrors };
+    }
+
+    // A UserDiagram must be reshaped for the backend's object-model conversion:
+    // give each `User` its own private copy of every reachable box (one owner
+    // per object), fuse the `single`-cardinality granular chips (age+nationality
+    // → one Personal_Information), and make all object names diagram-wide-unique.
+    // No-op for other diagram types.
+    if (!unnamedUser) model = flattenUserDiagramForBackend(model);
+
     if (!model) {
       if (!suppressToasts) reportError(i18n.t('validation.toasts.noDiagramToValidate'));
       return { isValid: false, errors: ['No diagram available'] };
@@ -209,7 +259,39 @@ export async function validateDiagram(
       // The backend reports model errors with a 200, so any non-2xx is the check failing.
       return { isValid: false, errors: ['Validation failed'], checkFailed: true, failure: fetchError };
     }
-    
+
+    // Apply only the targeted repair to the current editor state: never replace
+    // the canvas with the backend's flattened validation copy.
+    const sameDiagram = repairHost && activeAtRequest != null && repairHost.currentDiagramKey() === activeAtRequest;
+    if (editor && sameDiagram && (!modelData || modelData === originalModel) && result.missing_user_name_fields?.length) {
+      const current: any = editor.model;
+      if (current?.type === 'UserDiagram' && Array.isArray(current.nodes)) {
+        const missing = new Set<string>(result.missing_user_name_fields);
+        let changed = false;
+        const nodes = current.nodes.map((node: any) => {
+          if (!missing.has(node?.id) || node.type !== 'UserModelName' || node.data?.className !== 'User') return node;
+          const rows: any[] = Array.isArray(node.data?.attributes) ? node.data.attributes : [];
+          if (rows.some((row) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(row?.name ?? ''))) return node;
+          changed = true;
+          const height = Math.max(node.height ?? 50, 80 + rows.length * 30);
+          return {
+            ...node,
+            height,
+            measured: { ...(node.measured ?? {}), width: node.width, height },
+            data: {
+              ...node.data,
+              attributes: [...rows, { id: crypto.randomUUID(), name: 'name', attributeOperator: '==', value: '' }],
+            },
+          };
+        });
+        if (changed) {
+          const repaired = { ...current, nodes };
+          await repairHost.saveModel(repaired);
+          editor.model = repaired;
+        }
+      }
+    }
+
     // Small delay to ensure smooth transition
     if (!suppressToasts) {
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -219,9 +301,9 @@ export async function validateDiagram(
     if (!suppressToasts) {
       showValidationResultToast(result, longToastStyle, onlyProblems);
     }
-    
+
     return result;
-    
+
   } catch (error: unknown) {
     console.error('Error during validation:', error);
     if (!suppressToasts) {

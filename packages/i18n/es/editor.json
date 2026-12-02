@@ -426,7 +426,9 @@
     },
     "multiplicityInvalidER": "Use (mín,máx), p. ej. (0,1), (1,N) — o 1, 0..1, 1..*",
     "multiplicityInvalid": "Use p. ej. 1, 0..1, *, 1..* o 2..5",
-    "associationNameHiddenHint": "Oculto en el lienzo. Active «Mostrar nombres de asociación» en Configuración."
+    "associationNameHiddenHint": "Oculto en el lienzo. Active «Mostrar nombres de asociación» en Configuración.",
+    "personalization": "Personalización",
+    "showTraceability": "Mostrar trazabilidad"
   },
   "assessment": {
     "assessment": "Evaluación de",
@@ -490,6 +492,28 @@
       "Comments": "Comentarios"
     },
     "ComponentDiagram": {
+      "CollaborationDirection": "Dirección de la colaboración",
+      "DirectedCollaboration": "Dirigida",
+      "ReciprocalCollaboration": "Recíproca",
+      "RequiredInterface": "Interfaz requerida",
+      "ProvidedInterface": "Interfaz proporcionada",
+      "ChooseInterface": "Elegir una interfaz",
+      "ApplyBinding": "Aplicar vinculación",
+      "UseComponentDependency": "Usar dependencia de componente",
+      "AddRequiredSocket": "Añade una interfaz requerida al componente de origen para vincular esta dependencia.",
+      "BindingRequired": "Este proveedor tiene varias interfaces. Elige la interfaz requerida y la proporcionada.",
+      "BindingInvalid": "La vinculación guardada no coincide con las interfaces que requieren o proporcionan estos componentes.",
+      "FlipDependency": "Invertir dependencia",
+      "RoleChangeTitle": "Cambiar rol del agente",
+      "RoleChangeAffected": "Cambiar el rol eliminará estas relaciones.",
+      "BindingRemovalTitle": "Quitar la pertenencia de la interfaz",
+      "BindingRemovalAffected": "Esta edición afecta a estos conectores. Elige una nueva provisión cuando sea posible o elimina el conector.",
+      "ChooseBindingAction": "Elegir qué hacer",
+      "RemoveConnector": "Eliminar conector",
+      "RebindTo": "Volver a vincular a",
+      "CancelEdit": "Cancelar",
+      "ApplyRoleChange": "Cambiar rol y eliminar relaciones",
+      "ApplyBindingRemoval": "Aplicar edición de interfaz",
       "Component": "Componente",
       "Subsystem": "Subsistema",
       "ComponentDependency": "Dependencia",
@@ -498,7 +522,7 @@
       "ComponentInterfaceRequired": "Interfaz requerida",
       "Comments": "Comentarios",
       "ComponentStereotypePlaceholder": "p. ej. solution, skill, external",
-      "ComponentDependencyStereotypePlaceholder": "p. ej. delegates, has, uses",
+      "ComponentDependencyStereotypePlaceholder": "p. ej. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ej. subsystem, solution",
       "Realizes": "Realiza"
     },
@@ -993,7 +1017,8 @@
         "maxSteps": "≤ {{count}} pasos",
         "planning": "planificación",
         "defaultLlm": "predeterminado"
-      }
+      },
+      "optionsLabel": "Texto mostrado con los botones (opcional)"
     },
     "UserDiagram": {
       "UserModelName": "Usuario",
