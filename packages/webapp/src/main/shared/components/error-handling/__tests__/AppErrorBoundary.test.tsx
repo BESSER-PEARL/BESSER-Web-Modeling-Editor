@@ -62,3 +62,41 @@ describe('crash screen: backup', () => {
     expect(screen.getByText(/backup could not be made/i)).toBeInTheDocument();
   });
 });
+
+describe('crash screen: reset', () => {
+  const storeProject = () => ProjectStorageRepository.saveProject(createDefaultProject('Shop', '', 'me'));
+
+  it('does not delete anything on the first click; it asks first, saying what goes and offering the backup', () => {
+    storeProject();
+    renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+
+    expect(ProjectStorageRepository.getAllProjects().map((p) => p.name)).toEqual(['Shop']);
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByText(/deletes every project stored in this browser/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Download a backup of my projects' })).not.toHaveLength(0);
+  });
+
+  it('keeps the projects when the user cancels', () => {
+    storeProject();
+    renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(ProjectStorageRepository.getAllProjects()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Delete local data and reload' })).not.toBeInTheDocument();
+  });
+
+  it('deletes and reloads only after the explicit confirmation', () => {
+    storeProject();
+    renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+
+    expect(ProjectStorageRepository.getAllProjects()).toHaveLength(0);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

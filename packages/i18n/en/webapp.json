@@ -2197,7 +2197,12 @@
       "description": "An unexpected error has occurred. Please try reloading the application.",
       "reload": "Reload Application",
       "downloadBackup": "Download a backup of my projects",
-      "backupFailed": "The backup could not be made: this browser does not let the editor read its storage."
+      "backupFailed": "The backup could not be made: this browser does not let the editor read its storage.",
+      "resetLink": "Reset local data…",
+      "confirmTitle": "Delete everything the editor stores in this browser?",
+      "confirmBody": "This deletes every project stored in this browser, with their assistant conversations, GitHub links, agent configurations and user profiles. It cannot be undone. Download a backup first if you may want them back.",
+      "confirmReset": "Delete local data and reload",
+      "cancel": "Cancel"
     },
     "cookie": {
       "toggleEnable": "Enable analytics",

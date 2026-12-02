@@ -2189,7 +2189,12 @@
       "description": "Ha ocorregut un error inesperat. Si us plau, intenta recarregar l'aplicació.",
       "reload": "Recarrega l'aplicació",
       "downloadBackup": "Baixa una còpia de seguretat dels meus projectes",
-      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge."
+      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge.",
+      "resetLink": "Restableix les dades locals…",
+      "confirmTitle": "Vols eliminar tot el que l'editor desa en aquest navegador?",
+      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. No es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
+      "confirmReset": "Elimina les dades locals i recarrega",
+      "cancel": "Cancel·la"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

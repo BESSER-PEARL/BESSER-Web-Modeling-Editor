@@ -14,6 +14,7 @@ interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
   backupFailed?: boolean;
+  confirmingReset?: boolean;
 }
 
 /**
@@ -40,9 +41,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   private handleResetAndReload = (): void => {
     // Opt-in recovery for genuinely-corrupted storage. Wipes besser_* keys
-    // and known legacy keys, then reloads. Triggered only by the user
-    // clicking the "Reset and reload" button in the fallback UI — never
-    // automatically, because that silently destroys the user's project.
+    // and known legacy keys, then reloads. Reached only through the explicit
+    // confirmation below — never automatically or in one click, because it
+    // destroys the user's projects.
     clearAppLocalStorage();
     window.location.reload();
   };
@@ -99,13 +100,36 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                   {i18n.t('shared.appErrorBoundary.backupFailed')}
                 </p>
               )}
-              <button
-                onClick={this.handleResetAndReload}
-                className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
-              >
-                Reset local data and reload (deletes your projects)
-              </button>
+              {!this.state.confirmingReset && (
+                <button
+                  onClick={() => this.setState({ confirmingReset: true })}
+                  className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
+                >
+                  {i18n.t('shared.appErrorBoundary.resetLink')}
+                </button>
+              )}
             </div>
+
+            {this.state.confirmingReset && (
+              <div className="mt-6 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-left">
+                <h2 className="mb-2 text-sm font-semibold text-foreground">
+                  {i18n.t('shared.appErrorBoundary.confirmTitle')}
+                </h2>
+                <p className="mb-4 text-sm text-muted-foreground">{i18n.t('shared.appErrorBoundary.confirmBody')}</p>
+                <div className="flex flex-col gap-2">
+                  <Button variant="outline" onClick={this.handleDownloadBackup}>
+                    <Download className="size-4" />
+                    {i18n.t('shared.appErrorBoundary.downloadBackup')}
+                  </Button>
+                  <Button variant="destructive" onClick={this.handleResetAndReload}>
+                    {i18n.t('shared.appErrorBoundary.confirmReset')}
+                  </Button>
+                  <Button variant="ghost" onClick={() => this.setState({ confirmingReset: false })}>
+                    {i18n.t('shared.appErrorBoundary.cancel')}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       );

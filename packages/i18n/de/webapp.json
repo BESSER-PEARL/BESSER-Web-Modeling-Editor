@@ -2189,7 +2189,12 @@
       "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie, die Anwendung neu zu laden.",
       "reload": "Anwendung neu laden",
       "downloadBackup": "Sicherung meiner Projekte herunterladen",
-      "backupFailed": "Die Sicherung konnte nicht erstellt werden: Dieser Browser erlaubt dem Editor nicht, seinen Speicher zu lesen."
+      "backupFailed": "Die Sicherung konnte nicht erstellt werden: Dieser Browser erlaubt dem Editor nicht, seinen Speicher zu lesen.",
+      "resetLink": "Lokale Daten zurücksetzen…",
+      "confirmTitle": "Alles löschen, was der Editor in diesem Browser speichert?",
+      "confirmBody": "Dadurch werden alle in diesem Browser gespeicherten Projekte gelöscht, mit ihren Assistenten-Unterhaltungen, GitHub-Verknüpfungen, Agentenkonfigurationen und Benutzerprofilen. Das kann nicht rückgängig gemacht werden. Laden Sie zuerst eine Sicherung herunter, wenn Sie sie vielleicht zurückhaben möchten.",
+      "confirmReset": "Lokale Daten löschen und neu laden",
+      "cancel": "Abbrechen"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivieren",

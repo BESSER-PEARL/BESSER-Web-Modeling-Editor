@@ -2189,7 +2189,12 @@
       "description": "Une erreur inattendue s'est produite. Veuillez essayer de recharger l'application.",
       "reload": "Recharger l'application",
       "downloadBackup": "Télécharger une sauvegarde de mes projets",
-      "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage."
+      "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage.",
+      "resetLink": "Réinitialiser les données locales…",
+      "confirmTitle": "Supprimer tout ce que l'éditeur enregistre dans ce navigateur ?",
+      "confirmBody": "Cela supprime tous les projets enregistrés dans ce navigateur, avec leurs conversations avec l'assistant, leurs liens GitHub, les configurations d'agent et les profils utilisateur. Cette action est irréversible. Téléchargez d'abord une sauvegarde si vous risquez d'en avoir besoin.",
+      "confirmReset": "Supprimer les données locales et recharger",
+      "cancel": "Annuler"
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",

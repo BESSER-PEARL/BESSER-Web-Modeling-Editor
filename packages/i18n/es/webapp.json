@@ -2189,7 +2189,12 @@
       "description": "Ha ocurrido un error inesperado. Por favor, intenta recargar la aplicación.",
       "reload": "Recargar aplicación",
       "downloadBackup": "Descargar una copia de seguridad de mis proyectos",
-      "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento."
+      "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento.",
+      "resetLink": "Restablecer los datos locales…",
+      "confirmTitle": "¿Eliminar todo lo que el editor guarda en este navegador?",
+      "confirmBody": "Esto elimina todos los proyectos guardados en este navegador, con sus conversaciones con el asistente, enlaces de GitHub, configuraciones de agentes y perfiles de usuario. No se puede deshacer. Descarga primero una copia de seguridad si quizá quieras recuperarlos.",
+      "confirmReset": "Eliminar los datos locales y recargar",
+      "cancel": "Cancelar"
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",
