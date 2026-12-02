@@ -1,5 +1,6 @@
 import { compare as comparePatches } from 'fast-json-patch';
 import { Patch } from './patcher-types';
+import { keepsComponentRelationshipPatch } from '../../packages/uml-component-diagram/component-patches';
 
 /**
  * Compares two objects and returns the difference
@@ -20,7 +21,8 @@ export function compare<T>(a: T, b: T): Patch {
   const cleanedPatch = patch.filter((op) => {
     const match = /\/relationships\/(?<id>[\w-]+)\//g.exec(op.path);
 
-    return !match?.groups?.id || !relationshipIdsWithAffectedPaths.includes(match.groups.id);
+    const id = match?.groups?.id;
+    return !id || !relationshipIdsWithAffectedPaths.includes(id) || keepsComponentRelationshipPatch(b, id, op.path);
   });
 
   relationshipIdsWithAffectedPaths.forEach((id) => {

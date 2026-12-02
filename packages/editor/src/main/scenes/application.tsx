@@ -22,6 +22,7 @@ import { UMLModel } from '../typings';
 import { Patcher } from '../services/patcher';
 import { MouseEventListener } from '../components/canvas/mouse-eventlistener';
 import { settingsService, ClassNotation } from '../services/settings/settings-service';
+import { ComponentEditDialog } from '../packages/uml-component-diagram/component-edit-dialog';
 
 type Props = {
   patcher: Patcher<UMLModel>;
@@ -119,6 +120,7 @@ export class Application extends React.Component<Props, State> {
                         </DraggableLayer>
                       </div>
                       {canvasContext && this.state.usePropertiesPanel && <PropertiesPanel />}
+                      {canvasContext && <ComponentEditDialog />}
                     </>
                   )}
                 </Layout>

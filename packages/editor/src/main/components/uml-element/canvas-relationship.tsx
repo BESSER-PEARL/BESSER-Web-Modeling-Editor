@@ -16,6 +16,9 @@ import { ModelState } from '../store/model-state';
 import { withTheme, withThemeProps } from '../theme/styles';
 import { UMLElementComponentProps } from './uml-element-component-props';
 import { UMLElementSelectorType } from '../../packages/uml-element-selector-type';
+import { componentRelationshipForCanvas } from '../../packages/uml-component-diagram/component-layout';
+import { ComponentRelationshipType } from '../../packages/uml-component-diagram';
+import { ComponentSocketHandle } from '../../packages/uml-component-diagram/component-relationship-components';
 
 type OwnProps = UMLElementComponentProps & SVGProps<SVGSVGElement>;
 
@@ -65,7 +68,7 @@ const enhance = compose<ComponentClass<OwnProps>>(
       interactable: state.editor.view === ApollonView.Exporting || state.editor.view === ApollonView.Highlight,
       reconnecting: !!state.reconnecting[props.id],
       disabled: !!Object.keys(state.reconnecting).length || !!Object.keys(state.connecting).length,
-      relationship: state.elements[props.id] as IUMLRelationship,
+      relationship: componentRelationshipForCanvas(state.elements, state.elements[props.id] as IUMLRelationship),
       mode: state.editor.mode as ApollonMode,
       readonly: state.editor.readonly || false,
       selectionBoxActive: state.editor.selectionBoxActive,
@@ -135,6 +138,7 @@ export class CanvasRelationshipComponent extends Component<Props, State> {
         {...props}
         {...relationship.bounds}
         data-id={relationship.id}
+        overflow={relationship.type === ComponentRelationshipType.ComponentInterfaceRequired ? 'visible' : undefined}
         visibility={reconnecting ? 'hidden' : undefined}
         pointerEvents={disabled ? 'none' : 'stroke'}
       >
@@ -162,6 +166,9 @@ export class CanvasRelationshipComponent extends Component<Props, State> {
           ))}
         <ChildComponent element={UMLRelationshipRepository.get(relationship)} />
         {children}
+        {relationship.type === ComponentRelationshipType.ComponentInterfaceRequired && (
+          <ComponentSocketHandle relationship={relationship} />
+        )}
         {midPoints.map((point, index) => {
           return (
             <circle

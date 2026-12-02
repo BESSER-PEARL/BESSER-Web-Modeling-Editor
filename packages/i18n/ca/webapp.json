@@ -99,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Component",
       "deployment": "Desplegament",
-      "user": "Usuari",
+      "user": "Perfil d'usuari",
       "neuralNet": "Xarxa neuronal",
       "gui": "GUI",
       "quantum": "Quàntic",
@@ -107,7 +107,7 @@
     },
     "route": {
       "settings": "Configuració",
-      "agentCustomization": "Personalització de l'agent",
+      "agentCustomization": "Configuració de l’agent",
       "agentPersonalization": "Personalització avançada de l'agent",
       "agentMappings": "Assignacions de l'agent",
       "agentComponents": "Components",
@@ -197,60 +197,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Hi estem treballant…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "S'està preparant la teva configuració…",
       "rules": "S'està aplicant la correspondència predefinida basada en la literatura per recomanar una configuració adequada.",
-      "llm": "Això pot trigar una estona a elaborar la millor configuració basada en LLM per al perfil d'usuari seleccionat.",
-      "transform": "Això pot trigar una estona a elaborar la millor configuració d'agent transformada i aplicar-la al teu diagrama."
+      "llm": "Això pot trigar una estona a elaborar la millor configuració basada en LLM per al perfil d'usuari seleccionat."
     },
-    "title": "Personalització de l'agent",
-    "subtitle": "Adapta el teu agent a un perfil d'usuari específic del diagrama d'usuari. Ajusta com parla, com es veu i com es comporta perquè s'adigui amb aquest públic, i després desa el resultat com a configuració amb un nom entre les quals podràs alternar més endavant.",
-    "tabsAriaLabel": "Seccions de configuració de l'agent",
-    "tab": {
-      "runtime": "Execució de l'agent",
-      "personalization": "Personalització"
-    },
-    "loadSavedLabel": "Carrega una personalització desada",
-    "activeBadgeTitleFallback": "Personalització sense nom",
-    "activeLabel": "Activa: {{name}}",
-    "unnamedShort": "Sense nom",
-    "selectAriaLabel": "Carrega una personalització desada",
-    "noSavedYet": "Encara no hi ha personalitzacions desades",
-    "selectSaved": "Selecciona una personalització desada",
-    "load": "Carrega",
-    "section": {
-      "show": "Mostra",
-      "hide": "Amaga"
-    },
-    "profileMapping": {
-      "title": "Assignació de perfil d'usuari",
-      "description": "Selecciona el perfil d'usuari que ha de guiar la personalització i les propostes de configuració automàtiques.",
-      "label": "Assignació de perfil d'usuari",
-      "noTabs": "Encara no hi ha pestanyes de diagrama d'usuari amb models disponibles",
-      "selectProfile": "Selecciona un perfil d'usuari",
-      "createFirst": "Primer crea o carrega una pestanya de diagrama d'usuari.",
-      "statusLine": "Estat del diagrama d'usuari del projecte actual: {{status}}.",
-      "statusAvailable": "disponible",
-      "statusMissing": "falta"
-    },
-    "propose": {
-      "rules": "Proposa automàticament la configuració amb regles predefinides",
-      "llm": "Proposa automàticament la configuració amb un LLM",
-      "rag": "Proposa automàticament la configuració basada en RAG"
-    },
-    "recommendation": {
-      "title": "Última recomanació basada en regles predefinides",
-      "matched_one": "{{count}} regla basada en la literatura coincideix.",
-      "matched_other": "{{count}} regles basades en la literatura coincideixen.",
-      "none": "No coincideix cap regla específica de la literatura. S'han conservat els valors predeterminats de referència.",
-      "signals": "Senyals detectats: edat {{age}}, idiomes {{languages}}, multilingüe {{multilingual}}.",
-      "na": "n/d",
-      "matchedRuleFallback": "Regla coincident"
-    },
+    "title": "Configuració de l’agent",
+    "subtitle": "Configura l’execució, les plataformes i les connexions de l’agent.",
     "runtime": {
       "title": "Execució de l'agent",
-      "description": "Configuració d'execució del diagrama d'agent actiu (plataforma, reconeixement d'intenció, proveïdor/model LLM). Aquests valors es desen en el mateix diagrama d'agent, no a l'emmagatzematge global.",
       "platform": "Plataforma",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -260,7 +214,6 @@
       "intentLlmBased": "Basat en LLM",
       "llm": "LLM",
       "useDefault": "(utilitza el predeterminat)",
-      "defineLlmHint": "Defineix un LLM a la secció d'LLMs de sota per fer-lo servir aquí.",
       "defineLlmsHint": "Defineix els LLM a la pàgina <components>Components de l’agent</components>.",
       "enabled": "Activat",
       "boolTrue": "Cert",
@@ -370,199 +323,9 @@
       },
       "enablePlatform": "Activa {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs disponibles per a l'agent.",
-      "empty": "Encara no hi ha cap LLM definit. Fes clic a \"Afegeix un LLM\" per crear-ne un.",
-      "add": "Afegeix un LLM"
-    },
     "row": {
       "default": "Predeterminat",
-      "name": "Nom",
-      "namePlaceholder": "p. ex. gpt-4o-mini",
-      "provider": "Proveïdor",
-      "numPrevMessages": "Nombre de missatges anteriors",
-      "ollamaBaseUrl": "URL base",
-      "ollamaModel": "Model",
-      "ollamaModelPlaceholder": "p.ex. llama3, mistral, qwen2.5",
-      "parameters": "Paràmetres (JSON)",
-      "globalContext": "Context global (opcional)",
-      "globalContextPlaceholder": "Context a nivell de sistema afegit a cada indicació",
-      "setDefault": "Estableix com a predeterminat",
-      "remove": "Elimina",
-      "unnamedLlm": "(LLM sense nom)",
-      "errors": {
-        "notObject": "Els paràmetres han de ser un objecte JSON",
-        "invalidJson": "JSON no vàlid"
-      }
-    },
-    "overview": {
-      "title": "Resum de la personalització",
-      "description": "Obre una secció cada vegada per mantenir el mateix flux d'edició enfocat que a la versió anterior."
-    },
-    "presentation": {
-      "title": "Presentació",
-      "subtitle": "Idioma, estil, llegibilitat, veu i avatar."
-    },
-    "field": {
-      "language": "Idioma",
-      "style": "Estil",
-      "languageComplexity": "Complexitat del llenguatge",
-      "sentenceLength": "Longitud de les frases"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Anglès",
-      "spanish": "Espanyol",
-      "french": "Francès",
-      "german": "Alemany",
-      "portuguese": "Portuguès",
-      "luxembourgish": "Luxemburguès",
-      "italian": "Italià"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Amable",
-      "technical": "Tècnic"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Mitjà",
-      "complex": "Complex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Concís",
-      "verbose": "Detallat"
-    },
-    "useAbbreviations": "Utilitza abreviatures",
-    "interface": {
-      "heading": "Estil del text a la interfície",
-      "size": "Mida",
-      "font": "Tipus de lletra",
-      "lineSpacing": "Interlineat",
-      "alignment": "Alineació",
-      "contrast": "Contrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutra",
-      "grotesque": "Grotesca",
-      "condensed": "Condensada"
-    },
-    "alignment": {
-      "left": "Esquerra",
-      "center": "Centre",
-      "justify": "Justificat"
-    },
-    "contrast": {
-      "low": "Baix",
-      "medium": "Mitjà",
-      "high": "Alt"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Tria un valor predefinit adequat a diferents necessitats d'accessibilitat. La mostra reflecteix el color realment renderitzat.",
-      "radiogroupAria": "Valor predefinit de color del text",
-      "customPrefix": "Valor actual:",
-      "customSuffix": "(personalitzat — tria un valor predefinit de dalt per substituir-lo).",
-      "options": {
-        "default": {
-          "label": "Predeterminat (tema)",
-          "description": "Mantenir el tema actiu — s'adapta al mode clar o fosc."
-        },
-        "black": {
-          "label": "Negre — contrast alt",
-          "description": "Màxima llegibilitat sobre fons clars (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Pissarra fosca — contrast alt suau",
-          "description": "Contrast alt amb menys fatiga visual per a lectures llargues."
-        },
-        "slate": {
-          "label": "Pissarra — contrast mitjà",
-          "description": "Contrast més baix, més suau per a usuaris amb baixa visió en pantalles brillants."
-        },
-        "blue": {
-          "label": "Blau — segur per al daltonisme",
-          "description": "Distingible en el daltonisme de protanomalia i deuteranomalia."
-        },
-        "teal": {
-          "label": "Verd blavós — segur per al daltonisme",
-          "description": "Es percep com un to clar en tots els tipus comuns de visió del color."
-        },
-        "white": {
-          "label": "Blanc — per a fons foscos",
-          "description": "Màxim contrast quan l'agent es renderitza sobre una superfície fosca."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Gènere de la veu",
-      "male": "Masculí",
-      "female": "Femení",
-      "ambiguous": "Ambigu",
-      "speed": "Velocitat de la veu"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Elimina l'avatar"
-    },
-    "modality": {
-      "title": "Modalitat",
-      "subtitle": "Configura text i entrada/sortida de veu opcional.",
-      "input": "Modalitats d'entrada",
-      "inputAlways": "L'entrada de text sempre està activada.",
-      "enableSpeechInput": "Activa l'entrada de veu",
-      "output": "Modalitats de sortida",
-      "outputAlways": "La sortida de text sempre està activada.",
-      "enableSpeechOutput": "Activa la sortida de veu"
-    },
-    "content": {
-      "title": "Contingut",
-      "subtitle": "Adapta les respostes amb l'assignació de perfil d'usuari seleccionada.",
-      "adapt": "Adapta el contingut al perfil d'usuari",
-      "profileNote": "El perfil utilitzat per a l'adaptació se selecciona a l'Assignació de perfil d'usuari.",
-      "enableNote": "Activa aquesta opció per adaptar les respostes generades al perfil seleccionat i als seus atributs."
-    },
-    "behavior": {
-      "title": "Comportament",
-      "subtitle": "Defineix el temps de resposta i l'estil de lliurament.",
-      "responseTiming": "Temps de resposta"
-    },
-    "timing": {
-      "instant": "Instantani",
-      "delayed": "Pensament simulat"
-    },
-    "save": {
-      "title": "Desa aquesta personalització",
-      "defaultName": "Configuració d'agent predeterminada",
-      "description": "Quan hagis acabat d'omplir el formulari de dalt, posa un nom a la teva personalització i desa-la aquí. Les personalitzacions desades apareixen al selector \"Carrega una personalització desada\" a la part superior de la pàgina perquè puguis alternar-les més endavant.",
-      "nameLabel": "Nom de la personalització",
-      "namePlaceholder": "Posa un nom a aquesta configuració",
-      "activeBadge": "Activa",
-      "unnamed": "Personalització sense nom",
-      "notLinked": "Encara no està vinculada a cap personalització desada.",
-      "savedLabel": "Personalitzacions desades",
-      "selectCustomization": "Selecciona una personalització",
-      "lastUpdated": "Darrera actualització {{date}}",
-      "loadSelected": "Carrega la seleccionada",
-      "applying": "S'està aplicant…",
-      "saveAndApply": "Desa i aplica la configuració",
-      "resetDefaults": "Restableix els valors predeterminats",
-      "errors": {
-        "generic": "No s'ha pogut desar la configuració."
-      }
-    },
-    "yaml": {
-      "title": "Fitxer de configuració de l'agent (config.yaml)",
-      "description": "Editeu el fitxer config.yaml que s'incloudrà en generar l'agent.",
-      "linkText": "Referència de propietats de configuració ↗"
+      "unnamedLlm": "(LLM sense nom)"
     },
     "yamlEditor": {
       "tab": {
@@ -650,72 +413,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Importa / Exporta",
-      "description": "Descarrega o carrega fitxers de configuració.",
-      "downloadJson": "Descarrega el JSON",
-      "uploadJson": "Carrega el JSON",
-      "uploadNote": "Carregar un fitxer substitueix els valors actuals del formulari, però no desa automàticament."
-    },
-    "confirm": {
-      "replace": "Substitueix",
-      "deleteConfig": "Vols eliminar la configuració \"{{name}}\"?",
-      "overwrite": {
-        "title": "Vols substituir la configuració existent?",
-        "description": "Ja existeix una configuració anomenada \"{{name}}\". En desar-la se substituirà."
-      },
-      "profile": {
-        "title": "Vols substituir l'assignació de perfil d'usuari existent?",
-        "description": "El perfil d'usuari \"{{profile}}\" ja està assignat a la configuració \"{{existing}}\". En desar-la se substituirà aquesta assignació per \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "Vols eliminar aquest LLM?",
-        "description": "«{{name}}» s’eliminarà. Tot el que l’utilitzi passarà al LLM per defecte."
-      },
-      "reset": {
-        "title": "Vols restablir els valors per defecte?",
-        "description": "Tots els canvis sense desar d’aquest formulari se substituiran pels valors per defecte."
-      },
-      "upload": {
-        "title": "Vols substituir la configuració actual?",
-        "description": "Carregar «{{name}}» sobreescriurà els valors actuals del formulari."
-      }
-    },
     "noActiveDiagram": "No hi ha cap diagrama d'agent actiu. Obre primer un diagrama d'agent.",
     "toasts": {
-      "persistFailed": "No s'ha pogut actualitzar el diagrama d'agent.",
-      "noActiveDiagram": "No hi ha cap diagrama d'agent actiu.",
-      "nameBeforeDefault": "Posa un nom a l'LLM abans de marcar-lo com a predeterminat.",
-      "selectToLoad": "Selecciona una configuració per carregar.",
-      "notFound": "No s'ha pogut trobar la configuració seleccionada.",
-      "loaded": "Configuració \"{{name}}\" carregada.",
-      "selectToDelete": "Selecciona una configuració per eliminar.",
-      "deleted": "Configuració eliminada.",
-      "selectProfileFirst": "Primer selecciona una assignació de perfil d'usuari.",
-      "profileUnavailable": "El perfil d'usuari seleccionat no està disponible. Selecciona un perfil d'usuari desat vàlid.",
       "signInGitHub": "Inicia sessió a GitHub per utilitzar les recomanacions.",
-      "invalidMappingResponse": "El servidor ha retornat una resposta de recomanació d'assignació no vàlida.",
-      "ruleRecApplied_one": "Recomanació basada en regles aplicada ({{count}} regla coincideix).",
-      "ruleRecApplied_other": "Recomanació basada en regles aplicada ({{count}} regles coincideixen).",
-      "ruleRecAppliedNone": "Recomanació basada en regles aplicada. No coincideix cap regla específica, de manera que s'han conservat els valors predeterminats.",
-      "mappingRecFailed": "No s'ha pogut obtenir la recomanació basada en assignació: {{message}}",
-      "mappingRecUnexpected": "S'ha produït un error inesperat en sol·licitar una recomanació basada en regles.",
-      "ragSoon": "La proposta de configuració automàtica basada en RAG estarà disponible aviat.",
-      "invalidRecResponse": "El servidor ha retornat una resposta de recomanació no vàlida.",
-      "llmRecApplied": "Recomanació basada en LLM aplicada a la configuració actual.",
-      "llmRecFailed": "No s'ha pogut obtenir la recomanació de l'LLM: {{message}}",
-      "llmRecUnexpected": "S'ha produït un error inesperat en sol·licitar una recomanació basada en LLM.",
-      "resetToDefaults": "Configuració restablerta als valors predeterminats.",
-      "nameBeforeSave": "Indica un nom de configuració abans de desar.",
-      "openDiagramFirst": "Obre un diagrama d'agent abans de desar i aplicar.",
-      "selectProfileBeforeApply": "Selecciona un perfil d'usuari per assignar abans de desar i aplicar.",
-      "transformFailed": "No s'ha pogut transformar el model d'agent: {{message}}",
-      "transformTimeout": "La personalització està trigant més del previst. Torna-ho a provar amb un agent més curt o amb menys transformacions.",
-      "transformApplied": "Configuració transformada, desada i aplicada correctament.",
-      "saveLocalFailed": "No s'ha pogut desar la configuració localment.",
-      "transformUnexpected": "S'ha produït un error inesperat en transformar el model d'agent.",
-      "uploadLoaded": "Configuració carregada des del fitxer. Recorda desar-la si vols tenir-la a la teva biblioteca.",
-      "invalidFile": "Fitxer de configuració no vàlid."
+      "ragSoon": "La proposta de configuració automàtica basada en RAG estarà disponible aviat."
     }
   },
   "generation": {
@@ -771,8 +472,9 @@
       "regular": "JSON Schema estàndard"
     },
     "agent": {
-      "title": "Selecciona els idiomes de l'agent",
-      "description": "Configura els idiomes d'origen i de destinació per a la traducció de l'agent.",
+      "title": "Genera l’agent",
+      "description": "Revisa la configuració de l’agent i tria les variants personalitzades que vols generar.",
+      "usingDefaultConfig": "Aquest agent fa servir la configuració per defecte. Pots canviar-la a Configuració de l’agent.",
       "noSavedConfig": "No s'ha trobat cap configuració desada. L'agent es generarà amb la configuració per defecte.",
       "configureTechnologies": "Configura les tecnologies de l'agent",
       "sourceLanguage": "Idioma d'origen (opcional)",
@@ -782,8 +484,8 @@
       "translatedToAll": "L'agent es traduirà a tots els idiomes parlats seleccionats.",
       "warningAriaLabel": "advertència",
       "moreLanguagesWarning": "Afegir més idiomes augmentarà el temps de generació.",
-      "systemConfiguration": "Configuració del sistema",
-      "editInAgentConfig": "Edita a configuració de l'agent",
+      "systemConfiguration": "Configuració de l’agent",
+      "editInAgentConfig": "Edita la configuració",
       "platform": "Plataforma",
       "platformStreamlit": "WebSocket amb interfície Streamlit",
       "platformWebSocket": "WebSocket",
@@ -792,7 +494,7 @@
       "intentRecognition": "Reconeixement d'intencions",
       "classical": "Clàssic",
       "llmBased": "Basat en LLM",
-      "systemConfigHint": "Aquests valors provenen de la pestanya Configuració del sistema de configuració de l'agent i s'utilitzen en cada generació.",
+      "systemConfigHint": "Aquests paràmetres provenen de la configuració de l’agent.",
       "personalizationStrategy": "Estratègia de personalització",
       "none": "Cap",
       "personalizationAll": "Personalització (totes)",
@@ -2111,7 +1813,8 @@
       "noProjectAvailable": "No hi ha cap projecte disponible per desplegar.",
       "githubSessionNotFound": "No s'ha trobat la sessió de GitHub. Torna a connectar-te.",
       "repoNameRequired": "El nom del repositori és obligatori.",
-      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció."
+      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
+      "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
     }
   },
   "diagramTypes": {
@@ -3054,9 +2757,11 @@
         "defaultHome": "Inici",
         "defaultAbout": "Quant a",
         "defaultContact": "Contacte",
-        "switchVariant": "Canvia la variant",
+        "enableReadAloud": "Activa la lectura en veu alta",
+        "disableReadAloud": "Desactiva la lectura en veu alta",
+        "toggleReadAloud": "Activa/desactiva la lectura en veu alta",
+        "readAloudEnabledHint": "Lectura en veu alta activada · Fes servir «Play» al llenç",
         "addPersonalizedVariant": "Afegeix una variant personalitzada",
-        "base": "Base",
         "createVariantTitle": "Crea una variant de pàgina",
         "createVariantDescription": "Tria un perfil d'usuari per crear una variant personalitzada de \"{{name}}\".",
         "createVariant": "Crea una variant",
@@ -4227,7 +3932,8 @@
       "invalidConstraintsLabel": "Restriccions no vàlides:",
       "diagramValid": "El diagrama és vàlid",
       "validationErrorGeneric": "Error de validació: {{error}}",
-      "unknownError": "Error desconegut"
+      "unknownError": "Error desconegut",
+      "unnamedUserProfile": "Un o més elements de perfil d'usuari no tenen nom. Si us plau, doneu un nom a cada usuari; s'utilitza per identificar el perfil al diàleg de personalització."
     },
     "warningsConfirm": {
       "title_one": "El model té un avís de validació",
@@ -5112,5 +4818,36 @@
       "showTraceability": "Mostra la traçabilitat",
       "viewTrace": "Mostra la traça"
     }
+  },
+  "personalize": {
+    "noProfilesTitle": "No s'han trobat perfils d'usuari",
+    "noProfilesGuide": "Per utilitzar aquesta funció, primer modeleu els vostres usuaris finals a la perspectiva de modelatge d'usuaris. Afegiu un diagrama d'usuari, definiu-hi els vostres perfils i torneu aquí per personalitzar el vostre agent.",
+    "applyingLabel": "Personalitzant el model d'agent…",
+    "applyingHint": "Això pot trigar fins a un minut. Si us plau, espereu."
+  },
+  "recommendPersonalization": {
+    "title": "Recomanar personalització",
+    "description": "Obteniu configuracions de personalització recomanades basades en el model de perfil d'usuari.",
+    "reviewDescription": "Reviseu els canvis recomanats a continuació. Desmarqueu els que no voleu aplicar.",
+    "chooseMethod": "Trieu el mètode de recomanació",
+    "methodRules": "Regles predefinides",
+    "methodLlm": "LLM (IA)",
+    "selectProfilesHint": "Trieu els perfils d'usuari per als quals obtenir recomanacions.",
+    "noProfiles": "No s'han trobat perfils d'usuari en aquest diagrama.",
+    "noProfilesSelected": "Seleccioneu almenys un perfil d'usuari.",
+    "invalidResponse": "Resposta no vàlida rebuda del backend.",
+    "noChanges": "No es recomanen canvis per a aquest perfil.",
+    "next": "Següent",
+    "back": "Enrere",
+    "getRecommendations": "Obtenir recomanacions",
+    "fetching": "Carregant…",
+    "selectAll": "Seleccionar tot",
+    "deselectAll": "Deseleccionar tot",
+    "apply": "Aplicar recomanacions",
+    "applySelected_other": "Aplicar ({{count}} canvi(s))",
+    "applied": "Recomanacions de personalització aplicades correctament.",
+    "failed": "No s'ha pogut obtenir la recomanació: {{message}}",
+    "validating": "Validant...",
+    "validationFailed": "El diagrama té errors de validació. Si us plau, corregiu-los abans d'aplicar les recomanacions."
   }
 }

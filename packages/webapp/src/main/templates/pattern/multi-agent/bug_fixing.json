@@ -989,6 +989,42 @@
                 "displayStereotype": true,
                 "realizes": [],
                 "processModelRefs": []
+              },
+              "bug-fixing-query": {
+                "id": "bug-fixing-query",
+                "name": "Query",
+                "type": "ComponentInterface",
+                "owner": null,
+                "bounds": {
+                  "x": -336,
+                  "y": 20,
+                  "width": 20,
+                  "height": 20
+                }
+              },
+              "bug-fixing-run-tests": {
+                "id": "bug-fixing-run-tests",
+                "name": "Run tests",
+                "type": "ComponentInterface",
+                "owner": null,
+                "bounds": {
+                  "x": 241,
+                  "y": -143,
+                  "width": 20,
+                  "height": 20
+                }
+              },
+              "bug-fixing-view-results": {
+                "id": "bug-fixing-view-results",
+                "name": "View results",
+                "type": "ComponentInterface",
+                "owner": null,
+                "bounds": {
+                  "x": 241,
+                  "y": -102,
+                  "width": 20,
+                  "height": 20
+                }
               }
             },
             "relationships": {
@@ -1030,23 +1066,23 @@
                 "type": "ComponentDependency",
                 "owner": null,
                 "bounds": {
-                  "x": -246,
-                  "y": -115,
-                  "width": 556,
-                  "height": 1
+                  "x": -326,
+                  "y": -133,
+                  "width": 577,
+                  "height": 163
                 },
                 "path": [
                   {
                     "x": 0,
-                    "y": 0
+                    "y": 163
                   },
                   {
-                    "x": 556,
+                    "x": 577,
                     "y": 0
                   }
                 ],
                 "source": {
-                  "direction": "Right",
+                  "direction": "Down",
                   "element": "gen-95xlz20a9"
                 },
                 "target": {
@@ -1054,7 +1090,11 @@
                   "element": "gen-25omvdd9u"
                 },
                 "isManuallyLayouted": false,
-                "stereotype": "has"
+                "stereotype": "knows",
+                "interfaceBinding": {
+                  "required": "bug-fixing-query",
+                  "provided": "bug-fixing-run-tests"
+                }
               },
               "gen-azi79wo1a": {
                 "id": "gen-azi79wo1a",
@@ -1158,7 +1198,7 @@
                   "element": "gen-pzdsy7xcn"
                 },
                 "isManuallyLayouted": false,
-                "stereotype": "has"
+                "stereotype": "knows"
               },
               "gen-chvh1q8kq": {
                 "id": "gen-chvh1q8kq",
@@ -1238,7 +1278,100 @@
                   "element": "gen-x2jpd60ft"
                 },
                 "isManuallyLayouted": false,
-                "stereotype": "revises"
+                "stereotype": "submits"
+              },
+              "bug-fixing-requires-query": {
+                "id": "bug-fixing-requires-query",
+                "name": "",
+                "type": "ComponentInterfaceRequired",
+                "owner": null,
+                "bounds": {
+                  "x": -326,
+                  "y": -70,
+                  "width": 1,
+                  "height": 90
+                },
+                "path": [
+                  {
+                    "x": 0,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 90
+                  }
+                ],
+                "source": {
+                  "direction": "Down",
+                  "element": "gen-95xlz20a9"
+                },
+                "target": {
+                  "direction": "Up",
+                  "element": "bug-fixing-query"
+                },
+                "isManuallyLayouted": false
+              },
+              "bug-fixing-provides-run-tests": {
+                "id": "bug-fixing-provides-run-tests",
+                "name": "",
+                "type": "ComponentInterfaceProvided",
+                "owner": null,
+                "bounds": {
+                  "x": 261,
+                  "y": -133,
+                  "width": 49,
+                  "height": 1
+                },
+                "path": [
+                  {
+                    "x": 49,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0
+                  }
+                ],
+                "source": {
+                  "direction": "Left",
+                  "element": "gen-25omvdd9u"
+                },
+                "target": {
+                  "direction": "Right",
+                  "element": "bug-fixing-run-tests"
+                },
+                "isManuallyLayouted": false
+              },
+              "bug-fixing-provides-results": {
+                "id": "bug-fixing-provides-results",
+                "name": "",
+                "type": "ComponentInterfaceProvided",
+                "owner": null,
+                "bounds": {
+                  "x": 261,
+                  "y": -92,
+                  "width": 49,
+                  "height": 1
+                },
+                "path": [
+                  {
+                    "x": 49,
+                    "y": 0
+                  },
+                  {
+                    "x": 0,
+                    "y": 0
+                  }
+                ],
+                "source": {
+                  "direction": "Left",
+                  "element": "gen-25omvdd9u"
+                },
+                "target": {
+                  "direction": "Right",
+                  "element": "bug-fixing-view-results"
+                },
+                "isManuallyLayouted": false
               }
             },
             "assessments": {}

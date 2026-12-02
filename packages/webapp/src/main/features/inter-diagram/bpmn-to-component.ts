@@ -3,6 +3,7 @@ import type {
   BPMNFlow,
   BPMNSwimlane,
   BPMNTask,
+  CollaborationDirection,
   UMLComponentComponent,
   UMLComponentDependency,
   UMLComponentSubsystem,
@@ -10,7 +11,7 @@ import type {
   UMLModel,
   UMLRelationship,
 } from '@besser/wme';
-import { Direction, UMLDiagramType, componentStereotypeForLaneRole, isSupervisorRole } from '@besser/wme';
+import { Direction, UMLDiagramType, getComponentAgentRole, migrateLegacyRole } from '@besser/wme';
 import type { ElementLineageMap } from '../../shared/types/project';
 import { uuid } from '../../shared/utils/uuid';
 import { recenterModelOnOrigin } from './recenter';
@@ -27,7 +28,7 @@ const isLane = (el: UMLElement | undefined): el is BPMNSwimlane => el?.type === 
 const isTask = (el: UMLElement | undefined): el is BPMNTask => el?.type === 'BPMNTask';
 const isFlow = (rel: UMLRelationship): rel is BPMNFlow => rel.type === 'BPMNFlow';
 
-export type AgenticEdgeKind = 'delegates' | 'supervises' | 'revises' | 'collaborates';
+type LaneDependencyKind = 'supervises' | 'submits' | 'collaborates' | undefined;
 
 export type DerivationOpts = {
   /** id → model for every AgentDiagram in the project. Omitted →
@@ -39,7 +40,7 @@ export type DerivationOpts = {
   defaultLlmNamesByAgentId?: Map<string, string>;
   /** Opt-in. When false/undefined, no resource Components are emitted.
    *  When true, linked Agent resources are grouped by kind and deduped
-   *  globally by name, with one has/uses edge per (agent, resource). */
+   *  globally by name, with one knows/uses edge per (agent, capability). */
   includeCapabilities?: boolean;
   /** The source BPMN diagram's ProjectDiagram id. When set, each agentic
    *  lane-Component is stamped with `processModelRefs = [id]` (BESSER
@@ -150,14 +151,10 @@ export function bpmnModelToComponentModel(bpmn: UMLModel, opts?: DerivationOpts)
   const laneCrossings = collectLaneCrossingFlows(bpmn, lanesByPool);
   const dedup = new EdgeDedup();
   for (const crossing of laneCrossings) {
-    const srcLane = bpmn.elements[crossing.srcLaneId];
-    const tgtLane = bpmn.elements[crossing.tgtLaneId];
-    if (!isLane(srcLane) || !isLane(tgtLane)) continue;
-    const kind = resolveEdgeKind(srcLane, tgtLane);
-
     const srcComp = componentIdByLaneId.get(crossing.srcLaneId);
     const tgtComp = componentIdByLaneId.get(crossing.tgtLaneId);
     if (!srcComp || !tgtComp) continue;
+    const kind = resolveEdgeKind(laneForElement(bpmn, crossing.srcLaneId), laneForElement(bpmn, crossing.tgtLaneId));
     dedup.add(srcComp, tgtComp, kind, crossing.flowId);
   }
 
@@ -200,13 +197,14 @@ export function bpmnModelToComponentModel(bpmn: UMLModel, opts?: DerivationOpts)
     if (!srcTarget) continue;
     const tgtTarget = resolveMessageEndpoint(mf.target.element);
     if (!tgtTarget) continue;
-    dedup.add(srcTarget, tgtTarget, 'delegates', mf.id);
+    const kind = resolveEdgeKind(laneForElement(bpmn, mf.source.element), laneForElement(bpmn, mf.target.element));
+    dedup.add(srcTarget, tgtTarget, kind, mf.id);
   }
 
   const laneComponentIds = new Set(componentIdByLaneId.values());
   for (const e of dedup.entries()) {
     const [srcDir, tgtDir] = laneEdgePorts(out, laneComponentIds, e.srcCompId, e.tgtCompId);
-    const edgeId = emitComponentDependency(out, e.srcCompId, e.tgtCompId, e.kind, srcDir, tgtDir);
+    const edgeId = emitComponentDependency(out, e.srcCompId, e.tgtCompId, e.kind, srcDir, tgtDir, e.collaborationDirection);
     elementMapping[edgeId] = e.sourceFlowId; // ComponentDependency ← source BPMNFlow
   }
 
@@ -248,15 +246,14 @@ function tasksInLane(bpmn: UMLModel, laneId: string): BPMNTask[] {
     .filter((e) => e.owner === laneId);
 }
 
-function laneForElement(bpmn: UMLModel, elementId: string): UMLElement | null {
+function laneForElement(bpmn: UMLModel, elementId: string): BPMNSwimlane | undefined {
   const el = bpmn.elements[elementId];
-  if (!el) return null;
+  if (!el) return;
   // If the element IS a lane (e.g. a message flow drawn directly to the
   // lane shape), return it.
-  if (el.type === 'BPMNSwimlane') return el;
-  const parent = el.owner ? bpmn.elements[el.owner] : null;
-  if (parent && parent.type === 'BPMNSwimlane') return parent;
-  return null;
+  if (isLane(el)) return el;
+  const parent = el.owner ? bpmn.elements[el.owner] : undefined;
+  return isLane(parent) ? parent : undefined;
 }
 
 // Resolve a sequence-flow endpoint to the tracked lane that "owns" it. A
@@ -320,29 +317,13 @@ function poolFor(bpmn: UMLModel, el: UMLElement): string | null {
   return null;
 }
 
-// ── Edge-kind heuristic (profile-keyed) ──
-//
-// The two preset profiles have explicit relationship semantics. Custom role text
-// remains a valid Component stereotype, but uses the generic edge fallback.
-type LaneRole = 'solution' | 'supervision' | 'supervisor';
-
-const LANE_ROLES: ReadonlySet<string> = new Set<LaneRole>(['solution', 'supervisor', 'supervision']);
-
-const isLaneRole = (r: unknown): r is LaneRole => typeof r === 'string' && LANE_ROLES.has(r);
-
-export function resolveEdgeKind(srcLane: BPMNSwimlane, tgtLane: BPMNSwimlane): AgenticEdgeKind {
-  if (srcLane.isAgentic !== true || tgtLane.isAgentic !== true) return 'delegates';
-
-  const srcRole = srcLane.role;
-  const tgtRole = tgtLane.role;
-  if (!isLaneRole(srcRole) || !isLaneRole(tgtRole)) return 'delegates';
-
-  const srcSupervises = isSupervisorRole(srcRole);
-  const tgtSupervises = isSupervisorRole(tgtRole);
-  if (srcSupervises && !tgtSupervises) return 'supervises';
-  if (!srcSupervises && tgtSupervises) return 'revises';
-  if (!srcSupervises && !tgtSupervises) return 'collaborates';
-  return 'delegates'; // supervision → supervision: ambiguous → generic delegation
+export function resolveEdgeKind(srcLane?: BPMNSwimlane, tgtLane?: BPMNSwimlane): LaneDependencyKind {
+  if (srcLane?.isAgentic !== true || tgtLane?.isAgentic !== true) return;
+  const sourceRole = getComponentAgentRole(migrateLegacyRole(srcLane.role));
+  const targetRole = getComponentAgentRole(migrateLegacyRole(tgtLane.role));
+  if (sourceRole !== undefined && sourceRole === targetRole) return 'collaborates';
+  if (sourceRole === 'supervision' && targetRole === 'solution') return 'supervises';
+  if (sourceRole === 'solution' && targetRole === 'supervision') return 'submits';
 }
 
 // ── Capability traversal ────────────────────────────────────────────
@@ -357,7 +338,7 @@ const CAP_GAP = 16; // vertical gap between stacked capabilities
 const SUBSYSTEM_CONTENT_TOP = 50;
 
 // An agentic lane wired to MORE than this many distinct capabilities (tools +
-// skills, deduped) trips a `capability-heavy-agent` advisory: its has/uses
+// skills, deduped) trips a `capability-heavy-agent` advisory: its knows/uses
 // edges fan out and the grouped diagram reads busy. Warn-only — nothing is
 // truncated.
 const CAPABILITY_WARN_THRESHOLD = 10;
@@ -386,12 +367,9 @@ const COMPONENT_STEREOTYPE: Record<string, 'tool' | 'skill' | 'llm' | 'rag'> = {
   AgentRagElement: 'rag',
 };
 
-// agent → capability edge kind. tool→uses / skill→has locked by BESSER
-// `agentic.py` AgenticEdgeKind (USES→Tool, HAS→Skill). llm/db/rag → `uses`
-// for all three (resource-like, not skills).
-const CAPABILITY_EDGE: Record<CapStereo, 'uses' | 'has'> = {
+const CAPABILITY_EDGE: Record<CapStereo, 'uses' | 'knows'> = {
   tool: 'uses',
-  skill: 'has',
+  skill: 'knows',
   llm: 'uses',
   db: 'uses',
   rag: 'uses',
@@ -776,7 +754,7 @@ function emitLaneComponent(
     type: 'Component',
     owner: subsystemId,
     bounds,
-    stereotype: componentStereotypeForLaneRole(lane.role),
+    stereotype: migrateLegacyRole(lane.role),
     displayStereotype: true,
     // BESSER `AgenticComponent.process_model_refs` (diagram-grained):
     // the source BPMN diagram this agent participates in.
@@ -835,9 +813,10 @@ function emitComponentDependency(
   out: UMLModel,
   sourceId: string,
   targetId: string,
-  stereotype: string,
+  stereotype: LaneDependencyKind | 'uses' | 'knows',
   srcDir: Direction = Direction.Right,
   tgtDir: Direction = Direction.Left,
+  collaborationDirection?: CollaborationDirection,
 ): string {
   const id = uuid();
   const src = out.elements[sourceId].bounds;
@@ -859,7 +838,8 @@ function emitComponentDependency(
     ],
     source: { element: sourceId, direction: srcDir },
     target: { element: targetId, direction: tgtDir },
-    stereotype,
+    ...(stereotype ? { stereotype } : {}),
+    ...(collaborationDirection ? { collaborationDirection } : {}),
   };
   out.relationships[id] = dependency;
   return id;
@@ -867,21 +847,36 @@ function emitComponentDependency(
 
 // ── Edge de-duplication ─────────────────────────────────────────────
 
-class EdgeDedup {
-  private seen = new Set<string>();
-  private out: Array<{ srcCompId: string; tgtCompId: string; kind: AgenticEdgeKind; sourceFlowId: string }> = [];
+type LaneDependency = {
+  srcCompId: string;
+  tgtCompId: string;
+  kind: LaneDependencyKind;
+  sourceFlowId: string;
+  collaborationDirection?: CollaborationDirection;
+};
 
-  // Accepts a representative `sourceFlowId` for the lineage
-  // map. When multiple flows collapse into one edge, the first
-  // occurrence wins (the others are functionally identical).
-  add(srcCompId: string, tgtCompId: string, kind: AgenticEdgeKind, sourceFlowId: string): void {
-    const k = `${srcCompId}::${tgtCompId}::${kind}`;
-    if (this.seen.has(k)) return;
-    this.seen.add(k);
-    this.out.push({ srcCompId, tgtCompId, kind, sourceFlowId });
+class EdgeDedup {
+  private edges = new Map<string, LaneDependency>();
+
+  // Keep the first observed flow as the lineage representative.
+  add(srcCompId: string, tgtCompId: string, kind: LaneDependencyKind, sourceFlowId: string): void {
+    const key = `${srcCompId}::${tgtCompId}`;
+    if (this.edges.has(key)) return;
+    const reverse = this.edges.get(`${tgtCompId}::${srcCompId}`);
+    if (kind === 'collaborates' && reverse?.kind === 'collaborates') {
+      reverse.collaborationDirection = 'reciprocal';
+      return;
+    }
+    this.edges.set(key, {
+      srcCompId,
+      tgtCompId,
+      kind,
+      sourceFlowId,
+      ...(kind === 'collaborates' && { collaborationDirection: 'directed' }),
+    });
   }
 
-  entries(): Array<{ srcCompId: string; tgtCompId: string; kind: AgenticEdgeKind; sourceFlowId: string }> {
-    return this.out;
+  entries(): IterableIterator<LaneDependency> {
+    return this.edges.values();
   }
 }

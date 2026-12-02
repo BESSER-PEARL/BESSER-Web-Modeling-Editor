@@ -67,3 +67,17 @@ describe('agent template LLMs', () => {
     expect(unresolved).toEqual([]);
   });
 });
+
+
+describe('museum agent runtime defaults', () => {
+  it('selects a defined LLM and enables only the websocket platform', () => {
+    const template: any = templates['../pattern/project/museum_agent_gui.json'];
+    const agent = template.project.diagrams.AgentDiagram[0];
+    expect(definedLlms(agent.model)).toContain(agent.config.agentLlmName);
+    expect(Object.entries(agent.agentConfigForm.platforms).filter(([, value]: [string, any]) => value.enabled).map(([name]) => name)).toEqual(['websocket']);
+    expect(agent.configYaml).toContain('  websocket:');
+    for (const platform of ['telegram', 'github', 'gitlab', 'a2a']) {
+      expect(agent.configYaml).not.toContain(`  ${platform}:`);
+    }
+  });
+});

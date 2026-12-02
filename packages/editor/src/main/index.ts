@@ -40,7 +40,7 @@ export * from './services/diagram-bridge';
 export * from './services/settings/settings-service';
 
 // Export the on-demand loader for non-English UI labels
-export { loadLocale } from './components/i18n/i18n-provider';
+export { loadLocale, I18nProvider } from './components/i18n/i18n-provider';
 
 // Export BPMN flow semantics + validation (consumed by the webapp's BPMN
 // import / export + the Phase C vitest coverage).
@@ -55,7 +55,7 @@ export * from './packages/bpmn/common/governance-dsl';
 
 // Export the agentic Component-diagram stereotype vocabulary (mirrors the
 // BESSER `uml_component/agentic.py` enums) and its token helpers.
-export * from './packages/common/agentic/agentic-tokens';
+export * from './packages/uml-component-diagram/component-tokens';
 
 // Export the multiplicity helpers used by the ER-notation rendering
 // (parseMultiplicity / toERCardinality). Pure functions, safe to import
@@ -120,6 +120,42 @@ export type { UMLModelCompat } from './compat';
 // can drive the editor's UI language via the `locale` setter.
 export { Locale } from './services/editor/editor-types';
 
+// User-profile modeling: which metamodel attributes are hidden from the
+// modeling frontend (editor-only concrete syntax; the model still transmits
+// them as placeholders). Consumed by the webapp's User Profile form.
+export {
+  HIDDEN_USER_MODEL_ATTRIBUTES,
+  isHiddenUserModelAttribute,
+} from './packages/user-modeling/hidden-attributes';
+
+// User-profile modeling: which grouping classes are hidden from the CANVAS
+// (empty containers whose children attach directly under User). Display-only —
+// the transmitted model still contains them. Consumed by the webapp.
+export {
+  HIDDEN_USER_MODEL_CONTAINERS,
+  isHiddenUserModelContainer,
+} from './packages/user-modeling/hidden-containers';
+
+// User-profile modeling: per-element personalization spec (content /
+// presentation / modality) attached to profile + attribute elements. Replaces
+// the separate agent-config personalization tab; consumed by the webapp form
+// and aggregation.
+export type {
+  UserPersonalizationSpec,
+  UserPresentationSpec,
+  UserModalitySpec,
+  UserContentSpec,
+  UserGuiPresentationSpec,
+  UserGuiPersonalizationSpec,
+} from './packages/user-modeling/personalization-spec';
+export {
+  isUserPersonalizationSpec,
+  isPersonalizationSpecEmpty,
+} from './packages/user-modeling/personalization-spec';
 // Export the port direction enum used by the public relationship typings, so
 // consumers that build models can type `source.direction` / `target.direction`.
 export { Direction } from './services/uml-element/uml-element-port';
+
+export { PersonalizationEditor } from './packages/user-modeling/personalization/PersonalizationEditor';
+export { getSuggestedPersonalizationFields } from './packages/user-modeling/personalization/personalization-field-config';
+export { PERSONALIZATION_OPTIONS, cleanPersonalizationSpec } from './packages/user-modeling/personalization-spec';

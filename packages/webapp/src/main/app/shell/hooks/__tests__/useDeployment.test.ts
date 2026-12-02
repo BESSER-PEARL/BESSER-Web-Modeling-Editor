@@ -10,6 +10,9 @@ import { ApiError } from '../../../../shared/api/api-client';
 
 const captureEvent = vi.hoisted(() => vi.fn());
 const deployToRender = vi.hoisted(() => vi.fn());
+const buildPersonalizationMapping = vi.hoisted(() => vi.fn(() => [] as unknown[]));
+const reportError = vi.hoisted(() => vi.fn());
+const hasPersonalizationVariants = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock('../../../../shared/services/analytics/lazy-analytics', () => ({ captureEvent }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({
@@ -23,9 +26,11 @@ vi.mock('../../../../features/deploy/utils/restoreBaseAgentModels', () => ({
   stripAgentConfigToSystem: (project: unknown) => project,
 }));
 vi.mock('../../../../features/deploy/utils/agentPersonalizationPayload', () => ({
-  buildPersonalizationMapping: () => [],
-  hasPersonalizationVariants: () => false,
+  buildPersonalizationMapping,
+  hasPersonalizationVariants,
 }));
+
+vi.mock('../../../../shared/services/errors/reportError', () => ({ reportError }));
 
 import { useDeployment } from '../useDeployment';
 
@@ -50,6 +55,10 @@ beforeEach(() => {
   window.localStorage.clear();
   captureEvent.mockClear();
   deployToRender.mockReset();
+  buildPersonalizationMapping.mockReset();
+  buildPersonalizationMapping.mockReturnValue([]);
+  reportError.mockReset();
+  hasPersonalizationVariants.mockReturnValue(false);
 });
 
 describe('useDeployment analytics', () => {
@@ -107,5 +116,28 @@ describe('useDeployment analytics', () => {
     const calls = await publish('   ');
     expect(calls).toEqual([['render_deploy_blocked', { reason: 'invalid_input' }]]);
     expect(deployToRender).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDeployment personalization', () => {
+  it('shows the user why the personalization payload could not be built instead of failing silently', async () => {
+    // Two boxes merged into one object set a field to different values: the
+    // builder throws, and the Deploy button must not just do nothing.
+    const failure = new Error('Personalization field "gui.presentation.size" is set to different values on multiple boxes.');
+    buildPersonalizationMapping.mockImplementation(() => {
+      throw failure;
+    });
+    hasPersonalizationVariants.mockReturnValue(true);
+    const { result } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => {
+      result.current.handleDeploymentTargetChange('agent');
+      result.current.setIncludePersonalization(true);
+      result.current.setGithubRepoName('gym-agent');
+    });
+    await expect(act(() => result.current.handlePublishToRender())).resolves.not.toThrow();
+    expect(reportError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: failure }));
+    expect(deployToRender).not.toHaveBeenCalled();
+    const blocked = (captureEvent.mock.calls as [string, Record<string, unknown>][]).filter(([e]) => e === 'render_deploy_blocked');
+    expect(blocked).toEqual([['render_deploy_blocked', { reason: 'invalid_input' }]]);
   });
 });

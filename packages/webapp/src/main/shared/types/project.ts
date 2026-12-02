@@ -1,4 +1,12 @@
-import { UMLDiagramType, UMLModel } from '@besser/wme';
+import {
+  UMLDiagramType,
+  UMLModel,
+  getComponentEdgeKind,
+  getRetiredEdgeKind,
+  retiredEdgeKindSuccessor,
+  stereotypeTokens,
+} from '@besser/wme';
+import type { UMLComponentDependency } from '@besser/wme';
 import type { components } from '../api/generated/besser-openapi';
 // Supported diagram types in projects
 export type SupportedDiagramType =
@@ -845,6 +853,13 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
     }
   }
 
+  // Back-compat: the BPMN derivation drew a direction-less collaboration each way
+  // between two lanes; the backend allows one per pair.
+  for (const diagram of obj.diagrams.ComponentDiagram ?? []) {
+    foldLegacyCollaborations(diagram.model as UMLModel | undefined);
+    renameRetiredEdgeKinds(diagram.model as UMLModel | undefined);
+  }
+
   // Migrate v3 → v4: ensure settings.perspectives exists (all enabled by default)
   if (!obj.schemaVersion || obj.schemaVersion < 4) {
     obj = migratePerspectiveSettings(obj);
@@ -862,6 +877,55 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   }
 
   return obj;
+};
+
+/** Keeps the first of two opposite direction-less collaborations, as reciprocal, and drops the other. */
+const foldLegacyCollaborations = (model?: UMLModel): void => {
+  const relationships = model?.relationships;
+  if (!relationships) return;
+  const legacy = Object.entries(relationships).filter(
+    ([, rel]) =>
+      rel.type === 'ComponentDependency' &&
+      getComponentEdgeKind((rel as UMLComponentDependency).stereotype) === 'collaborates' &&
+      (rel as UMLComponentDependency).collaborationDirection === undefined,
+  ) as [string, UMLComponentDependency][];
+  for (const [id, edge] of legacy) {
+    if (!relationships[id]) continue;
+    const reverse = legacy.find(
+      ([otherId, other]) =>
+        otherId !== id &&
+        relationships[otherId] &&
+        other.source.element === edge.target.element &&
+        other.target.element === edge.source.element,
+    );
+    if (!reverse) continue;
+    edge.collaborationDirection = 'reciprocal';
+    delete relationships[reverse[0]];
+    console.warn(`[project-migration] Merged collaboration ${reverse[0]} into reciprocal ${id}.`);
+  }
+};
+
+/** Renames a stored «has» / «revises» to «knows» / «submits» where the endpoints fit, as the backend reads them. */
+const renameRetiredEdgeKinds = (model?: UMLModel): void => {
+  if (!model?.relationships) return;
+  for (const rel of Object.values(model.relationships)) {
+    if (rel.type !== 'ComponentDependency') continue;
+    const edge = rel as UMLComponentDependency;
+    const retired = getRetiredEdgeKind(edge.stereotype);
+    if (retired !== 'has' && retired !== 'revises') continue;
+    const source = model.elements?.[edge.source?.element] as { stereotype?: string } | undefined;
+    const target = model.elements?.[edge.target?.element] as { stereotype?: string } | undefined;
+    const successor = retiredEdgeKindSuccessor(
+      retired,
+      source?.stereotype,
+      target?.stereotype,
+      edge.source?.element !== edge.target?.element,
+    );
+    if (!successor) continue;
+    edge.stereotype = stereotypeTokens(edge.stereotype)
+      .map((token) => (token === retired ? successor : token))
+      .join(' ');
+  }
 };
 
 /**
