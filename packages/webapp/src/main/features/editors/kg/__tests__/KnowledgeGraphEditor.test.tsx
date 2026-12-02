@@ -402,3 +402,20 @@ describe('KnowledgeGraphEditor: undo and redo', () => {
     expect(text('canvas-a-x')).toBe('1');
   });
 });
+
+// develop's top toolbar showed "N nodes · M relations"; the controls bar that replaced it did not.
+describe('KnowledgeGraphEditor: graph size', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('shows how many nodes and relations the graph has', () => {
+    vi.useFakeTimers();
+    store.diagram = diagramOf(MODEL);
+    render(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('kg-counts')).toHaveTextContent('2 nodes · 1 relation');
+  });
+});

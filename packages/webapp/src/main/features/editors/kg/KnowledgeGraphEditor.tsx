@@ -671,6 +671,18 @@ export const KnowledgeGraphEditor: React.FC = () => {
             </button>
           </div>
         )}
+        {hiddenCount === 0 && (
+          <div
+            data-testid="kg-counts"
+            className="pointer-events-none absolute bottom-3 left-3 z-10 text-xs text-muted-foreground"
+          >
+            {/* Two independent counts can't share i18next's single {{count}}, so each is pluralised on its own. */}
+            {t('editors.kg.toolbar.counts', {
+              nodes: t('editors.kg.toolbar.nodesFragment', { count: displayModel.nodes.length }),
+              relations: t('editors.kg.toolbar.relationsFragment', { count: displayModel.edges.length }),
+            })}
+          </div>
+        )}
       </div>
       <KnowledgeGraphInspector
         model={model}

@@ -777,3 +777,32 @@ describe('semantic generation', () => {
     await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
   });
 });
+
+// develop counted only concrete `Class` elements; v4 keeps every classifier kind on a `class` node.
+describe('generating objects from classes', () => {
+  it('warns instead of generating when the class diagram has no concrete class', async () => {
+    vi.clearAllMocks();
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const { toast } = await import('react-toastify');
+    const project = createDefaultProject('Test', '', 'owner');
+    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [
+      { ...node('e1', 'class', 'Status'), data: { name: 'Status', stereotype: 'Enumeration', attributes: [], methods: [] } as any },
+      { ...node('a1', 'class', 'Shape'), data: { name: 'Shape', stereotype: 'Abstract', attributes: [], methods: [] } as any },
+    ]) as any;
+    setMockState({ diagrams: [makeDiagram('od1', 'Object Diagram')], activeDiagramType: 'ObjectDiagram', project });
+    const editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve(), applyModel: vi.fn() };
+    render(
+      <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
+        <DiagramTabs />
+      </BesserEditorContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByText('Generate'));
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith('The referenced Class Diagram has no classes to instantiate.'),
+    );
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.applyModel).not.toHaveBeenCalled();
+  });
+});

@@ -51,6 +51,7 @@ export function useCircuitPersistence(
             if (!activeDiagram) {
                 console.error('[saveCircuit] No active QuantumCircuitDiagram slot found');
                 setSaveStatus('error');
+                track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'storage' });
                 return;
             }
 

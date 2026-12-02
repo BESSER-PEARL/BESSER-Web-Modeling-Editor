@@ -34,7 +34,7 @@ import {
 } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../uml/besser-editor-context';
 import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
-import { scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
+import { isConcreteClassNode, scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
 import { UserProfileFormPanel } from '../user-profile-form/UserProfileFormPanel';
 import { DiagramLineageBanner } from './DiagramLineageBanner';
 
@@ -171,9 +171,8 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       reportError(t('editors.diagramTabs.pickClassRefFirst'));
       return;
     }
-    const classCount = (refModel.nodes ?? []).filter(
-      (n: any) => n?.type === 'class' || n?.type === 'Class',
-    ).length;
+    // Only concrete classes are instantiated (abstract classes, interfaces and enumerations are not).
+    const classCount = (refModel.nodes ?? []).filter(isConcreteClassNode).length;
     if (classCount === 0) {
       toast.warning(t('editors.diagramTabs.noClassesToInstantiate'));
       return;
