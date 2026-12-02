@@ -62,4 +62,6 @@ export interface Instance {
    * instances freshly created in the form.
    */
   boxId?: string;
+  /** Hidden container box (e.g. `Accessibility`) this instance was parsed through, if any. */
+  viaBoxId?: string;
 }

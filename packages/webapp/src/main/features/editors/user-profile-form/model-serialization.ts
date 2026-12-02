@@ -9,7 +9,7 @@
  */
 
 import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
-import { isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
+import { isHiddenUserModelContainer, isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import { AttrValue, Instance, OPERATORS, Operator } from './types';
 import { MetaNode, MetaTree, ROOT_CLASS_NAME } from './metamodel-tree';
 import { splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
@@ -164,7 +164,7 @@ const addLink = (
  */
 export const buildUserDiagramModel = (
   profiles: Instance | Instance[] | null,
-  _tree: MetaTree,
+  tree: MetaTree,
   existingModel?: UMLModel | null,
 ): UMLModel => {
   const roots = (Array.isArray(profiles) ? profiles : profiles ? [profiles] : []).filter(Boolean);
@@ -172,6 +172,22 @@ export const buildUserDiagramModel = (
   const elements: Record<string, any> = {};
   const relationships: Record<string, any> = {};
   const existingBounds = collectExistingBoundsById(existingModel);
+
+  // Boxes of the existing model the form does not represent (hidden containers
+  // such as Accessibility, boxes reachable from no User) are carried through
+  // unchanged, with their rows, icon and links, so a form edit never deletes them.
+  const existingElements = (existingModel?.elements ?? {}) as Record<string, any>;
+  const understood = new Set<string>();
+  const collectBoxIds = (instance: Instance): void => {
+    if (instance.boxId) understood.add(instance.boxId);
+    Object.values(instance.children).forEach((children) => children.forEach(collectBoxIds));
+  };
+  if (existingModel) parseUserDiagramProfiles(existingModel, tree).forEach(collectBoxIds);
+  const carried = new Set(
+    Object.values(existingElements)
+      .filter((el: any) => el?.type === 'UserModelName' && !understood.has(el.id))
+      .map((el: any) => el.id as string),
+  );
 
   let counter = 0;
   const reservedIds = new Set([...Object.keys(existingModel?.elements ?? {}), ...Object.keys(existingModel?.relationships ?? {})]);
@@ -287,7 +303,9 @@ export const buildUserDiagramModel = (
 
     elements[boxId] = box;
 
-    if (parentBoxId) addLink(relationships, nextId('link'), parentBoxId, boxId);
+    // A child reached through a carried container keeps that container's links instead.
+    const viaCarried = !!instance.viaBoxId && carried.has(instance.viaBoxId);
+    if (parentBoxId && !viaCarried) addLink(relationships, nextId('link'), parentBoxId, boxId);
 
     Object.values(instance.children).forEach((list) => {
       list.forEach((child) => emit(child, boxId, depth + 1, rootIndex));
@@ -297,6 +315,15 @@ export const buildUserDiagramModel = (
   };
 
   roots.forEach((root, rootIndex) => emit(root, null, 0, rootIndex));
+
+  Object.values(existingElements).forEach((el: any) => {
+    if (carried.has(el?.id) || carried.has(el?.owner)) elements[el.id] = el;
+  });
+  Object.entries((existingModel?.relationships ?? {}) as Record<string, any>).forEach(([id, rel]) => {
+    const s = rel?.source?.element;
+    const t = rel?.target?.element;
+    if ((carried.has(s) || carried.has(t)) && elements[s] && elements[t]) relationships[id] = rel;
+  });
 
   return {
     version: '3.0.0',
@@ -395,11 +422,30 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
 
   const visited = new Set<string>();
 
+  // Unvisited neighbour boxes, looking through hidden grouping containers the
+  // tree has flattened away (develop-era canvases store User -> Accessibility
+  // -> Disability); `via` is the container a box was reached through.
+  const neighbours = (metaNode: MetaNode, boxId: string): Array<{ box: any; via?: string }> => {
+    const out: Array<{ box: any; via?: string }> = [];
+    (adjacency[boxId] || []).forEach((nid) => {
+      const nbBox = boxById[nid];
+      if (!nbBox || visited.has(nid)) return;
+      const flattened = !metaNode.children.some((c) => c.className === nbBox.className);
+      if (flattened && isHiddenUserModelContainer(nbBox.className)) {
+        visited.add(nid);
+        neighbours(metaNode, nid).forEach((n) => out.push({ box: n.box, via: n.via ?? nid }));
+      } else {
+        out.push({ box: nbBox });
+      }
+    });
+    return out;
+  };
+
   // Recursively build an instance from a box, matching linked neighbour boxes to
   // this class's metamodel children by className. `visited` is marked before
   // recursion so an in-profile diamond attaches each shared box to its first
   // parent only (first-parent-wins).
-  const build = (metaNode: MetaNode, box: any): Instance => {
+  const build = (metaNode: MetaNode, box: any, via?: string): Instance => {
     visited.add(box.id);
     const instance: Instance = {
       key: makeInstanceKey(metaNode.className),
@@ -409,6 +455,7 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
       attributes: readAttributes(metaNode, box, elements),
       children: {},
       boxId: box.id,
+      ...(via ? { viaBoxId: via } : {}),
     };
 
     if (isUserPersonalizationSpec(box.personalization) && !isPersonalizationSpecEmpty(box.personalization)) {
@@ -416,26 +463,23 @@ const buildProfileInstance = (subModel: UMLModel, rootBoxId: string, tree: MetaT
     }
 
     // Group not-yet-visited neighbour boxes by class name.
-    const neighboursByClass: Record<string, any[]> = {};
-    (adjacency[box.id] || []).forEach((nid) => {
-      if (visited.has(nid)) return;
-      const nbBox = boxById[nid];
-      if (!nbBox) return;
-      const cn = nbBox.className || nbBox.name || '';
+    const neighboursByClass: Record<string, Array<{ box: any; via?: string }>> = {};
+    neighbours(metaNode, box.id).forEach((nb) => {
+      const cn = nb.box.className || nb.box.name || '';
       if (!cn) return;
-      (neighboursByClass[cn] ||= []).push(nbBox);
+      (neighboursByClass[cn] ||= []).push(nb);
     });
 
     metaNode.children.forEach((childRef) => {
       const childMeta = tree.byClassName[childRef.className];
       if (!childMeta) return;
-      const childBoxes = (neighboursByClass[childRef.className] || []).filter((cb) => !visited.has(cb.id));
+      const childBoxes = (neighboursByClass[childRef.className] || []).filter((cb) => !visited.has(cb.box.id));
       if (childBoxes.length === 0) return; // part not present -> disabled
 
       if (childRef.multiplicity === 'single') {
-        instance.children[childRef.className] = [build(childMeta, childBoxes[0])];
+        instance.children[childRef.className] = [build(childMeta, childBoxes[0].box, childBoxes[0].via)];
       } else {
-        instance.children[childRef.className] = childBoxes.map((cb) => build(childMeta, cb));
+        instance.children[childRef.className] = childBoxes.map((cb) => build(childMeta, cb.box, cb.via));
       }
     });
 

@@ -12,6 +12,8 @@ import {
   instanceSignature,
 } from '../model-serialization';
 import { Instance } from '../types';
+// A profile saved by develop's gym template: User -> Accessibility -> Disability.
+import developParaplegicUser from './fixtures/develop-gym-paraplegic-user.json';
 
 /* ------------------------------------------------------------------ */
 /*  A small synthetic metamodel tree (independent of the bridge)       */
@@ -420,5 +422,63 @@ describe('buildMetamodelTree (real metamodel)', () => {
 
     const lastName = tree.byClassName.Personal_Information.attributes.find((a) => a.name === 'lastName');
     expect(lastName?.enumValues).toBeUndefined();
+  });
+});
+
+describe('user-profile-form round-trip of a develop-era profile (hidden containers on the canvas)', () => {
+  let tree: MetaTree;
+
+  beforeAll(() => {
+    diagramBridge.setClassDiagramData(userMetaModel as unknown as any);
+    tree = buildMetamodelTree();
+  });
+
+  const boxesOf = (model: any) =>
+    Object.values(model.elements).filter((e: any) => e.type === 'UserModelName') as any[];
+  const criteriaOf = (model: any, box: any) =>
+    box.attributes
+      .map((id: string) => String(model.elements[id]?.name).replace('==', '='))
+      .filter((n: string) => /\S\s*=\s*\S/.test(n))
+      .sort();
+  const linked = (model: any, a: string, b: string) =>
+    Object.values(model.relationships).some(
+      (r: any) =>
+        (r.source.element === a && r.target.element === b) || (r.source.element === b && r.target.element === a),
+    );
+
+  it('parses the Disability behind the Accessibility box', () => {
+    const [profile] = parseUserDiagramProfiles(developParaplegicUser as unknown as UMLModel, tree);
+    const disabilities = profile.children.Disability ?? [];
+    expect(disabilities).toHaveLength(1);
+    expect(disabilities[0].attributes.find((a) => a.name === 'name')?.value).toBe('Paraplegia');
+  });
+
+  it('keeps the Accessibility and Disability boxes when an unrelated field is edited', () => {
+    const existing = developParaplegicUser as unknown as UMLModel;
+    const [profile] = parseUserDiagramProfiles(existing, tree);
+    const nameAttr = profile.attributes.find((a) => a.name === 'name')!;
+    nameAttr.value = 'Paraplegic';
+
+    const written = buildUserDiagramModel([profile], tree, existing) as any;
+    const before = boxesOf(existing);
+    const after = boxesOf(written);
+    const byClass = (boxes: any[], cn: string) => boxes.filter((b) => b.className === cn);
+
+    expect(after.map((b) => b.className).sort()).toEqual(before.map((b) => b.className).sort());
+    const [user] = byClass(after, 'User');
+    const [acc] = byClass(after, 'Accessibility');
+    const [dis] = byClass(after, 'Disability');
+    expect(criteriaOf(written, dis)).toEqual(criteriaOf(existing, byClass(before, 'Disability')[0]));
+    expect(criteriaOf(written, user)).toEqual(['name = Paraplegic']);
+    // Same nesting as before: User - Accessibility - Disability, no shortcut link.
+    expect(linked(written, user.id, acc.id)).toBe(true);
+    expect(linked(written, acc.id, dis.id)).toBe(true);
+    expect(linked(written, user.id, dis.id)).toBe(false);
+    // The Accessibility box keeps its icon.
+    expect(written.elements[acc.icon]?.type).toBe('UserModelIcon');
+
+    // And the written model parses back to the same profile.
+    const [reparsed] = parseUserDiagramProfiles(written as UMLModel, tree);
+    expect(instanceSignature(reparsed)).toBe(instanceSignature(profile));
   });
 });
