@@ -104,6 +104,20 @@ export function bindingOwnership(
 }
 
 /**
+ * The socket a connection starts or ends at: the one required link that meets
+ * `interfaceId` at `handle` (develop starts a binding from a socket's port).
+ */
+export function componentSocketAt(
+  edges: readonly (MinimalEdge & { targetHandle?: string | null })[],
+  interfaceId: string,
+  handle?: string | null
+): string | undefined {
+  if (!handle) return undefined
+  const sockets = edges.filter((e) => isRequiredLink(e) && e.target === interfaceId && e.targetHandle === handle)
+  return sockets.length === 1 ? sockets[0].id : undefined
+}
+
+/**
  * A drag from a required interface (socket) to a provided one (lollipop):
  * the dependency between the one agent requiring it and the one non-agent
  * providing it, bound to the pair. `socketOrInterface` is the interface node,

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
   Button,
   Dialog,
@@ -21,7 +21,22 @@ export const ComponentEditDialog = () => {
   const { t } = useTranslation()
   const { request, resolve, cancel } = useComponentEdits()
   const nodes = useDiagramStore((state) => state.nodes)
+  const undoManager = useDiagramStore((state) => state.undoManager)
   const [choices, setChoices] = useState<Record<string, string>>({})
+  const pending = !!request
+  // develop closes the request when an undo, redo or remote change replaces the state it was planned on.
+  useEffect(() => {
+    if (!pending || !undoManager) return
+    const doc = undoManager.doc
+    const onTransaction = (transaction: { origin: unknown }) => {
+      if (transaction.origin === undoManager || transaction.origin === "remote") {
+        setChoices({})
+        cancel()
+      }
+    }
+    doc.on("afterTransaction", onTransaction)
+    return () => doc.off("afterTransaction", onTransaction)
+  }, [pending, undoManager, cancel])
   if (!request) return null
 
   const role = request.type === "role"

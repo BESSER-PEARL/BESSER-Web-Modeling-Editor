@@ -97,6 +97,7 @@ import {
   DEFAULT_COMPONENT_STEREOTYPE,
   DEFAULT_SUBSYSTEM_STEREOTYPE,
 } from "@/nodes/componentDiagram/stereotypeDefaults"
+import { DEFAULT_COMPONENT_AGENT_ROLE } from "@/utils/agenticTokens"
 import { ClassType, UMLDiagramType } from "@/types"
 import { settingsService } from "@/services/settingsService"
 import { v4 as uuidv4 } from "uuid"
@@ -662,6 +663,17 @@ const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElem
         name: "Component",
         isComponentHeaderShown: true,
         stereotype: DEFAULT_COMPONENT_STEREOTYPE,
+      },
+      svg: ComponentNodeSVG,
+    },
+    {
+      type: "component",
+      width: 180,
+      height: 120,
+      defaultData: {
+        name: "Agent",
+        isComponentHeaderShown: true,
+        stereotype: DEFAULT_COMPONENT_AGENT_ROLE,
       },
       svg: ComponentNodeSVG,
     },

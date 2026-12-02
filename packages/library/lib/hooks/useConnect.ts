@@ -9,7 +9,7 @@ import {
   OnEdgesDelete,
   IsValidConnection,
 } from "@xyflow/react"
-import { componentBindingFromInterfaces } from "@/utils/componentProfile"
+import { componentBindingFromInterfaces, componentSocketAt } from "@/utils/componentProfile"
 import { useComponentEdits } from "./useComponentEdits"
 import { useCallback, useEffect, useRef } from "react"
 import {
@@ -104,12 +104,13 @@ const LINK_EDGE_TYPES = new Set(["ObjectLink", "UserModelLink"])
  * message flows (null = refused) and object / user-model links preselect
  * their only possible association.
  */
-const finalizeNewEdge = (
+export const finalizeNewEdge = (
   nodes: Node[],
   type: DiagramEdgeType,
   source: string,
   target: string,
-  edges: Edge[] = []
+  edges: Edge[] = [],
+  handles: { sourceHandle?: string | null; targetHandle?: string | null } = {}
 ): {
   type: DiagramEdgeType
   data?: Record<string, unknown>
@@ -122,10 +123,13 @@ const finalizeNewEdge = (
     sourceNode?.type === "componentInterface" &&
     targetNode?.type === "componentInterface"
   ) {
-    // Socket to lollipop: the bound dependency between their owners.
+    // Socket to lollipop: the bound dependency between their owners. The
+    // socket at the dragged port picks the agent when an interface is shared.
+    const fromSocket = componentSocketAt(edges, source, handles.sourceHandle) ?? source
+    const toSocket = componentSocketAt(edges, target, handles.targetHandle) ?? target
     const binding =
-      componentBindingFromInterfaces(nodes, edges, source, target) ??
-      componentBindingFromInterfaces(nodes, edges, target, source)
+      componentBindingFromInterfaces(nodes, edges, fromSocket, target) ??
+      componentBindingFromInterfaces(nodes, edges, toSocket, source)
     if (!binding) return null
     return {
       type: "ComponentDependency",
@@ -390,7 +394,8 @@ export const useConnect = () => {
         resolvedType,
         connection.source,
         connection.target,
-        edges
+        edges,
+        connection
       )
       if (!finalized) return
       if (finalized.endpoints) {
@@ -609,7 +614,8 @@ export const useConnect = () => {
             resolvedTypeOnEnd,
             sourceNodeId,
             nodeOnTop.id,
-            edges
+            edges,
+            { sourceHandle: sourceHandleId, targetHandle }
           )
           if (!finalizedOnEnd) {
             noticeRefusal(event, sourceNodeId, nodeOnTop.id)

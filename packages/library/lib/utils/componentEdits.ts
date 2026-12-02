@@ -11,6 +11,7 @@ import { getComponentEdgeKind } from "./agenticTokens"
 import {
   bindingOf,
   bindingOwnership,
+  canReconnectComponentEdge,
   componentInterfaceIds,
   duplicatesCollaboration,
   expandComponentShorthand,
@@ -197,6 +198,36 @@ export function planComponentRelationship(
     const component = state.nodes.find((n) => n.id === edge.source)
     const iface = state.nodes.find((n) => n.id === edge.target)
     if (!isComponentNode(component) || iface?.type !== "componentInterface") return { kind: "refused" }
+  }
+  return planComponentEdit(state, { edges: [edge] })
+}
+
+/**
+ * develop `componentReconnections`: undefined for an edge that is not a
+ * Component relationship. A bound dependency keeps its ends; a reconnected end
+ * must leave a component and reach a component (dependency) or an interface.
+ */
+export function planComponentReconnection(
+  state: State,
+  id: string,
+  connection: { source: string; target: string; sourceHandle?: string | null; targetHandle?: string | null }
+): ComponentEditPlan | undefined {
+  const current = state.edges.find((e) => e.id === id)
+  if (!current || !(isComponentDependency(current) || isComponentInterfaceLink(current))) return undefined
+  if (!canReconnectComponentEdge(current)) return { kind: "refused" }
+  const source = state.nodes.find((n) => n.id === connection.source)
+  const target = state.nodes.find((n) => n.id === connection.target)
+  if (!isComponentNode(source)) return { kind: "refused" }
+  if (isComponentDependency(current) ? !isComponentNode(target) : target?.type !== "componentInterface") {
+    return { kind: "refused" }
+  }
+  const edge: Edge = {
+    ...current,
+    source: connection.source,
+    target: connection.target,
+    sourceHandle: connection.sourceHandle ?? current.sourceHandle,
+    targetHandle: connection.targetHandle ?? current.targetHandle,
+    data: { ...current.data, points: [] },
   }
   return planComponentEdit(state, { edges: [edge] })
 }

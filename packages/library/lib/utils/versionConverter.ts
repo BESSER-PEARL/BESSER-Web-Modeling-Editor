@@ -5471,7 +5471,24 @@ export function normalizeV4Model(model: UMLModel): UMLModel {
   // lane or expanded subprocess get that container as `parentId`, so moving
   // the container moves its content (utils/bpmnContainment.ts).
   m = adoptBpmnContainment(m)
+  m = stripComponentDependencyPermission(m)
   return m
+}
+
+/** develop drops an older agent's `{permission: ...}` from a Component dependency on every load. */
+function stripComponentDependencyPermission(model: UMLModel): UMLModel {
+  let touched = false
+  const edges = model.edges.map((e) => {
+    if (e.type !== "ComponentDependency") return e
+    const data = (e.data ?? {}) as Record<string, unknown>
+    const stereotype = typeof data.stereotype === "string" ? data.stereotype : undefined
+    const stripped = stereotype?.replace(/\s*\{permission:[^}]*\}/gi, "")
+    if (stripped === stereotype && !("permission" in data)) return e
+    touched = true
+    const { permission: _permission, ...rest } = data
+    return { ...e, data: { ...rest, ...(stereotype !== undefined && { stereotype: stripped }) } } as typeof e
+  })
+  return touched ? { ...model, edges } : model
 }
 
 /**

@@ -7,7 +7,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest"
 import React from "react"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react"
 import * as Y from "yjs"
 import { Position, ReactFlowProvider, type Edge, type Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
@@ -29,13 +29,20 @@ import {
   planComponentEdit,
   planComponentDeletion,
   planComponentRelationship,
+  planComponentReconnection,
   planComponentStereotype,
   resolveComponentEditRequest,
   type ComponentEditPlan,
 } from "@/utils/componentEdits"
 import { componentBindingFromInterfaces } from "@/utils/componentProfile"
 import { createClipboardData, materializeClipboardData } from "@/utils/copyPasteUtils"
-import { convertV3ToV4 } from "@/utils/versionConverter"
+import { convertV3ToV4, normalizeV4Model } from "@/utils/versionConverter"
+import { YjsSyncClass } from "@/sync/yjsSyncClass"
+import { useReconnect } from "@/hooks/useReconnect"
+import { finalizeNewEdge } from "@/hooks/useConnect"
+import { dropElementConfigs } from "@/constants"
+import { UMLDiagramType } from "@/types"
+import { DEFAULT_COMPONENT_AGENT_ROLE, isAgentStereotype } from "@/utils/agenticTokens"
 
 afterEach(cleanup)
 
@@ -562,5 +569,192 @@ describe("Component inspectors and the edit dialog", () => {
       required: "query",
       provided: "write",
     })
+  })
+})
+
+describe("Component develop parity (#315): sync, undo, reconnect, sockets and palette", () => {
+  const pair = () => {
+    const make = () => {
+      const doc = new Y.Doc()
+      const store = createDiagramStore(doc)
+      const sync = new YjsSyncClass(doc, store, createMetadataStore(doc))
+      return { doc, store, sync }
+    }
+    const source = make()
+    const receiver = make()
+    act(() => source.store.getState().setNodesAndEdges(baseNodes(), [uses, read]))
+    Y.applyUpdate(receiver.doc, Y.encodeStateAsUpdate(source.doc), "remote")
+    return { source, receiver }
+  }
+
+  it("publishes the second provision and binding together and applies them on receipt", () => {
+    const { source, receiver } = pair()
+    const messages: string[] = []
+    source.sync.setSendBroadcastMessage((message) => messages.push(message))
+    const plan = planComponentEdit(
+      { nodes: source.store.getState().nodes, edges: source.store.getState().edges },
+      { edges: [edge("p-write", "repo", "write", "ComponentProvidedInterface")] }
+    )
+    expect(plan.kind).toBe("apply")
+    if (plan.kind !== "apply") return
+    act(() => source.store.getState().setNodesAndEdges(plan.nodes, plan.edges))
+    // One store write, one update on the wire.
+    expect(messages).toHaveLength(1)
+    act(() => receiver.sync.handleReceivedData(messages[0]))
+    const ids = (s: typeof source) => s.store.getState().edges.map((e) => e.id).sort()
+    expect(ids(receiver)).toEqual(ids(source))
+    expect(receiver.store.getState().edges).toHaveLength(4)
+    expect(receiver.store.getState().edges.find((e) => e.id === "uses")?.data?.interfaceBinding).toEqual({
+      required: "read",
+      provided: "read",
+    })
+  })
+
+  const dialogEditor = () => {
+    const doc = new Y.Doc()
+    const diagram = createDiagramStore(doc)
+    new YjsSyncClass(doc, diagram, createMetadataStore(doc))
+    act(() => {
+      diagram.getState().setNodesAndEdges(baseNodes(), [dependency("s", "supervisor", "agent", "supervises")])
+      diagram.getState().initializeUndoManager()
+    })
+    render(
+      <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
+        <MetadataStoreContext.Provider value={createMetadataStore(doc)}>
+          <PopoverStoreContext.Provider value={createPopoverStore()}>
+            <AssessmentSelectionStoreContext.Provider value={createAssessmentSelectionStore()}>
+              <ReactFlowProvider>
+                <ComponentEditPopover elementId="supervisor" />
+                <ComponentEditDialog />
+              </ReactFlowProvider>
+            </AssessmentSelectionStoreContext.Provider>
+          </PopoverStoreContext.Provider>
+        </MetadataStoreContext.Provider>
+      </DiagramStoreContext.Provider>
+    )
+    // An earlier edit, so there is something to undo.
+    act(() => {
+      const { nodes, edges } = diagram.getState()
+      diagram.getState().setNodesAndEdges(
+        nodes.map((n) => (n.id === "repo" ? { ...n, data: { ...n.data, name: "store" } } : n)),
+        edges
+      )
+      diagram.getState().undoManager?.stopCapturing()
+    })
+    const field = screen.getByLabelText("Stereotype")
+    fireEvent.change(field, { target: { value: "solution" } })
+    fireEvent.blur(field)
+    expect(screen.getByRole("dialog")).toHaveTextContent("Change agent role")
+    return { doc, diagram }
+  }
+
+  it("undo closes a pending edit dialog", () => {
+    const { diagram } = dialogEditor()
+    act(() => diagram.getState().undo())
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(diagram.getState().nodes.find((n) => n.id === "repo")?.data.name).toBe("repo")
+    expect(diagram.getState().edges).toHaveLength(1)
+  })
+
+  it("a remote change closes a pending edit dialog", () => {
+    const { doc } = dialogEditor()
+    const other = new Y.Doc()
+    Y.applyUpdate(other, Y.encodeStateAsUpdate(doc))
+    other.getMap("nodes").delete("agent2")
+    act(() => Y.applyUpdate(doc, Y.encodeStateAsUpdate(other), "remote"))
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  describe("reconnecting a Component relationship", () => {
+    const state = (edges: Edge[]) => ({ nodes: baseNodes(), edges })
+    const to = (source: string, target: string) => ({ source, target, sourceHandle: "right", targetHandle: "left" })
+
+    it("keeps a bound dependency's ends", () => {
+      expect(planComponentReconnection(state([explicit, read, query]), "uses", to("agent2", "repo"))).toEqual({
+        kind: "refused",
+      })
+    })
+
+    it("needs a component at the source and a component (dependency) or an interface (link) at the target", () => {
+      expect(planComponentReconnection(state([uses]), "uses", to("agent", "read"))).toEqual({ kind: "refused" })
+      expect(planComponentReconnection(state([uses]), "uses", to("read", "repo"))).toEqual({ kind: "refused" })
+      expect(planComponentReconnection(state([read]), "provide-read", to("repo", "agent"))).toEqual({
+        kind: "refused",
+      })
+    })
+
+    it("moves a valid end through the planner and leaves other diagrams' edges alone", () => {
+      const plan = planComponentReconnection(state([uses]), "uses", to("agent2", "repo"))
+      expect(plan?.kind).toBe("apply")
+      expect(plan?.kind === "apply" && plan.edges.find((e) => e.id === "uses")).toMatchObject({
+        source: "agent2",
+        target: "repo",
+      })
+      const classEdge = edge("c", "agent", "repo", "ClassBidirectional")
+      expect(planComponentReconnection(state([classEdge]), "c", to("agent2", "repo"))).toBeUndefined()
+    })
+
+    it("asks before a reconnected ownership link breaks a binding", () => {
+      const plan = planComponentReconnection(state([explicit, read, query]), "provide-read", to("repo", "write"))
+      expect(plan?.kind).toBe("request")
+    })
+
+    it("the editor's reconnect handler refuses a dependency dropped on an interface", () => {
+      const doc = new Y.Doc()
+      const diagram = createDiagramStore(doc)
+      act(() => diagram.getState().setNodesAndEdges(baseNodes(), [uses]))
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <DiagramStoreContext.Provider value={diagram as StoreApi<DiagramStore>}>
+          <PopoverStoreContext.Provider value={createPopoverStore()}>{children}</PopoverStoreContext.Provider>
+        </DiagramStoreContext.Provider>
+      )
+      const { result } = renderHook(() => useReconnect(), { wrapper })
+      act(() => result.current(uses, to("agent", "read")))
+      expect(diagram.getState().edges.find((e) => e.id === "uses")?.target).toBe("repo")
+      act(() => result.current(uses, to("agent2", "repo")))
+      expect(diagram.getState().edges.find((e) => e.id === "uses")?.source).toBe("agent2")
+    })
+  })
+
+  it("starts a binding from the socket at the dragged port of a shared interface", () => {
+    const edges = [
+      read,
+      write,
+      { ...edge("first-socket", "agent", "read", "ComponentRequiredInterface"), targetHandle: "left" },
+      { ...edge("second-socket", "agent2", "read", "ComponentRequiredInterface"), targetHandle: "bottom" },
+    ]
+    // Without a port the shared interface stays ambiguous.
+    expect(finalizeNewEdge(baseNodes(), "ComponentDependency", "read", "write", edges)).toBeNull()
+    expect(
+      finalizeNewEdge(baseNodes(), "ComponentDependency", "read", "write", edges, { sourceHandle: "bottom" })
+    ).toMatchObject({
+      endpoints: { source: "agent2", target: "repo" },
+      data: { interfaceBinding: { required: "read", provided: "write" } },
+    })
+    // Dragged the other way, from the lollipop onto a socket.
+    expect(
+      finalizeNewEdge(baseNodes(), "ComponentDependency", "write", "read", edges, { targetHandle: "left" })
+    ).toMatchObject({ endpoints: { source: "agent", target: "repo" } })
+  })
+
+  it("drops permission metadata from a v4 dependency on every load", () => {
+    const model = normalizeV4Model({
+      version: "4.0.0",
+      id: "m",
+      title: "C",
+      type: UMLDiagramType.ComponentDiagram,
+      nodes: baseNodes(),
+      edges: [edge("legacy", "agent", "repo", "ComponentDependency", { stereotype: "uses {permission: repo:write}", permission: "repo:write" })],
+      assessments: {},
+    } as never)
+    expect(model.edges[0].data).toMatchObject({ stereotype: "uses" })
+    expect(model.edges[0].data).not.toHaveProperty("permission")
+  })
+
+  it("offers an Agent preset in the palette", () => {
+    const agent = dropElementConfigs[UMLDiagramType.ComponentDiagram].find((c) => c.defaultData?.name === "Agent")
+    expect(agent?.type).toBe("component")
+    expect(agent?.defaultData?.stereotype).toBe(DEFAULT_COMPONENT_AGENT_ROLE)
+    expect(isAgentStereotype(agent?.defaultData?.stereotype as string)).toBe(true)
   })
 })
