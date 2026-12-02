@@ -45,8 +45,10 @@ The end-to-end flow
    starts a generation run on its own — it always waits for you to ask
    explicitly.
 4. **Authorise the run.** See `What you have to confirm`_ below.
-5. **Watch it run.** A run card appears in the chat with a live phase list, an
-   elapsed-time meter and streamed commentary. You can **Stop** at any moment.
+5. **Watch it run.** A run card appears in the chat with a live phase list, a
+   line saying what the agent is doing now, its checklist, an elapsed-time meter
+   and streamed commentary. You can **Stop** at any moment, or **Finish now**
+   when the work you asked for is done.
 6. **Download or save.** When the run finishes, the card offers **Download** and
    **Save to GitHub**. Nothing is saved to your machine until you click.
 7. **Iterate.** Ask for a change — *"add a search page"* — and the agent edits
@@ -93,10 +95,18 @@ While running, the card shows:
 * a **phase list** — *Selecting generator*, *Running deterministic generator*,
   *Analysing gaps*, *Customising output*, *Validating* — each ticking off as it
   completes;
-* a **Working…** strip with elapsed time against your runtime budget (after
-  about 45 seconds it reminds you that big steps take a few minutes);
+* a strip that says what the agent is doing now, in every phase: *Planning the
+  work*, then for each step of the work *Reading the code*, *Editing
+  src/App.jsx (checklist item 3)*, *Running the app's checks*, *Running a
+  command the agent wrote*, then each check and fix attempt of the validation.
+  These lines are built from what the agent does, never from its own text. A
+  step that runs long shows how long it has been running, and after about 45
+  seconds the strip reminds you that big steps take a few minutes;
+* the agent's **checklist**, collapsed to a count (*Checklist: 3 of 8 done*,
+  with the blocked items named); click it to see every item and whether it is
+  open, done, blocked or dropped (an item the request did not ask for);
 * streamed prose from the model;
-* a red **Stop** button.
+* **Finish now** and a red **Stop** button (see `Finish now or Stop`_).
 
 When it finishes the card collapses to a single line: *Application ready*, the
 generator that was used, the file count, and a clickable *N% deterministic*
@@ -146,6 +156,26 @@ Errors are reported on the card with a code:
 ``CANCELLED``
    You pressed Stop, or the connection was abandoned.
 
+Finish now or Stop
+------------------
+
+**Finish now** tells the agent to stop working and run its final checks on
+what it has made. It stops at its next step (the step in progress still
+finishes), then the run checks, repairs what blocks the app when that is
+switched on, and packages the result as any finished run. Use it when the
+change you asked for is done but the agent is still working, for example
+writing and running its own test scripts. The finished card says the run
+finished early at your request, and its checklist shows the items that were
+not done. The button is disabled once the final checks have begun, since there
+is nothing left to cut short, and it is shown only when the server offers it.
+
+**Stop** ends the run at once and skips what is left, the checks included. If
+the run had written files, they are kept: the card reads **Stopped — files
+kept**, offers **Download**, and says whether the run had reached its final
+checks (if not, nothing was built, started or checked). A follow-up request
+edits these files, as it would after a finished run. A stopped run is never
+pushed to GitHub on its own.
+
 **If the progress stream goes quiet** for 60 seconds the editor closes it and
 tells you the run may still be finishing on the server — it does not pretend the
 run froze. The stream reconnects automatically up to four times before giving
@@ -162,7 +192,7 @@ Ask for a change in the same project and the agent switches to *modify* mode:
 it starts from the previous run's output and edits it, instead of regenerating
 everything. This works while the previous run is still within the server's
 retention window (about 30 minutes by default); after that you get a fresh
-build.
+build. A run you stopped after it had written files counts as the previous run.
 
 Starting from a GitHub repository
 ---------------------------------
