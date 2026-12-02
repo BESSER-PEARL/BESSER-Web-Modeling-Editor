@@ -1765,6 +1765,7 @@ function SpecDrivenCard({
     tokenUsage,
     deterministic,
     deterministicBlob,
+    stoppedByUser,
   } = specDriven
 
   const [stopRequested, setStopRequested] = useState(false)
@@ -1939,10 +1940,14 @@ function SpecDrivenCard({
     // Only a backend that sends the real count: an older one's stays "Application ready".
     const hasBlockers =
       !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
+    // A stopped run's checks ran only if it had reached them.
+    const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
-          {unenforcedCount > 0 ? (
+          {stoppedByUser ? (
+            <Square className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          ) : unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
           ) : isIncomplete || isUnverified || hasBlockers ? (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
@@ -1950,21 +1955,23 @@ function SpecDrivenCard({
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="text-sm font-medium text-foreground">
-            {unenforcedCount > 0
-              ? "Delivered — rules not enforced"
-              : isIncomplete
-                ? "Generated — incomplete"
-                : isUnverified
-                  ? runMode === "modify"
-                    ? "Updated — not verified"
-                    : "Generated — not verified"
-                  : hasBlockers
+            {stoppedByUser
+              ? t("assistant.runCard.stoppedTitle")
+              : unenforcedCount > 0
+                ? "Delivered — rules not enforced"
+                : isIncomplete
+                  ? "Generated — incomplete"
+                  : isUnverified
                     ? runMode === "modify"
-                      ? "Updated — blockers remain"
-                      : "Generated — blockers remain"
-                    : deterministic
-                      ? "Generated deterministically"
-                      : "Application ready"}
+                      ? "Updated — not verified"
+                      : "Generated — not verified"
+                    : hasBlockers
+                      ? runMode === "modify"
+                        ? "Updated — blockers remain"
+                        : "Generated — blockers remain"
+                      : deterministic
+                        ? "Generated deterministically"
+                        : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
@@ -2124,6 +2131,11 @@ function SpecDrivenCard({
             ) : null}
           </span>
         </div>
+        {stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t(stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+          </p>
+        ) : null}
         {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
         {runMode === "modify" ? (
           <RunChangesSummary

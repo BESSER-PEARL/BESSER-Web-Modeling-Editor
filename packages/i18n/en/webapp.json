@@ -1707,7 +1707,10 @@
         "done": "Done",
         "blocked": "Blocked",
         "dropped": "Dropped, not asked for"
-      }
+      },
+      "stoppedTitle": "Stopped — files kept",
+      "stoppedBeforeChecks": "You stopped this run before its final checks: the files it wrote are kept, but nothing was built, started or checked. A follow-up edit builds on them.",
+      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them."
     },
     "runFinished": {
       "titleMarker": {

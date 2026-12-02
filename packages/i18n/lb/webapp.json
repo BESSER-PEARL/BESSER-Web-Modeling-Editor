@@ -1699,7 +1699,10 @@
         "done": "Gemaach",
         "blocked": "Blockéiert",
         "dropped": "Gestrach, net gefrot"
-      }
+      },
+      "stoppedTitle": "Gestoppt — Fichieren behalen",
+      "stoppedBeforeChecks": "Dir hutt dëse Laf virun senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, mä näischt gouf gebaut, gestart oder kontrolléiert. Eng nächst Ännerung baut op hinnen op.",
+      "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op."
     },
     "runFinished": {
       "titleMarker": {

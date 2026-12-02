@@ -1699,7 +1699,10 @@
         "done": "Erledigt",
         "blocked": "Blockiert",
         "dropped": "Gestrichen, nicht verlangt"
-      }
+      },
+      "stoppedTitle": "Gestoppt — Dateien behalten",
+      "stoppedBeforeChecks": "Sie haben diesen Lauf vor seinen abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, aber nichts wurde gebaut, gestartet oder geprüft. Eine weitere Änderung baut auf ihnen auf.",
+      "stoppedDuringChecks": "Sie haben diesen Lauf während seiner abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, und nur die abgeschlossenen Prüfungen werden aufgeführt. Eine weitere Änderung baut auf ihnen auf."
     },
     "runFinished": {
       "titleMarker": {

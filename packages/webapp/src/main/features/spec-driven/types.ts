@@ -592,6 +592,8 @@ export interface SpecDrivenMessageState {
   };
   /** Epoch ms at which a successful run finished; the server keeps its output for the download lifetime from then. */
   finishedAt?: number;
+  /** The user's Stop ended the run; its files are kept and are the base of the next edit. */
+  stoppedByUser?: boolean;
   /**
    * Generation succeeded and the artifact is ready, but it has NOT been
    * saved to the user's disk yet. The run no longer auto-downloads —

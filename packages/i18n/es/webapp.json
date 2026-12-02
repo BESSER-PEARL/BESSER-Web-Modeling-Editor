@@ -1699,7 +1699,10 @@
         "done": "Hecha",
         "blocked": "Bloqueada",
         "dropped": "Descartada, no se pidió"
-      }
+      },
+      "stoppedTitle": "Detenido — archivos conservados",
+      "stoppedBeforeChecks": "Detuviste esta ejecución antes de sus comprobaciones finales: los archivos que escribió se conservan, pero no se compiló, arrancó ni comprobó nada. Una edición posterior parte de ellos.",
+      "stoppedDuringChecks": "Detuviste esta ejecución durante sus comprobaciones finales: los archivos que escribió se conservan y solo se listan las comprobaciones que terminaron. Una edición posterior parte de ellos."
     },
     "runFinished": {
       "titleMarker": {

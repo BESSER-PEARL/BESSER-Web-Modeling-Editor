@@ -1699,7 +1699,10 @@
         "done": "Feta",
         "blocked": "Bloquejada",
         "dropped": "Descartada, no es va demanar"
-      }
+      },
+      "stoppedTitle": "Aturat — fitxers conservats",
+      "stoppedBeforeChecks": "Has aturat aquesta execució abans de les comprovacions finals: els fitxers que va escriure es conserven, però no s'ha compilat, iniciat ni comprovat res. Una edició posterior parteix d'ells.",
+      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells."
     },
     "runFinished": {
       "titleMarker": {

@@ -507,7 +507,7 @@ export function useSpecDrivenTrigger(
     (
       liveKey: string,
       messageId: string,
-      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number } = {},
+      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean } = {},
     ) => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
       if (!live) return;
@@ -515,6 +515,7 @@ export function useSpecDrivenTrigger(
       const snapshot: SpecDrivenMessageState = {
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
+        ...(opts.stoppedByUser ? { stoppedByUser: true } : {}),
         liveKey: undefined,
         status:
           live.status === 'running'
@@ -720,8 +721,8 @@ export function useSpecDrivenTrigger(
           // slice (same-session fast path) and localStorage (survives a
           // reload). The next `startRun` reads this back and, while still
           // within the download TTL, sends `mode:'modify'` + base_run_id.
-          // A run the user stopped is not a base: the previous record stays.
-          if (doneRunId && run.projectId && !stoppedByUser) {
+          // A run the user stopped is a base too: its files are kept and the next edit builds on them.
+          if (doneRunId && run.projectId) {
             dispatch(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
             );
@@ -737,7 +738,7 @@ export function useSpecDrivenTrigger(
           // Download button instead, and the backend keeps the file for
           // ~30 min. Snapshot the finished card into the chat message
           // and drop the live entry.
-          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt });
+          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt, stoppedByUser });
           {
             // Concrete "what was generated" summary from the backend done
             // event: how many files, which generator, and the top-level
