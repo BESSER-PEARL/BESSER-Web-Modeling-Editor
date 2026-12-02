@@ -5,7 +5,9 @@
  * fact instead of guessing from the wording.
  *
  * Shown while the project has a last Spec-Driven run (a finished run, or a
- * linked repository's app this browser continued from). The default:
+ * linked repository's app this browser continued from), except once that run's
+ * result has expired and no linked repository holds the code: then there is no
+ * app to change, and the agent would build it again. The default:
  * - the model, when the model differs from the one the run started from, or
  *   from the run's own model once the editor took it: the user has worked on
  *   the diagrams since, so a change is about them;
@@ -17,9 +19,10 @@ import {
   writeChangeTargetChoice,
   type AssistantChangeTarget,
 } from '../../../shared/services/storage/assistantStorage';
-import { modelContentFingerprint } from '../../../shared/services/storage/projectGitHubLink';
+import { getProjectGitHubLink, modelContentFingerprint } from '../../../shared/services/storage/projectGitHubLink';
 import { readProjectLastRun, readRunSeed } from '../../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../../shared/types/project';
+import { readLastGeneration } from '../../spec-driven';
 
 export interface ChangeTargetState {
   target: AssistantChangeTarget;
@@ -33,6 +36,7 @@ export function readChangeTarget(project: BesserProject | null | undefined): Cha
   if (!project?.id) return undefined;
   const last = readProjectLastRun(project.id);
   if (!last) return undefined;
+  if (readLastGeneration(project.id)?.expired && !getProjectGitHubLink(project.id)?.hasCode) return undefined;
   const choice = readChangeTargetChoice(project.id);
   if (choice?.runId === last.runId) return { target: choice.target, chosen: true, runId: last.runId };
   const seed = readRunSeed(last.runId);

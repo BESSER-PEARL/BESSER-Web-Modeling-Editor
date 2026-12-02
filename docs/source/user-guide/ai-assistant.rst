@@ -23,6 +23,8 @@ Once the project has a generated application, a small **Changes go to** chip
 beside the message box says whether your next change goes to *the app* (its
 code) or *the model* (the diagrams). It starts on the app after a run, and on
 the model when you have changed the diagrams since the run; click it to switch.
+It is hidden once the run's result has expired and no linked GitHub repository
+holds the app's code, as there is then no app left to change.
 The assistant follows it for a change that could mean either (*"make it
 nicer"*); an explicit request (*"add a Payment class"*) still does what it
 says, and a question about the app (*"how do I run it?"*) is answered in the

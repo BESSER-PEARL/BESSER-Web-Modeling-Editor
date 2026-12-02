@@ -17,8 +17,17 @@ import {
   recordRunSeedModel,
   writeProjectLastRun,
 } from '../../../../shared/services/storage/specDrivenRunRecords';
-import { modelContentFingerprint } from '../../../../shared/services/storage/projectGitHubLink';
+import { modelContentFingerprint, setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
+import {
+  FALLBACK_SMART_GEN_CONFIG,
+  peekServerSpecDrivenConfig,
+} from '../../../../shared/services/specDrivenConfig';
 import type { BesserProject } from '../../../../shared/types/project';
+
+vi.mock('../../../../shared/services/specDrivenConfig', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../shared/services/specDrivenConfig')>()),
+  peekServerSpecDrivenConfig: vi.fn(() => null),
+}));
 
 const RUN = 'a'.repeat(32);
 const NEXT_RUN = 'b'.repeat(32);
@@ -52,6 +61,7 @@ const runFrom = (seed: BesserProject | null, runId = RUN) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  vi.mocked(peekServerSpecDrivenConfig).mockReturnValue(null);
 });
 
 describe('readChangeTarget', () => {
@@ -95,6 +105,32 @@ describe('readChangeTarget', () => {
     writeChangeTargetChoice('p1', { runId: RUN, target: 'model' });
     runFrom(AT_RUN, NEXT_RUN);
     expect(readChangeTarget(AT_RUN)).toEqual({ target: 'app', chosen: false, runId: NEXT_RUN });
+  });
+});
+
+// An expired result with no repository holding the code: the agent would build the whole
+// app again for "change the colours", so there is no app for the change to go to.
+describe('readChangeTarget once the last result has expired', () => {
+  const ttl = { ...FALLBACK_SMART_GEN_CONFIG, archive_ttl_seconds: 3600 };
+
+  beforeEach(() => vi.mocked(peekServerSpecDrivenConfig).mockReturnValue(ttl));
+
+  it('is absent, so the agent is not told the change goes to an app', () => {
+    runFrom(AT_RUN); // finished at 1 000 ms after the epoch: long past the hour
+    expect(readChangeTarget(AT_RUN)).toBeUndefined();
+    flipChangeTarget(AT_RUN);
+    expect(readChangeTarget(AT_RUN)).toBeUndefined();
+  });
+
+  it('is shown while a linked repository holds the code a run continues from', () => {
+    runFrom(AT_RUN);
+    setProjectGitHubLink('p1', { owner: 'me', repo: 'shop', branch: 'main', hasCode: true });
+    expect(readChangeTarget(AT_RUN)?.target).toBe('app');
+  });
+
+  it('is shown while the result is still within its lifetime', () => {
+    writeProjectLastRun('p1', RUN, Date.now());
+    expect(readChangeTarget(AT_RUN)?.target).toBe('app');
   });
 });
 
