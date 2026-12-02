@@ -9,7 +9,7 @@ import {
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
 import { recordRunSeedModel, writeProjectLastRun } from '../../../../shared/services/storage/specDrivenRunRecords';
-import { readChangeTarget } from '../../../assistant/services/changeTarget';
+import { readChangeTarget } from '../../../assistant';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
 import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
