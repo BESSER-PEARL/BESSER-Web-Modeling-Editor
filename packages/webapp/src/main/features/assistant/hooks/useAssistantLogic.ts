@@ -888,9 +888,8 @@ export function useAssistantLogic({
 
   /** The ids of the elements and relationships selected on the UML canvas, or none when another editor is shown. */
   function selectedElementIds(): string[] {
-    const selection = isUmlDiagramType(currentDiagramTypeRef.current) ? editorRef.current?.selection : undefined;
-    if (!selection) return [];
-    return [selection.elements, selection.relationships].flatMap((ids) => Object.keys(ids).filter((id) => ids[id]));
+    if (!isUmlDiagramType(currentDiagramTypeRef.current)) return [];
+    return editorRef.current?.getSelectedElements() ?? [];
   }
 
   /** The context a send passes as its override: without the digest, which the client's provider builds once, from the
