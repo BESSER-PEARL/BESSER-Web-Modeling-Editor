@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Regression: the Agent Customization page must never be scrolled out of place.
+ * Regression: the Agent Configuration page must never be scrolled out of place.
  *
  * Two things used to make an `overflow: hidden` box scrollable by focus (a click on a card,
  * a dropdown opening): the closed assistant drawer parked below the shell by a transform, and the
@@ -54,27 +54,15 @@ test('opening a dropdown after using the assistant does not push the page out of
     window.history.pushState({}, '', '/agent-config');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.getByText('Personalization', { exact: true }).first().click();
-
-  // real mouse clicks: Playwright's own click() scrolls ancestors into view and would hide the bug
-  await page.evaluate(() => {
-    const scroller = document.querySelector('div.overflow-auto.pt-6') as HTMLElement;
-    const card = Array.from(scroller.querySelectorAll('button')).find((b) =>
-      (b.textContent || '').trim().startsWith('Presentation'),
-    ) as HTMLElement;
-    scroller.scrollTop =
-      card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
-  });
-  const card = await page.locator('main button', { hasText: 'Presentation' }).first().boundingBox();
-  await page.mouse.click(card!.x + 40, card!.y + 20);
-  await expect(page.locator('#agent-style')).toBeVisible();
-
-  const style = await page.locator('#agent-style').boundingBox();
-  await page.mouse.click(style!.x + style!.width / 2, style!.y + style!.height / 2);
-  await expect(page.locator('#agent-style')).toHaveAttribute('aria-expanded', 'true');
+  // The page is the agent's runtime settings now (personalization moved to the user profiles).
+  // Real mouse clicks: Playwright's own click() scrolls ancestors into view and would hide the bug.
+  await expect(page.locator('#arp-intent')).toBeVisible();
+  const select = await page.locator('#arp-intent').boundingBox();
+  await page.mouse.click(select!.x + select!.width / 2, select!.y + select!.height / 2);
+  await expect(page.locator('#arp-intent')).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
 
   expect(await misplacedScrolls(page)).toEqual([]);
   // and the page header is still where it belongs
-  await expect(page.getByRole('heading', { name: 'Agent Customization' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Agent Configuration' })).toBeInViewport();
 });
