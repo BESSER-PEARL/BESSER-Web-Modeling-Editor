@@ -41,12 +41,19 @@ import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUt
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
+  modelContentFingerprint,
   setPendingGitHubChange,
   setProjectGitHubLink,
   type ProjectGitHubLink,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { projectHoldsRunSeed, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
+import {
+  closeRunModelOffer,
+  projectHoldsRunResult,
+  projectHoldsRunSeed,
+  recordRunResultModel,
+  writeProjectLastRun,
+} from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import {
   clearSpecDrivenPushIntent,
@@ -236,12 +243,17 @@ export async function pushRunToRepo(
         : {}),
     };
     // The run changed the model; it replaces the canvas only if the canvas
-    // still holds the model the run started from, or the user agrees.
-    const takeRunModel = !!res.project_export && (await mayReplaceWithRunModel(id, project));
-    if (res.status === 'pushed' && res.project_export) {
+    // still holds the model the run started from, or the user agrees. A canvas
+    // that took it from the run's card already holds it: nothing to take or ask.
+    const holdsRunModel = !!res.project_export && projectHoldsRunResult(id, project);
+    const takeRunModel = !!res.project_export && !holdsRunModel && (await mayReplaceWithRunModel(id, project));
+    // The user kept their model: the run's card no longer offers the run's.
+    if (res.project_export && !holdsRunModel && !takeRunModel) closeRunModelOffer(id);
+    if (res.status === 'pushed' && res.project_export && !holdsRunModel) {
       if (takeRunModel) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
         const updated = storeRepoModelAsProject(res.project_export, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
         markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
         await loadProject(project.id);
       } else {
@@ -250,13 +262,14 @@ export async function pushRunToRepo(
       }
     } else if (res.status === 'pushed') {
       markProjectGitHubSynced(link, project, res.commit_sha);
-    } else if (res.status === 'merged' && githubSession && res.project_export && !takeRunModel) {
+    } else if (res.status === 'merged' && githubSession && res.project_export && !holdsRunModel && !takeRunModel) {
       setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
     } else if (res.status === 'merged' && githubSession) {
       // The branch now holds this run and the commits made since: load
       // that model, and start the next run from that code.
       const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
       const updated = storeRepoModelAsProject(merged.project, project.id);
+      recordRunResultModel(id, modelContentFingerprint(updated));
       markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
       if (res.base_run_id) {
         const at = Date.now();
@@ -281,7 +294,8 @@ export async function pushRunToRepo(
       if (takeRunModel) {
         // The run's code has the model it changed: show that model, unsaved
         // against the branch until its pull request is merged.
-        storeRepoModelAsProject(res.project_export, project.id);
+        const updated = storeRepoModelAsProject(res.project_export, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
         await loadProject(project.id);
       }
     }

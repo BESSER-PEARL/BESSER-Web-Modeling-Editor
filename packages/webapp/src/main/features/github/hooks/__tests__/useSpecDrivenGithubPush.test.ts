@@ -8,7 +8,11 @@ import {
   modelFingerprint,
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
-import { recordRunSeedModel } from '../../../../shared/services/storage/specDrivenRunRecords';
+import {
+  readRunSeed,
+  recordRunResultModel,
+  recordRunSeedModel,
+} from '../../../../shared/services/storage/specDrivenRunRecords';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
 import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
@@ -326,6 +330,62 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     expect(confirm.fn).toHaveBeenCalledTimes(1);
     expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+  });
+
+  // BESSER#845: the run's card can load the same model before the push; the push must not take it again or ask.
+  describe("once the run's card loaded the run's model", () => {
+    beforeEach(() => {
+      recordRunSeedModel(RUN_ID, 'the model the run started from', { content: 'the content it started from' });
+      recordRunResultModel(RUN_ID, modelContentFingerprint(project));
+    });
+
+    it('neither asks nor loads it again, and counts the canvas as saved', async () => {
+      post.mockResolvedValue(response({ name: 'Library with User' }));
+
+      await push();
+
+      expect(confirm.fn).not.toHaveBeenCalled();
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(stable.project.loadProject).not.toHaveBeenCalled();
+      expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40), syncedModel: modelFingerprint(project) });
+    });
+
+    it('neither asks nor loads it again on a pull-request push', async () => {
+      post.mockResolvedValue({ ...response({ name: 'Library with User' }), status: 'pull_request', pull_request_branch: 'besser/update-1' });
+
+      await push();
+
+      expect(confirm.fn).not.toHaveBeenCalled();
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+    });
+
+    it('asks again once the user edited the model after taking it', async () => {
+      recordRunResultModel(RUN_ID, 'the content the card loaded');
+      post.mockResolvedValue(response({ name: 'Library with User' }));
+
+      await push();
+
+      expect(confirm.fn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("records the model it took as the run's own result, so the run's card no longer offers it", async () => {
+    post.mockResolvedValue(response({ name: 'Library with User' }));
+
+    await push();
+
+    expect(readRunSeed(RUN_ID).resultContent).toBe(
+      modelContentFingerprint({ id: 'p1', name: 'Library with User', diagrams: { ClassDiagram: [{ model: { v: 2 } }] } } as never),
+    );
+  });
+
+  it("closes the run's card offer when the user keeps their model", async () => {
+    recordRunSeedModel(RUN_ID, 'another model');
+    post.mockResolvedValue(response({ name: 'Library with User' }));
+
+    await push();
+
+    expect(readRunSeed(RUN_ID).modelOfferClosed).toBe(true);
   });
 
   it('asks when it cannot tell which model the run started from', async () => {
