@@ -1709,7 +1709,19 @@
       "finishNowChecksBegun": "Die abschließenden Prüfungen haben bereits begonnen.",
       "finishingNote": "Der Agent hört beim nächsten Schritt auf und führt die abschließenden Prüfungen auf dem Erstellten aus.",
       "finishNowFailed": "Der Lauf war nicht erreichbar; er arbeitet weiter. Versuchen Sie es erneut oder stoppen Sie ihn.",
-      "finishedEarly": "Sie haben diesen Lauf vorzeitig abschließen lassen: Er hat die Arbeit beendet und die abschließenden Prüfungen auf dem Erstellten ausgeführt. Offene Punkte der Checkliste wurden nicht erledigt."
+      "finishedEarly": "Sie haben diesen Lauf vorzeitig abschließen lassen: Er hat die Arbeit beendet und die abschließenden Prüfungen auf dem Erstellten ausgeführt. Offene Punkte der Checkliste wurden nicht erledigt.",
+      "modelOffer": {
+        "title": "Der Lauf hat das Modell ergänzt",
+        "intro": "Ihr Diagramm zeigt das noch nicht.",
+        "editedWarning": "Ihr Diagramm hat sich nach dem Start dieses Laufs geändert, oder der Editor kann es nicht feststellen. Beim Ersetzen tritt das Klassendiagramm des Laufs an die Stelle Ihres eigenen: Änderungen, die Sie seit dem Start des Laufs daran vorgenommen haben, gehen verloren.",
+        "update": "Mein Diagramm aktualisieren",
+        "replace": "Mein Diagramm ersetzen",
+        "notNow": "Nicht jetzt",
+        "updated": "Ihr Diagramm enthält jetzt, was der Lauf dem Modell hinzugefügt hat.",
+        "expired": "Das Modell des Laufs ist nicht mehr auf dem Server. Generieren Sie erneut, um es zu erhalten.",
+        "failed": "Das Modell des Laufs konnte nicht geladen werden.",
+        "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt."
+      }
     },
     "runFinished": {
       "titleMarker": {

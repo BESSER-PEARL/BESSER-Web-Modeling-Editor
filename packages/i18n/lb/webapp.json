@@ -1709,7 +1709,19 @@
       "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
       "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",
       "finishNowFailed": "De Laf war net z'erreechen; e schafft weider. Probéiert nach eng Kéier oder stoppt en.",
-      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach."
+      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach.",
+      "modelOffer": {
+        "title": "De Laf huet de Modell ergänzt",
+        "intro": "Ären Diagramm weist dat nach net.",
+        "editedWarning": "Ären Diagramm huet sech nom Start vun dësem Laf geännert, oder den Editor kann et net feststellen. Beim Ersetzen kënnt d'Klassendiagramm vum Laf un d'Plaz vun Ärem: Ännerungen, déi Dir zanter dem Start vum Laf dru gemaach hutt, gi verluer.",
+        "update": "Mäin Diagramm aktualiséieren",
+        "replace": "Mäin Diagramm ersetzen",
+        "notNow": "Net elo",
+        "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
+        "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
+        "failed": "De Modell vum Laf konnt net geluede ginn.",
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet."
+      }
     },
     "runFinished": {
       "titleMarker": {

@@ -540,6 +540,9 @@ export function applySpecDrivenEvent(
         changedFiles: Array.isArray(event.changedFiles) ? event.changedFiles : undefined,
         changedFileCount: typeof event.changedFileCount === 'number' ? event.changedFileCount : undefined,
         modelChanges: Array.isArray(event.modelChanges) ? event.modelChanges : undefined,
+        ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
+          updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
+        }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card

@@ -1709,7 +1709,19 @@
       "finishNowChecksBegun": "Las comprobaciones finales ya han empezado.",
       "finishingNote": "El agente se detiene en su próximo paso y ejecuta las comprobaciones finales sobre lo que tiene.",
       "finishNowFailed": "No se pudo contactar con la ejecución; sigue trabajando. Vuelve a intentarlo o detenla.",
-      "finishedEarly": "Pediste que esta ejecución terminara antes: dejó de trabajar y ejecutó sus comprobaciones finales sobre lo que tenía. Los puntos de la lista que quedaron pendientes no se hicieron."
+      "finishedEarly": "Pediste que esta ejecución terminara antes: dejó de trabajar y ejecutó sus comprobaciones finales sobre lo que tenía. Los puntos de la lista que quedaron pendientes no se hicieron.",
+      "modelOffer": {
+        "title": "La ejecución añadió al modelo",
+        "intro": "Tu diagrama aún no lo muestra.",
+        "editedWarning": "Tu diagrama cambió después de que empezara esta ejecución, o el editor no puede saberlo. Reemplazarlo pone el diagrama de clases de la ejecución en lugar del tuyo: se pierden los cambios que le hiciste desde que empezó la ejecución.",
+        "update": "Actualizar mi diagrama",
+        "replace": "Reemplazar mi diagrama",
+        "notNow": "Ahora no",
+        "updated": "Tu diagrama ahora incluye lo que la ejecución añadió al modelo.",
+        "expired": "El modelo de la ejecución ya no está en el servidor. Genera de nuevo para obtenerlo.",
+        "failed": "No se pudo cargar el modelo de la ejecución.",
+        "diagramGone": "El diagrama de clases que cambió esta ejecución ya no está en el proyecto."
+      }
     },
     "runFinished": {
       "titleMarker": {

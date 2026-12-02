@@ -11,10 +11,13 @@ import type { components } from './generated/besser-openapi';
 
 export type SpecDrivenConfigResponse = components['schemas']['SpecDrivenConfigResponse'];
 export type SmartPreviewResponse = components['schemas']['SmartPreviewResponse'];
+export type SpecDrivenRunModelResponse = components['schemas']['RunModelResponse'];
 
 const CONFIG_TIMEOUT_MS = 30_000;
 /** A finished run's output can be a large zip. */
 const DOWNLOAD_TIMEOUT_MS = 300_000;
+/** A whole project's model. */
+const RUN_MODEL_TIMEOUT_MS = 60_000;
 
 /** `GET /spec-driven/config`: models, caps and features the server offers. */
 export const fetchSpecDrivenConfig = () =>
@@ -33,6 +36,12 @@ export const getSpecDrivenRunEventsPage = (runId: string, afterSequence: number,
 /** `GET /spec-driven/download/{id}`: the run's generated output and its headers (`Content-Type`). */
 export const downloadSpecDrivenOutput = (runId: string) =>
   apiClient.getBlob(`/spec-driven/download/${runId}`, { timeout: DOWNLOAD_TIMEOUT_MS });
+
+/** `GET /spec-driven/download/{id}/model`: the project model the run's model sync changed; 404 when none or expired. */
+export const fetchSpecDrivenRunModel = (runId: string) =>
+  apiClient.get<SpecDrivenRunModelResponse>(`/spec-driven/download/${encodeURIComponent(runId)}/model`, {
+    timeout: RUN_MODEL_TIMEOUT_MS,
+  });
 
 /**
  * `POST /spec-driven/cancel/{id}`, fire-and-forget; never throws or rejects.

@@ -295,6 +295,9 @@ export interface DoneEvent {
   changedFileCount?: number;
   /** How the model differs from the one the base app was built from (modify runs). */
   modelChanges?: string[];
+  /** Set only when the run's model sync changed the project model: where to fetch it
+   *  (`GET`, see `fetchSpecDrivenRunModel`) and what it adds. Absent from older backends. */
+  updatedModel?: { url: string; changes: string[] } | null;
   /** The trace of the run (a trace file fragment, `projectId` null): its generator and LLM calls, the files the
    *  LLM wrote, and requirement -> code links whose requirements are the RequirementArtifact ids the editor sent.
    *  Absent from an older backend; untrusted, checked and migrated before it is merged (cross-repo traceability
@@ -563,6 +566,8 @@ export interface SpecDrivenMessageState {
   changedFileCount?: number;
   /** How the model changed against the app's base model (modify runs). */
   modelChanges?: string[];
+  /** The run's model sync changed the project model, which the card offers; `changes` is what it adds. */
+  updatedModel?: { changes: string[] };
   /** Total LLM tokens this run consumed. NOT shown as a headline number —
    * it is a cumulative sum that re-counts context re-sent each turn, so it
    * overstates effort. Kept only for the deterministic-split badge's tooltip. */

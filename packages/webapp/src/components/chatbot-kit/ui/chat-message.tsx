@@ -76,6 +76,7 @@ import { FilePreview } from "@/components/chatbot-kit/ui/file-preview"
 import { useObjectUrl } from "@/components/chatbot-kit/hooks/use-object-url"
 import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
 import { useFinishNowOffered } from "@/components/chatbot-kit/hooks/use-finish-now-offered"
+import { useRunModelOffer } from "@/main/features/spec-driven/runModelOffer"
 import { useSpecDrivenRunExpired } from "@/main/shared/utils/specDrivenExpiry"
 import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
 import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
@@ -1292,6 +1293,61 @@ function RunChangesSummary({
   )
 }
 
+/** The model the run's model sync changed, offered rather than loaded (features/spec-driven/runModelOffer). */
+function RunModelOfferPanel({
+  runId,
+  changes,
+  wholeResult,
+}: {
+  runId: string
+  changes: string[]
+  wholeResult: boolean
+}) {
+  const { t } = useTranslation()
+  const offer = useRunModelOffer(runId, wholeResult)
+  if (offer.state === "none") return null
+  const edited = offer.state === "edited"
+  const title = t("assistant.runCard.modelOffer.title", { defaultValue: "The run added to the model" })
+
+  return (
+    <section aria-label={title} className="space-y-1.5 border-t border-border/60 px-3 py-2 text-[11px]">
+      <p className="font-medium text-foreground">{title}</p>
+      {changes.length ? (
+        <ul className="space-y-0.5 text-muted-foreground">
+          {changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className={edited ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>
+        {edited
+          ? t("assistant.runCard.modelOffer.editedWarning", {
+              defaultValue:
+                "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+            })
+          : t("assistant.runCard.modelOffer.intro", { defaultValue: "Your diagram does not show these yet." })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="xs"
+          variant={edited ? "outline" : "default"}
+          disabled={offer.busy}
+          onClick={() => void offer.take(edited)}
+        >
+          {offer.busy ? <Loader2 className="animate-spin" /> : null}
+          {edited
+            ? t("assistant.runCard.modelOffer.replace", { defaultValue: "Replace my diagram" })
+            : t("assistant.runCard.modelOffer.update", { defaultValue: "Update my diagram" })}
+        </Button>
+        <Button type="button" size="xs" variant="ghost" disabled={offer.busy} onClick={offer.close}>
+          {t("assistant.runCard.modelOffer.notNow", { defaultValue: "Not now" })}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
 /**
  * The verification report: five visually distinct states, each labelled
  * with the TRUE total from `counts` rather than the capped list length.
@@ -1761,6 +1817,7 @@ function SpecDrivenCard({
     changedFiles,
     changedFileCount,
     modelChanges,
+    updatedModel,
     detPct,
     aiPct,
     modPct,
@@ -2168,6 +2225,13 @@ function SpecDrivenCard({
             modelChanges={modelChanges ?? []}
             changedFiles={changedFiles ?? []}
             changedFileCount={changedFileCount ?? changedFiles?.length ?? 0}
+          />
+        ) : null}
+        {updatedModel && runId && !resultExpired ? (
+          <RunModelOfferPanel
+            runId={runId}
+            changes={updatedModel.changes}
+            wholeResult={!isIncomplete && stoppedByUser !== true}
           />
         ) : null}
         {/* What the app actually enforces. Absent on older / interrupted

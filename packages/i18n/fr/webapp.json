@@ -1709,7 +1709,19 @@
       "finishNowChecksBegun": "Les vérifications finales ont déjà commencé.",
       "finishingNote": "L'agent s'arrête à sa prochaine étape et lance ses vérifications finales sur ce qu'il a fait.",
       "finishNowFailed": "Impossible de joindre l'exécution ; elle continue. Réessayez ou arrêtez-la.",
-      "finishedEarly": "Vous avez demandé à cette exécution de terminer plus tôt : elle a arrêté le travail et lancé ses vérifications finales sur ce qu'elle avait. Les éléments de la liste restés ouverts n'ont pas été faits."
+      "finishedEarly": "Vous avez demandé à cette exécution de terminer plus tôt : elle a arrêté le travail et lancé ses vérifications finales sur ce qu'elle avait. Les éléments de la liste restés ouverts n'ont pas été faits.",
+      "modelOffer": {
+        "title": "L'exécution a complété le modèle",
+        "intro": "Votre diagramme ne les montre pas encore.",
+        "editedWarning": "Votre diagramme a changé après le début de cette exécution, ou l'éditeur ne peut pas le savoir. Le remplacer met le diagramme de classes de l'exécution à la place du vôtre : les modifications que vous y avez faites depuis le début de l'exécution sont perdues.",
+        "update": "Mettre à jour mon diagramme",
+        "replace": "Remplacer mon diagramme",
+        "notNow": "Pas maintenant",
+        "updated": "Votre diagramme contient maintenant ce que l'exécution a ajouté au modèle.",
+        "expired": "Le modèle de l'exécution n'est plus sur le serveur. Générez de nouveau pour l'obtenir.",
+        "failed": "Impossible de charger le modèle de l'exécution.",
+        "diagramGone": "Le diagramme de classes que cette exécution a modifié n'est plus dans le projet."
+      }
     },
     "runFinished": {
       "titleMarker": {

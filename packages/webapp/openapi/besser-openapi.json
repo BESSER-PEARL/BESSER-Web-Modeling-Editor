@@ -3555,6 +3555,52 @@
         }
       }
     },
+    "/besser_api/spec-driven/download/{run_id}/model": {
+      "get": {
+        "tags": [
+          "spec-driven"
+        ],
+        "summary": "Download Smart Model",
+        "description": "The project model a modify run's model sync changed, for the editor to offer.\n\nThe same export the GitHub push writes for the run, kept as long as its\ndownload. 404 when the run is unknown or expired, or changed no model.",
+        "operationId": "download_smart_model_besser_api_spec_driven_download__run_id__model_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a `done` SSE event that carried `updatedModel`",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a `done` SSE event that carried `updatedModel`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunModelResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/spec-driven/push-to-github": {
       "post": {
         "tags": [
@@ -7459,6 +7505,26 @@
         ],
         "title": "RequirementKind",
         "description": "What a :class:`RequirementArtifact` asks for, which decides the models that can realize it.\n\nThe values are lowercase because the same words name a requirement's kind in the modeling\nagent's protocol and the Spec-Driven Agent's requirements ledger."
+      },
+      "RunModelResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "project_export": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Project Export"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "project_export"
+        ],
+        "title": "RunModelResponse",
+        "description": "Body of ``GET /besser_api/spec-driven/download/{run_id}/model``."
       },
       "SaveProjectRequest": {
         "properties": {

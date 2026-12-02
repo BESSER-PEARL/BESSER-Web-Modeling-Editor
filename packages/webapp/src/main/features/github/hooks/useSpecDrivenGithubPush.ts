@@ -41,14 +41,12 @@ import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUt
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
-  modelFingerprint,
   setPendingGitHubChange,
   setProjectGitHubLink,
   type ProjectGitHubLink,
-  modelContentFingerprint,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { readRunSeed, readRunSeedModel, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
+import { projectHoldsRunSeed, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import {
   clearSpecDrivenPushIntent,
@@ -151,25 +149,11 @@ export function describePushError(error: unknown): { code: SpecDrivenPushErrorCo
 
 /**
  * Whether the run's model may replace the project's: yes while the project still
- * holds the model run `runId` started from. The editor rewrites a pulled model,
- * so the exact fingerprint can differ with nothing edited; that also counts when
- * the link has settled on this model, no save moved it since the run started and
- * its content is the same. Otherwise only if the user says so.
+ * holds the model run `runId` started from (`projectHoldsRunSeed`). Otherwise only
+ * if the user says so.
  */
 export async function mayReplaceWithRunModel(runId: string, project: BesserProject): Promise<boolean> {
-  const seed = readRunSeedModel(runId);
-  if (seed && seed === modelFingerprint(project)) return true;
-  const link = getProjectGitHubLink(project.id);
-  const started = readRunSeed(runId);
-  if (
-    link?.syncedModel
-    && !link.baselinePending
-    && link.syncedModel === modelFingerprint(project)
-    && started.baseCommitSha === link.baseCommitSha
-    && started.content === modelContentFingerprint(project)
-  ) {
-    return true;
-  }
+  if (projectHoldsRunSeed(runId, project)) return true;
   return globalConfirm({
     title: i18n.t('github.push.modelChoice.title', { defaultValue: "Keep your model or take the run's?" }),
     description: i18n.t('github.push.modelChoice.description', {
