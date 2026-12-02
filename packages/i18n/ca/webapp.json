@@ -987,7 +987,9 @@
         "pitch": "Guarda els teus projectes als teus propis repositoris de GitHub",
         "connectedAs": "Connectat com a {{username}}",
         "connected": "Connectat a GitHub",
-        "connect": "Connecta GitHub"
+        "connect": "Connecta GitHub",
+        "fromCode": "Ja tens codi? Obre un repositori de GitHub i BESSER proposa un diagrama de classes a partir de les seves classes de dades.",
+        "openRepository": "Obre un repositori"
       }
     },
     "storageCleanup": {

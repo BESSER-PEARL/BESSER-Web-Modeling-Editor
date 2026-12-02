@@ -987,7 +987,9 @@
         "pitch": "Behalten Sie Ihre Projekte in Ihren eigenen GitHub-Repositorys",
         "connectedAs": "Verbunden als {{username}}",
         "connected": "Mit GitHub verbunden",
-        "connect": "GitHub verbinden"
+        "connect": "GitHub verbinden",
+        "fromCode": "Schon Code vorhanden? Öffnen Sie ein GitHub-Repository, und BESSER schlägt aus seinen Datenklassen ein Klassendiagramm vor.",
+        "openRepository": "Repository öffnen"
       }
     },
     "storageCleanup": {

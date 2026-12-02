@@ -995,7 +995,9 @@
         "pitch": "Keep your projects in your own GitHub repositories",
         "connectedAs": "Connected as {{username}}",
         "connected": "Connected to GitHub",
-        "connect": "Connect GitHub"
+        "connect": "Connect GitHub",
+        "fromCode": "Already have code? Open a GitHub repository and BESSER proposes a class diagram from its data classes.",
+        "openRepository": "Open a repository"
       }
     },
     "storageCleanup": {

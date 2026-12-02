@@ -6,11 +6,16 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import i18n from '../../../shared/i18n';
 import { FirstRunLanding } from '../FirstRunLanding';
 
-const renderLanding = (github: { connected: boolean; username: string | null; onConnect: () => void }) =>
+const renderLanding = (github: {
+  connected: boolean;
+  username: string | null;
+  onConnect: () => void;
+  onOpenRepository?: () => void;
+}) =>
   render(
     <Dialog open>
       <DialogContent>
-        <FirstRunLanding onChoose={vi.fn()} onMoreOptions={vi.fn()} github={github} />
+        <FirstRunLanding onChoose={vi.fn()} onMoreOptions={vi.fn()} github={{ onOpenRepository: vi.fn(), ...github }} />
       </DialogContent>
     </Dialog>,
   );
@@ -30,6 +35,22 @@ describe('FirstRunLanding GitHub row', () => {
 
     expect(screen.getByText('Connected as octocat')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Connect GitHub' })).toBeNull();
+  });
+});
+
+describe('FirstRunLanding: starting from existing code', () => {
+  it.each([
+    ['signed out', false],
+    ['signed in', true],
+  ])('offers to open a repository and says a class diagram is proposed from its code, %s', (_label, connected) => {
+    const onOpenRepository = vi.fn();
+    renderLanding({ connected, username: connected ? 'octocat' : null, onConnect: vi.fn(), onOpenRepository });
+
+    expect(
+      screen.getByText('Already have code? Open a GitHub repository and BESSER proposes a class diagram from its data classes.'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open a repository' }));
+    expect(onOpenRepository).toHaveBeenCalledTimes(1);
   });
 });
 

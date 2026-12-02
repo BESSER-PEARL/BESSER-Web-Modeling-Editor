@@ -987,7 +987,9 @@
         "pitch": "Gardez vos projets dans vos propres dépôts GitHub",
         "connectedAs": "Connecté en tant que {{username}}",
         "connected": "Connecté à GitHub",
-        "connect": "Connecter GitHub"
+        "connect": "Connecter GitHub",
+        "fromCode": "Vous avez déjà du code ? Ouvrez un dépôt GitHub et BESSER propose un diagramme de classes à partir de ses classes de données.",
+        "openRepository": "Ouvrir un dépôt"
       }
     },
     "storageCleanup": {

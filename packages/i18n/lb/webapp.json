@@ -987,7 +987,9 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
       }
     },
     "storageCleanup": {
