@@ -65,7 +65,8 @@ export const ObjectLinkEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     try {
       return diagramBridge.getAvailableAssociations(
         sourceClassId,
-        targetClassId
+        targetClassId,
+        sourceNode?.type === "UserModelName" && targetNode?.type === "UserModelName"
       )
     } catch {
       return []

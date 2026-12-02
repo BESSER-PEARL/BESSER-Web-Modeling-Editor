@@ -68,8 +68,12 @@ export const objectLinkConnectionRule: DiagramConnectionRule = ({
 
   try {
     return (
-      diagramBridge.getAvailableAssociations(targetClassId, sourceClassId)
-        .length > 0
+      diagramBridge.getAvailableAssociations(
+        targetClassId,
+        sourceClassId,
+        // A profile link may route through a hidden grouping container.
+        targetType === "UserModelName" && sourceNode?.type === "UserModelName"
+      ).length > 0
     )
   } catch {
     // Malformed bridge data must not lock the canvas — fall back to

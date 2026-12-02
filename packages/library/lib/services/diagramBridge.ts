@@ -13,6 +13,7 @@
 // Storage failures, which have no consumer-facing error, go to the logger.
 import { emitBesserError } from "@/services/errors"
 import { log } from "@/logger"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 
 /**
  * Interface for class diagram data structure (v4 wire shape).
@@ -105,7 +106,11 @@ export interface IDiagramBridgeService {
   getClassDiagramData(): IClassDiagramData | null
   setClassDiagramData(data: IClassDiagramData): void
   getAvailableClasses(): IClassInfo[]
-  getAvailableAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[]
+  getAvailableAssociations(
+    sourceClassId: string,
+    targetClassId: string,
+    userProfile?: boolean
+  ): IAssociationInfo[]
   clearDiagramData(): void
   hasClassDiagramData(): boolean
   getRelatedClasses(classId: string): IClassInfo[]
@@ -370,9 +375,66 @@ export class DiagramBridgeService implements IDiagramBridgeService {
   }
 
   /**
-   * Get associations between two specific classes, including inherited associations
+   * Get associations between two specific classes, including inherited ones.
+   *
+   * With `userProfile`, also returns associations **bridged** through a hidden
+   * grouping container (`Accessibility`, `Competence`): the profile canvas
+   * attaches `Disability` / `Skill` / … directly under `User`, which the
+   * metamodel only connects through the container, so without bridging no link
+   * would be offered. The backend payload re-inserts the container.
    */
-  getAvailableAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
+  getAvailableAssociations(
+    sourceClassId: string,
+    targetClassId: string,
+    userProfile = false
+  ): IAssociationInfo[] {
+    const direct = this.getDirectAssociations(sourceClassId, targetClassId)
+    if (!userProfile) return direct
+    const seen = new Set(direct.map((a) => a.id))
+    const bridged = this.getBridgedAssociations(sourceClassId, targetClassId).filter(
+      (a) => !seen.has(a.id)
+    )
+    return bridged.length ? [...direct, ...bridged] : direct
+  }
+
+  /**
+   * One `source → target` association per hidden container `C` that is directly
+   * associated with both ends, presented as the `C → target` association under a
+   * stable synthetic id (`bridge:<source>:<association>`).
+   */
+  private getBridgedAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
+    if (sourceClassId === targetClassId) return []
+    const containers = this.getAvailableClasses().filter((cls) =>
+      isHiddenUserModelContainer(cls.name)
+    )
+    const bridged: IAssociationInfo[] = []
+    const seen = new Set<string>()
+    containers.forEach((container) => {
+      if (container.id === sourceClassId || container.id === targetClassId) return
+      if (this.getDirectAssociations(sourceClassId, container.id).length === 0) return
+      this.getDirectAssociations(container.id, targetClassId).forEach((assoc) => {
+        const id = `bridge:${sourceClassId}:${assoc.id}`
+        if (seen.has(id)) return
+        seen.add(id)
+        // The child end is whichever end of the container association is not the container.
+        const childEnd = assoc.source.element === container.id ? assoc.target : assoc.source
+        bridged.push({
+          id,
+          name: assoc.name,
+          source: { element: sourceClassId },
+          target: {
+            element: targetClassId,
+            role: childEnd.role,
+            multiplicity: childEnd.multiplicity,
+          },
+        })
+      })
+    })
+    return bridged
+  }
+
+  /** Associations declared directly between two classes (with inheritance), in either direction. */
+  private getDirectAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
     const data = this.getClassDiagramData()
     if (!data?.edges) {
       return []

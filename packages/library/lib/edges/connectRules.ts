@@ -186,7 +186,8 @@ export const preselectLinkAssociation = (
   try {
     const associations = diagramBridge.getAvailableAssociations(
       sourceClassId,
-      targetClassId
+      targetClassId,
+      sourceNode?.type === "UserModelName" && targetNode?.type === "UserModelName"
     )
     if (associations.length !== 1) return undefined
     const nameOf = (n: MinimalNode | undefined) =>
