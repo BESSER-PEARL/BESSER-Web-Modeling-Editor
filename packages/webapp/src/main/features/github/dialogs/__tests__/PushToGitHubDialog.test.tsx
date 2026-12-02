@@ -35,6 +35,11 @@ const baseProps = (): PushToGitHubDialogProps => ({
   onChangeRepo: () => {},
   push: vi.fn().mockResolvedValue({ ok: true }),
   openConflictPullRequest: vi.fn().mockResolvedValue(null),
+  conversationTurns: 0,
+  traceOperations: 0,
+  publishConversation: true,
+  onPublishConversationChange: () => {},
+  defaultNames: {},
 });
 
 const renderDialog = (overrides: Partial<PushToGitHubDialogProps> = {}) =>
@@ -195,5 +200,41 @@ describe('PushToGitHubDialog — pushing to the linked repo', () => {
 
     expect(onChangeRepo).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/This repository no longer exists/)).toBeInTheDocument();
+  });
+});
+
+describe('PushToGitHubDialog — what reaches the repository', () => {
+  it('says the assistant chat is saved in the repository, and lets the user leave it out (G41)', () => {
+    // quizapplication, rectracker, pockindle: 50 chat turns each in buml/diagrams.json, the user never told.
+    const onPublishConversationChange = vi.fn();
+    renderDialog({ conversationTurns: 12, onPublishConversationChange });
+    const box = screen.getByRole('checkbox', { name: /Save the assistant chat in the repository/ });
+    expect(box).toBeChecked();
+    expect(screen.getByText(/12 messages/)).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(onPublishConversationChange).toHaveBeenCalledWith(false);
+  });
+
+  it('names the trace and offers the choice when only the trace reaches the repository', () => {
+    // After a new chat the conversation is gone but the trace keeps every earlier request; before, the dialog
+    // showed no line at all (the choice rendered only for conversationTurns > 0).
+    const onPublishConversationChange = vi.fn();
+    renderDialog({ conversationTurns: 0, traceOperations: 7, onPublishConversationChange });
+    const box = screen.getByRole('checkbox', { name: /trace/ });
+    expect(screen.getByText(/every request sent to the assistant/)).toBeInTheDocument();
+    fireEvent.click(box);
+    expect(onPublishConversationChange).toHaveBeenCalledWith(false);
+  });
+
+  it('shows no choice when neither the chat nor a trace reaches the repository', () => {
+    renderDialog({ conversationTurns: 0, traceOperations: 0 });
+    expect(screen.queryByRole('checkbox', { name: /assistant chat|trace/ })).toBeNull();
+  });
+
+  it('warns when the project or the class diagram still has its editor default name (G48)', () => {
+    // quizapplication@53f029a: name New_Project; main_api.py title 'Class_Diagram_3 API', Class_Diagram_3.db.
+    renderDialog({ defaultNames: { projectName: 'New_Project', diagramTitle: 'Class Diagram 3' } });
+    expect(screen.getByText(/default name "New_Project"/)).toBeInTheDocument();
+    expect(screen.getByText(/default title "Class Diagram 3"/)).toBeInTheDocument();
   });
 });

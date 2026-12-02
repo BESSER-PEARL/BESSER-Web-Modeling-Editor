@@ -6,6 +6,7 @@ import {
   getActiveDiagram,
   diagramHasContent,
   isUMLModel,
+  publishesAssistantConversation,
   userProjectDescription,
 } from '../types/project';
 import { LocalStorageRepository } from '../services/storage/local-storage-repository';
@@ -18,8 +19,9 @@ import {
 import { normalizeProjectName } from './projectName';
 import { flattenUserDiagramForBackend } from './user-profile-graph';
 import { EDITOR_VERSION } from '../constants/constant';
-import { getCachedBesserVersion } from '../services/besserVersion';
-import { getProjectTrace } from '../traceability/traceStore';
+import { getCachedBesserVersion, loadBesserVersion } from '../services/besserVersion';
+import { readPushedExportStamp, writePushedExportStamp } from '../services/storage/githubStorage';
+import { getProjectTrace, isTraceabilityEnabled, loadProjectTrace } from '../traceability/traceStore';
 import { traceOfDiagrams } from '../traceability/traceSubset';
 import type { TraceFile } from '../types/traceability';
 
@@ -293,5 +295,35 @@ export function buildProjectExportEnvelope(
     if (Object.keys(agentBaseModels).length > 0) envelope.agentBaseModels = agentBaseModels;
   }
 
+  return envelope;
+}
+
+const fingerprint = (text: string): string => {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  return `${text.length}:${(hash >>> 0).toString(16)}`;
+};
+
+/**
+ * The envelope a GitHub push writes as `buml/diagrams.json`: no personalization, the BESSER version, and the
+ * trace when the project records one and the user said yes to publishing the chat in the push dialog (the trace
+ * holds every request, discarded chats' too; the other push paths show no choice). Without the assistant
+ * conversation when the user left it out. While nothing else changed since the last push, `exportedAt` stays
+ * the same, so a re-push changes no file.
+ */
+export async function buildGitHubExportEnvelope(project: BesserProject): Promise<ProjectExportEnvelope> {
+  await loadBesserVersion();
+  const publishChat = publishesAssistantConversation(project);
+  const includeTrace =
+    project.settings?.publishAssistantConversation === true
+    && isTraceabilityEnabled(project)
+    && (await loadProjectTrace(project.id)).operations.length > 0;
+  const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false, includeTrace });
+  if (!publishChat) delete envelope.project.assistantConversation;
+
+  const content = fingerprint(JSON.stringify({ ...envelope, exportedAt: '' }));
+  const last = readPushedExportStamp(project.id);
+  if (last?.fingerprint === content) return { ...envelope, exportedAt: last.exportedAt };
+  writePushedExportStamp(project.id, { fingerprint: content, exportedAt: envelope.exportedAt });
   return envelope;
 }

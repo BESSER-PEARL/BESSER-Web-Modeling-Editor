@@ -48,7 +48,7 @@ const storedProject = { id: 'p1', name: 'Library', description: '', diagrams: {}
 vi.mock('../../../../shared/services/storage/ProjectStorageRepository', () => ({
   ProjectStorageRepository: { loadProject: () => storedProject },
 }));
-vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildProjectExportEnvelope: () => ({}) }));
+vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildGitHubExportEnvelope: async () => ({}) }));
 // The browser itself is covered by RepoBrowser.test; here it only hands back a choice.
 const repoChoice = { owner: 'ana', repo: 'shop', branch: 'main', summary: { has_model: true, project_name: 'Shop', head_sha: 'c'.repeat(40) } };
 vi.mock('../../../../shared/components/github/RepoBrowser', () => ({

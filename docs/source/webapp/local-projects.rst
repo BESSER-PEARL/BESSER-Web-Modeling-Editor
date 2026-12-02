@@ -34,7 +34,25 @@ Data model
    all. Opening a project that has no conversation in this browser (below)
    restores it; a field that is not
    a list of turns restores nothing. Generation requests and gists leave it
-   out.
+   out, and so does a GitHub save or push of a project whose
+   ``settings.publishAssistantConversation`` is ``false`` (the push dialog's
+   "Save the assistant chat in the repository"). Each turn has its time (``at``); the last reply of an exchange has the
+   ``model`` and the ``llmUsage`` the modeling agent reported for it (``model``,
+   ``provider``, ``inputTokens``, ``outputTokens``, ``cachedTokens``, and
+   ``costUsd`` when every call had a price).
+
+``BesserProject.assistantUsage``
+   Optional. The running total of what the assistant chat used in this project
+   (turns, tokens, cost of the priced turns, ``unpricedTurns``), overall and per
+   model in ``byModel``, one total per copy of the project, keyed by the local
+   project id that recorded it: copies that push to one repository each change
+   only their own entry, so their pushes merge without a conflict, and a pull
+   keeps this copy's entry. The project's total is the sum of the entries. A
+   turn the agent reports several times counts once. When several models served
+   a turn (``llmUsage.models``), each model's own tokens and cost go to its
+   ``byModel`` total; otherwise the whole turn goes to its main model. It is kept
+   when the chat is cleared or cut to its latest 50 turns, and still written to
+   ``buml/diagrams.json`` when the chat is left out of the repository.
 
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.

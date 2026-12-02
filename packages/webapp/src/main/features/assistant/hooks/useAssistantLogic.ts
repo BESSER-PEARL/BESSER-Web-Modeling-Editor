@@ -36,8 +36,10 @@ import { recentHistoryFrom } from './recentHistory';
 import {
   messagesFromProjectConversation,
   projectConversationTurns,
+  sameStoredTurns,
   sameTurns,
   toProjectConversation,
+  withExchangeUsage,
 } from './projectConversation';
 import {
   autoFixFailedMessage,
@@ -69,6 +71,7 @@ import {
   switchDiagramIndexThunk,
   bumpEditorRevision,
   setProjectConversation,
+  recordAssistantTurnUsage,
 } from '../../../app/store/workspaceSlice';
 import { ApollonEditorContext } from '../../editors';
 import {
@@ -79,7 +82,7 @@ import {
   type InjectionCommand,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import { isUMLModel, type AssistantTurnUsage, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -403,6 +406,8 @@ export function useAssistantLogic({
   const messageListContainerRef = useRef<HTMLDivElement>(null);
   const operationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const isSendingRef = useRef(false);
+  /** Each agent turn's last usage report, so a report arriving after its exchange is gone still counts once. */
+  const reportedTurnsRef = useRef(new Map<string, AssistantTurnUsage>());
 
   /**
    * Id of the optimistic "🎤 Transcribing…" user bubble appended the moment a
@@ -982,8 +987,22 @@ export function useAssistantLogic({
     }
   };
 
+  /** Keep a terminal reply's `llmUsage` on its exchange of the project conversation and in the project's total,
+   *  whether or not the project records traces. */
+  const recordUsage = (raw: unknown, turnId: unknown) => {
+    const usage = readLlmUsage(raw);
+    const project = selectProject(store.getState());
+    if (!usage || !project || project.id !== conversationStore.getProjectId()) return;
+    const id = typeof turnId === 'string' ? turnId : undefined;
+    const { messages, previous } = withExchangeUsage(conversationStore.getMessages(), id, usage, id ? reportedTurnsRef.current.get(id) : undefined);
+    if (id) reportedTurnsRef.current.set(id, usage);
+    setMessages(messages);
+    dispatch(recordAssistantTurnUsage({ projectId: project.id, previous, usage, at: new Date().toISOString() }));
+  };
+
   const handleAction = async (payload: AssistantActionPayload) => {
     recordReply(payload);
+    recordUsage(payload.llmUsage, payload.turnId);
     // Let the streaming sub-hook handle streaming/progress actions first
     if (streaming.handleStreamingAction(payload, setMessages)) {
       if (payload.action === 'stream_done') trackReply('stream', payload.diagramType);
@@ -1499,6 +1518,7 @@ export function useAssistantLogic({
 
     const onInjection = (command: InjectionCommand) => {
       const usage = readLlmUsage(command.llmUsage);
+      recordUsage(command.llmUsage, command.turnId);
       if (typeof command.message === 'string' && command.message !== INJECTION_FALLBACK_MESSAGE) {
         recordAssistantReply(currentProjectRef.current, 'answer', command.message, usage);
       } else if (usage) {
@@ -2020,7 +2040,7 @@ export function useAssistantLogic({
       // Only the project this conversation belongs to (a switch rebinds it first).
       if (!project || project.id !== conversationStore.getProjectId()) return;
       const turns = projectConversationTurns(conversationStore.getMessages());
-      if (sameTurns(turns, project.assistantConversation?.turns)) return;
+      if (sameStoredTurns(turns, project.assistantConversation?.turns)) return;
       dispatch(setProjectConversation({ projectId: project.id, conversation: toProjectConversation(turns) }));
     };
     const unsubscribe = conversationStore.subscribe(() => {

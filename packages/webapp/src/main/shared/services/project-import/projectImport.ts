@@ -18,7 +18,7 @@ import {
   StoredAgentProfileConfigurationMapping,
   StoredUserProfile,
 } from '../storage/local-storage-types';
-import { readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
+import { isTraceabilityEnabled, mergeRepoTrace, readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
 import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
@@ -425,8 +425,15 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const { project: base, personalization } = readRepoModel(data);
   const filled = fillMissingDiagrams({ ...base, id: projectId });
   const local = ProjectStorageRepository.loadProject(projectId);
-  const project = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  const restored = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  // This copy's usage is newest here; the repo's copy of it may predate the last turns.
+  const ownUsage = local?.assistantUsage?.[projectId];
+  const project = ownUsage ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } } : restored;
   storeImportedProject(project, personalization);
+  // A later push bundles the local trace: without the repo's operations, the three-way merge would delete them.
+  // A project that records no trace takes none, or a pull would bring back a cleared one.
+  const trace = (data as { trace?: unknown }).trace;
+  if (trace !== undefined && isTraceabilityEnabled(project)) mergeRepoTrace(projectId, trace);
   return project;
 }
 

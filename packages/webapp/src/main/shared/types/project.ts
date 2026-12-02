@@ -362,6 +362,12 @@ export interface BesserProject {
      * `shared/traceability/traceStore.ts`). Optional, so no schema bump.
      */
     traceabilityEnabled?: boolean;
+    /**
+     * Save the assistant conversation (and the trace, which holds its requests) in the project's GitHub repo.
+     * The chat goes when unset; the trace only on an explicit `true`, set by a push from the dialog.
+     * Optional, so no schema bump.
+     */
+    publishAssistantConversation?: boolean;
   };
   /** derivedDiagramId → ElementLineageMap. Sidecar; populated
    *  by the inter-diagram derivation hooks after the derived diagram
@@ -375,12 +381,53 @@ export interface BesserProject {
    *  read by no converter and left out of generation requests. Optional, so no
    *  schema bump. */
   assistantConversation?: ProjectConversation;
+  /** What the assistant chat used over the project's life, kept when the chat is cleared or cut: one total per copy
+   *  of the project, keyed by the local project id that recorded it, so copies pushing to one repository merge
+   *  without a conflict. The project's total is their sum. Optional. */
+  assistantUsage?: Record<string, ProjectAssistantUsage>;
+}
+
+/** The LLM usage of one assistant turn, as the modeling agent reports it (`llmUsage`). */
+export interface AssistantTurnUsage {
+  /** The model that used the most tokens. */
+  model: string;
+  provider?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  cachedTokens?: number;
+  /** Absent when a call of the turn had no price. */
+  costUsd?: number;
+  /** Each model's own usage, when more than one model served the turn. */
+  models?: AssistantModelUsage[];
+}
+
+/** One model's share of an assistant turn (a row of `llmUsage.models`). */
+export type AssistantModelUsage = Omit<AssistantTurnUsage, 'models'>;
+
+/** Running totals of assistant turns. `costUsd` sums the priced turns; `unpricedTurns` counts the others. */
+export interface AssistantUsageTotals {
+  turns: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  costUsd: number;
+  unpricedTurns: number;
+}
+
+export interface ProjectAssistantUsage extends AssistantUsageTotals {
+  byModel: Record<string, AssistantUsageTotals & { provider?: string }>;
+  updatedAt: string;
 }
 
 /** One turn of the assistant conversation stored on a project. */
 export interface ProjectConversationTurn {
   role: 'user' | 'assistant';
   content: string;
+  /** When the message was written (ISO). */
+  at?: string;
+  /** On the last reply of an exchange: the model and the usage of the agent turns it took. */
+  model?: string;
+  llmUsage?: AssistantTurnUsage;
 }
 
 /** The assistant conversation stored on a project: its latest turns. */
@@ -391,6 +438,10 @@ export interface ProjectConversation {
 
 /** The two ways into the editor, chosen on the first-run landing. */
 export type InterfaceMode = 'model' | 'agent';
+
+/** Whether the assistant conversation goes to the project's GitHub repo: yes unless the user left it out. */
+export const publishesAssistantConversation = (project: BesserProject): boolean =>
+  project.settings?.publishAssistantConversation !== false;
 
 // Helper to get the active diagram for a type
 export const getActiveDiagram = (project: BesserProject, type: SupportedDiagramType): ProjectDiagram | undefined => {

@@ -187,6 +187,25 @@ describe('an assistant turn', () => {
     expect(readLlmUsage({ provider: 'openai' })).toBeUndefined();
     expect(readLlmUsage('gpt')).toBeUndefined();
   });
+
+  it('reads the cached tokens and the cost the agent reports, when it reports them', () => {
+    // modeling-agent@b9bf297 TurnUsage.snapshot: cachedTokens always, costUsd only when every call had a price.
+    expect(readLlmUsage({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6.2, costUsd: 0.00125 }))
+      .toEqual({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6, costUsd: 0.00125 });
+    expect(readLlmUsage({ model: 'm', cachedTokens: 'x', costUsd: -1 })).toEqual({ model: 'm' });
+  });
+
+  it("reads each model's own usage when several served the turn", () => {
+    // modeling-agent TurnUsage.snapshot adds `models` when more than one model served the turn.
+    const luna = { model: 'gpt-6-luna', provider: 'openai', inputTokens: 1100, outputTokens: 100, cachedTokens: 0, costUsd: 0.00016 };
+    const sol = { model: 'gpt-6-sol', provider: 'openai', inputTokens: 3000, outputTokens: 1200, cachedTokens: 2000, costUsd: 0.0144 };
+    const report = { ...sol, inputTokens: 4100, outputTokens: 1300, costUsd: 0.01456 };
+    expect(readLlmUsage({ ...report, models: [luna, sol] })).toEqual({ ...report, models: [luna, sol] });
+    // A row that does not parse drops the breakdown (the rows must add up to the turn), not the turn.
+    expect(readLlmUsage({ ...report, models: [luna, { provider: 'openai' }] })).toEqual(report);
+    expect(readLlmUsage({ ...report, models: 'gpt-6-luna' })).toEqual(report);
+    expect(readLlmUsage({ ...report, models: [] })).toEqual(report);
+  });
 });
 
 describe('merging trace fragments', () => {

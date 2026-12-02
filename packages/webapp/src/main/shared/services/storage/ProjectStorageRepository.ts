@@ -18,6 +18,7 @@ import {
 import {
   localStorageDeployLinkedRepoPrefix,
   localStorageGitHubLinkPrefix,
+  localStorageGitHubPushedExportPrefix,
   localStorageLegacyGitHubAutoCommit,
   localStorageLegacyGitHubLinkedRepos,
   localStorageProjectPrefix,
@@ -521,6 +522,7 @@ export class ProjectStorageRepository {
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}`);
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}_github`);
     localStorage.removeItem(`${localStorageGitHubLinkPrefix}${projectId}`);
+    localStorage.removeItem(`${localStorageGitHubPushedExportPrefix}${projectId}`);
   }
   
   // Helper: Update projects list

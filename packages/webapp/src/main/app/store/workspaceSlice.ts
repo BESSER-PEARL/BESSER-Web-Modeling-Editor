@@ -9,6 +9,7 @@ import {
   MAX_DIAGRAMS_PER_TYPE,
   PerspectiveSettings,
   ProjectConversation,
+  AssistantTurnUsage,
   ProjectDiagram,
   SupportedDiagramType,
   QuantumCircuitData,
@@ -23,6 +24,7 @@ import {
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { DeepPartial } from '../../shared/utils/types';
+import { addTurnUsage } from '../../shared/utils/assistantUsage';
 import {
   recordDiagramCreated,
   recordDiagramDeleted,
@@ -738,6 +740,28 @@ const workspaceSlice = createSlice({
         ProjectStorageRepository.saveProject(state.project!);
       });
     },
+    /** A usage report of an assistant turn: added to this copy's running total (`previous`: the turn's earlier report). */
+    recordAssistantTurnUsage(
+      state,
+      action: PayloadAction<{ projectId: string; previous?: AssistantTurnUsage; usage: AssistantTurnUsage; at: string }>,
+    ) {
+      const { projectId, previous, usage, at } = action.payload;
+      if (state.project?.id !== projectId) return;
+      const totals = state.project.assistantUsage;
+      state.project.assistantUsage = { ...totals, [projectId]: addTurnUsage(totals?.[projectId], previous, usage, at) };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
+    /** Whether the assistant conversation is saved in the project's GitHub repo (`settings.publishAssistantConversation`). */
+    setPublishAssistantConversation(state, action: PayloadAction<{ projectId: string; publish: boolean }>) {
+      const { projectId, publish } = action.payload;
+      if (state.project?.id !== projectId) return;
+      state.project.settings = { ...state.project.settings, publishAssistantConversation: publish };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
     clearError(state) {
       state.error = null;
     },
@@ -1036,6 +1060,8 @@ export const {
   bumpEditorRevision,
   setProjectAttribution,
   setProjectConversation,
+  recordAssistantTurnUsage,
+  setPublishAssistantConversation,
   clearError,
   updateProjectInfo,
   changeEditorMode,

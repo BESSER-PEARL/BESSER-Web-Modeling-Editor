@@ -408,8 +408,8 @@ describe('useAssistantLogic keeps the conversation with the project (BESSER#745)
     await waitFor(
       () =>
         expect(store.getState().workspace.project?.assistantConversation?.turns).toEqual([
-          { role: 'user', content: 'A library system with books and loans' },
-          { role: 'assistant', content: 'Created Book and Loan.' },
+          { role: 'user', content: 'A library system with books and loans', at: expect.any(String) },
+          { role: 'assistant', content: 'Created Book and Loan.', at: expect.any(String) },
         ]),
       { timeout: 4000 },
     );

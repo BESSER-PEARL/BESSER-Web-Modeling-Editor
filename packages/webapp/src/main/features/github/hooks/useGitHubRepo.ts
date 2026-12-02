@@ -6,7 +6,7 @@ import { ApiError } from '../../../shared/api/api-client';
 import { deployToGitHub } from '../../../shared/api/github';
 import type { components } from '../../../shared/api/generated/besser-openapi';
 import { normalizeProjectName } from '../../../shared/utils/projectName';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import type { BesserProject } from '../../../shared/types/project';
 import { isGrapesJSProjectData } from '../../../shared/types/project';
 import { buildVersionGuiModel, collectVariantProfiles } from '../../../shared/utils/buildWebAppVersions';
@@ -210,12 +210,9 @@ export const useGitHubRepo = () => {
         // and ship it alongside the deploy payload, so the backend can drop it
         // into the repo as `diagrams.json` and the file stays re-importable via
         // the editor's "Import Project" action.
-        // Skip bundled personalization here — saved configurations and user
-        // profiles are local user state, not something we want pushed into a
-        // (potentially public) GitHub repo on every deploy.
-        const projectExport = buildProjectExportEnvelope(projectForBackend, undefined, {
-          includePersonalization: false,
-        });
+        // Without personalization: saved configurations and user profiles are
+        // local user state, not something to push into a (potentially public) repo.
+        const projectExport = await buildGitHubExportEnvelope(projectForBackend);
 
         // For a web app deploy, generate from the BASE version only — never a
         // personalized page variant. The bundled ``projectExport`` above keeps

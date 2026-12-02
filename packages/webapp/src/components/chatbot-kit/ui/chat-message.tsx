@@ -41,6 +41,7 @@ import {
   isRunNotificationOn,
   turnOnRunNotification,
 } from "@/main/features/spec-driven/runFinishNotice"
+import type { AssistantTurnUsage } from "@/main/shared/types/project"
 import type {
   SpecDrivenMessageState,
   SpecDrivenPhaseView,
@@ -211,6 +212,8 @@ export interface Message {
   injectionType?: string
   /** Structured spec-driven run state, rendered as a card. */
   specDriven?: SpecDrivenMessageState
+  /** LLM usage of the exchange this message opens (or, restored from a project, closes), per agent turn. */
+  turnUsage?: Record<string, AssistantTurnUsage>
 }
 
 export interface ChatMessageProps extends Message {
