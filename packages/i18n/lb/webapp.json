@@ -1676,6 +1676,12 @@
       "none": "Keen API-Schlëssel",
       "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren."
     },
+    "changeTarget": {
+      "app": "Ännerunge ginn un: d'App",
+      "model": "Ännerunge ginn un: d'Modell",
+      "appTitle": "Är nächst Ännerung geet un déi generéiert App (hire Code). Klickt fir amplaz d'Diagrammer z'änneren.",
+      "modelTitle": "Är nächst Ännerung geet un d'Modell (d'Diagrammer). Klickt fir amplaz déi generéiert App z'änneren."
+    },
     "runCard": {
       "notifyMe": "Mech informéieren, wann et fäerdeg ass",
       "notifyOn": "Dir gitt informéiert, wann et fäerdeg ass",

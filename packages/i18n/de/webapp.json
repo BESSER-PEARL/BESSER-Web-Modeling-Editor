@@ -1676,6 +1676,12 @@
       "none": "Kein API-Schlüssel",
       "title": "Nächste Generierung: {{label}}. Zum Ändern klicken."
     },
+    "changeTarget": {
+      "app": "Änderungen gehen an: die App",
+      "model": "Änderungen gehen an: das Modell",
+      "appTitle": "Ihre nächste Änderung geht an die generierte App (ihren Code). Klicken, um stattdessen die Diagramme zu ändern.",
+      "modelTitle": "Ihre nächste Änderung geht an das Modell (die Diagramme). Klicken, um stattdessen die generierte App zu ändern."
+    },
     "runCard": {
       "notifyMe": "Benachrichtigen, wenn fertig",
       "notifyOn": "Sie werden benachrichtigt, wenn es fertig ist",
