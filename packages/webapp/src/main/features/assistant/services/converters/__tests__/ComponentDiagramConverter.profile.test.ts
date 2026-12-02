@@ -21,9 +21,9 @@ describe('ComponentDiagramConverter agentic profile', () => {
       { source: 'retriever', target: 'writer', stereotype: 'collaborates' },
       { source: 'writer', target: 'retriever', stereotype: 'collaborates', collaborationDirection: 'directed' },
     ]);
-    const edges = Object.values(model.relationships);
+    const edges = model.edges;
     expect(edges).toHaveLength(1);
-    expect(edges[0]).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
+    expect(edges[0].data).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
   });
 
   it('reads the retired kinds an older agent sends as typed edges only where the roles fit', () => {
@@ -46,7 +46,7 @@ describe('ComponentDiagramConverter agentic profile', () => {
         { id: 'repo', name: 'Repo', stereotype: 'tool' },
       ],
     );
-    expect(Object.values(model.relationships).map((rel: any) => rel.stereotype)).toEqual([
+    expect(model.edges.map((edge: any) => edge.data.stereotype)).toEqual([
       'knows',
       'submits',
       'supervises',
@@ -66,6 +66,8 @@ describe('ComponentDiagramConverter agentic profile', () => {
         { id: 'b', name: 'Peer B' },
       ] as any,
     );
-    expect(Object.values(model.relationships)).toEqual([expect.objectContaining({ stereotype: 'collaborates' })]);
+    expect(model.edges).toEqual([
+      expect.objectContaining({ data: expect.objectContaining({ stereotype: 'collaborates' }) }),
+    ]);
   });
 });
