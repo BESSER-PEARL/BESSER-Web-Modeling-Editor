@@ -19,7 +19,6 @@ const manifest = (patch: Record<string, unknown> = {}) =>
     arch: 'x64',
     python: { version: '3.11.14' },
     layout: { python: 'python/bin/python3', sites: { backend: 'sites/backend', agent: 'sites/agent' }, agentDir: 'agent', nltkData: 'nltk_data' },
-    tensorflow: false,
     ...patch,
   });
 
@@ -49,7 +48,6 @@ describe('bundled runtime discovery', () => {
       pythonVersion: '3.11.14',
       backendSite: path.join(RT, 'sites', 'backend'),
       agent: { site: path.join(RT, 'sites', 'agent'), dir: path.join(RT, 'agent'), nltkData: path.join(RT, 'nltk_data') },
-      tensorflow: false,
     });
   });
 
@@ -103,9 +101,8 @@ describe('sidecar command lines', () => {
     // The agent reads BESSER_DESKTOP_LLM_KEY itself: no launcher monkeypatches any more.
     expect(args).not.toContain('--agent-key');
     expect(args.slice(-2)).toEqual(['--script', path.join(RT, 'agent', 'modeling_agent.py')]);
-    // Agent 8.2.0 trains no intent classifier: no lexical stand-in, with or without TensorFlow.
+    // Agent 8.2.0 trains no intent classifier: no lexical stand-in.
     expect(args).not.toContain('--lexical-ic-fallback');
-    expect(agentArgs({ ...runtime, tensorflow: true }, '/l.py').args).toEqual(args);
   });
 
   it("agent env: caches under the profile, the user's shell keys removed, the desktop key passed", () => {

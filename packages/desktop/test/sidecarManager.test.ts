@@ -54,7 +54,6 @@ const BUNDLED: BundledRuntime = {
   pythonVersion: '3.11.14',
   backendSite: '/rt/sites/backend',
   agent: { site: '/rt/sites/agent', dir: '/rt/agent', nltkData: '/rt/nltk_data' },
-  tensorflow: false,
 };
 
 interface Spawned {

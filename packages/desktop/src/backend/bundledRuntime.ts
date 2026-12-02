@@ -25,7 +25,6 @@ export interface RuntimeManifest {
     agentDir: string | null;
     nltkData: string | null;
   };
-  tensorflow?: boolean;
   besser?: { source?: string; ref?: string };
   agent?: { source?: string; ref?: string } | null;
 }
@@ -36,7 +35,6 @@ export interface BundledRuntime {
   pythonVersion: string;
   backendSite: string;
   agent: { site: string; dir: string; nltkData: string | null } | null;
-  tensorflow: boolean;
 }
 
 export interface RuntimeLocation {
@@ -100,7 +98,6 @@ export function loadBundledRuntime(
     agent: agentOk
       ? { site: agentSite!, dir: agentDir!, nltkData: layout.nltkData ? path.join(dir, layout.nltkData) : null }
       : null,
-    tensorflow: manifest.tensorflow === true,
   };
 }
 

@@ -78,7 +78,6 @@ without it the app still builds and uses the user's Python or the hosted backend
 # (BESSER feature/migration-react-flow-sync, modeling-agent feature/react-flow-v4-context)
 BESSER_SRC=/path/to/BESSER AGENT_SRC=/path/to/modeling-agent node scripts/bundle-python.mjs
 BESSER_REF=<branch|tag|sha> AGENT_REF=<branch|tag|sha> node scripts/bundle-python.mjs
-node scripts/bundle-python.mjs --with-tensorflow        # or BUNDLE_WITH_TF=1
 node scripts/bundle-python.mjs --arch x64               # on an arm64 Mac: cross-installs x64 wheels
 ```
 
@@ -93,8 +92,7 @@ diagram contract) or the agent has no `src/protocol/v4_to_v3.py` (its v4 boundar
 BESSER v8.9.4 and modeling-agent v8.1.5 do not. `runtime.json` records the commit of each.
 
 **Hash-locked dependencies.** When a source has `requirements-desktop.lock` at its root (a
-`uv pip compile --universal --generate-hashes` lock its repository keeps current; the agent's
-`requirements-desktop-tensorflow.lock` is used with `--with-tensorflow`), its dependencies are
+`uv pip compile --universal --generate-hashes` lock its repository keeps current), its dependencies are
 installed from it with `pip install --require-hashes --no-deps`: every file pip downloads must
 match a hash in the lock. BESSER itself is then installed from the pinned checkout with
 `--no-deps` (the agent is not pip-installed; its tree is copied). A release refuses to start
@@ -108,10 +106,10 @@ only an sdist then needs a wheel added upstream. `runtime.json` records `hashLoc
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `python/`        | CPython 3.11.14 (python-build-standalone 20251014) from python-build-standalone (`install_only_stripped`, SHA-256 pinned per target, cached in `build/cache/`) |
 | `sites/backend/` | `pip install --target`: BESSER + its `requirements-desktop.lock` (hash-checked; else `backend/requirements.txt`)                                              |
-| `sites/agent/`   | `pip install --target`: the agent's `requirements-desktop.lock` (hash-checked; else `requirements.txt`, TensorFlow extra dropped by default)                    |
+| `sites/agent/`   | `pip install --target`: the agent's `requirements-desktop.lock` (hash-checked; else `requirements.txt`, an older agent's TensorFlow extra dropped)               |
 | `agent/`         | the agent's source tree: `modeling_agent.py`, `src/`, `patches/`, `uml_specs/`, `requirements.txt`                                                             |
 | `nltk_data/`     | the English `punkt`/`punkt_tab` tokenizers BAF would otherwise download at every start                                                                         |
-| `runtime.json`   | python version, sources/refs, TensorFlow flag, sizes, and the layout the app reads                                                                             |
+| `runtime.json`   | python version, sources/refs and commits, `hashLocked` per source, sizes, and the layout the app reads                                                         |
 
 The backend and the agent have separate site directories because their pins conflict (BAF pins
 `websockets==11.0.3`, the backend needs `>=15`); one interpreter runs both. The script prunes
@@ -125,10 +123,9 @@ would be copied into generated projects).
 Sizes on Linux x64 (measured 2026-11-24; BESSER 8.11.0 `10a6e9c7` and modeling-agent 8.2.0 `d7f87fe`,
 both hash-locked; sizes in MiB as the script prints them):
 
-|                         | Runtime on disk                                           | gzip of it (≈ installer share) | Agent cold start                                 |
-| ----------------------- | --------------------------------------------------------- | ------------------------------ | ------------------------------------------------ |
-| default (no TensorFlow) | 945 MiB (python 75 MiB, backend 213 MiB, agent 656 MiB)   | 295 MiB                        | ~4.5 s (both sidecars ready 4.4–5.0 s after launch) |
-| `--with-tensorflow`     | earlier build: 2.36 GB (tensorflow 939 MB); not rebuilt   | earlier build: 659 MB          | agent 8.2.0: as without (nothing trains); older agents ~160 s |
+| Runtime on disk                                         | gzip of it (≈ installer share) | Agent cold start                                    |
+| ------------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
+| 945 MiB (python 75 MiB, backend 213 MiB, agent 656 MiB) | 295 MiB                        | ~4.5 s (both sidecars ready 4.4–5.0 s after launch) |
 
 The Linux AppImage with the default runtime is 433 MiB (454 MB). BESSER 8.11.0 added 2 MiB
 (the traceability metamodel and the Spec-Driven Agent's new modules); agent 8.2.0 none. The
@@ -139,13 +136,15 @@ compressed before. Pruning saves ~86 MiB; bytecode adds ~213 MiB on disk and sav
 remaining agent dependencies: chromadb's Rust bindings 56 MiB, pandas 38 MiB, numpy 60 MiB,
 streamlit 26 MiB.
 
-**TensorFlow is optional, off by default, and unused by modeling-agent 8.2.0.** From 8.2.0 the agent
-gives no state an intent: every message, typed or spoken, is routed by its own LLM classifier, so BAF
-builds and trains no intent classifier and nothing imports TensorFlow (its log says "training
-started" and "training finished" in the same millisecond). Bundling it only adds about 1.1 GB. It
-still matters for an older agent, which trained a Keras network per state at every start; the
-launcher's lexical stand-in for that classifier (`besser_lexical_ic.py`) was removed with 8.2.0,
-so an older agent without TensorFlow needs it back (see git history).
+**No TensorFlow.** From 8.2.0 the agent gives no state an intent: every message, typed or spoken,
+is routed by its own LLM classifier, so BAF builds and trains no intent classifier and nothing
+imports TensorFlow (its log says "training started" and "training finished" in the same
+millisecond). Since the 2026-12-02 update the agent no longer asks for BAF's `[tensorflow]` extra
+at all (its `requirements-desktop-tensorflow.lock` holds the same pins as the default lock), so the
+bundle script's `--with-tensorflow` / `BUNDLE_WITH_TF=1`, the release workflow's `with_tensorflow`
+input, the `tensorflow` field of `runtime.json` and the app's 600 s agent start limit for it were
+removed. An old flag is refused with an explanation instead of being ignored. An agent older than
+8.2.0 trained a Keras network per state at every start and is not a supported source any more.
 
 **What the bundled runtime does not ship** (the Spec-Driven Agent's build and check tools). The
 runtime holds Python and the two services, nothing else. The Spec-Driven Agent runs the user's own
@@ -203,7 +202,7 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Command     | `python -I -u -X utf8 -B besser_sidecar.py --secrets-on-stdin --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --script agent/modeling_agent.py`                                                                                                                                                           |
 | Port        | 19000–19002, else any free port                                                                                                                         | 19010–19012, else any free port                                                                                                                                                                                                                                        |
-| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; 180 s limit, 600 s with TensorFlow). Agent 8.2.0 answers `"protocolVersion": "2.3"`                                                                                  |
+| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; 180 s limit). The agent of 2026-12-02 answers `"protocolVersion": "2.4"`                                                                                  |
 | Working dir | `<userData>/backend` (generated output)                                                                                                                 | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`)                                                          |
 | Env         | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine); shell `*_API_KEY` variables are removed |
 | Log         | `logs/backend.log`                                                                                                                                      | `logs/agent.log`                                                                                                                                                                                                                                                       |
@@ -605,8 +604,7 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
   macOS, notarization signs every Mach-O file in `resources/runtime` under the hardened runtime
   with `build-resources/entitlements.mac.plist` (JIT, unsigned executable memory, library
   validation off for the wheels' native modules, microphone); **untested** without an Apple
-  identity: drop an entitlement the first notarized build proves unnecessary. TensorFlow has no `tensorflow-cpu` wheel for macOS, so `--with-tensorflow` there
-  needs the requirement swapped for `tensorflow`.
+  identity: drop an entitlement the first notarized build proves unnecessary.
 - **Installer and update size**: the runtime adds several hundred MB, and electron-updater
   downloads the whole installer for each update (no differential updates for AppImage/NSIS
   with this much binary content). Shipping the runtime as a separately versioned download

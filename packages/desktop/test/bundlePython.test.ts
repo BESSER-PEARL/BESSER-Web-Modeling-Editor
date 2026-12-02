@@ -42,24 +42,31 @@ describe('bundle-python: target selection', () => {
     expect(bundle.pipPlatforms('darwin', 'x64')).toEqual(['macosx_11_0_x86_64']);
   });
 
-  it('drops only the tensorflow extra of BAF unless asked', () => {
+  it("drops an older agent's tensorflow extra of BAF from unlocked requirements", () => {
     const reqs = '# BAF\nbesser-agentic-framework[tensorflow] == 4.5.3\nopenai == 1.93.0\n';
-    expect(bundle.agentRequirements(reqs, false)).toBe('# BAF\nbesser-agentic-framework == 4.5.3\nopenai == 1.93.0\n');
-    expect(bundle.agentRequirements(reqs, true)).toBe(reqs);
-    expect(bundle.agentRequirements('besser-agentic-framework[llms, tensorflow]==4.5.3', false)).toBe('besser-agentic-framework[llms]==4.5.3');
+    expect(bundle.agentRequirements(reqs)).toBe('# BAF\nbesser-agentic-framework == 4.5.3\nopenai == 1.93.0\n');
+    expect(bundle.agentRequirements('besser-agentic-framework[llms, tensorflow]==4.5.3')).toBe('besser-agentic-framework[llms]==4.5.3');
+    const current = 'besser-agentic-framework == 4.5.3\n';
+    expect(bundle.agentRequirements(current)).toBe(current);
   });
 
-  it('parses options: platform/arch, TensorFlow opt-in, sources and refs', () => {
-    const options = bundle.parseOptions(['--platform', 'darwin', '--arch', 'x64', '--with-tensorflow'], {
+  it('parses options: platform/arch, sources and refs', () => {
+    const options = bundle.parseOptions(['--platform', 'darwin', '--arch', 'x64'], {
       BESSER_SRC: '/src/BESSER',
       AGENT_REF: 'develop',
     });
-    expect(options).toMatchObject({ platform: 'darwin', arch: 'x64', release: false, withTensorflow: true, withAgent: true, compile: true });
+    expect(options).toMatchObject({ platform: 'darwin', arch: 'x64', release: false, withAgent: true, compile: true });
+    expect(options).not.toHaveProperty('withTensorflow');
     expect(options.outDir).toMatch(/build[\\/]python[\\/]darwin-x64$/);
     expect(options.besser).toMatchObject({ src: '/src/BESSER', ref: bundle.DEV_DEFAULT_REFS.besser });
     expect(options.agent).toMatchObject({ src: undefined, ref: 'develop' });
-    expect(bundle.parseOptions([], { BUNDLE_WITH_TF: '1' }).withTensorflow).toBe(true);
     expect(() => bundle.parseOptions(['--platform', 'sunos'], {})).toThrow();
+  });
+
+  it('refuses the removed TensorFlow opt-in instead of ignoring it', () => {
+    expect(() => bundle.parseOptions(['--with-tensorflow'], {})).toThrow(/--with-tensorflow .*was removed/);
+    expect(() => bundle.parseOptions([], { BUNDLE_WITH_TF: '1' })).toThrow(/was removed/);
+    expect(() => bundle.parseOptions([], { BUNDLE_WITH_TF: '' })).not.toThrow();
   });
 });
 
@@ -147,20 +154,15 @@ describe('bundle-python: source selection', () => {
 describe('bundle-python: hash-locked installs (CONTRACTS §3)', () => {
   const has = (...files: string[]) => (p: string) => files.includes(p);
 
-  it('finds the lock at the source root; the agent with TensorFlow uses its own lock', () => {
+  it('finds the lock at the source root, for both sources', () => {
     expect(bundle.lockFileFor('besser', '/b', { exists: has('/b/requirements-desktop.lock') })).toBe(
       '/b/requirements-desktop.lock',
     );
     expect(bundle.lockFileFor('besser', '/b', { exists: has() })).toBeNull();
     const agentFiles = has('/a/requirements-desktop.lock');
     expect(bundle.lockFileFor('agent', '/a', { exists: agentFiles })).toBe('/a/requirements-desktop.lock');
-    expect(bundle.lockFileFor('agent', '/a', { withTensorflow: true, exists: agentFiles })).toBeNull();
-    expect(
-      bundle.lockFileFor('agent', '/a', {
-        withTensorflow: true,
-        exists: has('/a/requirements-desktop-tensorflow.lock'),
-      }),
-    ).toBe('/a/requirements-desktop-tensorflow.lock');
+    // The agent's old TensorFlow lock is never used.
+    expect(bundle.lockFileFor('agent', '/a', { exists: has('/a/requirements-desktop-tensorflow.lock') })).toBeNull();
   });
 
   it('installs from the lock with --require-hashes, then the project without its dependencies', () => {
@@ -182,9 +184,7 @@ describe('bundle-python: hash-locked installs (CONTRACTS §3)', () => {
 
   it('a release refuses a source without its lock', () => {
     expect(() => bundle.requireLockForRelease('besser', null, { release: true })).toThrow(/requirements-desktop\.lock/);
-    expect(() => bundle.requireLockForRelease('agent', null, { release: true, withTensorflow: true })).toThrow(
-      /requirements-desktop-tensorflow\.lock/,
-    );
+    expect(() => bundle.requireLockForRelease('agent', null, { release: true })).toThrow(/requirements-desktop\.lock/);
     expect(() => bundle.requireLockForRelease('agent', '/a/l.lock', { release: true })).not.toThrow();
   });
 });

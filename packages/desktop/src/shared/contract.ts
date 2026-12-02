@@ -357,7 +357,6 @@ export interface BundledRuntimeInfo {
   available: boolean;
   pythonVersion?: string;
   hasAgent?: boolean;
-  tensorflow?: boolean;
   dir?: string;
 }
 

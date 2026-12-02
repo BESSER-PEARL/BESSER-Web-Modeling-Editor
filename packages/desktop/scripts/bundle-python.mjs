@@ -2,7 +2,7 @@
 // python-build-standalone with the BESSER backend and the modeling agent installed next to it.
 //
 //   node scripts/bundle-python.mjs [--platform linux|darwin|win32] [--arch x64|arm64] [--release]
-//                                  [--with-tensorflow] [--no-agent] [--no-compile] [--keep-pip]
+//                                  [--no-agent] [--no-compile] [--keep-pip]
 //   node scripts/bundle-python.mjs --release --check-sources   (print the release sources, or fail)
 //
 // Output: packages/desktop/build/python/<platform>-<arch>/
@@ -24,18 +24,17 @@
 //   Release (--release or BUNDLE_RELEASE=1): no default and no local checkout. Both sources must be
 //     full commit SHAs, given together as BESSER_REF + AGENT_REF, or else read from the reviewed pin
 //     file runtime-sources.json. Anything else fails before anything is downloaded.
-// Hash-locked installs (CONTRACTS §3): when a source carries `requirements-desktop.lock` (the agent:
-// `requirements-desktop-tensorflow.lock` with --with-tensorflow), its dependencies are installed from it
-// with `pip --require-hashes --no-deps`, then BESSER itself from the pinned checkout with `--no-deps`.
+// Hash-locked installs (CONTRACTS §3): when a source carries `requirements-desktop.lock`, its
+// dependencies are installed from it with `pip --require-hashes --no-deps`, then BESSER itself from the
+// pinned checkout with `--no-deps`.
 // A release (--release) refuses to build without the lock of every source it bundles.
 // Other environment variables:
 //   BUNDLE_CACHE_DIR    downloads, clones and wheels (default packages/desktop/build/cache)
-//   BUNDLE_WITH_TF=1    same as --with-tensorflow
 //   PIP_CACHE_DIR       reuse pip's download cache (CI caches it); without it pip caches nothing
 //
-// TensorFlow is optional and off by default. The modeling agent 8.2.0 and later gives no state an
-// intent, so BAF builds and trains no intent classifier and nothing imports TensorFlow; it only matters
-// for an older agent (whose start it slows by minutes). See packages/desktop/README.md.
+// No TensorFlow: the modeling agent 8.2.0 and later trains no intent classifier, and since the
+// 2026-12-02 update its requirements no longer ask for BAF's `[tensorflow]` extra. The old
+// `--with-tensorflow` / BUNDLE_WITH_TF=1 opt-in is refused (see packages/desktop/README.md).
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -199,11 +198,10 @@ export function pipPlatforms(platform, arch) {
 }
 
 /**
- * The agent's requirements with or without TensorFlow: the `[tensorflow]` extra of
- * besser-agentic-framework is dropped unless asked for. Other lines stay as they are.
+ * The agent's unlocked requirements (a development source without a lock): the `[tensorflow]` extra
+ * of besser-agentic-framework that an older agent still asks for is dropped. Other lines stay as they are.
  */
-export function agentRequirements(text, withTensorflow) {
-  if (withTensorflow) return text;
+export function agentRequirements(text) {
   return text
     .split(/\r?\n/)
     .map((line) => line.replace(/^(\s*besser-agentic-framework)\[([^\]]*)\]/i, (_m, name, extras) => {
@@ -218,21 +216,18 @@ export function agentRequirements(text, withTensorflow) {
 
 /** The hash-carrying lock files each source repository commits at its root. */
 export const LOCK_FILE = 'requirements-desktop.lock';
-export const LOCK_FILE_TENSORFLOW = 'requirements-desktop-tensorflow.lock';
 
 /** The lock to install `name`'s dependencies from, or null when the checkout has none. */
-export function lockFileFor(name, dir, { withTensorflow = false, exists = fs.existsSync } = {}) {
-  const file = name === 'agent' && withTensorflow ? LOCK_FILE_TENSORFLOW : LOCK_FILE;
-  const full = path.join(dir, file);
+export function lockFileFor(_name, dir, { exists = fs.existsSync } = {}) {
+  const full = path.join(dir, LOCK_FILE);
   return exists(full) ? full : null;
 }
 
 /** A release must install every bundled source from its lock: fail before pip runs. */
-export function requireLockForRelease(name, lock, { release, withTensorflow = false }) {
+export function requireLockForRelease(name, lock, { release }) {
   if (lock || !release) return;
-  const file = name === 'agent' && withTensorflow ? LOCK_FILE_TENSORFLOW : LOCK_FILE;
   throw new Error(
-    `A release bundle installs from hash-locked requirements, but the pinned ${LABELS[name]} commit has no ${file} ` +
+    `A release bundle installs from hash-locked requirements, but the pinned ${LABELS[name]} commit has no ${LOCK_FILE} ` +
       `at its root. Pin a commit that carries it (runtime-sources.json), or build without --release for development.`,
   );
 }
@@ -256,6 +251,12 @@ export function installSteps({ lock, requirements, project }) {
 /** Parses argv + env into options. `pins` defaults to the pin file (read only for a release). */
 export function parseOptions(argv, env = process.env, pins) {
   const flag = (name) => argv.includes(`--${name}`);
+  if (flag('with-tensorflow') || env.BUNDLE_WITH_TF === '1') {
+    throw new Error(
+      '--with-tensorflow (BUNDLE_WITH_TF=1) was removed: the modeling agent no longer depends on TensorFlow ' +
+        '(8.2.0 and later train no intent classifier). Build without it.',
+    );
+  }
   const value = (name) => {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 ? argv[i + 1] : undefined;
@@ -270,7 +271,6 @@ export function parseOptions(argv, env = process.env, pins) {
     arch,
     release,
     checkSourcesOnly: flag('check-sources'),
-    withTensorflow: flag('with-tensorflow') || env.BUNDLE_WITH_TF === '1',
     withAgent: !flag('no-agent'),
     compile: !flag('no-compile'),
     keepPip: flag('keep-pip'),
@@ -527,7 +527,7 @@ async function main() {
     throw new Error(`Cross-building ${platform}-${arch} on ${hostPlatform}-${hostArch} is only supported between macOS architectures.`);
   }
   const started = Date.now();
-  log(`target ${platform}-${arch} (${targetTriple(platform, arch)}), tensorflow ${options.withTensorflow ? 'on' : 'off'}, out ${outDir}`);
+  log(`target ${platform}-${arch} (${targetTriple(platform, arch)}), out ${outDir}`);
 
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, 'sites'), { recursive: true });
@@ -562,8 +562,8 @@ async function main() {
   requireLockForRelease('besser', backendLock, { release: options.release });
   // Resolve the agent and check its lock too before anything is installed (a release fails fast).
   const agent = options.withAgent ? resolveSource('agent', options.agent, cacheDir) : undefined;
-  const agentLock = agent ? lockFileFor('agent', agent.dir, { withTensorflow: options.withTensorflow }) : null;
-  if (agent) requireLockForRelease('agent', agentLock, { release: options.release, withTensorflow: options.withTensorflow });
+  const agentLock = agent ? lockFileFor('agent', agent.dir) : null;
+  if (agent) requireLockForRelease('agent', agentLock, { release: options.release });
   log(`installing BESSER from ${besser.label}${backendLock ? ` (hash-locked: ${LOCK_FILE})` : ' (no lock file: unhashed requirements)'}`);
   installSite(
     toolPython,
@@ -576,9 +576,9 @@ async function main() {
   if (agent) {
     log(`installing the modeling agent from ${agent.label}${agentLock ? ` (hash-locked: ${path.basename(agentLock)})` : ' (no lock file: unhashed requirements)'}`);
     copyAgentTree(agent.dir, path.join(outDir, 'agent'));
-    const reqs = path.join(cacheDir, `agent-requirements-${options.withTensorflow ? 'tf' : 'notf'}.txt`);
+    const reqs = path.join(cacheDir, 'agent-requirements.txt');
     fs.mkdirSync(cacheDir, { recursive: true });
-    fs.writeFileSync(reqs, agentRequirements(fs.readFileSync(path.join(agent.dir, 'requirements.txt'), 'utf8'), options.withTensorflow));
+    fs.writeFileSync(reqs, agentRequirements(fs.readFileSync(path.join(agent.dir, 'requirements.txt'), 'utf8')));
     installSite(toolPython, path.join(outDir, 'sites', 'agent'), installSteps({ lock: agentLock, requirements: reqs }), crossFor, (a) => a);
 
     // BAF downloads these at every start when they are missing (offline: an error each time).
@@ -643,7 +643,6 @@ for p in ("punkt", "punkt_tab"):
     release: options.release,
     besser: { source: besser.label, ref: besser.ref, commit: besser.commit, hashLocked: !!backendLock },
     agent: agent ? { source: agent.label, ref: agent.ref, commit: agent.commit, hashLocked: !!agentLock } : null,
-    tensorflow: options.withAgent && options.withTensorflow,
     precompiled: options.compile,
     builtAt: new Date().toISOString(),
     sizes: {

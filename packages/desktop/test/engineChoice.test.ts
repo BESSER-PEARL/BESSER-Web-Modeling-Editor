@@ -28,7 +28,6 @@ const RUNTIME: BundledRuntime = {
   pythonVersion: '3.11.14',
   backendSite: '/rt/sites/backend',
   agent: { site: '/rt/sites/agent', dir: '/rt/agent', nltkData: null },
-  tensorflow: false,
 };
 
 describe('feature flags', () => {

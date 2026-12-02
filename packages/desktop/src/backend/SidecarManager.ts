@@ -480,9 +480,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
       port,
       spawn: this.options.spawn,
       backoff: this.options.backoff,
-      // An agent older than 8.2.0 with TensorFlow trains a network per state before the socket
-      // opens (minutes); 8.2.0 trains nothing.
-      startTimeoutMs: this.options.agentStartTimeoutMs ?? (bundled.tensorflow ? 600_000 : 180_000),
+      startTimeoutMs: this.options.agentStartTimeoutMs ?? 180_000,
       readyIntervalMs: this.options.readyIntervalMs,
       startingMessage: `Starting the modeling assistant on port ${port}…`,
       readyMessage: `Local modeling assistant running on port ${port}.`,

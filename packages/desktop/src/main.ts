@@ -265,7 +265,7 @@ class DesktopApp implements IpcHost {
     if (process.env.BESSER_DESKTOP_LOG_REQUESTS === '1') logRequests(session.defaultSession, this.logsDir);
     this.log(
       this.bundled
-        ? `Bundled runtime: ${this.bundled.dir} (Python ${this.bundled.pythonVersion}, agent ${this.bundled.agent ? 'yes' : 'no'}, TensorFlow ${this.bundled.tensorflow ? 'yes' : 'no'})`
+        ? `Bundled runtime: ${this.bundled.dir} (Python ${this.bundled.pythonVersion}, agent ${this.bundled.agent ? 'yes' : 'no'})`
         : 'No bundled runtime.',
     );
     // The editor needs no device permissions beyond the clipboard and the assistant's microphone.

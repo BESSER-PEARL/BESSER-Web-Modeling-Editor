@@ -155,7 +155,6 @@ export function registerIpc(host: IpcHost): void {
           available: true,
           pythonVersion: host.bundled.pythonVersion,
           hasAgent: !!host.bundled.agent,
-          tensorflow: host.bundled.tensorflow,
           dir: host.bundled.dir,
         }
       : { available: false },

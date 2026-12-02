@@ -515,7 +515,7 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   LLM key, encrypted with `safeStorage`), `window/` (CSP, navigation policy, window state), `protocol/` (`app://`
   path resolution, CORS bridge), `menu/`, `files/`, `i18n/`, `github/`, `updates/`.
 - `scripts/bundle-python.mjs` builds the runtime (python-build-standalone 3.11 + `pip --target` site dirs for the
-  backend and the agent, TensorFlow opt-in). Dev builds default to the React Flow branches; `--release` requires
+  backend and the agent; no TensorFlow). Dev builds default to the React Flow branches; `--release` requires
   both source commits (SHAs, from `BESSER_REF`+`AGENT_REF` or the reviewed `runtime-sources.json`);
   `python/besser_sidecar.py` launches every sidecar (isolated mode). Secrets (the local token, the LLM key, CLI
   engine keys, the GitHub client secret) are not in the sidecars' environment: the app writes them as one JSON

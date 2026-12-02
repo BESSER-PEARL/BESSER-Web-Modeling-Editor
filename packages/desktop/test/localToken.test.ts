@@ -49,7 +49,6 @@ describe('local token', () => {
       pythonVersion: '3.11',
       backendSite: '/rt/b',
       agent: { site: '/rt/a', dir: '/rt/agent', nltkData: null },
-      tensorflow: false,
     };
     const base = { BESSER_LOCAL_TOKEN: 'from-the-shell', PATH: '/bin' };
     expect(agentEnv({ base, runtime, dataDir: '/d', key: null, localToken: 'mine' }).BESSER_LOCAL_TOKEN).toBe('mine');

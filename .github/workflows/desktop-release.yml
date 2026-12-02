@@ -31,10 +31,6 @@ on:
         description: Upload the installers to a draft GitHub release
         type: boolean
         default: false
-      with_tensorflow:
-        description: Bundle TensorFlow (about +1 GB per installer; unused by modeling-agent 8.2.0 and later, which trains no intent classifier)
-        type: boolean
-        default: false
       besser_ref:
         description: BESSER commit SHA to bundle (with agent_ref; both empty = packages/desktop/runtime-sources.json)
         type: string
@@ -116,7 +112,6 @@ jobs:
         working-directory: packages/desktop
         env:
           PIP_CACHE_DIR: ${{ runner.temp }}/pip-cache
-          BUNDLE_WITH_TF: ${{ inputs.with_tensorflow == true && '1' || '' }}
           BESSER_REF: ${{ inputs.besser_ref }}
           AGENT_REF: ${{ inputs.agent_ref }}
         run: |
