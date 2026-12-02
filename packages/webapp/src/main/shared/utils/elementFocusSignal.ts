@@ -1,19 +1,20 @@
 /**
- * elementFocusSignal — show one class-diagram element on the canvas: scroll to
+ * elementFocusSignal — show one diagram element on the canvas: centre it, select
  * it and mark it (the mark is drawn by `ModelFocusLayer`).
  *
- * Switching diagram type recreates the ApollonEditor, so a caller that switches
+ * Switching diagram type recreates the BesserEditor, so a caller that switches
  * first has no editor to focus yet. It raises a one-shot request instead, and
- * `ApollonEditorComponent` consumes it after loading the model.
+ * `BesserEditorComponent` consumes it after loading the model.
  */
-import type { ApollonEditor } from '@besser/wme';
+import type { BesserEditor } from '@besser/wme';
 
 let pending: string | null = null;
 const listeners = new Set<(elementId: string) => void>();
 
-/** Scroll the editor to the element and mark it. */
-export function focusElementOnCanvas(editor: ApollonEditor, elementId: string): void {
+/** Centre the editor on the element, select it and mark it. */
+export function focusElementOnCanvas(editor: BesserEditor, elementId: string): void {
   editor.scrollToElement(elementId);
+  editor.select([elementId]);
   listeners.forEach((listener) => listener(elementId));
 }
 

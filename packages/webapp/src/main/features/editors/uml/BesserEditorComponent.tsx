@@ -224,7 +224,7 @@ export const BesserEditorComponent: React.FC = () => {
     const diagramId = shownDiagramIdRef.current;
     // A detached canvas reads scroll 0, so only an attached one is remembered.
     if (!editor || !diagramId || !containerRef.current?.isConnected) return;
-    const view = editor.view;
+    const view = editor.canvasView;
     if (view) canvasViews.set(diagramId, view);
   }, []);
 

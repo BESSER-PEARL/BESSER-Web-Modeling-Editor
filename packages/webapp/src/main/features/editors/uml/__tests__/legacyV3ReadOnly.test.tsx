@@ -8,6 +8,8 @@ import { workspaceReducer, type WorkspaceState } from '../../../../app/store/wor
 import { BesserEditorProvider } from '../besser-editor-context';
 import { BesserEditorComponent } from '../BesserEditorComponent';
 
+vi.mock('../../../traceability', () => ({ useTraceabilityProvider: () => null }));
+
 const created: Array<{ options: Record<string, unknown>; errorListeners: Array<(e: unknown) => void> }> = [];
 
 vi.mock('@besser/wme', async (importOriginal) => {
@@ -30,6 +32,7 @@ vi.mock('@besser/wme', async (importOriginal) => {
     setAgentDiagramLinker() {}
     setLineageProvider() {}
     setElementPickerProvider() {}
+    setTraceabilityProvider() {}
     destroy() {}
   }
   return { ...actual, BesserEditor: FakeEditor };

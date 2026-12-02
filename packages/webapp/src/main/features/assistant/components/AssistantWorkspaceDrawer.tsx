@@ -29,7 +29,7 @@ import { QuickActions } from './QuickActions';
 import { ModelOverviewPanel } from './ModelOverviewPanel';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
-import { ApollonEditorContext } from '../../editors';
+import { BesserEditorContext } from '../../editors';
 import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
 import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import {
@@ -395,7 +395,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
 
   // A "Your model" row: close the sheet and select the element on the class
   // diagram, switching to it first when another diagram (or page) is open.
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   const activeDiagramType = useAppSelector(selectActiveDiagramType);
   const focusModelElement = useCallback(async (elementId: string) => {
     onOpenChange(false);
