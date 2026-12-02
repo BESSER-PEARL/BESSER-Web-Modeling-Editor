@@ -10,6 +10,7 @@ import { withReferenceDiagramData } from './validationPayload';
 import { prepareAgentModelForBackend } from '../../utils/projectExportUtils';
 import i18n from '../../i18n';
 import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-profile-graph';
+import { fromProfileView, isV4UserModel, toProfileView } from '../../utils/userProfileView';
 import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
@@ -150,10 +151,11 @@ export async function validateDiagram(
 
     // Send an unmodified diagram when a profile is unnamed so the backend can
     // identify the original boxes that need a name field.
+    const userView = model?.type === 'UserDiagram' ? toProfileView(model) : undefined;
     const unnamedUser =
-      model?.type === 'UserDiagram' &&
-      Object.values(model.elements ?? {}).some(
-        (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, model.elements),
+      !!userView &&
+      Object.values(userView.elements ?? {}).some(
+        (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, userView.elements),
       );
     const originalModel = model;
     const repairHost = getProfileRepairHost();
@@ -275,7 +277,10 @@ export async function validateDiagram(
     ) {
       const current: any = editor.model;
       if (current?.type === 'UserDiagram') {
-        const elements = { ...current.elements };
+        // The stored (v4) model is repaired in the element view and written back to v4.
+        const v4 = isV4UserModel(current);
+        const base: any = v4 ? toProfileView(current) : current;
+        const elements = { ...base.elements };
         let changed = false;
         for (const id of result.missing_user_name_fields) {
           const user = elements[id];
@@ -305,7 +310,7 @@ export async function validateDiagram(
           changed = true;
         }
         if (changed) {
-          const repaired = { ...current, elements };
+          const repaired = v4 ? fromProfileView({ ...base, elements }) : { ...current, elements };
           await repairHost.saveModel(repaired);
           editor.model = repaired;
         }

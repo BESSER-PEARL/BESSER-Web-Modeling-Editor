@@ -65,7 +65,7 @@ describe('splitUserDiagramIntoProfiles', () => {
       expect.objectContaining({ source: 'box', elementId: 'p2', rules: second.personalization }),
       expect.objectContaining({ source: 'attribute', elementId: 'a1', attribute: 'age >= 18', rules: age.personalization }),
     ]));
-    expect((model.elements.u1 as any).profilePersonalizationRules).toBeUndefined();
+    expect(((model as any).elements.u1 as any).profilePersonalizationRules).toBeUndefined();
   });
   it('splits two Users sharing a box into two profiles that both contain the shared box', () => {
     // u1 --- culture (shared) --- u2 ;  u1 also owns pi1

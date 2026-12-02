@@ -23,13 +23,11 @@
  */
 
 import type { UMLModel } from '@besser/wme';
-import { isHiddenUserModelContainer } from '@besser/wme';
-// The fixed user metamodel (a ClassDiagram) is a static asset shipped with the
-// editor package. We read it here only to learn each containment's multiplicity
-// (single `0..1` vs repeatable `0..*`) so the backend-payload merge knows which
-// same-class sibling boxes may be fused into one object and which may not. This
-// is a data import, not a feature import, so it keeps `shared/` layering clean.
-import userMetaModel from '../../../../../editor/src/main/packages/user-modeling/usermetamodel_buml_short.json';
+import { isHiddenUserModelContainer, userMetaModel } from '@besser/wme';
+import { inProfileView, isV4UserModel, fromProfileView, toProfileView } from './userProfileView';
+// The fixed user metamodel (a ClassDiagram, the library's `userMetaModel`) is read only to learn each
+// containment's multiplicity (single `0..1` vs repeatable `0..*`), so the backend-payload merge knows which
+// same-class sibling boxes may be fused into one object and which may not.
 
 /** Root class name of the user metamodel — the element that heads a profile. */
 const ROOT_CLASS_NAME = 'User';
@@ -73,7 +71,7 @@ const uniqueBoxName = (name: string, taken: Set<string>): string => {
  * keeps its original object reference. Non-UserDiagram models pass through
  * untouched, so callers can apply this unconditionally before sending.
  */
-export const uniquifyUserModelNames = (model: any): any => {
+const uniquifyUserModelNamesView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
 
   const taken = new Set<string>();
@@ -212,7 +210,7 @@ const flattenContainmentMap = (map: Map<string, Map<string, Multiplicity>>): voi
  * is nothing to merge. Intended for per-profile sub-models (one `User`), but
  * safe on any `UserDiagram` (walls at other `User` boxes, like the profile split).
  */
-export const mergeSingletonBoxes = (model: any): any => {
+const mergeSingletonBoxesView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
 
   const containment = getContainmentMap();
@@ -477,9 +475,9 @@ const makeObjectLink = (id: string, parentBoxId: string, childBoxId: string): an
  * Pure: the input model is never mutated; returns the same reference when there
  * is nothing to re-nest. Links whose endpoint classes match no route pass
  * through untouched (Personal_Information chips, Culture, …). Container box names
- * are left for the final {@link uniquifyUserModelNames} pass to make unique.
+ * are left for the final {@link uniquifyUserModelNamesView} pass to make unique.
  */
-export const reinjectHiddenContainers = (model: any): any => {
+const reinjectHiddenContainersView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
   const routes = getContainerRoutes();
   if (routes.size === 0) return model;
@@ -561,7 +559,7 @@ const GOAL_DEFAULT_DEADLINE = '2100-01-01T00:00';
  * attribute rows are created (with their metamodel `attributeId`). Pure — returns
  * the same reference when the model has no Goal box.
  */
-export const applyGoalDefaults = (model: any): any => {
+const applyGoalDefaultsView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
   const goalBoxes = Object.values(model.elements as Record<string, any>).filter(
     (el: any) => el?.type === 'UserModelName' && el.className === 'Goal',
@@ -617,21 +615,21 @@ export const applyGoalDefaults = (model: any): any => {
  * `User`. A raw canvas can violate both — a box shared by two Users, and the
  * attribute-granular chips that split one class across several boxes. This:
  *   1. splits the canvas into profiles ("Users are walls" reachability);
- *   2. merges each profile's `single`-cardinality siblings ({@link mergeSingletonBoxes});
+ *   2. merges each profile's `single`-cardinality siblings ({@link mergeSingletonBoxesView});
  *   3. re-ids every profile's elements/relationships behind a `p{i}_` prefix, so
  *      a shared box becomes a **private copy per User** (one owner each);
  *   4. carries through any element/relationship reachable from no `User`;
- *   5. runs {@link uniquifyUserModelNames} so all object names are distinct.
+ *   5. runs {@link uniquifyUserModelNamesView} so all object names are distinct.
  *
  * Non-UserDiagram models pass through untouched; a UserDiagram with no `User`
  * box falls back to name-uniquification only. Pure — never mutates the input.
  */
-export const flattenUserDiagramForBackend = (model: any): any => {
+const flattenUserDiagramForBackendView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
-  model = applyGoalDefaults(model);
+  model = applyGoalDefaultsView(model);
 
-  const profiles = splitUserDiagramIntoProfiles(model);
-  if (profiles.length === 0) return uniquifyUserModelNames(model);
+  const profiles = splitUserDiagramIntoProfilesView(model);
+  if (profiles.length === 0) return uniquifyUserModelNamesView(model);
 
   const mergedElements: Record<string, any> = {};
   const mergedRelationships: Record<string, any> = {};
@@ -640,7 +638,7 @@ export const flattenUserDiagramForBackend = (model: any): any => {
     // Capture every authored rule before singleton boxes are merged. Several
     // boxes may collapse into one backend object, but their rules must remain
     // individually attributable in the generated profile JSON.
-    const originalElements = profile.model.elements as Record<string, any>;
+    const originalElements = (profile.model as any).elements as Record<string, any>;
     const profilePersonalizationRules: Array<Record<string, unknown>> = [];
     for (const box of Object.values(originalElements)) {
       if (box?.type !== 'UserModelName') continue;
@@ -665,7 +663,7 @@ export const flattenUserDiagramForBackend = (model: any): any => {
     // Fuse single-capped siblings, then re-nest the flat canvas (`User→Disability`,
     // `User→Skill`, …) back through the hidden grouping containers so the backend
     // receives the original metamodel shape (`User→Accessibility→Disability`, …).
-    const merged = reinjectHiddenContainers(mergeSingletonBoxes(profile.model));
+    const merged = reinjectHiddenContainersView(mergeSingletonBoxesView(profile.model));
     const subElements = (merged.elements || {}) as Record<string, any>;
     const subRelationships = (merged.relationships || {}) as Record<string, any>;
     const prefix = `p${i}_`;
@@ -704,7 +702,7 @@ export const flattenUserDiagramForBackend = (model: any): any => {
     if (!claimed.has(s) && !claimed.has(t)) mergedRelationships[rid] = rel;
   });
 
-  return uniquifyUserModelNames({ ...model, elements: mergedElements, relationships: mergedRelationships });
+  return uniquifyUserModelNamesView({ ...model, elements: mergedElements, relationships: mergedRelationships });
 };
 
 /** Read the value of a named criterion (`name = Alice`) from a raw criterion string. */
@@ -736,11 +734,11 @@ export const readUserBoxName = (box: any, elements: Record<string, any>): string
  * "Users are walls" reachability (see file header). Returns [] when there is no
  * `User` box.
  */
-export const splitUserDiagramIntoProfiles = (
+const splitUserDiagramIntoProfilesView = (
   model: UMLModel | null | undefined,
 ): ProfileSubModel[] => {
-  const elements = (model?.elements || {}) as Record<string, any>;
-  const relationships = (model?.relationships || {}) as Record<string, any>;
+  const elements = ((model as any)?.elements || {}) as Record<string, any>;
+  const relationships = ((model as any)?.relationships || {}) as Record<string, any>;
 
   const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
   const boxById: Record<string, any> = {};
@@ -845,4 +843,25 @@ export const uniquifyNames = <T extends { name: string }>(entries: T[]): T[] => 
     used.add(candidate);
     return { ...entry, name: candidate };
   });
+};
+
+/* ------------------------------------------------------------------ */
+/*  Public API: a model of either form in, the same form out           */
+/* ------------------------------------------------------------------ */
+// The editor stores v4 UserDiagram models; the helpers above read the element form, so a v4 model goes
+// through `userProfileView.ts` and comes back as v4 (see that module).
+
+export const uniquifyUserModelNames = inProfileView(uniquifyUserModelNamesView);
+export const mergeSingletonBoxes = inProfileView(mergeSingletonBoxesView);
+export const reinjectHiddenContainers = inProfileView(reinjectHiddenContainersView);
+export const applyGoalDefaults = inProfileView(applyGoalDefaultsView);
+export const flattenUserDiagramForBackend = inProfileView(flattenUserDiagramForBackendView);
+
+/** Split a `UserDiagram` (either form) into its profiles; each sub-model has the input's form. */
+export const splitUserDiagramIntoProfiles = (model: UMLModel | null | undefined): ProfileSubModel[] => {
+  if (!isV4UserModel(model)) return splitUserDiagramIntoProfilesView(model);
+  return splitUserDiagramIntoProfilesView(toProfileView(model)).map((profile) => ({
+    ...profile,
+    model: fromProfileView(profile.model),
+  }));
 };

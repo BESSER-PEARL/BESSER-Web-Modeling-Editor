@@ -252,9 +252,9 @@ export function trackGeneration(
     return;
   }
   if (result.reason === 'unmounted') return;
-  if (result.reason === 'warnings_declined') {
+  if (result.reason === 'warnings_declined' || result.reason === 'read_aloud_audio_declined') {
     const { duration_ms: _durationMs, ...blocked } = base;
-    track('generator_blocked', { ...blocked, reason: 'warnings_declined' });
+    track('generator_blocked', { ...blocked, reason: result.reason });
     return;
   }
   track('generator_failed', {

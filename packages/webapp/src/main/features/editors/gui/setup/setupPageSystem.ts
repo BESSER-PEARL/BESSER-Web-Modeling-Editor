@@ -633,7 +633,10 @@ const createVariantForPage = async (
           ? i18n.t('editors.gui.pages.translatePage')
           : i18n.t('editors.gui.pages.personalizePageText')
         : i18n.t('editors.gui.pages.personalizingTitle'),
-      `Adapting "${page.getName()}" for ${profile.name}…`,
+      i18n.t('editors.gui.pages.personalizingDescription', {
+        pageName: escapeHtml(page.getName()),
+        profileName: escapeHtml(profile.name),
+      }),
     );
     let snap: PageSnapshot | null = null;
     let failure: string | null = null;
@@ -651,6 +654,7 @@ const createVariantForPage = async (
         },
       );
     } catch (err) {
+      trackFailure('editor_action_failed', err, { editor: 'gui', action: 'personalize_variant', reason: 'request' });
       failure =
         err instanceof ApiError
           ? err.message
@@ -664,7 +668,11 @@ const createVariantForPage = async (
     }
 
     if (snap) {
-      notify(editor, 'success', `✓ Personalized "${page.getName()}" for ${profile.name}.`);
+      notify(
+        editor,
+        'success',
+        i18n.t('editors.gui.pages.personalized', { pageName: page.getName(), profileName: profile.name }),
+      );
       return finishSnapshot(snap);
     }
 
@@ -792,7 +800,7 @@ const openAddVariantModal = async (editor: Editor, pages: any[], options?: { cho
       : i18n.t('editors.gui.pages.createVariantTitle'),
     description: choosePages
       ? i18n.t('editors.gui.pages.createVariantsDescription')
-      : i18n.t('editors.gui.pages.createVariantDescription', { name: pages[0]?.getName?.() }),
+      : i18n.t('editors.gui.pages.createVariantDescription', { name: escapeHtml(pages[0]?.getName?.() ?? '') }),
     confirmLabel: choosePages ? i18n.t('editors.gui.pages.createVariants') : i18n.t('editors.gui.pages.createVariant'),
     pages: choosePages ? pages.map((page) => ({ id: page.getId(), name: page.getName() })) : undefined,
     onConfirm: async (profile, { personalize, applyRules, pageIds }) => {
@@ -1324,7 +1332,7 @@ function updatePagesList(editor: Editor) {
               return i18n.t('editors.gui.pages.untitledPage');
             }
           })();
-          fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${label}</span></div>`;
+          fallback.innerHTML = `<div class="gjs-page-info"><span class="gjs-page-name">${escapeHtml(label)}</span></div>`;
           fallback.addEventListener('click', () => {
             try {
               editor.Pages.select(page);

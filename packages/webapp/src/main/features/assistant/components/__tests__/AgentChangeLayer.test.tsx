@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ project: null as unknown }));
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => ({ currentProject: state.project }) }));
 
+import { convertV3ToV4 } from '@besser/wme';
 import { AgentChangeBanner, AgentChangeLayer } from '../AgentChangeLayer';
 import { CHANGE_COLORS } from '../../../../shared/components/model-marks/ModelMarks';
 import { recordAgentIteration } from '../../../../shared/services/agentChanges/agentChanges';
@@ -14,15 +15,17 @@ const PROJECT_ID = 'p1';
 const DIAGRAM_ID = 'cd1';
 const bounds = (x: number) => ({ x, y: 0, width: 100, height: 60 });
 
-const model = (elements: Record<string, Record<string, unknown>>) => ({
-  version: '3.0.0',
-  type: 'ClassDiagram',
-  size: { width: 0, height: 0 },
-  interactive: { elements: {}, relationships: {} },
-  elements,
-  relationships: {},
-  assessments: {},
-});
+// The editor stores v4 models; the fixtures are written in the element form and lifted like a stored v3 model.
+const model = (elements: Record<string, Record<string, unknown>>) =>
+  convertV3ToV4({
+    version: '3.0.0',
+    type: 'ClassDiagram',
+    size: { width: 0, height: 0 },
+    interactive: { elements: {}, relationships: {} },
+    elements,
+    relationships: {},
+    assessments: {},
+  } as never);
 
 const BOOK = { id: 'c1', type: 'Class', name: 'Book', owner: null, bounds: bounds(0), attributes: ['a1'] };
 const TITLE = { id: 'a1', type: 'ClassAttribute', name: '+ title: str', owner: 'c1', bounds: bounds(0) };
@@ -56,7 +59,15 @@ beforeEach(() => {
   document.body.appendChild(canvas);
   // jsdom lays nothing out: give the reference class a size, so a ghost can be placed.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-    left: 0, top: 0, right: 100, bottom: 60, width: 100, height: 60, x: 0, y: 0, toJSON: () => ({}),
+    left: 0,
+    top: 0,
+    right: 100,
+    bottom: 60,
+    width: 100,
+    height: 60,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
   } as DOMRect);
 });
 
@@ -103,7 +114,12 @@ describe('AgentChangeLayer', () => {
   it('draws an older edit fainter than the newest', async () => {
     const middle = model({ c1: BOOK, a1: TITLE, c3: MEMBER });
     recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model({ c1: BOOK, a1: TITLE }), middle);
-    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, middle, model({ c1: { ...BOOK, name: 'Novel' }, a1: TITLE, c3: MEMBER }));
+    recordAgentIteration(
+      PROJECT_ID,
+      DIAGRAM_ID,
+      middle,
+      model({ c1: { ...BOOK, name: 'Novel' }, a1: TITLE, c3: MEMBER }),
+    );
     state.project = project(model({ c1: { ...BOOK, name: 'Novel' }, a1: TITLE, c3: MEMBER }));
 
     renderBoth();

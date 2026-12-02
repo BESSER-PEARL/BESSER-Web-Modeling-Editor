@@ -115,7 +115,8 @@ describe('GUI page personalization panel', () => {
     expect(document.querySelector('.audio-page-btn')).toBeNull();
     const hint = document.querySelector('.gjs-page-audio-hint')!;
     expect(hint.textContent).toContain('Play in the canvas');
-    expect(getComputedStyle(hint).color).toBe('rgb(255, 255, 255)');
+    // On the selected (brand-filled) row the hint takes the brand foreground, so it stays readable in both themes.
+    expect(getComputedStyle(hint).color).toBe('var(--brand-foreground)');
     selectVariant(null);
     await vi.advanceTimersByTimeAsync(40);
     expect(document.querySelector('.audio-page-btn')).toBeNull();

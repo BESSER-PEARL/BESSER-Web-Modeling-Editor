@@ -24,6 +24,7 @@ import {
   type ChangeKind,
 } from '../../../shared/components/model-marks/ModelMarks';
 import {
+  apollon,
   clearAgentChanges,
   elementName,
   relationshipName,
@@ -73,8 +74,8 @@ export function useAgentChangeMarks() {
   const iterations = useIterations(model ? currentProject?.id : undefined, diagram?.id);
 
   return useMemo(() => {
-    const elements = (model?.elements ?? {}) as Record<string, Loose>;
-    const relationships = (model?.relationships ?? {}) as Record<string, Loose>;
+    // The marks are keyed by the element view of the model (v4 nodes, their member rows and edges).
+    const { elements, relationships } = apollon(model);
     const marks = new Map<string, Mark>();
     const ghosts = new Map<string, DeletedMark & { age: number }>();
     iterations.forEach((iteration, age) => {
@@ -212,7 +213,7 @@ export const AgentChangeBanner: React.FC = () => {
     <div
       role="region"
       aria-label={t('assistant.changes.title')}
-      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur"
+      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-popover backdrop-blur-sm"
     >
       <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
       <div className="min-w-0 flex-1">

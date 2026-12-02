@@ -35,7 +35,7 @@ describe('GUI personalization rules', () => {
   it('aggregates GUI content from profile attributes independently of agent content', () => {
     const model = profile({ content: { adaptContentToUserProfile: true } });
     expect(aggregateGuiContent(model)).toEqual({});
-    (model.elements.name as any).personalization = { gui: { content: { adaptContentToUserProfile: true } } };
+    ((model as any).elements.name as any).personalization = { gui: { content: { adaptContentToUserProfile: true } } };
     expect(aggregateGuiContent(model)).toEqual({ adaptContentToUserProfile: true });
     expect(aggregateGuiPresentation(model)).toEqual({});
   });

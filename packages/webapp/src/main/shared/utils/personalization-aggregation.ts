@@ -21,6 +21,7 @@
 import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import type { AgentConfigurationPayload } from '../types/agent-config';
+import { toProfileView } from './userProfileView';
 
 /** Root class name of the user metamodel — the profile-level element. */
 const ROOT_CLASS_NAME = 'User';
@@ -116,7 +117,8 @@ export const aggregateProfilePersonalization = (
   const configuration: AggregatedConfiguration = {};
   const specs: PersonalizationSpecEntry[] = [];
 
-  const elements = (model?.elements || {}) as Record<string, any>;
+  // A v4 model is read in the element form (`userProfileView.ts`).
+  const elements = (toProfileView(model)?.elements || {}) as Record<string, any>;
   const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
 
   // Root User box first (profile-level spec), then remaining boxes in element

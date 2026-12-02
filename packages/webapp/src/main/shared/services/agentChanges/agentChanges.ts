@@ -5,6 +5,8 @@
  * models, the format of every diagram the assistant draws on the canvas.
  */
 import { isUMLModel } from '../../types/project';
+import type { SupportedDiagramType } from '../../types/project';
+import { elementView } from '../../traceability/v4ModelView';
 import { bareMemberName } from '../github/modelAttribution';
 import { readAgentChanges, writeAgentChanges } from '../storage/agentChangeMarks';
 
@@ -45,8 +47,19 @@ type ApollonModel = { elements: Record<string, Loose>; relationships: Record<str
 
 const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object' && !Array.isArray(value);
 
-function apollon(model: unknown): ApollonModel {
-  const value = isUMLModel(model) ? (model as unknown as Loose) : {};
+/**
+ * A diagram model in the element form the marks are computed on: a v4 model (`nodes` / `edges`) through
+ * the traceability element view, keyed by the same ids (member rows keep theirs).
+ */
+export function apollon(model: unknown): ApollonModel {
+  let value: Loose = {};
+  if (isUMLModel(model)) {
+    const type = String((model as unknown as Loose).type ?? '');
+    value = elementView((type === 'BPMNDiagram' ? 'BPMN' : type) as SupportedDiagramType, model) as Loose;
+  } else if (isObject(model) && isObject(model.elements)) {
+    // Already in the element form (a model an older version stored, or a test fixture).
+    value = model;
+  }
   return {
     elements: isObject(value.elements) ? (value.elements as Record<string, Loose>) : {},
     relationships: isObject(value.relationships) ? (value.relationships as Record<string, Loose>) : {},
@@ -170,7 +183,7 @@ export const hasAgentChanges = ({ added, modified, deleted }: Omit<AgentIteratio
 
 /** Note one assistant edit of a diagram: its changes become the newest marks. */
 export function recordAgentIteration(projectId: string, diagramId: string, before: unknown, after: unknown, at = new Date()): void {
-  if (!isUMLModel(after)) return;
+  if (!isUMLModel(after) && !(isObject(after) && isObject(after.elements))) return;
   const changes = diffDiagramModels(before, after);
   if (!hasAgentChanges(changes)) return;
   const iterations = [{ at: at.toISOString(), ...changes }, ...readAgentChanges(projectId, diagramId)];

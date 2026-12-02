@@ -52,10 +52,11 @@ const fakeEditor = (model: UMLModel) => {
   return { editor, emit };
 };
 
-const setAge = (prev: Instance): Instance => ({
-  ...prev,
-  attributes: prev.attributes.map((a) => ({ ...a, value: '30' })),
-});
+const setAge = (prev: Instance[]): Instance[] =>
+  prev.map((profile) => ({
+    ...profile,
+    attributes: profile.attributes.map((a) => ({ ...a, value: '30' })),
+  }));
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -71,7 +72,7 @@ describe('useUserProfileForm while locked', () => {
       await vi.runAllTimersAsync();
     });
     expect(editor.applyModel).not.toHaveBeenCalled();
-    expect(result.current.formState?.attributes[0].value).toBe('');
+    expect(result.current.profiles[0]?.attributes[0].value).toBe('');
 
     act(() => emit(userModel()));
     expect(result.current.locked).toBe(false);

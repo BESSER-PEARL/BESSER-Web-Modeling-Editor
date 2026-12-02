@@ -210,15 +210,17 @@ export interface AnalyticsEvents {
       | 'invalid_input'
       | 'validation'
       | 'request'
-      | 'exception';
+      | 'exception'
+      // The read-aloud audio of a web app could not be made (no text-to-speech key, too much text).
+      | 'read_aloud_audio_unavailable';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
-  /** The user chose not to run a generator: fix the validation warnings first. Not a failure. */
+  /** The user chose not to run a generator: fix the validation warnings first, or not without read-aloud audio. Not a failure. */
   generator_blocked: {
     generator_type: string;
     diagram_type?: string;
     source?: 'menu' | 'assistant';
-    reason: 'warnings_declined';
+    reason: 'warnings_declined' | 'read_aloud_audio_declined';
   };
   quality_check_run: { diagram_type?: string; passed: boolean; error_count: number; warning_count: number };
   quality_check_failed: {

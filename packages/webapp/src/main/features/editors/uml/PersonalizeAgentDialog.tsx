@@ -23,7 +23,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { useProject } from '../../../app/hooks/useProject';
-import { ApollonEditorContext } from './apollon-editor-context';
+import { BesserEditorContext } from './besser-editor-context';
 import type { StoredUserProfile, StoredAgentConfiguration } from '../../../shared/services/storage/local-storage-types';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import {
@@ -63,7 +63,7 @@ interface FlatProfileOption {
 export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ open, onOpenChange }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   const activeAgentDiagram = useAppSelector(selectActiveDiagram);
   const { currentProject } = useProject();
 
@@ -322,7 +322,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
             </p>
           </div>
         ) : availableProfiles.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-md border border-border/60 bg-muted/30 px-4 py-6 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-muted/30 px-4 py-6 text-center">
             <Users className="size-8 text-muted-foreground/60" />
             <p className="text-sm font-medium">{t('personalize.noProfilesTitle')}</p>
             <p className="text-xs leading-relaxed text-muted-foreground">

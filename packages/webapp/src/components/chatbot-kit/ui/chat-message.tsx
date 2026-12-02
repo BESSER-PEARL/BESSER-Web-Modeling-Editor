@@ -140,8 +140,6 @@ export interface Message {
   specDriven?: SpecDrivenMessageState;
   /** LLM usage of the exchange this message opens (or, restored from a project, closes), per agent turn. */
   turnUsage?: Record<string, AssistantTurnUsage>;
-  /** LLM usage of the exchange this message opens (or, restored from a project, closes), per agent turn. */
-  turnUsage?: Record<string, AssistantTurnUsage>;
 }
 
 export interface ChatMessageProps extends Message {

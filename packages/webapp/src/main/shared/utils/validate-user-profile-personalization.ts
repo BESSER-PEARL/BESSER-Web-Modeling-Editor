@@ -19,6 +19,7 @@
 import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import { splitUserDiagramIntoProfiles } from './user-profile-graph';
+import { toProfileView } from './userProfileView';
 import i18n from '../i18n';
 
 const ROOT_CLASS_NAME = 'User';
@@ -94,7 +95,7 @@ interface SpecEntry {
 
 /** Collect every non-empty personalization spec in a single-profile sub-model. */
 function collectSpecsFromProfile(subModel: UMLModel): SpecEntry[] {
-  const elements = (subModel.elements || {}) as Record<string, any>;
+  const elements = (toProfileView(subModel).elements || {}) as Record<string, any>;
   const entries: SpecEntry[] = [];
 
   const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');

@@ -1,30 +1,57 @@
 import React, { useState } from 'react';
-import { ThemeProvider } from 'styled-components';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render as baseRender, screen, within } from '@testing-library/react';
-import { I18nProvider } from '../../../../../../editor/src/main/components/i18n/i18n-provider';
-import { PersonalizationEditor } from '../../../../../../editor/src/main/packages/user-modeling/personalization/PersonalizationEditor';
 import {
+  I18nProvider,
+  Locale,
+  PersonalizationEditor,
+  convertV3ToV4,
+  convertV4ToV3User,
   isPersonalizationSpecEmpty,
   type UserPersonalizationSpec,
-} from '../../../../../../editor/src/main/packages/user-modeling/personalization-spec';
+} from '@besser/wme';
 // This integration test verifies both the shared and feature editors against the same specs.
 // eslint-disable-next-line no-restricted-imports
 import { PersonalizationFields } from '../../../features/editors/user-profile-form/PersonalizationFields';
 import { aggregateProfilePersonalization } from '../personalization-aggregation';
-import { UMLUserModelName } from '../../../../../../editor/src/main/packages/user-modeling/uml-user-model-name/uml-user-model-name';
+
+/** Save a root User box carrying `personalization` (v4, as stored) and read it back in the element form. */
+const saveAndReload = (personalization: UserPersonalizationSpec) => {
+  const v4 = convertV3ToV4({
+    version: '3.0.0',
+    type: 'UserDiagram',
+    size: { width: 100, height: 100 },
+    interactive: { elements: {}, relationships: {} },
+    assessments: {},
+    relationships: {},
+    elements: {
+      user: {
+        id: 'user',
+        name: 'user_1',
+        type: 'UserModelName',
+        owner: null,
+        bounds: { x: 0, y: 0, width: 200, height: 60 },
+        attributes: [],
+        className: 'User',
+        personalization,
+      },
+    },
+  } as never);
+  return (convertV4ToV3User(JSON.parse(JSON.stringify(v4))) as unknown as { elements: Record<string, any> }).elements
+    .user;
+};
 
 // The editor takes its labels from the diagram editor's translation context.
 const render = (ui: React.ReactElement) =>
-  baseRender(ui, { wrapper: ({ children }) => <I18nProvider>{children}</I18nProvider> });
+  baseRender(ui, { wrapper: ({ children }) => <I18nProvider locale={Locale.en}>{children}</I18nProvider> });
 
 function ProfileEditor({ initial }: { initial: UserPersonalizationSpec }) {
   const [spec, setSpec] = useState<UserPersonalizationSpec | undefined>(initial);
   return (
-    <ThemeProvider theme={{ color: { graylight: '#cccccc' } }}>
+    <>
       <PersonalizationEditor value={spec} onChange={setSpec} defaultOpen />
       <output data-testid="stored-spec">{JSON.stringify(spec) ?? 'unset'}</output>
-    </ThemeProvider>
+    </>
   );
 }
 
@@ -133,9 +160,7 @@ describe('independent agent and GUI personalization', () => {
       presentation: { size: 16 },
       gui: { presentation: { size: 24, font: 'serif', lineSpacing: 1.8, alignment: 'left', color: '#000000', contrast: 'high' }, content: { adaptContentToUserProfile: true } },
     };
-    const element = new UMLUserModelName({ className: 'User', personalization: spec });
-    const saved = JSON.parse(JSON.stringify(element.serialize()));
-    expect(new UMLUserModelName(saved).serialize().personalization).toEqual(spec);
+    expect(saveAndReload(spec).personalization).toEqual(spec);
   });
 
   it('edits either target without overwriting the other target', () => {
@@ -198,12 +223,12 @@ describe('agent tone and explanation presentation', () => {
         const [spec, setSpec] = useState<UserPersonalizationSpec | undefined>({
           presentation: { style: 'formal' }, content: { adaptContentToUserProfile: false },
         });
-        return <ThemeProvider theme={{ color: { graylight: '#ccc' } }}>
+        return <>
           {editor === 'canvas'
             ? <PersonalizationEditor value={spec} onChange={setSpec} defaultOpen />
-            : <PersonalizationFields value={spec} onChange={setSpec} />}
+            : <PersonalizationFields value={spec} onChange={setSpec} defaultOpen />}
           <output data-testid="presentation-spec">{JSON.stringify(spec)}</output>
-        </ThemeProvider>;
+        </>;
       }
       render(<Editor />);
       expect(screen.getByLabelText('Conversational tone')).toHaveValue('formal');
@@ -215,9 +240,8 @@ describe('agent tone and explanation presentation', () => {
         presentation: { conversationalTone: 'informal', explanationStyle: 'narrative' },
         content: { adaptContentToUserProfile: false },
       });
-      const element = new UMLUserModelName({ className: 'User', personalization: saved });
-      const reloaded = new UMLUserModelName(JSON.parse(JSON.stringify(element.serialize())));
-      expect(aggregateProfilePersonalization({ elements: { user: reloaded.serialize() } } as any).configuration)
+      const reloaded = saveAndReload(saved);
+      expect(aggregateProfilePersonalization({ elements: { user: reloaded } } as any).configuration)
         .toEqual({ conversationalTone: 'informal', explanationStyle: 'narrative', adaptContentToUserProfile: false });
       fireEvent.change(screen.getByLabelText('Explanation style'), { target: { value: 'original' } });
       expect(JSON.parse(screen.getByTestId('presentation-spec').textContent!).presentation)

@@ -7,7 +7,7 @@ import {
   updateDiagramModelThunk,
 } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
-import { ApollonEditorContext } from './apollon-editor-context';
+import { BesserEditorContext } from './besser-editor-context';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
@@ -133,7 +133,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
 }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   const { githubSession } = useGitHubAuth();
   const activeDiagram = useAppSelector(selectActiveDiagram);
 
@@ -346,7 +346,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                   >
                     <input
                       type="checkbox"
-                      className="size-4 accent-[hsl(var(--brand))]"
+                      className="size-4 accent-brand"
                       checked={selectedBoxIds.has(p.rootBoxId)}
                       onChange={() => toggleBoxId(p.rootBoxId)}
                     />
@@ -403,7 +403,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                       >
                         <input
                           type="checkbox"
-                          className="mt-0.5 size-4 shrink-0 accent-[hsl(var(--brand))]"
+                          className="mt-0.5 size-4 shrink-0 accent-brand"
                           checked={change.enabled}
                           onChange={() => toggleChange(profileIdx, changeIdx)}
                         />

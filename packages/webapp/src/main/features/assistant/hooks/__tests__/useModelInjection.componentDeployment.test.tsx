@@ -232,7 +232,7 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
     });
 
     expect(appliedModel()?.type).toBe('DeploymentDiagram');
-    expect(nodeNames(appliedModel(), 'deploymentNode')).toEqual(['Server']);
+    expect(nodeNames(appliedModel() as any, 'deploymentNode')).toEqual(['Server']);
   });
 
   it('modifies a Deployment diagram', async () => {
@@ -257,6 +257,6 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
       });
     });
 
-    expect(nodeNames(appliedModel(), 'deploymentNode').sort()).toEqual(['Database host', 'Server']);
+    expect(nodeNames(appliedModel() as any, 'deploymentNode').sort()).toEqual(['Database host', 'Server']);
   });
 });
