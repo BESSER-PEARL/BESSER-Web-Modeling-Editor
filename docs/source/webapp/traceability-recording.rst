@@ -235,4 +235,6 @@ other ways to GitHub (save, autosave, creating the repository, deploy) show no c
 dialog with the box left ticked records that yes. The dialog offers the choice, and names the trace,
 whenever the trace has operations, also when a new chat left the project with no conversation. A pull merges the
 repository's trace into the project trace (``mergeRepoTrace``, as a generation fragment is merged), so the
-next push, which the backend merges three ways, keeps the operations others recorded.
+next push, which the backend merges three ways, keeps the operations others recorded. A project that does
+not record traces takes none on a pull. With recording on, a pull after "Clear trace" brings the
+repository's operations back: there is no record of what was cleared.

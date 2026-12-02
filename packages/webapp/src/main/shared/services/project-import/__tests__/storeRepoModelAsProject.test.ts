@@ -92,4 +92,20 @@ describe('storeRepoModelAsProject', () => {
     const merged = (await loadProjectTrace(local.id)).operations.map((o) => o.id);
     expect(merged).toEqual(expect.arrayContaining([...localOps, ...repoOps]));
   });
+
+  it('does not bring a trace back into a project that does not record one', async () => {
+    // "Clear trace", recording off, then "Get latest": the merge re-added every operation of the repo's trace.
+    setTraceStorage(memoryTraceStorage());
+    const local = createDefaultProject('Shop', '', 'me');
+    ProjectStorageRepository.saveProject(local);
+    const repo = createDefaultProject('Shop', '', 'them');
+    repo.settings.traceabilityEnabled = true;
+    await recordAssistantRequest(repo, 'A shop for my cousin');
+    const envelope = buildProjectExportEnvelope(repo, undefined, { includePersonalization: false, includeTrace: true });
+    envelope.project.settings.traceabilityEnabled = false;
+
+    storeRepoModelAsProject(envelope, local.id);
+
+    expect((await loadProjectTrace(local.id)).operations).toEqual([]);
+  });
 });
