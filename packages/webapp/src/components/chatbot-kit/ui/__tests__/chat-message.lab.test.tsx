@@ -194,6 +194,45 @@ describe('lab run card: plan', () => {
     expect(onBuildPlan).toHaveBeenCalledWith('c2');
   });
 
+  it('shows the split a plan proposes in order, and splits it for the card\'s change', () => {
+    const parts = [
+      { title: 'Add the generator', summary: 'The generator and its tests.', steps: ['Create besser/generators/toml'], repos: ['besser'] },
+      { title: 'Offer it in the editor', summary: 'The Generate menu entry.', steps: ['Add the menu entry'], repos: ['frontend'] },
+    ];
+    const lab = extractLabRun({ ...PLAN_PAYLOAD, plan: { ...PLAN_PAYLOAD.plan, parts } }) as SpecDrivenLabView;
+    const onSplitPlan = vi.fn();
+    const { rerender } = render(
+      <Provider store={store}>
+        <LabRunResult lab={lab} onBuildPlan={vi.fn()} onSplitPlan={onSplitPlan} />
+      </Provider>,
+    );
+    const split = within(screen.getByTestId('lab-plan-split'));
+    expect(split.getByText('Suggested split: 2 changes, in this order')).toBeTruthy();
+    const items = split.getAllByRole('listitem');
+    expect(items[0].textContent).toContain('Add the generator');
+    expect(items[0].textContent).toContain('Start here');
+    expect(items[1].textContent).toContain('Offer it in the editor');
+    expect(items[1].textContent).not.toContain('Start here');
+    // The whole plan can still be built as one change.
+    expect(screen.getByRole('button', { name: /Build this plan/ })).toBeTruthy();
+    fireEvent.click(split.getByRole('button', { name: 'Split into 2 issues' }));
+    expect(onSplitPlan).toHaveBeenCalledWith('c2');
+
+    // An older card of the conversation shows the split without the action; a plan without parts shows none.
+    rerender(
+      <Provider store={store}>
+        <LabRunResult lab={lab} />
+      </Provider>,
+    );
+    expect(screen.queryByRole('button', { name: /Split into/ })).toBeNull();
+    rerender(
+      <Provider store={store}>
+        <LabRunResult lab={extractLabRun(PLAN_PAYLOAD) as SpecDrivenLabView} onSplitPlan={onSplitPlan} />
+      </Provider>,
+    );
+    expect(screen.queryByTestId('lab-plan-split')).toBeNull();
+  });
+
   it('disables "Build this plan" while a run is in flight', () => {
     const onBuildPlan = vi.fn();
     store.dispatch(liveRunStarted({ key: 'another-run', isLabRun: true }));

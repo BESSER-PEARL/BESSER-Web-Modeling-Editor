@@ -356,7 +356,7 @@ describe('LabChangeView model', () => {
     expect(screen.getByTestId('router-path').textContent).toBe('/');
   });
 
-  it('opens a built change that has no model on what was built, and a change with nothing built on its canvas', async () => {
+  it('opens a built change that has no model on what was built, and leads with the conversation while a change has no model', async () => {
     const built: NonNullable<LabChangeDetail['view']> = {
       step: 'build', changeId: CHANGE_ID, title: 'Note element', kind: 'editor_element',
       repoChanges: [{ repo: 'frontend', branch: 'lab/note-element', base: 'develop', files: [{ path: 'a.ts', status: 'added' }] }],
@@ -369,8 +369,22 @@ describe('LabChangeView model', () => {
     await waitFor(() => expect(screen.getByTestId('router-path').textContent).toBe('/changes'));
     cleanup();
     await renderView(change({ changeId: other, phase: 'draft', status: 'draft', view: null }));
-    expect(await screen.findByTestId('lab-canvas')).toBeTruthy();
+    // No model to draw yet: the conversation is the page, once, and there is no docked copy to hide.
+    const page = await screen.findByTestId('lab-conversation-page');
+    expect(within(page).getByRole('region', { name: 'Conversation' })).toBeTruthy();
+    expect(screen.getAllByRole('region', { name: 'Conversation' })).toHaveLength(1);
+    expect(screen.queryByTestId('lab-canvas')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide the conversation' })).toBeNull();
     expect(screen.getByTestId('router-path').textContent).toBe('/');
+    // The user's own choice wins: the canvas, with the conversation docked beside it, and back.
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Work on the model canvas/ }));
+    expect(await screen.findByTestId('lab-canvas')).toBeTruthy();
+    expect(screen.queryByTestId('lab-conversation-page')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Hide the conversation' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Work in the conversation/ }));
+    expect(await screen.findByTestId('lab-conversation-page')).toBeTruthy();
   });
 });
 
@@ -436,6 +450,9 @@ describe('LabChangeView in the editor', () => {
     await renderView(change());
     const shell = screen.getByTestId('editor-shell');
     const actions = within(shell).getByTestId('lab-change-actions');
+    // Beside the canvas: the change's own page leads with the conversation until it has a model.
+    fireEvent.keyDown(within(actions).getByRole('button', { name: 'More actions' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Work on the model canvas/ }));
     expect(within(actions).getByRole('button', { name: 'Open pull request' })).toBeTruthy();
     expect(within(actions).getByTestId('lab-key-chip')).toHaveTextContent("Lab's key");
     expect(within(actions).getByTestId('lab-meter')).toBeTruthy();

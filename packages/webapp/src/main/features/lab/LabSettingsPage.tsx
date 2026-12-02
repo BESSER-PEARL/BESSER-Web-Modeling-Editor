@@ -357,6 +357,8 @@ function useAuditLabels() {
         return t('lab.settings.action.changeClosed', { defaultValue: 'Change closed' });
       case 'change_dropped':
         return t('lab.settings.action.changeDropped', { defaultValue: 'Change dropped' });
+      case 'change_split':
+        return t('lab.settings.action.changeSplit', { defaultValue: 'Change split into issues' });
       case 'base_updated':
         return t('lab.settings.action.baseUpdated', { defaultValue: 'Updated from base' });
       case 'bases_refreshed':

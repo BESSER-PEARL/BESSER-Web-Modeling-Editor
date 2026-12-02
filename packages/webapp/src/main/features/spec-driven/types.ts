@@ -419,6 +419,14 @@ export interface SpecDrivenVerificationView {
   };
 }
 
+/** One part of the split a lab plan proposes: a change that can be reviewed and merged on its own. */
+export interface SpecDrivenLabPlanPart {
+  title: string;
+  summary: string;
+  steps: string[];
+  repos: string[];
+}
+
 /**
  * A BESSER Lab run's result as the card keeps it: the done event's `lab` payload, checked, without the
  * proposed model (that goes into the project, not into the chat history).
@@ -435,6 +443,8 @@ export interface SpecDrivenLabView {
     steps: string[];
     repos: string[];
     questions: string[];
+    /** The split the lab agent proposes, in the order to do the parts; empty for one change. */
+    parts: SpecDrivenLabPlanPart[];
   } | null;
   repoChanges: {
     repo: string;

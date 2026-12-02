@@ -265,6 +265,8 @@ export interface UseAssistantLogicReturn {
   openPullRequest: (changeId: string) => Promise<void>;
   /** BESSER Lab: build the plan of change `changeId` (a plan card's "Build this plan"). */
   buildLabPlan: (changeId: string) => void;
+  /** A lab plan card's "Split into N issues": makes the issues, then asks for the plan of the first part. */
+  splitLabPlan: (changeId: string) => Promise<void>;
   /**
    * BESSER Lab: shows what the re-read `detail` of the open change holds that the chat does not (a teammate's message,
    * a run that ended), and follows a run of it in progress (one a teammate started). Ignored for another change.
@@ -2272,6 +2274,43 @@ export function useAssistantLogic({
     [t],
   );
 
+  // A lab plan card's "Split into N issues": the server opens one issue per part; the change then goes on with the
+  // first, whose plan is asked for here (the issue carries the part's steps).
+  const splitLabPlan = useCallback(
+    async (changeId: string): Promise<void> => {
+      const session = getGitHubSession();
+      if (!session) {
+        labSignInPrompt();
+        return;
+      }
+      const { splitLabChange, labRefusal } = await loadLabApi();
+      try {
+        const { issues } = await splitLabChange(session, changeId);
+        await labActionsRef.current.reloadLabThread(changeId);
+        const [first, ...later] = issues;
+        if (!first) return;
+        const text = t('lab.runCard.splitMessage', {
+          defaultValue: 'Plan only the first part of the split: issue #{{number}}, "{{title}}". The other parts ({{others}}) are separate issues and stay out of this change.',
+          number: first.number,
+          title: first.title,
+          others: later.map((issue) => `#${issue.number}`).join(', '),
+        });
+        await sendToLabRef.current(text, {
+          action: 'plan',
+          changeId,
+          issue: { repo: first.repo, number: first.number },
+        });
+      } catch (error) {
+        const line = t('lab.chat.splitFailed', {
+          defaultValue: 'The change could not be split: {{reason}}',
+          reason: labRefusal(error).message,
+        });
+        setMessages((prev) => [...prev, toKitMessage('assistant', line, { isError: true })]);
+      }
+    },
+    [labSignInPrompt, setMessages, t],
+  );
+
   // A lab review card's actions. A build step goes as a lab message whose `review` the server turns into the agent's
   // task; updating and closing change the change on the server, which writes a notice into its thread.
   const handleLabReviewAction = useCallback(
@@ -2351,6 +2390,7 @@ export function useAssistantLogic({
     latestRunId,
     openPullRequest,
     buildLabPlan,
+    splitLabPlan,
     syncLabThread,
     handleLabReviewAction,
     sendVoiceMessage,

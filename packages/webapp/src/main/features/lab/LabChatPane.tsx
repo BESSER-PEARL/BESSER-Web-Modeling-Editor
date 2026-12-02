@@ -58,6 +58,7 @@ export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, viewer, logic,
     stopGenerating,
     openPullRequest,
     buildLabPlan,
+    splitLabPlan,
     handleLabReviewAction,
   } = logic;
   const [stopping, setStopping] = useState(false);
@@ -74,9 +75,10 @@ export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, viewer, logic,
     (message: ChatKitMessage) => ({
       onOpenPullRequest: openPullRequest,
       onBuildPlan: message.id === latestPlanId ? buildLabPlan : undefined,
+      onSplitPlan: message.id === latestPlanId ? splitLabPlan : undefined,
       onLabReviewAction: handleLabReviewAction,
     }),
-    [openPullRequest, buildLabPlan, handleLabReviewAction, latestPlanId],
+    [openPullRequest, buildLabPlan, splitLabPlan, handleLabReviewAction, latestPlanId],
   );
 
   const stop = async () => {

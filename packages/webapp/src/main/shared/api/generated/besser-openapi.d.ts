@@ -2006,6 +2006,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/lab/change/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lab Split Change
+         * @description Accept the split the change's plan proposes: each part becomes a GitHub issue (written with the user's
+         *     token), in the order to do them, and the change goes on with the first. Asked again, it answers the issues
+         *     already made.
+         *
+         *     401 when GitHub refuses the user's sign-in, so the editor asks them to sign in again.
+         */
+        post: operations["lab_split_change_besser_api_lab_change_split_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/lab/change/drop": {
         parameters: {
             query?: never;
@@ -3416,7 +3440,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "change_created" | "change_opened" | "run" | "run_refused" | "pull_requests_opened" | "change_closed" | "change_dropped" | "base_updated" | "bases_refreshed" | "preview_slot_taken";
+            action: "change_created" | "change_opened" | "run" | "run_refused" | "pull_requests_opened" | "change_closed" | "change_dropped" | "change_split" | "base_updated" | "bases_refreshed" | "preview_slot_taken";
             /** Changeid */
             changeId: string | null;
             /** Runid */
@@ -4090,6 +4114,22 @@ export interface components {
             repos: string[];
             /** Questions */
             questions: string[];
+            /** Parts */
+            parts: components["schemas"]["LabPlanPart"][];
+        };
+        /**
+         * LabPlanPart
+         * @description One part of the split a plan proposes: a change that can be reviewed and merged on its own.
+         */
+        LabPlanPart: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Steps */
+            steps: string[];
+            /** Repos */
+            repos: string[];
         };
         /**
          * LabPreviewLog
@@ -4517,6 +4557,32 @@ export interface components {
              * @enum {string}
              */
             linkMode: "reflink" | "hardlink";
+        };
+        /**
+         * LabSplitIssue
+         * @description The GitHub issue made for one part of a split.
+         */
+        LabSplitIssue: {
+            /**
+             * Repo
+             * @enum {string}
+             */
+            repo: "besser" | "frontend" | "modeling_agent";
+            /** Number */
+            number: number;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * LabSplitResponse
+         * @description Response of ``POST /lab/change/split``: the issues of the parts, in the order to do them. The change
+         *     goes on with the first.
+         */
+        LabSplitResponse: {
+            /** Issues */
+            issues: components["schemas"]["LabSplitIssue"][];
         };
         /**
          * LabTakeSlotRequest
@@ -8585,6 +8651,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Refused: not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRefusalResponse"];
+                };
+            };
+            /** @description Refused: change_busy, state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRefusalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_split_change_besser_api_lab_change_split_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabSplitResponse"];
+                };
             };
             /** @description Refused: not_found */
             404: {

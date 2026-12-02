@@ -239,6 +239,14 @@ export function extractLabRun(raw: unknown): SpecDrivenLabView | undefined {
           steps: labTexts(plan.steps),
           repos: labTexts(plan.repos),
           questions: labTexts(plan.questions),
+          parts: labRecords(plan.parts)
+            .filter((part) => typeof part.title === 'string' && part.title)
+            .map((part) => ({
+              title: part.title as string,
+              summary: labText(part.summary),
+              steps: labTexts(part.steps),
+              repos: labTexts(part.repos),
+            })),
         }
       : null,
     repoChanges: labRecords(r.repoChanges)

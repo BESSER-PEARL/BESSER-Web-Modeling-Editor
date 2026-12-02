@@ -13,6 +13,7 @@ import {
   Play,
   Upload,
   XCircle,
+  Split,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
@@ -21,7 +22,7 @@ import { Button } from "@/components/ui/button"
 import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
 import { useAppSelector } from "@/main/app/store/hooks"
 import { selectHasLiveSpecDrivenRun } from "@/main/features/spec-driven/state/specDrivenSlice"
-import type { SpecDrivenLabView } from "@/main/features/spec-driven/types"
+import type { SpecDrivenLabPlanPart, SpecDrivenLabView } from "@/main/features/spec-driven/types"
 import { ApiError } from "@/main/shared/api/api-client"
 import type { LabBuildReport, LabChangeCost, LabDone, LabNoteProposal, LabPullRequest } from "@/main/shared/api/lab"
 import type { LabViewRequest } from "@/main/shared/services/labSession"
@@ -182,6 +183,56 @@ function BuildPlanButton({ changeId, onBuildPlan }: { changeId: string; onBuildP
   )
 }
 
+/**
+ * The split a plan proposes: its parts in the order to do them, the first marked as the one to start with, and
+ * "Split into N issues" when the surface supplies `onSplitPlan` (disabled while a run is in flight).
+ */
+function PlanSplit({ lab, parts, onSplitPlan }: { lab: SpecDrivenLabView; parts: SpecDrivenLabPlanPart[]; onSplitPlan?: LabChangeAction }) {
+  const { t } = useTranslation()
+  const [splitting, splitPlan] = usePending(() => onSplitPlan?.(lab.changeId))
+  const runInFlight = useAppSelector((s) => s.specDriven.runStatus !== "idle" || selectHasLiveSpecDrivenRun(s))
+  return (
+    <div data-testid="lab-plan-split" className="rounded border border-primary/30 bg-primary/[0.04] px-2 py-1.5">
+      <p className="font-medium text-foreground">
+        {t("lab.runCard.splitTitle", { defaultValue: "Suggested split: {{parts}} changes, in this order", parts: parts.length })}
+      </p>
+      <ol className="mt-1 space-y-1">
+        {parts.map((part, i) => (
+          <li key={i} className="flex gap-2">
+            <span className="mt-px shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+            <span className="min-w-0">
+              <span className="font-medium text-foreground">{part.title}</span>
+              {i === 0 ? (
+                <span className="ml-1.5 whitespace-nowrap rounded border border-primary/40 px-1 text-[10px] font-medium text-primary">
+                  {t("lab.runCard.splitFirst", { defaultValue: "Start here" })}
+                </span>
+              ) : null}
+              <span className="ml-1.5 text-[11px] text-muted-foreground">
+                {part.repos.map((repo) => t(`lab.repos.${repo}`, { defaultValue: repo })).join(", ")}
+              </span>
+              <span className="block text-muted-foreground">{part.summary}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-1.5 text-muted-foreground">
+        {t("lab.runCard.splitHint", {
+          defaultValue:
+            "Splitting opens one GitHub issue per part and continues this change with the first. Or build the whole plan as one change.",
+        })}
+      </p>
+      {onSplitPlan ? (
+        <div className="mt-1.5 flex justify-end">
+          <Button type="button" size="xs" variant="outline" onClick={() => void splitPlan()} disabled={splitting || runInFlight}>
+            {splitting ? <Loader2 className="animate-spin" /> : <Split />}
+            {t("lab.runCard.splitPlan", { defaultValue: "Split into {{parts}} issues", parts: parts.length })}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 /** The change the card belongs to: its title, kind and branch, and which plan of the change a revised plan is. */
 function ChangeRow({ lab, planVersion }: { lab: SpecDrivenLabView; planVersion: number | null }) {
   const { t } = useTranslation()
@@ -214,7 +265,7 @@ function ChangeRow({ lab, planVersion }: { lab: SpecDrivenLabView; planVersion: 
   )
 }
 
-function PlanView({ lab, onBuildPlan }: { lab: SpecDrivenLabView; onBuildPlan?: LabChangeAction }) {
+function PlanView({ lab, onBuildPlan, onSplitPlan }: { lab: SpecDrivenLabView; onBuildPlan?: LabChangeAction; onSplitPlan?: LabChangeAction }) {
   const { t } = useTranslation()
   const title = t("lab.runCard.planRegion", { defaultValue: "Plan" })
   const plan = lab.plan
@@ -248,6 +299,9 @@ function PlanView({ lab, onBuildPlan }: { lab: SpecDrivenLabView; onBuildPlan?: 
             ))}
           </ul>
         </div>
+      ) : null}
+      {plan && plan.parts.length > 0 && !changesNothing(lab) ? (
+        <PlanSplit lab={lab} parts={plan.parts} onSplitPlan={onSplitPlan} />
       ) : null}
       {changesNothing(lab) ? (
         // With a change open (`changeId`), the answer went into its notes and the change is as it was.
@@ -590,12 +644,15 @@ export function LabRunResult({
   details,
   onOpenPullRequest,
   onBuildPlan,
+  onSplitPlan,
 }: {
   lab: SpecDrivenLabView
   /** Absent on a card saved before the server sent them. */
   details?: LabRunDetails
   onOpenPullRequest?: LabChangeAction
   onBuildPlan?: LabChangeAction
+  /** "Split into N issues" on a plan that proposes a split; hidden when omitted. */
+  onSplitPlan?: LabChangeAction
 }) {
   const { t } = useTranslation()
   return (
@@ -607,7 +664,7 @@ export function LabRunResult({
         </p>
       ) : null}
       {lab.step === "plan" ? (
-        <PlanView lab={lab} onBuildPlan={onBuildPlan} />
+        <PlanView lab={lab} onBuildPlan={onBuildPlan} onSplitPlan={onSplitPlan} />
       ) : (
         <BuildView lab={lab} details={details} onOpenPullRequest={onOpenPullRequest} />
       )}

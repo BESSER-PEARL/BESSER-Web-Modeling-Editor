@@ -18,6 +18,7 @@ import { specDrivenReducer } from '../../../../features/spec-driven';
 import { ApollonEditorProvider } from '../../../editors';
 import {
   closeLabChange,
+  splitLabChange,
   getLabChange,
   getLabReview,
   openLabPullRequests,
@@ -77,6 +78,7 @@ vi.mock('../../../../shared/api/lab', async (importOriginal) => ({
   getLabChange: vi.fn(),
   getLabReview: vi.fn(),
   closeLabChange: vi.fn(),
+  splitLabChange: vi.fn(),
   updateLabChangeFromBase: vi.fn(),
 }));
 
@@ -560,6 +562,37 @@ describe('what a lab message asks for', () => {
     await waitFor(() => expect(startLabRun).toHaveBeenCalledTimes(1));
     expect(vi.mocked(startLabRun).mock.calls[0][0]).toMatchObject({ action: 'build', message: 'Build this plan.' });
     expect(contents()).toContain('user: Build this plan.');
+  });
+
+  it('splits the plan into issues, then asks for the plan of the first part with its issue', async () => {
+    const api = await onChange();
+    act(() => labCard('plan', CHANGE_A));
+    vi.mocked(splitLabChange).mockResolvedValue({
+      issues: [
+        { repo: 'besser', number: 101, title: 'Add the metaclass', url: 'https://github.com/o/r/issues/101' },
+        { repo: 'besser', number: 102, title: 'Generate it', url: 'https://github.com/o/r/issues/102' },
+      ],
+    });
+    await act(async () => {
+      await api.current!.splitLabPlan(CHANGE_A);
+    });
+    expect(splitLabChange).toHaveBeenCalledWith('gh-session-0123456789', CHANGE_A);
+    await waitFor(() => expect(startLabRun).toHaveBeenCalledTimes(1));
+    const sent = vi.mocked(startLabRun).mock.calls[0][0];
+    expect(sent).toMatchObject({ action: 'plan', changeId: CHANGE_A, issue: { repo: 'besser', number: 101 } });
+    expect(sent.message).toContain('issue #101, "Add the metaclass"');
+    expect(sent.message).toContain('(#102)');
+  });
+
+  it('says why a split failed and starts no run', async () => {
+    const api = await onChange();
+    act(() => labCard('plan', CHANGE_A));
+    vi.mocked(splitLabChange).mockRejectedValue(new ApiError(409, 'The plan proposes no split.'));
+    await act(async () => {
+      await api.current!.splitLabPlan(CHANGE_A);
+    });
+    expect(contents()[contents().length - 1]).toContain('The change could not be split: The plan proposes no split.');
+    expect(startLabRun).not.toHaveBeenCalled();
   });
 
   it('continues a built change with a plain message', async () => {

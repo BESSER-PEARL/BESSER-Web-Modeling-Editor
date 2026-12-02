@@ -427,7 +427,7 @@ describe('a lab run', () => {
       repoChanges: [],
       checks: [],
       checklist: [],
-      plan: { kind: 'editor_element', title: 'Note', summary: 's', steps: [], repos: ['frontend'], questions: [] },
+      plan: { kind: 'editor_element', title: 'Note', summary: 's', steps: [], repos: ['frontend'], questions: [], parts: [] },
       cost: { usd: 0.4, turns: 3, elapsedSeconds: 20, runs: 1 },
     });
     vi.mocked(startLabRun).mockImplementation(() => scriptedHandle([start, labDoneEvent(plan())]));

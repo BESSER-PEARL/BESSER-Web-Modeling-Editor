@@ -4622,6 +4622,86 @@
         }
       }
     },
+    "/besser_api/lab/change/split": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Lab Split Change",
+        "description": "Accept the split the change's plan proposes: each part becomes a GitHub issue (written with the user's\ntoken), in the order to do them, and the change goes on with the first. Asked again, it answers the issues\nalready made.\n\n401 when GitHub refuses the user's sign-in, so the editor asks them to sign in again.",
+        "operationId": "lab_split_change_besser_api_lab_change_split_post",
+        "parameters": [
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabSplitResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused: change_busy, state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRefusalResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRefusalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/lab/change/drop": {
       "post": {
         "tags": [
@@ -8467,6 +8547,7 @@
               "pull_requests_opened",
               "change_closed",
               "change_dropped",
+              "change_split",
               "base_updated",
               "bases_refreshed",
               "preview_slot_taken"
@@ -10310,6 +10391,13 @@
             },
             "type": "array",
             "title": "Questions"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/LabPlanPart"
+            },
+            "type": "array",
+            "title": "Parts"
           }
         },
         "type": "object",
@@ -10319,9 +10407,45 @@
           "summary",
           "steps",
           "repos",
-          "questions"
+          "questions",
+          "parts"
         ],
         "title": "LabPlan"
+      },
+      "LabPlanPart": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "repos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Repos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "steps",
+          "repos"
+        ],
+        "title": "LabPlanPart",
+        "description": "One part of the split a plan proposes: a change that can be reviewed and merged on its own."
       },
       "LabPreviewLog": {
         "properties": {
@@ -11446,6 +11570,57 @@
         ],
         "title": "LabSettingsResponse",
         "description": "Response of ``GET /lab/settings``: repositories, limits, admins and this month's spending."
+      },
+      "LabSplitIssue": {
+        "properties": {
+          "repo": {
+            "type": "string",
+            "enum": [
+              "besser",
+              "frontend",
+              "modeling_agent"
+            ],
+            "title": "Repo"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "repo",
+          "number",
+          "title",
+          "url"
+        ],
+        "title": "LabSplitIssue",
+        "description": "The GitHub issue made for one part of a split."
+      },
+      "LabSplitResponse": {
+        "properties": {
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/LabSplitIssue"
+            },
+            "type": "array",
+            "title": "Issues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issues"
+        ],
+        "title": "LabSplitResponse",
+        "description": "Response of ``POST /lab/change/split``: the issues of the parts, in the order to do them. The change\ngoes on with the first."
       },
       "LabTakeSlotRequest": {
         "properties": {

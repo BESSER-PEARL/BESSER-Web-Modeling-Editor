@@ -11,6 +11,7 @@ import {
   LayoutList,
   Loader2,
   MessageSquare,
+  PencilRuler,
   MoreHorizontal,
   Play,
   RefreshCw,
@@ -136,6 +137,11 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   const [chatOpen, setChatOpen] = useState(wide);
 
   const hasModel = projectHasModel || (change ? latestThreadModel(change.thread) !== null : false);
+  // What leads on the change's first page: the canvas once the change has a model (a metamodel or diagram-type
+  // plan proposes one), the conversation while it has none. What the user picks wins.
+  const [leadChoice, setLeadChoice] = useState<'canvas' | 'conversation' | null>(null);
+  const lead = leadChoice ?? (hasModel ? 'canvas' : 'conversation');
+  const conversationLeads = wide && lead === 'conversation' && location.pathname === '/';
 
   const selectTab = useCallback((next: LabChangeTab) => navigate(TAB_PATH[next]), [navigate]);
 
@@ -423,20 +429,22 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
           <span className="hidden md:inline">{t('lab.change.openPullRequest', { defaultValue: 'Open pull request' })}</span>
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className={cn('size-8', chatOpen && 'bg-foreground/[0.06] text-foreground')}
-        aria-pressed={chatOpen}
-        aria-label={
-          chatOpen
-            ? t('lab.change.hideChat', { defaultValue: 'Hide the conversation' })
-            : t('lab.change.showChat', { defaultValue: 'Show the conversation' })
-        }
-        onClick={() => setChatOpen((open) => !open)}
-      >
-        <MessageSquare aria-hidden />
-      </Button>
+      {!conversationLeads && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn('size-8', chatOpen && 'bg-foreground/[0.06] text-foreground')}
+          aria-pressed={chatOpen}
+          aria-label={
+            chatOpen
+              ? t('lab.change.hideChat', { defaultValue: 'Hide the conversation' })
+              : t('lab.change.showChat', { defaultValue: 'Show the conversation' })
+          }
+          onClick={() => setChatOpen((open) => !open)}
+        >
+          <MessageSquare aria-hidden />
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" className="size-8" aria-label={t('lab.change.more', { defaultValue: 'More actions' })}>
@@ -452,6 +460,19 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
             <Play aria-hidden />
             {t('lab.change.tryThisChange', { defaultValue: 'Try this change' })}
           </DropdownMenuItem>
+          {wide && (
+            <DropdownMenuItem
+              onSelect={() => {
+                setLeadChoice(lead === 'canvas' ? 'conversation' : 'canvas');
+                selectTab('model');
+              }}
+            >
+              {lead === 'canvas' ? <MessageSquare aria-hidden /> : <PencilRuler aria-hidden />}
+              {lead === 'canvas'
+                ? t('lab.change.leadConversation', { defaultValue: 'Work in the conversation' })
+                : t('lab.change.leadCanvas', { defaultValue: 'Work on the model canvas' })}
+            </DropdownMenuItem>
+          )}
           {behind.map((base) => (
             <DropdownMenuItem key={base.repo} disabled={busy !== null} onSelect={() => void updateFromBase(base.repo)}>
               <RefreshCw aria-hidden />
@@ -480,22 +501,22 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
     </div>
   );
 
-  // Docked beside the editor from 1024 px; below it, over the page while open.
-  const conversation = (
+  const chatPane = (className: string) => (
     <LabChatPane
       change={ready}
       viewer={user.login}
       logic={logic}
       onNewChange={() => onLeave('/')}
       onStopRun={stopRun}
-      className={cn(
-        // Clipped: its message list scrolls inside it, and must not make the editor's row scrollable.
-        'overflow-hidden border-border/50 bg-card dark:border-border/70',
-        wide ? 'w-[420px] shrink-0 border-l' : 'absolute inset-0 z-30',
-        !chatOpen && 'hidden',
-      )}
+      // Clipped: its message list scrolls inside it, and must not make the editor's row scrollable.
+      className={cn('overflow-hidden border-border/50 bg-card dark:border-border/70', className)}
     />
   );
+  // Docked beside the editor from 1024 px; below it, over the page while open. While the conversation leads it is
+  // the page itself, so there is no second copy here.
+  const conversation = conversationLeads
+    ? null
+    : chatPane(cn(wide ? 'w-[420px] shrink-0 border-l' : 'absolute inset-0 z-30', !chatOpen && 'hidden'));
 
   const page = (content: React.ReactNode) => (
     <div className="flex h-full min-h-0 flex-col">
@@ -521,6 +542,11 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
             <Route
               path="/"
               element={page(
+                conversationLeads ? (
+                  <div data-testid="lab-conversation-page" className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col px-3 pb-3 pt-2">
+                    {chatPane('min-h-0 flex-1 rounded-xl border')}
+                  </div>
+                ) : (
                 <>
                   {/* Above the canvas, not over it: the proposed classes it asks about stay visible. */}
                   <LabModelProposalBanner className="mx-3 mt-2 max-w-none shadow-none" />
@@ -534,7 +560,8 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
                       </p>
                     )}
                   </div>
-                </>,
+                </>
+                ),
               )}
             />
             <Route

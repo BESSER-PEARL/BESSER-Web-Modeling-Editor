@@ -279,6 +279,8 @@ export interface ChatMessageProps extends Message {
   onOpenPullRequest?: LabChangeAction
   /** A BESSER Lab plan card's "Build this plan", called with the card's change id; hidden when omitted. */
   onBuildPlan?: LabChangeAction
+  /** A lab plan card\'s "Split into issues"; hidden when omitted. */
+  onSplitPlan?: LabChangeAction
   /** A BESSER Lab review card's actions; without it the card only shows the status. */
   onLabReviewAction?: LabReviewActionHandler
 }
@@ -404,6 +406,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     onGenerateAgain,
     onOpenPullRequest,
     onBuildPlan,
+    onSplitPlan,
     onLabReviewAction,
   } = props
   const files = useMemo(() => {
@@ -609,6 +612,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onGenerateAgain={onGenerateAgain}
             onOpenPullRequest={onOpenPullRequest}
             onBuildPlan={onBuildPlan}
+            onSplitPlan={onSplitPlan}
           />
         ) : (
           <SpecDrivenCard
@@ -619,6 +623,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onGenerateAgain={onGenerateAgain}
             onOpenPullRequest={onOpenPullRequest}
             onBuildPlan={onBuildPlan}
+            onSplitPlan={onSplitPlan}
           />
         )}
         {showTimeStamp && createdAt ? (
@@ -1645,6 +1650,7 @@ function LiveSpecDrivenCard({
   onGenerateAgain,
   onOpenPullRequest,
   onBuildPlan,
+  onSplitPlan,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
@@ -1654,6 +1660,8 @@ function LiveSpecDrivenCard({
   onGenerateAgain?: () => void
   onOpenPullRequest?: LabChangeAction
   onBuildPlan?: LabChangeAction
+  /** A lab plan card\'s "Split into issues"; hidden when omitted. */
+  onSplitPlan?: LabChangeAction
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
   const specDriven = live ?? fallback
@@ -1666,6 +1674,7 @@ function LiveSpecDrivenCard({
       onGenerateAgain={onGenerateAgain}
       onOpenPullRequest={onOpenPullRequest}
       onBuildPlan={onBuildPlan}
+      onSplitPlan={onSplitPlan}
     />
   )
 }
@@ -1679,6 +1688,7 @@ function SpecDrivenCard({
   onGenerateAgain,
   onOpenPullRequest,
   onBuildPlan,
+  onSplitPlan,
 }: {
   specDriven: SpecDrivenMessageState
   isStreaming: boolean
@@ -1706,6 +1716,8 @@ function SpecDrivenCard({
   onOpenPullRequest?: LabChangeAction
   /** A lab plan card's "Build this plan"; hidden when omitted. */
   onBuildPlan?: LabChangeAction
+  /** A lab plan card\'s "Split into issues"; hidden when omitted. */
+  onSplitPlan?: LabChangeAction
 }) {
   const { t } = useTranslation()
   // costUsd is rendered in the finished-run summary only and explicitly marked
@@ -2091,7 +2103,7 @@ function SpecDrivenCard({
         </div>
         {lab ? (
           <Suspense fallback={null}>
-            <LabRunResult lab={lab} details={labRun} onOpenPullRequest={onOpenPullRequest} onBuildPlan={onBuildPlan} />
+            <LabRunResult lab={lab} details={labRun} onOpenPullRequest={onOpenPullRequest} onBuildPlan={onBuildPlan} onSplitPlan={onSplitPlan} />
           </Suspense>
         ) : null}
         {runMode === "modify" && !lab ? (

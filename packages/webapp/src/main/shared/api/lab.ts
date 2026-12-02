@@ -47,6 +47,7 @@ export type LabCheck = Schemas['LabCheck'];
 /** `done` is null when the rule cannot be judged from the files. */
 export type LabChecklistItem = Schemas['LabChecklistItem'];
 export type LabPlan = Schemas['LabPlan'];
+export type LabSplitResponse = Schemas['LabSplitResponse'];
 /** The class diagram the plan proposes for a metamodel or diagram-type change, as editor UMLModel JSON. */
 export type LabModelProposal = Schemas['LabModelProposal'];
 export type LabBuildReport = Schemas['LabBuildReport'];
@@ -251,6 +252,13 @@ export const getLabChange = (githubSession: string, changeId: string): Promise<L
 /** `POST /lab/change/drop`: delete the change, its trees, branches and state (owner or admin). */
 export const dropLabChange = (githubSession: string, changeId: string): Promise<LabChangesResponse> =>
   post(githubSession, '/lab/change/drop', { changeId } satisfies LabChangeRequest, CHANGE_TIMEOUT_MS);
+
+/**
+ * `POST /lab/change/split`: accept the split the change's plan proposes. Each part becomes a GitHub issue, in the
+ * order to do them; asked again, it answers the issues already made.
+ */
+export const splitLabChange = (githubSession: string, changeId: string): Promise<LabSplitResponse> =>
+  post(githubSession, '/lab/change/split', { changeId } satisfies LabChangeRequest, CHANGE_TIMEOUT_MS);
 
 /** `POST /lab/change/close`: close the change (merged or not); its trees and branches are removed, its state kept. */
 export const closeLabChange = (githubSession: string, changeId: string): Promise<LabChangeDetail> =>
