@@ -20,7 +20,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'react-toastify';
 
 import { useAppDispatch } from '../../app/store/hooks';
 import { notifyError, reportError } from '../../shared/services/errors/reportError';
