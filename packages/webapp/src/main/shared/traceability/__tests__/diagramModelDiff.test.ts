@@ -146,6 +146,15 @@ describe('metaclasses as the backend builds them', () => {
     expect(diffDiagramModel('AgentDiagram', agent, edited, 'ag').map((c) => [c.kind, c.elementId, c.feature])).toEqual([['UPDATED', 's', 'actions']]);
   });
 
+  it('marks an agent’s initial state from its initial node, recording neither the node nor its init transition', () => {
+    const agent = model(
+      [node('s__initial', 'StateInitialNode'), node('s', 'AgentState', 'Greet', { bodies: [], fallbackBodies: [] })],
+      [edge('s__initial-edge', 'AgentStateTransitionInit', 's__initial', 's')],
+    );
+    expect(types('AgentDiagram', agent)).toEqual({ s: 'AgentState' });
+    expect(snapshotUmlModel('AgentDiagram', agent).get('s')!.features.initial.key).toBe('true');
+  });
+
   it('marks a state machine’s initial and final states instead of recording the pseudo-states', () => {
     const sm = model(
       [node('i', 'StateInitialNode'), node('a', 'State', 'A', { bodies: [], fallbackBodies: [] }), node('f', 'StateFinalNode'), node('k', 'StateForkNode', 'fork')],

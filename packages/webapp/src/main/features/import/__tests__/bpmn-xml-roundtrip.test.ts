@@ -174,9 +174,9 @@ describe('BPMN v4 XML export ↔ import round-trip', () => {
       expect(absoluteBounds(after!, outNodes)).toEqual(absoluteBounds(before, inNodes));
       expect(after!.width).toBe(before.width);
       expect(after!.height).toBe(before.height);
-      if (before.data.taskType !== undefined) expect(after!.data.taskType).toBe(before.data.taskType);
-      if (before.data.gatewayType !== undefined) expect(after!.data.gatewayType).toBe(before.data.gatewayType);
-      if (before.data.eventType !== undefined) expect(after!.data.eventType).toBe(before.data.eventType);
+      expect(after!.data.taskType).toBe(before.data.taskType);
+      expect(after!.data.gatewayType).toBe(before.data.gatewayType);
+      expect(after!.data.eventType).toBe(before.data.eventType);
       // Importer always materializes a marker ('none' when no loop characteristics).
       if (before.type === 'bpmnTask') expect(after!.data.marker).toBe(before.data.marker);
     }

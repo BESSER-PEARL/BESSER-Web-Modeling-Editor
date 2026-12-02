@@ -15,6 +15,7 @@ describe('element type labels', () => {
     for (const table of Object.values(UML_TABLES)) {
       for (const rule of [...Object.values(table!.nodes), ...Object.values(table!.components ?? {})]) {
         if (typeof rule.metaclass === 'string') metaclasses.add(rule.metaclass);
+        else for (const data of [{}, { stateType: 'reasoning', isAgentic: true }]) metaclasses.add(rule.metaclass(data as never));
         for (const row of Object.values(rule.rows ?? {})) if (row.mode === 'element') metaclasses.add(row.metaclass);
       }
       for (const mapped of Object.values(table!.edges)) if (typeof mapped === 'string') metaclasses.add(mapped);
