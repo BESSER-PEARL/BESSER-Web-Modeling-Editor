@@ -5,6 +5,7 @@
  * decides); the intent functions are best effort and never throw.
  */
 import {
+  localStorageGitHubPushedExportPrefix,
   localStorageGitHubUsername,
   sessionStorageContinueFromGithubIntent,
   sessionStorageGitHubSession,
@@ -119,5 +120,30 @@ export function clearSpecDrivenPushIntent(): void {
     sessionStorage.removeItem(sessionStorageSpecDrivenPushIntent);
   } catch {
     // ignore
+  }
+}
+
+/* ---- Project file of the last push ---- */
+
+/** The fingerprint of the last project file built for a push of this project, and its `exportedAt`. */
+export interface PushedExportStamp {
+  fingerprint: string;
+  exportedAt: string;
+}
+
+export function readPushedExportStamp(projectId: string): PushedExportStamp | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(`${localStorageGitHubPushedExportPrefix}${projectId}`) || 'null');
+    return typeof value?.fingerprint === 'string' && typeof value?.exportedAt === 'string' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writePushedExportStamp(projectId: string, stamp: PushedExportStamp): void {
+  try {
+    localStorage.setItem(`${localStorageGitHubPushedExportPrefix}${projectId}`, JSON.stringify(stamp));
+  } catch {
+    // Best effort: without it the next push only restamps exportedAt.
   }
 }

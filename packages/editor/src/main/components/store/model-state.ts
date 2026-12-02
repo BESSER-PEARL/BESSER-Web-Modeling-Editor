@@ -32,6 +32,7 @@ import { diagramBridge } from '../../services/diagram-bridge';
 import { AssociationPopupState } from '../../services/uml-element/connectable/association-popup-repository';
 // Add import for PreviewElement
 import { PreviewElement } from '../../packages/compose-preview';
+import type { componentEditRequest } from '../../packages/uml-component-diagram/component-edits';
 
 export type PartialModelState = Omit<Partial<ModelState>, 'editor'> & { editor?: Partial<EditorState> };
 
@@ -53,6 +54,7 @@ export interface ModelState {
   copy: CopyState;
   lastAction: LastActionState;
   palette: PreviewElement[];
+  componentEditRequest: ReturnType<typeof componentEditRequest>;
 }
 
 // TODO: simplify this code, break it into smaller pieces.

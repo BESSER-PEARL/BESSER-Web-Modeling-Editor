@@ -17,7 +17,6 @@ import { StereotypeToggle } from '../../../components/controls/stereotype-toggle
 import { Dropdown } from '../../../components/controls/dropdown/dropdown';
 import { COMPONENT_STEREOTYPE_PRESETS } from '../agentic/agentic-tokens';
 import { LineageSourceLink } from '../../../components/lineage/LineageSourceLink';
-import { ElementPickerField } from '../../../components/element-picker/ElementPickerField';
 import { I18nContext } from '../../../components/i18n/i18n-context';
 import { localized } from '../../../components/i18n/localized';
 import { PresetField } from '../agentic/preset-field';
@@ -64,45 +63,33 @@ class ComponentUpdate extends Component<Props, State> {
             </Button>
           </Flex>
         </section>
-        <section>
-          <Divider />
-          <Flex>
-            <FieldLabel>{this.props.translate('popup.stereotype')}</FieldLabel>
-            <Textfield
-              value={element.stereotype}
-              onChange={this.onStereotypeRename}
-              placeholder={this.props.translate('packages.ComponentDiagram.ComponentStereotypePlaceholder')}
-            />
-          </Flex>
-          <Flex>
-            <FieldLabel>{this.props.translate('popup.preset')}</FieldLabel>
-            <PresetField>
-              <Dropdown
-                value={element.stereotype}
-                onChange={this.onStereotypeRename}
-                placeholder={this.props.translate('popup.presetPlaceholder')}
-              >
-                {COMPONENT_STEREOTYPE_PRESETS.map((token) => (
-                  <Dropdown.Item key={token} value={token}>
-                    {token}
-                  </Dropdown.Item>
-                ))}
-              </Dropdown>
-            </PresetField>
-          </Flex>
-        </section>
-        {/* `realizes` picker: Component-diagram Component only (not the
-            Deployment diagram's Component). Self-gates to render nothing when
-            the host registers no element-picker provider. */}
-        {element.type === 'Component' && (
+        {this.props.children ?? (
           <section>
             <Divider />
-            <ElementPickerField
-              label={this.props.translate('packages.ComponentDiagram.Realizes')}
-              selected={(element as IUMLComponent).realizes ?? []}
-              typeTokens={['Class', 'AbstractClass', 'Interface', 'Enumeration']}
-              onChange={this.onRealizesChange}
-            />
+            <Flex>
+              <FieldLabel>{this.props.translate('popup.stereotype')}</FieldLabel>
+              <Textfield
+                value={element.stereotype}
+                onChange={this.onStereotypeRename}
+                placeholder={this.props.translate('packages.ComponentDiagram.ComponentStereotypePlaceholder')}
+              />
+            </Flex>
+            <Flex>
+              <FieldLabel>{this.props.translate('popup.preset')}</FieldLabel>
+              <PresetField>
+                <Dropdown
+                  value={element.stereotype}
+                  onChange={this.onStereotypeRename}
+                  placeholder={this.props.translate('popup.presetPlaceholder')}
+                >
+                  {COMPONENT_STEREOTYPE_PRESETS.map((token) => (
+                    <Dropdown.Item key={token} value={token}>
+                      {token}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown>
+              </PresetField>
+            </Flex>
           </section>
         )}
         <StylePane
@@ -137,15 +124,11 @@ class ComponentUpdate extends Component<Props, State> {
     const { element, update } = this.props;
     update<IUMLComponent>(element.id, { stereotype: value });
   };
-
-  private onRealizesChange = (value: string[]) => {
-    const { element, update } = this.props;
-    update<IUMLComponent>(element.id, { realizes: value });
-  };
 }
 
 type OwnProps = {
   element: UMLComponent;
+  children?: React.ReactNode;
 };
 
 type StateProps = {};

@@ -9,6 +9,9 @@ import { LayouterRepository } from '../layouter/layouter-repository';
 import { ObjectElementType } from '../../packages/uml-object-diagram';
 import { IUMLElement, UMLElement } from './uml-element';
 import { CreateAction, DeleteAction, UMLElementActionTypes, UpdateAction } from './uml-element-types';
+import { UMLDiagramType } from '../../packages/diagram-type';
+import { applyComponentEdit, deleteComponentElements } from '../../packages/uml-component-diagram/component-edits';
+import { isComponentRelationshipEdit } from '../../packages/uml-component-diagram/component-connections';
 
 export const UMLElementCommonRepository = {
   /**
@@ -19,8 +22,12 @@ export const UMLElementCommonRepository = {
    */
   create:
     <T extends IUMLElement>(value: T | T[], owner?: string): AsyncAction =>
-    async (dispatch) => {
+    async (dispatch, getState) => {
       const values = Array.isArray(value) ? value : [value];
+      if (values.length && isComponentRelationshipEdit(getState(), values)) {
+        dispatch(applyComponentEdit({ values }));
+        return;
+      }
       dispatch<CreateAction<T>>({
         type: UMLElementActionTypes.CREATE,
         payload: { values },
@@ -80,11 +87,16 @@ export const UMLElementCommonRepository = {
   delete:
     (id?: string | string[]): AsyncAction =>
     (dispatch, getState) => {
-      const { elements, selected } = getState();
+      const { diagram, elements, selected } = getState();
       const ids = id ? (Array.isArray(id) ? id : [id]) : selected;
 
       const roots = filterRoots(ids, elements);
       if (!roots.length) {
+        return;
+      }
+
+      if (diagram.type === UMLDiagramType.ComponentDiagram) {
+        dispatch(deleteComponentElements(getChildren(roots, elements)));
         return;
       }
 

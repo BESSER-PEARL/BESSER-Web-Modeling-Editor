@@ -7,7 +7,7 @@
 
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
 import { ChatForm } from '@/components/chatbot-kit/ui/chat';
 import { MessageInput } from '@/components/chatbot-kit/ui/message-input';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
@@ -19,7 +19,8 @@ import { cn } from '@/lib/utils';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus } from '../hooks/useAssistantLogic';
-import { shouldOpenGuiTab, isReviewSpecAction, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useOpenTraceability } from '../../traceability';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
@@ -260,6 +261,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     messageListContainerRef,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,
@@ -354,17 +357,26 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // on the canvas (it's already rendered) — never relayed to the agent. A
   // "view/modify the GUI" chip switches to the GUI tab instead of relaying a
   // prompt the agent can't act on; every other chip relays its prompt as chat.
+  const openTraceability = useOpenTraceability();
   const handleQuickAction = useCallback((action: GuiActionRouteInput) => {
+    // The agent's answer about the trace: open the Traceability page on that view (the user clicked it).
+    const traceTarget = traceTargetOf(action);
+    if (traceTarget) {
+      openTraceability(traceTarget);
+      return;
+    }
     if (isReviewSpecAction(action)) {
       onOpenChange(false);
       return;
     }
     if (shouldOpenGuiTab(action)) {
+      // The open drawer covers the editor: close it or the switch is invisible.
+      onOpenChange(false);
       void switchDiagram('GUINoCodeDiagram');
       return;
     }
     handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit, onOpenChange]);
+  }, [handleSubmit, onOpenChange, openTraceability]);
 
   // Stable so memoised chat messages skip re-rendering. Opening the push
   // dialog is a pure dispatch — the dialog is mounted app-level
@@ -976,7 +988,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             <>
               {/* Messages — kept at max-w-4xl (896px) for readability */}
               <div className="relative min-h-0 flex-1">
-                <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8">
+                {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+                <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8">
                   <div className="mx-auto w-full max-w-4xl">
                     {/* Study-mode notice (regular sessions render nothing) */}
                     <PilotSessionNotice className="mb-4" />
@@ -1040,6 +1053,22 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <GenerationKeyChip onClick={() => setByokOpen(true)} />
                     </div>
                     <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          'size-7 rounded-lg text-muted-foreground hover:text-foreground',
+                          autoScroll && 'bg-brand/[0.06] text-brand hover:text-brand',
+                        )}
+                        aria-pressed={autoScroll}
+                        aria-label={t('assistant.chat.autoScroll', 'Auto-scroll')}
+                        title={autoScroll
+                          ? t('assistant.chat.autoScrollOn', 'Auto-scroll is on: new messages scroll into view')
+                          : t('assistant.chat.autoScrollOff', 'Auto-scroll is off: the chat stays where you are')}
+                        onClick={toggleAutoScroll}
+                      >
+                        <ArrowDownToLine className="size-3.5" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"

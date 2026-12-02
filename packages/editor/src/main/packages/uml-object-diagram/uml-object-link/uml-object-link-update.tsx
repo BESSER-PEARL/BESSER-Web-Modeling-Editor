@@ -72,7 +72,7 @@ class ObjectLinkUpdate extends Component<Props, State> {
     }
     
     // Use diagram bridge service to get associations
-    return diagramBridge.getAvailableAssociations(sourceClassId, targetClassId);
+    return diagramBridge.getAvailableAssociations(sourceClassId, targetClassId, sourceElement.type === 'UserModelName' && targetElement.type === 'UserModelName');
   };
   private onAssociationChange = (associationId: string) => {
     const availableAssociations = this.getAvailableAssociations();

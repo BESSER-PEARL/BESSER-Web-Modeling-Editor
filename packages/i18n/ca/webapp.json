@@ -99,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Component",
       "deployment": "Desplegament",
-      "user": "Usuari",
+      "user": "Perfil d'usuari",
       "neuralNet": "Xarxa neuronal",
       "gui": "GUI",
       "quantum": "Quàntic",
@@ -107,11 +107,12 @@
     },
     "route": {
       "settings": "Configuració",
-      "agentCustomization": "Personalització de l'agent",
+      "agentCustomization": "Configuració de l’agent",
       "agentPersonalization": "Personalització avançada de l'agent",
       "agentMappings": "Assignacions de l'agent",
       "agentComponents": "Components",
-      "kgSettings": "Configuració de KG"
+      "kgSettings": "Configuració de KG",
+      "traceability": "Traçabilitat"
     }
   },
   "menu": {
@@ -196,60 +197,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Hi estem treballant…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "S'està preparant la teva configuració…",
       "rules": "S'està aplicant la correspondència predefinida basada en la literatura per recomanar una configuració adequada.",
-      "llm": "Això pot trigar una estona a elaborar la millor configuració basada en LLM per al perfil d'usuari seleccionat.",
-      "transform": "Això pot trigar una estona a elaborar la millor configuració d'agent transformada i aplicar-la al teu diagrama."
+      "llm": "Això pot trigar una estona a elaborar la millor configuració basada en LLM per al perfil d'usuari seleccionat."
     },
-    "title": "Personalització de l'agent",
-    "subtitle": "Adapta el teu agent a un perfil d'usuari específic del diagrama d'usuari. Ajusta com parla, com es veu i com es comporta perquè s'adigui amb aquest públic, i després desa el resultat com a configuració amb un nom entre les quals podràs alternar més endavant.",
-    "tabsAriaLabel": "Seccions de configuració de l'agent",
-    "tab": {
-      "runtime": "Execució de l'agent",
-      "personalization": "Personalització"
-    },
-    "loadSavedLabel": "Carrega una personalització desada",
-    "activeBadgeTitleFallback": "Personalització sense nom",
-    "activeLabel": "Activa: {{name}}",
-    "unnamedShort": "Sense nom",
-    "selectAriaLabel": "Carrega una personalització desada",
-    "noSavedYet": "Encara no hi ha personalitzacions desades",
-    "selectSaved": "Selecciona una personalització desada",
-    "load": "Carrega",
-    "section": {
-      "show": "Mostra",
-      "hide": "Amaga"
-    },
-    "profileMapping": {
-      "title": "Assignació de perfil d'usuari",
-      "description": "Selecciona el perfil d'usuari que ha de guiar la personalització i les propostes de configuració automàtiques.",
-      "label": "Assignació de perfil d'usuari",
-      "noTabs": "Encara no hi ha pestanyes de diagrama d'usuari amb models disponibles",
-      "selectProfile": "Selecciona un perfil d'usuari",
-      "createFirst": "Primer crea o carrega una pestanya de diagrama d'usuari.",
-      "statusLine": "Estat del diagrama d'usuari del projecte actual: {{status}}.",
-      "statusAvailable": "disponible",
-      "statusMissing": "falta"
-    },
-    "propose": {
-      "rules": "Proposa automàticament la configuració amb regles predefinides",
-      "llm": "Proposa automàticament la configuració amb un LLM",
-      "rag": "Proposa automàticament la configuració basada en RAG"
-    },
-    "recommendation": {
-      "title": "Última recomanació basada en regles predefinides",
-      "matched_one": "{{count}} regla basada en la literatura coincideix.",
-      "matched_other": "{{count}} regles basades en la literatura coincideixen.",
-      "none": "No coincideix cap regla específica de la literatura. S'han conservat els valors predeterminats de referència.",
-      "signals": "Senyals detectats: edat {{age}}, idiomes {{languages}}, multilingüe {{multilingual}}.",
-      "na": "n/d",
-      "matchedRuleFallback": "Regla coincident"
-    },
+    "title": "Configuració de l’agent",
+    "subtitle": "Configura l’execució, les plataformes i les connexions de l’agent.",
     "runtime": {
       "title": "Execució de l'agent",
-      "description": "Configuració d'execució del diagrama d'agent actiu (plataforma, reconeixement d'intenció, proveïdor/model LLM). Aquests valors es desen en el mateix diagrama d'agent, no a l'emmagatzematge global.",
       "platform": "Plataforma",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -259,8 +214,7 @@
       "intentLlmBased": "Basat en LLM",
       "llm": "LLM",
       "useDefault": "(utilitza el predeterminat)",
-      "defineLlmHint": "Defineix un LLM a la secció d'LLMs de sota per fer-lo servir aquí.",
-      "defineLlmsHint": "Defineix els LLM a la pàgina <strong>Components de l’agent</strong>.",
+      "defineLlmsHint": "Defineix els LLM a la pàgina <components>Components de l’agent</components>.",
       "enabled": "Activat",
       "boolTrue": "Cert",
       "boolFalse": "Fals",
@@ -369,199 +323,9 @@
       },
       "enablePlatform": "Activa {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs disponibles per a l'agent.",
-      "empty": "Encara no hi ha cap LLM definit. Fes clic a \"Afegeix un LLM\" per crear-ne un.",
-      "add": "Afegeix un LLM"
-    },
     "row": {
       "default": "Predeterminat",
-      "name": "Nom",
-      "namePlaceholder": "p. ex. gpt-4o-mini",
-      "provider": "Proveïdor",
-      "numPrevMessages": "Nombre de missatges anteriors",
-      "ollamaBaseUrl": "URL base",
-      "ollamaModel": "Model",
-      "ollamaModelPlaceholder": "p.ex. llama3, mistral, qwen2.5",
-      "parameters": "Paràmetres (JSON)",
-      "globalContext": "Context global (opcional)",
-      "globalContextPlaceholder": "Context a nivell de sistema afegit a cada indicació",
-      "setDefault": "Estableix com a predeterminat",
-      "remove": "Elimina",
-      "unnamedLlm": "(LLM sense nom)",
-      "errors": {
-        "notObject": "Els paràmetres han de ser un objecte JSON",
-        "invalidJson": "JSON no vàlid"
-      }
-    },
-    "overview": {
-      "title": "Resum de la personalització",
-      "description": "Obre una secció cada vegada per mantenir el mateix flux d'edició enfocat que a la versió anterior."
-    },
-    "presentation": {
-      "title": "Presentació",
-      "subtitle": "Idioma, estil, llegibilitat, veu i avatar."
-    },
-    "field": {
-      "language": "Idioma",
-      "style": "Estil",
-      "languageComplexity": "Complexitat del llenguatge",
-      "sentenceLength": "Longitud de les frases"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Anglès",
-      "spanish": "Espanyol",
-      "french": "Francès",
-      "german": "Alemany",
-      "portuguese": "Portuguès",
-      "luxembourgish": "Luxemburguès",
-      "italian": "Italià"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Amable",
-      "technical": "Tècnic"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Mitjà",
-      "complex": "Complex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Concís",
-      "verbose": "Detallat"
-    },
-    "useAbbreviations": "Utilitza abreviatures",
-    "interface": {
-      "heading": "Estil del text a la interfície",
-      "size": "Mida",
-      "font": "Tipus de lletra",
-      "lineSpacing": "Interlineat",
-      "alignment": "Alineació",
-      "contrast": "Contrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutra",
-      "grotesque": "Grotesca",
-      "condensed": "Condensada"
-    },
-    "alignment": {
-      "left": "Esquerra",
-      "center": "Centre",
-      "justify": "Justificat"
-    },
-    "contrast": {
-      "low": "Baix",
-      "medium": "Mitjà",
-      "high": "Alt"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Tria un valor predefinit adequat a diferents necessitats d'accessibilitat. La mostra reflecteix el color realment renderitzat.",
-      "radiogroupAria": "Valor predefinit de color del text",
-      "customPrefix": "Valor actual:",
-      "customSuffix": "(personalitzat — tria un valor predefinit de dalt per substituir-lo).",
-      "options": {
-        "default": {
-          "label": "Predeterminat (tema)",
-          "description": "Mantenir el tema actiu — s'adapta al mode clar o fosc."
-        },
-        "black": {
-          "label": "Negre — contrast alt",
-          "description": "Màxima llegibilitat sobre fons clars (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Pissarra fosca — contrast alt suau",
-          "description": "Contrast alt amb menys fatiga visual per a lectures llargues."
-        },
-        "slate": {
-          "label": "Pissarra — contrast mitjà",
-          "description": "Contrast més baix, més suau per a usuaris amb baixa visió en pantalles brillants."
-        },
-        "blue": {
-          "label": "Blau — segur per al daltonisme",
-          "description": "Distingible en el daltonisme de protanomalia i deuteranomalia."
-        },
-        "teal": {
-          "label": "Verd blavós — segur per al daltonisme",
-          "description": "Es percep com un to clar en tots els tipus comuns de visió del color."
-        },
-        "white": {
-          "label": "Blanc — per a fons foscos",
-          "description": "Màxim contrast quan l'agent es renderitza sobre una superfície fosca."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Gènere de la veu",
-      "male": "Masculí",
-      "female": "Femení",
-      "ambiguous": "Ambigu",
-      "speed": "Velocitat de la veu"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Elimina l'avatar"
-    },
-    "modality": {
-      "title": "Modalitat",
-      "subtitle": "Configura text i entrada/sortida de veu opcional.",
-      "input": "Modalitats d'entrada",
-      "inputAlways": "L'entrada de text sempre està activada.",
-      "enableSpeechInput": "Activa l'entrada de veu",
-      "output": "Modalitats de sortida",
-      "outputAlways": "La sortida de text sempre està activada.",
-      "enableSpeechOutput": "Activa la sortida de veu"
-    },
-    "content": {
-      "title": "Contingut",
-      "subtitle": "Adapta les respostes amb l'assignació de perfil d'usuari seleccionada.",
-      "adapt": "Adapta el contingut al perfil d'usuari",
-      "profileNote": "El perfil utilitzat per a l'adaptació se selecciona a l'Assignació de perfil d'usuari.",
-      "enableNote": "Activa aquesta opció per adaptar les respostes generades al perfil seleccionat i als seus atributs."
-    },
-    "behavior": {
-      "title": "Comportament",
-      "subtitle": "Defineix el temps de resposta i l'estil de lliurament.",
-      "responseTiming": "Temps de resposta"
-    },
-    "timing": {
-      "instant": "Instantani",
-      "delayed": "Pensament simulat"
-    },
-    "save": {
-      "title": "Desa aquesta personalització",
-      "defaultName": "Configuració d'agent predeterminada",
-      "description": "Quan hagis acabat d'omplir el formulari de dalt, posa un nom a la teva personalització i desa-la aquí. Les personalitzacions desades apareixen al selector \"Carrega una personalització desada\" a la part superior de la pàgina perquè puguis alternar-les més endavant.",
-      "nameLabel": "Nom de la personalització",
-      "namePlaceholder": "Posa un nom a aquesta configuració",
-      "activeBadge": "Activa",
-      "unnamed": "Personalització sense nom",
-      "notLinked": "Encara no està vinculada a cap personalització desada.",
-      "savedLabel": "Personalitzacions desades",
-      "selectCustomization": "Selecciona una personalització",
-      "lastUpdated": "Darrera actualització {{date}}",
-      "loadSelected": "Carrega la seleccionada",
-      "applying": "S'està aplicant…",
-      "saveAndApply": "Desa i aplica la configuració",
-      "resetDefaults": "Restableix els valors predeterminats",
-      "errors": {
-        "generic": "No s'ha pogut desar la configuració."
-      }
-    },
-    "yaml": {
-      "title": "Fitxer de configuració de l'agent (config.yaml)",
-      "description": "Editeu el fitxer config.yaml que s'incloudrà en generar l'agent.",
-      "linkText": "Referència de propietats de configuració ↗"
+      "unnamedLlm": "(LLM sense nom)"
     },
     "yamlEditor": {
       "tab": {
@@ -649,72 +413,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Importa / Exporta",
-      "description": "Descarrega o carrega fitxers de configuració.",
-      "downloadJson": "Descarrega el JSON",
-      "uploadJson": "Carrega el JSON",
-      "uploadNote": "Carregar un fitxer substitueix els valors actuals del formulari, però no desa automàticament."
-    },
-    "confirm": {
-      "replace": "Substitueix",
-      "deleteConfig": "Vols eliminar la configuració \"{{name}}\"?",
-      "overwrite": {
-        "title": "Vols substituir la configuració existent?",
-        "description": "Ja existeix una configuració anomenada \"{{name}}\". En desar-la se substituirà."
-      },
-      "profile": {
-        "title": "Vols substituir l'assignació de perfil d'usuari existent?",
-        "description": "El perfil d'usuari \"{{profile}}\" ja està assignat a la configuració \"{{existing}}\". En desar-la se substituirà aquesta assignació per \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "Vols eliminar aquest LLM?",
-        "description": "«{{name}}» s’eliminarà. Tot el que l’utilitzi passarà al LLM per defecte."
-      },
-      "reset": {
-        "title": "Vols restablir els valors per defecte?",
-        "description": "Tots els canvis sense desar d’aquest formulari se substituiran pels valors per defecte."
-      },
-      "upload": {
-        "title": "Vols substituir la configuració actual?",
-        "description": "Carregar «{{name}}» sobreescriurà els valors actuals del formulari."
-      }
-    },
     "noActiveDiagram": "No hi ha cap diagrama d'agent actiu. Obre primer un diagrama d'agent.",
     "toasts": {
-      "persistFailed": "No s'ha pogut actualitzar el diagrama d'agent.",
-      "noActiveDiagram": "No hi ha cap diagrama d'agent actiu.",
-      "nameBeforeDefault": "Posa un nom a l'LLM abans de marcar-lo com a predeterminat.",
-      "selectToLoad": "Selecciona una configuració per carregar.",
-      "notFound": "No s'ha pogut trobar la configuració seleccionada.",
-      "loaded": "Configuració \"{{name}}\" carregada.",
-      "selectToDelete": "Selecciona una configuració per eliminar.",
-      "deleted": "Configuració eliminada.",
-      "selectProfileFirst": "Primer selecciona una assignació de perfil d'usuari.",
-      "profileUnavailable": "El perfil d'usuari seleccionat no està disponible. Selecciona un perfil d'usuari desat vàlid.",
       "signInGitHub": "Inicia sessió a GitHub per utilitzar les recomanacions.",
-      "invalidMappingResponse": "El servidor ha retornat una resposta de recomanació d'assignació no vàlida.",
-      "ruleRecApplied_one": "Recomanació basada en regles aplicada ({{count}} regla coincideix).",
-      "ruleRecApplied_other": "Recomanació basada en regles aplicada ({{count}} regles coincideixen).",
-      "ruleRecAppliedNone": "Recomanació basada en regles aplicada. No coincideix cap regla específica, de manera que s'han conservat els valors predeterminats.",
-      "mappingRecFailed": "No s'ha pogut obtenir la recomanació basada en assignació: {{message}}",
-      "mappingRecUnexpected": "S'ha produït un error inesperat en sol·licitar una recomanació basada en regles.",
-      "ragSoon": "La proposta de configuració automàtica basada en RAG estarà disponible aviat.",
-      "invalidRecResponse": "El servidor ha retornat una resposta de recomanació no vàlida.",
-      "llmRecApplied": "Recomanació basada en LLM aplicada a la configuració actual.",
-      "llmRecFailed": "No s'ha pogut obtenir la recomanació de l'LLM: {{message}}",
-      "llmRecUnexpected": "S'ha produït un error inesperat en sol·licitar una recomanació basada en LLM.",
-      "resetToDefaults": "Configuració restablerta als valors predeterminats.",
-      "nameBeforeSave": "Indica un nom de configuració abans de desar.",
-      "openDiagramFirst": "Obre un diagrama d'agent abans de desar i aplicar.",
-      "selectProfileBeforeApply": "Selecciona un perfil d'usuari per assignar abans de desar i aplicar.",
-      "transformFailed": "No s'ha pogut transformar el model d'agent: {{message}}",
-      "transformTimeout": "La personalització està trigant més del previst. Torna-ho a provar amb un agent més curt o amb menys transformacions.",
-      "transformApplied": "Configuració transformada, desada i aplicada correctament.",
-      "saveLocalFailed": "No s'ha pogut desar la configuració localment.",
-      "transformUnexpected": "S'ha produït un error inesperat en transformar el model d'agent.",
-      "uploadLoaded": "Configuració carregada des del fitxer. Recorda desar-la si vols tenir-la a la teva biblioteca.",
-      "invalidFile": "Fitxer de configuració no vàlid."
+      "ragSoon": "La proposta de configuració automàtica basada en RAG estarà disponible aviat."
     }
   },
   "generation": {
@@ -770,8 +472,9 @@
       "regular": "JSON Schema estàndard"
     },
     "agent": {
-      "title": "Selecciona els idiomes de l'agent",
-      "description": "Configura els idiomes d'origen i de destinació per a la traducció de l'agent.",
+      "title": "Genera l’agent",
+      "description": "Revisa la configuració de l’agent i tria les variants personalitzades que vols generar.",
+      "usingDefaultConfig": "Aquest agent fa servir la configuració per defecte. Pots canviar-la a Configuració de l’agent.",
       "noSavedConfig": "No s'ha trobat cap configuració desada. L'agent es generarà amb la configuració per defecte.",
       "configureTechnologies": "Configura les tecnologies de l'agent",
       "sourceLanguage": "Idioma d'origen (opcional)",
@@ -781,8 +484,8 @@
       "translatedToAll": "L'agent es traduirà a tots els idiomes parlats seleccionats.",
       "warningAriaLabel": "advertència",
       "moreLanguagesWarning": "Afegir més idiomes augmentarà el temps de generació.",
-      "systemConfiguration": "Configuració del sistema",
-      "editInAgentConfig": "Edita a configuració de l'agent",
+      "systemConfiguration": "Configuració de l’agent",
+      "editInAgentConfig": "Edita la configuració",
       "platform": "Plataforma",
       "platformStreamlit": "WebSocket amb interfície Streamlit",
       "platformWebSocket": "WebSocket",
@@ -791,7 +494,7 @@
       "intentRecognition": "Reconeixement d'intencions",
       "classical": "Clàssic",
       "llmBased": "Basat en LLM",
-      "systemConfigHint": "Aquests valors provenen de la pestanya Configuració del sistema de configuració de l'agent i s'utilitzen en cada generació.",
+      "systemConfigHint": "Aquests paràmetres provenen de la configuració de l’agent.",
       "personalizationStrategy": "Estratègia de personalització",
       "none": "Cap",
       "personalizationAll": "Personalització (totes)",
@@ -894,6 +597,7 @@
       "unknownDeploymentError": "S'ha produït un error desconegut durant el desplegament",
       "noProjectAvailable": "No hi ha cap projecte disponible per a la generació de codi",
       "codeGenerationCompleted": "Generació de codi completada correctament",
+      "traceNotRecorded": "El codi s'ha generat, però la seva traça no s'ha registrat: el backend no ha pogut traçar aquesta generació.",
       "requestTimedOut": "S'ha esgotat el temps d'espera de la sol·licitud. Torna-ho a provar.",
       "unknownError": "S'ha produït un error desconegut",
       "createOrLoadProject": "Crea o carrega un projecte abans de generar codi.",
@@ -972,6 +676,7 @@
           "toasts": {
             "failed": "El teu projecte s’ha creat, però no s’ha pogut desar a GitHub: {{error}}",
             "saved": "Desat a GitHub com a {{repo}}.",
+            "linkedElsewhere": "{{name}} està vinculat al repositori que heu triat, així que no s’ha desat en un de nou.",
             "saving": "S’està desant {{name}} a GitHub…"
           },
           "privateRepo": "Un repositori privat anomenat <repo>{{repo}}</repo> guarda el teu model i el teu codi."
@@ -1284,6 +989,33 @@
         "connected": "Connectat a GitHub",
         "connect": "Connecta GitHub"
       }
+    },
+    "storageCleanup": {
+      "title": "Allibera emmagatzematge del navegador",
+      "description": "Els projectes es desen a l'emmagatzematge local d'aquest navegador, que admet uns 5 MB. Selecciona projectes antics per eliminar-los. Exporta abans qualsevol projecte que vulguis conservar.",
+      "usage": "{{used}} utilitzats d'uns {{limit}}",
+      "empty": "No hi ha projectes desats.",
+      "openBadge": "Obert",
+      "lastModified": "Editat el {{date}}",
+      "selectAria": "Selecciona el projecte {{name}} per eliminar-lo",
+      "export": "Exporta",
+      "exportAria": "Exporta el projecte {{name}} com a JSON",
+      "hint": "El projecte obert no es pot eliminar aquí. També pots eliminar projectes un per un des de Fitxer › Obre un projecte… (icona de paperera de cada targeta).",
+      "deleteNone": "Elimina la selecció",
+      "deleteSelected_one": "Elimina {{count}} projecte ({{size}})",
+      "deleteSelected_other": "Elimina {{count}} projectes ({{size}})",
+      "confirm": {
+        "title_one": "Vols eliminar {{count}} projecte?",
+        "title_other": "Vols eliminar {{count}} projectes?",
+        "description_one": "Vols eliminar {{names}} d'aquest navegador? S'alliberen uns {{size}} i no es pot desfer. Exporta'l abans si en vols conservar una còpia.",
+        "description_other": "Vols eliminar {{names}} d'aquest navegador? S'alliberen uns {{size}} i no es pot desfer. Exporta'ls abans si en vols conservar una còpia."
+      },
+      "toasts": {
+        "deleted_one": "S'ha eliminat {{count}} projecte i s'han alliberat {{size}}.",
+        "deleted_other": "S'han eliminat {{count}} projectes i s'han alliberat {{size}}.",
+        "deleteFailed": "No s'han pogut eliminar els projectes seleccionats.",
+        "exportFailed": "No s'ha pogut exportar el projecte «{{name}}»."
+      }
     }
   },
   "github": {
@@ -1376,6 +1108,17 @@
       "noRepositories": "No s’ha carregat cap repositori. És possible que la sol·licitud hagi fallat.",
       "privateRepoOption": "{{name}} (privat)",
       "publicWarning": "Aquest repositori serà públic. Tothom podrà veure el codi generat i el model.",
+      "chatInRepo": "Desar la conversa amb l'assistent al repositori",
+      "chatInRepoHint_one": "La conversa ({{count}} missatge) es desa amb el model a buml/diagrams.json, on qualsevol que vegi el repositori la pot llegir. Desmarca-ho per deixar-la fora dels desaments d'aquest projecte; la seva traça, que conté les peticions de la conversa, també queda fora. Els totals d'ús (models, tokens i cost) es continuen desant.",
+      "chatInRepoHint_other": "La conversa ({{count}} missatges) es desa amb el model a buml/diagrams.json, on qualsevol que vegi el repositori la pot llegir. Desmarca-ho per deixar-la fora dels desaments d'aquest projecte; la seva traça, que conté les peticions de la conversa, també queda fora. Els totals d'ús (models, tokens i cost) es continuen desant.",
+      "chatAndTraceInRepo": "Desar la conversa amb l'assistent i la traça del projecte al repositori",
+      "traceInRepo": "Desar la traça del projecte al repositori",
+      "traceInRepoHint_one": "La traça del projecte ({{count}} pas registrat) es desa amb el model a buml/diagrams.json, on qualsevol que vegi el repositori la pot llegir. Conté totes les peticions enviades a l'assistent, també les de converses anteriors. Desmarca-ho per deixar-la fora dels desaments d'aquest projecte. Els totals d'ús (models, tokens i cost) es continuen desant.",
+      "traceInRepoHint_other": "La traça del projecte ({{count}} passos registrats) es desa amb el model a buml/diagrams.json, on qualsevol que vegi el repositori la pot llegir. Conté totes les peticions enviades a l'assistent, també les de converses anteriors. Desmarca-ho per deixar-la fora dels desaments d'aquest projecte. Els totals d'ús (models, tokens i cost) es continuen desant.",
+      "traceAlsoHint_one": "La traça del projecte ({{count}} pas registrat) també s'hi desa. Conté totes les peticions enviades a l'assistent, també les de converses anteriors.",
+      "traceAlsoHint_other": "La traça del projecte ({{count}} passos registrats) també s'hi desa. Conté totes les peticions enviades a l'assistent, també les de converses anteriors.",
+      "defaultProjectName": "El projecte encara té el nom per defecte \"{{name}}\", que el repositori conserva. Canvia el nom del projecte per donar-li un nom propi.",
+      "defaultDiagramTitle": "El diagrama de classes encara té el títol per defecte \"{{title}}\", que l'aplicació generada fa servir per anomenar el seu fitxer de base de dades. Canvia el nom del diagrama i torna a generar.",
       "pushUpdate": "Puja l’actualització",
       "repushHint": "Tornar a pujar actualitza aquest repositori.",
       "selectRepository": "Selecciona un repositori…",
@@ -1659,6 +1402,10 @@
       "signInHint": "Connecta GitHub en aquesta pestanya per enviar el codi generat al repositori.",
       "connectFirst": "Connecta GitHub en aquesta pestanya per enviar el codi generat; la targeta de l'execució el pot enviar més tard.",
       "commitMessage": "Afegeix el codi generat pel Spec-Driven Agent de BESSER"
+    },
+    "generatedCode": {
+      "offer": "Vols desar també aquest codi a GitHub?",
+      "save": "Desa a GitHub"
     }
   },
   "assistant": {
@@ -1672,7 +1419,28 @@
       "fileMeta": "{{lines}} línies · {{size}} · {{language}}",
       "plainText": "text",
       "tooLarge": "Aquest fitxer és massa gran per a la previsualització. Baixa el projecte per obrir-lo.",
-      "binary": "Fitxer binari, sense previsualització."
+      "binary": "Fitxer binari, sense previsualització.",
+      "aiTag": "IA",
+      "aiTagTitle": "La IA va escriure línies d’aquest fitxer",
+      "aiShare": "La IA va escriure el {{pct}} % de les línies",
+      "authorship": "Qui va escriure aquestes línies",
+      "authorshipStale": "Canviat després de registrar qui el va escriure",
+      "author": {
+        "ai": "IA",
+        "generator": "Generador",
+        "human": "Persona",
+        "unknown": "Sense atribuir"
+      },
+      "authorLines": {
+        "ai_one": "{{count}} línia escrita per la IA",
+        "ai_other": "{{count}} línies escrites per la IA",
+        "generator_one": "{{count}} línia d’un generador de BESSER",
+        "generator_other": "{{count}} línies d’un generador de BESSER",
+        "human_one": "{{count}} línia editada per una persona entre execucions",
+        "human_other": "{{count}} línies editades per una persona entre execucions",
+        "unknown_one": "{{count}} línia sense registre de qui la va escriure",
+        "unknown_other": "{{count}} línies sense registre de qui les va escriure"
+      }
     },
     "rateLimitTooltip": "Sol·licituds enviades l’últim minut (límit {{limit}})",
     "import": {
@@ -1779,11 +1547,15 @@
       "newConversationTitle": "Inicia una conversa nova",
       "moreActions": "Més accions",
       "yourModel": "El teu model",
+      "autoScroll": "Desplaçament automàtic",
+      "autoScrollOn": "Desplaçament automàtic activat: els missatges nous es mostren",
+      "autoScrollOff": "Desplaçament automàtic desactivat: el xat es queda on és",
       "hideYourModel": "Amaga el teu model",
       "apiKeySet": "Clau API definida",
       "useOwnApiKey": "Utilitza la teva clau API",
       "reportIssue": "Informa d’un problema",
       "addApiKey": "Afegeix la teva clau API",
+      "openTrace": "Obre la traça",
       "newChatConfirm": "Vols iniciar un xat nou? S’esborrarà la conversa actual.",
       "newChatConfirmWithRun": "Vols iniciar un xat nou? S’esborrarà la conversa actual i s’aturarà la generació en curs.",
       "explainModel": "Explica aquest model",
@@ -1800,6 +1572,7 @@
     "generationCompleted": "Generació completada correctament.",
     "exportingProject": "S'està exportant el projecte com a {{format}}…",
     "startingDeployment": "S'està iniciant el desplegament…",
+    "openingGitHubSave": "Obrint «Desa a GitHub».",
     "generatingGui": "S'està generant la interfície a partir del teu diagrama de classes…",
     "guiGenerated": "✓ Interfície generada correctament a partir del teu diagrama de classes!",
     "convertThisFile": "Converteix aquest fitxer",
@@ -1877,6 +1650,23 @@
         "filesChanged_other": "{{count}} fitxers modificats",
         "showAll": "Mostra’ls tots ({{count}})",
         "more": "i {{count}} més"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} trobats al codi",
+        "foundInCode": {
+          "label": "Trobat al codi, no executat",
+          "blurb": "La seva font està citada, però cap crida a l’aplicació en execució no l’ha exercitat.",
+          "empty": "Res no es basa només en una cita de la font."
+        },
+        "summaryFailed": "{{count}} executats i fallits",
+        "failed": {
+          "label": "Executat i fallit",
+          "blurb": "Una prova escrita per l’agent s’ha executat contra l’aplicació i ha fallat; la prova o l’aplicació poden estar malament.",
+          "empty": "Cap prova executada contra l’aplicació no ha fallat."
+        },
+        "checksOff": "No es comprova en aquest servidor: {{checks}}",
+        "verifiedBlurb": "Exercitat per una crida a l’aplicació en execució, amb l’evidència.",
+        "footer": "Verificat vol dir que una crida a l’aplicació en execució l’ha exercitat. Trobat al codi vol dir que la seva font està citada, però res no l’ha executat. No s’ha pogut verificar vol dir que no hi ha evidència en cap sentit — no és un aprovat."
       }
     },
     "generationKey": {
@@ -1896,6 +1686,8 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} hores",
       "generateAgain": "Torna a generar",
+      "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
+      "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",
       "downloadUntil": "Baixada disponible fins a les {{time}}.",
       "downloadAndGithubUntil": "Baixada disponible fins a les {{download}}; desar a GitHub fins a les {{github}}.",
@@ -1905,16 +1697,19 @@
       "titleMarker": {
         "success": "(Fet)",
         "incomplete": "(Incomplet)",
+        "unresolved": "(Bloquejos pendents)",
         "failed": "(Error)"
       },
       "notificationTitle": {
         "success": "Generació acabada",
         "incomplete": "Generació incompleta",
+        "unresolved": "Generació acabada amb bloquejos",
         "failed": "La generació ha fallat"
       },
       "notificationBody": {
         "success": "{{project}}: l'aplicació està a punt per baixar.",
         "incomplete": "{{project}}: l'execució s'ha aturat abans d'hora. El resultat es pot revisar.",
+        "unresolved": "{{project}}: l'execució ha acabat amb bloquejos sense resoldre. El resultat es pot revisar.",
         "failed": "{{project}}: l'execució ha fallat. Obre la pestanya per veure'n els detalls."
       },
       "untitledProject": "El teu projecte"
@@ -1924,6 +1719,42 @@
       "fromRequest": "Es reconstrueix a partir del model i de la petició original. L'execució fa servir: {{key}}.",
       "askAssistant": "Es demana a l'assistent que la torni a generar. L'execució fa servir: {{key}}.",
       "unknownKey": "la clau o el nivell gratuït configurat per a les generacions"
+    },
+    "runTrace": {
+      "firstCheck": "Primera comprovació",
+      "recheck": "Nova comprovació després de l’intent de correcció {{attempt}}",
+      "restored": "S’ha lliurat la millor versió anterior",
+      "noBlockers": "cap bloqueig",
+      "blockers_one": "{{count}} bloqueig",
+      "blockers_other": "{{count}} bloquejos",
+      "ofFindings": "de {{count}} troballes",
+      "fixed": "corregit",
+      "stillFailing": "encara falla",
+      "new": "nou",
+      "attempt": "Intent de correcció {{attempt}}",
+      "attemptNoCalls": "L’intent de correcció {{attempt}} no ha cridat cap eina",
+      "more": "{{count}} més",
+      "fixAttempts_one": "{{count}} intent de correcció",
+      "fixAttempts_other": "{{count}} intents de correcció",
+      "findings": "troballes",
+      "turns_one": "{{count}} torn",
+      "turns_other": "{{count}} torns",
+      "stats": "Durada, torns del LLM i cost estimat d’aquest pas",
+      "costEstimate": "Estimat a partir dels tokens a preus de llista. Aproximat, no és una factura.",
+      "stepElapsed": "{{duration}} en aquest pas"
+    },
+    "changes": {
+      "title": "Canviat per l'assistent",
+      "added": "Afegit: {{items}}",
+      "modified": "Canviat: {{items}}",
+      "deleted": "Eliminat: {{items}}",
+      "earlier": "Els canvis anteriors de l'assistent es marquen més tènues.",
+      "clear": "Esborra les marques",
+      "chip": {
+        "added": "Nou",
+        "modified": "Canviat",
+        "deleted": "Eliminat"
+      }
     }
   },
   "deploy": {
@@ -1979,6 +1810,7 @@
       "manualSyncBody": ". Això redesplega cada servei del blueprint (backend, frontend, agents) des del darrer commit amb un sol clic. El desplegament automàtic de Render pot ometre els enviaments quan l'aplicació de GitHub no té accés al repositori, així que Sincronització Manual és la via fiable.",
       "manualSyncBodyAgent": ". Això redesplega cada servei del blueprint des del darrer commit amb un sol clic. El desplegament automàtic de Render pot ometre els enviaments quan l'aplicació de GitHub no té accés al repositori, així que Sincronització Manual és la via fiable.",
       "openLiveAgent": "Obre l'agent en directe",
+      "liveAfterApply": "Estarà en línia uns minuts després de fer clic a Apply a Render.",
       "openLiveApp": "Obre l'aplicació en directe",
       "openRenderDeployment": "Obre el desplegament de Render",
       "openBlueprint": "Obre el Blueprint de Render",
@@ -1993,7 +1825,8 @@
       "noProjectAvailable": "No hi ha cap projecte disponible per desplegar.",
       "githubSessionNotFound": "No s'ha trobat la sessió de GitHub. Torna a connectar-te.",
       "repoNameRequired": "El nom del repositori és obligatori.",
-      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció."
+      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
+      "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
     }
   },
   "diagramTypes": {
@@ -2451,6 +2284,11 @@
         "freeDefaultModel": "el model gratuït inclòs",
         "keyRemoved": "Clau API eliminada d'aquesta pestanya."
       }
+    },
+    "storageQuota": {
+      "title": "L'emmagatzematge del navegador és gairebé ple ({{used}} MB de {{limit}} MB).",
+      "instructions": "Els teus projectes es desen en aquest navegador, així que has d'eliminar els projectes que ja no facis servir per alliberar espai; si no, és possible que els canvis nous no es desin. Fes clic a «Allibera espai» per veure la mida de cada projecte i eliminar els més antics, o obre Fitxer › Obre un projecte… i fes servir la icona de paperera d'una targeta de projecte. Exporta abans un projecte (Fitxer › Exporta el projecte…) per conservar-ne una còpia.",
+      "action": "Allibera espai"
     }
   },
   "shell": {
@@ -2931,9 +2769,11 @@
         "defaultHome": "Inici",
         "defaultAbout": "Quant a",
         "defaultContact": "Contacte",
-        "switchVariant": "Canvia la variant",
+        "enableReadAloud": "Activa la lectura en veu alta",
+        "disableReadAloud": "Desactiva la lectura en veu alta",
+        "toggleReadAloud": "Activa/desactiva la lectura en veu alta",
+        "readAloudEnabledHint": "Lectura en veu alta activada · Fes servir «Play» al llenç",
         "addPersonalizedVariant": "Afegeix una variant personalitzada",
-        "base": "Base",
         "createVariantTitle": "Crea una variant de pàgina",
         "createVariantDescription": "Tria un perfil d'usuari per crear una variant personalitzada de \"{{name}}\".",
         "createVariant": "Crea una variant",
@@ -3843,7 +3683,10 @@
       "untitledDiagram": "Diagrama sense títol",
       "exportPngWhite": "Exporta PNG (blanc)",
       "currentDescription": "Exporta el diagrama UML actual com a recursos d'imatge.",
-      "diagramCount": "{{count}} diagrames: {{titles}}"
+      "diagramCount": "{{count}} diagrames: {{titles}}",
+      "traceability": "Traçabilitat",
+      "traceabilityDescription_one": "La traça del projecte ({{count}} operació registrada)",
+      "traceabilityDescription_other": "La traça del projecte ({{count}} operacions registrades)"
     },
     "toasts": {
       "unknownError": "Error desconegut",
@@ -4101,7 +3944,8 @@
       "invalidConstraintsLabel": "Restriccions no vàlides:",
       "diagramValid": "El diagrama és vàlid",
       "validationErrorGeneric": "Error de validació: {{error}}",
-      "unknownError": "Error desconegut"
+      "unknownError": "Error desconegut",
+      "unnamedUserProfile": "Un o més elements de perfil d'usuari no tenen nom. Si us plau, doneu un nom a cada usuari; s'utilitza per identificar el perfil al diàleg de personalització."
     },
     "warningsConfirm": {
       "title_one": "El model té un avís de validació",
@@ -4460,5 +4304,562 @@
       "mergeNoProducers": "La porta d'unió governada «{{gateway}}» no té cap flux d'entrada, per això el seu estat de decisió no té cap transició d'entrada. Afegiu-ne una manualment.",
       "mergeNoSuccessors": "La porta d'unió governada «{{gateway}}» no porta a cap tasca d'aquest carril, per això el seu estat de decisió no té cap transició de sortida. Afegiu-ne una manualment."
     }
+  },
+  "traceability": {
+    "title": "Traçabilitat",
+    "description": "Què s'ha modelat, qui ho ha fet i amb quina eina, i el codi generat a partir de cada element.",
+    "loading": "S'estan carregant les traces del projecte…",
+    "noProject": "Obre un projecte per veure'n les traces.",
+    "emptyEnabled": "Encara no s'ha registrat res. Edita un diagrama de classes o genera codi SQLAlchemy i les traces apareixeran aquí.",
+    "emptyDisabled": "El registre de traces està desactivat per a aquest projecte. Activa'l a sota, o marca «{{label}}» a dalt, per registrar les edicions de modelatge i la generació de codi.",
+    "redactedCodeNote": "Els secrets estan ocultats a la còpia desada d'aquest codi.",
+    "toggle": {
+      "label": "Registra les traces d'aquest projecte",
+      "on": "Activat",
+      "off": "Desactivat"
+    },
+    "clear": {
+      "button": "Esborra",
+      "confirmTitle": "Vols esborrar totes les traces?",
+      "confirmDescription": "S'elimina tot el que s'ha registrat per a aquest projecte. Per conservar-ne una còpia, exporta primer el projecte amb la seva traça (Exporta el projecte i marca Traçabilitat).",
+      "confirm": "Esborra les traces"
+    },
+    "tabs": {
+      "timeline": "Cronologia",
+      "elements": "Diagrames",
+      "coverage": "Cobertura",
+      "lineage": "Llinatge",
+      "requirements": "Requisits",
+      "label": "Vistes de traçabilitat"
+    },
+    "timeline": {
+      "filters": {
+        "all": "Tot",
+        "modeling": "Modelatge",
+        "generation": "Generació de codi",
+        "extraction": "Requisits",
+        "conversation": "Converses"
+      },
+      "search": "Cerca canvis, missatges, requisits, fitxers…",
+      "empty": "Cap operació coincideix.",
+      "changeCount_one": "{{count}} canvi",
+      "changeCount_other": "{{count}} canvis",
+      "linkCount_one": "{{count}} enllaç de traça",
+      "linkCount_other": "{{count}} enllaços de traça",
+      "requirementCount_one": "{{count}} requisit",
+      "requirementCount_other": "{{count}} requisits",
+      "derivedBy": "Derivat de {{models}} per {{generator}}, de manera determinista: cada canvi de sota, i els seus enllaços de traça, provenen d'una sola execució del generador.",
+      "showMore": "Mostra'n {{count}} més ({{total}} d'anteriors)",
+      "messageCount_one": "{{count}} missatge",
+      "messageCount_other": "{{count}} missatges",
+      "logTypes": {
+        "INPUT_REQUEST": "Usuari",
+        "OUTPUT_RESPONSE": "Assistent",
+        "INTERMEDIATE_MESSAGE": "Assistent",
+        "TOOL_CALL": "Crida a eina",
+        "TOOL_RESULT": "Resultat d'eina",
+        "ERROR": "Error",
+        "INFO": "Info"
+      },
+      "files": "Fitxers",
+      "tracedElements": "Elements traçats",
+      "compacted": "Una execució antiga: només es conserven els fitxers que va generar i els seus hashes (les 5 execucions més recents de cada generador conserven els seus enllaços de traça).",
+      "models": "Diagrames",
+      "kindFilter": "Tipus d'operació",
+      "actor": "Actor",
+      "allActors": "Tots els actors",
+      "agent": "assistent",
+      "from": "Des de",
+      "to": "Fins a",
+      "clearFilters": "Esborra els filtres",
+      "writtenBy": "Cada canvi de sota prové d'una sola execució de {{generator}}.",
+      "matching": "{{shown}} de {{total}} mostrades"
+    },
+    "elements": {
+      "search": "Cerca diagrames i elements…",
+      "empty": "Encara no s'ha registrat cap element.",
+      "pick": "Tria un diagrama o un element per veure'n l'historial i el codi generat a partir seu.",
+      "expand": "Expandeix {{name}}",
+      "collapse": "Replega {{name}}",
+      "generatedFiles": "Fitxers generats",
+      "showFile_one": "Mostra el fitxer ({{count}} línia)",
+      "showFile_other": "Mostra el fitxer ({{count}} línies)",
+      "deleted": "Eliminat",
+      "generatedCode": "Codi generat",
+      "noCode": "Encara no s'ha generat codi a partir d'aquest element.",
+      "showOlder_one": "Mostra {{count}} fragment de generacions anteriors",
+      "showOlder_other": "Mostra {{count}} fragments de generacions anteriors",
+      "history": "Historial",
+      "noHistory": "No s'ha registrat cap edició (l'element existia abans que comencés el registre).",
+      "contentNotKept": "Només es conserva el hash d'aquest fitxer, no el seu contingut: el fitxer superava el límit de mida, o generacions més recents l'han substituït.",
+      "evidence": "Evidència: regla de plantilla {{rule}} · confiança {{confidence}}",
+      "outOfDateHelp": "Aquest codi potser ja no coincideix amb l'element: ell, o alguna cosa de què deriva, ha canviat després de generar el codi. Torna a generar per actualitzar el codi.",
+      "noMatch": "Res no coincideix amb la cerca."
+    },
+    "lineage": {
+      "show": "Mostra el llinatge",
+      "startFrom": "Llinatge de",
+      "wholeProject": "Tot el projecte",
+      "untraced": "Sense enllaços: és al model, però res no es traça cap a ell ni des d'ell",
+      "picker": {
+        "selected": "Seleccionat",
+        "models": "Models",
+        "prompts": "Prompts",
+        "requirements": "Requisits",
+        "code": "Codi generat",
+        "search": "Cerca models, prompts, requisits, fitxers…",
+        "noMatch": "Res no coincideix amb la cerca.",
+        "more_one": "{{count}} més: afina la cerca",
+        "more_other": "{{count}} més: afina la cerca"
+      },
+      "empty": "Encara no hi ha enllaços de traça. Genera codi a partir d'un diagrama, o deriva un diagrama d'un altre, per veure'n el llinatge.",
+      "history": "Mostra l'historial",
+      "historyHint": "Desactivat: només el projecte tal com és ara (l'execució més recent de cada generador). Activat: també les generacions anteriors i els elements eliminats, amb els seus enllaços de traça.",
+      "file": "Fitxer generat",
+      "code": "codi",
+      "prompt": "prompt",
+      "requirement": "requisit ({{kind}})",
+      "lines": "Línies {{start}}–{{end}}",
+      "fragmentOf": "{{name}} · línies {{start}}–{{end}}",
+      "focus": "Mostra'n el llinatge",
+      "openInElements": "Obre a Diagrames",
+      "linkTitle": "Enllaç de traça",
+      "fragments_one": "{{count}} fragment",
+      "fragments_other": "{{count}} fragments",
+      "files_one": "{{count}} fitxer",
+      "files_other": "{{count}} fitxers",
+      "elements_one": "{{count}} element",
+      "elements_other": "{{count}} elements",
+      "members_one": "{{count}} membre",
+      "members_other": "{{count}} membres",
+      "expand": "Mostra les parts de {{name}}",
+      "collapse": "Amaga les parts de {{name}}",
+      "expandAll": "Expandeix-ho tot",
+      "collapseAll": "Replega-ho tot",
+      "zoomIn": "Amplia",
+      "zoomOut": "Redueix",
+      "zoomReset": "Restableix el zoom",
+      "fullScreen": "Pantalla completa",
+      "exitFullScreen": "Surt de la pantalla completa",
+      "overviewTitle": "Llinatge",
+      "cardCounts": {
+        "diagrams_one": "{{count}} diagrama",
+        "diagrams_other": "{{count}} diagrames",
+        "prompts_one": "{{count}} prompt",
+        "prompts_other": "{{count}} prompts",
+        "requirements_one": "{{count}} requisit",
+        "requirements_other": "{{count}} requisits",
+        "runs_one": "{{count}} execució de generació",
+        "runs_other": "{{count}} execucions de generació",
+        "files_one": "{{count}} fitxer generat",
+        "files_other": "{{count}} fitxers generats"
+      },
+      "overviewSummary_one": "{{cards}}, units per {{count}} enllaç de traça.",
+      "overviewSummary_other": "{{cards}}, units per {{count}} enllaços de traça.",
+      "overviewOutOfDate_one": "{{count}} enllaç pot estar desactualitzat (ambre).",
+      "overviewOutOfDate_other": "{{count}} enllaços poden estar desactualitzats (ambre).",
+      "hint": "Fes clic en un diagrama o en una execució de generació per veure'n les parts, i en una part per veure'n els enllaços. Una etiqueta amb ×N representa N enllaços: fes-hi clic per mostrar-los un per un. Fes clic en una línia per veure com es va crear el seu enllaç.",
+      "links": "Enllaços ({{count}})",
+      "noLinks": "Sense enllaços.",
+      "moreLinks": "i {{count}} més",
+      "historyCapped": "Les darreres {{shown}} de {{total}} modificacions. Obre a Diagrames les mostra totes.",
+      "expandBundle": "{{count}} enllaços: fes clic per mostrar-los un per un",
+      "pillOutOfDate_one": "{{count}} desactualitzat",
+      "pillOutOfDate_other": "{{count}} desactualitzats",
+      "confidence": "Confiança",
+      "confidenceNotAssessedNote": "Sense avaluar: l'operació que va crear aquest enllaç no va informar de cap confiança.",
+      "evidence": "Evidència",
+      "noEvidence": "No s'ha registrat cap evidència.",
+      "madeBy": "Creat per",
+      "evidenceKinds": {
+        "rule": "Regla determinista: {{rule}}",
+        "ai_one": "IA ({{algorithm}}), basada en {{count}} registre del log",
+        "ai_other": "IA ({{algorithm}}), basada en {{count}} registres del log",
+        "logs_one": "(basat en {{count}} registre del log)",
+        "logs_other": "(basat en {{count}} registres del log)",
+        "aiAlone": "IA ({{algorithm}})"
+      },
+      "outOfDate": {
+        "upToDate": "Actualitzat: cap dels dos extrems ha canviat des que es va crear l'enllaç, ni res de què deriva el seu origen.",
+        "SOURCE_CHANGED": "Desactualitzat, origen canviat: l'origen va canviar després de crear l'enllaç, així que el destí potser ja no hi coincideix. Canvis des de llavors:",
+        "TARGET_CHANGED": "Desactualitzat, destí canviat: el destí es va editar després de crear l'enllaç, així que potser ja no és el que es va derivar. Edicions des de llavors:",
+        "UPSTREAM_CHANGED": "Ha canviat el que ve d'abans: cap dels dos extrems ha canviat, però sí alguna cosa de què deriva l'origen, així que l'origen potser s'ha d'actualitzar, i aquest enllaç amb ell."
+      },
+      "legend": {
+        "rule": "Regla",
+        "ai": "IA",
+        "outOfDate": "Desactualitzat",
+        "upstreamChanged": "Ha canviat el que ve d'abans",
+        "aiLabelled": "Decisió de la IA (la seva etiqueta diu «IA»)",
+        "width": "Més gruixut: més confiança"
+      },
+      "legendHints": {
+        "rule": "Creat per una regla determinista de la plantilla d'un generador: el mateix model sempre dona aquest enllaç.",
+        "aiLabelled": "Creat per una decisió de la IA (l'assistent o un generador basat en IA). La seva etiqueta diu «IA» i mostra la seva confiança.",
+        "outOfDate": "Un extrem de l'enllaç ha canviat després de crear-lo, així que potser el codi o el model al qual apunta ja no hi correspon.",
+        "upstreamChanged": "Cap extrem no ha canviat, però sí alguna cosa de la qual deriva l'origen (per exemple, el diagrama a partir del qual s'ha generat). Potser cal tornar a generar l'origen, i aquest enllaç amb ell.",
+        "width": "Com més gruixut és el traç, més confiança té l'enllaç. Un enllaç sense confiança total la mostra a la seva etiqueta."
+      },
+      "connectors": "Connectors ({{count}})",
+      "derivedTo": "Derivat en",
+      "derivedFrom": "Derivat de"
+    },
+    "coverage": {
+      "element": "Diagrama / element",
+      "noGenerations": "Encara no s'ha generat codi. Genera codi SQLAlchemy a partir del diagrama de classes per omplir aquesta matriu.",
+      "legend": {
+        "generated": "Generat, sense canvis des de llavors",
+        "outOfDate": "Desactualitzat (ha canviat després de la generació)",
+        "none": "No és en aquesta generació"
+      },
+      "search": "Cerca diagrames i elements…",
+      "noMatch": "Cap diagrama ni element coincideix amb la cerca."
+    },
+    "status": {
+      "outOfDate": "Desactualitzat",
+      "upToDate": "Actualitzat"
+    },
+    "operations": {
+      "modeling": "Sessió de modelatge",
+      "assistant": "Sessió de modelatge amb l'assistent",
+      "generation": "Generació: {{generator}}",
+      "extraction": "Requisits extrets per l'assistent",
+      "conversation": "Conversa amb l'assistent",
+      "generationUnknown": "Generació de codi",
+      "modelGenerator": "Escrit per {{generator}}"
+    },
+    "changes": {
+      "created": "{{type}} {{name}} creat",
+      "deleted": "{{type}} {{name}} eliminat",
+      "renamed": "{{type}} {{from}} reanomenat a {{to}}",
+      "updated": "{{feature}} de {{type}} {{name}} canviat: {{from}} → {{to}}"
+    },
+    "elementTypes": {
+      "DomainModel": "diagrama de classes",
+      "ObjectModel": "diagrama d'objectes",
+      "StateMachine": "diagrama de màquina d'estats",
+      "Agent": "diagrama d'agent",
+      "GUIModel": "diagrama GUI",
+      "BPMNModel": "diagrama BPMN",
+      "NN": "diagrama de xarxa neuronal",
+      "QuantumCircuit": "circuit quàntic",
+      "ComponentModel": "diagrama de components",
+      "DeploymentModel": "diagrama de desplegament",
+      "KnowledgeGraph": "graf de coneixement",
+      "Class": "classe",
+      "AssociationClass": "classe d'associació",
+      "Enumeration": "enumeració",
+      "EnumerationLiteral": "literal",
+      "Property": "atribut",
+      "Method": "mètode",
+      "Constraint": "restricció",
+      "OCLConstraint": "restricció",
+      "BinaryAssociation": "associació",
+      "Generalization": "generalització",
+      "Screen": "pàgina",
+      "Table": "taula",
+      "FieldColumn": "columna",
+      "LookupColumn": "columna de cerca",
+      "ExpressionColumn": "columna d'expressió",
+      "LineChart": "gràfic de línies",
+      "BarChart": "gràfic de barres",
+      "PieChart": "gràfic circular",
+      "RadarChart": "gràfic de radar",
+      "RadialBarChart": "gràfic de barres radials",
+      "MetricCard": "targeta de mètrica",
+      "Map": "mapa",
+      "AgentComponent": "component d'agent",
+      "Form": "formulari",
+      "InputField": "camp d'entrada",
+      "Button": "botó",
+      "Menu": "menú",
+      "Object": "objecte",
+      "AttributeLink": "valor d'atribut",
+      "Link": "enllaç",
+      "State": "estat",
+      "Body": "bloc de codi",
+      "Transition": "transició",
+      "ForkNode": "node de bifurcació",
+      "MergeNode": "node de fusió",
+      "ActionNode": "node d'acció",
+      "ObjectNode": "node d'objecte",
+      "AgentState": "estat d'agent",
+      "ReasoningState": "estat de raonament",
+      "Intent": "intenció",
+      "RAG": "RAG",
+      "Tool": "eina",
+      "Skill": "habilitat",
+      "Workspace": "espai de treball",
+      "LLMWrapper": "LLM",
+      "Task": "tasca",
+      "AgenticTask": "tasca agèntica",
+      "SubProcess": "subprocés",
+      "Transaction": "transacció",
+      "CallActivity": "activitat de crida",
+      "TextAnnotation": "anotació",
+      "StartEvent": "esdeveniment d'inici",
+      "IntermediateEvent": "esdeveniment intermedi",
+      "EndEvent": "esdeveniment de fi",
+      "Gateway": "passarel·la",
+      "AgenticGateway": "passarel·la agèntica",
+      "DataObject": "objecte de dades",
+      "DataStore": "magatzem de dades",
+      "Participant": "piscina",
+      "Lane": "carril",
+      "AgenticLane": "carril agèntic",
+      "Group": "grup",
+      "SequenceFlow": "flux de seqüència",
+      "MessageFlow": "flux de missatges",
+      "Association": "associació",
+      "DataAssociation": "associació de dades",
+      "LinearLayer": "capa lineal",
+      "FlattenLayer": "capa d'aplanament",
+      "EmbeddingLayer": "capa d'embedding",
+      "DropoutLayer": "capa de dropout",
+      "LayerNormLayer": "normalització de capa",
+      "BatchNormLayer": "normalització per lots",
+      "SimpleRNNLayer": "capa RNN",
+      "LSTMLayer": "capa LSTM",
+      "GRULayer": "capa GRU",
+      "PoolingLayer": "capa de pooling",
+      "Conv1D": "convolució 1D",
+      "Conv2D": "convolució 2D",
+      "Conv3D": "convolució 3D",
+      "TensorOp": "operació de tensors",
+      "Dataset": "conjunt de dades",
+      "Configuration": "configuració",
+      "NNReference": "referència de xarxa",
+      "LayerOrder": "ordre de capes",
+      "NNComposition": "composició",
+      "NNAssociation": "associació",
+      "Component": "component",
+      "AgenticComponent": "component agèntic",
+      "Subsystem": "subsistema",
+      "Interface": "interfície",
+      "LLM": "LLM",
+      "Database": "base de dades",
+      "InterfaceProvided": "interfície proporcionada",
+      "InterfaceRequired": "interfície requerida",
+      "AgenticEdge": "aresta agèntica",
+      "ComponentDependency": "dependència",
+      "Node": "node",
+      "DeploymentComponent": "component",
+      "Artifact": "artefacte",
+      "CommunicationPath": "camí de comunicació",
+      "DeploymentRelation": "desplegament",
+      "DeploymentDependency": "dependència",
+      "Qubit": "qubit",
+      "HadamardGate": "porta de Hadamard",
+      "PauliXGate": "porta Pauli-X",
+      "PauliYGate": "porta Pauli-Y",
+      "PauliZGate": "porta Pauli-Z",
+      "SGate": "porta S",
+      "TGate": "porta T",
+      "PhaseGate": "porta de fase",
+      "ParametricGate": "porta paramètrica",
+      "RXGate": "porta RX",
+      "RYGate": "porta RY",
+      "RZGate": "porta RZ",
+      "RXXGate": "porta RXX",
+      "RYYGate": "porta RYY",
+      "RZZGate": "porta RZZ",
+      "RZXGate": "porta RZX",
+      "SwapGate": "porta swap",
+      "iSwapGate": "porta iSwap",
+      "SqrtSwapGate": "porta √swap",
+      "BellGate": "porta de Bell",
+      "TimeDependentGate": "porta dependent del temps",
+      "OrderGate": "porta d'ordre",
+      "InputGate": "porta d'entrada",
+      "QFTGate": "porta QFT",
+      "PhaseGradientGate": "porta de gradient de fase",
+      "ArithmeticGate": "porta aritmètica",
+      "ModularArithmeticGate": "porta aritmètica modular",
+      "ComparisonGate": "porta de comparació",
+      "ScalarGate": "porta escalar",
+      "SpacerGate": "espaiador",
+      "FunctionGate": "porta de funció",
+      "CustomGate": "porta personalitzada",
+      "Measurement": "mesura",
+      "KGClass": "classe",
+      "KGIndividual": "individu",
+      "KGProperty": "propietat",
+      "KGLiteral": "literal",
+      "KGBlank": "node en blanc",
+      "KGNodeConstraint": "restricció de node",
+      "KGPropertyConstraint": "restricció de propietat",
+      "KGNode": "node",
+      "KGEdge": "aresta"
+    },
+    "features": {
+      "name": "nom",
+      "bindings": "vinculat a",
+      "type": "tipus",
+      "visibility": "visibilitat",
+      "isOptional": "opcional",
+      "isDerived": "derivat",
+      "isId": "id",
+      "isExternalId": "id extern",
+      "defaultValue": "valor per defecte",
+      "code": "codi",
+      "constraint": "expressió",
+      "isAbstract": "abstracte",
+      "owner": "propietari",
+      "associationKind": "tipus",
+      "source": "origen",
+      "target": "destí",
+      "sourceRole": "rol d'origen",
+      "sourceMultiplicity": "multiplicitat d'origen",
+      "sourceNavigable": "navegabilitat d'origen",
+      "targetRole": "rol de destí",
+      "targetMultiplicity": "multiplicitat de destí",
+      "targetNavigable": "navegabilitat de destí",
+      "specific": "subclasse",
+      "general": "superclasse"
+    },
+    "errors": {
+      "notATrace": "Aquest no és un fitxer de traça de BESSER.",
+      "schemaVersion": "Versió {{found}} del fitxer de traça no admesa (s'esperava {{expected}}).",
+      "otherProject": "Aquest fitxer de traça pertany a un altre projecte.",
+      "newerSchemaVersion": "Aquesta traça l'ha escrit una versió més recent de BESSER (fitxer de traça versió {{found}}; aquest editor llegeix fins a la {{expected}}). Actualitza l'editor per utilitzar-la.",
+      "tooLarge": "Aquesta traça és massa gran per carregar-la: té {{count}} {{list}} (com a màxim {{max}})."
+    },
+    "toasts": {
+      "storedTraceUnusable": "No s'ha pogut llegir la traça desada d'aquest projecte; es conserva tal com és i no es registra res d'aquest projecte en aquesta sessió.",
+      "storagePruned_one": "L'emmagatzematge de traces estava ple: s'ha descartat el contingut de {{count}} fitxer generat antic (se'n conserven els enllaços de traça).",
+      "storagePruned_other": "L'emmagatzematge de traces estava ple: s'ha descartat el contingut de {{count}} fitxers generats antics (se'n conserven els enllaços de traça).",
+      "storageFull": "L'emmagatzematge de traces és ple i l'últim canvi no s'ha registrat. Exporta el projecte amb la seva traça i després esborra la traça per continuar.",
+      "importedTraceUnusable": "El projecte s'ha importat sense la seva traça: {{problem}}",
+      "generationTraceUnusable": "El codi s'ha generat, però no s'ha pogut registrar la seva traça: {{problem}}",
+      "exportedTraceDroppedByBackend": "El backend no ha conservat la traça del projecte (és una versió anterior de BESSER): el fitxer B-UML s'ha exportat sense ella.",
+      "exportedTraceLeftOut": "Avís de l'exportació B-UML: {{reason}}",
+      "storageUnavailable": "No s'ha pogut obrir l'emmagatzematge del navegador per a les traces: les traces es conserven només durant aquesta sessió.",
+      "saveFailed": "No s'ha pogut desar la traça del projecte: els darrers canvis es conserven en aquesta pestanya i es desaran amb el proper canvi.",
+      "recordFailed": "No s'ha pogut registrar un canvi a la traça del projecte; s'ha omès."
+    },
+    "unknownActor": "Desconegut",
+    "dismiss": "Descarta",
+    "unknownTarget": "L'enllaç apuntava a alguna cosa que la traça d'aquest projecte no conté (potser s'ha esborrat o pertany a un altre projecte), per això es mostra la vista per defecte.",
+    "executionStatus": {
+      "PENDING": "Pendent",
+      "RUNNING": "En execució",
+      "SUCCEEDED": "Correcte",
+      "FAILED": "Fallit",
+      "CANCELLED": "Cancel·lat",
+      "TIMED_OUT": "Temps esgotat"
+    },
+    "requirementKinds": {
+      "data": "dades",
+      "uniqueness": "unicitat",
+      "validation": "validació",
+      "rule": "regla de negoci",
+      "computed": "valor calculat",
+      "transition": "transició d'estat",
+      "action": "acció",
+      "ui": "interfície d'usuari",
+      "integration": "integració",
+      "quality": "qualitat",
+      "technical": "tècnic"
+    },
+    "summary": {
+      "label": "Resum de la traça",
+      "operations_one": "operació registrada",
+      "operations_other": "operacions registrades",
+      "operationsHint": "Tot el que s'ha registrat per a aquest projecte: sessions de modelatge, converses amb l'assistent, extraccions de requisits i generacions de codi.",
+      "artifacts_one": "artefacte",
+      "artifacts_other": "artefactes",
+      "artifactsHint": "El que coneix la traça: els diagrames i els seus elements, els prompts, els requisits i els fitxers generats.",
+      "links_one": "enllaç de traça entre artefactes",
+      "links_other": "enllaços de traça entre artefactes",
+      "linksHint": "Enllaços entre dos artefactes diferents, com ara una classe i el codi generat a partir d'ella; les edicions dins d'un mateix diagrama no són enllaços. Comptats per al projecte tal com és ara: l'execució més recent de cada generador, sense els elements eliminats.",
+      "outOfDate_one": "enllaç pot estar desactualitzat",
+      "outOfDate_other": "enllaços poden estar desactualitzats",
+      "outOfDateHint": "Enllaços de traça entre artefactes en què l'origen, la destinació o allò de què deriva l'origen ha canviat després de crear l'enllaç. Torna a generar el codi per actualitzar-los. Les files de sota desglossen el nombre: una per generador i una per als enllaços que no porten a codi.",
+      "staleFiles_one": "{{generator}}: {{count}} fitxer desactualitzat",
+      "staleFiles_other": "{{generator}}: {{count}} fitxers desactualitzats",
+      "regenerate": "torna a generar per actualitzar el codi generat el {{time}}",
+      "unknownGenerator": "Un generador",
+      "showCoverage": "Mostra la cobertura",
+      "staleLinks_one": "{{count}} enllaç desactualitzat",
+      "staleLinks_other": "{{count}} enllaços desactualitzats",
+      "otherStale_one": "{{count}} enllaç desactualitzat uneix requisits i models, no codi",
+      "otherStale_other": "{{count}} enllaços desactualitzats uneixen requisits i models, no codi",
+      "showLineage": "Veure el llinatge"
+    },
+    "recordingOff": {
+      "title": "El registre de traces està desactivat",
+      "description": "El que es mostra es va registrar abans. Les noves edicions, converses i generacions d'aquest projecte no es registren fins que es torni a activar el registre.",
+      "turnOn": "Activa el registre"
+    },
+    "loadError": {
+      "title": "No s'ha pogut carregar la traça desada",
+      "storageUnavailable": "No s'ha pogut obrir l'emmagatzematge del navegador per a les traces. El que es mostra només es va registrar en aquesta sessió i no es conservarà després.",
+      "unusable": "No s'ha pogut llegir la traça desada d'aquest projecte (potser està malmesa o escrita per una versió més recent). Es conserva tal com és i no es registra res d'aquest projecte en aquesta sessió; esborra la traça per començar-ne una de nova."
+    },
+    "requirements": {
+      "empty": "Encara no s'ha registrat cap requisit. Descriu una aplicació a l'assistent: registra els requisits que la teva descripció enuncia, com ara «els hostes reserven habitacions» o «cada habitació té un número únic», amb els elements del model i el codi que els realitzen. Una petició que només anomena l'aplicació, com ara «una aplicació d'hotel», no n'enuncia cap.",
+      "statusFilter": "Cobertura",
+      "filters": {
+        "all": "Tots ({{count}})",
+        "uncovered": "Sense cobrir ({{count}})",
+        "modeled": "Només modelats ({{count}})",
+        "generated": "Generats ({{count}})"
+      },
+      "search": "Cerca requisits, elements, fitxers…",
+      "noMatch": "Cap requisit coincideix.",
+      "extractedAt": "Requisits extrets {{time}}",
+      "current": "Actual",
+      "earlier": "Petició anterior",
+      "columns": {
+        "requirement": "Requisit",
+        "elements": "Realitzat per",
+        "code": "Codi generat",
+        "verdict": "Veredicte"
+      },
+      "status": {
+        "generated": "Realitzat i generat",
+        "modeled": "Modelat, encara sense codi",
+        "uncovered": "Sense cobrir"
+      },
+      "noElements": "Cap element del model",
+      "noCode": "Sense codi generat",
+      "noVerdict": "Sense veredicte",
+      "showLineage": "Mostra el llinatge de {{name}}"
+    },
+    "entry": {
+      "showTraceability": "Mostra la traçabilitat",
+      "viewTrace": "Mostra la traça"
+    }
+  },
+  "personalize": {
+    "noProfilesTitle": "No s'han trobat perfils d'usuari",
+    "noProfilesGuide": "Per utilitzar aquesta funció, primer modeleu els vostres usuaris finals a la perspectiva de modelatge d'usuaris. Afegiu un diagrama d'usuari, definiu-hi els vostres perfils i torneu aquí per personalitzar el vostre agent.",
+    "applyingLabel": "Personalitzant el model d'agent…",
+    "applyingHint": "Això pot trigar fins a un minut. Si us plau, espereu."
+  },
+  "recommendPersonalization": {
+    "title": "Recomanar personalització",
+    "description": "Obteniu configuracions de personalització recomanades basades en el model de perfil d'usuari.",
+    "reviewDescription": "Reviseu els canvis recomanats a continuació. Desmarqueu els que no voleu aplicar.",
+    "chooseMethod": "Trieu el mètode de recomanació",
+    "methodRules": "Regles predefinides",
+    "methodLlm": "LLM (IA)",
+    "selectProfilesHint": "Trieu els perfils d'usuari per als quals obtenir recomanacions.",
+    "noProfiles": "No s'han trobat perfils d'usuari en aquest diagrama.",
+    "noProfilesSelected": "Seleccioneu almenys un perfil d'usuari.",
+    "invalidResponse": "Resposta no vàlida rebuda del backend.",
+    "noChanges": "No es recomanen canvis per a aquest perfil.",
+    "next": "Següent",
+    "back": "Enrere",
+    "getRecommendations": "Obtenir recomanacions",
+    "fetching": "Carregant…",
+    "selectAll": "Seleccionar tot",
+    "deselectAll": "Deseleccionar tot",
+    "apply": "Aplicar recomanacions",
+    "applySelected_other": "Aplicar ({{count}} canvi(s))",
+    "applied": "Recomanacions de personalització aplicades correctament.",
+    "failed": "No s'ha pogut obtenir la recomanació: {{message}}",
+    "validating": "Validant...",
+    "validationFailed": "El diagrama té errors de validació. Si us plau, corregiu-los abans d'aplicar les recomanacions."
   }
 }

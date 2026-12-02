@@ -19,6 +19,7 @@ import { useRepoSync } from '../../features/github/hooks/useRepoSync';
 import { isGoLiveAvailable } from '../../shared/api/github';
 import { ModelAttributionBanner, ModelAttributionLayer } from '../../features/github/components/ModelAttributionLayer';
 import { ModelFocusLayer } from '../../features/assistant/components/ModelFocusLayer';
+import { AgentChangeBanner, AgentChangeLayer } from '../../features/assistant/components/AgentChangeLayer';
 import { RepoChangePreview } from '../../features/github/components/RepoChangePreview';
 import { useRepoChangePreviewOpen } from '../../features/github/hooks/useRepoChangePreview';
 import { ModelProposalBanner } from '../../features/github/components/ModelProposalBanner';
@@ -155,6 +156,9 @@ interface WorkspaceShellProps {
   onOpenTemplateDialog: () => void;
   onExportProject: () => void;
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void;
+  onOpenPersonalizeDialog?: () => void;
+  onOpenRecommendPersonalizationDialog?: () => void;
+  onOpenPersonalizationOverview?: () => void;
   onQualityCheck: () => Promise<QualityCheckResult>;
   /** Semantic check of the class diagram, offered next to the quality check on class diagrams. */
   onSemanticCheck?: () => Promise<void>;
@@ -202,6 +206,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   onOpenTemplateDialog,
   onExportProject,
   onGenerate,
+  onOpenPersonalizeDialog,
+  onOpenRecommendPersonalizationDialog,
+  onOpenPersonalizationOverview,
   onQualityCheck,
   onSemanticCheck,
   showQualityCheck = false,
@@ -745,7 +752,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
     return readAgentVariants(diagram).map((variant) => ({
       id: variant.id,
-      label: `${variant.profileName} (${variant.configurationName})`,
+      label: variant.configurationName && variant.configurationName !== variant.profileName
+        ? `${variant.profileName} (${variant.configurationName})`
+        : variant.profileName,
       description: t('shell.agentVariant.createdAt', { date: new Date(variant.createdAt).toLocaleString() }),
     }));
   }, [currentProject?.currentDiagramType, diagram, t]);
@@ -1171,6 +1180,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onOpenAssistantImportKg={openAssistantImportKg}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
+        onOpenPersonalizeDialog={onOpenPersonalizeDialog}
+        onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
+        onOpenPersonalizationOverview={onOpenPersonalizationOverview}
         onQualityCheck={handleTrackedQualityCheck}
         onSemanticCheck={semanticCheckAvailable ? handleSemanticCheck : undefined}
         qualityCheckState={activeQualityCheckState}
@@ -1251,7 +1263,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         </DialogPortal>
       </Dialog>
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+      {/* overflow-clip, not hidden: the closed assistant drawer is parked below this box by a transform, and a
+          hidden box is still scrollable by that overflow, so focusing anything pushed the page up and left a blank gap. */}
+      <div className="relative flex min-h-0 flex-1 overflow-clip">
         <WorkspaceSidebar
           isDarkTheme={isDarkTheme}
           isSidebarExpanded={isSidebarExpanded}
@@ -1272,7 +1286,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           onTestAgent={testAgent}
         />
 
-        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
+        <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-clip focus:outline-none">
           <HiddenPerspectivesBanner />
           {location.pathname === '/' && (
             <DiagramTabs
@@ -1283,28 +1297,17 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           <div className="relative min-h-0 flex-1 overflow-hidden">
             {children}
             {location.pathname === '/' && <ModelAttributionLayer />}
+            {location.pathname === '/' && <AgentChangeLayer />}
             {location.pathname === '/' && <ModelFocusLayer />}
             {location.pathname === '/' && <RepoChangePreview />}
             {/* The model BESSER read from a linked repo's code, until the user accepts it. */}
-            <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
+            <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex flex-col items-center gap-2 px-4">
               <ModelProposalBanner />
               {location.pathname === '/' && <ModelAttributionBanner />}
+              {location.pathname === '/' && <AgentChangeBanner />}
             </div>
           </div>
 
-          {/* Onboarding checklist - fixed bottom-right */}
-          {onboarding && !onboarding.checklistDismissed && (
-            <div className="absolute bottom-4 right-4 z-30 w-56">
-              <OnboardingChecklist
-                checklist={onboarding.checklist}
-                completed={onboarding.checklistCompleted}
-                total={onboarding.checklistTotal}
-                allDone={onboarding.allChecklistDone}
-                isDarkTheme={isDarkTheme}
-                onDismiss={onboarding.dismissChecklist}
-              />
-            </div>
-          )}
         </main>
 
         {/*

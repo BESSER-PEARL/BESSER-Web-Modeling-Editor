@@ -550,7 +550,7 @@ export function canElementConnect(
         "classId" in sourceElement ? (sourceElement as { classId?: string }).classId : undefined;
 
       const availableAssocs = sourceClassId
-        ? diagramBridge.getAvailableAssociations(classId, sourceClassId)
+        ? diagramBridge.getAvailableAssociations(classId, sourceClassId, element?.type === 'UserModelName' && sourceElement.type === 'UserModelName')
         : [];
 
       if (sourceClassId && availableAssocs.length) {

@@ -10,6 +10,10 @@ import {
   ReconnectStartAction,
 } from './reconnectable-types';
 import { UMLRelationshipCommonRepository } from '../uml-relationship-common-repository';
+import { editComponentTopology } from '../../../packages/uml-component-diagram/component-edits';
+import {
+  componentReconnections, isComponentRelationshipEdit,
+} from '../../../packages/uml-component-diagram/component-connections';
 
 export const Reconnectable = {
   /**
@@ -33,10 +37,11 @@ export const Reconnectable = {
         return;
       }
 
+      const state = getState();
       dispatch<ReconnectStartAction>({
         type: ReconnectableActionTypes.START,
         payload: { ids, endpoint },
-        undoable: true,
+        undoable: !isComponentRelationshipEdit(state, ids.map((key) => state.elements[key])),
       });
     },
 
@@ -65,6 +70,13 @@ export const Reconnectable = {
         .filter(notEmpty);
 
       if (!connections.length) {
+        return;
+      }
+
+      const values = componentReconnections(getState(), connections);
+      if (values) {
+        dispatch(Reconnectable.endReconnecting());
+        if (values.length) dispatch(editComponentTopology({ values }));
         return;
       }
 

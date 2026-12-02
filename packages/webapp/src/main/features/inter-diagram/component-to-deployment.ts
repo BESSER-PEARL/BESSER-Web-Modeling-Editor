@@ -9,7 +9,7 @@ import type {
   UMLModel,
   UMLRelationship,
 } from '@besser/wme';
-import { Direction, UMLDiagramType } from '@besser/wme';
+import { CAPABILITY_TOKENS, Direction, UMLDiagramType, stereotypeTokens } from '@besser/wme';
 import type { ElementLineageMap } from '../../shared/types/project';
 import { uuid } from '../../shared/utils/uuid';
 import { recenterModelOnOrigin } from './recenter';
@@ -31,8 +31,8 @@ import type { DeploymentDerivationResult, DeploymentDerivationWarning } from './
  *       no `«manifest»` label because the renderer doesn't paint one
  *       on DeploymentDependency and it isn't serialized anyway).
  * - One DeploymentAssociation per unique cross-Subsystem
- *   ComponentDependency, deduplicated direction-preserving.
- * - Edge stereotypes (`delegates`/`supervises`/etc.) dropped silently.
+ *   ComponentDependency, deduplicated as an unordered pair.
+ * - Edge stereotypes and interface bindings are local to the Component diagram.
  *   No `dropped-*` warnings.
  */
 export function componentModelToDeploymentModel(
@@ -195,9 +195,8 @@ export function componentModelToDeploymentModel(
 
 /** Capability/resource stereotype tokens — these Components represent hosted
  *  services (LLM API, DB, RAG store, skill modules), not deployable containers.
- *  Keep in sync with _CAP_TOKENS in BESSER docker_compose_generator.py and
- *  CAPABILITY_TOKENS in agentic-tokens.ts. */
-const CAPABILITY_STEREOTYPES = new Set(['skill', 'tool', 'llm', 'db', 'rag']);
+ *  Keep in sync with _CAP_TOKENS in BESSER docker_compose_generator.py. */
+const CAPABILITY_STEREOTYPES = new Set<string>(CAPABILITY_TOKENS);
 
 const isComponent = (e: UMLElement): e is UMLComponentComponent => e.type === 'Component';
 const isSubsystem = (e: UMLElement): e is UMLComponentSubsystem => e.type === 'Subsystem';
@@ -205,7 +204,7 @@ const isSubsystem = (e: UMLElement): e is UMLComponentSubsystem => e.type === 'S
 function collectComponents(model: UMLModel): UMLComponentComponent[] {
   return Object.values(model.elements)
     .filter(isComponent)
-    .filter((e) => !CAPABILITY_STEREOTYPES.has((e.stereotype ?? '').toLowerCase().trim()));
+    .filter((e) => !stereotypeTokens(e.stereotype).some((token) => CAPABILITY_STEREOTYPES.has(token)));
 }
 
 function collectSubsystems(model: UMLModel): UMLComponentSubsystem[] {

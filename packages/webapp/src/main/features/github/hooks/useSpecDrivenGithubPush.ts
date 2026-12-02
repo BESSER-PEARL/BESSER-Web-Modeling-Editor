@@ -27,7 +27,7 @@
  * ``dialog`` bag to spread into that component.
  *
  * Reuses ``useGitHubAuth`` for the OAuth session (same instance pattern as
- * ``useDeployment``) and the shared ``buildProjectExportEnvelope``.
+ * ``useDeployment``) and the shared ``buildGitHubExportEnvelope``.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -37,7 +37,7 @@ import { errorProperties, track } from '../../../shared/services/analytics/event
 import i18n from '../../../shared/i18n';
 
 import { ApiError } from '../../../shared/api/api-client';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
@@ -56,7 +56,12 @@ import {
   writeSpecDrivenPushIntent,
 } from '../../../shared/services/storage/githubStorage';
 import { emitDeliveryEvent } from '../../../shared/services/telemetry/pilotTelemetry';
+import { isTraceabilityEnabled, useProjectTrace } from '../../../shared/traceability/traceStore';
+import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } from '../../../shared/types/project';
 import type { BesserProject } from '../../../shared/types/project';
+import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
+import { isDefaultProjectName } from '../../../shared/utils/projectName';
+import { setPublishAssistantConversation } from '../../../app/store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { AppDispatch } from '../../../app/store/store';
 import { useProject } from '../../../app/hooks/useProject';
@@ -208,10 +213,7 @@ export async function pushRunToRepo(
     !!linkedRepo && config.useExisting && linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase()
     && (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
   try {
-    // Personalization is user-local state — never publish it into a repo.
-    const projectExport = buildProjectExportEnvelope(project, undefined, {
-      includePersonalization: false,
-    });
+    const projectExport = await buildGitHubExportEnvelope(project);
 
     const response = await pushRunToGitHub(githubSession, {
       run_id: id,
@@ -355,6 +357,22 @@ export interface SpecDrivenPushDialogState {
   push: (config: SpecDrivenPushConfig) => Promise<SpecDrivenPushOutcome>;
   /** Open a pull request for a push GitHub could not merge; returns its URL. */
   openConflictPullRequest: () => Promise<string | null>;
+  conversationTurns: number;
+  traceOperations: number;
+  publishConversation: boolean;
+  onPublishConversationChange: (publish: boolean) => void;
+  defaultNames: { projectName?: string; diagramTitle?: string };
+}
+
+/** The project name and the class diagram title (the generated app's name) still at the editor's default. */
+function defaultNamesOf(project: BesserProject): SpecDrivenPushDialogState['defaultNames'] {
+  const classDiagram = project.diagrams && project.currentDiagramIndices ? getActiveDiagram(project, 'ClassDiagram') : undefined;
+  return {
+    ...(isDefaultProjectName(project.name) ? { projectName: project.name } : {}),
+    ...(classDiagram && diagramHasContent(classDiagram) && isDefaultDiagramTitle('ClassDiagram', classDiagram.title)
+      ? { diagramTitle: classDiagram.title }
+      : {}),
+  };
 }
 
 export interface UseSpecDrivenGithubPushReturn {
@@ -377,6 +395,11 @@ export function useSpecDrivenGithubPush(
   // stale project without forcing every callback to re-create on each edit.
   const projectRef = useRef(currentProject);
   projectRef.current = currentProject;
+  const traced = isTraceabilityEnabled(currentProject);
+  const trace = useProjectTrace(traced ? currentProject?.id : undefined);
+  const conversationTurns = currentProject?.assistantConversation?.turns?.length ?? 0;
+  const traceOperations = traced ? trace?.operations.length ?? 0 : 0;
+  const chatChoiceShown = conversationTurns > 0 || traceOperations > 0;
 
   const [linkedRepo, setLinkedRepo] = useState<ProjectGitHubLink | null>(null);
   const [isPushing, setIsPushing] = useState(false);
@@ -451,7 +474,12 @@ export function useSpecDrivenGithubPush(
 
   const push = useCallback(
     async (config: SpecDrivenPushConfig): Promise<SpecDrivenPushOutcome> => {
-      const project = projectRef.current;
+      let project = projectRef.current;
+      // The dialog shows an unset chat choice as checked: pushing accepts it, and only that yes bundles the trace.
+      if (project && chatChoiceShown && project.settings?.publishAssistantConversation === undefined) {
+        dispatch(setPublishAssistantConversation({ projectId: project.id, publish: true }));
+        project = { ...project, settings: { ...project.settings, publishAssistantConversation: true } };
+      }
       const id = runId;
       if (!project || !id) {
         const message = i18n.t('github.push.toasts.nothingToPush', { defaultValue: 'Nothing to push.' });
@@ -478,7 +506,7 @@ export function useSpecDrivenGithubPush(
         setIsPushing(false);
       }
     },
-    [runId, githubSession, linkedRepo, dispatch, loadProject],
+    [runId, githubSession, linkedRepo, dispatch, loadProject, chatChoiceShown],
   );
 
   const openConflictPullRequest = useCallback(async (): Promise<string | null> => {
@@ -509,6 +537,14 @@ export function useSpecDrivenGithubPush(
     }
   }, [result, githubSession]);
 
+  const onPublishConversationChange = useCallback(
+    (publish: boolean) => {
+      const project = projectRef.current;
+      if (project) dispatch(setPublishAssistantConversation({ projectId: project.id, publish }));
+    },
+    [dispatch],
+  );
+
   // The dialog only renders once a run is targeted AND we're authenticated —
   // the connect-first effect handles (and closes) the unauthenticated case.
   const open = pushDialogRunId !== null && isAuthenticated;
@@ -526,6 +562,11 @@ export function useSpecDrivenGithubPush(
       onChangeRepo,
       push,
       openConflictPullRequest,
+      conversationTurns,
+      traceOperations,
+      publishConversation: !currentProject || publishesAssistantConversation(currentProject),
+      onPublishConversationChange,
+      defaultNames: currentProject ? defaultNamesOf(currentProject) : {},
     },
   };
 }

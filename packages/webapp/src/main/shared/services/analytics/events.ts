@@ -103,14 +103,22 @@ export interface AnalyticsEvents {
   /** Output is available; `outcome` says whether it is fully verified. */
   spec_run_completed: SpecRunProperties &
     SpecRunOutcome & {
-      outcome: 'success' | 'incomplete' | 'unenforced';
+      outcome: 'success' | 'incomplete' | 'unenforced' | 'unverified' | 'unresolved';
       generator_used?: string;
       file_count?: number;
       changed_file_count?: number;
       tokens_used?: number;
       is_zip?: boolean;
+      /** The server's padded count, kept for continuity: use `unresolved_blocker_count`. */
       blocker_count: number;
+      unverified: boolean;
+      not_confirmed_count?: number;
+      /** Undefined when an older backend sends too little to tell. */
+      unresolved_blocker_count?: number;
+      /** Exercised by a call to the running app (before `found_in_code` existed, also source citations). */
       verified?: number;
+      /** Implemented with a cited source that nothing ran. */
+      found_in_code?: number;
       not_verified?: number;
       shipped_unenforced?: number;
     };
@@ -341,6 +349,15 @@ export interface AnalyticsEvents {
     nodes_count?: number;
     edges_count?: number;
     issue_count?: number;
+    ai_profile_adaptation?: boolean;
+    apply_gui_rules?: boolean;
+    language?: string;
+    simple_text?: boolean;
+    sentence_length?: string;
+    adapt_content?: boolean;
+    summarize_content?: boolean;
+    read_aloud?: boolean;
+    visual_fallback?: boolean;
     kind?: string;
   };
   editor_action_failed: { editor: EditorKind; action: string; kind?: string; reason?: string } & Partial<ErrorProperties>;

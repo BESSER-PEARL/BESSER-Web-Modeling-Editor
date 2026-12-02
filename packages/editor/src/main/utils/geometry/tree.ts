@@ -47,13 +47,15 @@ export function getChildren(ids: string[], elements: UMLElementState): string[] 
   return result;
 }
 
-export function clone(element: UMLElement, elements: UMLElement[]): UMLElement[] {
+export function clone(element: UMLElement, elements: UMLElement[], clonedIds?: Record<string, string>): UMLElement[] {
+  const copy = element.clone();
+  if (clonedIds) clonedIds[element.id] = copy.id;
   if (!UMLContainer.isUMLContainer(element)) {
-    return [element.clone()];
+    return [copy];
   }
 
   const result: UMLElement[] = [];
-  const cloned = element.clone<UMLContainer>();
+  const cloned = copy as UMLContainer;
   const { ownedElements } = element;
   for (const id of ownedElements) {
     const child = elements.find((prev) => prev.id === id);
@@ -61,7 +63,7 @@ export function clone(element: UMLElement, elements: UMLElement[]): UMLElement[]
       continue;
     }
 
-    const [clonedChild, ...clonedChildren] = clone(child, elements);
+    const [clonedChild, ...clonedChildren] = clone(child, elements, clonedIds);
     clonedChild.owner = cloned.id;
 
     const index = cloned.ownedElements.findIndex((x) => x === id);

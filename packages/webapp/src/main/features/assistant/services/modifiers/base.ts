@@ -10,6 +10,7 @@ export type { DiagramType };
 
 export interface ModificationTarget {
   classId?: string;
+  displayLabel?: string;
   className?: string;
   attributeId?: string;
   attributeName?: string;
@@ -17,6 +18,9 @@ export interface ModificationTarget {
   methodName?: string;
   relationshipId?: string;
   relationshipName?: string;
+  /** remove_element of an OCL constraint: a ClassOCLConstraint box id, or the label of one block in it. */
+  constraintId?: string;
+  constraintName?: string;
   sourceClass?: string;
   targetClass?: string;
   stateId?: string;
@@ -68,6 +72,7 @@ export interface ModificationChanges {
   // add_class / add_object fields
   className?: string;
   classId?: string;
+  displayLabel?: string;
   // Class flags (add_class / modify_class)
   isAbstract?: boolean;
   isEnumeration?: boolean;
@@ -404,6 +409,8 @@ export function classesNamedForRemoval(modifications: any[]): Set<string> {
     if (target.sourceClass || target.targetClass) continue;
     if (target.attributeName || target.attributeId) continue;
     if (target.methodName || target.methodId) continue;
+    // A constraint removal's className is the constraint's context.
+    if (target.constraintName || target.constraintId) continue;
     if (typeof target.className === 'string' && target.className.trim()) {
       named.add(target.className.trim());
     }

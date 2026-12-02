@@ -425,6 +425,19 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     }));
     try {
       const link = await saveProjectOnGithub(session, project);
+      if (!link) {
+        // The user linked the project to an existing repository meanwhile.
+        toast.update(toastId, {
+          render: t('project.hub.create.github.toasts.linkedElsewhere', {
+            defaultValue: '{{name}} is linked to the repository you chose, so it was not saved to a new one.',
+            name: project.name,
+          }),
+          type: 'info',
+          isLoading: false,
+          autoClose: 5000,
+        });
+        return;
+      }
       toast.update(toastId, {
         render: t('project.hub.create.github.toasts.saved', {
           defaultValue: 'Saved on GitHub as {{repo}}.',

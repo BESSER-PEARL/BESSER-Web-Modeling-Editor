@@ -17,6 +17,7 @@ import { UMLRelationshipRepository } from '../uml-relationship/uml-relationship-
 import { recalc } from '../uml-relationship/uml-relationship-saga';
 import { ILayer } from './layer';
 import { LayoutAction, LayouterActionTypes } from './layouter-types';
+import { preserveComponentBindingLayout } from '../../packages/uml-component-diagram/component-layout';
 
 export function* Layouter() {
   yield run([layout]);
@@ -42,7 +43,9 @@ function* layout(): SagaIterator {
       yield call(render, id);
     }
 
-    if (UMLRelationship.isUMLRelationship(elements[id]) && !elements[id].isManuallyLayouted) {
+    const element = elements[id];
+    if (UMLRelationship.isUMLRelationship(element) && !element.isManuallyLayouted &&
+        !preserveComponentBindingLayout(elements, element)) {
       yield call(recalc, id);
     }
   }
