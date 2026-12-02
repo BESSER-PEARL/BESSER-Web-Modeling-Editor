@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import type { UMLComponentDependency, UMLModel } from '@besser/wme';
+import type { UMLModel } from '@besser/wme';
 import { TemplateLibraryDialog } from '../TemplateLibraryDialog';
 import { TemplateFactory } from '../create-diagram-from-template-modal/template-factory';
 import {
@@ -124,17 +124,21 @@ describe('Multi-agent Bug Fixing template', () => {
   it('reopens the selected interface binding and the independent assignment directions', async () => {
     const imported = await importProjectFromJson(templateFile());
     const model = ProjectStorageRepository.loadProject(imported.id)?.diagrams.ComponentDiagram[0].model as UMLModel;
-    const knows = model.relationships['gen-3ly122u9v'] as UMLComponentDependency;
+    const edge = (id: string) => model.edges.find((e) => e.id === id);
+    const nameOf = (id: string) => model.nodes.find((n) => n.id === id)?.data.name;
+    const knows = edge('gen-3ly122u9v')!;
     expect(knows).toMatchObject({
       id: 'gen-3ly122u9v',
-      stereotype: 'knows',
-      interfaceBinding: { required: 'bug-fixing-query', provided: 'bug-fixing-run-tests' },
+      data: {
+        stereotype: 'knows',
+        interfaceBinding: { required: 'bug-fixing-query', provided: 'bug-fixing-run-tests' },
+      },
     });
-    expect(model.elements[knows.source.element].name).toBe('AgentCoder');
-    expect(model.elements[knows.target.element].name).toBe('test_skill_2');
-    expect(model.elements['bug-fixing-query'].name).toBe('Query');
-    expect(model.elements['bug-fixing-run-tests'].name).toBe('Run tests');
-    expect(model.relationships['gen-chvh1q8kq']).toMatchObject({ stereotype: 'supervises' });
-    expect(model.relationships['gen-f49six5mu']).toMatchObject({ stereotype: 'submits' });
+    expect(nameOf(knows.source)).toBe('AgentCoder');
+    expect(nameOf(knows.target)).toBe('test_skill_2');
+    expect(nameOf('bug-fixing-query')).toBe('Query');
+    expect(nameOf('bug-fixing-run-tests')).toBe('Run tests');
+    expect(edge('gen-chvh1q8kq')?.data).toMatchObject({ stereotype: 'supervises' });
+    expect(edge('gen-f49six5mu')?.data).toMatchObject({ stereotype: 'submits' });
   });
 });
