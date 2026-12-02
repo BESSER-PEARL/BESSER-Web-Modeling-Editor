@@ -298,8 +298,6 @@
     "lineageSource": "Origen:",
     "lineageDerivedFrom": "Derivat de",
     "class": {
-      "biAssociation": "Associació bidireccional",
-      "uniAssociation": "Associació unidireccional",
       "inheritance": "Herència",
       "endMultiplicity": "Multiplicitat de {{name}}",
       "endRole": "Rol de {{name}}",
@@ -314,9 +312,6 @@
       "addLiteral": "afegeix un literal",
       "addAttribute": "afegeix un atribut",
       "addMethod": "afegeix un mètode",
-      "addLiteralInputPlaceholder": "+ Afegeix un literal (Retorn per a un nom automàtic)",
-      "addAttributeInputPlaceholder": "+ Afegeix un atribut (Retorn per a un nom automàtic)",
-      "addMethodInputPlaceholder": "+ Afegeix un mètode (Retorn)",
       "icon": "Icona",
       "stereotype": "Estereotip",
       "enumerationRelationshipsWarning": "Una enumeració no pot tenir relacions; altres classes la fan servir com a tipus d'atribut. En convertir-la s'eliminen {{count}} relació(ns).",
@@ -400,9 +395,6 @@
       "codeBlockName": "Nom de la funció (buit = des de def)"
     },
     "useCase": {
-      "optionalAssociationLabel": "Etiqueta opcional per a l'associació"
-    },
-    "deployment": {
       "optionalAssociationLabel": "Etiqueta opcional per a l'associació"
     },
     "petriNet": {
@@ -1046,7 +1038,6 @@
     "none": "Cap",
     "label": "Etiqueta",
     "value": "Valor",
-    "dragToReorder": "Arrossega per reordenar",
     "addLowercase": "afegeix",
     "back": "Enrere"
   },
@@ -1162,197 +1153,6 @@
       "stateFinalOutgoing": "Un estat final acaba la màquina d'estats; cap transició no en surt.",
       "stateInitialIncoming": "L'estat inicial només inicia la màquina d'estats; cap transició no hi entra.",
       "generic": "Aquests elements no es poden connectar."
-    }
-  },
-  "personalizationEditor": {
-    "defaultLabel": "Personalització",
-    "toggleTitle": "Configura la personalització de l'agent i de la GUI per a aquest grup d'usuaris",
-    "helpButton": "Què puc ajustar?",
-    "helpButtonTitle": "Explica tot el que es pot ajustar",
-    "close": "Tanca",
-    "agent": "AGENT",
-    "agentAria": "Personalització de l'agent",
-    "gui": "GUI",
-    "guiAria": "Personalització de la GUI",
-    "showAll": "▼ Mostra totes les opcions",
-    "showRecommended": "▲ Mostra només les recomanades",
-    "sections": {
-      "presentation": "Presentació",
-      "content": "Contingut",
-      "modality": "Modalitat"
-    },
-    "original": "Original",
-    "custom": "Personalitzat",
-    "fields": {
-      "language": "Idioma",
-      "conversationalTone": "To de conversa",
-      "conversationalToneHelp": "Com s'adreça l'agent a l'usuari.",
-      "explanationStyle": "Estil d'explicació",
-      "explanationStyleHelp": "Canvia com s'expliquen les informacions, mantenint els fets i el missatge principal. S'aplica on és útil; les respostes pràctiques, com l'horari d'obertura, continuen sent directes.",
-      "languageComplexity": "Complexitat del llenguatge",
-      "textComplexity": "Complexitat del text",
-      "sentenceLength": "Longitud de les frases",
-      "useAbbreviations": "Fes servir abreviatures",
-      "fontSize": "Mida de la lletra",
-      "customFontSize": "Mida de la lletra personalitzada",
-      "font": "Tipus de lletra",
-      "lineSpacing": "Interlineat",
-      "customLineSpacing": "Interlineat personalitzat",
-      "alignment": "Alineació",
-      "contrast": "Contrast",
-      "color": "Color",
-      "adaptContent": "Adapta el contingut a aquest perfil d'usuari",
-      "adaptContentHint": "Si està activat, l'agent adapta les respostes a aquest perfil.",
-      "summarizeLongContent": "Resumeix els continguts llargs",
-      "readAloud": "Llegeix el text en veu alta",
-      "input": "Entrada",
-      "output": "Sortida",
-      "voiceGender": "Gènere de la veu",
-      "voiceGenderDisabled": "Activa la veu a Sortida per triar el gènere de la veu.",
-      "voiceSpeed": "Velocitat de la veu",
-      "voiceSpeedDisabled": "Activa la veu a Sortida per triar la velocitat de la veu."
-    },
-    "color": {
-      "keepOriginal": "Mantén el color original del text",
-      "custom": "Color personalitzat",
-      "black": "negre",
-      "red": "vermell",
-      "green": "verd",
-      "blue": "blau"
-    },
-    "presets": {
-      "fontSize": {
-        "medium": "Mitjana (18px)",
-        "large": "Gran (24px)",
-        "extraLarge": "Molt gran (32px)"
-      },
-      "lineSpacing": {
-        "normal": "Normal (1,2)",
-        "comfortable": "Còmode (1,5)",
-        "spacious": "Ampli (1,8)"
-      }
-    },
-    "modalities": {
-      "text": "text",
-      "speech": "veu",
-      "textAlwaysEnabled": "El text sempre està activat"
-    },
-    "options": {
-      "original": "Original",
-      "simpleText": "Text senzill",
-      "english": "anglès",
-      "spanish": "castellà",
-      "french": "francès",
-      "german": "alemany",
-      "portuguese": "portuguès",
-      "luxembourgish": "luxemburguès",
-      "italian": "italià",
-      "formal": "formal",
-      "informal": "informal",
-      "friendly": "amable",
-      "technical": "tècnic",
-      "simple": "senzill",
-      "medium": "mitjà",
-      "complex": "complex",
-      "concise": "concís",
-      "verbose": "detallat",
-      "direct": "Directe",
-      "step-by-step": "Pas a pas",
-      "narrative": "Narratiu",
-      "sans": "sans",
-      "serif": "serif",
-      "monospace": "monospace",
-      "neutral": "neutral",
-      "grotesque": "grotesque",
-      "condensed": "condensed",
-      "hyperlegible": "hyperlegible",
-      "lexend": "lexend",
-      "dyslexia": "dyslexia",
-      "verdana": "verdana",
-      "fredoka": "fredoka",
-      "left": "esquerra",
-      "center": "centrat",
-      "justify": "justificat",
-      "low": "baix",
-      "high": "alt",
-      "male": "masculí",
-      "female": "femení",
-      "ambiguous": "neutre"
-    },
-    "help": {
-      "title": "Què puc ajustar?",
-      "intro": "Descriu com han de canviar l'agent i el lloc web per a aquest grup d'usuaris. Deixa un ajust a Original per no canviar-lo.",
-      "agentHeading": "Agent",
-      "guiHeading": "GUI (lloc web)",
-      "disclaimer": "Els canvis de redacció, els resums i els continguts els fa automàticament un model d'IA, mantenint el sentit del text.",
-      "agent": {
-        "language": {
-          "name": "Idioma",
-          "desc": "l'idioma en què respon l'agent."
-        },
-        "conversationalTone": {
-          "name": "To de conversa",
-          "desc": "com parla l'agent amb l'usuari (formal, amable, ...)."
-        },
-        "explanationStyle": {
-          "name": "Estil d'explicació",
-          "desc": "directe (només els fets), pas a pas o explicat com una història curta."
-        },
-        "languageComplexity": {
-          "name": "Complexitat del llenguatge",
-          "desc": "paraules senzilles o complexes."
-        },
-        "sentenceLength": {
-          "name": "Longitud de les frases",
-          "desc": "frases més curtes o més llargues."
-        },
-        "useAbbreviations": {
-          "name": "Fes servir abreviatures",
-          "desc": "permet formes curtes com «p. ex.»."
-        },
-        "interface": {
-          "name": "Interfície",
-          "desc": "mida del text, tipus de lletra, interlineat, alineació, contrast i color del xat."
-        },
-        "adaptContent": {
-          "name": "Adapta el contingut a aquest perfil d'usuari",
-          "desc": "l'agent ajusta el que diu al perfil, amb la informació que ja té."
-        },
-        "modality": {
-          "name": "Entrada / Sortida",
-          "desc": "com parla l'usuari amb l'agent i com respon aquest (text o veu)."
-        },
-        "voice": {
-          "name": "Gènere / velocitat de la veu",
-          "desc": "la veu que fa servir l'agent quan parla. Cal la sortida de veu."
-        }
-      },
-      "gui": {
-        "language": {
-          "name": "Idioma",
-          "desc": "l'idioma dels textos de la pàgina."
-        },
-        "complexity": {
-          "name": "Complexitat del text i longitud de les frases",
-          "desc": "paraules més senzilles i frases més curtes."
-        },
-        "styling": {
-          "name": "Estil del text",
-          "desc": "text més gran, un altre tipus de lletra, més interlineat, alineació, contrast i color."
-        },
-        "adaptContent": {
-          "name": "Adapta el contingut a aquest perfil d'usuari",
-          "desc": "reescriu parts de la pàgina perquè encaixin amb el perfil."
-        },
-        "summarize": {
-          "name": "Resumeix els continguts llargs",
-          "desc": "afegeix un resum curt i fàcil damunt dels textos llargs. El text complet es manté."
-        },
-        "readAloud": {
-          "name": "Llegeix el text en veu alta",
-          "desc": "afegeix botons de reproducció sota els textos per poder-los escoltar."
-        }
-      }
     }
   }
 }

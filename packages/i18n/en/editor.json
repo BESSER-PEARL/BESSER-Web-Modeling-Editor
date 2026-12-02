@@ -298,8 +298,6 @@
     "lineageSource": "Source:",
     "lineageDerivedFrom": "Derived from",
     "class": {
-      "biAssociation": "Bi-Association",
-      "uniAssociation": "Uni-Association",
       "inheritance": "Inheritance",
       "endMultiplicity": "{{name}} Multiplicity",
       "endRole": "{{name}} Role",
@@ -314,9 +312,6 @@
       "addLiteral": "add literal",
       "addAttribute": "add attribute",
       "addMethod": "add method",
-      "addLiteralInputPlaceholder": "+ Add literal (Enter for auto-name)",
-      "addAttributeInputPlaceholder": "+ Add attribute (Enter for auto-name)",
-      "addMethodInputPlaceholder": "+ Add method (Enter)",
       "icon": "Icon",
       "stereotype": "Stereotype",
       "enumerationRelationshipsWarning": "An enumeration cannot have relationships; other classes use it as an attribute type. Converting removes {{count}} relationship(s).",
@@ -400,9 +395,6 @@
       "codeBlockName": "Function name (empty = from def)"
     },
     "useCase": {
-      "optionalAssociationLabel": "Optional label for association"
-    },
-    "deployment": {
       "optionalAssociationLabel": "Optional label for association"
     },
     "petriNet": {
@@ -1046,7 +1038,6 @@
     "none": "None",
     "label": "Label",
     "value": "Value",
-    "dragToReorder": "Drag to reorder",
     "addLowercase": "add",
     "back": "Back"
   },

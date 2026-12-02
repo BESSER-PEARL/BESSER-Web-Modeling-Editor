@@ -298,8 +298,6 @@
     "lineageSource": "Origen:",
     "lineageDerivedFrom": "Derivado de",
     "class": {
-      "biAssociation": "Asociación bidireccional",
-      "uniAssociation": "Asociación unidireccional",
       "inheritance": "Herencia",
       "endMultiplicity": "Multiplicidad de {{name}}",
       "endRole": "Rol de {{name}}",
@@ -314,9 +312,6 @@
       "addLiteral": "añadir literal",
       "addAttribute": "añadir atributo",
       "addMethod": "añadir método",
-      "addLiteralInputPlaceholder": "+ Añadir literal (Intro para nombre automático)",
-      "addAttributeInputPlaceholder": "+ Añadir atributo (Intro para nombre automático)",
-      "addMethodInputPlaceholder": "+ Añadir método (Intro)",
       "icon": "Icono",
       "stereotype": "Estereotipo",
       "enumerationRelationshipsWarning": "Una enumeración no puede tener relaciones; otras clases la usan como tipo de atributo. Al convertir se eliminan {{count}} relación(es).",
@@ -400,9 +395,6 @@
       "codeBlockName": "Nombre de la función (vacío = desde def)"
     },
     "useCase": {
-      "optionalAssociationLabel": "Etiqueta opcional para la asociación"
-    },
-    "deployment": {
       "optionalAssociationLabel": "Etiqueta opcional para la asociación"
     },
     "petriNet": {
@@ -1046,7 +1038,6 @@
     "none": "Ninguno",
     "label": "Etiqueta",
     "value": "Valor",
-    "dragToReorder": "Arrastrar para reordenar",
     "addLowercase": "añadir",
     "back": "Atrás"
   },
@@ -1162,197 +1153,6 @@
       "stateFinalOutgoing": "Un estado final termina la máquina de estados; ninguna transición sale de él.",
       "stateInitialIncoming": "El estado inicial solo inicia la máquina de estados; ninguna transición entra en él.",
       "generic": "Estos elementos no se pueden conectar."
-    }
-  },
-  "personalizationEditor": {
-    "defaultLabel": "Personalización",
-    "toggleTitle": "Configurar la personalización del agente y de la GUI para este grupo de usuarios",
-    "helpButton": "¿Qué puedo ajustar?",
-    "helpButtonTitle": "Explica todo lo que se puede ajustar",
-    "close": "Cerrar",
-    "agent": "AGENTE",
-    "agentAria": "Personalización del agente",
-    "gui": "GUI",
-    "guiAria": "Personalización de la GUI",
-    "showAll": "▼ Mostrar todas las opciones",
-    "showRecommended": "▲ Mostrar solo las recomendadas",
-    "sections": {
-      "presentation": "Presentación",
-      "content": "Contenido",
-      "modality": "Modalidad"
-    },
-    "original": "Original",
-    "custom": "Personalizado",
-    "fields": {
-      "language": "Idioma",
-      "conversationalTone": "Tono de conversación",
-      "conversationalToneHelp": "Cómo se dirige el agente al usuario.",
-      "explanationStyle": "Estilo de explicación",
-      "explanationStyleHelp": "Cambia cómo se explica la información, manteniendo los hechos y el mensaje principal. Se aplica donde es útil; las respuestas prácticas, como el horario de apertura, siguen siendo directas.",
-      "languageComplexity": "Complejidad del lenguaje",
-      "textComplexity": "Complejidad del texto",
-      "sentenceLength": "Longitud de las frases",
-      "useAbbreviations": "Usar abreviaturas",
-      "fontSize": "Tamaño de letra",
-      "customFontSize": "Tamaño de letra personalizado",
-      "font": "Tipo de letra",
-      "lineSpacing": "Interlineado",
-      "customLineSpacing": "Interlineado personalizado",
-      "alignment": "Alineación",
-      "contrast": "Contraste",
-      "color": "Color",
-      "adaptContent": "Adaptar el contenido a este perfil de usuario",
-      "adaptContentHint": "Si está activado, el agente adapta sus respuestas a este perfil.",
-      "summarizeLongContent": "Resumir contenidos largos",
-      "readAloud": "Leer el texto en voz alta",
-      "input": "Entrada",
-      "output": "Salida",
-      "voiceGender": "Género de la voz",
-      "voiceGenderDisabled": "Activa la voz en Salida para elegir el género de la voz.",
-      "voiceSpeed": "Velocidad de la voz",
-      "voiceSpeedDisabled": "Activa la voz en Salida para elegir la velocidad de la voz."
-    },
-    "color": {
-      "keepOriginal": "Mantener el color original del texto",
-      "custom": "Color personalizado",
-      "black": "negro",
-      "red": "rojo",
-      "green": "verde",
-      "blue": "azul"
-    },
-    "presets": {
-      "fontSize": {
-        "medium": "Mediano (18px)",
-        "large": "Grande (24px)",
-        "extraLarge": "Muy grande (32px)"
-      },
-      "lineSpacing": {
-        "normal": "Normal (1,2)",
-        "comfortable": "Cómodo (1,5)",
-        "spacious": "Amplio (1,8)"
-      }
-    },
-    "modalities": {
-      "text": "texto",
-      "speech": "voz",
-      "textAlwaysEnabled": "El texto siempre está activado"
-    },
-    "options": {
-      "original": "Original",
-      "simpleText": "Texto sencillo",
-      "english": "inglés",
-      "spanish": "español",
-      "french": "francés",
-      "german": "alemán",
-      "portuguese": "portugués",
-      "luxembourgish": "luxemburgués",
-      "italian": "italiano",
-      "formal": "formal",
-      "informal": "informal",
-      "friendly": "amable",
-      "technical": "técnico",
-      "simple": "sencillo",
-      "medium": "medio",
-      "complex": "complejo",
-      "concise": "conciso",
-      "verbose": "detallado",
-      "direct": "Directo",
-      "step-by-step": "Paso a paso",
-      "narrative": "Narrativo",
-      "sans": "sans",
-      "serif": "serif",
-      "monospace": "monospace",
-      "neutral": "neutral",
-      "grotesque": "grotesque",
-      "condensed": "condensed",
-      "hyperlegible": "hyperlegible",
-      "lexend": "lexend",
-      "dyslexia": "dyslexia",
-      "verdana": "verdana",
-      "fredoka": "fredoka",
-      "left": "izquierda",
-      "center": "centrado",
-      "justify": "justificado",
-      "low": "bajo",
-      "high": "alto",
-      "male": "masculino",
-      "female": "femenino",
-      "ambiguous": "neutro"
-    },
-    "help": {
-      "title": "¿Qué puedo ajustar?",
-      "intro": "Describe cómo deben cambiar el agente y el sitio web para este grupo de usuarios. Deja un ajuste en Original para no cambiarlo.",
-      "agentHeading": "Agente",
-      "guiHeading": "GUI (sitio web)",
-      "disclaimer": "Los cambios de redacción, los resúmenes y los contenidos los hace automáticamente un modelo de IA, manteniendo el sentido del texto.",
-      "agent": {
-        "language": {
-          "name": "Idioma",
-          "desc": "el idioma en el que responde el agente."
-        },
-        "conversationalTone": {
-          "name": "Tono de conversación",
-          "desc": "cómo habla el agente con el usuario (formal, amable, ...)."
-        },
-        "explanationStyle": {
-          "name": "Estilo de explicación",
-          "desc": "directo (solo los hechos), paso a paso o contado como una historia corta."
-        },
-        "languageComplexity": {
-          "name": "Complejidad del lenguaje",
-          "desc": "palabras sencillas o complejas."
-        },
-        "sentenceLength": {
-          "name": "Longitud de las frases",
-          "desc": "frases más cortas o más largas."
-        },
-        "useAbbreviations": {
-          "name": "Usar abreviaturas",
-          "desc": "permitir formas cortas como «p. ej.»."
-        },
-        "interface": {
-          "name": "Interfaz",
-          "desc": "tamaño del texto, tipo de letra, interlineado, alineación, contraste y color del chat."
-        },
-        "adaptContent": {
-          "name": "Adaptar el contenido a este perfil de usuario",
-          "desc": "el agente ajusta lo que dice al perfil, con la información que ya tiene."
-        },
-        "modality": {
-          "name": "Entrada / Salida",
-          "desc": "cómo habla el usuario con el agente y cómo responde este (texto o voz)."
-        },
-        "voice": {
-          "name": "Género / velocidad de la voz",
-          "desc": "la voz que usa el agente al hablar. Requiere salida de voz."
-        }
-      },
-      "gui": {
-        "language": {
-          "name": "Idioma",
-          "desc": "el idioma de los textos de la página."
-        },
-        "complexity": {
-          "name": "Complejidad del texto y longitud de las frases",
-          "desc": "palabras más sencillas y frases más cortas."
-        },
-        "styling": {
-          "name": "Estilo del texto",
-          "desc": "texto más grande, otro tipo de letra, más interlineado, alineación, contraste y color."
-        },
-        "adaptContent": {
-          "name": "Adaptar el contenido a este perfil de usuario",
-          "desc": "reescribe partes de la página para que se ajusten al perfil."
-        },
-        "summarize": {
-          "name": "Resumir contenidos largos",
-          "desc": "añade un resumen corto y fácil encima de los textos largos. El texto completo se mantiene."
-        },
-        "readAloud": {
-          "name": "Leer el texto en voz alta",
-          "desc": "añade botones de reproducción debajo de los textos para poder escucharlos."
-        }
-      }
     }
   }
 }
