@@ -1694,6 +1694,8 @@
       "lifetimeHours_one": "{{count}} hour",
       "lifetimeHours_other": "{{count}} hours",
       "generateAgain": "Generate again",
+      "resume": "Resume",
+      "resumeHint": "The server kept this run's progress: it can continue from its last saved step.",
       "introModify": "Applying your requested changes to your application…",
       "introGenerate": "Generating your application from your specs…",
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",

@@ -234,6 +234,11 @@ export interface ChatMessageProps extends Message {
    * When omitted, the expired card only explains what happened.
    */
   onGenerateAgain?: () => void
+  /**
+   * Resumes an interrupted run the server kept (`specDriven.resumable`).
+   * Supplied only when this page can send the run's request again.
+   */
+  onResume?: (runId: string) => void
 }
 
 /* ------------------------------------------------------------------ */
@@ -351,6 +356,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     specDriven,
     onPushToGithub,
     onGenerateAgain,
+    onResume,
   } = props
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -508,6 +514,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
           />
         ) : (
           <SpecDrivenCard
@@ -515,6 +522,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
           />
         )}
         {showTimeStamp && createdAt ? (
@@ -1620,12 +1628,14 @@ function LiveSpecDrivenCard({
   isStreaming,
   onPushToGithub,
   onGenerateAgain,
+  onResume,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
   isStreaming: boolean
   onPushToGithub?: (runId: string) => void
   onGenerateAgain?: () => void
+  onResume?: (runId: string) => void
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
   const specDriven = live ?? fallback
@@ -1635,6 +1645,7 @@ function LiveSpecDrivenCard({
       isStreaming={isStreaming || specDriven.status === "running"}
       onPushToGithub={onPushToGithub}
       onGenerateAgain={onGenerateAgain}
+      onResume={onResume}
     />
   )
 }
@@ -1645,6 +1656,7 @@ function SpecDrivenCard({
   onStop,
   onPushToGithub,
   onGenerateAgain,
+  onResume,
 }: {
   specDriven: SpecDrivenMessageState
   isStreaming: boolean
@@ -1666,6 +1678,8 @@ function SpecDrivenCard({
   onPushToGithub?: (runId: string) => void
   /** Offered on a card whose result has expired. */
   onGenerateAgain?: () => void
+  /** Offered on an interrupted run the server kept (`resumable`). */
+  onResume?: (runId: string) => void
 }) {
   const { t } = useTranslation()
   // costUsd is rendered in the finished-run summary only and explicitly marked
@@ -1679,6 +1693,7 @@ function SpecDrivenCard({
     warnings,
     text,
     status,
+    resumable,
     incomplete,
     incompleteReason,
     blockerCount,
@@ -2323,6 +2338,16 @@ function SpecDrivenCard({
 
       {/* Warnings / notices, styled by severity */}
       <SpecDrivenNoticeList warnings={warnings} />
+
+      {status === "error" && resumable && onResume && runId ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/60 px-3 py-1.5 text-xs">
+          <span className="min-w-0 flex-1 text-muted-foreground">{t("assistant.runCard.resumeHint")}</span>
+          <Button type="button" size="xs" onClick={() => onResume(runId)}>
+            <RotateCcw />
+            {t("assistant.runCard.resume")}
+          </Button>
+        </div>
+      ) : null}
 
       {/* LLM prose */}
       {text ? (

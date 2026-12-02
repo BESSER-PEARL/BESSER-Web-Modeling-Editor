@@ -30,7 +30,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
 import { ApollonEditorContext } from '../../editors';
 import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
-import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
   clearPendingAssistantPrompt,
@@ -266,6 +266,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     requestNewChat,
@@ -386,8 +387,9 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     (message: ChatKitMessage) => ({
       onPushToGithub: handlePushToGithub,
       onGenerateAgain: message.specDriven?.runId === latestRunId ? generateAgain : undefined,
+      onResume: canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined,
     }),
-    [handlePushToGithub, generateAgain, latestRunId],
+    [handlePushToGithub, generateAgain, latestRunId, resumeRun],
   );
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
 

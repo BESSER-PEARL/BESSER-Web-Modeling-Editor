@@ -549,6 +549,8 @@ export function applySpecDrivenEvent(
         ...card,
         status: 'error',
         step: undefined,
+        // Only a run the server lost (restart) or gave up on (disconnect) carries it.
+        ...(event.resumeAvailable === true ? { resumable: true } : {}),
         warnings: [
           ...card.warnings,
           { code: event.code, message: event.message, severity: 'error' as const },

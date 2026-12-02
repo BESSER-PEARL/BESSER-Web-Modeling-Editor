@@ -1686,6 +1686,8 @@
       "lifetimeHours_one": "{{count}} Stunde",
       "lifetimeHours_other": "{{count}} Stunden",
       "generateAgain": "Erneut generieren",
+      "resume": "Fortsetzen",
+      "resumeHint": "Der Server hat den Fortschritt dieses Laufs gespeichert: Er kann beim zuletzt gespeicherten Schritt weitergehen.",
       "introModify": "Ihre gewünschten Änderungen werden auf Ihre Anwendung angewendet…",
       "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…",
       "rebuildAfterExpiry": "Der vorherige Lauf kann nicht mehr direkt bearbeitet werden. Die Anwendung wird daher aus dem Modell und der ursprünglichen Anfrage neu erstellt.",

@@ -155,6 +155,14 @@ up.
 project id only — no key, prompt or content) is kept so the editor can reattach
 to a run in progress and replay the events you missed.
 
+**Resuming an interrupted run.** When the server restarts during a run, or stops
+it because no browser reconnected in time, it keeps the run's last saved step
+when it can. The run card then offers **Resume**: the run continues from that
+step on a new card, with the same request and model it started with. Resume is
+not offered for a run you stopped or one that finished, and it is offered only
+in the tab that started the run, before a reload or a newer run (the editor
+keeps the run's request only in that page's memory).
+
 Changing an application you already generated
 ---------------------------------------------
 
