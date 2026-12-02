@@ -115,7 +115,7 @@ The left sidebar provides navigation and diagram management:
 - **Diagram tabs**: Within each type, tabs above the canvas let you switch
   between diagrams of that type. The **+** button adds one (up to five per
   type); double-click a tab to rename it.
-- **Agent Customization**: Expanding the Agent entry reveals the agent
+- **Agent Configuration**: Expanding the Agent entry reveals the agent
   configuration page.
 - **Settings**: Opens the project settings page.
 

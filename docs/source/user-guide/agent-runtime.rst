@@ -1,14 +1,17 @@
-Agent Customization
+Agent Configuration
 ===================
 
-The **Agent Customization** page holds the runtime settings of the active agent diagram and
+The **Agent Configuration** page holds the runtime settings of the active agent diagram and
 builds the agent's ``config.yaml`` file. To open it, select an agent diagram and click
-**Agent Customization** under **Agent** in the left sidebar.
+**Agent Configuration** under **Agent** in the left sidebar.
 
-The page has two tabs. This page describes the **Agent Runtime** tab; the **Personalization**
-tab tailors the agent to a user profile from a User diagram.
+Personalization is not set here: it is described on the user profiles of a User diagram
+(each profile's and each attribute's **Personalization** settings, in the inspector or in the
+**Edit as form** panel) and applied with the **Personalize** button of the agent or GUI editor.
+The **Personalization overview** button of the User diagram shows which agents and web UIs have
+been personalized for which profile.
 
-The **Agent Runtime** tab has a section list on the left. Each change is saved on the agent
+The page has a section list on the left. Each change is saved on the agent
 diagram immediately, so the settings travel with the project.
 
 .. warning::

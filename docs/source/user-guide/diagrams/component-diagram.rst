@@ -50,12 +50,23 @@ Component presets:
     resources used by agents rather than agents themselves.
 *   Locality: ``local``, ``external``, and ``hybrid``.
 
-Dependency presets:
+Dependency presets (the agentic relationship kinds):
 
-*   Between agents: ``delegates``, ``supervises``, ``revises``, and
-    ``collaborates``.
-*   Between agents and capabilities: ``has``, ``uses``, and ``granted``.
-*   For capabilities: ``implements``.
+*   ``supervises``: a supervision agent directs a solution agent.
+*   ``submits``: a solution agent hands its result to a supervision agent.
+*   ``collaborates``: two agents of the same role work together. Its popup has a **Direction**
+    field: *reciprocal* (no arrowhead, the default) or *directed*. One collaboration is kept per
+    pair of agents.
+*   ``knows``: an agent has a skill.
+*   ``uses``: an agent uses a tool, an LLM, a database or a RAG resource.
+
+The popup warns when a kind does not fit the roles of its two ends (for example ``supervises``
+from a solution agent). Changing a Component's role asks first when it would leave such
+dependencies behind, and removes them. A ``knows`` or ``uses`` dependency can name the
+**Interface binding** it goes through: the required and the provided Interface of the two ends.
+The retired kinds ``has``, ``delegates``, ``revises``, ``granted`` and ``implements`` are still
+read: a project that has them is updated to ``knows``, ``supervises`` or ``submits`` where the
+roles fit.
 
 A Component's popup also has a **Realizes** field that links the Component to
 classes, interfaces, or enumerations defined in other diagrams of the project.
@@ -72,12 +83,12 @@ When generated from BPMN, the derivation uses these mappings:
 *   Sequence flows between lanes and message flows between pools become
     dependencies. The stereotype of a dependency between two agentic lanes
     follows their roles: a supervision lane handing work to a solution lane gives ``supervises``, the
-    reverse gives ``revises``, two solution lanes give ``collaborates``, and
-    anything else gives ``delegates``.
+    reverse gives ``submits`` and two lanes of the same role give ``collaborates``; any other pair
+    gives a dependency without a kind.
 *   Tools, skills, LLMs, databases, and RAG resources configured in the Agent
     diagrams linked to a lane or its tasks become capability Components. They
     are grouped by kind, created once per name, and connected to each agent
-    that uses them with a ``has`` (skills) or ``uses`` (other resources)
+    that uses them with a ``knows`` (skills) or ``uses`` (other resources)
     dependency.
 *   The link from a lane to its Agent diagram is kept on the agent Component, so
     a later Deployment derivation can attach the agent implementation.

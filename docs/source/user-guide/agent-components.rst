@@ -12,7 +12,7 @@ items it holds) and the selected section on the right. Click **Add ...** (for ex
 **Add LLM**) to create an item, and click an item to expand or collapse its fields.
 
 Runtime settings such as the platform, API keys and the ``config.yaml`` file are edited on the
-**Agent Customization** page instead (see :doc:`agent-runtime`).
+**Agent Configuration** page instead (see :doc:`agent-runtime`).
 
 .. contents:: Sections
    :local:
