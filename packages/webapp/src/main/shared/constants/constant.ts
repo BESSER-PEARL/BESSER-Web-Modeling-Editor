@@ -219,6 +219,7 @@ export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
 export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
 export const localStorageGitHubUsername = 'github_username';
 export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
+export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
 // Pre-unified GitHub metadata; read for migration and removed with the project.
 export const localStorageLegacyGitHubLinkedRepos = localStoragePrefix + 'github_linked_repos';
 export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_auto_commit';

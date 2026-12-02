@@ -9,7 +9,7 @@ import {
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
 import {
-  readRunSeed,
+  readRunModelOutcome,
   recordRunResultModel,
   recordRunSeedModel,
 } from '../../../../shared/services/storage/specDrivenRunRecords';
@@ -428,7 +428,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     await push();
 
-    expect(readRunSeed(RUN_ID).resultContent).toBe(
+    expect(readRunModelOutcome(RUN_ID).resultContent).toBe(
       modelContentFingerprint({ id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 2 } }] } } as never),
     );
   });
@@ -439,7 +439,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     await push();
 
-    expect(readRunSeed(RUN_ID).modelOfferClosed).toBe(true);
+    expect(readRunModelOutcome(RUN_ID).closed).toBe(true);
   });
 
   it('asks when it cannot tell which model the run started from', async () => {

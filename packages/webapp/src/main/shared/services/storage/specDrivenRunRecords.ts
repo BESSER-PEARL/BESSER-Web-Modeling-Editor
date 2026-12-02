@@ -5,16 +5,19 @@
  * - the project's last successful run, the base of the next modify run;
  * - the request the project's latest run was started with, in the user's words;
  * - the model each run started from (`runSeedModel`), so a later push can tell
- *   whether the canvas changed since and must not be replaced silently, and
- *   what became of the model the run changed (taken, or its offer closed).
+ *   whether the canvas changed since and must not be replaced silently;
+ * - what became of the model a run changed (taken, or its offer closed), kept
+ *   apart from the capped seed list for as long as the server keeps the run.
  */
 import {
   localStorageSpecDrivenLastRunPrefix,
+  localStorageSpecDrivenRunModelOutcomes,
   localStorageSpecDrivenRunRequestPrefix,
   localStorageSpecDrivenRunSeedModels,
 } from '../../constants/constant';
 import type { BesserProject } from '../../types/project';
 import { llmKeyRedactor } from '../llmKeyStorage';
+import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../specDrivenConfig';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from './projectGitHubLink';
 
 /** Canonical backend run id: `uuid.uuid4().hex` → 32 lowercase hex chars. */
@@ -142,10 +145,6 @@ export interface RunSeedContext {
   baseCommitSha?: string;
   /** `modelContentFingerprint` of the model. */
   content?: string;
-  /** `modelContentFingerprint` of the run's own model, once the editor took it in place of this one. */
-  resultContent?: string;
-  /** The run card no longer offers the run's model: the user said "Not now", or kept their model on a push. */
-  modelOfferClosed?: boolean;
 }
 
 type RunSeedEntry = [string, string, RunSeedContext?];
@@ -173,16 +172,57 @@ export function recordRunSeedModel(runId: string, fingerprint: string, context?:
   }
 }
 
-/** Remember that the project now holds run `runId`'s own model; no-op when the run's seed is not known. */
-export function recordRunResultModel(runId: string, content: string): void {
-  const entry = readRunSeedModels().find(([id]) => id === runId);
-  if (entry) recordRunSeedModel(runId, entry[1], { ...entry[2], resultContent: content });
+/** What became of the model run `runId` changed. */
+export interface RunModelOutcome {
+  /** `modelContentFingerprint` of the run's own model, once the editor took it. */
+  resultContent?: string;
+  /** The run card no longer offers the run's model: the user said "Not now", or kept their model on a push. */
+  closed?: boolean;
 }
 
-/** Stop offering run `runId`'s model on its card; no-op when the run's seed is not known. */
+type StoredRunModelOutcome = RunModelOutcome & { at: number };
+
+const readRunModelOutcomes = (): Record<string, StoredRunModelOutcome> => {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(localStorageSpecDrivenRunModelOutcomes) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Merge `outcome` into run `runId`'s, whether or not its seed is known. Outcomes older than
+ * the server keeps a run's download are dropped; none while that lifetime is unknown.
+ */
+function writeRunModelOutcome(runId: string, outcome: RunModelOutcome): void {
+  if (!isValidRunId(runId)) return;
+  const config = peekServerSpecDrivenConfig();
+  const oldest = config ? Date.now() - archiveTtlSeconds(config) * 1000 : -Infinity;
+  const all = readRunModelOutcomes();
+  const kept = Object.entries(all).filter(([id, entry]) => id !== runId && entry?.at >= oldest);
+  kept.push([runId, { ...all[runId], ...outcome, at: Date.now() }]);
+  try {
+    window.localStorage.setItem(localStorageSpecDrivenRunModelOutcomes, JSON.stringify(Object.fromEntries(kept)));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** What became of the model run `runId` changed; empty while nothing did. */
+export function readRunModelOutcome(runId: string): RunModelOutcome {
+  const { at: _at, ...outcome } = readRunModelOutcomes()[runId] ?? { at: 0 };
+  return outcome;
+}
+
+/** Remember that the project now holds run `runId`'s own model. */
+export function recordRunResultModel(runId: string, content: string): void {
+  writeRunModelOutcome(runId, { resultContent: content });
+}
+
+/** Stop offering run `runId`'s model on its card. */
 export function closeRunModelOffer(runId: string): void {
-  const entry = readRunSeedModels().find(([id]) => id === runId);
-  if (entry) recordRunSeedModel(runId, entry[1], { ...entry[2], modelOfferClosed: true });
+  writeRunModelOutcome(runId, { closed: true });
 }
 
 /** The fingerprint of the model run `runId` started from, or null when it is not known. */
@@ -217,6 +257,6 @@ export function projectHoldsRunSeed(runId: string, project: BesserProject): bool
 
 /** Whether the project holds run `runId`'s own model, as the editor took it, unedited since. */
 export function projectHoldsRunResult(runId: string, project: BesserProject): boolean {
-  const result = readRunSeed(runId).resultContent;
+  const result = readRunModelOutcome(runId).resultContent;
   return result !== undefined && result === modelContentFingerprint(project);
 }

@@ -15,7 +15,7 @@ import type { SpecDrivenMessageState } from '@/main/features/spec-driven/types';
 import { loadProjectThunk, workspaceReducer } from '@/main/app/store/workspaceSlice';
 import { ProjectStorageRepository } from '@/main/shared/services/storage/ProjectStorageRepository';
 import { modelFingerprint } from '@/main/shared/services/storage/projectGitHubLink';
-import { readRunSeed, recordRunSeedModel } from '@/main/shared/services/storage/specDrivenRunRecords';
+import { readRunModelOutcome, recordRunSeedModel } from '@/main/shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '@/main/shared/types/project';
 
 const get = vi.hoisted(() => vi.fn());
@@ -94,7 +94,7 @@ describe('the run card offers the model the run changed', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
 
     expect(screen.queryByRole('region', { name: 'The run added to the model' })).toBeNull();
-    expect(readRunSeed(RUN_ID).modelOfferClosed).toBe(true);
+    expect(readRunModelOutcome(RUN_ID).closed).toBe(true);
     expect(get).not.toHaveBeenCalled();
     expect(storedClasses()).toEqual(['cls-book']);
   });

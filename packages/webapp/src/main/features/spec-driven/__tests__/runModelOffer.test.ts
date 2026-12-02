@@ -15,7 +15,9 @@ import {
 } from '../../../shared/services/storage/projectGitHubLink';
 import {
   closeRunModelOffer,
-  readRunSeed,
+  projectHoldsRunResult,
+  readRunModelOutcome,
+  readRunSeedModel,
   recordRunSeedModel,
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
@@ -111,6 +113,45 @@ describe('runModelOfferState', () => {
   });
 });
 
+describe("what became of a run's offer", () => {
+  const otherRuns = () => {
+    for (let i = 0; i < 25; i += 1) recordRunSeedModel(i.toString(16).padStart(32, '0'), 'another run');
+  };
+
+  it('a taken model is not offered again once later runs pushed its seed out', async () => {
+    const project = libraryProject();
+    recordRunSeedModel(RUN_ID, modelFingerprint(project), { content: modelContentFingerprint(project) });
+    get.mockResolvedValue({ run_id: RUN_ID, project_export: runExport(project) });
+    const updated = await takeRunModel(RUN_ID, project, { replaceEdits: false });
+    otherRuns();
+
+    expect(readRunSeedModel(RUN_ID)).toBeNull();
+    expect(runModelOfferState(RUN_ID, updated!, true)).toBe('none');
+    expect(projectHoldsRunResult(RUN_ID, updated!)).toBe(true);
+  });
+
+  it('"Not now" is remembered once later runs pushed the seed out', () => {
+    const project = libraryProject();
+    recordRunSeedModel(RUN_ID, modelFingerprint(project));
+    closeRunModelOffer(RUN_ID);
+    otherRuns();
+
+    expect(runModelOfferState(RUN_ID, project, true)).not.toMatch(/offer|edited/);
+  });
+
+  it('is remembered for a run whose seed this browser never knew', async () => {
+    const project = libraryProject();
+    get.mockResolvedValue({ run_id: RUN_ID, project_export: runExport(project) });
+
+    const updated = await takeRunModel(RUN_ID, project, { replaceEdits: true });
+
+    expect(runModelOfferState(RUN_ID, updated!, true)).toBe('none');
+    const other = 'd'.repeat(32);
+    closeRunModelOffer(other);
+    expect(runModelOfferState(other, project, true)).not.toMatch(/offer|edited/);
+  });
+});
+
 describe('takeRunModel', () => {
   it("loads the run's class diagram, keeping ids, layout and what the server leaves out", async () => {
     const project = libraryProject();
@@ -128,7 +169,7 @@ describe('takeRunModel', () => {
     expect(stored.assistantConversation?.turns).toHaveLength(1);
     expect(stored.diagrams.GUINoCodeDiagram[0].id).toBe(project.diagrams.GUINoCodeDiagram[0].id);
     // The run's own result, not an edit by the user: nothing is offered any more.
-    expect(readRunSeed(RUN_ID).resultContent).toBe(modelContentFingerprint(updated!));
+    expect(readRunModelOutcome(RUN_ID).resultContent).toBe(modelContentFingerprint(updated!));
     expect(runModelOfferState(RUN_ID, stored, true)).toBe('none');
   });
 

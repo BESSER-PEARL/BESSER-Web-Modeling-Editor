@@ -20,7 +20,7 @@ import { getProjectGitHubLink, modelContentFingerprint } from '../../shared/serv
 import {
   closeRunModelOffer,
   projectHoldsRunSeed,
-  readRunSeed,
+  readRunModelOutcome,
   recordRunResultModel,
 } from '../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../shared/types/project';
@@ -40,8 +40,8 @@ export function runModelOfferState(
   wholeResult: boolean,
 ): RunModelOfferState {
   if (!project || (wholeResult && getProjectGitHubLink(project.id)?.pushRuns)) return 'none';
-  const seed = readRunSeed(runId);
-  if (seed.resultContent !== undefined || seed.modelOfferClosed) return 'none';
+  const outcome = readRunModelOutcome(runId);
+  if (outcome.resultContent !== undefined || outcome.closed) return 'none';
   return projectHoldsRunSeed(runId, project) ? 'offer' : 'edited';
 }
 
