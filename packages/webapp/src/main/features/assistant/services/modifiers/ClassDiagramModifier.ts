@@ -165,6 +165,22 @@ export class ClassDiagramModifier implements DiagramModifier {
     return undefined;
   }
 
+  /** The class node named `className`, else (as develop's id lookup) the one holding row `rowId` in `list`. */
+  private findClassNodeForRow(
+    model: BESSERModel,
+    className: string | undefined,
+    list: 'attributes' | 'methods',
+    rowId: string | undefined,
+  ): BesserNode | undefined {
+    const named = className ? this.findClassNode(model, className) : undefined;
+    if (named || !rowId) return named;
+    return ModifierHelpers.nodes(model).find((n) =>
+      n.type === CLASS_NODE_TYPE &&
+      Array.isArray((n.data as any)?.[list]) &&
+      ((n.data as any)[list] as ClassifierMember[]).some((r) => r.id === rowId),
+    );
+  }
+
   /** Compute a node's height from its row counts (shared v4 builder). */
   private recalculateClassHeight(node: BesserNode): void {
     recalculateClassNodeHeight(node);
@@ -215,10 +231,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const { x: posX, y: posY } = this.nextClassPosition(model);
     const classId = ModifierHelpers.generateUniqueId('class');
 
+    // Precedence as on develop: interface, then enumeration, then abstract.
     let stereotype: string | null = null;
-    if ((modification.changes as any)?.isAbstract ?? (modification as any).isAbstract) stereotype = CLASS_STEREOTYPE.Abstract;
-    else if ((modification.changes as any)?.isInterface ?? (modification as any).isInterface) stereotype = CLASS_STEREOTYPE.Interface;
+    if ((modification.changes as any)?.isInterface ?? (modification as any).isInterface) stereotype = CLASS_STEREOTYPE.Interface;
     else if ((modification.changes as any)?.isEnumeration ?? (modification as any).isEnumeration) stereotype = CLASS_STEREOTYPE.Enumeration;
+    else if ((modification.changes as any)?.isAbstract ?? (modification as any).isAbstract) stereotype = CLASS_STEREOTYPE.Abstract;
 
     const node = this.buildClassNode({ id: classId, name: className, stereotype, x: posX, y: posY });
 
@@ -426,11 +443,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyAttribute(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { attributeId, attributeName, className } = modification.target;
-    if (!className) {
-      console.warn('[ClassDiagramModifier] modifyAttribute: missing className');
-      return model;
-    }
-    const node = this.findClassNode(model, className);
+    const node = this.findClassNodeForRow(model, className, 'attributes', attributeId);
     if (!node) {
       console.warn(`[ClassDiagramModifier] modifyAttribute: class '${className}' not found`);
       return model;
@@ -478,11 +491,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyMethod(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { methodId, methodName, className } = modification.target;
-    if (!className) {
-      console.warn('[ClassDiagramModifier] modifyMethod: missing className');
-      return model;
-    }
-    const node = this.findClassNode(model, className);
+    const node = this.findClassNodeForRow(model, className, 'methods', methodId);
     if (!node) {
       console.warn(`[ClassDiagramModifier] modifyMethod: class '${className}' not found`);
       return model;
@@ -720,43 +729,39 @@ export class ClassDiagramModifier implements DiagramModifier {
     }
 
     // Remove relationship
+    // Remove relationship: by id, else the first edge with that name (develop)
     if (relationshipId || relationshipName) {
-      m.edges = (m.edges ?? []).filter((e: BesserEdge) => {
-        if (relationshipId && e.id === relationshipId) return false;
-        if (relationshipName && (e.data as any)?.name === relationshipName) return false;
-        return true;
-      });
+      const edgeList: BesserEdge[] = m.edges ?? [];
+      const byId = relationshipId ? edgeList.find((e) => e.id === relationshipId) : undefined;
+      const doomed = byId ?? (relationshipName ? edgeList.find((e) => (e.data as any)?.name === relationshipName) : undefined);
+      if (doomed) m.edges = edgeList.filter((e) => e !== doomed);
       return model;
     }
 
-    // Remove attribute (row on class node)
+    // Remove one attribute row: by id, else by name as develop matched it (exact or partial)
     if ((attributeId || attributeName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
         const data = node.data as any;
         const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-        const targetName = attributeName || modification.changes.name || '';
-        data.attributes = rows.filter((row) => {
-          if (attributeId && row.id === attributeId) return false;
-          if (targetName && this.normalizeAttributeName(row.name || '').toLowerCase() === this.normalizeAttributeName(targetName).toLowerCase()) return false;
-          return true;
-        });
+        const targetName = attributeName || modification.changes?.name || '';
+        const doomed = (attributeId && rows.find((row) => row.id === attributeId)) ||
+          (targetName ? this.findAttributeRow(node, targetName) : undefined);
+        if (doomed) data.attributes = rows.filter((row) => row !== doomed);
       }
       return model;
     }
 
-    // Remove method (row on class node)
+    // Remove one method row: by id, else by name as develop matched it (exact or partial)
     if ((methodId || methodName) && className) {
       const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
       if (node) {
         const data = node.data as any;
         const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-        const targetName = methodName || modification.changes.name || '';
-        data.methods = rows.filter((row) => {
-          if (methodId && row.id === methodId) return false;
-          if (targetName && this.normalizeMethodName(row.name || '').toLowerCase() === this.normalizeMethodName(targetName).toLowerCase()) return false;
-          return true;
-        });
+        const targetName = methodName || modification.changes?.name || '';
+        const doomed = (methodId && rows.find((row) => row.id === methodId)) ||
+          (targetName ? this.findMethodRow(node, targetName) : undefined);
+        if (doomed) data.methods = rows.filter((row) => row !== doomed);
       }
       return model;
     }
@@ -837,22 +842,38 @@ export class ClassDiagramModifier implements DiagramModifier {
       m.edges = m.edges.filter((edge) => edge.source !== boxId && edge.target !== boxId);
     };
 
+    // Boxes, then rows the v3 -> v4 migrator collapsed onto a class (`data.oclConstraints`) that no edit has lifted yet.
+    type Row = { id?: string; expression?: unknown };
+    const holders: Array<{ id: string; data: Row; remove: () => void }> = [];
+    for (const node of m.nodes) {
+      if (node.type === 'ClassOCLConstraint') holders.push({ id: node.id, data: node.data as Row, remove: () => deleteBox(node.id) });
+    }
+    for (const node of m.nodes) {
+      const data = node.data as { oclConstraints?: Row[] };
+      if (!Array.isArray(data?.oclConstraints)) continue;
+      for (const row of data.oclConstraints) {
+        const remove = () => { data.oclConstraints = data.oclConstraints!.filter((r) => r !== row); };
+        holders.push({ id: String(row?.id ?? ''), data: row, remove });
+      }
+    }
+
     const { constraintId, constraintName } = target;
     if (constraintId) {
-      if (m.nodes.some((node) => node.id === constraintId && node.type === 'ClassOCLConstraint')) deleteBox(constraintId);
+      const holder = holders.find((h) => h.id === constraintId);
+      if (holder) holder.remove();
       else console.warn(`[ClassDiagramModifier] removeElement: no OCL constraint '${constraintId}' — model unchanged.`);
       return model;
     }
 
     const wanted = (constraintName || '').trim().toLowerCase();
-    for (const box of m.nodes) {
-      const data = box.data as { expression?: unknown };
-      if (box.type !== 'ClassOCLConstraint' || typeof data.expression !== 'string') continue;
+    for (const holder of holders) {
+      const data = holder.data;
+      if (typeof data?.expression !== 'string') continue;
       const { preamble, blocks } = ClassDiagramModifier.oclBlocks(data.expression);
       const index = blocks.findIndex((block) => block.label.toLowerCase() === wanted);
       if (index < 0) continue;
       const kept = blocks.filter((_, i) => i !== index);
-      if (kept.length === 0) deleteBox(box.id);
+      if (kept.length === 0) holder.remove();
       else data.expression = [preamble, ...kept.map((block) => block.text)].filter(Boolean).join('\n\n');
       return model;
     }
@@ -1095,10 +1116,8 @@ export class ClassDiagramModifier implements DiagramModifier {
 
     const sourceData = sourceNode.data as any;
     const sourceAttrs: ClassifierMember[] = Array.isArray(sourceData.attributes) ? sourceData.attributes : [];
-    const normalizedTarget = this.normalizeAttributeName(attributeName).toLowerCase();
-    sourceData.attributes = sourceAttrs.filter((a) =>
-      this.normalizeAttributeName(a.name || '').toLowerCase() !== normalizedTarget,
-    );
+    const promoted = this.findAttributeRow(sourceNode, attributeName);
+    sourceData.attributes = sourceAttrs.filter((a) => a !== promoted);
     this.recalculateClassHeight(sourceNode);
 
     const newClassId = ModifierHelpers.generateUniqueId('class');

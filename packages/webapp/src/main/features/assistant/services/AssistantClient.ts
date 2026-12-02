@@ -742,14 +742,10 @@ export class AssistantClient {
   rearmUserApiKey(): SendStatus {
     try {
       const stored = readLlmKey();
-      // No key in THIS tab: send nothing. Every tab of the browser shares one
-      // agent session (keyed by the persistent user id), so a clear here would
-      // wipe the key another open tab is using. Removing a key clears it
-      // explicitly through the BYOK dialog.
-      if (!stored) return 'error';
-      if (!isAssistantKeyProvider(stored.provider)) {
-        // This tab's key is for a provider the assistant does not take: clear
-        // whatever key the shared session still holds rather than keep using it.
+      if (!stored || !isAssistantKeyProvider(stored.provider)) {
+        // The agent session outlives the tab (keyed by the persistent user
+        // id): clear a key the user removed, that died with an old tab, or
+        // whose provider the assistant does not take.
         return this.setUserApiKey({ apiKey: '' });
       }
       return this.setUserApiKey({

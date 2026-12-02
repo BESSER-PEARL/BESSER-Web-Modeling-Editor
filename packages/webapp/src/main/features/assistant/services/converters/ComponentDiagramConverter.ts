@@ -73,6 +73,8 @@ const SUBSYSTEM_PADDING = 30;
 const TOP_PADDING = 70;
 // The library's fixed interface size (`INTERFACE.SIZE`).
 const INTERFACE_SIZE = 30;
+// A component or a subsystem may own an interface.
+const COMPONENT_OWNER_TYPES = new Set(['component', 'componentSubsystem']);
 
 export class ComponentDiagramConverter implements DiagramConverter {
   getDiagramType() {
@@ -189,7 +191,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
     const interfaceCountByOwner = new Map<string | undefined, number>();
     const requireOwnerId = (ref: string) => {
       const id = idMap[ref];
-      if (!id || nodeById.get(id)?.type !== 'component') {
+      if (!id || !COMPONENT_OWNER_TYPES.has(nodeById.get(id)?.type ?? '')) {
         throw new Error(`Unknown component '${ref}' in interface ownership.`);
       }
       return id;

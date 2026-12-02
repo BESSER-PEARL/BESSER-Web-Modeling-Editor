@@ -58,10 +58,11 @@ export class ClassDiagramConverter implements DiagramConverter {
     const pos = position || this.positionGenerator.getNextPosition();
     const classId = takeId(spec.id, 'class', usedIds);
 
+    // Precedence as on develop: interface, then enumeration, then abstract.
     let stereotype: string | null = null;
-    if (spec.isAbstract) stereotype = CLASS_STEREOTYPE.Abstract;
+    if (spec.isInterface) stereotype = CLASS_STEREOTYPE.Interface;
     else if (spec.isEnumeration) stereotype = CLASS_STEREOTYPE.Enumeration;
-    else if (spec.isInterface) stereotype = CLASS_STEREOTYPE.Interface;
+    else if (spec.isAbstract) stereotype = CLASS_STEREOTYPE.Abstract;
 
     const attributes = this.createAttributeRows(spec, classNames, usedIds);
     const methods = this.createMethodRows(spec, usedIds);

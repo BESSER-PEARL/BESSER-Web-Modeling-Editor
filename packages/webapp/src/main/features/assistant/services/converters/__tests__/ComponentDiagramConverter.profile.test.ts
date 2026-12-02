@@ -70,4 +70,24 @@ describe('ComponentDiagramConverter agentic profile', () => {
       expect.objectContaining({ data: expect.objectContaining({ stereotype: 'collaborates' }) }),
     ]);
   });
+
+  it('lets a Subsystem own an interface, as develop did, and still rejects unknown owners', () => {
+    const model = new ComponentDiagramConverter().convertCompleteSystem({
+      subsystems: [{ id: 'core', name: 'Core' }],
+      components: [{ id: 'writer', name: 'Writer', owner: 'core', stereotype: 'solution' }],
+      interfaces: [{ id: 'api', name: 'API', providedBy: ['core'], requiredBy: ['writer'] }],
+      dependencies: [],
+    });
+    const subsystem = model.nodes.find((n: any) => n.type === 'componentSubsystem')!;
+    const iface = model.nodes.find((n: any) => n.type === 'componentInterface')!;
+    expect(model.edges).toContainEqual(
+      expect.objectContaining({ type: 'ComponentProvidedInterface', source: subsystem.id, target: iface.id }),
+    );
+    expect(() =>
+      new ComponentDiagramConverter().convertCompleteSystem({
+        components: [],
+        interfaces: [{ id: 'api', name: 'API', providedBy: ['ghost'] }],
+      }),
+    ).toThrow(/Unknown component 'ghost'/);
+  });
 });
