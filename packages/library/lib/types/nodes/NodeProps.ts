@@ -546,6 +546,8 @@ export type AgentStateBodyRow = {
   ws_audio_speed?: number | null
   /** `ws_options`: newline-separated option list. */
   ws_options?: string
+  /** `ws_options`: text shown with the option buttons. */
+  ws_options_label?: string
   /** `ws_location`: latitude. */
   ws_latitude?: number
   /** `ws_location`: longitude. */

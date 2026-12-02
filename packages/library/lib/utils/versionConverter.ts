@@ -1513,6 +1513,7 @@ function convertV3NodeDataToV4(
           ws_message?: string
           ws_audio_speed?: number | null
           ws_options?: string
+          ws_options_label?: string
           ws_latitude?: number
           ws_longitude?: number
         }
@@ -1569,6 +1570,9 @@ function convertV3NodeDataToV4(
             ws_audio_speed: r.ws_audio_speed,
           }),
           ...(r.ws_options !== undefined && { ws_options: r.ws_options }),
+          ...(r.ws_options_label !== undefined && {
+            ws_options_label: r.ws_options_label,
+          }),
           ...(r.ws_latitude !== undefined && { ws_latitude: r.ws_latitude }),
           ...(r.ws_longitude !== undefined && {
             ws_longitude: r.ws_longitude,
@@ -4033,6 +4037,7 @@ export function convertV4ToV3Agent(model: UMLModel): V3UMLModel {
           ws_message?: string
           ws_audio_speed?: number | null
           ws_options?: string
+          ws_options_label?: string
           ws_latitude?: number
           ws_longitude?: number
           fillColor?: string
@@ -4127,6 +4132,10 @@ export function convertV4ToV3Agent(model: UMLModel): V3UMLModel {
               }),
             ...(isWs &&
               row.ws_options !== undefined && { ws_options: row.ws_options }),
+            ...(isWs &&
+              row.ws_options_label !== undefined && {
+                ws_options_label: row.ws_options_label,
+              }),
             ...(isWs &&
               row.ws_latitude !== undefined && {
                 ws_latitude: row.ws_latitude,

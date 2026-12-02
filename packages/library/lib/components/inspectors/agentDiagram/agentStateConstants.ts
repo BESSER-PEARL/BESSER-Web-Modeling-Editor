@@ -17,6 +17,9 @@ export const DEFAULT_PYTHON_BODY = "def body_name(session: Session):\n    pass\n
 /** Placeholder the old converters wrote on the name of an LLM row. */
 export const LLM_PLACEHOLDER_NAME = "AI response 🪄"
 
+/** Text shown with the option buttons of a new options reply (BAF's own default; personalization translates it). */
+export const DEFAULT_OPTIONS_LABEL = "Choose an option"
+
 export const WS_REPLY_TYPES: ReadonlySet<string> = new Set([
   "ws_markdown",
   "ws_html",

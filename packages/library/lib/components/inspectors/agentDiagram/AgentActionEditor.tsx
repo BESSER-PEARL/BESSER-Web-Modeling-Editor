@@ -1073,6 +1073,16 @@ const WebSocketReplyEditor: React.FC<{
               })
             }}
           />
+          <FieldLabel>
+            {t("packages.AgentDiagram.optionsLabel", "Text shown with the buttons (optional)")}
+          </FieldLabel>
+          <MuiTextField
+            size="small"
+            variant="outlined"
+            fullWidth
+            value={row.ws_options_label ?? ""}
+            onChange={(e) => onChange({ ws_options_label: e.target.value })}
+          />
         </Box>
       )
       break
