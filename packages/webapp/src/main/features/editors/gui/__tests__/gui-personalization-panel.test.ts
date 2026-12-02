@@ -307,6 +307,10 @@ describe('GUI page personalization panel', () => {
     await vi.advanceTimersByTimeAsync(20);
     expect(document.querySelector('.add-variant-btn')).toBeNull();
     expect(document.querySelector('.gjs-page-variants-select')).toBeNull();
+    // Variants are switched from the top bar; the card had a select with no handler.
+    await openPicker();
+    await confirmChoices();
+    expect(document.querySelector('.gjs-page-variants-select')).toBeNull();
   });
 
   it('shares the variants of the selected page with the top bar and switches them on request', async () => {

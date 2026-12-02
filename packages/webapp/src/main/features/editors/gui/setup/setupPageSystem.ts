@@ -1024,8 +1024,6 @@ function updatePagesList(editor: Editor) {
     editor.Pages.getAll().forEach((page: any) => {
      try {
       const pageRoute = getPageRoute(page);
-      const variants = getPageVariants(page);
-      const activeVariantId = getActiveVariantId(page);
       const item = document.createElement('div');
       item.className = 'gjs-page-item' + (selected?.getId() === page.getId() ? ' selected' : '');
       
@@ -1057,12 +1055,6 @@ function updatePagesList(editor: Editor) {
               <path d="M3,9V15H7L12,20V4L7,9M16.5,12A4.5,4.5 0 0,0 14,7.97V16.02C15.5,15.29 16.5,13.77 16.5,12M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z" />
             </svg>
           </button>
-          ${variants.length > 0 ? `
-          <select class="gjs-page-variants-select" title="${i18n.t('editors.gui.pages.switchVariant')}" aria-label="${i18n.t('editors.gui.pages.switchVariant')}" style="padding: 4px; border-radius: 4px; border: 1px solid hsl(var(--input)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 12px;">
-            <option value="">${i18n.t('editors.gui.pages.base')}</option>
-            ${variants.map(v => `<option value="${v.id}" ${activeVariantId === v.id ? 'selected' : ''}>${escapeHtml(v.profileName)}</option>`).join('')}
-          </select>
-          ` : ''}
           <button class="gjs-page-btn delete-page-btn" title="${i18n.t('editors.gui.pages.deletePage')}" aria-label="${i18n.t('editors.gui.pages.deletePage')}">
             <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
               <path d="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z" />
