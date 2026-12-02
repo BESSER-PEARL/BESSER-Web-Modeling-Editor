@@ -12,6 +12,7 @@ import {
   Circle,
   Code2,
   Download,
+  FastForward,
   FileSearch,
   FolderOpen,
   Github,
@@ -53,7 +54,7 @@ import type {
   SpecDrivenVerificationView,
   SpecDrivenWarningView,
 } from "@/main/features/spec-driven/types"
-import { cancelSpecDrivenRun } from "@/main/shared/api/specDriven"
+import { cancelSpecDrivenRun, finishSpecDrivenRun } from "@/main/shared/api/specDriven"
 import {
   fetchAndSaveSpecDrivenArtifact,
   fetchSpecDrivenArtifactBlob,
@@ -74,6 +75,7 @@ import {
 import { FilePreview } from "@/components/chatbot-kit/ui/file-preview"
 import { useObjectUrl } from "@/components/chatbot-kit/hooks/use-object-url"
 import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
+import { useFinishNowOffered } from "@/components/chatbot-kit/hooks/use-finish-now-offered"
 import { useSpecDrivenRunExpired } from "@/main/shared/utils/specDrivenExpiry"
 import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
 import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
@@ -1766,9 +1768,12 @@ function SpecDrivenCard({
     deterministic,
     deterministicBlob,
     stoppedByUser,
+    finishedEarly,
   } = specDriven
 
   const [stopRequested, setStopRequested] = useState(false)
+  const [finishRequested, setFinishRequested] = useState(false)
+  const finishNowOffered = useFinishNowOffered()
   const [redownloadState, setRedownloadState] = useState<
     "idle" | "busy" | "failed"
   >("idle")
@@ -1802,6 +1807,15 @@ function SpecDrivenCard({
     // If the cancel request fails the run keeps streaming; re-enable Stop so the user can retry.
     void cancelSpecDrivenRun(runId).then((accepted) => {
       if (!accepted) setStopRequested(false)
+    })
+  }
+
+  // "Finish now": the run stops working at its next step and runs its final checks on what it has.
+  const handleFinish = () => {
+    if (!runId || finishRequested) return
+    setFinishRequested(true)
+    void finishSpecDrivenRun(runId).then((accepted) => {
+      if (!accepted) setFinishRequested(false)
     })
   }
 
@@ -1869,6 +1883,8 @@ function SpecDrivenCard({
     (status === "running" || status === "done") &&
     typeof elapsedSeconds === "number"
   const showStop = status === "running" && typeof runId === "string"
+  // Once the final checks have begun there is nothing left to cut short.
+  const checksBegun = phases.some((phase) => phase.phase === "validate")
   // The action in flight, named in the running card's activity strip. One made
   // before the current step started is over: the step is what runs now.
   const lastCall = phases[phases.length - 1]?.toolCalls.slice(-1)[0]
@@ -2134,6 +2150,11 @@ function SpecDrivenCard({
         {stoppedByUser ? (
           <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
             {t(stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+          </p>
+        ) : null}
+        {finishedEarly && !stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t("assistant.runCard.finishedEarly")}
           </p>
         ) : null}
         {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
@@ -2470,6 +2491,19 @@ function SpecDrivenCard({
                 Save to GitHub
               </Button>
             ) : null}
+            {showStop && finishNowOffered ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={handleFinish}
+                disabled={finishRequested || stopRequested || checksBegun}
+                title={t(checksBegun ? "assistant.runCard.finishNowChecksBegun" : "assistant.runCard.finishNowHint")}
+              >
+                <FastForward />
+                {finishRequested ? t("assistant.runCard.finishing") : t("assistant.runCard.finishNow")}
+              </Button>
+            ) : null}
             {showStop ? (
               <Button
                 type="button"
@@ -2484,6 +2518,9 @@ function SpecDrivenCard({
               </Button>
             ) : null}
           </span>
+          {showStop && finishRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-muted-foreground">{t("assistant.runCard.finishingNote")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

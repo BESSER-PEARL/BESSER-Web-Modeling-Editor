@@ -1571,6 +1571,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/spec-driven/finish/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Smart Gen
+         * @description Ask a live spec-driven run to stop working and run its final checks on what it has.
+         *
+         *     At its next turn boundary the run's work phase hands off to validation, which checks and
+         *     packages the result as usual; the run ends with a ``done`` event carrying
+         *     ``finishedEarly: true``. Once validation has started the request changes nothing.
+         *
+         *     Returns ``{"status": "finishing"}`` when a live run was found and asked,
+         *     ``{"status": "not_found"}`` when none is live under that ID.
+         */
+        post: operations["finish_smart_gen_besser_api_spec_driven_finish__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/spec-driven/download/{run_id}": {
         parameters: {
             query?: never;
@@ -3813,6 +3840,11 @@ export interface components {
             cancel_abandoned_runs: boolean;
             /** Disconnected Grace Seconds */
             disconnected_grace_seconds: number;
+            /**
+             * Finish Now Enabled
+             * @description POST /spec-driven/finish/{run_id} is served: a run can be told to finish now.
+             */
+            finish_now_enabled: boolean;
         };
         /**
          * SyncStatusResponse
@@ -6136,6 +6168,40 @@ export interface operations {
         };
     };
     cancel_smart_gen_besser_api_spec_driven_cancel__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID returned in the `start` SSE event */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_smart_gen_besser_api_spec_driven_finish__run_id__post: {
         parameters: {
             query?: never;
             header?: never;

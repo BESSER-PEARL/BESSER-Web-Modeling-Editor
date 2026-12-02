@@ -264,6 +264,8 @@ export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
 export const cancelSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const finishSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/finish/${runId}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/runs/${encodeURIComponent(runId)}`;
 export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string =>

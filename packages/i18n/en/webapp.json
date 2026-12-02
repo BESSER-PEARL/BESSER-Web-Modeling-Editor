@@ -1710,7 +1710,13 @@
       },
       "stoppedTitle": "Stopped — files kept",
       "stoppedBeforeChecks": "You stopped this run before its final checks: the files it wrote are kept, but nothing was built, started or checked. A follow-up edit builds on them.",
-      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them."
+      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them.",
+      "finishNow": "Finish now",
+      "finishing": "Finishing…",
+      "finishNowHint": "Stop working and run the final checks on what the agent has made, so you get a checked result.",
+      "finishNowChecksBegun": "The final checks have already begun.",
+      "finishingNote": "The agent stops at its next step and runs its final checks on what it has.",
+      "finishedEarly": "You asked this run to finish early: it stopped working and ran its final checks on what it had. Checklist items left open were not done."
     },
     "runFinished": {
       "titleMarker": {

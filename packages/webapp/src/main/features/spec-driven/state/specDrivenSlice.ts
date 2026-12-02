@@ -493,6 +493,7 @@ export function applySpecDrivenEvent(
             event.unverifiedReason.trim() && { unverifiedReason: event.unverifiedReason.trim() }),
         }),
         ...(checksOff && { checksOff }),
+        ...(event.finishedEarly === true && { finishedEarly: true }),
         generatorUsed:
           typeof event.recipe?.generator_used === 'string'
             ? event.recipe.generator_used

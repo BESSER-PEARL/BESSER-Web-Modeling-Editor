@@ -6,7 +6,7 @@
  * failure into an `SseHttpError`) and the fire-and-forget cancel.
  */
 import { apiClient, type ApiRequestOptions } from './api-client';
-import { cancelSpecDrivenUrl, specDrivenRunEventsJsonUrl } from '../constants/constant';
+import { cancelSpecDrivenUrl, finishSpecDrivenUrl, specDrivenRunEventsJsonUrl } from '../constants/constant';
 import type { components } from './generated/besser-openapi';
 
 export type SpecDrivenConfigResponse = components['schemas']['SpecDrivenConfigResponse'];
@@ -64,6 +64,23 @@ export function cancelSpecDrivenRun(runId: string, { beacon = false }: { beacon?
 }
 
 const acceptedCancelRunIds = new Set<string>();
+
+/**
+ * `POST /spec-driven/finish/{id}`: ask a live run to stop working and run its final checks
+ * on what it has. Never throws; resolves to whether the server found the run live.
+ */
+export function finishSpecDrivenRun(runId: string): Promise<boolean> {
+  return fetch(finishSpecDrivenUrl(runId), { method: 'POST' }).then(
+    async (response) => {
+      if (!response.ok) return false;
+      const body = await Promise.resolve()
+        .then(() => response.json() as Promise<{ status?: string } | null>)
+        .catch(() => null);
+      return body?.status === 'finishing';
+    },
+    () => false,
+  );
+}
 
 /** Whether the server stopped `runId` on this tab's request (it was still running). */
 export function wasSpecDrivenRunCancelAccepted(runId: string): boolean {

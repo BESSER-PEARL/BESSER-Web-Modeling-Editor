@@ -263,6 +263,8 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** The user asked the run to finish now: it stopped working and ran its final checks. Absent from older backends. */
+  finishedEarly?: boolean;
   /** Number of unresolved blocker-severity issues left by a run whose
    * loop COMPLETED (0 for runs that were genuinely cut short). Drives
    * "finished with N unresolved issues" framing instead of the
@@ -594,6 +596,8 @@ export interface SpecDrivenMessageState {
   finishedAt?: number;
   /** The user's Stop ended the run; its files are kept and are the base of the next edit. */
   stoppedByUser?: boolean;
+  /** The user's "Finish now" ended its work; its final checks ran on what it had. */
+  finishedEarly?: boolean;
   /**
    * Generation succeeded and the artifact is ready, but it has NOT been
    * saved to the user's disk yet. The run no longer auto-downloads —

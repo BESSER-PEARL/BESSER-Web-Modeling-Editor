@@ -1702,7 +1702,13 @@
       },
       "stoppedTitle": "Aturat — fitxers conservats",
       "stoppedBeforeChecks": "Has aturat aquesta execució abans de les comprovacions finals: els fitxers que va escriure es conserven, però no s'ha compilat, iniciat ni comprovat res. Una edició posterior parteix d'ells.",
-      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells."
+      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells.",
+      "finishNow": "Acabar ara",
+      "finishing": "Acabant…",
+      "finishNowHint": "Deixar de treballar i executar les comprovacions finals sobre el que ha fet l'agent, per obtenir un resultat comprovat.",
+      "finishNowChecksBegun": "Les comprovacions finals ja han començat.",
+      "finishingNote": "L'agent s'atura al pas següent i executa les comprovacions finals sobre el que té.",
+      "finishedEarly": "Has demanat que aquesta execució acabés abans: ha deixat de treballar i ha executat les comprovacions finals sobre el que tenia. Els punts de la llista que han quedat pendents no s'han fet."
     },
     "runFinished": {
       "titleMarker": {
