@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { createBlankProject } from './helpers/project';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
  * GitHub deploy contract — UI-driven e2e for the V2 ``projectExport`` envelope.
