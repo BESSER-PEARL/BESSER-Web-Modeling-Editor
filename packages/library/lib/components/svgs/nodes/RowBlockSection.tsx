@@ -58,7 +58,9 @@ export const RowBlockSection: FC<RowBlockSectionProps> = ({
             yOffset={y}
           >
             <FeedbackDropzone elementId={item.id} elementType={itemElementType}>
+              {/* `data-id`: the host marks a row it shows from outside the canvas. */}
               <rect
+                data-id={item.id}
                 x={LAYOUT.LINE_WIDTH / 2}
                 y={y + LAYOUT.LINE_WIDTH / 2}
                 width={width - LAYOUT.LINE_WIDTH}

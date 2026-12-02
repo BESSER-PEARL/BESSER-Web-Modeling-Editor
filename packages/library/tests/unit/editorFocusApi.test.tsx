@@ -45,8 +45,10 @@ const settle = (ms = 600) =>
     await new Promise((r) => setTimeout(r, ms))
   })
 
+let host: HTMLElement
 const mount = async () => {
   const el = document.createElement("div")
+  host = el
   document.body.appendChild(el)
   act(() => {
     editor = new BesserEditor(el, { type: UMLDiagramType.ClassDiagram, model })
@@ -82,6 +84,11 @@ describe("editor viewport API", () => {
     expect(Math.round(row.x - a.x)).toBe(0)
     expect(Math.round(b.y - a.y)).toBe(0)
   }, 15_000)
+
+  it("tags each attribute row with its id, for marks drawn over the canvas", async () => {
+    await mount()
+    expect(host.querySelector('[data-id="A-attr"]')?.tagName.toLowerCase()).toBe("rect")
+  })
 
   it("selects the node of a selected attribute row", async () => {
     const store = await mount()
