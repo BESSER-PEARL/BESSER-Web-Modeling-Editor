@@ -105,6 +105,7 @@ export type {
   ElementPickerProvider,
   PickableElement,
   AgentDiagramLinker,
+  TraceabilityProvider,
 } from "./components/hostProviders/contexts"
 
 // Inspector controls backed by those providers, the preset text field, the
@@ -178,6 +179,33 @@ export {
   getUserMetaModelV4,
 } from "./services/userMetaModel"
 export type { UserMetaModelClass } from "./services/userMetaModel"
+
+// User-profile modelling: hidden attributes and containers, per-element
+// personalization specs and their editor (webapp User Profile form).
+export {
+  HIDDEN_USER_MODEL_ATTRIBUTES,
+  isHiddenUserModelAttribute,
+} from "./services/userMetaModel/hidden-attributes"
+export {
+  HIDDEN_USER_MODEL_CONTAINERS,
+  isHiddenUserModelContainer,
+} from "./services/userMetaModel/hidden-containers"
+export type {
+  UserPersonalizationSpec,
+  UserPresentationSpec,
+  UserModalitySpec,
+  UserContentSpec,
+  UserGuiPresentationSpec,
+  UserGuiPersonalizationSpec,
+} from "./services/userMetaModel/personalization-spec"
+export {
+  isUserPersonalizationSpec,
+  isPersonalizationSpecEmpty,
+  PERSONALIZATION_OPTIONS,
+  cleanPersonalizationSpec,
+} from "./services/userMetaModel/personalization-spec"
+export { PersonalizationEditor } from "./services/userMetaModel/personalization/PersonalizationEditor"
+export { getSuggestedPersonalizationFields } from "./services/userMetaModel/personalization/personalization-field-config"
 
 // Sanitisers for model content that may come from a repository anyone with write access can edit.
 export { sanitizeSvg } from "./utils/sanitizeSvg"
