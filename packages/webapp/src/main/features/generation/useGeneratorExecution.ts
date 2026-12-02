@@ -1,5 +1,7 @@
 import { aggregateProfilePersonalization, mergeProfileModels, usesProfileAuthoredPersonalization } from '../../shared/utils/personalization-aggregation';
 import { splitUserDiagramIntoProfiles, uniquifyNames, mergeSingletonBoxes, reinjectHiddenContainers } from '../../shared/utils/user-profile-graph';
+// Stored profiles, bases and variants may predate the v4 migration.
+import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 /**
  * useGeneratorExecution
  *
@@ -1371,6 +1373,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
     const profileModels = mergeProfileModels(
       LocalStorageRepository.getUserProfiles()
+        .map((profile) => ({ ...profile, model: asV4(profile.model) }))
         .filter((profile) => isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram)
         .map((profile) => ({ id: profile.id, model: profile.model as UMLModel })),
       (currentProject?.diagrams?.UserDiagram ?? [])
@@ -1387,8 +1390,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
       const profileByName = new Map<string, { id: string; name: string; model: Record<string, any> }>();
       for (const profile of localProfiles) {
-        if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-          profileByName.set(profile.name, { id: profile.id, name: profile.name, model: profile.model });
+        const model = asV4(profile.model);
+        if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+          profileByName.set(profile.name, { id: profile.id, name: profile.name, model });
         }
       }
       for (const profile of projectProfiles) {
@@ -1406,7 +1410,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           const config = configById.get(entry.agentConfigurationId) || null;
           const variantModel = variantByConfigurationId.get(entry.agentConfigurationId)?.model;
           const fallbackAgentModel = config?.personalizedAgentModel || config?.baseAgentModel || null;
-          const agentModel = variantModel || fallbackAgentModel;
+          const agentModel = asV4(variantModel || fallbackAgentModel);
 
           if (!profile || !agentModel || !config) {
             return null;
@@ -1444,7 +1448,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // is layered onto.
       const baseAgentDiagramId = activeAgentDiagram?.id;
       const storedBase = baseAgentDiagramId
-        ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId)
+        ? asV4(LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId))
         : null;
       if (storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram) {
         agentModelOverride = storedBase;
@@ -1477,7 +1481,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // active editor model.
       const baseAgentDiagramId = activeAgentDiagram?.id;
       const storedBase = baseAgentDiagramId
-        ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId)
+        ? asV4(LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId))
         : null;
       const resolvedBase: UMLModel | undefined =
         storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram
@@ -1506,7 +1510,8 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       const rawStoredVariants = (activeAgentDiagram?.config as Record<string, unknown> | undefined)?.personalizedVariants;
       const variantModelByProfileName = new Map<string, UMLModel>();
       if (Array.isArray(rawStoredVariants)) {
-        for (const v of rawStoredVariants) {
+        for (const stored of rawStoredVariants) {
+          const v = stored && typeof stored === 'object' ? { ...stored, model: asV4((stored as any).model) } : stored;
           if (
             v && typeof v === 'object' &&
             typeof (v as any).profileName === 'string' &&
