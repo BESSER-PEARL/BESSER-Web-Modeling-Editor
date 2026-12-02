@@ -1699,7 +1699,15 @@
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
       "downloadUntil": "Download available until {{time}}.",
       "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
-      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy."
+      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
+      "checklist": "Checklist: {{done}} of {{total}} done",
+      "checklistBlocked": "{{count}} blocked",
+      "checklistState": {
+        "open": "Open",
+        "done": "Done",
+        "blocked": "Blocked",
+        "dropped": "Dropped, not asked for"
+      }
     },
     "runFinished": {
       "titleMarker": {

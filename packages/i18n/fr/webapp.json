@@ -1691,7 +1691,15 @@
       "rebuildAfterExpiry": "L'exécution précédente ne peut plus être modifiée sur place : l'application est donc reconstruite à partir du modèle et de la demande d'origine.",
       "downloadUntil": "Téléchargement disponible jusqu'à {{time}}.",
       "downloadAndGithubUntil": "Téléchargement disponible jusqu'à {{download}} ; enregistrement sur GitHub jusqu'à {{github}}.",
-      "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie."
+      "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie.",
+      "checklist": "Liste de contrôle : {{done}} sur {{total}} faits",
+      "checklistBlocked": "{{count}} bloqué(s)",
+      "checklistState": {
+        "open": "Ouvert",
+        "done": "Fait",
+        "blocked": "Bloqué",
+        "dropped": "Retiré, non demandé"
+      }
     },
     "runFinished": {
       "titleMarker": {

@@ -634,6 +634,7 @@ export function useSpecDrivenTrigger(
         }
         case 'phase_update':
         case 'step':
+        case 'checklist':
         case 'tool_call':
         case 'findings':
         case 'text':

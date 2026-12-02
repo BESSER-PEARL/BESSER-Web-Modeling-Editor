@@ -104,6 +104,21 @@ export interface StepEvent {
   elapsedSeconds?: number | null;
 }
 
+/** One item of the agent's checklist (the `task_list` tool's items). */
+export type SpecDrivenChecklistState = 'open' | 'done' | 'blocked' | 'dropped';
+
+export interface SpecDrivenChecklistItem {
+  id: number;
+  text: string;
+  state: SpecDrivenChecklistState;
+}
+
+/** The agent's whole checklist, sent each time it changes. Absent from older backends. */
+export interface ChecklistEvent {
+  event: 'checklist';
+  items: SpecDrivenChecklistItem[];
+}
+
 export interface TextDeltaEvent {
   event: 'text';
   delta: string;
@@ -300,6 +315,7 @@ export type SpecDrivenEvent = (
   | PhaseEvent
   | PhaseUpdateEvent
   | StepEvent
+  | ChecklistEvent
   | TextDeltaEvent
   | ModelUpdateEvent
   | ToolCallEvent
@@ -489,6 +505,8 @@ export interface SpecDrivenMessageState {
   phases: SpecDrivenPhaseView[];
   /** What the run is doing now; cleared when a phase starts or the run ends. */
   step?: SpecDrivenStepView;
+  /** The agent's checklist as last sent; absent from older backends. */
+  checklist?: SpecDrivenChecklistItem[];
   warnings: SpecDrivenWarningView[];
   text: string;
   status: 'running' | 'done' | 'error';

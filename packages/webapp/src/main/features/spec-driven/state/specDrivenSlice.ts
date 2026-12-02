@@ -27,6 +27,7 @@
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
 import { CHECKS_OFF_FIELD } from '../types';
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
   SpecDrivenEvent,
   SpecDrivenMessageState,
@@ -248,6 +249,21 @@ export function unresolvedBlockerCount(run: {
   return Math.max(0, (run.blockerCount ?? 0) - run.notConfirmedCount);
 }
 
+const CHECKLIST_STATES: ReadonlySet<string> = new Set(['open', 'done', 'blocked', 'dropped']);
+
+/** The well-formed items of a `checklist` event. */
+const readChecklist = (raw: unknown): SpecDrivenChecklistItem[] =>
+  Array.isArray(raw)
+    ? raw.filter(
+        (item): item is SpecDrivenChecklistItem =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof item.id === 'number' &&
+          typeof item.text === 'string' &&
+          CHECKLIST_STATES.has(item.state),
+      )
+    : [];
+
 /** A phase event's run totals at its start, or undefined from an older backend. */
 const readRunTotals = (event: {
   usd?: number | null;
@@ -374,6 +390,9 @@ export function applySpecDrivenEvent(
           textBefore: card.text.length,
         },
       };
+    }
+    case 'checklist': {
+      return { ...card, checklist: readChecklist(event.items) };
     }
     case 'tool_call': {
       const phases = [...card.phases];
