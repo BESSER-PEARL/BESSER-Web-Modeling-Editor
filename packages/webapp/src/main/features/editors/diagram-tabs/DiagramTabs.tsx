@@ -33,6 +33,7 @@ import {
   selectProject,
 } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../uml/besser-editor-context';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
 import { UserProfileFormPanel } from '../user-profile-form/UserProfileFormPanel';
 import { DiagramLineageBanner } from './DiagramLineageBanner';
@@ -224,7 +225,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       toast.info(t('validation.semantic.alreadyRunning'));
       return;
     }
-    if (!apollonEditor || !apollonEditor.model) {
+    if (!besserEditor || !besserEditor.model) {
       reportError(t('editors.diagramTabs.editorNotReady'));
       return;
     }
@@ -234,9 +235,8 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
       reportError(t('editors.diagramTabs.pickClassRefFirst'));
       return;
     }
-    const currentModel = apollonEditor.model;
-    const hasContent = Object.keys(currentModel.elements ?? {}).length > 0
-      || Object.keys(currentModel.relationships ?? {}).length > 0;
+    const currentModel = besserEditor.model;
+    const hasContent = currentModel.nodes.length > 0 || currentModel.edges.length > 0;
     if (hasContent) {
       const confirmed = await globalConfirm({
         title: t('editors.diagramTabs.replaceConfirmTitle'),
@@ -263,21 +263,23 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
         showSemanticSearchResult(result);
         return;
       }
-      const nextModel = result.object_model;
+      // A backend that still answers in v3 is lifted like a stored model.
+      const nextModel = normalizeUmlModelSnapshot(result.object_model);
       if (!isUMLModel(nextModel)) {
         reportError(t('editors.diagramTabs.payloadMissing'));
         return;
       }
 
-      await dispatch(updateDiagramModelThunk({ model: nextModel as any })).unwrap();
-      await apollonEditor.nextRender;
-      apollonEditor.model = { ...nextModel } as any;
-      await apollonEditor.nextRender;
+      await dispatch(updateDiagramModelThunk({ model: nextModel })).unwrap();
+      await besserEditor.nextRender;
+      // One undoable step (the `model` setter is a load that wipes undo history).
+      besserEditor.applyModel({ ...nextModel });
+      await besserEditor.nextRender;
 
       showSemanticSearchResult(result);
       track('object_diagram_generated_from_constraints', {
-        elements: Object.keys(nextModel.elements ?? {}).length,
-        relationships: Object.keys(nextModel.relationships ?? {}).length,
+        elements: nextModel.nodes.length,
+        relationships: nextModel.edges.length,
       });
     } catch (error) {
       // Leaving the diagram aborts the stream, which then ends as an error
@@ -290,7 +292,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({
     } finally {
       if (generationRef.current === generation) generationRef.current = null;
     }
-  }, [apollonEditor, classDiagrams, classRefId, currentDiagramType, dispatch, t]);
+  }, [besserEditor, classDiagrams, classRefId, currentDiagramType, dispatch, t]);
 
   const showTabs = diagrams.length > 0;
   const [refsCollapsed, setRefsCollapsed] = useState(false);

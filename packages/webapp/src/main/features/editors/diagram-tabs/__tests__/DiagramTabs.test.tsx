@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { UMLDiagramType } from '@besser/wme';
 import { DiagramTabs } from '../DiagramTabs';
-import { ApollonEditorContext } from '../../uml/apollon-editor-context';
+import { BesserEditorContext } from '../../uml/besser-editor-context';
 import { MAX_DIAGRAMS_PER_TYPE, ProjectDiagram, SupportedDiagramType } from '../../../../shared/types/project';
 import { createDefaultProject } from '../../../../shared/types/project';
 import { streamSse } from '../../../../shared/api/sseClient';
@@ -585,19 +585,28 @@ describe('DiagramTabs', () => {
 
 // ── Semantic generation ──────────────────────────────────────────────────
 
-const umlModel = (type: UMLDiagramType, elements: Record<string, unknown> = {}) => ({
-  version: '3.0.0' as const,
+const node = (id: string, type: string, name: string) => ({
+  id,
   type,
-  size: { width: 1400, height: 740 },
-  elements,
-  relationships: {},
-  interactive: { elements: {}, relationships: {} },
+  position: { x: 0, y: 0 },
+  width: 160,
+  height: 70,
+  measured: { width: 160, height: 70 },
+  data: { name, attributes: [], methods: [] },
+});
+
+const umlModel = (type: UMLDiagramType, nodes: ReturnType<typeof node>[] = []) => ({
+  version: '4.0.0' as const,
+  id: `${type}-model`,
+  title: '',
+  type,
+  nodes,
+  edges: [],
   assessments: {},
 });
 
-const generatedObjectDiagram = umlModel(UMLDiagramType.ObjectDiagram, {
-  o1: { id: 'o1', type: 'ObjectName', name: 'book_0' },
-});
+const generatedObjectDiagram = umlModel(UMLDiagramType.ObjectDiagram, [node('o1', 'objectName', 'book_0')]);
+const nodeIds = (model: unknown) => (model as { nodes: { id: string }[] }).nodes.map((n) => n.id);
 
 const instanceFound: SemanticSearchEvent = {
   done: true,
@@ -608,7 +617,7 @@ const instanceFound: SemanticSearchEvent = {
 
 describe('semantic generation', () => {
   let releaseSearch: (event: SemanticSearchEvent) => void;
-  let editor: { model: unknown; nextRender: Promise<void> };
+  let editor: { model: unknown; nextRender: Promise<void>; applyModel: (model: unknown) => void };
 
   /**
    * Makes the object diagram `id` active, referencing a class diagram with one class: the project's first,
@@ -616,9 +625,7 @@ describe('semantic generation', () => {
    */
   const activateObjectDiagram = (id: string, classRef?: string) => {
     const project = createDefaultProject('Test', '', 'owner');
-    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, {
-      c1: { id: 'c1', type: 'Class', name: 'Book' },
-    }) as any;
+    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [node('c1', 'class', 'Book')]) as any;
     const objectDiagram = makeDiagram(id, 'Object Diagram');
     if (classRef) {
       project.diagrams.ClassDiagram.push(makeDiagram(classRef, 'Class Diagram 2'));
@@ -628,16 +635,22 @@ describe('semantic generation', () => {
   };
 
   const tabs = () => (
-    <ApollonEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
+    <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
       <DiagramTabs />
-    </ApollonEditorContext.Provider>
+    </BesserEditorContext.Provider>
   );
 
   const clickSemanticGeneration = () => fireEvent.click(screen.getByText('Semantic generation'));
 
   beforeEach(() => {
     vi.clearAllMocks();
-    editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve() };
+    editor = {
+      model: umlModel(UMLDiagramType.ObjectDiagram),
+      nextRender: Promise.resolve(),
+      applyModel(model) {
+        this.model = model;
+      },
+    };
     // The search runs until the test releases its last event
     vi.mocked(streamSse).mockImplementation(
       () =>
@@ -652,7 +665,7 @@ describe('semantic generation', () => {
 
   it('asks to confirm before replacing a non-empty object diagram', async () => {
     const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
-    const objects = umlModel(UMLDiagramType.ObjectDiagram, { o9: { id: 'o9', type: 'ObjectName', name: 'mine' } });
+    const objects = umlModel(UMLDiagramType.ObjectDiagram, [node('o9', 'objectName', 'mine')]);
     editor.model = objects;
     mockGlobalConfirm.mockResolvedValueOnce(false);
     render(tabs());
@@ -674,8 +687,29 @@ describe('semantic generation', () => {
     await waitFor(() => expect(streamSse).toHaveBeenCalled());
     releaseSearch(instanceFound);
 
-    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
-    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: generatedObjectDiagram });
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: expect.objectContaining({ nodes: [expect.objectContaining({ id: 'o1' })] }) });
+  });
+
+  it('lifts an object model a v3 backend sends', async () => {
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    releaseSearch({
+      ...instanceFound,
+      object_model: {
+        version: '3.0.0',
+        type: UMLDiagramType.ObjectDiagram,
+        size: { width: 1400, height: 740 },
+        elements: { o1: { id: 'o1', type: 'ObjectName', name: 'book_0', owner: null, bounds: { x: 0, y: 0, width: 160, height: 70 }, attributes: [], methods: [] } },
+        relationships: {},
+        interactive: { elements: {}, relationships: {} },
+        assessments: {},
+      },
+    });
+
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
   });
 
   it('reports a generation to analytics, with counts only', async () => {
@@ -740,6 +774,6 @@ describe('semantic generation', () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('A semantic check is already running.'));
     expect(streamSse).toHaveBeenCalledTimes(1);
     releaseSearch(instanceFound);
-    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
   });
 });
