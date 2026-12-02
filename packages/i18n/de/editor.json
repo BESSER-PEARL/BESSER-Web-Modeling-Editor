@@ -1157,7 +1157,7 @@
       "nnConfigurationTaken": "Dieser NN-Container hat bereits eine Konfiguration.",
       "bpmnCrossPool": "Sequenzflüsse können keine Pools überqueren, und dieses Element kann keine Nachrichtenflüsse senden.",
       "bpmnIllegalFlow": "BPMN erlaubt keinen Fluss zwischen diesen Elementen.",
-      "bpmnMessageSamePool": "Endereignisse können keinen Fluss beginnen und Startereignisse keinen empfangen; Nachrichtenflüsse verbinden nur verschiedene Pools.",
+      "bpmnMessageSamePool": "Nachrichtenflüsse verbinden nur verschiedene Pools.",
       "stateCodeBlock": "Codeblöcke werden nicht verbunden; verweisen Sie über den Namen aus einem Zustandsrumpf oder einer Transition auf sie.",
       "stateFinalOutgoing": "Ein Endzustand beendet den Zustandsautomaten; keine Transition verlässt ihn.",
       "stateInitialIncoming": "Der Anfangszustand startet nur den Zustandsautomaten; keine Transition führt in ihn hinein.",

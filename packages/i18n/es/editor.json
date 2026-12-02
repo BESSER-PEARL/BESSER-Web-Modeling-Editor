@@ -1157,7 +1157,7 @@
       "nnConfigurationTaken": "Este contenedor NN ya tiene una configuración.",
       "bpmnCrossPool": "Los flujos de secuencia no pueden cruzar pools y este elemento no puede enviar flujos de mensajes.",
       "bpmnIllegalFlow": "BPMN no permite un flujo entre estos elementos.",
-      "bpmnMessageSamePool": "Los eventos de fin no pueden iniciar un flujo y los de inicio no pueden recibirlo; los flujos de mensajes solo conectan pools distintos.",
+      "bpmnMessageSamePool": "Los flujos de mensajes solo conectan pools distintos.",
       "stateCodeBlock": "Los bloques de código no se conectan; haga referencia a ellos por su nombre desde el cuerpo de un estado o una transición.",
       "stateFinalOutgoing": "Un estado final termina la máquina de estados; ninguna transición sale de él.",
       "stateInitialIncoming": "El estado inicial solo inicia la máquina de estados; ninguna transición entra en él.",

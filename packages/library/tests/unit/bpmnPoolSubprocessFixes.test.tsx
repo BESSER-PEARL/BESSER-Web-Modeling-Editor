@@ -209,36 +209,24 @@ describe("task name wrapping", () => {
 })
 
 describe("BPMN flow legality around start / end events", () => {
-  it("no sequence flow out of an end event or into a start event", () => {
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnTask")).not.toContain(
-      "BPMNSequenceFlow"
-    )
-    expect(
-      getAllowedBpmnFlowEdgeTypes("bpmnTask", "bpmnStartEvent")
-    ).not.toContain("BPMNSequenceFlow")
+  // Develop's bpmn-flow-semantics: every flow-node pair takes a sequence flow,
+  // and events of every kind exchange messages; old .bpmn files rely on both.
+  it("allows a sequence flow out of an end event and into a start event", () => {
+    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnTask")).toContain("BPMNSequenceFlow")
+    expect(getAllowedBpmnFlowEdgeTypes("bpmnTask", "bpmnStartEvent")).toContain("BPMNSequenceFlow")
+    expect(resolveBpmnEdgeType("bpmnEndEvent", "bpmnTask", "BPMNMessageFlow")).toBe("BPMNSequenceFlow")
   })
 
-  it("start events only catch messages, end events only throw them", () => {
+  it("allows a message flow out of a start event and into an end event", () => {
     expect(getAllowedBpmnFlowEdgeTypes("bpmnStartEvent", "bpmnTask")).toEqual([
       "BPMNSequenceFlow",
+      "BPMNMessageFlow",
     ])
     expect(getAllowedBpmnFlowEdgeTypes("bpmnTask", "bpmnEndEvent")).toEqual([
       "BPMNSequenceFlow",
-    ])
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnTask")).toEqual([
       "BPMNMessageFlow",
     ])
-  })
-
-  it("an end event no longer defaults to a sequence flow", () => {
-    expect(
-      resolveBpmnEdgeType("bpmnEndEvent", "bpmnTask", "BPMNSequenceFlow")
-    ).toBe("BPMNMessageFlow")
-    // Gateways exchange no messages: nothing legal is left, the rule vetoes.
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnGateway")).toEqual([])
-    expect(getAllowedBpmnFlowEdgeTypes("bpmnGateway", "bpmnStartEvent")).toEqual([])
-    expect(
-      resolveBpmnEdgeType("bpmnTask", "bpmnTask", "BPMNSequenceFlow")
-    ).toBe("BPMNSequenceFlow")
+    // Gateways exchange no messages.
+    expect(getAllowedBpmnFlowEdgeTypes("bpmnEndEvent", "bpmnGateway")).toEqual(["BPMNSequenceFlow"])
   })
 })

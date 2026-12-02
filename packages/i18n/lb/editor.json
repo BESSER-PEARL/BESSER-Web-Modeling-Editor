@@ -1157,7 +1157,7 @@
       "nnConfigurationTaken": "Dëse NN-Container huet schonn eng Konfiguratioun.",
       "bpmnCrossPool": "Sequenzflëss kënne keng Poole kräizen, an dëst Element ka keng Noriichtenflëss schécken.",
       "bpmnIllegalFlow": "BPMN erlaabt kee Floss tëscht dësen Elementer.",
-      "bpmnMessageSamePool": "Endevenementer kënne kee Floss ufänken a Startevenementer keen empfänken; Noriichtenflëss verbannen nëmmen ënnerschiddlech Poolen.",
+      "bpmnMessageSamePool": "Noriichtenflëss verbannen nëmmen ënnerschiddlech Poolen.",
       "stateCodeBlock": "Codeblocke ginn net verbonnen; verweist mam Numm op si aus engem Zoustandskierper oder enger Transitioun.",
       "stateFinalOutgoing": "En Endzoustand schléisst den Zoustandsautomat of; keng Transitioun verléisst en.",
       "stateInitialIncoming": "Den Ufankszoustand start nëmmen den Zoustandsautomat; keng Transitioun féiert dran.",

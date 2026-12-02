@@ -224,3 +224,18 @@ describe("validateAllBpmnFlows", () => {
     expect(validateAllBpmnFlows({ ...model([], []), nodes: undefined, edges: undefined } as unknown as UMLModel)).toEqual([])
   })
 })
+
+describe("flows at start / end events (develop's rules)", () => {
+  it("imports a sequence flow out of an end event and a message flow into an end event without warnings", () => {
+    const nodes = [node("end", "bpmnEndEvent"), node("t", "bpmnTask"), node("start", "bpmnStartEvent")]
+    const warnings = validateAllBpmnFlows(
+      model(nodes, [
+        flow("seqOut", "end", "t", "BPMNSequenceFlow"),
+        flow("seqIn", "t", "start", "BPMNSequenceFlow"),
+        flow("msgIn", "t", "end", "BPMNMessageFlow"),
+        flow("msgOut", "start", "t", "BPMNMessageFlow"),
+      ])
+    )
+    expect(warnings).toEqual([])
+  })
+})

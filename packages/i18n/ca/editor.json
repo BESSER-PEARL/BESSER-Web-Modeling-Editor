@@ -1157,7 +1157,7 @@
       "nnConfigurationTaken": "Aquest contenidor NN ja té una configuració.",
       "bpmnCrossPool": "Els fluxos de seqüència no poden travessar pools i aquest element no pot enviar fluxos de missatges.",
       "bpmnIllegalFlow": "BPMN no permet un flux entre aquests elements.",
-      "bpmnMessageSamePool": "Els esdeveniments de fi no poden iniciar un flux i els d'inici no en poden rebre; els fluxos de missatges només connecten pools diferents.",
+      "bpmnMessageSamePool": "Els fluxos de missatges només connecten pools diferents.",
       "stateCodeBlock": "Els blocs de codi no es connecten; feu-hi referència pel nom des del cos d'un estat o una transició.",
       "stateFinalOutgoing": "Un estat final acaba la màquina d'estats; cap transició no en surt.",
       "stateInitialIncoming": "L'estat inicial només inicia la màquina d'estats; cap transició no hi entra.",

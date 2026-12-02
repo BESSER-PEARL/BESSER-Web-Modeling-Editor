@@ -149,8 +149,8 @@ export const isRefusedCrossPoolFlow = (
 }
 
 /**
- * BPMN pair only a message flow could join (end event -> task, task -> start
- * event), but not across two pools: `resolveCrossPoolFlowType` drops it, so
+ * BPMN pair only a message flow could join (a pool and a task inside it),
+ * but not across two pools: `resolveCrossPoolFlowType` drops it, so
  * the drag must already show it as refused.
  */
 export const isRefusedSamePoolMessageFlow = (
@@ -267,8 +267,7 @@ export const REFUSAL_MESSAGES: Record<RefusalReason, string> = {
   bpmnCrossPool:
     "Sequence flows can't cross pools, and this element can't send message flows.",
   bpmnIllegalFlow: "BPMN doesn't allow a flow between these elements.",
-  bpmnMessageSamePool:
-    "End events can't start a flow and start events can't receive one; message flows only connect different pools.",
+  bpmnMessageSamePool: "Message flows only connect different pools.",
   stateCodeBlock:
     "Code blocks aren't connected; reference them by name from a state body or a transition.",
   stateFinalOutgoing: "A final state ends the state machine; no transition leaves it.",
