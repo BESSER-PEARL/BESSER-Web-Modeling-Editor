@@ -21,13 +21,9 @@ import {
   updateDiagramModelThunk,
   switchDiagramIndexThunk,
   addDiagramThunk,
-  addAndSwitchDiagramThunk,
   bumpEditorRevision,
-  updateDiagramReferencesThunk,
 } from '../../../app/store/workspaceSlice';
 import { popUndo, canUndo, pushUndoSnapshot } from '../services/undoStack';
-import { applyModelToEditor } from '../services/UMLModelingService';
-import { fitEditorAroundAssistantPanel, isAssistantPanelOpen } from './panelAwareViewport';
 
 /** User-facing notice for a modification batch that only partly applied. */
 export function describeSkippedChanges(appliedCount: number, skipped: string[]): string {
@@ -65,9 +61,8 @@ type ModelBounds = {
 
 /**
  * Absolute canvas rectangles of every node in a v4 model. Child nodes
- * (`parentId`, e.g. BPMN lanes inside a pool, tasks inside a lane) store
- * their position RELATIVE to the parent, so walk the parent chain to get
- * canvas coordinates before measuring.
+ * (`parentId`) store their position relative to the parent, so walk the
+ * parent chain to get canvas coordinates.
  */
 function absoluteNodeRects(model: any): Array<{ x: number; y: number; width: number; height: number }> {
   const nodes: any[] = Array.isArray(model?.nodes) ? model.nodes : [];
@@ -93,12 +88,7 @@ function absoluteNodeRects(model: any): Array<{ x: number; y: number; width: num
 
   return nodes.map((n) => {
     const { x, y } = absPosition(n);
-    return {
-      x,
-      y,
-      width: n.width ?? n.measured?.width ?? 0,
-      height: n.height ?? n.measured?.height ?? 0,
-    };
+    return { x, y, width: n.width ?? n.measured?.width ?? 0, height: n.height ?? n.measured?.height ?? 0 };
   });
 }
 
@@ -126,14 +116,10 @@ function getModelBounds(model: any): ModelBounds | null {
 }
 
 /**
- * Bring the injected content into view once the editor has rendered it, in
- * the part of the canvas the open assistant panel leaves visible (see
- * `panelAwareViewport`). After an `editorRevision` bump pass the editor being
- * replaced as `staleEditor`: the fit waits (up to ~3 s) for its successor,
- * whose own post-load fit it then replaces.
- *
- * The editor is resolved when the timer fires: the assistant handlers keep
- * the first render's `handleInjection`, whose captured editor is stale.
+ * Bring the injected content into view (React Flow has no scroll container,
+ * so the editor's `fitView` replaces develop's scroll to the content centre).
+ * The editor is re-created after an `editorRevision` bump: the fit waits (up
+ * to ~3 s) until `getEditor` returns a successor of `staleEditor`.
  */
 function centerEditorViewport(getEditor: () => any, staleEditor?: unknown, delayMs = 200): void {
   let waits = 0;
@@ -143,7 +129,8 @@ function centerEditorViewport(getEditor: () => any, staleEditor?: unknown, delay
       setTimeout(fit, 200);
       return;
     }
-    fitEditorAroundAssistantPanel(editor).catch((error) => {
+    if (typeof editor?.fitView !== 'function') return;
+    Promise.resolve(editor.fitView({ padding: 0.1, maxZoom: 1.0, duration: 300 })).catch((error: unknown) => {
       console.warn('[useModelInjection] Could not re-center the editor viewport:', error);
     });
   };
@@ -158,17 +145,6 @@ async function layoutGeneratedClassDiagram(model: any): Promise<any> {
     console.warn('[useModelInjection] Auto-layout of the generated diagram failed:', error);
     return model;
   }
-}
-
-/** Diagram types the agent builds from the ACTIVE class tab (and that store a reference to one). */
-const BUILT_FROM_ACTIVE_CLASS_DIAGRAM = new Set(['ObjectDiagram', 'GUINoCodeDiagram']);
-
-/** Id of the class tab the agent read: the active one, as in its project snapshot. */
-function activeClassDiagramId(project: any): string | undefined {
-  const tabs: ProjectDiagram[] | undefined = project?.diagrams?.ClassDiagram;
-  if (!Array.isArray(tabs) || tabs.length === 0) return undefined;
-  const index = project?.currentDiagramIndices?.ClassDiagram ?? 0;
-  return (tabs[index] ?? tabs[0])?.id;
 }
 
 const UML_DIAGRAM_TYPES = new Set([
@@ -295,6 +271,7 @@ export function useModelInjection({
   onModelApplyFailed,
 }: UseModelInjectionOptions): UseModelInjectionReturn {
   const [undoAvailable, setUndoAvailable] = useState(false);
+  // The assistant handlers keep the first render's `handleInjection`; read the live editor.
   const editorRef = useRef(editor);
   editorRef.current = editor;
 
@@ -312,16 +289,6 @@ export function useModelInjection({
     const diagrams = (project.diagrams as Record<string, ProjectDiagram[]>)[diagramType];
     if (!Array.isArray(diagrams)) return -1;
     return diagrams.findIndex((d: ProjectDiagram) => d.id === diagramId);
-  };
-
-  /** The live editor when it already shows the target diagram, else null. */
-  const mountedEditorFor = (diagramType: string, diagramId?: string): any => {
-    const live = editorRef.current;
-    if (typeof live?.applyModel !== 'function' || currentDiagramTypeRef.current !== diagramType) return null;
-    if (!diagramId) return live;
-    const project = currentProjectRef.current;
-    const index = project?.currentDiagramIndices?.[diagramType as SupportedDiagramType] ?? 0;
-    return findDiagramIndexById(diagramType, diagramId) === index ? live : null;
   };
 
   const ensureTargetDiagramReady = async (targetType?: string, targetDiagramId?: string): Promise<boolean> => {
@@ -381,30 +348,6 @@ export function useModelInjection({
     }
   };
 
-  const linkToClassDiagram = async (
-    diagramType: string,
-    classDiagramId: string | undefined,
-    createdTab: { index: number; diagram: ProjectDiagram } | null,
-  ): Promise<void> => {
-    if (!classDiagramId) return;
-    const project = currentProjectRef.current;
-    const diagramIndex = createdTab?.index ?? project?.currentDiagramIndices?.[diagramType];
-    const diagram: ProjectDiagram | undefined =
-      createdTab?.diagram ?? project?.diagrams?.[diagramType]?.[diagramIndex];
-    if (typeof diagramIndex !== 'number' || diagram?.references?.ClassDiagram === classDiagramId) return;
-    try {
-      await dispatch(
-        updateDiagramReferencesThunk({
-          diagramType: diagramType as SupportedDiagramType,
-          diagramIndex,
-          references: { ClassDiagram: classDiagramId },
-        }),
-      ).unwrap();
-    } catch (error) {
-      console.warn('[useModelInjection] Could not link the diagram to its class diagram:', error);
-    }
-  };
-
   /* ================================================================ */
   /*  handleInjection                                                  */
   /* ================================================================ */
@@ -420,69 +363,50 @@ export function useModelInjection({
       const targetIsUml = isUmlDiagramType(targetDiagramType);
       let applied = false;
       let appliedModel: any = null;
-      let createdTab: { index: number; diagram: ProjectDiagram } | null = null;
-      // Read before any tab switch: the class tab the agent's snapshot had active.
-      const sourceClassDiagramId = activeClassDiagramId(currentProjectRef.current);
 
       // New tab: create it, convert systemSpec -> model, write to Redux directly.
-      //
-      // This path previously dispatched THREE editor-
-      // reinit-triggering actions for a single user-visible operation —
-      // `addDiagramThunk` (bump #1), `switchDiagramIndexThunk` (bump #2),
-      // and a manual `bumpEditorRevision()` after the model write
-      // (bump #3). Each bump destroys + recreates the BesserEditor.
-      //
-      // Strategy:
-      //  1. Convert the systemSpec to its UMLModel up-front (pure, no
-      //     dispatch).
-      //  2. Pass the seeded model through `addAndSwitchDiagramThunk`'s
-      //     `initialModel` — the thunk writes both the new diagram and
-      //     its initial model into storage BEFORE its reducer bumps
-      //     editorRevision once. The editor then sets up exactly once
-      //     with the seeded model in place.
-      //
-      // Net: one editor reinit per "new tab" assistant injection.
       if ((command as any).createNewTab) {
         try {
-          let newModelForTab: any = null;
-          if (command.systemSpec && typeof command.systemSpec === 'object') {
-            const { ConverterFactory } = await import('../services/converters');
-            const converter = ConverterFactory.getConverter(targetDiagramType as any);
-            newModelForTab = converter.convertCompleteSystem(command.systemSpec);
-          } else if (command.model) {
-            newModelForTab = command.model;
-          }
-          // This tab bypasses the GUI editor's load path, so mark agent text
-          // editable here too (no-op for UML models). See markTextEditable.
-          if (newModelForTab && targetDiagramType === 'GUINoCodeDiagram') {
-            markTextEditable(newModelForTab);
-          }
-          // Freshly generated class diagram in a new tab -> ELK-arrange it
-          // before it is stored, so the new editor loads (and fits) the result.
-          if (targetDiagramType === 'ClassDiagram' && newModelForTab) {
-            newModelForTab = await layoutGeneratedClassDiagram(newModelForTab);
-          }
-
-          const created = await dispatch(
-            addAndSwitchDiagramThunk({
+          const tabResult = await dispatch(
+            addDiagramThunk({
               diagramType: targetDiagramType as SupportedDiagramType,
-              initialModel: newModelForTab ?? undefined,
               traceSource: 'assistant',
             }),
           ).unwrap();
-          createdTab = created ? { index: created.index, diagram: created.diagram } : null;
+          if (tabResult?.index !== undefined) {
+            await dispatch(
+              switchDiagramIndexThunk({
+                diagramType: targetDiagramType as SupportedDiagramType,
+                index: tabResult.index,
+              }),
+            ).unwrap();
+          }
+          if (command.systemSpec && typeof command.systemSpec === 'object') {
+            const { ConverterFactory } = await import('../services/converters');
+            const converter = ConverterFactory.getConverter(targetDiagramType as any);
+            let convertedModel = converter.convertCompleteSystem(command.systemSpec);
+            // This tab bypasses the GUI editor's load path, so mark agent text
+            // editable here too (no-op for UML models). See markTextEditable.
+            if (targetDiagramType === 'GUINoCodeDiagram') markTextEditable(convertedModel);
+            // Freshly generated class diagram in a new tab -> ELK-arrange it
+            // before it is stored, so the new editor loads the arranged model.
+            if (targetDiagramType === 'ClassDiagram') convertedModel = await layoutGeneratedClassDiagram(convertedModel);
+            await dispatch(updateDiagramModelThunk({ model: convertedModel, traceSource: 'assistant' }));
+            appliedModel = convertedModel;
+          } else if (command.model) {
+            if (targetDiagramType === 'GUINoCodeDiagram') markTextEditable(command.model as any);
+            const model =
+              targetDiagramType === 'ClassDiagram' ? await layoutGeneratedClassDiagram(command.model) : command.model;
+            await dispatch(updateDiagramModelThunk({ model: model as any, traceSource: 'assistant' }));
+            appliedModel = model;
+          }
+          dispatch(bumpEditorRevision());
           applied = true;
-          if (newModelForTab) appliedModel = newModelForTab;
-          if (targetIsUml && newModelForTab) centerEditorViewport(() => editorRef.current, editorRef.current);
         } catch (tabError) {
           console.error('[useModelInjection] New tab creation/injection failed:', tabError);
           throw tabError;
         }
       }
-
-      // Read before any tab switch: an edit to the diagram already on the
-      // canvas is applied in place, as one undoable step.
-      const liveEditor = !applied ? mountedEditorFor(targetDiagramType, command.diagramId) : null;
 
       if (!applied) {
         const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
@@ -578,31 +502,9 @@ export function useModelInjection({
                   applied = true;
                 }
               } else {
-                // v4-native fallback when the modeling service isn't ready:
-                // merge the converted {nodes, edges} fragment into the
-                // current model. (Dispatching the bare fragment as a whole
-                // model would blank the canvas.)
                 const { ConverterFactory } = await import('../services/converters');
                 const converter = ConverterFactory.getConverter(targetDiagramType as any);
-                const fragment = converter.convertSingleElement(command.element);
-                const base = currentModel
-                  ? JSON.parse(JSON.stringify(currentModel))
-                  : {
-                      version: '4.0.0',
-                      id: '',
-                      title: '',
-                      type: targetDiagramType,
-                      nodes: [],
-                      edges: [],
-                      assessments: {},
-                    };
-                newModel = {
-                  ...base,
-                  nodes: [...(Array.isArray(base.nodes) ? base.nodes : []), ...(fragment?.nodes ?? [])],
-                  edges: [...(Array.isArray(base.edges) ? base.edges : []), ...(fragment?.edges ?? [])],
-                  // AgentDiagram fragments carry off-canvas components (e.g. intents).
-                  ...(fragment?.components && { components: { ...(base.components ?? {}), ...fragment.components } }),
-                };
+                newModel = converter.convertSingleElement(command.element);
               }
             } else if (command.element) {
               throw new Error('inject_element payload is missing a recognizable element specification');
@@ -730,30 +632,18 @@ export function useModelInjection({
               },
             );
           } else {
-            // A freshly generated complete class diagram is ELK-arranged.
-            // Incremental edits and merges keep their positions.
+            // A freshly generated complete class diagram is ELK-arranged before
+            // it is stored. Incremental edits and merges keep their positions.
             if (command.action === 'inject_complete_system' && targetDiagramType === 'ClassDiagram' && !mergeIntoCurrent) {
               newModel = await layoutGeneratedClassDiagram(newModel);
             }
-            if (liveEditor && liveEditor === editorRef.current && modelingServiceRef.current) {
-              // The target is on the canvas: one undoable step (Ctrl+Z reverts it).
-              await modelingServiceRef.current.injectToEditor({
-                type: 'modification',
-                data: newModel,
-                message: typeof command.message === 'string' ? command.message : '',
-              });
-            } else {
-              // Another diagram (the tab was just switched): the editor is
-              // re-created from storage, which starts a fresh undo history.
-              staleEditor = editorRef.current;
-              await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
-              dispatch(bumpEditorRevision());
-            }
+            staleEditor = editorRef.current;
+            await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
+            dispatch(bumpEditorRevision());
           }
           applied = true;
           appliedModel = newModel;
-          // With the assistant panel open, any change may land behind it.
-          if (shouldCenterViewportAfterInjection(command, currentModel, newModel) || isAssistantPanelOpen()) {
+          if (shouldCenterViewportAfterInjection(command, currentModel, newModel)) {
             centerEditorViewport(() => editorRef.current, staleEditor);
           }
         }
@@ -800,16 +690,6 @@ export function useModelInjection({
 
       if (!applied) {
         throw new Error('Assistant did not provide a valid update payload');
-      }
-
-      // An object / GUI diagram built by the assistant came from the active
-      // class tab; record that, or the diagram shows (and generates against)
-      // the default first class tab instead.
-      if (
-        BUILT_FROM_ACTIVE_CLASS_DIAGRAM.has(targetDiagramType) &&
-        (createdTab || command.action === 'inject_complete_system')
-      ) {
-        await linkToClassDiagram(targetDiagramType, sourceClassDiagramId, createdTab);
       }
 
       track('assistant_model_applied', { action: command.action, diagram_type: targetDiagramType });
@@ -871,11 +751,12 @@ export function useModelInjection({
         console.warn('[useModelInjection] onModelApplyFailed hook failed:', hookError);
       }
       if (reported) return;
-      // Rephrasing cannot help with a read-only diagram.
-      const advice = error instanceof ReadOnlyDiagramError ? '' : ' Try rephrasing your request.';
+      // A read-only (unmigrated v3) diagram: rephrasing cannot help.
       const errMsg = toKitMessage(
         'assistant',
-        `I wasn't able to apply that change \u2014 ${errorMessage.replace(/\.+$/, '')}.${advice}`,
+        error instanceof ReadOnlyDiagramError
+          ? `I wasn't able to apply that change \u2014 ${errorMessage.replace(/\.+$/, '')}.`
+          : `I wasn't able to apply that change \u2014 ${errorMessage}. Try rephrasing your request.`,
         { isError: true },
       );
       setMessages((prev) => [...prev, errMsg]);
@@ -891,7 +772,7 @@ export function useModelInjection({
 
     try {
       if (editor) {
-        applyModelToEditor(editor, snapshot.model);
+        editor.model = snapshot.model;
       }
       // The user undoes the assistant's edit: the reverting changes are the user's, not the assistant's, and they
       // answer no request.

@@ -203,10 +203,6 @@ describe('useAssistantLogic records the conversation in the trace', () => {
     emitMessage({ action: 'agent_error', message: 'Received a malformed response from the assistant. Please try again.' });
     // The "still running" notice is not a failure: the reply can still come.
     emitMessage({ action: 'agent_error', message: RESPONSE_STILL_RUNNING_MESSAGE });
-    // Agent replies are shown (and recorded) in arrival order through the assistant's task queue.
-    await waitFor(() =>
-      expect(replies()).toEqual([['error', 'Received a malformed response from the assistant. Please try again.']]),
-    );
     act(() => drawer.current!.clear());
 
     expect(trace.recordAssistantRequest.mock.calls.map(([, text]) => text)).toEqual(['add a Book class']);

@@ -88,7 +88,7 @@ export class ClassDiagramConverter implements DiagramConverter {
 
   convertCompleteSystem(systemSpec: any) {
     this.positionGenerator.reset();
-    const model = createEmptyV4Model('ClassDiagram', systemSpec.systemName || '');
+    const model = createEmptyV4Model('ClassDiagram');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const classIdMap: Record<string, string> = {};

@@ -95,7 +95,6 @@ describe('ClassDiagramConverter (v4)', () => {
   it('emits a canonical v4 model that passes the editor load guard', () => {
     const model = converter.convertCompleteSystem(systemSpec);
     expectValidV4Model(model, 'ClassDiagram');
-    expect(model.title).toBe('Library');
   });
 
   it('emits all classifiers as type "class" with inline member rows', () => {
@@ -230,7 +229,7 @@ describe('StateMachineConverter (v4)', () => {
     expect(green.data.bodies.map((b: any) => b.name)).toEqual(['do / go()']);
   });
 
-  it('emits StateTransition edges with trigger, guard and effect in their own fields', () => {
+  it('emits StateTransition edges labelled "trigger [guard] / effect"', () => {
     const model = converter.convertCompleteSystem(systemSpec);
     expect(model.edges).toHaveLength(2);
 
@@ -248,11 +247,8 @@ describe('StateMachineConverter (v4)', () => {
       sourceHandle: 'right',
       targetHandle: 'left',
     });
-    // Trigger, guard and effect stay in their own fields: the backend builds an
-    // Event from `name` and rejected the folded "timer [safe] / switch()".
-    expect(labelled.data.name).toBe('timer');
-    expect(labelled.data.guard).toBe('safe');
-    expect(labelled.data.code).toBe('switch()');
+    expect(labelled.data.name).toBe('timer [safe] / switch()');
+    expect(labelled.data.label).toBe('timer [safe] / switch()');
   });
 
   it('emits StateCodeBlock nodes for code blocks', () => {
@@ -365,29 +361,20 @@ describe('AgentDiagramConverter (v4)', () => {
     });
   });
 
-  it('lifts explicit condition/conditionValue specs to the canonical shape', () => {
+  it('writes an explicit condition/conditionValue spec as the transition trigger', () => {
     const model = converter.convertCompleteSystem({
       states: [
         { stateName: 'A', replies: [] },
         { stateName: 'B', replies: [] },
       ],
       hasInitialNode: false,
-      transitions: [
-        { source: 'A', target: 'B', condition: 'when_intent_matched', conditionValue: 'OrderPizza' },
-        { source: 'B', target: 'A', condition: 'custom_transition', conditionValue: 'session.done' },
-      ],
+      transitions: [{ source: 'A', target: 'B', condition: 'when_intent_matched', conditionValue: 'OrderPizza' }],
     });
 
     const predefined = model.edges.find((e: any) => e.data.transitionType === 'predefined');
     expect(predefined.data.predefined).toEqual({
       predefinedType: 'when_intent_matched',
       intentName: 'OrderPizza',
-    });
-
-    const custom = model.edges.find((e: any) => e.data.transitionType === 'custom');
-    expect(custom.data.custom).toEqual({
-      event: 'WildcardEvent',
-      condition: ['session.done'],
     });
   });
 });

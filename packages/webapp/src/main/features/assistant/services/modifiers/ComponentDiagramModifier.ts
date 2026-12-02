@@ -22,10 +22,6 @@ import { BESSERModel } from '../UMLModelingService';
 import { buildV4Edge, buildV4Node } from '../shared/v4Builders';
 
 const COMPONENT_TYPES = ['component', 'componentSubsystem'];
-// Inner layout of a Subsystem (matches the converter).
-const SUBSYSTEM_PADDING = 30;
-const TOP_PADDING = 70;
-const CHILD_GAP = 20;
 
 type ComponentModification = ModelModification & {
   changes: {
@@ -71,26 +67,25 @@ export class ComponentDiagramModifier implements DiagramModifier {
   }
 
   /**
-   * Top-level elements go right of the existing ones, near their vertical
-   * mean; inside a Subsystem they stack below its children (Subsystem-relative).
+   * Place new elements to the right of existing content, near the vertical
+   * mean (canvas coordinates); inside a Subsystem the position is relative to it.
    */
   private nextPosition(model: BESSERModel, parentId?: string): { x: number; y: number } {
-    const siblings = ModifierHelpers.nodes(model).filter(
-      (n) => COMPONENT_TYPES.includes(n.type) && n.parentId === parentId,
-    );
-    if (parentId) {
-      const bottom = Math.max(TOP_PADDING - CHILD_GAP, ...siblings.map((n) => n.position.y + (n.height || 0)));
-      return { x: SUBSYSTEM_PADDING, y: bottom + CHILD_GAP };
+    let maxRight = 0;
+    let sumY = 0;
+    let count = 0;
+    for (const n of ModifierHelpers.nodes(model)) {
+      if (!COMPONENT_TYPES.includes(n.type)) continue;
+      const { x, y } = ModifierHelpers.absolutePosition(model, n);
+      maxRight = Math.max(maxRight, x + (n.width || 0));
+      sumY += y;
+      count += 1;
     }
-    if (!siblings.length) return { x: 0, y: 0 };
-    const maxRight = Math.max(...siblings.map((n) => n.position.x + (n.width || 0)));
-    const meanY = siblings.reduce((sum, n) => sum + n.position.y, 0) / siblings.length;
-    return { x: maxRight + 40, y: Math.round(meanY) };
-  }
-
-  private addChild(model: BESSERModel, node: BesserNode): void {
-    ModifierHelpers.addNode(model, node);
-    ModifierHelpers.growParentToFit(model, node, SUBSYSTEM_PADDING);
+    const position = { x: count ? maxRight + 40 : 0, y: count ? Math.round(sumY / count) : 0 };
+    const parent = parentId ? ModifierHelpers.findNodeById(model, parentId) : undefined;
+    if (!parent) return position;
+    const origin = ModifierHelpers.absolutePosition(model, parent);
+    return { x: position.x - origin.x, y: position.y - origin.y };
   }
 
   private requireElement(model: BESSERModel, m: ModelModification): BesserNode {
@@ -113,7 +108,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
 
   private addComponent(model: BESSERModel, m: ModelModification): BESSERModel {
     const parentId = this.ownerSubsystem(model, m.changes.owner);
-    this.addChild(
+    ModifierHelpers.addNode(
       model,
       buildV4Node(
         ModifierHelpers.generateUniqueId('comp'),
@@ -135,7 +130,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
 
   private addSubsystem(model: BESSERModel, m: ModelModification): BESSERModel {
     const parentId = this.ownerSubsystem(model, m.changes.owner);
-    this.addChild(
+    ModifierHelpers.addNode(
       model,
       buildV4Node(
         ModifierHelpers.generateUniqueId('sub'),
@@ -258,7 +253,7 @@ export class ComponentDiagramModifier implements DiagramModifier {
     return model;
   }
 
-  /** Removes the element, everything it contains and every dependency touching them. */
+  /** Removes the element, everything it owns and every dependency touching them. */
   private removeElement(model: BESSERModel, m: ModelModification): BESSERModel {
     return ModifierHelpers.removeNodeWithChildren(model, this.requireElement(model, m).id);
   }

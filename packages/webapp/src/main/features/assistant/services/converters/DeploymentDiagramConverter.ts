@@ -29,16 +29,15 @@ export class DeploymentDiagramConverter implements DiagramConverter {
     return 'DeploymentDiagram' as const;
   }
 
-  convertSingleElement(spec: any): { nodes: BesserNode[]; edges: BesserEdge[] } {
+  convertSingleElement(spec: any) {
     const name = spec?.name || 'Node';
-    const { nodes, edges } = this.convertCompleteSystem({
+    return this.convertCompleteSystem({
       systemName: name,
       nodes: [{ id: 'node1', name, stereotype: 'node' }],
       artifacts: [],
       deployComponents: [],
       dependencies: [],
     });
-    return { nodes, edges };
   }
 
   convertCompleteSystem(systemSpec: any) {
@@ -47,7 +46,7 @@ export class DeploymentDiagramConverter implements DiagramConverter {
     const deployComponents: any[] = Array.isArray(systemSpec?.deployComponents) ? systemSpec.deployComponents : [];
     const deps: any[] = Array.isArray(systemSpec?.dependencies) ? systemSpec.dependencies : [];
 
-    const model = createEmptyV4Model('DeploymentDiagram', systemSpec?.systemName || '');
+    const model = createEmptyV4Model('DeploymentDiagram');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const idMap: Record<string, string> = {};

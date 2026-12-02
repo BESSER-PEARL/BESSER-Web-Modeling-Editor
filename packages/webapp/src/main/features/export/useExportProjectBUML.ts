@@ -12,18 +12,6 @@ import { downgradeTraceFile } from '../../shared/traceability/traceMigration';
 import type { TraceFile } from '../../shared/types/traceability';
 import type { ExportOutcome } from './exportOutcome';
 
-/**
- * Download name for the project B-UML export: the project's name with the
- * backend file's extension. The backend's own name is the generic
- * "project.py", so prefixing it produced "new_project_project.py".
- */
-export function projectBumlFilename(projectName: string, contentDisposition: string | null): string {
-  const backendName = contentDisposition?.match(/filename="?([^";]+)"?/)?.[1]?.trim();
-  const extension = backendName?.match(/\.[a-z0-9]+$/i)?.[0] ?? '.py';
-  const base = projectName.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'project';
-  return `${base}${extension}`;
-}
-
 /** The banner of the B-UML file's trace section (`TRACE_SECTION_KEYWORD` in the backend's `trace_model_builder.py`). */
 const TRACE_SECTION_KEYWORD = 'TRACEABILITY';
 
@@ -94,7 +82,26 @@ export async function exportProjectAsSingleBUMLFile(
       toast.warn(i18n.t('traceability.toasts.exportedTraceDroppedByBackend'));
     }
 
-    const filename = projectBumlFilename(projectToUse.name, headers.get('Content-Disposition'));
+    // Get the filename from the response headers
+    const contentDisposition = headers.get('Content-Disposition');
+    const normalizedProjectName = projectToUse.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    let filename = `${normalizedProjectName}_besser.py`; // Default filename
+
+    if (contentDisposition) {
+      // Try multiple patterns to extract filename
+      const patterns = [
+        /filename="([^"]+)"/,
+        /filename=([^;\s]+)/,
+        /filename="?([^";\s]+)"?/
+      ];
+      for (const pattern of patterns) {
+        const match = contentDisposition.match(pattern);
+        if (match) {
+          filename = `${normalizedProjectName}_${match[1]}`;
+          break;
+        }
+      }
+    }
 
     downloadFile(blob, filename);
 

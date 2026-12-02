@@ -40,18 +40,6 @@ describe('AgentConfigurationPanel', () => {
     expect(screen.getByTestId('runtime-choice')).toHaveTextContent('museum_llm');
   });
 
-  it('lists LLMs still kept in a legacy agentComponents location, as develop did', () => {
-    const diagram = mockProject!.diagrams.AgentDiagram[0] as any;
-    diagram.model = { ...diagram.model, agentComponents: { llm1: { id: 'llm1', type: 'AgentLLM', name: 'model_llm', provider: 'openai' } } };
-    render(<AgentConfigurationPanel />);
-    expect(screen.getByTestId('runtime-llms')).toHaveTextContent('model_llm');
-
-    delete diagram.model.agentComponents;
-    diagram.agentComponents = { llm2: { id: 'llm2', type: 'AgentLLM', name: 'diagram_llm', provider: 'openai' } };
-    render(<AgentConfigurationPanel />);
-    expect(screen.getByText('diagram_llm')).toBeInTheDocument();
-  });
-
   it('preserves existing variant data when runtime settings change', () => {
     const diagram = mockProject!.diagrams.AgentDiagram[0];
     diagram.config = { personalizedVariants: [{ id: 'saved-variant' }], activePersonalizedVariantId: 'saved-variant' };

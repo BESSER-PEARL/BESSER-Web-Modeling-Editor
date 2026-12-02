@@ -9,21 +9,15 @@
  *     nodes,
  *   - `StateInitialNode` / `StateFinalNode` / `StateCodeBlock` remain
  *     top-level nodes,
- *   - transitions are `StateTransition` edges: trigger on `data.name`,
- *     guard on `data.guard`, effect on `data.code` (the backend builds an
- *     Event from `name`, so a folded "trigger [guard] / effect" is rejected).
+ *   - transitions are `StateTransition` edges labelled
+ *     "trigger [guard] / effect" on `data.name` / `data.label`.
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
-import { LAYOUT_COLUMNS, LAYOUT_START_X, LAYOUT_START_Y } from '../shared/layoutUtils';
 
 type BodyRow = { id: string; name: string };
-
-const CODE_BLOCK_WIDTH = 200;
-const CODE_BLOCK_HEIGHT = 150;
-const CODE_BLOCK_GAP = 60;
 
 export class StateMachineConverter implements DiagramConverter {
   private positionGenerator = new PositionGenerator();
@@ -96,7 +90,7 @@ export class StateMachineConverter implements DiagramConverter {
 
   convertCompleteSystem(systemSpec: any) {
     this.positionGenerator.reset();
-    const model = createEmptyV4Model('StateMachineDiagram', systemSpec.systemName || systemSpec.name || '');
+    const model = createEmptyV4Model('StateMachineDiagram');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const stateIdMap: Record<string, string> = {};
@@ -120,7 +114,11 @@ export class StateMachineConverter implements DiagramConverter {
       if (sourceId && targetId) {
         const transId = generateUniqueId('transition');
 
-        const name = typeof transition.trigger === 'string' ? transition.trigger : '';
+        // Build transition label
+        let name = '';
+        if (transition.trigger) name += transition.trigger;
+        if (transition.guard) name += ` [${transition.guard}]`;
+        if (transition.effect) name += ` / ${transition.effect}`;
 
         edges.push({
           id: transId,
@@ -132,8 +130,6 @@ export class StateMachineConverter implements DiagramConverter {
           data: {
             label: name,
             ...(name && { name }),
-            ...(transition.guard && { guard: transition.guard }),
-            ...(transition.effect && { code: transition.effect }),
             isManuallyLayouted: false,
             points: [],
           },
@@ -141,34 +137,25 @@ export class StateMachineConverter implements DiagramConverter {
       }
     });
 
-    // Code blocks go in rows below the states: the states may carry the
-    // agent's own positions, which the grid does not know about.
+    // Create code blocks if present
     if (systemSpec.codeBlocks) {
-      const left = nodes.length ? Math.min(...nodes.map((n) => n.position.x)) : LAYOUT_START_X;
-      const top = nodes.length
-        ? Math.max(...nodes.map((n) => n.position.y + (n.height ?? 0))) + CODE_BLOCK_GAP
-        : LAYOUT_START_Y;
-      systemSpec.codeBlocks.forEach((codeBlock: any, i: number) => {
-        const column = i % LAYOUT_COLUMNS;
-        const row = Math.floor(i / LAYOUT_COLUMNS);
+      for (const codeBlock of systemSpec.codeBlocks) {
+        const codeBlockPos = this.positionGenerator.getNextPosition();
         const codeBlockId = generateUniqueId('codeblock');
         nodes.push({
           id: codeBlockId,
           type: 'StateCodeBlock' as any,
-          position: {
-            x: left + column * (CODE_BLOCK_WIDTH + CODE_BLOCK_GAP),
-            y: top + row * (CODE_BLOCK_HEIGHT + CODE_BLOCK_GAP),
-          },
-          width: CODE_BLOCK_WIDTH,
-          height: CODE_BLOCK_HEIGHT,
-          measured: { width: CODE_BLOCK_WIDTH, height: CODE_BLOCK_HEIGHT },
+          position: { x: codeBlockPos.x, y: codeBlockPos.y },
+          width: 200,
+          height: 150,
+          measured: { width: 200, height: 150 },
           data: {
             name: codeBlock.name || 'Code',
             code: codeBlock.code || '',
             language: codeBlock.language || 'python',
           },
         });
-      });
+      }
     }
 
     return model;

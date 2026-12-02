@@ -14,10 +14,6 @@ import { BESSERModel } from '../UMLModelingService';
 import { buildV4Edge, buildV4Node } from '../shared/v4Builders';
 
 const DEPLOY_TYPES = ['deploymentNode', 'deploymentArtifact', 'deploymentComponent'];
-// Inner layout of a Node (matches the converter).
-const NODE_PADDING = 30;
-const NODE_TOP = 50;
-const ARTIFACT_GAP = 15;
 
 export class DeploymentDiagramModifier implements DiagramModifier {
   getDiagramType() {
@@ -58,13 +54,19 @@ export class DeploymentDiagramModifier implements DiagramModifier {
     }
   }
 
-  /** Place a new top-level element of `type` right of the existing ones, near their vertical mean. */
+  /** Place new elements of `type` to the right of the existing ones, near their vertical mean (canvas coordinates). */
   private nextPosition(model: BESSERModel, type: string): { x: number; y: number } {
-    const peers = ModifierHelpers.nodes(model).filter((n) => n.type === type && !n.parentId);
-    if (!peers.length) return { x: 0, y: 0 };
-    const maxRight = Math.max(...peers.map((n) => n.position.x + (n.width || 0)));
-    const meanY = peers.reduce((sum, n) => sum + n.position.y, 0) / peers.length;
-    return { x: maxRight + 40, y: Math.round(meanY) };
+    let maxRight = 0;
+    let sumY = 0;
+    let count = 0;
+    for (const n of ModifierHelpers.nodes(model)) {
+      if (n.type !== type) continue;
+      const { x, y } = ModifierHelpers.absolutePosition(model, n);
+      maxRight = Math.max(maxRight, x + (n.width || 0));
+      sumY += y;
+      count += 1;
+    }
+    return { x: count ? maxRight + 40 : 0, y: count ? Math.round(sumY / count) : 0 };
   }
 
   private requireElement(model: BESSERModel, m: ModelModification): BesserNode {
@@ -108,13 +110,13 @@ export class DeploymentDiagramModifier implements DiagramModifier {
     let position = this.nextPosition(model, 'deploymentArtifact');
     if (parentId) {
       // Stack below the artifacts already inside this node (node-relative).
-      let y = NODE_TOP;
+      let y = 50;
       for (const n of ModifierHelpers.nodes(model)) {
         if (n.parentId === parentId && n.type === 'deploymentArtifact') {
-          y = Math.max(y, n.position.y + (n.height || 0) + ARTIFACT_GAP);
+          y = Math.max(y, n.position.y + (n.height || 0) + 15);
         }
       }
-      position = { x: NODE_PADDING, y };
+      position = { x: 30, y };
     }
     const artifact = buildV4Node(
       ModifierHelpers.generateUniqueId('dart'),
@@ -125,7 +127,6 @@ export class DeploymentDiagramModifier implements DiagramModifier {
       parentId,
     );
     ModifierHelpers.addNode(model, artifact);
-    ModifierHelpers.growParentToFit(model, artifact, NODE_PADDING);
     return model;
   }
 
@@ -174,7 +175,7 @@ export class DeploymentDiagramModifier implements DiagramModifier {
     return model;
   }
 
-  /** Removes the element, everything it contains and every relationship touching them. */
+  /** Removes the element, everything it owns and every relationship touching them. */
   private removeElement(model: BESSERModel, m: ModelModification): BESSERModel {
     return ModifierHelpers.removeNodeWithChildren(model, this.requireElement(model, m).id);
   }

@@ -741,8 +741,7 @@ export function setupProjectStorageIntegration(
           }
 
           // Model exists but has no pages - this is a new/empty diagram (first visit)
-          const activeDiagram = project ? getActiveDiagram(project, 'GUINoCodeDiagram') : undefined;
-          if (project && activeDiagram && Array.isArray(model.pages) && model.pages.length === 0) {
+          if (project && Array.isArray(model.pages) && model.pages.length === 0) {
             console.log('[Storage] First visit to GUI editor - initializing with default template');
             const defaultTemplate = createDefaultGUITemplate();
 
@@ -751,7 +750,7 @@ export function setupProjectStorageIntegration(
               project.id,
               'GUINoCodeDiagram',
               {
-                ...activeDiagram,
+                ...(getActiveDiagram(project, 'GUINoCodeDiagram') ?? {}),
                 model: defaultTemplate,
                 lastUpdate: new Date().toISOString(),
               }

@@ -1,21 +1,25 @@
 // Import diagram from KG using backend API
 import { reportError } from '../../shared/services/errors/reportError';
 import { useCallback } from 'react';
-import type { UMLDiagramType } from '@besser/wme';
 import { useTranslation } from 'react-i18next';
 import { getJsonModelFromKg } from '../../shared/api/conversion';
 import { ApiError } from '../../shared/api/api-client';
 import { useAppDispatch } from '../../app/store/hooks';
+import { uuid } from '../../shared/utils/uuid';
+import { bumpEditorRevision } from '../../app/store/workspaceSlice';
 import { displayError } from '../../app/store/errorManagementSlice';
-import { loadProjectThunk } from '../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { toSupportedDiagramType } from '../../shared/types/project';
-import { applyImportedDiagramToProject } from './applyImportedDiagram';
+import { isUMLModel, toSupportedDiagramType } from '../../shared/types/project';
+import { useBumlToDiagram } from './useBumlToDiagram';
 
+
+
+// Helper function to import a single diagram JSON and add it to the current project
 // Hook to import diagram from kg file and API key
 export const useImportDiagramFromKG = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const convertBumlToDiagram = useBumlToDiagram();
 
   const importDiagramFromKG = useCallback(async (file: File, apiKey: string) => {
     try {
@@ -28,9 +32,8 @@ export const useImportDiagramFromKG = () => {
         reportError(errorMsg);
         throw new Error(errorMsg);
       }
-      // Should be a diagram JSON (v3 or v4 — both carry model.type); the
-      // import helper lifts a v3 payload and validates the v4 shape.
-      if (!data || !data.model || !data.model.type) {
+      // Should be a diagram JSON
+      if (!isUMLModel(data.model)) {
         throw new Error(t('import.errors.invalidFromBackend'));
       }
 
@@ -39,41 +42,46 @@ export const useImportDiagramFromKG = () => {
       if (!currentProject) {
         throw new Error(t('import.errors.noProjectOpen'));
       }
-
-      // Validates the model (v4 shape, lifting v3 payloads first) and
-      // replaces the active diagram of that type while preserving the
-      // ProjectDiagram[] array invariant. The description default is
-      // translated here so the helper stays locale-agnostic.
-      const { project: updatedProject, diagramType, diagramTitle } = applyImportedDiagramToProject(
-        currentProject,
-        {
-          ...data,
-          description:
-            (data as { description?: string }).description ||
-            t('import.descriptions.importedFromKg', { diagramType: toSupportedDiagramType(data.model.type as UMLDiagramType) }),
-        },
-        {
-          fallbackTitle: file.name,
-          source: 'Knowledge Graph',
-        },
-      );
-
-      // Save to localStorage and reload the project into Redux to keep them in sync
+      const diagramType = toSupportedDiagramType(data.model.type);
+      const newId = uuid();
+      const importedDiagram = {
+        ...data,
+        id: newId,
+        title: data.title || file.name,
+        lastUpdate: new Date().toISOString(),
+        description: t('import.descriptions.importedFromKg', { diagramType }),
+      };
+      const updatedProject = {
+        ...currentProject,
+        diagrams: {
+          ...currentProject.diagrams,
+          [diagramType]: {
+            id: newId,
+            title: importedDiagram.title,
+            model: importedDiagram.model,
+            lastUpdate: importedDiagram.lastUpdate,
+            description: importedDiagram.description,
+          }
+        }
+      };
       ProjectStorageRepository.saveProject(updatedProject);
-      await dispatch(loadProjectThunk(currentProject.id));
-
+      if (diagramType === currentProject.currentDiagramType) {
+        dispatch(bumpEditorRevision());
+      }
       return {
         success: true,
         diagramType,
-        diagramTitle,
-        message: t('import.success.kg', { diagramType, projectName: currentProject.name }),
+        diagramTitle: importedDiagram.title,
+        message: t('import.success.kg', { diagramType, projectName: currentProject.name })
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t('import.errors.unknownDuringImport');
       dispatch(displayError(t('import.errors.title'), t('import.errors.couldNotImportFromKg', { message: errorMessage })));
       throw error;
     }
-  }, [dispatch, t]);
+  }, [dispatch, convertBumlToDiagram, t]);
 
   return importDiagramFromKG;
 };
+
+

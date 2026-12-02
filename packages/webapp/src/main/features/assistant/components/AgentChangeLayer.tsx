@@ -138,13 +138,14 @@ export const AgentChangeLayer: React.FC = () => {
         if (!box) return null;
         const color = CHANGE_COLORS[kind];
         const style = { opacity: AGE_OPACITY[age] ?? AGE_OPACITY[AGE_OPACITY.length - 1] };
-        // An edge is marked along its line; without a measurable path, by its box.
-        const points = relationship ? relationshipLine(id, box) : null;
-        if (points) {
+        if (relationship) {
+          const points = relationshipLine(id, box);
           return (
-            <div key={id} className="absolute inset-0" style={style}>
-              <RelationshipMark testId={`agent-${kind}-relationship`} color={color} label={age === 0 ? chipLabel(kind) : null} points={points} />
-            </div>
+            points && (
+              <div key={id} className="absolute inset-0" style={style}>
+                <RelationshipMark testId={`agent-${kind}-relationship`} color={color} label={age === 0 ? chipLabel(kind) : null} points={points} />
+              </div>
+            )
           );
         }
         const isMember = items.get(id)?.kind === 'row';

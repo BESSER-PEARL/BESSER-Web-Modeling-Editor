@@ -128,13 +128,22 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (!className) return undefined;
     const normalized = className.trim().toLowerCase();
     const classNodes = ModifierHelpers.nodes(model).filter((n) => n.type === CLASS_NODE_TYPE);
-    for (const n of classNodes) {
-      const data: any = n.data || {};
-      if (data.name === className) return n;
-    }
-    for (const n of classNodes) {
-      const data: any = n.data || {};
-      if (typeof data.name === 'string' && data.name.trim().toLowerCase() === normalized) return n;
+    // Develop's order: Class, AbstractClass, Interface, Enumeration; each exact, then case-insensitive.
+    const kind = (n: BesserNode): string => {
+      const stereotype = (n.data as any)?.stereotype;
+      const known = [CLASS_STEREOTYPE.Abstract, CLASS_STEREOTYPE.Interface, CLASS_STEREOTYPE.Enumeration]
+        .find((s) => isStereotype(stereotype, s));
+      return known ?? 'Class';
+    };
+    for (const group of ['Class', CLASS_STEREOTYPE.Abstract, CLASS_STEREOTYPE.Interface, CLASS_STEREOTYPE.Enumeration]) {
+      const members = classNodes.filter((n) => kind(n) === group);
+      const exact = members.find((n) => (n.data as any)?.name === className);
+      if (exact) return exact;
+      const loose = members.find((n) => {
+        const name = (n.data as any)?.name;
+        return typeof name === 'string' && name.trim().toLowerCase() === normalized;
+      });
+      if (loose) return loose;
     }
     return undefined;
   }
@@ -165,20 +174,15 @@ export class ClassDiagramModifier implements DiagramModifier {
     return undefined;
   }
 
-  /** The class node named `className`, else (as develop's id lookup) the one holding row `rowId` in `list`. */
-  private findClassNodeForRow(
-    model: BESSERModel,
-    className: string | undefined,
-    list: 'attributes' | 'methods',
-    rowId: string | undefined,
-  ): BesserNode | undefined {
-    const named = className ? this.findClassNode(model, className) : undefined;
-    if (named || !rowId) return named;
-    return ModifierHelpers.nodes(model).find((n) =>
-      n.type === CLASS_NODE_TYPE &&
-      Array.isArray((n.data as any)?.[list]) &&
-      ((n.data as any)[list] as ClassifierMember[]).some((r) => r.id === rowId),
-    );
+  /** The row with id `rowId` in `list` of any class node. */
+  private findRowById(model: BESSERModel, list: 'attributes' | 'methods', rowId: string): ClassifierMember | undefined {
+    for (const n of ModifierHelpers.nodes(model)) {
+      if (n.type !== CLASS_NODE_TYPE) continue;
+      const rows = (n.data as any)?.[list];
+      const row = Array.isArray(rows) ? (rows as ClassifierMember[]).find((r) => r.id === rowId) : undefined;
+      if (row) return row;
+    }
+    return undefined;
   }
 
   /** Compute a node's height from its row counts (shared v4 builder). */
@@ -303,8 +307,7 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyClass(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { classId, className } = modification.target;
-    const node = (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) ||
-                 this.findClassNode(model, className!);
+    const node = classId ? ModifierHelpers.findNodeById(model, classId) : this.findClassNode(model, className!);
 
     if (!node) {
       throw new Error(`Class '${className || classId}' not found in the model.`);
@@ -443,27 +446,18 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyAttribute(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { attributeId, attributeName, className } = modification.target;
-    const node = this.findClassNodeForRow(model, className, 'attributes', attributeId);
-    if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyAttribute: class '${className}' not found`);
-      return model;
-    }
-
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
-
     let row: ClassifierMember | undefined;
     if (attributeId) {
-      row = rows.find((r) => r.id === attributeId);
-    }
-    if (!row) {
+      row = this.findRowById(model, 'attributes', attributeId);
+    } else if (className) {
+      const node = this.findClassNode(model, className);
       const candidates = [
         attributeName,
         modification.changes.previousName,
         modification.changes.name,
       ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findAttributeRow(node, cand);
+      for (const cand of node ? candidates : []) {
+        const found = this.findAttributeRow(node!, cand);
         if (found) { row = found; break; }
       }
     }
@@ -491,27 +485,18 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private modifyMethod(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { methodId, methodName, className } = modification.target;
-    const node = this.findClassNodeForRow(model, className, 'methods', methodId);
-    if (!node) {
-      console.warn(`[ClassDiagramModifier] modifyMethod: class '${className}' not found`);
-      return model;
-    }
-
-    const data = node.data as any;
-    const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
-
     let row: ClassifierMember | undefined;
     if (methodId) {
-      row = rows.find((r) => r.id === methodId);
-    }
-    if (!row) {
+      row = this.findRowById(model, 'methods', methodId);
+    } else if (className) {
+      const node = this.findClassNode(model, className);
       const candidates = [
         methodName,
         modification.changes.previousName,
         modification.changes.name,
       ].filter((v): v is string => Boolean(v));
-      for (const cand of candidates) {
-        const found = this.findMethodRow(node, cand);
+      for (const cand of node ? candidates : []) {
+        const found = this.findMethodRow(node!, cand);
         if (found) { row = found; break; }
       }
     }
@@ -599,10 +584,10 @@ export class ClassDiagramModifier implements DiagramModifier {
   }
 
   private modifyRelationship(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const edges = ModifierHelpers.edges(model);
-    if (edges.length === 0) {
+    if (!Array.isArray((model as any).edges)) {
       throw new Error('No relationships exist in the model to modify.');
     }
+    const edges = ModifierHelpers.edges(model);
 
     const changes = modification.changes;
     const target = modification.target;
@@ -738,37 +723,40 @@ export class ClassDiagramModifier implements DiagramModifier {
       return model;
     }
 
-    // Remove one attribute row: by id, else by name as develop matched it (exact or partial)
+    // Remove one attribute row: by id, or by name as develop matched it (exact or partial)
     if ((attributeId || attributeName) && className) {
-      const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
+      const node = classId ? ModifierHelpers.findNodeById(model, classId) : this.findClassNode(model, className);
       if (node) {
         const data = node.data as any;
         const rows: ClassifierMember[] = Array.isArray(data.attributes) ? data.attributes : [];
         const targetName = attributeName || modification.changes?.name || '';
-        const doomed = (attributeId && rows.find((row) => row.id === attributeId)) ||
-          (targetName ? this.findAttributeRow(node, targetName) : undefined);
+        const doomed = attributeId
+          ? rows.find((row) => row.id === attributeId)
+          : (targetName ? this.findAttributeRow(node, targetName) : undefined);
         if (doomed) data.attributes = rows.filter((row) => row !== doomed);
       }
       return model;
     }
 
-    // Remove one method row: by id, else by name as develop matched it (exact or partial)
+    // Remove one method row: by id, or by name as develop matched it (exact or partial)
     if ((methodId || methodName) && className) {
-      const node = (classId && ModifierHelpers.findNodeById(model, classId)) || this.findClassNode(model, className);
+      const node = classId ? ModifierHelpers.findNodeById(model, classId) : this.findClassNode(model, className);
       if (node) {
         const data = node.data as any;
         const rows: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
         const targetName = methodName || modification.changes?.name || '';
-        const doomed = (methodId && rows.find((row) => row.id === methodId)) ||
-          (targetName ? this.findMethodRow(node, targetName) : undefined);
+        const doomed = methodId
+          ? rows.find((row) => row.id === methodId)
+          : (targetName ? this.findMethodRow(node, targetName) : undefined);
         if (doomed) data.methods = rows.filter((row) => row !== doomed);
       }
       return model;
     }
 
     // Remove entire class
-    const targetNode = (classId ? ModifierHelpers.findNodeById(model, classId) : undefined) ||
-                       (className ? this.findClassNode(model, className) : undefined);
+    const targetNode = classId
+      ? ModifierHelpers.findNodeById(model, classId)
+      : (className ? this.findClassNode(model, className) : undefined);
     if (targetNode) {
       return ModifierHelpers.removeNodeWithChildren(model, targetNode.id);
     }
@@ -938,7 +926,12 @@ export class ClassDiagramModifier implements DiagramModifier {
       x: sourceNode.position.x + (sourceNode.width || 220) + 400,
       y: sourceNode.position.y,
     });
-    (newNode.data as any).attributes = extracted.map((r) => ({ ...r, id: ModifierHelpers.generateUniqueId('attr') }));
+    (newNode.data as any).attributes = extracted.map((r) => ({
+      id: ModifierHelpers.generateUniqueId('attr'),
+      name: r.name,
+      visibility: r.visibility || 'public',
+      attributeType: r.attributeType || 'str',
+    }));
     this.recalculateClassHeight(newNode);
     ModifierHelpers.addNode(model, newNode);
 
@@ -1057,7 +1050,12 @@ export class ClassDiagramModifier implements DiagramModifier {
         const key = this.normalizeAttributeName(a.name || '').toLowerCase();
         if (!seenAttrs.has(key)) {
           seenAttrs.add(key);
-          collectedAttrs.push({ ...a, id: ModifierHelpers.generateUniqueId('attr') });
+          collectedAttrs.push({
+            id: ModifierHelpers.generateUniqueId('attr'),
+            name: a.name,
+            visibility: a.visibility || 'public',
+            attributeType: a.attributeType || 'str',
+          });
         }
       }
       const methods: ClassifierMember[] = Array.isArray(data.methods) ? data.methods : [];
@@ -1065,7 +1063,7 @@ export class ClassDiagramModifier implements DiagramModifier {
         const key = this.normalizeMethodName(meth.name || '').toLowerCase();
         if (!seenMethods.has(key)) {
           seenMethods.add(key);
-          collectedMethods.push({ ...meth, id: ModifierHelpers.generateUniqueId('method') });
+          collectedMethods.push({ id: ModifierHelpers.generateUniqueId('method'), name: meth.name });
         }
       }
     }
@@ -1175,8 +1173,6 @@ export class ClassDiagramModifier implements DiagramModifier {
     (node.data as any).attributes = values.map((v) => ({
       id: ModifierHelpers.generateUniqueId('literal'),
       name: v,
-      attributeType: 'str',
-      visibility: 'public',
     }));
     this.recalculateClassHeight(node);
     ModifierHelpers.addNode(model, node);

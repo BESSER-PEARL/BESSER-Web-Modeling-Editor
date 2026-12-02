@@ -68,7 +68,8 @@ import {
   selectProject,
   selectProjectId,
   loadProjectThunk,
-  addAndSwitchDiagramThunk,
+  addDiagramThunk,
+  switchDiagramIndexThunk,
   bumpEditorRevision,
   setProjectConversation,
   recordAssistantTurnUsage,
@@ -717,16 +718,6 @@ export function useAssistantLogic({
           ...info.model,
           _suppressToasts: true,
         });
-        if (result?.checkFailed) {
-          // The validator could not be reached (or timed out): its `errors`
-          // describe that failure, not the model. Fail open — never ask the
-          // agent to "fix" a network error.
-          if (autoFixRef.current.fixInFlight) {
-            autoFixRef.current.fixInFlight = false;
-            settleAutoFixProgress('Could not re-check the diagram — the validator is unavailable.');
-          }
-          return;
-        }
         const errors: string[] = Array.isArray(result?.errors) ? result.errors : [];
         const wasRepair = autoFixRef.current.fixInFlight;
         if (errors.length === 0) {
@@ -1033,9 +1024,17 @@ export function useAssistantLogic({
       settleAutoFixProgress(autoFixFailedMessage(autoFixRef.current.issues), true);
     }
 
-    // assistant_message is rendered by onMessage, which also attaches its
-    // suggestedActions (carried on the ChatMessage) to that very message.
+    // Extract suggestedActions from assistant_message payloads before returning.
     if (payload.action === 'assistant_message') {
+      if (Array.isArray(payload.suggestedActions) && (payload.suggestedActions as unknown[]).length > 0) {
+        setMessages((prev) => {
+          const lastAssistant = [...prev].reverse().find((m) => m.role === 'assistant');
+          if (lastAssistant) {
+            attachMetaFromPayload(lastAssistant.id, payload as Record<string, unknown>);
+          }
+          return prev;
+        });
+      }
       return;
     }
     if (
@@ -1069,17 +1068,20 @@ export function useAssistantLogic({
       try {
         await injection.ensureTargetDiagramReady(diagramType);
 
-        // Use the combined add+switch thunk so the
-        // BesserEditor is reinitialized exactly once for a single
-        // user-visible create-tab action (previously add + switch
-        // produced two reinits in a tight render window).
         const title = typeof payload.title === 'string' ? payload.title : undefined;
-        await dispatch(addAndSwitchDiagramThunk({
+        const result = await dispatch(addDiagramThunk({
           diagramType: diagramType as SupportedDiagramType,
           title,
           traceSource: 'assistant',
         })).unwrap();
-        await waitForSwitchRender();
+
+        if (result?.index !== undefined) {
+          await dispatch(switchDiagramIndexThunk({
+            diagramType: diagramType as SupportedDiagramType,
+            index: result.index,
+          })).unwrap();
+          await waitForSwitchRender();
+        }
       } catch (error) {
         console.error('[useAssistantLogic] Failed to create diagram tab:', error);
         const errorMsg = error instanceof Error ? error.message : t('assistant.errors.unknownError');
@@ -1436,11 +1438,10 @@ export function useAssistantLogic({
      * surfaces); wireConversationDispatchers attaches them to the shared client
      * exactly once. The generating/progress clear lives in the PER-SURFACE
      * handler below since that is local UI state owned per surface. */
-    const appendIncomingMessage = (
-      message: ChatMessage,
-      responseTiming: string | null,
-      totalTiming: string | null,
-    ) => {
+    const onMessage = (message: ChatMessage) => {
+      const responseTiming = stopTimer('response');
+      const totalTiming = stopTimer('total');
+
       const role = message.isUser ? 'user' : 'assistant';
 
       // Voice transcription echo: the backend transcribes the audio (whisper)
@@ -1514,21 +1515,6 @@ export function useAssistantLogic({
           [kitMsg.id]: { ...prev[kitMsg.id], suggestedActions: suggested as SuggestedAction[] },
         }));
       }
-    };
-
-    const onMessage = (message: ChatMessage) => {
-      const responseTiming = stopTimer('response');
-      const totalTiming = stopTimer('total');
-      if (message.isUser) {
-        appendIncomingMessage(message, responseTiming, totalTiming);
-        return;
-      }
-      // An agent reply joins the same queue as injections and actions, so it
-      // is shown in arrival order. Appended directly, a message that follows an
-      // injection overtakes the injection's own message (which posts only after
-      // the model is converted, laid out and rendered), and its suggested
-      // actions land on a message that is no longer the last one — hidden.
-      enqueueAssistantTask(() => appendIncomingMessage(message, responseTiming, totalTiming));
     };
 
     const onInjection = (command: InjectionCommand) => {

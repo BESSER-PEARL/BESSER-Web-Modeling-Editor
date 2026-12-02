@@ -123,38 +123,6 @@ describe('assistant edges carry no placeholder route points', () => {
   });
 });
 
-describe('assistant subsystems keep their name clear of their components', () => {
-  // The «subsystem» stereotype and the name end ~51 px below the top edge.
-  const HEADER_BOTTOM = 51;
-
-  it('the converter stacks components below the header', () => {
-    const model = new ComponentDiagramConverter().convertCompleteSystem({
-      subsystems: [{ id: 's', name: 'Backend' }],
-      components: [
-        { id: 'a', name: 'Api', owner: 's' },
-        { id: 'b', name: 'Db', owner: 's' },
-      ],
-    }) as BESSERModel;
-    const children = model.nodes.filter((n) => n.parentId);
-    expect(children).toHaveLength(2);
-    for (const child of children) expect(child.position.y).toBeGreaterThan(HEADER_BOTTOM);
-  });
-
-  it('the modifier adds the first component of a subsystem below the header', () => {
-    const base = new ComponentDiagramConverter().convertCompleteSystem({
-      subsystems: [{ id: 's', name: 'Backend' }],
-    }) as BESSERModel;
-    const model = new ComponentDiagramModifier().applyModification(base, {
-      action: 'add_component',
-      target: { elementName: 'Api' },
-      changes: { owner: 'Backend' },
-    });
-    const child = model.nodes.find((n) => n.data.name === 'Api')!;
-    expect(child.parentId).toBeDefined();
-    expect(child.position.y).toBeGreaterThan(HEADER_BOTTOM);
-  });
-});
-
 // An empty stereotype means "header hidden", so the assistant always writes one.
 describe('assistant components, subsystems and deployment components carry a stereotype', () => {
   const stereotypes = (model: BESSERModel) =>
@@ -204,40 +172,5 @@ describe('assistant components, subsystems and deployment components carry a ste
       changes: { stereotype: '' },
     });
     expect(stereotypes(deployment)).toEqual([['Worker', 'solution']]);
-  });
-});
-
-describe('assistant state machines keep code blocks clear of the states', () => {
-  type Box = { position: { x: number; y: number }; width?: number; height?: number };
-  const overlaps = (a: Box, b: Box) =>
-    a.position.x < b.position.x + (b.width ?? 0) &&
-    b.position.x < a.position.x + (a.width ?? 0) &&
-    a.position.y < b.position.y + (b.height ?? 0) &&
-    b.position.y < a.position.y + (a.height ?? 0);
-
-  // Live (shots 102/105): code blocks went on the grid while the states kept
-  // the agent's positions, so blocks covered states.
-  it.each([
-    ['agent-positioned states', true],
-    ['grid-placed states', false],
-  ])('%s: no code block overlaps a state or another block', (_label, positioned) => {
-    const names = ['Pending', 'Paid', 'Shipped', 'Delivered', 'Cancelled'];
-    const model = new StateMachineConverter().convertCompleteSystem({
-      states: names.map((stateName, i) => ({
-        stateName,
-        ...(positioned && { position: { x: -940 + (i % 2) * 360, y: -600 + i * 120 } }),
-      })),
-      transitions: [],
-      codeBlocks: names.map((n) => ({ name: n, code: `class ${n}: pass` })),
-    }) as BESSERModel;
-    const nodes = (model as any).nodes as Array<Box & { type: string }>;
-    const blocks = nodes.filter((n) => n.type === 'StateCodeBlock');
-    const others = nodes.filter((n) => n.type !== 'StateCodeBlock');
-    expect(blocks).toHaveLength(5);
-    for (const block of blocks) {
-      for (const other of [...others, ...blocks.filter((b) => b !== block)]) {
-        expect(overlaps(block, other)).toBe(false);
-      }
-    }
   });
 });

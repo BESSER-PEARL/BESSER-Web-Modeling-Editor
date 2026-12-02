@@ -156,23 +156,21 @@ describe('BPMNDiagramConverter', () => {
       expect(result.edges).toHaveLength(0);
     });
 
-    it('writes the flow label to both data.name and data.label and keeps the default marker', () => {
+    it('writes the flow label to both data.name and data.label', () => {
       const result = converter.convertCompleteSystem({
         nodes: [
           { id: 'g', type: 'gateway', name: 'Ok?' },
           { id: 't', type: 'task', name: 'Ship' },
         ],
-        flows: [{ source: 'g', target: 't', name: 'yes', isDefault: true }],
+        flows: [{ source: 'g', target: 't', name: 'yes' }],
       });
       expect(result.edges).toHaveLength(1);
-      expect(result.edges[0].data).toMatchObject({ name: 'yes', label: 'yes', isDefault: true });
+      expect(result.edges[0].data).toMatchObject({ name: 'yes', label: 'yes', isDefault: false });
     });
 
-    it('convertSingleElement returns a one-node {nodes, edges} fragment', () => {
+    it('convertSingleElement wraps spec in a one-node process', () => {
       const result = converter.convertSingleElement({ type: 'task', name: 'Solo' });
-      expect(result.edges).toEqual([]);
-      expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0]).toMatchObject({ type: 'bpmnTask', data: { name: 'Solo' } });
+      expect(nodesByType(result, 'bpmnTask')).toHaveLength(1);
     });
 
     it('emits pools, swimlanes, and lane-parented nodes for pooled specs', () => {
@@ -302,11 +300,8 @@ describe('BPMNDiagramModifier', () => {
     return m;
   }
 
-  it('canHandle accepts both the BPMN and the generic state-machine vocabularies', () => {
-    for (const a of [
-      'add_task', 'add_gateway', 'add_event', 'add_flow', 'modify_node', 'remove_flow', 'remove_element',
-      'add_state', 'modify_state', 'add_transition', 'remove_transition',
-    ]) {
+  it('canHandle accepts the BPMN vocabulary', () => {
+    for (const a of ['add_task', 'add_gateway', 'add_event', 'add_flow', 'modify_node', 'remove_flow', 'remove_element']) {
       expect(modifier.canHandle(a)).toBe(true);
     }
     expect(modifier.canHandle('add_class')).toBe(false);
@@ -377,17 +372,6 @@ describe('BPMNDiagramModifier', () => {
       expect(result.edges).toHaveLength(1);
       expect(result.edges[0]).toMatchObject({ source: 'sp1', target: 'tx1' });
     });
-
-    it('add_transition is an alias of add_flow', () => {
-      const model = modelWithNodes();
-      const result: any = modifier.applyModification(model, {
-        action: 'add_transition',
-        target: {},
-        changes: { source: 'Start', target: 'Review' },
-      });
-      expect(result.edges).toHaveLength(1);
-      expect(result.edges[0]).toMatchObject({ source: 'evt1', target: 'task1' });
-    });
   });
 
   // ── resolveNode (id beats name) ───────────────────────────────────────────
@@ -423,17 +407,6 @@ describe('BPMNDiagramModifier', () => {
       expect(task.position.x).toBeGreaterThan(240);
     });
 
-    it('add_task mints a fresh id when the proposed one is taken', () => {
-      const model = modelWithNodes();
-      const result: any = modifier.applyModification(model, {
-        action: 'add_task',
-        target: { nodeId: 'task1', nodeName: 'Duplicate' },
-        changes: {},
-      });
-      expect(nodesByType(result, 'bpmnTask')).toHaveLength(2);
-      expect(new Set(result.nodes.map((n: any) => n.id)).size).toBe(result.nodes.length);
-    });
-
     it('add_gateway falls back to exclusive for unknown gateway types', () => {
       const result: any = modifier.applyModification(makeEmptyBPMNModel(), {
         action: 'add_gateway',
@@ -466,15 +439,6 @@ describe('BPMNDiagramModifier', () => {
       });
       const events = nodesByType(result, 'bpmnEndEvent');
       expect(events[0].data.eventType).toBe('default');
-    });
-
-    it('generic add_state infers the node kind from stateType', () => {
-      const result: any = modifier.applyModification(makeEmptyBPMNModel(), {
-        action: 'add_state',
-        target: { stateName: 'Wait' },
-        changes: { stateType: 'intermediateEvent' },
-      });
-      expect(nodesByType(result, 'bpmnIntermediateEvent')).toHaveLength(1);
     });
   });
 

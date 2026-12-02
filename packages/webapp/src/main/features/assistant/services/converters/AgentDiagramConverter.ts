@@ -19,6 +19,7 @@ import { AgentComponentType, REPLY_TYPE_TO_ACTION_TYPE } from '@besser/wme';
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { createEmptyV4Model, directionToHandle, estimateAgentNodeWidth } from '../shared/v4Builders';
+import { buildTransitionTrigger } from '../agentTransitionTrigger';
 
 /** Text shown with option buttons when the reply names none: BAF's own default (personalization translates it). */
 const DEFAULT_OPTIONS_LABEL = 'Choose an option';
@@ -90,11 +91,6 @@ export function buildAgentStateBody(raw: any, id: string): AgentBodyRow {
     row.sendReply = body.sendReply !== false;
   }
 
-  // Custom code: v4 code rows carry the source on `code`
-  if (actionType === 'CustomCodeAction' && (body.code || body.text)) {
-    row.code = body.code || body.text || '';
-  }
-
   // WebSocket message fields
   if (['WebSocketReplyMarkdownAction', 'WebSocketReplyHTMLAction', 'WebSocketReplySpeechAction'].includes(actionType)) {
     row.ws_message = body.ws_message || body.text || '';
@@ -127,7 +123,7 @@ export function buildIntentComponents(spec: any): { intent: AgentComponentEntry;
     bodies.push(bodyId);
     components[bodyId] = {
       id: bodyId,
-      name: typeof phrase === 'string' ? phrase : phrase?.text || '',
+      name: typeof phrase === 'string' ? phrase : phrase.text,
       type: AgentComponentType.AgentIntentBody,
       owner: intentId,
     };
@@ -135,94 +131,15 @@ export function buildIntentComponents(spec: any): { intent: AgentComponentEntry;
 
   const intent: AgentComponentEntry = {
     id: intentId,
-    name: spec.intentName || spec.name || '',
+    name: spec.intentName || spec.name,
     type: AgentComponentType.AgentIntent,
     owner: null,
-    intent_description: spec.intentDescription || spec.intent_description || spec.description || '',
+    intent_description: spec.intentDescription || spec.intent_description || '',
     bodies,
   };
   components[intentId] = intent;
   return { intent, components };
 }
-
-/** Component builders shared with the modifier's `add_*` component actions. */
-export const buildAgentComponent = {
-  rag(spec: any): AgentComponentEntry {
-    return {
-      id: generateUniqueId('rag'),
-      type: AgentComponentType.AgentRagElement,
-      name: spec.name || 'RAG DB',
-      owner: null,
-      llm_name: spec.llm_name || '',
-      llm_prompt: spec.llm_prompt || '',
-      k: spec.k ?? 4,
-      num_previous_messages: spec.num_previous_messages ?? 0,
-      embedding_provider: spec.embedding_provider || 'openai',
-      embedding_base_url: spec.embedding_base_url || '',
-      embedding_model: spec.embedding_model || '',
-      use_hybrid_rag: spec.use_hybrid_rag === true,
-      bm25_weight: typeof spec.bm25_weight === 'number' ? spec.bm25_weight : 0.6,
-    };
-  },
-  llm(spec: any): AgentComponentEntry {
-    return {
-      id: generateUniqueId('llm'),
-      type: AgentComponentType.AgentLLM,
-      name: spec.name || 'LLM',
-      owner: null,
-      provider: spec.provider || 'openai',
-      parameters: spec.parameters && typeof spec.parameters === 'object' ? spec.parameters : {},
-      num_previous_messages: spec.num_previous_messages ?? 1,
-      global_context: spec.global_context || '',
-    };
-  },
-  tool(spec: any): AgentComponentEntry {
-    return {
-      id: generateUniqueId('tool'),
-      type: AgentComponentType.AgentTool,
-      name: spec.name || 'Tool',
-      owner: null,
-      description: spec.description || '',
-      code: spec.code || '',
-    };
-  },
-  skill(spec: any): AgentComponentEntry {
-    return {
-      id: generateUniqueId('skill'),
-      type: AgentComponentType.AgentSkill,
-      name: spec.name || 'Skill',
-      owner: null,
-      content: spec.content || '',
-      description: spec.description || '',
-    };
-  },
-  workspace(spec: any): AgentComponentEntry {
-    return {
-      id: generateUniqueId('workspace'),
-      type: AgentComponentType.AgentWorkspace,
-      name: spec.name || 'Workspace',
-      owner: null,
-      path: spec.path || '',
-      description: spec.description || '',
-      writable: spec.writable !== false,
-      max_read_bytes: spec.max_read_bytes ?? 200000,
-    };
-  },
-  gui(spec: any): AgentComponentEntry {
-    const guiPageId = spec.gui_id || spec.name || 'gui_page';
-    return {
-      id: generateUniqueId('gui'),
-      type: AgentComponentType.AgentGUI,
-      name: guiPageId,
-      owner: null,
-      gui_id: guiPageId,
-      persist: spec.persist !== false,
-      is_form: spec.is_form === true,
-      width: spec.width || '',
-      guiModel: null,
-    };
-  },
-};
 
 /** Inline AgentState row height (px) — matches the AgentState node renderer. */
 export const agentStateHeight = (rowCount: number): number => Math.max(70, 41 + rowCount * 30);
@@ -297,7 +214,7 @@ export class AgentDiagramConverter implements DiagramConverter {
 
   convertCompleteSystem(systemSpec: any) {
     this.positionGenerator.reset();
-    const model = createEmptyV4Model('AgentDiagram', systemSpec.systemName || systemSpec.name || '');
+    const model = createEmptyV4Model('AgentDiagram');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const components: Record<string, AgentComponentEntry> = {};
@@ -353,78 +270,98 @@ export class AgentDiagramConverter implements DiagramConverter {
           ...(label && { name: label }),
           isManuallyLayouted: false,
           points: [],
-          // Canonical v4 transition condition (init edges carry none)
-          ...(isInitialTransition ? {} : buildTransitionConditionData(transition)),
+          // Init edges carry no condition; a transition without one reads as
+          // when_intent_matched (as develop's editor read an unset type).
+          ...(isInitialTransition
+            ? {}
+            : transition.condition
+              ? buildTransitionTrigger(transition)
+              : { transitionType: 'predefined', predefined: { predefinedType: 'when_intent_matched', intentName: '' } }),
         },
       });
     });
 
     // Remaining agent components (off-canvas)
-    const add = (entry: AgentComponentEntry) => {
-      components[entry.id] = entry;
-    };
-    (systemSpec.ragElements || []).forEach((spec: any) => add(buildAgentComponent.rag(spec)));
-    (systemSpec.llms || []).forEach((spec: any) => add(buildAgentComponent.llm(spec)));
-    (systemSpec.tools || []).forEach((spec: any) => add(buildAgentComponent.tool(spec)));
-    (systemSpec.skills || []).forEach((spec: any) => add(buildAgentComponent.skill(spec)));
-    (systemSpec.workspaces || []).forEach((spec: any) => add(buildAgentComponent.workspace(spec)));
-    (systemSpec.guis || []).forEach((spec: any) => add(buildAgentComponent.gui(spec)));
+    for (const ragSpec of (systemSpec.ragElements || [])) {
+      const ragId = generateUniqueId('rag');
+      components[ragId] = {
+        id: ragId,
+        type: AgentComponentType.AgentRagElement,
+        name: ragSpec.name || 'RAG DB',
+        owner: null,
+        llm_name: ragSpec.llm_name || '',
+        llm_prompt: ragSpec.llm_prompt || '',
+        k: ragSpec.k ?? 4,
+        embedding_provider: ragSpec.embedding_provider || 'openai',
+      };
+    }
+
+    for (const llmSpec of (systemSpec.llms || [])) {
+      const llmId = generateUniqueId('llm');
+      components[llmId] = {
+        id: llmId,
+        type: AgentComponentType.AgentLLM,
+        name: llmSpec.name,
+        owner: null,
+        provider: llmSpec.provider || 'openai',
+        num_previous_messages: llmSpec.num_previous_messages ?? 1,
+        global_context: llmSpec.global_context || '',
+      };
+    }
+
+    for (const toolSpec of (systemSpec.tools || [])) {
+      const toolId = generateUniqueId('tool');
+      components[toolId] = {
+        id: toolId,
+        type: AgentComponentType.AgentTool,
+        name: toolSpec.name,
+        owner: null,
+        description: toolSpec.description || '',
+        code: toolSpec.code || '',
+      };
+    }
+
+    for (const skillSpec of (systemSpec.skills || [])) {
+      const skillId = generateUniqueId('skill');
+      components[skillId] = {
+        id: skillId,
+        type: AgentComponentType.AgentSkill,
+        name: skillSpec.name,
+        owner: null,
+        content: skillSpec.content || '',
+        description: skillSpec.description || '',
+      };
+    }
+
+    for (const wsSpec of (systemSpec.workspaces || [])) {
+      const wsId = generateUniqueId('workspace');
+      components[wsId] = {
+        id: wsId,
+        type: AgentComponentType.AgentWorkspace,
+        name: wsSpec.name,
+        owner: null,
+        path: wsSpec.path || '',
+        description: wsSpec.description || '',
+        writable: wsSpec.writable !== false,
+        max_read_bytes: wsSpec.max_read_bytes ?? 200000,
+      };
+    }
+
+    for (const guiSpec of (systemSpec.guis || [])) {
+      const guiId = generateUniqueId('gui');
+      components[guiId] = {
+        id: guiId,
+        type: AgentComponentType.AgentGUI,
+        name: guiSpec.gui_id || guiSpec.name || '',
+        owner: null,
+        gui_id: guiSpec.gui_id || '',
+        persist: guiSpec.persist !== false,
+        is_form: guiSpec.is_form === true,
+        width: guiSpec.width || '',
+      };
+    }
 
     model.components = components;
     return model;
   }
-}
-
-/**
- * Lift a spec's flat `condition` / `conditionValue` pair (or the modeling
- * agent's `intentName`) into the canonical v4 `{transitionType, predefined |
- * custom}` data. Mirrors the legacy-flat handling of
- * `liftAgentTransitionDataToV4` in the library's versionConverter.
- */
-export function buildTransitionConditionData(transition: any): Record<string, unknown> {
-  const condition: string | undefined = transition.condition;
-  const conditionValue = transition.conditionValue;
-
-  if (condition === 'custom_condition') {
-    // No event, only a condition: the backend generates `when_condition(...)` for it.
-    const code = String(transition.conditionCode || '').trim();
-    return {
-      transitionType: 'custom',
-      predefined: { predefinedType: '' },
-      custom: { event: 'None', condition: code ? [code] : [] },
-    };
-  }
-
-  if (condition === 'custom_transition') {
-    return {
-      transitionType: 'custom',
-      custom: {
-        event: transition.event || 'WildcardEvent',
-        condition: conditionValue ? [String(conditionValue)] : [],
-      },
-    };
-  }
-
-  if (condition) {
-    const predefined: Record<string, unknown> = { predefinedType: condition };
-    if (condition === 'when_intent_matched') {
-      predefined.intentName = transition.intentName || conditionValue || '';
-    } else if (condition === 'when_file_received') {
-      predefined.fileType = transition.fileType || conditionValue || '';
-    } else if (condition === 'when_form_submitted') {
-      predefined.formGuiId = transition.formGuiId || transition.guiId || conditionValue || '';
-    } else if (condition !== 'when_no_intent_matched' && condition !== 'auto' && conditionValue !== undefined) {
-      predefined.conditionValue = conditionValue;
-    }
-    return { transitionType: 'predefined', predefined };
-  }
-
-  if (transition.intentName) {
-    return {
-      transitionType: 'predefined',
-      predefined: { predefinedType: 'when_intent_matched', intentName: transition.intentName },
-    };
-  }
-  // No condition: develop left the type unset, which reads as when_intent_matched.
-  return { transitionType: 'predefined', predefined: { predefinedType: 'when_intent_matched', intentName: '' } };
 }

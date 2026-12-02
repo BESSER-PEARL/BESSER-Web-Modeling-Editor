@@ -834,7 +834,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <KeyRound className="size-5" />
-            {title ?? t('assistant.chat.useOwnApiKey')}
+            {title ?? 'Use your own API key'}
           </DialogTitle>
           <DialogDescription>
             {description ?? (

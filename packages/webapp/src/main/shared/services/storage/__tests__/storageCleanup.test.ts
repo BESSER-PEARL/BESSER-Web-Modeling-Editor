@@ -121,20 +121,19 @@ describe('deleteStoredProjects', () => {
 });
 
 describe('checkLocalStorageQuota', () => {
-  it('announces the warning with the usage once storage passes 80% of the quota', () => {
+  it('announces the warning with the usage once storage passes 4 MB', () => {
     const listener = vi.fn();
     window.addEventListener(STORAGE_QUOTA_WARNING_EVENT, listener);
     try {
       checkLocalStorageQuota();
       expect(listener).not.toHaveBeenCalled();
 
-      // The quota counts UTF-16 characters (~5M); 4.3M characters is past 80%.
-      localStorage.setItem('besser_big', 'x'.repeat(4.3 * 1024 * 1024));
+      localStorage.setItem('besser_big', 'x'.repeat(2.2 * 1024 * 1024));
       checkLocalStorageQuota();
       expect(listener).toHaveBeenCalledTimes(1);
       const detail = (listener.mock.calls[0][0] as CustomEvent).detail;
-      expect(detail.usageBytes).toBeGreaterThanOrEqual(8 * 1024 * 1024);
-      expect(detail.limitBytes).toBe(10 * 1024 * 1024);
+      expect(detail.usageBytes).toBeGreaterThanOrEqual(4 * 1024 * 1024);
+      expect(detail.limitBytes).toBe(5 * 1024 * 1024);
 
       // Rate-limited: a second save right after does not repeat it.
       checkLocalStorageQuota();

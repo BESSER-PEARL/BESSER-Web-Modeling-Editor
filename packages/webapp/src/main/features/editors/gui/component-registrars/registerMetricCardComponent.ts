@@ -4,7 +4,6 @@ import i18n from '@/main/shared/i18n';
 import { MetricCardConfig } from '../configs/metricCardConfigs';
 import { markEndpointTrait } from '../configs/endpoint';
 import { getAttributeOptionsByClassId, getEndsByClassId, getClassOptions } from '../diagram-helpers';
-import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build metric card props from attributes
@@ -168,7 +167,10 @@ export const registerMetricCardComponent = (editor: any, config: MetricCardConfi
         (this as any).__reactRoot.render(React.createElement(config.component, props));
       },
       removed() {
-        unmountReactRootLater(this as any);
+        if ((this as any).__reactRoot) {
+          (this as any).__reactRoot.unmount();
+          (this as any).__reactRoot = null;
+        }
       },
     },
     isComponent: (el: any) => {

@@ -91,14 +91,15 @@ vi.mock('../KnowledgeGraphInspector', () => ({
   ),
 }));
 vi.mock('../KnowledgeGraphPalette', () => ({ KnowledgeGraphPalette: () => null }));
-vi.mock('../KgCanvasControls', () => ({
-  KgCanvasControls: ({ canUndo, canRedo, onUndo, onRedo }: any) => (
+vi.mock('../KnowledgeGraphToolbar', () => ({
+  KnowledgeGraphToolbar: ({ canUndo, canRedo, onUndo, onRedo }: any) => (
     <div>
       <button data-testid="undo" disabled={!canUndo} onClick={onUndo} />
       <button data-testid="redo" disabled={!canRedo} onClick={onRedo} />
     </div>
   ),
 }));
+vi.mock('../KgCanvasControls', () => ({ KgCanvasControls: () => null }));
 vi.mock('../KgDeleteConfirmDialog', () => ({ KgDeleteConfirmDialog: () => null }));
 
 import { KnowledgeGraphEditor } from '../KnowledgeGraphEditor';
@@ -400,22 +401,5 @@ describe('KnowledgeGraphEditor: undo and redo', () => {
     click('key-redo');
 
     expect(text('canvas-a-x')).toBe('1');
-  });
-});
-
-// develop's top toolbar showed "N nodes · M relations"; the controls bar that replaced it did not.
-describe('KnowledgeGraphEditor: graph size', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('shows how many nodes and relations the graph has', () => {
-    vi.useFakeTimers();
-    store.diagram = diagramOf(MODEL);
-    render(
-      <MemoryRouter>
-        <Harness />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByTestId('kg-counts')).toHaveTextContent('2 nodes · 1 relation');
   });
 });

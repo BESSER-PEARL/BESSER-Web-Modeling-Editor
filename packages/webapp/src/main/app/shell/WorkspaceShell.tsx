@@ -74,7 +74,6 @@ import { DiagramTabs } from '../../features/editors/diagram-tabs/DiagramTabs';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { AboutDialog } from '../../shared/dialogs/AboutDialog';
 import { AssistantImportDialog } from '../../features/assistant/components/AssistantImportDialog';
-import { OnboardingChecklist } from '../../features/onboarding/OnboardingChecklist';
 import { DeployDialog } from '../../features/deploy/dialogs/DeployDialog';
 import { DeployResultDialog } from '../../features/deploy/dialogs/DeployResultDialog';
 import type { GeneratorMenuMode, GeneratorType } from '../../shared/types/workspace-types';
@@ -86,14 +85,6 @@ import { useGitHubStar } from './hooks/useGitHubStar';
 import { useDialogStates } from './hooks/useDialogStates';
 import { globalConfirm } from '../../shared/services/confirm/globalConfirm';
 import type { QualityCheckResult, QualityCheckState } from '../../shared/types/quality-check';
-import {
-  loadUserModelValidationRecords,
-  saveUserModelValidationRecords,
-  semanticModelFingerprint,
-  shouldPromptBeforeLeaving,
-  userModelValidationStatus,
-  type UserModelValidationRecords,
-} from './userModelValidation';
 import type { AgentVariantOption } from './topbar-types';
 import { useHasOpened } from '../hooks/useHasOpened';
 import { useStableCallback } from '../hooks/useStableCallback';
@@ -178,22 +169,35 @@ interface WorkspaceShellProps {
   onboarding?: OnboardingHook;
 }
 
+interface UserModelValidationRecord {
+  validatedAt: string;
+  outcome: 'valid' | 'errors';
+  modelFingerprint: string | null;
+}
+
+const createModelFingerprint = (model: unknown): string | null => {
+  if (model === undefined || model === null) {
+    return null;
+  }
+
+  try {
+    return JSON.stringify(model);
+  } catch {
+    return null;
+  }
+};
+
 const isModelEmpty = (model: unknown): boolean => {
   if (!model || typeof model !== 'object') {
     return true;
   }
-  // v4 models carry `nodes` / `edges` arrays; legacy v3 models `elements` / `relationships` records.
-  const { nodes, edges, elements, relationships } = model as {
-    nodes?: unknown[];
-    edges?: unknown[];
+  const { elements, relationships } = model as {
     elements?: Record<string, unknown>;
     relationships?: Record<string, unknown>;
   };
-  const hasNodes = Array.isArray(nodes) && nodes.length > 0;
-  const hasEdges = Array.isArray(edges) && edges.length > 0;
   const hasElements = !!elements && Object.keys(elements).length > 0;
   const hasRelationships = !!relationships && Object.keys(relationships).length > 0;
-  return !hasNodes && !hasEdges && !hasElements && !hasRelationships;
+  return !hasElements && !hasRelationships;
 };
 
 export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
@@ -248,9 +252,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   // Restore the drawer to wherever the user left it this tab (sessionStorage).
   // Defaults to closed when nothing is stored or storage is unavailable.
   const [isAssistantWorkspaceOpen, setIsAssistantWorkspaceOpen] = useState<boolean>(readAssistantDrawerOpen);
-  const [userModelValidationByDiagramId, setUserModelValidationByDiagramId] = useState<UserModelValidationRecords>(
-    loadUserModelValidationRecords,
-  );
+  const [userModelValidationByDiagramId, setUserModelValidationByDiagramId] = useState<Record<string, UserModelValidationRecord>>({});
 
   // Derived values
   const activeUmlType = useMemo(
@@ -498,37 +500,43 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     if (!targetDiagram?.id) {
       return 'not_validated';
     }
-    return userModelValidationStatus(userModelValidationByDiagramId[targetDiagram.id], targetDiagram.model);
-  }, [userModelValidationByDiagramId]);
 
-  useEffect(() => {
-    saveUserModelValidationRecords(userModelValidationByDiagramId);
-  }, [userModelValidationByDiagramId]);
+    const record = userModelValidationByDiagramId[targetDiagram.id];
+    if (!record) {
+      return 'not_validated';
+    }
 
-  // Baseline a User Model the first time it is opened, so leaving it without
-  // edits never asks for validation.
-  const activeUserDiagramId = currentProject?.currentDiagramType === 'UserDiagram' ? diagram?.id : undefined;
-  useEffect(() => {
-    if (!activeUserDiagramId || userModelValidationByDiagramId[activeUserDiagramId]) return;
-    setUserModelValidationByDiagramId((previous) => previous[activeUserDiagramId] ? previous : {
-      ...previous,
-      [activeUserDiagramId]: { validatedAt: null, outcome: 'unvalidated', fingerprint: semanticModelFingerprint(diagram?.model) },
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseline once per diagram, not on every autosave
-  }, [activeUserDiagramId]);
+    const currentFingerprint = createModelFingerprint(targetDiagram.model);
+    if (record.modelFingerprint !== currentFingerprint) {
+      return 'stale';
+    }
+
+    // If we have a stable model fingerprint match, consider the validation current.
+    if (record.modelFingerprint !== null || currentFingerprint !== null) {
+      return record.outcome;
+    }
+
+    const diagramUpdatedAt = Date.parse(targetDiagram.lastUpdate || '');
+    const validatedAt = Date.parse(record.validatedAt);
+    if (!Number.isNaN(diagramUpdatedAt) && !Number.isNaN(validatedAt) && diagramUpdatedAt > validatedAt) {
+      return 'stale';
+    }
+
+    return record.outcome;
+  }, [userModelValidationByDiagramId]);
 
   // Handlers below that the memoized top bar / sidebar receive read the active diagram,
   // which changes on every autosave, so they use stable identities (useStableCallback).
   const handleTrackedQualityCheck = useStableCallback(async (): Promise<QualityCheckResult> => {
     const result = await onQualityCheck();
     if (result.executed && currentProject?.currentDiagramType === 'UserDiagram' && diagram?.id) {
-      const fingerprint = semanticModelFingerprint(diagram.model);
+      const modelFingerprint = createModelFingerprint(diagram.model);
       setUserModelValidationByDiagramId((previous) => ({
         ...previous,
         [diagram.id]: {
           validatedAt: new Date().toISOString(),
           outcome: result.passed ? 'valid' : 'errors',
-          fingerprint,
+          modelFingerprint,
         },
       }));
     }
@@ -541,9 +549,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const semanticCheckAvailable = Boolean(onSemanticCheck) && currentProject?.currentDiagramType === 'ClassDiagram';
 
   const ensureUserModelValidationBeforeNavigation = useCallback(async (): Promise<boolean> => {
-    // Only the User Model editor itself asks (never Settings or other pages,
-    // where there is no editor to validate).
-    if (currentProject?.currentDiagramType !== 'UserDiagram' || !diagram || location.pathname !== '/') {
+    if (currentProject?.currentDiagramType !== 'UserDiagram' || !diagram) {
       return true;
     }
 
@@ -551,8 +557,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       return true;
     }
 
-    const record = userModelValidationByDiagramId[diagram.id];
-    if (!shouldPromptBeforeLeaving(record, diagram.model)) {
+    const status = getUserModelValidationStatus(diagram);
+    if (status === 'valid') {
       return true;
     }
 
@@ -564,16 +570,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     });
 
     if (!shouldValidate) {
-      const dismissedFingerprint = semanticModelFingerprint(diagram.model);
-      setUserModelValidationByDiagramId((previous) => previous[diagram.id]
-        ? { ...previous, [diagram.id]: { ...previous[diagram.id], dismissedFingerprint } }
-        : previous);
       return true;
     }
 
     const result = await handleTrackedQualityCheck();
-    // Validation could not run (it already said why): never trap the user here.
-    if (!result.executed || result.passed) {
+    if (!result.executed) {
+      return false;
+    }
+
+    if (result.passed) {
       return true;
     }
 
@@ -586,7 +591,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     });
 
     return confirmLeaveWithIssues;
-  }, [currentProject?.currentDiagramType, diagram, handleTrackedQualityCheck, location.pathname, t, userModelValidationByDiagramId]);
+  }, [currentProject?.currentDiagramType, diagram, getUserModelValidationStatus, handleTrackedQualityCheck, t]);
 
   const handleSwitchDiagramType = useStableCallback(async (type: SupportedDiagramType) => {
     const canProceed = await ensureUserModelValidationBeforeNavigation();
@@ -1040,7 +1045,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   const handleImportBpmnDiagram = useStableCallback(async () => {
     if (!currentProject) {
-      reportError(t('shell.errors.noProject'));
+      reportError('Create or load a project first.');
       return;
     }
 
@@ -1048,11 +1053,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       const result = await importBpmnDiagramToProject();
       toast.success(result.message);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('shell.errors.unknown');
+      const message = error instanceof Error ? error.message : 'Unknown error';
       if (message.toLowerCase().includes('cancel')) {
         return;
       }
-      reportError(t('shell.import.failed', { message }), { error });
+      reportError(`Import failed: ${message}`, { error });
     }
   });
 
@@ -1157,9 +1162,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         headerBackgroundClass={headerBackgroundClass}
         outlineButtonClass={outlineButtonClass}
         primaryGenerateClass={primaryGenerateClass}
-        showQualityCheck={
-          showQualityCheck && currentDiagramType !== 'GUINoCodeDiagram' && currentDiagramType !== 'QuantumCircuitDiagram'
-        }
+        showQualityCheck={showQualityCheck}
         generatorMode={generatorMode}
         isGenerating={isGenerating || isDockerComposing}
         isAuthenticated={isAuthenticated}

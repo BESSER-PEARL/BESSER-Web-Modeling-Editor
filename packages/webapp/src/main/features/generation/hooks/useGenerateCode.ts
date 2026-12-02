@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { BesserEditor, UMLModel } from '@besser/wme';
+import { ApollonEditor, UMLModel } from '@besser/wme';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -336,7 +336,7 @@ export const useGenerateCode = () => {
         ...flatProject,
         name: normalizeProjectName(currentProject.name || 'project'),
         settings: {
-          ...(flatProject.settings as Record<string, unknown> | undefined),
+          ...(flatProject.settings as Record<string, unknown> ?? {}),
           generator: generatorType,
           config: config
         }
@@ -378,7 +378,7 @@ export const useGenerateCode = () => {
 
   const runGeneration = useCallback(
     async (
-      editor: BesserEditor | null,
+      editor: ApollonEditor | null,
       generatorType: string,
       diagramTitle: string,
       config?: GeneratorConfig[keyof GeneratorConfig],
@@ -427,8 +427,8 @@ export const useGenerateCode = () => {
       // what gets validated.
       if (editor) {
         const validationResult = modelOverride
-          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true })
-          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
+          ? await validateDiagram(null, diagramTitle, modelForGeneration)
+          : await validateDiagram(editor, diagramTitle);
         if (!validationResult.isValid) {
           reportError(validationResult.message || t('generation.toasts.validationFailed'));
           return {
@@ -449,8 +449,7 @@ export const useGenerateCode = () => {
       // Prepare body for single diagram generation. modelOverride is used by
       // agent personalization to ship the un-personalized base instead of
       // whatever variant happens to be active in the editor — see
-      // handleAgentGenerate in useGeneratorExecution. Validation above still
-      // runs against the live editor model.
+      // handleAgentGenerate in useGeneratorExecution.
       const body: DiagramInput = {
         title: diagramTitle,
         model: generatorType === 'agent' ? prepareAgentModelForBackend(modelForGeneration) : flattenUserDiagramForBackend(modelForGeneration),

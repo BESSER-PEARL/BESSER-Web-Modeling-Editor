@@ -1,28 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AGENT_LLM_PROVIDERS, UMLDiagramType, canonicalizeAgentLLMProvider, diagramBridge } from '@besser/wme';
+import { UMLDiagramType, canonicalizeAgentLLMProvider, diagramBridge } from '@besser/wme';
 import type { AgentLLMProviderType } from '@besser/wme';
 import { useProject } from '../../app/hooks/useProject';
 import { getActiveDiagram, isUMLModel } from '../../shared/types/project';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { DEFAULT_AGENT_RUNTIME_CONFIG, type AgentRuntimeConfig } from '../../shared/services/storage/local-storage-repository';
 import { normalizeStoredPlatform } from './runtimeConfigKeys';
-import { listAgentLLMElements } from './agentLlmUtils';
-import { normalizeStoredAgentModel } from '../../shared/utils/projectExportUtils';
+import { getAgentComponents } from '../../shared/utils/projectExportUtils';
 import { AgentRuntimePanel } from './AgentRuntimePanel';
 
-/** Provider on an AgentLLM definition. Canonical keys only — see canonicalizeAgentLLMProvider. */
+/** Provider on a diagram AgentLLM element. Canonical keys only — see canonicalizeAgentLLMProvider. */
 export type AgentLLMElementProvider = AgentLLMProviderType;
 
-/**
- * Flat UI view of an `AgentLLM` definition. Definitions live as off-canvas
- * `AgentLLM` components in the v4 `model.components` map (edited on the agent
- * Components page); legacy data-only `AgentLLM` canvas nodes are still listed.
- */
 export type AgentLLMElement = {
   id: string;
   type: 'AgentLLM';
   name: string;
+  owner: string | null;
+  bounds: { x: number; y: number; width: number; height: number };
   provider: AgentLLMElementProvider;
   parameters: Record<string, unknown>;
   num_previous_messages: number;
@@ -56,36 +52,41 @@ const AGENT_LLM_PROVIDER_DISPLAY_ORDER: readonly AgentLLMProviderType[] = [
   'replicate', 'ollama',
 ];
 
-// Any canonical provider missing from the display order is appended so the
-// dropdown can never silently drop a provider the library accepts.
-export const AGENT_LLM_PROVIDER_OPTIONS: Array<{ value: AgentLLMElementProvider; label: string }> = [
-  ...AGENT_LLM_PROVIDER_DISPLAY_ORDER,
-  ...AGENT_LLM_PROVIDERS.filter((value) => !AGENT_LLM_PROVIDER_DISPLAY_ORDER.includes(value)),
-].map((value) => ({ value, label: AGENT_LLM_PROVIDER_LABELS[value] }));
+export const AGENT_LLM_PROVIDER_OPTIONS: Array<{ value: AgentLLMElementProvider; label: string }> =
+  AGENT_LLM_PROVIDER_DISPLAY_ORDER.map((value) => ({ value, label: AGENT_LLM_PROVIDER_LABELS[value] }));
 
-/**
- * Normalize an `AgentLLM` definition into the flat UI view, applying the
- * deserialize defaults (provider 'openai', parameters {}, 1 previous
- * message, empty global context). Accepts a v4 node (`{ id, type, data }`)
- * or a flat record carrying the properties inline (a component, a legacy v3
- * element or a node's `data` block).
- */
+const isAgentLLMElement = (value: unknown): value is AgentLLMElement => {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as { type?: unknown };
+  return candidate.type === 'AgentLLM';
+};
+
 export const normalizeAgentLLMElement = (raw: any, fallbackId: string): AgentLLMElement => {
-  const data = raw?.data && typeof raw.data === 'object' ? raw.data : (raw ?? {});
   // Accepts legacy spellings and maps them onto the canonical key, so a config
   // saved before 'huggingface_api' existed is migrated rather than reset.
-  const provider = canonicalizeAgentLLMProvider(typeof data.provider === 'string' ? data.provider : '');
+  const provider = canonicalizeAgentLLMProvider(raw?.provider);
   const parameters =
-    data.parameters && typeof data.parameters === 'object' && !Array.isArray(data.parameters)
-      ? (data.parameters as Record<string, unknown>)
+    raw?.parameters && typeof raw.parameters === 'object' && !Array.isArray(raw.parameters)
+      ? (raw.parameters as Record<string, unknown>)
       : {};
-  const numPrev = typeof data.num_previous_messages === 'number' ? data.num_previous_messages : 1;
+  const numPrev = typeof raw?.num_previous_messages === 'number' ? raw.num_previous_messages : 1;
   const globalContext =
-    data.global_context == null ? '' : typeof data.global_context === 'string' ? data.global_context : String(data.global_context);
+    raw?.global_context == null ? '' : typeof raw.global_context === 'string' ? raw.global_context : String(raw.global_context);
+  const bounds =
+    raw?.bounds && typeof raw.bounds === 'object'
+      ? {
+          x: typeof raw.bounds.x === 'number' ? raw.bounds.x : 0,
+          y: typeof raw.bounds.y === 'number' ? raw.bounds.y : 0,
+          width: typeof raw.bounds.width === 'number' ? raw.bounds.width : 200,
+          height: typeof raw.bounds.height === 'number' ? raw.bounds.height : 90,
+        }
+      : { x: 0, y: 0, width: 200, height: 90 };
   return {
     id: typeof raw?.id === 'string' && raw.id ? raw.id : fallbackId,
     type: 'AgentLLM',
-    name: typeof data.name === 'string' ? data.name : '',
+    name: typeof raw?.name === 'string' ? raw.name : '',
+    owner: raw?.owner ?? null,
+    bounds,
     provider,
     parameters,
     num_previous_messages: numPrev,
@@ -119,11 +120,12 @@ export const AgentConfigurationPanel: React.FC = () => {
   useEffect(() => setAgentRuntimeConfig(runtimeConfigInitial), [runtimeConfigInitial]);
   useEffect(() => { diagramBridge.setAgentPlatform(agentRuntimeConfig.agentPlatform); }, [agentRuntimeConfig.agentPlatform]);
 
-  // The runtime panel only reads the LLMs' ids and names; legacy component locations are folded in first.
-  const agentLLMElements = useMemo(
-    () => (currentAgentModel ? listAgentLLMElements(normalizeStoredAgentModel(currentAgentDiagram)) : []),
-    [currentAgentModel, currentAgentDiagram],
-  );
+  const agentLLMElements = useMemo(() => {
+    if (!currentAgentModel) return [];
+    return Object.entries(getAgentComponents(currentAgentDiagram))
+      .filter(([, element]) => isAgentLLMElement(element))
+      .map(([id, element]) => normalizeAgentLLMElement(element, id));
+  }, [currentAgentModel, currentAgentDiagram]);
 
   const updateAgentRuntimeConfig = useCallback((patch: Partial<AgentRuntimeConfig>) => {
     setAgentRuntimeConfig((previous) => {
