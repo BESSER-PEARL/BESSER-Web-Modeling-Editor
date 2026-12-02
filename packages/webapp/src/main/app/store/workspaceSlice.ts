@@ -9,6 +9,7 @@ import {
   MAX_DIAGRAMS_PER_TYPE,
   PerspectiveSettings,
   ProjectConversation,
+  AssistantTurnUsage,
   ProjectDiagram,
   SupportedDiagramType,
   QuantumCircuitData,
@@ -26,6 +27,7 @@ import { track, trackFailure } from '../../shared/services/analytics/events';
 import { DeepPartial } from '../../shared/utils/types';
 import { getUserMetaModelV4 } from '@besser/wme';
 import i18n from '../../shared/i18n';
+import { addTurnUsage } from '../../shared/utils/assistantUsage';
 import {
   recordDiagramCreated,
   recordDiagramDeleted,
@@ -34,6 +36,7 @@ import {
   recordElementLineage,
 } from '../../shared/traceability/traceStore';
 import type { DiagramChangeSource } from '../../shared/traceability/traceStore';
+import { dropLatestAgentIteration, recordAgentIteration } from '../../shared/services/agentChanges/agentChanges';
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -87,7 +90,7 @@ function deriveEditorOptions(base: EditorOptions, diagramType: SupportedDiagramT
 
 function buildInitialState(): WorkspaceState {
   let project: BesserProject | null = null;
-  let editorOptions = { ...defaultEditorOptions };
+  const editorOptions = { ...defaultEditorOptions };
 
   try {
     project = ProjectStorageRepository.getCurrentProject();
@@ -301,11 +304,13 @@ export type DiagramModelUpdate = Partial<Pick<ProjectDiagram, 'model' | 'title' 
   /** Who made the change, for the project trace: the user on the canvas (default), the assistant, or a model
    *  generator (a template, an import, a derivation from another diagram). */
   traceSource?: DiagramChangeSource;
+  /** The user undoes the assistant's last edit: its change marks are dropped with it. */
+  undoesAssistantEdit?: boolean;
 };
 
 export const updateDiagramModelThunk = createAsyncThunk(
   'workspace/updateDiagramModel',
-  async ({ traceSource = 'user', ...updates }: DiagramModelUpdate, { getState }) => {
+  async ({ traceSource = 'user', undoesAssistantEdit, ...updates }: DiagramModelUpdate, { getState }) => {
     const state = getState() as { workspace: WorkspaceState };
     const { project, activeDiagramType, activeDiagramIndex } = state.workspace;
     if (!project) return null;
@@ -344,6 +349,10 @@ export const updateDiagramModelThunk = createAsyncThunk(
       recordDiagramUpdate(project, activeDiagramType, updated, current.model, updated.model, traceSource);
     }
     if (updates.title !== undefined) recordDiagramRenamed(project, current.id, current.title, updates.title);
+    // What the assistant changed is marked on the canvas until the user clears the marks (view only).
+    if (updates.model && traceSource === 'assistant')
+      recordAgentIteration(project.id, current.id, current.model, updated.model);
+    if (undoesAssistantEdit) dropLatestAgentIteration(project.id, current.id);
     return updated;
   },
 );
@@ -879,6 +888,33 @@ const workspaceSlice = createSlice({
         ProjectStorageRepository.saveProject(state.project!);
       });
     },
+    /** A usage report of an assistant turn: added to this copy's running total (`previous`: the turn's earlier report). */
+    recordAssistantTurnUsage(
+      state,
+      action: PayloadAction<{
+        projectId: string;
+        previous?: AssistantTurnUsage;
+        usage: AssistantTurnUsage;
+        at: string;
+      }>,
+    ) {
+      const { projectId, previous, usage, at } = action.payload;
+      if (state.project?.id !== projectId) return;
+      const totals = state.project.assistantUsage;
+      state.project.assistantUsage = { ...totals, [projectId]: addTurnUsage(totals?.[projectId], previous, usage, at) };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
+    /** Whether the assistant conversation is saved in the project's GitHub repo (`settings.publishAssistantConversation`). */
+    setPublishAssistantConversation(state, action: PayloadAction<{ projectId: string; publish: boolean }>) {
+      const { projectId, publish } = action.payload;
+      if (state.project?.id !== projectId) return;
+      state.project.settings = { ...state.project.settings, publishAssistantConversation: publish };
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
     clearError(state) {
       state.error = null;
     },
@@ -1206,6 +1242,8 @@ export const {
   bumpEditorRevision,
   setProjectAttribution,
   setProjectConversation,
+  recordAssistantTurnUsage,
+  setPublishAssistantConversation,
   clearError,
   updateProjectInfo,
   changeEditorMode,

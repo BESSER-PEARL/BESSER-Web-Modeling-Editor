@@ -406,7 +406,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-            <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain p-3">
+            {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+            <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain p-3">
               {messages.length === 0 && !isGenerating ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
                   <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-muted/60">

@@ -99,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Componente",
       "deployment": "Despliegue",
-      "user": "Usuario",
+      "user": "Perfil de usuario",
       "neuralNet": "Red neuronal",
       "gui": "GUI",
       "quantum": "Cuántico",
@@ -107,7 +107,7 @@
     },
     "route": {
       "settings": "Configuración",
-      "agentCustomization": "Personalización del agente",
+      "agentCustomization": "Configuración del agente",
       "agentPersonalization": "Personalización avanzada del agente",
       "agentMappings": "Asignaciones de agente",
       "agentComponents": "Componentes",
@@ -198,60 +198,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Trabajando en ello…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Preparando tu configuración…",
       "rules": "Aplicando la correspondencia predefinida basada en la literatura para recomendar una configuración adecuada.",
-      "llm": "Esto puede tardar un poco en elaborar la mejor configuración basada en LLM para el perfil de usuario seleccionado.",
-      "transform": "Esto puede tardar un poco en elaborar la mejor configuración de agente transformada y aplicarla a tu diagrama."
+      "llm": "Esto puede tardar un poco en elaborar la mejor configuración basada en LLM para el perfil de usuario seleccionado."
     },
-    "title": "Personalización del agente",
-    "subtitle": "Adapta tu agente a un perfil de usuario específico del diagrama de usuario. Ajusta cómo habla, se ve y se comporta para coincidir con esa audiencia, y luego guarda el resultado como una configuración con nombre entre las que podrás alternar más tarde.",
-    "tabsAriaLabel": "Secciones de configuración del agente",
-    "tab": {
-      "runtime": "Ejecución del agente",
-      "personalization": "Personalización"
-    },
-    "loadSavedLabel": "Cargar una personalización guardada",
-    "activeBadgeTitleFallback": "Personalización sin nombre",
-    "activeLabel": "Activa: {{name}}",
-    "unnamedShort": "Sin nombre",
-    "selectAriaLabel": "Cargar una personalización guardada",
-    "noSavedYet": "Aún no hay personalizaciones guardadas",
-    "selectSaved": "Seleccionar una personalización guardada",
-    "load": "Cargar",
-    "section": {
-      "show": "Mostrar",
-      "hide": "Ocultar"
-    },
-    "profileMapping": {
-      "title": "Asignación de perfil de usuario",
-      "description": "Selecciona el perfil de usuario que debe guiar la personalización y las propuestas de configuración automáticas.",
-      "label": "Asignación de perfil de usuario",
-      "noTabs": "Aún no hay pestañas de diagrama de usuario con modelos disponibles",
-      "selectProfile": "Seleccionar un perfil de usuario",
-      "createFirst": "Primero crea o carga una pestaña de diagrama de usuario.",
-      "statusLine": "Estado del diagrama de usuario del proyecto actual: {{status}}.",
-      "statusAvailable": "disponible",
-      "statusMissing": "falta"
-    },
-    "propose": {
-      "rules": "Proponer automáticamente la configuración usando reglas predefinidas",
-      "llm": "Proponer automáticamente la configuración usando LLMs",
-      "rag": "Proponer automáticamente la configuración basada en RAG"
-    },
-    "recommendation": {
-      "title": "Última recomendación basada en reglas predefinidas",
-      "matched_one": "{{count}} regla basada en la literatura coincide.",
-      "matched_other": "{{count}} reglas basadas en la literatura coinciden.",
-      "none": "No coincide ninguna regla específica de la literatura. Se conservaron los valores predeterminados de referencia.",
-      "signals": "Señales detectadas: edad {{age}}, idiomas {{languages}}, multilingüe {{multilingual}}.",
-      "na": "n/d",
-      "matchedRuleFallback": "Regla coincidente"
-    },
+    "title": "Configuración del agente",
+    "subtitle": "Configura la ejecución, las plataformas y las conexiones del agente.",
     "runtime": {
       "title": "Ejecución del agente",
-      "description": "Configuración de ejecución del diagrama de agente activo (plataforma, reconocimiento de intención, proveedor/modelo de LLM). Estos valores se almacenan en el propio diagrama de agente, no en el almacenamiento global.",
       "platform": "Plataforma",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -261,7 +215,6 @@
       "intentLlmBased": "Basado en LLM",
       "llm": "LLM",
       "useDefault": "(usar predeterminado)",
-      "defineLlmHint": "Define un LLM en la sección LLMs de abajo para usarlo aquí.",
       "defineLlmsHint": "Define los LLMs en la página <components>Componentes del Agente</components>.",
       "enabled": "Habilitado",
       "boolTrue": "Verdadero",
@@ -371,199 +324,9 @@
       },
       "enablePlatform": "Activar {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs disponibles para el agente.",
-      "empty": "Aún no hay LLM definidos. Haz clic en \"Agregar LLM\" para crear uno.",
-      "add": "Agregar LLM"
-    },
     "row": {
       "default": "Predeterminado",
-      "name": "Nombre",
-      "namePlaceholder": "p. ej. gpt-4o-mini",
-      "provider": "Proveedor",
-      "numPrevMessages": "Número de mensajes anteriores",
-      "ollamaBaseUrl": "URL base",
-      "ollamaModel": "Modelo",
-      "ollamaModelPlaceholder": "p.ej. llama3, mistral, qwen2.5",
-      "parameters": "Parámetros (JSON)",
-      "globalContext": "Contexto global (opcional)",
-      "globalContextPlaceholder": "Contexto a nivel de sistema añadido a cada prompt",
-      "setDefault": "Establecer como predeterminado",
-      "remove": "Eliminar",
-      "unnamedLlm": "(LLM sin nombre)",
-      "errors": {
-        "notObject": "Los parámetros deben ser un objeto JSON",
-        "invalidJson": "JSON no válido"
-      }
-    },
-    "overview": {
-      "title": "Resumen de personalización",
-      "description": "Abre una sección a la vez para mantener el mismo flujo de edición enfocado que en la versión anterior."
-    },
-    "presentation": {
-      "title": "Presentación",
-      "subtitle": "Idioma, estilo, legibilidad, voz y avatar."
-    },
-    "field": {
-      "language": "Idioma",
-      "style": "Estilo",
-      "languageComplexity": "Complejidad del lenguaje",
-      "sentenceLength": "Longitud de las frases"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Inglés",
-      "spanish": "Español",
-      "french": "Francés",
-      "german": "Alemán",
-      "portuguese": "Portugués",
-      "luxembourgish": "Luxemburgués",
-      "italian": "Italiano"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Amable",
-      "technical": "Técnico"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Medio",
-      "complex": "Complejo"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Conciso",
-      "verbose": "Extenso"
-    },
-    "useAbbreviations": "Usar abreviaturas",
-    "interface": {
-      "heading": "Estilo del texto en la interfaz",
-      "size": "Tamaño",
-      "font": "Fuente",
-      "lineSpacing": "Interlineado",
-      "alignment": "Alineación",
-      "contrast": "Contraste"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutra",
-      "grotesque": "Grotesca",
-      "condensed": "Condensada"
-    },
-    "alignment": {
-      "left": "Izquierda",
-      "center": "Centro",
-      "justify": "Justificado"
-    },
-    "contrast": {
-      "low": "Bajo",
-      "medium": "Medio",
-      "high": "Alto"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Elige un preajuste adecuado a distintas necesidades de accesibilidad. La muestra refleja el color realmente renderizado.",
-      "radiogroupAria": "Preajuste de color del texto",
-      "customPrefix": "Valor actual:",
-      "customSuffix": "(personalizado — elige un preajuste de arriba para reemplazarlo).",
-      "options": {
-        "default": {
-          "label": "Predeterminado (tema)",
-          "description": "Sigue el tema activo — se adapta al modo claro u oscuro."
-        },
-        "black": {
-          "label": "Negro — contraste alto",
-          "description": "Máxima legibilidad sobre fondos claros (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Pizarra oscura — contraste alto suave",
-          "description": "Contraste alto con menor fatiga visual para lecturas largas."
-        },
-        "slate": {
-          "label": "Pizarra — contraste medio",
-          "description": "Contraste más bajo, más suave para usuarios con baja visión en pantallas brillantes."
-        },
-        "blue": {
-          "label": "Azul — seguro para daltonismo",
-          "description": "Distinguible en la visión del color protán y deután."
-        },
-        "teal": {
-          "label": "Verde azulado — seguro para daltonismo",
-          "description": "Se percibe como un tono claro en todos los tipos comunes de visión del color."
-        },
-        "white": {
-          "label": "Blanco — para fondos oscuros",
-          "description": "Máximo contraste cuando el agente se renderiza sobre una superficie oscura."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Género de la voz",
-      "male": "Masculino",
-      "female": "Femenino",
-      "ambiguous": "Ambiguo",
-      "speed": "Velocidad de la voz"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Eliminar avatar"
-    },
-    "modality": {
-      "title": "Modalidad",
-      "subtitle": "Configura texto más entrada/salida de voz opcional.",
-      "input": "Modalidades de entrada",
-      "inputAlways": "La entrada de texto siempre está habilitada.",
-      "enableSpeechInput": "Habilitar entrada de voz",
-      "output": "Modalidades de salida",
-      "outputAlways": "La salida de texto siempre está habilitada.",
-      "enableSpeechOutput": "Habilitar salida de voz"
-    },
-    "content": {
-      "title": "Contenido",
-      "subtitle": "Adapta las respuestas usando la asignación de perfil de usuario seleccionada.",
-      "adapt": "Adaptar el contenido al perfil de usuario",
-      "profileNote": "El perfil utilizado para la adaptación se selecciona en la Asignación de perfil de usuario.",
-      "enableNote": "Habilita esta opción para adaptar las respuestas generadas al perfil seleccionado y sus atributos."
-    },
-    "behavior": {
-      "title": "Comportamiento",
-      "subtitle": "Define el tiempo de respuesta y el estilo de entrega.",
-      "responseTiming": "Tiempo de respuesta"
-    },
-    "timing": {
-      "instant": "Instantáneo",
-      "delayed": "Pensamiento simulado"
-    },
-    "save": {
-      "title": "Guardar esta personalización",
-      "defaultName": "Configuración de agente predeterminada",
-      "description": "Cuando hayas terminado de rellenar el formulario de arriba, da un nombre a tu personalización y guárdala aquí. Las personalizaciones guardadas aparecen en el selector \"Cargar una personalización guardada\" en la parte superior de la página para que puedas alternar entre ellas más tarde.",
-      "nameLabel": "Nombre de la personalización",
-      "namePlaceholder": "Da un nombre a esta configuración",
-      "activeBadge": "Activa",
-      "unnamed": "Personalización sin nombre",
-      "notLinked": "Aún no está vinculada a una personalización guardada.",
-      "savedLabel": "Personalizaciones guardadas",
-      "selectCustomization": "Seleccionar una personalización",
-      "lastUpdated": "Última actualización {{date}}",
-      "loadSelected": "Cargar la seleccionada",
-      "applying": "Aplicando…",
-      "saveAndApply": "Guardar y aplicar configuración",
-      "resetDefaults": "Restablecer valores predeterminados",
-      "errors": {
-        "generic": "No se pudo guardar la configuración."
-      }
-    },
-    "yaml": {
-      "title": "Archivo de configuración del agente (config.yaml)",
-      "description": "Edite el archivo config.yaml que se incluirá al generar el agente.",
-      "linkText": "Referencia de propiedades de configuración ↗"
+      "unnamedLlm": "(LLM sin nombre)"
     },
     "yamlEditor": {
       "tab": {
@@ -651,72 +414,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Importar / Exportar",
-      "description": "Descargar o subir archivos de configuración.",
-      "downloadJson": "Descargar JSON",
-      "uploadJson": "Subir JSON",
-      "uploadNote": "Subir un archivo reemplaza los valores actuales del formulario, pero no guarda automáticamente."
-    },
-    "confirm": {
-      "replace": "Reemplazar",
-      "deleteConfig": "¿Eliminar la configuración \"{{name}}\"?",
-      "overwrite": {
-        "title": "¿Reemplazar la configuración existente?",
-        "description": "Ya existe una configuración llamada \"{{name}}\". Al guardar se reemplazará."
-      },
-      "profile": {
-        "title": "¿Reemplazar la asignación de perfil de usuario existente?",
-        "description": "El perfil de usuario \"{{profile}}\" ya está asignado a la configuración \"{{existing}}\". Al guardar se reemplazará esa asignación por \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "¿Eliminar este LLM?",
-        "description": "«{{name}}» se eliminará. Todo lo que lo use pasará al LLM predeterminado."
-      },
-      "reset": {
-        "title": "¿Restablecer los valores predeterminados?",
-        "description": "Todos los cambios sin guardar de este formulario se sustituirán por los valores predeterminados."
-      },
-      "upload": {
-        "title": "¿Reemplazar la configuración actual?",
-        "description": "Cargar «{{name}}» sobrescribirá los valores actuales del formulario."
-      }
-    },
     "noActiveDiagram": "No hay un diagrama de agente activo. Abre primero un diagrama de agente.",
     "toasts": {
-      "persistFailed": "No se pudo actualizar el diagrama de agente.",
-      "noActiveDiagram": "No hay un diagrama de agente activo.",
-      "nameBeforeDefault": "Da un nombre al LLM antes de marcarlo como predeterminado.",
-      "selectToLoad": "Selecciona una configuración para cargar.",
-      "notFound": "No se pudo encontrar la configuración seleccionada.",
-      "loaded": "Configuración \"{{name}}\" cargada.",
-      "selectToDelete": "Selecciona una configuración para eliminar.",
-      "deleted": "Configuración eliminada.",
-      "selectProfileFirst": "Primero selecciona una asignación de perfil de usuario.",
-      "profileUnavailable": "El perfil de usuario seleccionado no está disponible. Selecciona un perfil de usuario guardado válido.",
       "signInGitHub": "Inicia sesión en GitHub para usar las recomendaciones.",
-      "invalidMappingResponse": "Se recibió una respuesta de recomendación de asignación no válida del backend.",
-      "ruleRecApplied_one": "Recomendación basada en reglas aplicada ({{count}} regla coincide).",
-      "ruleRecApplied_other": "Recomendación basada en reglas aplicada ({{count}} reglas coinciden).",
-      "ruleRecAppliedNone": "Recomendación basada en reglas aplicada. No coincide ninguna regla específica, por lo que se conservaron los valores predeterminados.",
-      "mappingRecFailed": "No se pudo obtener la recomendación basada en asignación: {{message}}",
-      "mappingRecUnexpected": "Ocurrió un error inesperado al solicitar una recomendación basada en reglas predefinidas.",
-      "ragSoon": "La propuesta de configuración automática basada en RAG estará disponible pronto.",
-      "invalidRecResponse": "Se recibió una respuesta de recomendación no válida del backend.",
-      "llmRecApplied": "Recomendación basada en LLM aplicada a la configuración actual.",
-      "llmRecFailed": "No se pudo obtener la recomendación de LLM: {{message}}",
-      "llmRecUnexpected": "Ocurrió un error inesperado al solicitar una recomendación basada en LLM.",
-      "resetToDefaults": "Configuración restablecida a los valores predeterminados.",
-      "nameBeforeSave": "Proporciona un nombre de configuración antes de guardar.",
-      "openDiagramFirst": "Abre un diagrama de agente antes de guardar y aplicar.",
-      "selectProfileBeforeApply": "Selecciona un perfil de usuario para asignar antes de guardar y aplicar.",
-      "transformFailed": "No se pudo transformar el modelo de agente: {{message}}",
-      "transformTimeout": "La personalización está tardando más de lo esperado. Inténtalo de nuevo con un agente más corto o menos transformaciones.",
-      "transformApplied": "Configuración transformada, guardada y aplicada correctamente.",
-      "saveLocalFailed": "No se pudo guardar la configuración localmente.",
-      "transformUnexpected": "Ocurrió un error inesperado al transformar el modelo de agente.",
-      "uploadLoaded": "Configuración cargada desde el archivo. Recuerda guardarla si quieres tenerla en tu biblioteca.",
-      "invalidFile": "Archivo de configuración no válido."
+      "ragSoon": "La propuesta de configuración automática basada en RAG estará disponible pronto."
     }
   },
   "generation": {
@@ -772,8 +473,9 @@
       "regular": "JSON Schema estándar"
     },
     "agent": {
-      "title": "Seleccionar idiomas del agente",
-      "description": "Configura los idiomas de origen y destino para la traducción del agente.",
+      "title": "Generar agente",
+      "description": "Revisa la configuración del agente y elige las variantes personalizadas que deseas generar.",
+      "usingDefaultConfig": "Este agente usa la configuración predeterminada. Puedes cambiarla en Configuración del agente.",
       "noSavedConfig": "No se encontró ninguna configuración guardada. El agente se generará con la configuración predeterminada.",
       "configureTechnologies": "Configurar tecnologías del agente",
       "sourceLanguage": "Idioma de origen (opcional)",
@@ -783,8 +485,8 @@
       "translatedToAll": "El agente se traducirá a todos los idiomas hablados seleccionados.",
       "warningAriaLabel": "advertencia",
       "moreLanguagesWarning": "Agregar más idiomas aumentará el tiempo de generación.",
-      "systemConfiguration": "Configuración del sistema",
-      "editInAgentConfig": "Editar en Agent Config",
+      "systemConfiguration": "Configuración del agente",
+      "editInAgentConfig": "Editar configuración",
       "platform": "Plataforma",
       "platformStreamlit": "WebSocket con interfaz Streamlit",
       "platformWebSocket": "WebSocket",
@@ -793,7 +495,7 @@
       "intentRecognition": "Reconocimiento de intención",
       "classical": "Clásico",
       "llmBased": "Basado en LLM",
-      "systemConfigHint": "Estos valores provienen de la pestaña Configuración del sistema en Agent Config y se utilizan en cada generación.",
+      "systemConfigHint": "Estos ajustes provienen de la configuración del agente.",
       "personalizationStrategy": "Estrategia de personalización",
       "none": "Ninguna",
       "personalizationAll": "Personalización (todas)",
@@ -977,6 +679,7 @@
           "toasts": {
             "failed": "Tu proyecto se creó, pero no se pudo guardar en GitHub: {{error}}",
             "saved": "Guardado en GitHub como {{repo}}.",
+            "linkedElsewhere": "{{name}} está vinculado al repositorio que eligió, así que no se guardó en uno nuevo.",
             "saving": "Guardando {{name}} en GitHub…"
           },
           "privateRepo": "Un repositorio privado llamado <repo>{{repo}}</repo> guarda tu modelo y tu código."
@@ -1295,6 +998,33 @@
         "connected": "Conectado a GitHub",
         "connect": "Conectar GitHub"
       }
+    },
+    "storageCleanup": {
+      "title": "Liberar almacenamiento del navegador",
+      "description": "Los proyectos se guardan en el almacenamiento local de este navegador, que admite unos 5 MB. Selecciona proyectos antiguos para eliminarlos. Exporta antes cualquier proyecto que quieras conservar.",
+      "usage": "{{used}} usados de unos {{limit}}",
+      "empty": "No hay proyectos guardados.",
+      "openBadge": "Abierto",
+      "lastModified": "Editado el {{date}}",
+      "selectAria": "Seleccionar el proyecto {{name}} para eliminarlo",
+      "export": "Exportar",
+      "exportAria": "Exportar el proyecto {{name}} como JSON",
+      "hint": "El proyecto abierto no se puede eliminar aquí. También puedes eliminar proyectos uno a uno desde Archivo › Abrir proyecto… (icono de papelera de cada tarjeta).",
+      "deleteNone": "Eliminar selección",
+      "deleteSelected_one": "Eliminar {{count}} proyecto ({{size}})",
+      "deleteSelected_other": "Eliminar {{count}} proyectos ({{size}})",
+      "confirm": {
+        "title_one": "¿Eliminar {{count}} proyecto?",
+        "title_other": "¿Eliminar {{count}} proyectos?",
+        "description_one": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalo antes si quieres conservar una copia.",
+        "description_other": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalos antes si quieres conservar una copia."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} proyecto eliminado, {{size}} liberados.",
+        "deleted_other": "{{count}} proyectos eliminados, {{size}} liberados.",
+        "deleteFailed": "No se pudieron eliminar los proyectos seleccionados.",
+        "exportFailed": "No se pudo exportar el proyecto «{{name}}»."
+      }
     }
   },
   "github": {
@@ -1388,6 +1118,17 @@
       "noRepositories": "No se cargó ningún repositorio. Es posible que la solicitud haya fallado.",
       "privateRepoOption": "{{name}} (privado)",
       "publicWarning": "Este repositorio será público. Cualquiera podrá ver el código generado y el modelo.",
+      "chatInRepo": "Guardar la conversación con el asistente en el repositorio",
+      "chatInRepoHint_one": "La conversación ({{count}} mensaje) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Desmarca para dejarla fuera de los guardados de este proyecto; su traza, que contiene las peticiones de la conversación, también se deja fuera. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "chatInRepoHint_other": "La conversación ({{count}} mensajes) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Desmarca para dejarla fuera de los guardados de este proyecto; su traza, que contiene las peticiones de la conversación, también se deja fuera. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "chatAndTraceInRepo": "Guardar la conversación con el asistente y la traza del proyecto en el repositorio",
+      "traceInRepo": "Guardar la traza del proyecto en el repositorio",
+      "traceInRepoHint_one": "La traza del proyecto ({{count}} paso registrado) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores. Desmarca para dejarla fuera de los guardados de este proyecto. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "traceInRepoHint_other": "La traza del proyecto ({{count}} pasos registrados) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores. Desmarca para dejarla fuera de los guardados de este proyecto. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "traceAlsoHint_one": "La traza del proyecto ({{count}} paso registrado) también se guarda allí. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores.",
+      "traceAlsoHint_other": "La traza del proyecto ({{count}} pasos registrados) también se guarda allí. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores.",
+      "defaultProjectName": "El proyecto aún tiene el nombre predeterminado \"{{name}}\", que el repositorio conserva. Cambia el nombre del proyecto para darle uno propio.",
+      "defaultDiagramTitle": "El diagrama de clases aún tiene el título predeterminado \"{{title}}\", que la aplicación generada usa para nombrar su archivo de base de datos. Cambia el nombre del diagrama y genera de nuevo.",
       "pushUpdate": "Subir actualización",
       "repushHint": "Volver a subir actualiza este repositorio.",
       "selectRepository": "Selecciona un repositorio…",
@@ -1823,6 +1564,9 @@
       "explainModelTitle": "Obtén un resumen en lenguaje sencillo de tu modelo: los elementos principales que describe y cómo se relacionan",
       "moreActions": "Más acciones",
       "yourModel": "Tu modelo",
+      "autoScroll": "Desplazamiento automático",
+      "autoScrollOn": "Desplazamiento automático activado: los mensajes nuevos se muestran",
+      "autoScrollOff": "Desplazamiento automático desactivado: el chat se queda donde está",
       "hideYourModel": "Ocultar tu modelo",
       "apiKeySet": "Clave API configurada",
       "useOwnApiKey": "Usar tu propia clave API",
@@ -2038,6 +1782,19 @@
       "stats": "Duración, turnos del LLM y coste estimado de este paso",
       "costEstimate": "Estimado a partir de los tokens a precios de lista. Aproximado, no es una factura.",
       "stepElapsed": "{{duration}} en este paso"
+    },
+    "changes": {
+      "title": "Cambiado por el asistente",
+      "added": "Añadido: {{items}}",
+      "modified": "Cambiado: {{items}}",
+      "deleted": "Eliminado: {{items}}",
+      "earlier": "Los cambios anteriores del asistente se marcan más tenues.",
+      "clear": "Borrar marcas",
+      "chip": {
+        "added": "Nuevo",
+        "modified": "Cambiado",
+        "deleted": "Eliminado"
+      }
     }
   },
   "deploy": {
@@ -2107,7 +1864,8 @@
       "noProjectAvailable": "No hay ningún proyecto disponible para desplegar.",
       "githubSessionNotFound": "No se encontró la sesión de GitHub. Vuelve a conectarte.",
       "repoNameRequired": "El nombre del repositorio es obligatorio.",
-      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción."
+      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción.",
+      "personalizationInvalid": "No se pudo preparar la personalización para el despliegue. Revisa que los perfiles de usuario no tengan ajustes contradictorios e inténtalo de nuevo."
     }
   },
   "diagramTypes": {
@@ -2574,6 +2332,11 @@
         "freeDefaultModel": "el modelo gratuito incluido",
         "keyRemoved": "Clave API eliminada de esta pestaña."
       }
+    },
+    "storageQuota": {
+      "title": "El almacenamiento del navegador está casi lleno ({{used}} MB de {{limit}} MB).",
+      "instructions": "Tus proyectos se guardan en este navegador, así que debes eliminar los proyectos que ya no uses para liberar espacio; si no, es posible que los cambios nuevos no se guarden. Haz clic en «Liberar espacio» para ver el tamaño de cada proyecto y eliminar los más antiguos, o abre Archivo › Abrir proyecto… y usa el icono de papelera de una tarjeta de proyecto. Exporta antes un proyecto (Archivo › Exportar proyecto…) para conservar una copia.",
+      "action": "Liberar espacio"
     }
   },
   "shell": {
@@ -3058,9 +2821,11 @@
         "defaultHome": "Inicio",
         "defaultAbout": "Acerca de",
         "defaultContact": "Contacto",
-        "switchVariant": "Cambiar variante",
+        "enableReadAloud": "Activar la lectura en voz alta",
+        "disableReadAloud": "Desactivar la lectura en voz alta",
+        "toggleReadAloud": "Activar/desactivar la lectura en voz alta",
+        "readAloudEnabledHint": "Lectura en voz alta activada · Usa «Play» en el lienzo",
         "addPersonalizedVariant": "Añadir variante personalizada",
-        "base": "Base",
         "createVariantTitle": "Crear variante de página",
         "createVariantDescription": "Elija un perfil de usuario para crear una variante personalizada de \"{{name}}\".",
         "createVariant": "Crear variante",
@@ -4251,7 +4016,8 @@
       "invalidConstraintsLabel": "Restricciones no válidas:",
       "diagramValid": "El diagrama es válido",
       "validationErrorGeneric": "Error de validación: {{error}}",
-      "unknownError": "Error desconocido"
+      "unknownError": "Error desconocido",
+      "unnamedUserProfile": "Uno o más perfiles de usuario no tienen nombre. Por favor, asigne un nombre a cada usuario; se utiliza para identificar el perfil en el diálogo de personalización."
     },
     "warningsConfirm": {
       "title_one": "El modelo tiene una advertencia de validación",
@@ -4647,7 +4413,7 @@
     "loading": "Cargando las trazas del proyecto…",
     "noProject": "Abre un proyecto para ver sus trazas.",
     "emptyEnabled": "Todavía no se ha registrado nada. Edita un diagrama de clases o genera código SQLAlchemy y las trazas aparecerán aquí.",
-    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo arriba para registrar las ediciones de modelado y la generación de código.",
+    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo abajo, o marca «{{label}}» arriba, para registrar las ediciones de modelado y la generación de código.",
     "redactedCodeNote": "Los secretos están ocultados en la copia guardada de este código.",
     "toggle": {
       "label": "Registrar trazas de este proyecto",
@@ -4750,7 +4516,7 @@
       },
       "empty": "Todavía no hay enlaces de traza. Genera código a partir de un diagrama, o deriva un diagrama de otro, para ver su linaje.",
       "history": "Mostrar historial",
-      "historyHint": "Mostrar también generaciones anteriores y elementos eliminados, con sus enlaces de traza",
+      "historyHint": "Desactivado: solo el proyecto tal como está ahora (la ejecución más reciente de cada generador). Activado: también las generaciones anteriores y los elementos eliminados, con sus enlaces de traza.",
       "file": "Archivo generado",
       "code": "código",
       "prompt": "prompt",
@@ -4800,6 +4566,8 @@
       "moreLinks": "y {{count}} más",
       "historyCapped": "Las últimas {{shown}} de {{total}} modificaciones. Abrir en Diagramas las muestra todas.",
       "expandBundle": "{{count}} enlaces: haz clic para mostrarlos uno a uno",
+      "pillOutOfDate_one": "{{count}} desactualizado",
+      "pillOutOfDate_other": "{{count}} desactualizados",
       "confidence": "Confianza",
       "confidenceNotAssessedNote": "Sin evaluar: la operación que creó este enlace no informó de ninguna confianza.",
       "evidence": "Evidencia",
@@ -4826,6 +4594,13 @@
         "upstreamChanged": "Cambió lo anterior",
         "aiLabelled": "Decisión de la IA (su etiqueta dice «IA»)",
         "width": "Más grueso: más confianza"
+      },
+      "legendHints": {
+        "rule": "Creado por una regla determinista de la plantilla de un generador: el mismo modelo siempre da este enlace.",
+        "aiLabelled": "Creado por una decisión de la IA (el asistente o un generador basado en IA). Su etiqueta dice «IA» y muestra su confianza.",
+        "outOfDate": "Un extremo del enlace cambió después de crearlo, así que puede que el código o el modelo al que apunta ya no coincida.",
+        "upstreamChanged": "Ningún extremo cambió, pero sí algo de lo que se derivó el origen (por ejemplo, el diagrama a partir del que se generó). Puede que haya que volver a generar el origen, y este enlace con él.",
+        "width": "Cuanto más grueso el trazo, más confianza en el enlace. Un enlace sin confianza total la muestra en su etiqueta."
       },
       "connectors": "Conectores ({{count}})",
       "derivedTo": "Derivado en",
@@ -5092,18 +4867,26 @@
       "label": "Resumen de la traza",
       "operations_one": "operación registrada",
       "operations_other": "operaciones registradas",
+      "operationsHint": "Todo lo registrado para este proyecto: sesiones de modelado, conversaciones con el asistente, extracciones de requisitos y generaciones de código.",
       "artifacts_one": "artefacto",
       "artifacts_other": "artefactos",
-      "links_one": "enlace de traza actual",
-      "links_other": "enlaces de traza actuales",
-      "linksHint": "Los enlaces del proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
+      "artifactsHint": "Lo que la traza conoce: los diagramas y sus elementos, los prompts, los requisitos y los archivos generados.",
+      "links_one": "enlace de traza entre artefactos",
+      "links_other": "enlaces de traza entre artefactos",
+      "linksHint": "Enlaces entre dos artefactos distintos, como una clase y el código generado a partir de ella; las ediciones dentro de un mismo diagrama no son enlaces. Contados para el proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
       "outOfDate_one": "enlace puede estar desactualizado",
       "outOfDate_other": "enlaces pueden estar desactualizados",
+      "outOfDateHint": "Enlaces de traza entre artefactos cuyo origen, destino o algo de lo que se derivó el origen ha cambiado después de crear el enlace. Vuelve a generar el código para actualizarlos. Las filas de abajo desglosan el número: una por generador y otra para los enlaces que no llevan a código.",
       "staleFiles_one": "{{generator}}: {{count}} archivo desactualizado",
       "staleFiles_other": "{{generator}}: {{count}} archivos desactualizados",
       "regenerate": "vuelve a generar para actualizar el código generado el {{time}}",
       "unknownGenerator": "Un generador",
-      "showCoverage": "Ver cobertura"
+      "showCoverage": "Ver cobertura",
+      "staleLinks_one": "{{count}} enlace desactualizado",
+      "staleLinks_other": "{{count}} enlaces desactualizados",
+      "otherStale_one": "{{count}} enlace desactualizado une requisitos y modelos, no código",
+      "otherStale_other": "{{count}} enlaces desactualizados unen requisitos y modelos, no código",
+      "showLineage": "Ver el linaje"
     },
     "recordingOff": {
       "title": "El registro de trazas está desactivado",
@@ -5116,7 +4899,7 @@
       "unusable": "No se pudo leer la traza guardada de este proyecto (puede estar dañada o escrita por una versión más reciente). Se conserva tal cual y no se registra nada de este proyecto en esta sesión; borra la traza para empezar una nueva."
     },
     "requirements": {
-      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: los requisitos que extraiga aparecerán aquí, con los elementos del modelo y el código que los realizan.",
+      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: registra los requisitos que tu descripción enuncia, como «los huéspedes reservan habitaciones» o «cada habitación tiene un número único», con los elementos del modelo y el código que los realizan. Una petición que solo nombra la aplicación, como «una aplicación de hotel», no enuncia ninguno.",
       "statusFilter": "Cobertura",
       "filters": {
         "all": "Todos ({{count}})",
@@ -5149,5 +4932,36 @@
       "showTraceability": "Mostrar trazabilidad",
       "viewTrace": "Ver traza"
     }
+  },
+  "personalize": {
+    "noProfilesTitle": "No se encontraron perfiles de usuario",
+    "noProfilesGuide": "Para usar esta función, primero modele a sus usuarios finales en la perspectiva de modelado de usuarios. Añada un diagrama de usuario, defina sus perfiles allí y luego vuelva aquí para personalizar su agente.",
+    "applyingLabel": "Personalizando el modelo de agente…",
+    "applyingHint": "Esto puede tardar hasta un minuto. Por favor, espere."
+  },
+  "recommendPersonalization": {
+    "title": "Recomendar personalización",
+    "description": "Obtenga configuraciones de personalización recomendadas basadas en el modelo de perfil de usuario.",
+    "reviewDescription": "Revise los cambios recomendados a continuación. Desmarque los que no desee aplicar.",
+    "chooseMethod": "Elegir método de recomendación",
+    "methodRules": "Reglas predefinidas",
+    "methodLlm": "LLM (IA)",
+    "selectProfilesHint": "Elija los perfiles de usuario para los que obtener recomendaciones.",
+    "noProfiles": "No se encontraron perfiles de usuario en este diagrama.",
+    "noProfilesSelected": "Seleccione al menos un perfil de usuario.",
+    "invalidResponse": "Respuesta no válida recibida del backend.",
+    "noChanges": "No se recomiendan cambios para este perfil.",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "getRecommendations": "Obtener recomendaciones",
+    "fetching": "Cargando…",
+    "selectAll": "Seleccionar todo",
+    "deselectAll": "Deseleccionar todo",
+    "apply": "Aplicar recomendaciones",
+    "applySelected_other": "Aplicar ({{count}} cambio(s))",
+    "applied": "Recomendaciones de personalización aplicadas correctamente.",
+    "failed": "No se pudo obtener la recomendación: {{message}}",
+    "validating": "Validando...",
+    "validationFailed": "El diagrama tiene errores de validación. Por favor, corrígelos antes de aplicar las recomendaciones."
   }
 }

@@ -71,6 +71,18 @@ describe('useGenerateCode failures', () => {
     expect(outcome).toEqual({ ok: false, error: 'settings: Field required', cause: expect.any(ApiError) });
   });
 
+  it('reports unavailable read-aloud audio (409) without a toast, so the caller can offer to go on without it', async () => {
+    vi.stubGlobal('fetch', errorResponse(409, { detail: 'No OpenAI API key is configured' }));
+    const outcome = await generate();
+    expect(outcome).toEqual({
+      ok: false,
+      error: 'No OpenAI API key is configured',
+      reason: 'read_aloud_audio_unavailable',
+      cause: expect.any(ApiError),
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('shows the status when another status fails', async () => {
     vi.stubGlobal(
       'fetch',

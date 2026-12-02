@@ -9,6 +9,7 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown,
+  ArrowDownToLine,
   Boxes,
   Bot,
   ChevronDown,
@@ -287,6 +288,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     messageListContainerRef,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,
@@ -1181,9 +1184,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             <>
               {/* Messages — kept at max-w-4xl (896px) for readability */}
               <div className="relative min-h-0 flex-1">
+                {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
                 <div
                   ref={messageListContainerRef}
-                  className="h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8"
+                  className="relative h-full overflow-y-auto overscroll-contain bg-linear-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8"
                 >
                   <div className="mx-auto w-full max-w-4xl">
                     {/* Study-mode notice (regular sessions render nothing) */}
@@ -1239,6 +1243,24 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <GenerationKeyChip onClick={() => setByokOpen(true)} />
                     </div>
                     <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          'size-7 rounded-lg text-muted-foreground hover:text-foreground',
+                          autoScroll && 'bg-brand/[0.06] text-brand hover:text-brand',
+                        )}
+                        aria-pressed={autoScroll}
+                        aria-label={t('assistant.chat.autoScroll', 'Auto-scroll')}
+                        title={
+                          autoScroll
+                            ? t('assistant.chat.autoScrollOn', 'Auto-scroll is on: new messages scroll into view')
+                            : t('assistant.chat.autoScrollOff', 'Auto-scroll is off: the chat stays where you are')
+                        }
+                        onClick={toggleAutoScroll}
+                      >
+                        <ArrowDownToLine className="size-3.5" />
+                      </Button>
                       <Button
                         variant="ghost"
                         size="sm"

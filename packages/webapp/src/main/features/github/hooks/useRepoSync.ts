@@ -24,7 +24,7 @@ import {
   type ProjectGitHubLink,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import type { BesserProject } from '../../../shared/types/project';
 import { parseRecords } from '../../../shared/services/github/modelAttribution';
 import { pullRepoIntoProject } from '../../../shared/services/github/pullRepoIntoProject';
@@ -94,9 +94,6 @@ export function deriveRepoSyncState(input: {
   if (behind) return 'behind';
   return hasLocalChanges ? 'local-changes' : 'in-sync';
 }
-
-const projectExport = (project: BesserProject) =>
-  buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
 
 /** Forget the legacy model file once a save removed it from the repo. */
 const forgetLegacyFile = (projectId: string) => {
@@ -225,7 +222,7 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
             branch: link.branch,
             commit_message: commitMessage,
             project_data: project,
-            project_export: projectExport(project),
+            project_export: await buildGitHubExportEnvelope(project),
             base_commit_sha: link.baseCommitSha,
             // The old sidebar's model file: this save commit deletes it.
             ...(link.legacyFilePath ? { legacy_file_path: link.legacyFilePath } : {}),

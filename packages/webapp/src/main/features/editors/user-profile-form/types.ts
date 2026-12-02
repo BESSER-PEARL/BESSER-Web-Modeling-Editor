@@ -7,6 +7,8 @@
  * serialised back into a v4 `UMLModel` (`UserModelName` nodes + `UserModelLink` edges).
  */
 
+import type { UserPersonalizationSpec } from '@besser/wme';
+
 /** Comparison operators available for an attribute criterion (mirror the editor). */
 export const OPERATORS = ['<', '<=', '==', '>=', '>'] as const;
 export type Operator = (typeof OPERATORS)[number];
@@ -26,6 +28,8 @@ export interface AttrValue {
   enumValues?: string[];
   operator: Operator;
   value: string;
+  /** Attribute-level personalization spec (content/presentation/modality). */
+  personalization?: UserPersonalizationSpec;
 }
 
 /** Primitive numeric types whose criteria support comparison operators. */
@@ -45,7 +49,8 @@ export interface Instance {
   key: string;
   /**
    * Id of the canvas box backing this instance (set when parsed from, or first
-   * written to, the model), so later writes update that box in place.
+   * written to, the model), so later writes update that box in place. It keeps a
+   * box shared by two profiles (reachable from two `User` roots) one box.
    */
   nodeId?: string;
   className: string;
@@ -53,4 +58,8 @@ export interface Instance {
   icon?: string;
   attributes: AttrValue[];
   children: Record<string, Instance[]>;
+  /** Instance-level personalization spec; on the root `User` this is the profile-level spec. */
+  personalization?: UserPersonalizationSpec;
+  /** Hidden container box (e.g. `Accessibility`) this instance was parsed through, if any. */
+  viaNodeId?: string;
 }

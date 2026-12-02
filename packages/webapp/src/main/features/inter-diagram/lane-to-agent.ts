@@ -1,17 +1,11 @@
 import type { BesserNode, UMLModel, UMLModelComponent } from '@besser/wme';
-import { NEW_TRANSITION_PREDEFINED_TYPE, UMLDiagramType, bpmnEdgeTypeToFlowType } from '@besser/wme';
+import { NEW_TRANSITION_PREDEFINED_TYPE, UMLDiagramType, bpmnEdgeTypeToFlowType, isSupervisorRole } from '@besser/wme';
 import type { ElementLineageMap } from '../../shared/types/project';
 import { uuid } from '../../shared/utils/uuid';
 import { DiagramBuilder, ModelIndex, nodeName, type Box, type Side } from './diagram-builder';
 import { ceilToGrid, estimateTextWidth } from './text-metrics';
 import type { AgentDerivationResult, AgentDerivationWarning } from './types';
-import {
-  agentDiagramRefOf,
-  flowsOfType,
-  resolveEdgeKind,
-  type AgenticEdgeKind,
-  type LaneProfile,
-} from './bpmn-to-component';
+import { agentDiagramRefOf, flowsOfType, type LaneProfile } from './bpmn-to-component';
 
 /**
  * BPMN agentic lane → Agent-diagram (state machine) derivation.
@@ -452,7 +446,7 @@ function appendCrossLaneIO(
         warnings.push({ kind: 'io-attached-to-entry', flowId: f.id, direction: 'in', peerName });
         continue; // unresolved agentic input: the cold start covers the entry
       }
-      const kind = resolveEdgeKind(profileOf(peerLane), profileOf(lane));
+      const kind = resolveA2aKind(profileOf(peerLane), profileOf(lane));
       const tag = a2aTag({ dir: 'in', peer: peerName, ref: agentDiagramRefOf(peerLane), flow: f.id, kind });
       // one intent per (peer, consuming task): recv_<peer>_<task>
       for (const taskId of consuming) {
@@ -488,7 +482,7 @@ function appendCrossLaneIO(
       // A non-agentic sink is a plain channel without a kind.
       const kind =
         peerLane && profileOf(peerLane).isAgentic === true
-          ? resolveEdgeKind(profileOf(lane), profileOf(peerLane))
+          ? resolveA2aKind(profileOf(lane), profileOf(peerLane))
           : undefined;
       for (const sId of states) {
         appendOutTag(out, sId, { peer: peerName, ref: agentDiagramRefOf(peerLane), flow: f.id, kind });
@@ -502,7 +496,7 @@ function appendCrossLaneIO(
 function appendOutTag(
   out: AgentBuilder,
   stateId: string,
-  parts: { peer: string; ref?: string; flow: string; kind?: AgenticEdgeKind },
+  parts: { peer: string; ref?: string; flow: string; kind?: A2aKind },
 ): void {
   const data = out.data(stateId);
   const description = typeof data.description === 'string' ? data.description : undefined;
@@ -641,7 +635,7 @@ function appendGovernedMergeStates(
       // A non-agentic producer is a plain channel without a kind.
       const kind =
         peerLane && profileOf(peerLane).isAgentic === true
-          ? resolveEdgeKind(profileOf(peerLane), profileOf(lane))
+          ? resolveA2aKind(profileOf(peerLane), profileOf(lane))
           : undefined;
       const tag = a2aTag({ dir: 'in', peer: peerName, ref: agentDiagramRefOf(peerLane), flow: g.id, kind });
       const intent = ensureIntent(recvIntentName(peerName, name), peerName);
@@ -797,6 +791,22 @@ function recvIntentName(peerName: string, taskName: string): string {
 /** A tag value must not break the `;`-separated, line-based A2A grammar. */
 const tagValue = (value: string): string => value.replace(/[;\r\n]+/g, ' ').trim();
 
+type A2aKind = 'delegates' | 'supervises' | 'revises' | 'collaborates';
+
+/** Preserve the runtime channel vocabulary when deriving Agent diagrams. */
+function resolveA2aKind(source: LaneProfile, target: LaneProfile): A2aKind {
+  if (source.isAgentic !== true || target.isAgentic !== true) return 'delegates';
+  const sourceIsSupervisor = isSupervisorRole(source.role);
+  const targetIsSupervisor = isSupervisorRole(target.role);
+  if ((!sourceIsSupervisor && source.role !== 'solution') || (!targetIsSupervisor && target.role !== 'solution')) {
+    return 'delegates';
+  }
+  if (sourceIsSupervisor && !targetIsSupervisor) return 'supervises';
+  if (!sourceIsSupervisor && targetIsSupervisor) return 'revises';
+  if (!sourceIsSupervisor && !targetIsSupervisor) return 'collaborates';
+  return 'delegates';
+}
+
 /** WME→BESSER A2A wire tag. Empty fields are omitted. */
 function a2aTag(parts: {
   dir: 'in' | 'out';
@@ -804,7 +814,7 @@ function a2aTag(parts: {
   ref?: string;
   flow: string;
   order?: number;
-  kind?: AgenticEdgeKind;
+  kind?: A2aKind;
 }): string {
   const seg = [
     `a2a:${parts.dir}`,

@@ -20,6 +20,7 @@ import {
 import {
   localStorageDeployLinkedRepoPrefix,
   localStorageGitHubLinkPrefix,
+  localStorageGitHubPushedExportPrefix,
   localStorageLegacyGitHubAutoCommit,
   localStorageLegacyGitHubLinkedRepos,
   localStorageProjectPrefix,
@@ -39,6 +40,7 @@ import {
 } from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
 import { deleteProjectTrace } from '../../traceability/traceStore';
+import { removeAgentChanges } from './agentChangeMarks';
 
 export class ProjectStorageRepository {
   // ── Write coalescing ────────────────────────────────────────────────────
@@ -573,6 +575,7 @@ export class ProjectStorageRepository {
       this.cleanupGitHubMetadata(projectId);
       clearStoredConversation(projectId);
       clearProjectRunRecords(projectId);
+      removeAgentChanges(projectId);
 
       // The project's trace is stored under its own key
       deleteProjectTrace(projectId);
@@ -628,6 +631,7 @@ export class ProjectStorageRepository {
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}`);
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}_github`);
     localStorage.removeItem(`${localStorageGitHubLinkPrefix}${projectId}`);
+    localStorage.removeItem(`${localStorageGitHubPushedExportPrefix}${projectId}`);
   }
 
   // Helper: Update projects list

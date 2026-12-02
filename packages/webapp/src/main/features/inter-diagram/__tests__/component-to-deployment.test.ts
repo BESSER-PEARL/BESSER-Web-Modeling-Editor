@@ -84,7 +84,7 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
     );
     m.edges.push(
       ...Object.values({
-        r1: dep('r1', 'c1', 'c2', 'delegates'),
+        r1: dep('r1', 'c1', 'c2'),
       }),
     );
     const r = componentModelToDeploymentModel(m);
@@ -290,8 +290,8 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
     m.edges.push(
       ...Object.values({
         r1: dep('r1', 'sup', 'cod', 'supervises'),
-        r2: dep('r2', 'cod', 'rev', 'collaborates'),
-        r3: dep('r3', 'rev', 'sup', 'revises'),
+        r2: dep('r2', 'cod', 'rev'),
+        r3: dep('r3', 'rev', 'sup', 'submits'),
       }),
     );
     const r = componentModelToDeploymentModel(m);
@@ -330,7 +330,7 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       );
       m2.edges.push(
         ...Object.values({
-          r1: dep('r1', 'c1', 'c2', 'delegates'),
+          r1: dep('r1', 'c1', 'c2'),
         }),
       );
       const r2 = componentModelToDeploymentModel(m2);
@@ -355,12 +355,45 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       m3.edges.push(
         ...Object.values({
           r1: dep('r1', 'c1', 'c2', 'supervises'),
-          r2: dep('r2', 'c2', 'c1', 'revises'),
+          r2: dep('r2', 'c2', 'c1', 'submits'),
         }),
       );
       const r3 = componentModelToDeploymentModel(m3);
       if (!r3.ok) throw new Error('expected ok');
       expect(associationsOf(r3)).toHaveLength(1);
+    });
+
+    it('projects a bound dependency through its component endpoints', () => {
+      const iface = (id: string, name: string) =>
+        makeNode(id, 'componentInterface', { name }, { x: 0, y: 0, width: 20, height: 20 });
+      const source = makeBaseModel(
+        [
+          el('agent', 'Component', 'Agent', null, 'solution'),
+          el('repository', 'Component', 'Repository', null),
+          iface('query', 'Query'),
+          iface('read', 'Read'),
+          iface('write', 'Write'),
+        ],
+        [
+          makeEdge('uses', 'ComponentDependency', 'agent', 'repository', {
+            stereotype: 'uses',
+            interfaceBinding: { required: 'query', provided: 'read' },
+          }),
+          makeEdge('query-link', 'ComponentRequiredInterface', 'agent', 'query'),
+          makeEdge('read-link', 'ComponentProvidedInterface', 'repository', 'read'),
+          makeEdge('write-link', 'ComponentProvidedInterface', 'repository', 'write'),
+        ],
+      );
+      const result = componentModelToDeploymentModel(source);
+      if (!result.ok) throw new Error('expected ok');
+      expect(componentsOf(result).map((node) => nameOf(node))).toEqual(['Agent', 'Repository']);
+      const associations = associationsOf(result);
+      expect(associations).toHaveLength(1);
+      const [association] = associations;
+      const nodes = result.model.nodes;
+      expect(nameOf(nodes.find((n) => n.id === association.source))).toBe('Agent');
+      expect(nameOf(nodes.find((n) => n.id === association.target))).toBe('Repository');
+      expect(result.elementMapping[association.id]).toBe('uses');
     });
   });
 
@@ -370,13 +403,13 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       ...Object.values({
         s1: el('s1', 'Subsystem', 'A', null),
         s2: el('s2', 'Subsystem', 'B', null),
-        c1: el('c1', 'Component', 'Manager', 's1', 'solution'),
+        c1: el('c1', 'Component', 'Manager', 's1', 'supervision'),
         c2: el('c2', 'Component', 'Worker', 's2', 'solution'),
       }),
     );
     m.edges.push(
       ...Object.values({
-        r1: dep('r1', 'c1', 'c2', 'delegates'),
+        r1: dep('r1', 'c1', 'c2', 'supervises'),
       }),
     );
     const r = componentModelToDeploymentModel(m);

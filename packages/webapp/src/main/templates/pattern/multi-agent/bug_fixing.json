@@ -758,7 +758,7 @@
           "title": "Agentic Bug-fixing Process — Components",
           "model": {
             "version": "4.0.0",
-            "id": "converted-diagram-1791464027639",
+            "id": "converted-diagram-1796215139053",
             "title": "",
             "type": "ComponentDiagram",
             "nodes": [
@@ -971,6 +971,57 @@
                   "processModelRefs": []
                 },
                 "parentId": "gen-cvzh10r3d"
+              },
+              {
+                "id": "bug-fixing-query",
+                "type": "componentInterface",
+                "position": {
+                  "x": -341,
+                  "y": 15
+                },
+                "width": 30,
+                "height": 30,
+                "measured": {
+                  "width": 30,
+                  "height": 30
+                },
+                "data": {
+                  "name": "Query"
+                }
+              },
+              {
+                "id": "bug-fixing-run-tests",
+                "type": "componentInterface",
+                "position": {
+                  "x": 236,
+                  "y": -148
+                },
+                "width": 30,
+                "height": 30,
+                "measured": {
+                  "width": 30,
+                  "height": 30
+                },
+                "data": {
+                  "name": "Run tests"
+                }
+              },
+              {
+                "id": "bug-fixing-view-results",
+                "type": "componentInterface",
+                "position": {
+                  "x": 236,
+                  "y": -107
+                },
+                "width": 30,
+                "height": 30,
+                "measured": {
+                  "width": 30,
+                  "height": 30
+                },
+                "data": {
+                  "name": "View results"
+                }
               }
             ],
             "edges": [
@@ -1007,7 +1058,7 @@
                 "source": "gen-95xlz20a9",
                 "target": "gen-25omvdd9u",
                 "type": "ComponentDependency",
-                "sourceHandle": "right",
+                "sourceHandle": "bottom",
                 "targetHandle": "left",
                 "data": {
                   "label": "",
@@ -1017,15 +1068,19 @@
                   "targetRole": "",
                   "isManuallyLayouted": false,
                   "messages": [],
-                  "stereotype": "has",
+                  "stereotype": "knows",
+                  "interfaceBinding": {
+                    "required": "bug-fixing-query",
+                    "provided": "bug-fixing-run-tests"
+                  },
                   "points": [
                     {
-                      "x": -246,
-                      "y": -115
+                      "x": -326,
+                      "y": 30
                     },
                     {
-                      "x": 310,
-                      "y": -115
+                      "x": 251,
+                      "y": -133
                     }
                   ]
                 }
@@ -1101,7 +1156,7 @@
                   "targetRole": "",
                   "isManuallyLayouted": false,
                   "messages": [],
-                  "stereotype": "has",
+                  "stereotype": "knows",
                   "points": [
                     {
                       "x": -62,
@@ -1181,7 +1236,7 @@
                   "targetRole": "",
                   "isManuallyLayouted": false,
                   "messages": [],
-                  "stereotype": "revises",
+                  "stereotype": "submits",
                   "points": [
                     {
                       "x": -246,
@@ -1190,6 +1245,87 @@
                     {
                       "x": -222,
                       "y": -110
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "bug-fixing-requires-query",
+                "source": "gen-95xlz20a9",
+                "target": "bug-fixing-query",
+                "type": "ComponentRequiredInterface",
+                "sourceHandle": "bottom",
+                "targetHandle": "top",
+                "data": {
+                  "label": "",
+                  "sourceMultiplicity": "",
+                  "targetMultiplicity": "",
+                  "sourceRole": "",
+                  "targetRole": "",
+                  "isManuallyLayouted": false,
+                  "messages": [],
+                  "points": [
+                    {
+                      "x": -326,
+                      "y": -70
+                    },
+                    {
+                      "x": -326,
+                      "y": 20
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "bug-fixing-provides-run-tests",
+                "source": "gen-25omvdd9u",
+                "target": "bug-fixing-run-tests",
+                "type": "ComponentProvidedInterface",
+                "sourceHandle": "left",
+                "targetHandle": "right",
+                "data": {
+                  "label": "",
+                  "sourceMultiplicity": "",
+                  "targetMultiplicity": "",
+                  "sourceRole": "",
+                  "targetRole": "",
+                  "isManuallyLayouted": false,
+                  "messages": [],
+                  "points": [
+                    {
+                      "x": 310,
+                      "y": -133
+                    },
+                    {
+                      "x": 261,
+                      "y": -133
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "bug-fixing-provides-results",
+                "source": "gen-25omvdd9u",
+                "target": "bug-fixing-view-results",
+                "type": "ComponentProvidedInterface",
+                "sourceHandle": "left",
+                "targetHandle": "right",
+                "data": {
+                  "label": "",
+                  "sourceMultiplicity": "",
+                  "targetMultiplicity": "",
+                  "sourceRole": "",
+                  "targetRole": "",
+                  "isManuallyLayouted": false,
+                  "messages": [],
+                  "points": [
+                    {
+                      "x": 310,
+                      "y": -92
+                    },
+                    {
+                      "x": 261,
+                      "y": -92
                     }
                   ]
                 }

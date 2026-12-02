@@ -1,4 +1,11 @@
-import { UMLDiagramType, UMLModel } from '@besser/wme';
+import {
+  UMLDiagramType,
+  UMLModel,
+  getComponentEdgeKind,
+  getRetiredEdgeKind,
+  retiredEdgeKindSuccessor,
+  stereotypeTokens,
+} from '@besser/wme';
 import { migrateUMLModelV3ToV4, normalizeUmlModelSnapshot } from '../services/storage/migrate-uml-v3-to-v4';
 import { hashLegacyV3Model, hashUmlModel } from '../utils/lineageHash';
 import type { components } from '../api/generated/besser-openapi';
@@ -352,6 +359,12 @@ export interface BesserProject {
      * `shared/traceability/traceStore.ts`). Optional, so no schema bump.
      */
     traceabilityEnabled?: boolean;
+    /**
+     * Save the assistant conversation (and the trace, which holds its requests) in the project's GitHub repo.
+     * The chat goes when unset; the trace only on an explicit `true`, set by a push from the dialog.
+     * Optional, so no schema bump.
+     */
+    publishAssistantConversation?: boolean;
   };
   /** derivedDiagramId → ElementLineageMap. Sidecar; populated
    *  by the inter-diagram derivation hooks after the derived diagram
@@ -365,12 +378,53 @@ export interface BesserProject {
    *  read by no converter and left out of generation requests. Optional, so no
    *  schema bump. */
   assistantConversation?: ProjectConversation;
+  /** What the assistant chat used over the project's life, kept when the chat is cleared or cut: one total per copy
+   *  of the project, keyed by the local project id that recorded it, so copies pushing to one repository merge
+   *  without a conflict. The project's total is their sum. Optional. */
+  assistantUsage?: Record<string, ProjectAssistantUsage>;
+}
+
+/** The LLM usage of one assistant turn, as the modeling agent reports it (`llmUsage`). */
+export interface AssistantTurnUsage {
+  /** The model that used the most tokens. */
+  model: string;
+  provider?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  cachedTokens?: number;
+  /** Absent when a call of the turn had no price. */
+  costUsd?: number;
+  /** Each model's own usage, when more than one model served the turn. */
+  models?: AssistantModelUsage[];
+}
+
+/** One model's share of an assistant turn (a row of `llmUsage.models`). */
+export type AssistantModelUsage = Omit<AssistantTurnUsage, 'models'>;
+
+/** Running totals of assistant turns. `costUsd` sums the priced turns; `unpricedTurns` counts the others. */
+export interface AssistantUsageTotals {
+  turns: number;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  costUsd: number;
+  unpricedTurns: number;
+}
+
+export interface ProjectAssistantUsage extends AssistantUsageTotals {
+  byModel: Record<string, AssistantUsageTotals & { provider?: string }>;
+  updatedAt: string;
 }
 
 /** One turn of the assistant conversation stored on a project. */
 export interface ProjectConversationTurn {
   role: 'user' | 'assistant';
   content: string;
+  /** When the message was written (ISO). */
+  at?: string;
+  /** On the last reply of an exchange: the model and the usage of the agent turns it took. */
+  model?: string;
+  llmUsage?: AssistantTurnUsage;
 }
 
 /** The assistant conversation stored on a project: its latest turns. */
@@ -381,6 +435,10 @@ export interface ProjectConversation {
 
 /** The two ways into the editor, chosen on the first-run landing. */
 export type InterfaceMode = 'model' | 'agent';
+
+/** Whether the assistant conversation goes to the project's GitHub repo: yes unless the user left it out. */
+export const publishesAssistantConversation = (project: BesserProject): boolean =>
+  project.settings?.publishAssistantConversation !== false;
 
 // Helper to get the active diagram for a type
 export const getActiveDiagram = (project: BesserProject, type: SupportedDiagramType): ProjectDiagram | undefined => {
@@ -879,6 +937,13 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   // migration). Cheap and idempotent on canonical v4 data.
   obj = migrateProjectToV5(obj);
 
+  // Back-compat (on the v4 models): the BPMN derivation drew a direction-less collaboration each way
+  // between two lanes, and the backend allows one per pair; retired dependency kinds are renamed.
+  for (const diagram of obj.diagrams.ComponentDiagram ?? []) {
+    foldLegacyCollaborations(diagram.model);
+    renameRetiredEdgeKinds(diagram.model);
+  }
+
   // Retrofit v3 personalized-variant snapshots. `migrateProjectToV5` walks
   // only each diagram's `model`, never `config.personalizedVariants[].model`
   // — and the shipped gym-agent template stamps `schemaVersion: 5` while
@@ -903,6 +968,69 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   }
 
   return obj;
+};
+
+type ComponentDependencyData = { stereotype?: string; collaborationDirection?: string };
+
+/** The ComponentDependency edges of a v4 Component model; none for anything else (a model left in v3). */
+const componentDependencies = (model: unknown): UMLModel['edges'] => {
+  const edges = (model as { edges?: unknown } | undefined)?.edges;
+  return Array.isArray(edges) ? (edges as UMLModel['edges']).filter((e) => e.type === 'ComponentDependency') : [];
+};
+const dependencyData = (edge: UMLModel['edges'][number]): ComponentDependencyData =>
+  (edge.data ?? {}) as ComponentDependencyData;
+
+/** Keeps the first of two opposite direction-less collaborations, as reciprocal, and drops the other. */
+const foldLegacyCollaborations = (model: unknown): void => {
+  const legacy = componentDependencies(model).filter(
+    (edge) =>
+      getComponentEdgeKind(dependencyData(edge).stereotype) === 'collaborates' &&
+      dependencyData(edge).collaborationDirection === undefined,
+  );
+  const dropped = new Set<string>();
+  for (const edge of legacy) {
+    if (dropped.has(edge.id)) continue;
+    const reverse = legacy.find(
+      (other) =>
+        other.id !== edge.id && !dropped.has(other.id) && other.source === edge.target && other.target === edge.source,
+    );
+    if (!reverse) continue;
+    edge.data = { ...edge.data, collaborationDirection: 'reciprocal' };
+    dropped.add(reverse.id);
+    console.warn(`[project-migration] Merged collaboration ${reverse.id} into reciprocal ${edge.id}.`);
+  }
+  if (dropped.size > 0) {
+    const m = model as UMLModel;
+    m.edges = m.edges.filter((edge) => !dropped.has(edge.id));
+  }
+};
+
+/** Renames a stored «has» / «revises» to «knows» / «submits» where the endpoints fit, as the backend reads them. */
+const renameRetiredEdgeKinds = (model: unknown): void => {
+  const nodes = ((model as { nodes?: unknown } | undefined)?.nodes ?? []) as UMLModel['nodes'];
+  if (!Array.isArray(nodes)) return;
+  const stereotypeOf = (id: string): string | undefined => {
+    const value = nodes.find((node) => node.id === id)?.data?.stereotype;
+    return typeof value === 'string' ? value : undefined;
+  };
+  for (const edge of componentDependencies(model)) {
+    const { stereotype } = dependencyData(edge);
+    const retired = getRetiredEdgeKind(stereotype);
+    if (retired !== 'has' && retired !== 'revises') continue;
+    const successor = retiredEdgeKindSuccessor(
+      retired,
+      stereotypeOf(edge.source),
+      stereotypeOf(edge.target),
+      edge.source !== edge.target,
+    );
+    if (!successor) continue;
+    edge.data = {
+      ...edge.data,
+      stereotype: stereotypeTokens(stereotype)
+        .map((token) => (token === retired ? successor : token))
+        .join(' '),
+    };
+  }
 };
 
 /**

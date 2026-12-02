@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { getProfileRepairHost } from './profileRepairHost';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -8,6 +9,8 @@ import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { withReferenceDiagramData } from './validationPayload';
 import { prepareAgentModelForBackend } from '../../utils/projectExportUtils';
 import i18n from '../../i18n';
+import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-profile-graph';
+import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
 
@@ -145,6 +148,55 @@ export async function validateDiagram(
     let model = modelData && modelData._suppressToasts ? { ...modelData } : modelData || editor?.model;
     if (model && model._suppressToasts) delete model._suppressToasts;
 
+    // Send an unmodified diagram when a profile is unnamed so the backend can
+    // identify the original boxes that need a name field.
+    const unnamedUser =
+      model?.type === 'UserDiagram' &&
+      Object.values(model.elements ?? {}).some(
+        (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, model.elements),
+      );
+    const originalModel = model;
+    const repairHost = getProfileRepairHost();
+    const activeAtRequest = repairHost?.currentDiagramKey();
+
+    // Check personalization conflicts on the raw model (before backend reshaping).
+    // Conflicts are purely a frontend concern — specs are extra fields the backend
+    // ignores — so we validate them here and fail-fast before calling the server.
+    const personalizationErrors = collectPersonalizationConflicts(model);
+    if (personalizationErrors.length > 0) {
+      if (!suppressToasts) {
+        const errorMessage = `❌ ${i18n.t('validation.toasts.errorsLabel')}\n\n` + personalizationErrors.join('\n\n');
+        reportError(errorMessage, {
+          position: 'top-right',
+          autoClose: false,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          theme: 'dark',
+          style: {
+            fontSize: '16px',
+            padding: '20px',
+            width: '100%',
+            boxSizing: 'border-box' as const,
+            whiteSpace: 'pre-line' as const,
+            maxHeight: '600px',
+            overflow: 'auto',
+            overflowWrap: 'anywhere' as const,
+            wordBreak: 'break-word' as const,
+          },
+        });
+      }
+      return { isValid: false, errors: personalizationErrors };
+    }
+
+    // A UserDiagram must be reshaped for the backend's object-model conversion:
+    // give each `User` its own private copy of every reachable box (one owner
+    // per object), fuse the `single`-cardinality granular chips (age+nationality
+    // → one Personal_Information), and make all object names diagram-wide-unique.
+    // No-op for other diagram types.
+    if (!unnamedUser) model = flattenUserDiagramForBackend(model);
+
     if (!model) {
       if (!suppressToasts) reportError(i18n.t('validation.toasts.noDiagramToValidate'));
       return { isValid: false, errors: ['No diagram available'] };
@@ -210,6 +262,54 @@ export async function validateDiagram(
       }
       // The backend reports model errors with a 200, so any non-2xx is the check failing.
       return { isValid: false, errors: ['Validation failed'], checkFailed: true, failure: fetchError };
+    }
+
+    // Apply only the targeted repair to the current editor state: never replace
+    // the canvas with the backend's flattened validation copy.
+    const sameDiagram = repairHost && activeAtRequest != null && repairHost.currentDiagramKey() === activeAtRequest;
+    if (
+      editor &&
+      sameDiagram &&
+      (!modelData || modelData === originalModel) &&
+      result.missing_user_name_fields?.length
+    ) {
+      const current: any = editor.model;
+      if (current?.type === 'UserDiagram') {
+        const elements = { ...current.elements };
+        let changed = false;
+        for (const id of result.missing_user_name_fields) {
+          const user = elements[id];
+          if (user?.type !== 'UserModelName' || user.className !== 'User') continue;
+          const attrs: string[] = Array.isArray(user.attributes) ? user.attributes : [];
+          if (attrs.some((attrId) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(elements[attrId]?.name ?? ''))) continue;
+          const attrId = crypto.randomUUID();
+          const bounds = user.bounds ?? { x: 0, y: 0, width: 200, height: 50 };
+          elements[attrId] = {
+            id: attrId,
+            type: 'UserModelAttribute',
+            name: 'name = ',
+            owner: id,
+            bounds: {
+              x: bounds.x + 1,
+              y: bounds.y + 40 + attrs.length * 30,
+              width: Math.max(0, bounds.width - 2),
+              height: 30,
+            },
+            attributeOperator: '=',
+          };
+          elements[id] = {
+            ...user,
+            attributes: [...attrs, attrId],
+            bounds: { ...bounds, height: Math.max(bounds.height, 80 + attrs.length * 30) },
+          };
+          changed = true;
+        }
+        if (changed) {
+          const repaired = { ...current, elements };
+          await repairHost.saveModel(repaired);
+          editor.model = repaired;
+        }
+      }
     }
 
     // Small delay to ensure smooth transition

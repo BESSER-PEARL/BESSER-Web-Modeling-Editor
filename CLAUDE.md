@@ -202,6 +202,10 @@ First-class part of the app, with two independent backends.
   on elements the agent marks agentic, and a gateway `governanceDsl` that is a policy keyword (`consensus`,
   `majority`, …) is expanded with the library's `generateGovernanceDsl`.
 - `services/undoStack.ts` keeps assistant edits reversible; `RateLimiterService.ts` throttles per tab.
+- What the assistant changed is marked on the canvas (`components/AgentChangeLayer.tsx`): `updateDiagramModelThunk`
+  diffs each `traceSource: 'assistant'` write of an Apollon diagram (`shared/services/agentChanges/`) and keeps the
+  last 3 edits' marks in `localStorage` (`agentChangeMarks.ts`), never in the model. The marks, chips and box
+  tracking are shared with the GitHub attribution layer in `shared/components/model-marks/ModelMarks.tsx`.
 
 **Spec-Driven Agent — HTTP + SSE to the BESSER backend.**
 - Endpoints in `shared/constants/constant.ts`: `/spec-driven/generate` (SSE), `/config`, `/cancel/<runId>`,

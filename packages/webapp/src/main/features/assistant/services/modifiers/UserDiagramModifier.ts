@@ -125,6 +125,7 @@ export class UserDiagramModifier implements DiagramModifier {
     };
     if (className) data.className = className;
     if (changes.classId) data.classId = changes.classId;
+    if (changes.displayLabel) data.displayLabel = changes.displayLabel;
     // Metamodel class icon (User diagrams always render in icon view;
     // without it the box shows as a bare, empty box). Mirrors UserDiagramConverter.
     if (typeof changes.icon === 'string' && changes.icon.trim() !== '') data.icon = changes.icon;

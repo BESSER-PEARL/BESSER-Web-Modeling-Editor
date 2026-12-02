@@ -5,7 +5,8 @@ A project that records traces (``settings.traceabilityEnabled``: opt-in, off for
 the user turns it on on the Traceability page) keeps a *trace file* next to it (see :doc:`local-projects` for where it is stored). Its format
 mirrors the backend's traceability metamodel (``besser/BUML/metamodel/traceability``) and is typed in
 ``shared/types/traceability.ts``: actors, tools, artifacts, operations and the trace links between
-artifacts. This page lists what is recorded, by whom, and how the trace is kept bounded.
+artifacts. This page lists what is recorded, by whom, and how the trace is kept bounded. How to
+turn recording on and read the Traceability page: :doc:`../user-guide/traceability`.
 
 Schema version
 --------------
@@ -137,8 +138,8 @@ The assistant can answer questions about the trace ("why does Book have an isbn?
 (``context.traceDigest``, built by ``shared/traceability/traceDigest.ts``; the wire format is section 3 of the
 cross-repo traceability contract). It is sent **only when the project records traces and its trace holds at
 least one operation**; otherwise the field is left out and the assistant answers that nothing is recorded and
-how to turn recording on. A voice message carries the digest too, with an empty focus (its transcript is not
-known when the context is sent). The digest is built on the main thread, so its cost per message is kept to the
+how to turn recording on. A voice message carries the digest too, its focus taken from the canvas selection
+only (its transcript is not known when the context is sent). The digest is built on the main thread, so its cost per message is kept to the
 message: the trace's index and the parts that do not depend on the message are computed once per trace revision
 (``traceIndexOf``), and the focus is found by looking the message's runs of words up in the model's names,
 indexed once per revision, rather than by searching the message for every name.
@@ -151,7 +152,10 @@ The digest is a bounded summary, at most about 12,000 characters, never the trac
   and the 10 newest generations (files and out-of-date files);
 * a *focus* of at most 5 model elements whose name, or qualified ``Owner.member`` name, the message mentions as
   a whole word: their change history, what they were derived from (requirements, prompts, models, with the kind
-  of evidence) and the code derived from them (path, lines, why it may be out of date).
+  of evidence) and the code derived from them (path, lines, why it may be out of date). When the message names
+  none, the elements and relationships selected on the UML canvas are the focus (in selection order, a selected
+  attribute beating its class), so "what does changing this affect?" or "who changed this?" is answered about
+  the selection.
 
 Generated file contents and prompt texts are never sent; a requirement's statement and quote are cut at 500
 characters.
@@ -232,3 +236,15 @@ part about them (``traceOfDiagrams`` in ``traceSubset.ts``): their elements, the
 read them, the prompts and requirements they come from, and the operations, links, actors and tools
 about those. Importing a project checks its trace first and stores it only once the project itself
 is stored.
+
+A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace of a project that
+records one into ``buml/diagrams.json``, beside ``project``, only once the user said yes to "Save the
+assistant chat in the repository" in the push dialog (``settings.publishAssistantConversation`` is
+``true``): the trace holds every request sent to the assistant, those of discarded chats too, and the
+other ways to GitHub (save, autosave, creating the repository, deploy) show no choice. Pushing from the
+dialog with the box left ticked records that yes. The dialog offers the choice, and names the trace,
+whenever the trace has operations, also when a new chat left the project with no conversation. A pull merges the
+repository's trace into the project trace (``mergeRepoTrace``, as a generation fragment is merged), so the
+next push, which the backend merges three ways, keeps the operations others recorded. A project that does
+not record traces takes none on a pull. With recording on, a pull after "Clear trace" brings the
+repository's operations back: there is no record of what was cleared.

@@ -99,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Komponent",
       "deployment": "Deployment",
-      "user": "Benotzer",
+      "user": "Benotzerprofil",
       "neuralNet": "Neuronaalt Netz",
       "gui": "GUI",
       "quantum": "Quanten",
@@ -107,7 +107,7 @@
     },
     "route": {
       "settings": "Astellungen",
-      "agentCustomization": "Agent-Personnalisatioun",
+      "agentCustomization": "Agentekonfiguratioun",
       "agentPersonalization": "Erweidert Agent-Personnalisatioun",
       "agentMappings": "Agent-Zuelongen",
       "agentComponents": "Komponenten",
@@ -198,60 +198,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Mir schaffen drun…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Är Konfiguratioun gëtt virbereet…",
       "rules": "Virdefinéiert literaturbaséiert Zouuerdnung gëtt ugewannt fir eng passend Konfiguratioun ze recommandéieren.",
-      "llm": "Dat kann e Moment daueren, fir déi bescht LLM-baséiert Konfiguratioun fir Äert ausgewielt Benotzerprofil ze erstellen.",
-      "transform": "Dat kann e Moment daueren, fir den transforméierten Agent-Setup ze erstellen an op Ären Diagramm unzewenden."
+      "llm": "Dat kann e Moment daueren, fir déi bescht LLM-baséiert Konfiguratioun fir Äert ausgewielt Benotzerprofil ze erstellen."
     },
-    "title": "Agent-Personaliséierung",
-    "subtitle": "Passt Ären Agent un e spezifescht Benotzerprofil aus dem User-Diagramm un. Adaptéiert, wéi hie schwätzt, ausgesäit a sech verhält, fir dem Zilpublikum ze entspriechen. Späichert d'Resultat duerno als benannt Konfiguratioun. Dir kënnt spéider tëscht verschiddene Konfiguratioune wiesselen.",
-    "tabsAriaLabel": "Sektioune vun der Agent-Konfiguratioun",
-    "tab": {
-      "runtime": "Agent-Runtime",
-      "personalization": "Personaliséierung"
-    },
-    "loadSavedLabel": "Eng gespäichert Personaliséierung lueden",
-    "activeBadgeTitleFallback": "Onbenannt Personaliséierung",
-    "activeLabel": "Aktiv: {{name}}",
-    "unnamedShort": "Onbenannt",
-    "selectAriaLabel": "Eng gespäichert Personaliséierung lueden",
-    "noSavedYet": "Nach keng gespäichert Personaliséierungen",
-    "selectSaved": "Eng gespäichert Personaliséierung auswielen",
-    "load": "Lueden",
-    "section": {
-      "show": "Weisen",
-      "hide": "Verstoppen"
-    },
-    "profileMapping": {
-      "title": "Benotzerprofil-Zouuerdnung",
-      "description": "Wielt d'Benotzerprofil aus, dat d'Personaliséierung an déi automatesch Konfiguratiounsvirschléi soll féieren.",
-      "label": "Benotzerprofil-Zouuerdnung",
-      "noTabs": "Nach keng User-Diagram-Tabs mat Modeller verfügbar",
-      "selectProfile": "E Benotzerprofil auswielen",
-      "createFirst": "Erstellt oder luedt fir d'éischt en User-Diagram.",
-      "statusLine": "Status vum User Diagram am aktuelle Projet: {{status}}.",
-      "statusAvailable": "verfügbar",
-      "statusMissing": "feelt"
-    },
-    "propose": {
-      "rules": "Konfiguratioun automatesch mat virdefinéierte Reegele virschloen",
-      "llm": "Konfiguratioun automatesch mat LLMs virschloen",
-      "rag": "Konfiguratioun automatesch RAG-baséiert virschloen"
-    },
-    "recommendation": {
-      "title": "Lescht Recommandatioun no virdefinéierte Reegelen",
-      "matched_one": "{{count}} literaturbaséiert Reegel passt.",
-      "matched_other": "{{count}} literaturbaséiert Reegele passen.",
-      "none": "Keng spezifesch Literaturreegel passt. D'Standardwäerter goufe behalen.",
-      "signals": "Erkannte Signaler: Alter {{age}}, Sproochen {{languages}}, méisproocheg {{multilingual}}.",
-      "na": "n/a",
-      "matchedRuleFallback": "Passend Reegel"
-    },
+    "title": "Agentekonfiguratioun",
+    "subtitle": "Konfiguréiert d’Lafzäit, d’Plattformen an d’Verbindunge vum Agent.",
     "runtime": {
       "title": "Agent-Runtime",
-      "description": "Runtime-Astellunge fir dat aktivt Agent-Diagramm (Plattform, Intent-Erkennung, LLM-Provider/Modell). Dës Wäerter leien um Agent-Diagramm selwer, net am globale Späicher.",
       "platform": "Plattform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -261,7 +215,6 @@
       "intentLlmBased": "LLM-baséiert",
       "llm": "LLM",
       "useDefault": "(Standard benotzen)",
-      "defineLlmHint": "Definéiert en LLM an der LLMs-Sektioun hei drënner fir en hei ze benotzen.",
       "defineLlmsHint": "Definéier LLMen op der Säit <components>Agent-Komponenten</components>.",
       "enabled": "Aktivéiert",
       "boolTrue": "Wouer",
@@ -371,199 +324,9 @@
       },
       "enablePlatform": "{{platform}} aktivéieren"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs déi dem Agent zur Verfügung stinn.",
-      "empty": "Nach keng LLMs definéiert. Klickt op \"LLM dobäisetzen\" fir een ze erstellen.",
-      "add": "LLM dobäisetzen"
-    },
     "row": {
       "default": "Standard",
-      "name": "Numm",
-      "namePlaceholder": "z. B. gpt-4o-mini",
-      "provider": "Provider",
-      "numPrevMessages": "Zuel vu viregte Messagen",
-      "ollamaBaseUrl": "Basis-URL",
-      "ollamaModel": "Modell",
-      "ollamaModelPlaceholder": "z.B. llama3, mistral, qwen2.5",
-      "parameters": "Parameteren (JSON)",
-      "globalContext": "Globale Kontext (optional)",
-      "globalContextPlaceholder": "Systemkontext dee bei all Prompt ugehaange gëtt",
-      "setDefault": "Als Standard setzen",
-      "remove": "Ewechhuelen",
-      "unnamedLlm": "(onbenannten LLM)",
-      "errors": {
-        "notObject": "D'Parametere musse e JSON-Objet sinn",
-        "invalidJson": "Ongëltege JSON"
-      }
-    },
-    "overview": {
-      "title": "Personaliséierungs-Iwwersiicht",
-      "description": "Maacht eng Sektioun no der anerer op fir deeselwechte fokusséierten Editiounsfloss wéi an der viregter Versioun ze behalen."
-    },
-    "presentation": {
-      "title": "Presentatioun",
-      "subtitle": "Sprooch, Stil, Liesbarkeet, Stëmm an Avatar."
-    },
-    "field": {
-      "language": "Sprooch",
-      "style": "Stil",
-      "languageComplexity": "Sproochkomplexitéit",
-      "sentenceLength": "Sazlängt"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Englesch",
-      "spanish": "Spuenesch",
-      "french": "Franséisch",
-      "german": "Däitsch",
-      "portuguese": "Portugisesch",
-      "luxembourgish": "Lëtzebuergesch",
-      "italian": "Italienesch"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formell",
-      "informal": "Informell",
-      "friendly": "Frëndlech",
-      "technical": "Technesch"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Einfach",
-      "medium": "Mëttel",
-      "complex": "Komplex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Kuerz",
-      "verbose": "Ausféierlech"
-    },
-    "useAbbreviations": "Ofkierzunge benotzen",
-    "interface": {
-      "heading": "Textstil am Interface",
-      "size": "Gréisst",
-      "font": "Schrëftaart",
-      "lineSpacing": "Zeilenofstand",
-      "alignment": "Ausriichtung",
-      "contrast": "Kontrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesk",
-      "condensed": "Schmuel"
-    },
-    "alignment": {
-      "left": "Lénks",
-      "center": "Mëtt",
-      "justify": "Blocksaz"
-    },
-    "contrast": {
-      "low": "Niddereg",
-      "medium": "Mëttel",
-      "high": "Héich"
-    },
-    "color": {
-      "label": "Faarf",
-      "help": "Wielt eng Virastellung déi op verschidde Barrièrefräiheetsbedürfnisser ofgestëmmt ass. D'Faarffeld weist déi tatsächlech ugewise Faarf.",
-      "radiogroupAria": "Textfaarf-Virastellung",
-      "customPrefix": "Aktuelle Wäert:",
-      "customSuffix": "(personaliséiert — wielt eng Virastellung uewen fir en z'ersetzen).",
-      "options": {
-        "default": {
-          "label": "Standard (Theema)",
-          "description": "Follegt dem aktiven Theema — passt sech un den helle oder donkele Modus un."
-        },
-        "black": {
-          "label": "Schwaarz — héije Kontrast",
-          "description": "Maximal Liesbarkeet op hellen Hannergrënn (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Donkele Schiefer — duussen héije Kontrast",
-          "description": "Héije Kontrast mat reduzéierter visueller Middegkeet fir laangt Liesen."
-        },
-        "slate": {
-          "label": "Schiefer — mëttlere Kontrast",
-          "description": "Méi nidderege Kontrast, méi mëll fir Benotzer mat Sehschwäch op hellen Ecranen."
-        },
-        "blue": {
-          "label": "Blo — faarfblann-sécher",
-          "description": "Ënnerscheedbar bei Protan- an Deutan-Faarfgesiicht."
-        },
-        "teal": {
-          "label": "Tierkis — faarfblann-sécher",
-          "description": "Liest sech als kloer Faarftéin bei all gängege Faarfgesiichtsaarten."
-        },
-        "white": {
-          "label": "Wäiss — fir donkel Hannergrënn",
-          "description": "Maximale Kontrast wann den Agent op enger donkeler Fläch ugewise gëtt."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Stëmmgeschlecht",
-      "male": "Männlech",
-      "female": "Weiblech",
-      "ambiguous": "Onbestëmmt",
-      "speed": "Stëmmgeschwindegkeet"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Avatar ewechhuelen"
-    },
-    "modality": {
-      "title": "Modalitéit",
-      "subtitle": "Text plus optional Sprooch-Input/Output konfiguréieren.",
-      "input": "Input-Modalitéiten",
-      "inputAlways": "Text-Input ass ëmmer aktivéiert.",
-      "enableSpeechInput": "Sprooch-Input aktivéieren",
-      "output": "Output-Modalitéiten",
-      "outputAlways": "Text-Output ass ëmmer aktivéiert.",
-      "enableSpeechOutput": "Sprooch-Output aktivéieren"
-    },
-    "content": {
-      "title": "Inhalt",
-      "subtitle": "Passt d'Äntwerten un de Benotzerprofil aus der gewielter Zouuerdnung un.",
-      "adapt": "Inhalt un de Benotzerprofil upassen",
-      "profileNote": "De Profil, dee fir d'Upassung benotzt gëtt, gëtt an der Benotzerprofil-Zouuerdnung ausgewielt.",
-      "enableNote": "Aktivéiert dës Optioun, fir generéiert Äntwerten un de gewielte Profil a seng Attributer unzepassen."
-    },
-    "behavior": {
-      "title": "Verhalen",
-      "subtitle": "Definéiert d'Äntwertzäit an de Liwwerstil.",
-      "responseTiming": "Äntwertzäit"
-    },
-    "timing": {
-      "instant": "Direkt",
-      "delayed": "Simuléiert Nodenken"
-    },
-    "save": {
-      "title": "Dës Personaliséierung späicheren",
-      "defaultName": "Standard-Agentekonfiguratioun",
-      "description": "Wann Dir d'Formulaire hei uewe fäerdeg ausgefëllt hutt, gitt Ärer Personaliséierung een Numm a späichert se hei. Gespäichert Personaliséierunge weisen am \"Eng gespäichert Personaliséierung lueden\"-Auswieler uewen op der Säit, sou datt Dir spéider tëscht hinne wiessele kënnt.",
-      "nameLabel": "Numm vun der Personaliséierung",
-      "namePlaceholder": "Gitt dësem Setup en Numm",
-      "activeBadge": "Aktiv",
-      "unnamed": "Onbenannt Personaliséierung",
-      "notLinked": "Nach mat kenger gespäicherter Personaliséierung verbannen.",
-      "savedLabel": "Gespäichert Personaliséierungen",
-      "selectCustomization": "Eng Personaliséierung auswielen",
-      "lastUpdated": "Lescht aktualiséiert {{date}}",
-      "loadSelected": "Ausgewielt lueden",
-      "applying": "Gëtt ugewannt…",
-      "saveAndApply": "Konfiguratioun späicheren & uwenden",
-      "resetDefaults": "Op Standard zerécksetzen",
-      "errors": {
-        "generic": "D'Konfiguratioun konnt net gespäichert ginn."
-      }
-    },
-    "yaml": {
-      "title": "Agentekonfiguratiounsdatei (config.yaml)",
-      "description": "D'config.yaml-Datei änneren, déi beim Generiere vum Agent abegraff gëtt.",
-      "linkText": "Konfiguratiounseegenschaften-Referenz ↗"
+      "unnamedLlm": "(onbenannten LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -651,72 +414,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Konfiguratiounsdateie eroflueden oder eroplueden.",
-      "downloadJson": "JSON eroflueden",
-      "uploadJson": "JSON eroplueden",
-      "uploadNote": "D'Eroplueden ersetzt déi aktuell Formulairwäerter, späichert awer net automatesch."
-    },
-    "confirm": {
-      "replace": "Ersetzen",
-      "deleteConfig": "Konfiguratioun \"{{name}}\" läschen?",
-      "overwrite": {
-        "title": "Bestoend Konfiguratioun ersetzen?",
-        "description": "Eng Konfiguratioun mam Numm \"{{name}}\" existéiert schon. D'Späichere wäert se ersetzen."
-      },
-      "profile": {
-        "title": "Bestoend Benotzerprofil-Zouuerdnung ersetzen?",
-        "description": "De Benotzerprofil \"{{profile}}\" ass scho mat der Konfiguratioun \"{{existing}}\" zougeuerdent. D'Späichere wäert déi Zouuerdnung mat \"{{next}}\" ersetzen."
-      },
-      "removeLlm": {
-        "title": "Dësen LLM ewechhuelen?",
-        "description": "„{{name}}“ gëtt ewechgeholl. Alles, wat en notzt, benotzt dann de Standard-LLM."
-      },
-      "reset": {
-        "title": "Op Standardwäerter zrécksetzen?",
-        "description": "All net gespäichert Ännerungen an dësem Formulaire ginn duerch d’Standardwäerter ersat."
-      },
-      "upload": {
-        "title": "Aktuell Konfiguratioun ersetzen?",
-        "description": "Wann „{{name}}“ gelueden gëtt, ginn déi aktuell Wäerter am Formulaire iwwerschriwwen."
-      }
-    },
     "noActiveDiagram": "Et ass keen Agent-Diagramm aktiv. Öffne fir d'éischt en Agent-Diagramm.",
     "toasts": {
-      "persistFailed": "Den Agent-Diagramm konnt net aktualiséiert ginn.",
-      "noActiveDiagram": "Et ass keen Agent-Diagramm aktiv.",
-      "nameBeforeDefault": "Gitt dem LLM en Numm, éier Dir en als Standard markéiert.",
-      "selectToLoad": "Wielt w.e.g. eng Konfiguratioun aus, fir se ze lueden.",
-      "notFound": "Déi ausgewielte Konfiguratioun konnt net fonnt ginn.",
-      "loaded": "Konfiguratioun \"{{name}}\" gelueden.",
-      "selectToDelete": "Wielt w.e.g. eng Konfiguratioun aus, fir se ze läschen.",
-      "deleted": "Konfiguratioun geläscht.",
-      "selectProfileFirst": "Wielt w.e.g. fir d'éischt eng Benotzerprofil-Zouuerdnung aus.",
-      "profileUnavailable": "De gewielte Benotzerprofil ass net verfügbar. Wielt w.e.g. e gëltege Benotzerprofil aus, dee gespäichert ass.",
       "signInGitHub": "Mellt Iech bei GitHub un, fir Recommandatiounen ze benotzen.",
-      "invalidMappingResponse": "De Backend huet eng ongëlteg Äntwert op d'Zouuerdnungsrecommandatioun zeréckginn.",
-      "ruleRecApplied_one": "Eng reegelbaséiert Recommandatioun gouf ugewannt ({{count}} Reegel trëfft zou).",
-      "ruleRecApplied_other": "Eng reegelbaséiert Recommandatioun gouf ugewannt ({{count}} Reegele treffen zou).",
-      "ruleRecAppliedNone": "Eng reegelbaséiert Recommandatioun gouf ugewannt. Keng spezifesch Reegel trëfft zou, dofir goufen d'Standardwäerter bäibehalen.",
-      "mappingRecFailed": "Déi zouuerdnungsbaséiert Recommandatioun konnt net ofgeruff ginn: {{message}}",
-      "mappingRecUnexpected": "En onerwaarte Feeler ass bei der Ufro vun enger zouuerdnungsbaséierter Recommandatioun opgetrueden.",
-      "ragSoon": "En automatesche RAG-baséierte Konfiguratiounsvirschlag ass geschwënn verfügbar.",
-      "invalidRecResponse": "De Backend huet eng ongëlteg Recommandatiounsäntwert zeréckginn.",
-      "llmRecApplied": "Eng LLM-baséiert Recommandatioun gouf op déi aktuell Konfiguratioun ugewannt.",
-      "llmRecFailed": "D'LLM-Recommandatioun konnt net ofgeruff ginn: {{message}}",
-      "llmRecUnexpected": "En onerwaarte Feeler ass bei der Ufro vun enger LLM-baséierter Recommandatioun opgetrueden.",
-      "resetToDefaults": "D'Konfiguratioun gouf op d'Standardwäerter zréckgesat.",
-      "nameBeforeSave": "Gitt w.e.g. e Konfiguratiounsnumm un, éier Dir späichert.",
-      "openDiagramFirst": "Maacht w.e.g. en Agent-Diagramm op, éier Dir späichert an uwennt.",
-      "selectProfileBeforeApply": "Wielt w.e.g. e Benotzerprofil fir d'Zouuerdnung aus, éier Dir späichert an uwennt.",
-      "transformFailed": "Den Agent-Modell konnt net transforméiert ginn: {{message}}",
-      "transformTimeout": "D'Personaliséierung dauert méi laang wéi erwaart. Probéiert et nach eng Kéier mat engem méi kuerzen Agent oder mat manner Transformatiounen.",
-      "transformApplied": "D'Konfiguratioun gouf transforméiert, gespäichert an erfollegräich ugewannt.",
-      "saveLocalFailed": "D'Konfiguratioun konnt net lokal gespäichert ginn.",
-      "transformUnexpected": "En onerwaarte Feeler ass beim Transforméiere vum Agent-Modell opgetrueden.",
-      "uploadLoaded": "D'Konfiguratioun gouf aus der Datei gelueden. Vergiesst net, se ze späicheren, wann Dir se an Ärer Bibliothéik wëllt behalen.",
-      "invalidFile": "Ongëlteg Konfiguratiounsdatei."
+      "ragSoon": "En automatesche RAG-baséierte Konfiguratiounsvirschlag ass geschwënn verfügbar."
     }
   },
   "generation": {
@@ -772,8 +473,9 @@
       "regular": "Reguläre JSON Schema"
     },
     "agent": {
-      "title": "Agent-Sprooche wielen",
-      "description": "Konfiguréiert Quell- an Zilsproochen fir d'Agent-Iwwersetzung.",
+      "title": "Agent generéieren",
+      "description": "Kontrolléiert d’Agentekonfiguratioun a wielt déi personaliséiert Varianten, déi generéiert solle ginn.",
+      "usingDefaultConfig": "Dësen Agent benotzt d'Standardkonfiguratioun. Dir kënnt se an der Agentekonfiguratioun änneren.",
       "noSavedConfig": "Keng gespäichert Konfiguratioun fonnt. Den Agent gëtt mat der Standardkonfiguratioun generéiert.",
       "configureTechnologies": "Agent-Technologien konfiguréieren",
       "sourceLanguage": "Quellsprooch (optional)",
@@ -783,8 +485,8 @@
       "translatedToAll": "Den Agent gëtt an all ausgewielte geschwate Sproochen iwwersat.",
       "warningAriaLabel": "Warnung",
       "moreLanguagesWarning": "Méi Sproochen dobäisetzen erhéicht d'Generéierungszäit.",
-      "systemConfiguration": "Systemkonfiguratioun",
-      "editInAgentConfig": "An Agent Config änneren",
+      "systemConfiguration": "Agentekonfiguratioun",
+      "editInAgentConfig": "Konfiguratioun änneren",
       "platform": "Plattform",
       "platformStreamlit": "WebSocket mat Streamlit-Interface",
       "platformWebSocket": "WebSocket",
@@ -793,7 +495,7 @@
       "intentRecognition": "Intent-Erkennung",
       "classical": "Klassesch",
       "llmBased": "LLM-baséiert",
-      "systemConfigHint": "Dës Wäerter kommen aus dem Tab Systemkonfiguratioun an Agent Config a ginn fir all Generéierung benotzt.",
+      "systemConfigHint": "Dës Astellunge kommen aus der Agentekonfiguratioun.",
       "personalizationStrategy": "Personaliséierungsstrategie",
       "none": "Keng",
       "personalizationAll": "Personaliséierung (all)",
@@ -977,6 +679,7 @@
           "toasts": {
             "failed": "Däi Projet gouf erstallt, awer d’Späicheren op GitHub ass feelgeschloen: {{error}}",
             "saved": "Op GitHub als {{repo}} gespäichert.",
+            "linkedElsewhere": "{{name}} ass mam Repository verbonnen, deen Dir gewielt hutt, a gouf dofir net an engem neie gespäichert.",
             "saving": "{{name}} gëtt op GitHub gespäichert…"
           },
           "privateRepo": "E private Repository mam Numm <repo>{{repo}}</repo> hält däi Modell an däi Code."
@@ -1295,6 +998,33 @@
         "connected": "Mat GitHub verbonnen",
         "connect": "GitHub verbannen"
       }
+    },
+    "storageCleanup": {
+      "title": "Browserspäicher fräimaachen",
+      "description": "Projeten ginn am lokale Späicher vun dësem Browser ofgeluecht, deen ongeféier 5 MB faasst. Wielt eeler Projeten aus, fir se ze läschen. Exportéiert virdrun all Projet, deen Dir behale wëllt.",
+      "usage": "{{used}} vun ongeféier {{limit}} benotzt",
+      "empty": "Keng gespäichert Projete fonnt.",
+      "openBadge": "Op",
+      "lastModified": "Lescht Ännerung {{date}}",
+      "selectAria": "Projet {{name}} fir ze läschen auswielen",
+      "export": "Exportéieren",
+      "exportAria": "Projet {{name}} als JSON exportéieren",
+      "hint": "De Projet, deen elo op ass, kann hei net geläscht ginn. Dir kënnt Projeten och eenzel ënner Datei › Projet opmaachen… läschen (Dreckskëscht-Ikon op all Kaart).",
+      "deleteNone": "Auswiel läschen",
+      "deleteSelected_one": "{{count}} Projet läschen ({{size}})",
+      "deleteSelected_other": "{{count}} Projeten läschen ({{size}})",
+      "confirm": {
+        "title_one": "{{count}} Projet läschen?",
+        "title_other": "{{count}} Projeten läschen?",
+        "description_one": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert e virdrun, wann Dir eng Kopie behale wëllt.",
+        "description_other": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert se virdrun, wann Dir eng Kopie behale wëllt."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} Projet geläscht, {{size}} fräigemaach.",
+        "deleted_other": "{{count}} Projete geläscht, {{size}} fräigemaach.",
+        "deleteFailed": "Déi ausgewielte Projete konnten net geläscht ginn.",
+        "exportFailed": "De Projet „{{name}}“ konnt net exportéiert ginn."
+      }
     }
   },
   "github": {
@@ -1388,6 +1118,17 @@
       "noRepositories": "Keng Repositorye gelueden. D’Ufro ass méiglecherweis feelgeschloen.",
       "privateRepoOption": "{{name}} (privat)",
       "publicWarning": "Dëse Repository gëtt ëffentlech. Jiddereen kann de generéierte Code an de Modell gesinn.",
+      "chatInRepo": "De Chat mam Assistent am Repository späicheren",
+      "chatInRepoHint_one": "De Chat ({{count}} Message) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, e liese kann. Ofhaken, fir e beim Späichere vun dësem Projet ewechzeloossen; seng Trace, déi d'Ufroe vum Chat enthält, gëtt dann och ewechgelooss. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "chatInRepoHint_other": "De Chat ({{count}} Messagen) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, e liese kann. Ofhaken, fir e beim Späichere vun dësem Projet ewechzeloossen; seng Trace, déi d'Ufroe vum Chat enthält, gëtt dann och ewechgelooss. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "chatAndTraceInRepo": "De Chat mam Assistent an d'Trace vum Projet am Repository späicheren",
+      "traceInRepo": "D'Trace vum Projet am Repository späicheren",
+      "traceInRepoHint_one": "D'Trace vum Projet ({{count}} opgeholle Schrëtt) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, se liese kann. Si enthält all Ufro un den Assistent, och aus fréiere Chats. Ofhaken, fir se beim Späichere vun dësem Projet ewechzeloossen. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "traceInRepoHint_other": "D'Trace vum Projet ({{count}} opgeholl Schrëtter) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, se liese kann. Si enthält all Ufro un den Assistent, och aus fréiere Chats. Ofhaken, fir se beim Späichere vun dësem Projet ewechzeloossen. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "traceAlsoHint_one": "D'Trace vum Projet ({{count}} opgeholle Schrëtt) gëtt do och gespäichert. Si enthält all Ufro un den Assistent, och aus fréiere Chats.",
+      "traceAlsoHint_other": "D'Trace vum Projet ({{count}} opgeholl Schrëtter) gëtt do och gespäichert. Si enthält all Ufro un den Assistent, och aus fréiere Chats.",
+      "defaultProjectName": "De Projet huet nach de Standardnumm „{{name}}“, deen de Repository behält. Benennt de Projet ëm, fir him en eegenen Numm ze ginn.",
+      "defaultDiagramTitle": "De Klassendiagramm huet nach de Standardtitel „{{title}}“, no deem déi generéiert App hir Datebankdatei benennt. Benennt den Diagramm ëm a generéiert nach eng Kéier.",
       "pushUpdate": "Update pushen",
       "repushHint": "Nees pushen aktualiséiert dëse Repository.",
       "selectRepository": "Repository wielen…",
@@ -1823,6 +1564,9 @@
       "explainModelTitle": "Kritt eng einfach Iwwersiicht vun Ärem Modell — wat en haaptsächlech beschreift a wéi dat zesummenhänkt",
       "moreActions": "Méi Aktiounen",
       "yourModel": "Däi Modell",
+      "autoScroll": "Automatesch scrollen",
+      "autoScrollOn": "Automatescht Scrollen ass un: nei Messagen ginn ugewisen",
+      "autoScrollOff": "Automatescht Scrollen ass aus: de Chat bleift, wou Dir sidd",
       "hideYourModel": "Däi Modell verstoppen",
       "apiKeySet": "API-Schlëssel gesat",
       "useOwnApiKey": "Däin eegene API-Schlëssel benotzen",
@@ -2038,6 +1782,19 @@
       "stats": "Dauer, LLM-Ronnen a geschate Käschte vun dësem Schrëtt",
       "costEstimate": "Aus Tokenzuelen zu Lëschtepräisser geschat. Ongeféier, keng Rechnung.",
       "stepElapsed": "{{duration}} an dësem Schrëtt"
+    },
+    "changes": {
+      "title": "Vum Assistent geännert",
+      "added": "Derbäigesat: {{items}}",
+      "modified": "Geännert: {{items}}",
+      "deleted": "Ewechgeholl: {{items}}",
+      "earlier": "Méi fréi Ännerunge vum Assistent si méi blass markéiert.",
+      "clear": "Markéierunge läschen",
+      "chip": {
+        "added": "Nei",
+        "modified": "Geännert",
+        "deleted": "Ewechgeholl"
+      }
     }
   },
   "deploy": {
@@ -2107,7 +1864,8 @@
       "noProjectAvailable": "Kee Projet fir d'Deployment verfügbar.",
       "githubSessionNotFound": "GitHub-Sitzung net fonnt. Verbann dech w.e.g. nach eng Kéier.",
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
-      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert."
+      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert.",
+      "personalizationInvalid": "D'Personaliséierung konnt net fir den Deployment preparéiert ginn. Iwwerpréift d'Benotzerprofiller op widderspréchlech Astellungen a probéiert et nach eng Kéier."
     }
   },
   "diagramTypes": {
@@ -2574,6 +2332,11 @@
         "freeDefaultModel": "dat abegraffent gratis Modell",
         "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl."
       }
+    },
+    "storageQuota": {
+      "title": "De Browserspäicher ass bal voll ({{used}} MB vun {{limit}} MB).",
+      "instructions": "Är Projeten ginn an dësem Browser gespäichert. Läscht Projeten, déi Dir net méi braucht, fir Plaz fräi ze maachen, soss ginn nei Ännerunge vläicht net gespäichert. Klickt op „Plaz fräimaachen“, fir d'Gréisst vun all Projet ze gesinn an eeler Projeten ze läschen, oder maacht Datei › Projet opmaachen… op a benotzt d'Dreckskëscht-Ikon op enger Projetskaart. Exportéiert e Projet virdrun (Datei › Projet exportéieren…), fir eng Kopie ze behalen.",
+      "action": "Plaz fräimaachen"
     }
   },
   "shell": {
@@ -3058,9 +2821,11 @@
         "defaultHome": "Haaptsäit",
         "defaultAbout": "Iwwer",
         "defaultContact": "Kontakt",
-        "switchVariant": "Variant wiesselen",
+        "enableReadAloud": "Virliesen aktivéieren",
+        "disableReadAloud": "Virliesen desaktivéieren",
+        "toggleReadAloud": "Virliesen un-/ausschalten",
+        "readAloudEnabledHint": "Virliesen aktivéiert · „Play“ am Canvas benotzen",
         "addPersonalizedVariant": "Personaliséiert Variant dobäisetzen",
-        "base": "Basis",
         "createVariantTitle": "Säitevariant erstellen",
         "createVariantDescription": "Wielt e Benotzerprofil, fir eng personaliséiert Variant vu \"{{name}}\" ze erstellen.",
         "createVariant": "Variant erstellen",
@@ -4251,7 +4016,8 @@
       "invalidConstraintsLabel": "Ongülteg Contrainten:",
       "diagramValid": "Den Diagramm ass gülteg",
       "validationErrorGeneric": "Validéierungsfeeler: {{error}}",
-      "unknownError": "Onbekannte Feeler"
+      "unknownError": "Onbekannte Feeler",
+      "unnamedUserProfile": "Een oder méi Benotzerprofil-Elementer hunn kee Numm. Gitt w.e.g. all Benotzer e Numm — dësen gëtt benotzt fir de Profil am Personaliséierungsdialog z'identifizéieren."
     },
     "warningsConfirm": {
       "title_one": "De Modell huet eng Validatiounswarnung",
@@ -4647,7 +4413,7 @@
     "loading": "D'Traces vum Projet ginn gelueden…",
     "noProject": "Maach e Projet op, fir seng Traces ze gesinn.",
     "emptyEnabled": "Nach näischt opgeholl. Änner e Klassendiagramm oder generéier SQLAlchemy-Code, an d'Traces erschéngen hei.",
-    "emptyDisabled": "D'Opnam vun Traces ass fir dëse Projet ausgeschalt. Schalt se uewen un, fir Modelléierungsännerungen an d'Codegeneréierung opzehuelen.",
+    "emptyDisabled": "D'Opnam vun Traces ass fir dëse Projet ausgeschalt. Schalt se hei ënnen un, oder maach uewen en Haken bei „{{label}}“, fir Modelléierungsännerungen an d'Codegeneréierung opzehuelen.",
     "redactedCodeNote": "Geheimnisser sinn an der gespäicherter Kopie vun dësem Code ewechgeholl.",
     "toggle": {
       "label": "Traces fir dëse Projet opuehmen",
@@ -4750,7 +4516,7 @@
       },
       "empty": "Nach keng Trace-Verbindungen. Generéier Code aus engem Diagramm, oder leet en Diagramm aus engem anere of, fir seng Hierkonft ze gesinn.",
       "history": "Geschicht weisen",
-      "historyHint": "Och eeler Generatiounen a geläscht Elementer mat hire Trace-Verbindunge weisen",
+      "historyHint": "Aus: just de Projet, wéi e elo ass (dee neisten Laf vun all Generator). Un: och eeler Generatiounen a geläscht Elementer mat hire Trace-Verbindungen.",
       "file": "Generéiert Datei",
       "code": "Code",
       "prompt": "Prompt",
@@ -4800,6 +4566,8 @@
       "moreLinks": "an {{count}} méi",
       "historyCapped": "Déi lescht {{shown}} vun {{total}} Ännerungen. An Diagrammer opmaachen weist se all.",
       "expandBundle": "{{count}} Verbindungen: klick, fir se eenzel ze weisen",
+      "pillOutOfDate_one": "{{count}} net méi aktuell",
+      "pillOutOfDate_other": "{{count}} net méi aktuell",
       "confidence": "Konfidenz",
       "confidenceNotAssessedNote": "Net bewäert: D'Operatioun, déi dës Verbindung erstallt huet, huet keng Konfidenz gemellt.",
       "evidence": "Beleg",
@@ -4826,6 +4594,13 @@
         "upstreamChanged": "Virgelagert geännert",
         "aiLabelled": "KI-Entscheedung (hir Pill huet „KI“)",
         "width": "Décker: méi Konfidenz"
+      },
+      "legendHints": {
+        "rule": "Vun enger deterministescher Regel aus der Virlag vun engem Generator gemaach: Datselwecht Modell gëtt ëmmer dës Verbindung.",
+        "aiLabelled": "Vun enger KI-Entscheedung gemaach (dem Assistent oder engem KI-baséierte Generator). Hir Pill huet „KI“ a weist hir Konfidenz.",
+        "outOfDate": "En Enn vun der Verbindung huet sech geännert, nodeems se gemaach gouf, dofir passt de Code oder d'Modell, op dat se weist, vläicht net méi.",
+        "upstreamChanged": "Keent vun den Enner huet sech geännert, mee eppes, aus deem d'Quell ofgeleet gouf (zum Beispill d'Diagramm, aus deem se generéiert gouf). D'Quell muss vläicht nei generéiert ginn, an dës Verbindung mat hir.",
+        "width": "Wat d'Linn méi déck ass, wat d'Verbindung méi sécher ass. Eng Verbindung ënner voller Konfidenz weist se op hirer Pill."
       },
       "connectors": "Connectoren ({{count}})",
       "derivedTo": "Ofgeleet an",
@@ -5092,18 +4867,26 @@
       "label": "Zesummefaassung vum Trace",
       "operations_one": "Operatioun opgeholl",
       "operations_other": "Operatiounen opgeholl",
+      "operationsHint": "Alles, wat fir dëse Projet opgeholl gouf: Modelléierungssessiounen, Gespréicher mam Assistent, Extraktioune vun Ufuerderungen a Codegeneréierungen.",
       "artifacts_one": "Artefakt",
       "artifacts_other": "Artefakter",
-      "links_one": "aktuell Trace-Verbindung",
-      "links_other": "aktuell Trace-Verbindungen",
-      "linksHint": "D'Verbindunge vum Projet, wéi e elo ass: dee neisten Laf vun all Generator, ouni geläscht Elementer.",
+      "artifactsHint": "Wat d'Trace kennt: Diagrammer an hir Elementer, Prompts, Ufuerderungen a generéiert Fichieren.",
+      "links_one": "artefaktiwwergräifend Trace-Verbindung",
+      "links_other": "artefaktiwwergräifend Trace-Verbindungen",
+      "linksHint": "Verbindungen tëscht zwee verschiddenen Artefakter, wéi eng Klass an de Code, deen draus generéiert gouf; Ännerungen bannent engem Diagramm si keng Verbindungen. Gezielt fir de Projet, wéi e elo ass: dee neisten Laf vun all Generator, ouni geläscht Elementer.",
       "outOfDate_one": "Verbindung vläicht net méi aktuell",
       "outOfDate_other": "Verbindunge vläicht net méi aktuell",
+      "outOfDateHint": "Artefaktiwwergräifend Trace-Verbindungen, bei deenen d'Quell, d'Zil oder eppes, aus deem d'Quell ofgeleet gouf, sech geännert huet, nodeems d'Verbindung gemaach gouf. Generéier de Code nei, fir se ze aktualiséieren. D'Zeilen drënner schlësselen d'Zuel op: eng pro Generator an eng fir d'Linken, déi net zum Code féieren.",
       "staleFiles_one": "{{generator}}: {{count}} Datei net méi aktuell",
       "staleFiles_other": "{{generator}}: {{count}} Dateien net méi aktuell",
       "regenerate": "nei generéieren, fir de Code, deen den {{time}} generéiert gouf, ze aktualiséieren",
       "unknownGenerator": "E Generator",
-      "showCoverage": "Ofdeckung kucken"
+      "showCoverage": "Ofdeckung kucken",
+      "staleLinks_one": "{{count}} veraalte Link",
+      "staleLinks_other": "{{count}} veraalt Linken",
+      "otherStale_one": "{{count}} veraalte Link läit tëscht Ufuerderungen a Modeller, net zum Code",
+      "otherStale_other": "{{count}} veraalt Linke leien tëscht Ufuerderungen a Modeller, net zum Code",
+      "showLineage": "Hierkonft kucken"
     },
     "recordingOff": {
       "title": "D'Opnam vun Traces ass ausgeschalt",
@@ -5116,7 +4899,7 @@
       "unusable": "De gespäichterten Trace vun dësem Projet konnt net gelies ginn (en ass vläicht beschiedegt oder vun enger méi neier Versioun geschriwwen). En bleift, wéi en ass, an an dëser Sessioun gëtt fir dëse Projet näischt opgeholl; läsch den Trace, fir en neien unzefänken."
     },
     "requirements": {
-      "empty": "Nach keng Ufuerderungen opgeholl. Beschreif dem Assistent eng Applikatioun: D'Ufuerderungen, déi en extrahéiert, erschéngen hei, mat de Modellelementer an dem Code, déi se ëmsetzen.",
+      "empty": "Nach keng Ufuerderungen opgeholl. Beschreif dem Assistent eng Applikatioun: En hëlt d'Ufuerderungen op, déi deng Beschreiwung nennt, zum Beispill „Gäscht buchen Zëmmeren“ oder „all Zëmmer huet eng eendeiteg Nummer“, mat de Modellelementer an dem Code, déi se ëmsetzen. Eng Ufro, déi nëmmen d'App nennt, wéi „eng Hotel-App“, nennt keng.",
       "statusFilter": "Ofdeckung",
       "filters": {
         "all": "Alleguer ({{count}})",
@@ -5149,5 +4932,36 @@
       "showTraceability": "Réckverfolgbarkeet weisen",
       "viewTrace": "Trace kucken"
     }
+  },
+  "personalize": {
+    "noProfilesTitle": "Keng Benotzerprofile fonnt",
+    "noProfilesGuide": "Fir dës Funktioun ze notzen, modelléiert éischt Är Endbenotzer an der Benotzermodellierungs-Perspektiv. Füügt en User Diagram bäi, definéiert do Är Benotzerprofile an kommt dann hei zréck, fir Äre Agenten ze personaliséieren.",
+    "applyingLabel": "Äert Agent-Modell gëtt personaliséiert…",
+    "applyingHint": "Dat kann bis zu enger Minutt daueren. Wannechgelift waarden."
+  },
+  "recommendPersonalization": {
+    "title": "Personaliséierung recommandéieren",
+    "description": "Empfuelene Personaliséierungsastellunge baséiert op dem Benotzerprofil-Modell kréien.",
+    "reviewDescription": "Iwwerpréift d'Recommandatioune hei ënnen. Deselectéiert déi, déi Dir net wëllt applizéieren.",
+    "chooseMethod": "Recommandatiounsmethode wielen",
+    "methodRules": "Virdefiniéiert Regelen",
+    "methodLlm": "LLM (KI)",
+    "selectProfilesHint": "Wielt d'Benotzerprofile, fir déi Dir Recommandatioune wëllt kréien.",
+    "noProfiles": "Keng Benotzerprofile an dësem Diagramm fonnt.",
+    "noProfilesSelected": "Wannechgelift mindestens ee Benotzerprofil auswälen.",
+    "invalidResponse": "Onvälteg Äntwert vum Backend kritt.",
+    "noChanges": "Keng Ännerunge fir dëst Profil recommandéiert.",
+    "next": "Weider",
+    "back": "Zréck",
+    "getRecommendations": "Recommandatioune kréien",
+    "fetching": "Gëtt gelueden…",
+    "selectAll": "Alles auswälen",
+    "deselectAll": "Alles deselectéieren",
+    "apply": "Recommandatioune applizéieren",
+    "applySelected_other": "Applizéieren ({{count}} Ännerung(en))",
+    "applied": "Personaliséierungsrecommandatioune erfollegräich applizéiert.",
+    "failed": "Recommandatioun konnt net geholl ginn: {{message}}",
+    "validating": "Validéierung...",
+    "validationFailed": "D'Diagramm huet Validéierungsfehler. Wannechgelift korrigéiert se ier Dir d'Recommandatioune applizéiert."
   }
 }

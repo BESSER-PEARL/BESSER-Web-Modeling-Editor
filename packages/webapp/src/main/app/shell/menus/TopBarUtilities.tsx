@@ -70,6 +70,11 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
   onSwitchDiagramType,
 }) => {
   const { t } = useTranslation();
+
+  const activeVariantLabel = !activeAgentVariantId
+    ? t('topbar.baseAgentModel')
+    : (agentVariantOptions?.find((o) => o.id === activeAgentVariantId)?.label ?? t('topbar.baseAgentModel'));
+
   const qualityStateLabel =
     qualityCheckState === 'valid'
       ? t('topbar.quality.validated')
@@ -123,7 +128,7 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
             <SelectTrigger
               className="h-7 w-[180px] min-w-0 shrink px-2 text-sm transition-colors hover:border-brand/30 2xl:w-[210px] 2xl:px-3"
               aria-label={t('topbar.selectAgentVariant')}
-              title={t('topbar.selectAgentVariant')}
+              title={activeVariantLabel}
             >
               <SelectValue />
             </SelectTrigger>

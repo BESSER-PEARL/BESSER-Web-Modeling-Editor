@@ -151,6 +151,9 @@ export interface AssistantLlmUsage {
   provider: string;
   inputTokens: number;
   outputTokens: number;
+  cachedTokens?: number;
+  /** Absent when a call of the turn had no price. */
+  costUsd?: number;
 }
 
 export interface ChatMessage {

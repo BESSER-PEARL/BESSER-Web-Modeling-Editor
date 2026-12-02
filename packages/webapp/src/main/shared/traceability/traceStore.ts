@@ -4,7 +4,7 @@ import i18n from '../i18n';
 import { reportError } from '../services/errors/reportError';
 import { readLegacyTrace, removeLegacyTrace } from '../services/storage/legacyTraceStorage';
 import { ALL_DIAGRAM_TYPES, getReferencedDiagram } from '../types/project';
-import type { BesserProject, ElementLineageMap, ProjectDiagram, SupportedDiagramType } from '../types/project';
+import type { AssistantModelUsage, BesserProject, ElementLineageMap, ProjectDiagram, SupportedDiagramType } from '../types/project';
 import { emptyTraceFile, TRACE_SCHEMA_VERSION } from '../types/traceability';
 import type { RequirementArtifact, TraceFile } from '../types/traceability';
 import type { ClassModelLike } from './classModelDiff';
@@ -566,6 +566,17 @@ export function readImportedTrace(imported: unknown): TraceFile | undefined {
   return read.trace;
 }
 
+/**
+ * Merge the trace in a repository's project file into the project trace (a pull), so the trace a later push
+ * bundles keeps the operations others recorded. An unusable trace is left out, with a warning.
+ */
+export function mergeRepoTrace(projectId: string, received: unknown): boolean {
+  const trace = readImportedTrace(received);
+  if (!trace) return false;
+  void updateProjectTrace(projectId, (current) => mergeTraceFragment(current, trace));
+  return true;
+}
+
 export function deleteProjectTrace(projectId: string): void {
   clearTimeout(unsaved.get(projectId));
   unsaved.delete(projectId);
@@ -1005,8 +1016,19 @@ export function recordAssistantReply(
 }
 
 /** The `llmUsage` a reply of the modeling agent carries, checked field by field (the reply is untrusted), or
- *  undefined when it carries none that can be used. */
+ *  undefined when it carries none that can be used. `models` (one row per model) is kept when every row parses. */
 export function readLlmUsage(raw: unknown): LlmUsage | undefined {
+  const usage = readModelUsage(raw);
+  if (!usage) return undefined;
+  const rows = (raw as Record<string, unknown>).models;
+  const models = Array.isArray(rows) && rows.length <= MAX_USAGE_MODELS ? rows.map(readModelUsage) : [];
+  // The rows must add up to the turn: one that does not parse drops the breakdown, not the turn.
+  return models.length > 0 && models.every((m) => m !== undefined) ? { ...usage, models: models as AssistantModelUsage[] } : usage;
+}
+
+const MAX_USAGE_MODELS = 20;
+
+function readModelUsage(raw: unknown): AssistantModelUsage | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const usage = raw as Record<string, unknown>;
   const model = typeof usage.model === 'string' ? usage.model.trim().slice(0, 200) : '';
@@ -1014,12 +1036,15 @@ export function readLlmUsage(raw: unknown): LlmUsage | undefined {
   const provider =
     typeof usage.provider === 'string' && usage.provider.trim() ? usage.provider.trim().slice(0, 100) : undefined;
   const tokens = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined);
-  const [inputTokens, outputTokens] = [tokens(usage.inputTokens), tokens(usage.outputTokens)];
+  const [inputTokens, outputTokens, cachedTokens] = [tokens(usage.inputTokens), tokens(usage.outputTokens), tokens(usage.cachedTokens)];
+  const costUsd = typeof usage.costUsd === 'number' && Number.isFinite(usage.costUsd) && usage.costUsd >= 0 ? usage.costUsd : undefined;
   return {
     model,
     ...(provider ? { provider } : {}),
     ...(inputTokens !== undefined ? { inputTokens } : {}),
     ...(outputTokens !== undefined ? { outputTokens } : {}),
+    ...(cachedTokens !== undefined ? { cachedTokens } : {}),
+    ...(costUsd !== undefined ? { costUsd } : {}),
   };
 }
 

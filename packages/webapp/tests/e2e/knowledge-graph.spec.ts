@@ -55,7 +55,7 @@ test.describe('Knowledge Graph diagram', () => {
       localStorage.clear();
       localStorage.setItem(
         'besser_analytics_consent',
-        JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() }),
+        JSON.stringify({ status: 'declined', version: '1.3', timestamp: new Date().toISOString() }),
       );
     });
     await page.reload();

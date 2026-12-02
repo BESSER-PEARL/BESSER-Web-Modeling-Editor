@@ -1,19 +1,22 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Menu, Search } from 'lucide-react';
+import { LayoutGrid, Menu, Search, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { modKeyLabel } from '../../shared/utils/platform';
+import { GUI_PERSONALIZE_EVENT } from '../../shared/constants/gui-personalize-event';
 import { LanguageSelector } from './LanguageSelector';
 import { DeployMenu } from './menus/DeployMenu';
 import { FileMenu } from './menus/FileMenu';
 import { GenerateMenu } from './menus/GenerateMenu';
+import { GuiVariantSelector } from './menus/GuiVariantSelector';
 import { HelpMenu } from './menus/HelpMenu';
 import { MoreMenu } from './menus/MoreMenu';
 import { TopBarUtilities } from './menus/TopBarUtilities';
 import { HeaderTooltip } from './menus/HeaderTooltip';
 import type { WorkspaceTopBarProps } from './topbar-types';
+
 
 const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   isDarkTheme,
@@ -38,6 +41,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   onOpenAssistantImportKg,
   onImportOwl,
   onGenerate,
+  onOpenPersonalizeDialog,
+  onOpenPersonalizationOverview,
   onQualityCheck,
   onSemanticCheck,
   qualityCheckState,
@@ -72,6 +77,17 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   mobileNavTriggerRef,
 }) => {
   const { t } = useTranslation();
+
+  /** A top-bar button whose label shows from xl; below that the tooltip names it. */
+  const personalizeButton = (label: string, icon: React.ReactNode, onClick: () => void) => (
+    <HeaderTooltip label={label} hideFrom="xl">
+      <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} onClick={onClick} aria-label={label}>
+        {icon}
+        <span className="hidden xl:inline">{label}</span>
+      </Button>
+    </HeaderTooltip>
+  );
+
   return (
     <header className={`relative z-20 flex h-11 shrink-0 items-center px-2 sm:px-3 ${headerBackgroundClass}`}>
       <div className="flex w-full items-center justify-between gap-2">
@@ -167,6 +183,23 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             onDeriveDeploymentDiagram={onDeriveDeploymentDiagram}
             onGenerateDockerCompose={onGenerateDockerCompose}
           />
+          {activeDiagramType === 'AgentDiagram' &&
+            onOpenPersonalizeDialog &&
+            personalizeButton(t('personalize.title'), <Users className="size-4" aria-hidden="true" />, () =>
+              onOpenPersonalizeDialog(),
+            )}
+          {activeDiagramType === 'GUINoCodeDiagram' &&
+            personalizeButton(t('personalize.title'), <Users className="size-4" aria-hidden="true" />, () =>
+              window.dispatchEvent(new CustomEvent(GUI_PERSONALIZE_EVENT)),
+            )}
+          {activeDiagramType === 'GUINoCodeDiagram' && <GuiVariantSelector />}
+          {activeDiagramType === 'UserDiagram' &&
+            onOpenPersonalizationOverview &&
+            personalizeButton(
+              t('personalizationOverview.title'),
+              <LayoutGrid className="size-4" aria-hidden="true" />,
+              () => onOpenPersonalizationOverview(),
+            )}
           {/* Below sm these fold into the More menu */}
           <div className="hidden sm:contents">
             <DeployMenu

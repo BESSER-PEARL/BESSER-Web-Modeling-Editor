@@ -28,3 +28,9 @@ export function nextDiagramTitle(diagramType: SupportedDiagramType, existingTitl
   while (taken.has(`${base} ${n}`.toLowerCase())) n += 1;
   return `${base} ${n}`;
 }
+
+/** Whether `title` is one the editor gave a diagram of this type ("Class Diagram", "Class Diagram 3"). */
+export function isDefaultDiagramTitle(diagramType: SupportedDiagramType, title: string): boolean {
+  const base = DEFAULT_DIAGRAM_TITLES[diagramType].toLowerCase();
+  return new RegExp(`^${base}( \\d+)?$`).test(title.trim().toLowerCase());
+}

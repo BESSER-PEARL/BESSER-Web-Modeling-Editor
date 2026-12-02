@@ -243,7 +243,11 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
         data-collapsed={isCollapsed || undefined}
       >
         {isSidebarExpanded && <p className={sidebarTitleClass}>{t('nav.editors')}</p>}
-        <nav aria-label={t('nav.editors')} className="flex flex-col gap-px">
+        {/* The list scrolls in a short window; the collapse toggle stays below it. -m-1 p-1 keeps focus rings unclipped. */}
+        <nav
+          aria-label={t('nav.editors')}
+          className="-m-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto overscroll-contain p-1"
+        >
           {visibleUmlItems.map((item) => {
             const active = locationPath === '/' && !isNonUmlActive && activeUmlType === item.type;
             return withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (

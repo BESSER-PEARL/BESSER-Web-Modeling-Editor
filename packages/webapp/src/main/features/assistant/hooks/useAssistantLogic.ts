@@ -29,13 +29,17 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
+import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
+import { AT_BOTTOM_TOLERANCE_PX, followsAfterScroll } from './scrollFollow';
 import { recentHistoryFrom } from './recentHistory';
 import {
   messagesFromProjectConversation,
   projectConversationTurns,
+  sameStoredTurns,
   sameTurns,
   toProjectConversation,
+  withExchangeUsage,
 } from './projectConversation';
 import {
   autoFixFailedMessage,
@@ -73,6 +77,7 @@ import {
   loadProjectThunk,
   addAndSwitchDiagramThunk,
   setProjectConversation,
+  recordAssistantTurnUsage,
 } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../../editors';
 import {
@@ -84,7 +89,12 @@ import {
   type AssistantWorkspaceContext,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import {
+  isUMLModel,
+  type AssistantTurnUsage,
+  type ProjectDiagram,
+  type SupportedDiagramType,
+} from '../../../shared/types/project';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -235,6 +245,9 @@ export interface UseAssistantLogicReturn {
   /** Smooth-scroll the message list to the bottom and re-enable
    * auto-follow. */
   scrollMessagesToBottom: () => void;
+  /** Whether new messages scroll the list (a per-browser preference). */
+  autoScroll: boolean;
+  toggleAutoScroll: () => void;
 
   /* actions */
   handleSubmit: (
@@ -410,6 +423,8 @@ export function useAssistantLogic({
   const messageListContainerRef = useRef<HTMLDivElement>(null);
   const operationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const isSendingRef = useRef(false);
+  /** Each agent turn's last usage report, so a report arriving after its exchange is gone still counts once. */
+  const reportedTurnsRef = useRef(new Map<string, AssistantTurnUsage>());
 
   /**
    * Id of the optimistic "🎤 Transcribing…" user bubble appended the moment a
@@ -437,6 +452,7 @@ export function useAssistantLogic({
 
   /* ---- stable refs for callbacks ---- */
   const modelingServiceRef = useRef<UMLModelingService | null>(null);
+  const editorRef = useRef(editor);
   const onGenerateRef = useRef(onGenerate);
   const switchDiagramRef = useRef(switchDiagram);
   const [{ currentProjectRef, currentDiagramTypeRef, currentModelRef }] = useState(() => ({
@@ -445,6 +461,7 @@ export function useAssistantLogic({
     currentModelRef: liveRef<any>(() => selectActiveDiagram(store.getState())?.model),
   }));
 
+  editorRef.current = editor;
   onGenerateRef.current = onGenerate;
   switchDiagramRef.current = switchDiagram;
 
@@ -554,26 +571,62 @@ export function useAssistantLogic({
   // Streaming runs mutate `messages` on every SSE/WS delta; forcing
   // scrollTop on each one made it impossible to scroll up and read
   // while a generation was running. Follow the bottom only while the
-  // user is already there (within a small tolerance); otherwise leave
-  // their position alone and surface a "scroll to bottom" button.
+  // user is already there (within a small tolerance) and has not turned
+  // following off (BESSER#854); otherwise leave their position alone and
+  // surface a "scroll to bottom" button.
   const isAtBottomRef = useRef(true);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [autoScroll, setAutoScroll] = useState(readAssistantAutoScroll);
+  const autoScrollRef = useRef(autoScroll);
+  autoScrollRef.current = autoScroll;
   // The surfaces (widget / drawer) attach the container ref in their
-  // own JSX, possibly after mount — so the scroll listener is attached
+  // own JSX, possibly after mount — so the listeners are attached
   // lazily from the messages effect, re-attaching if the element changes.
   const scrollListenerTargetRef = useRef<HTMLDivElement | null>(null);
 
+  const followBottom = useCallback(() => {
+    const el = messageListContainerRef.current;
+    if (!el) return;
+    if (autoScrollRef.current && isAtBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
+    isAtBottomRef.current = atBottom;
+    setShowScrollToBottom(!atBottom);
+  }, []);
+
+  // A live Spec-Driven run card grows from the store, not from `messages`:
+  // follow the content's height too. The content element changes when the
+  // widget swaps its empty state for the list, so it is re-observed.
+  const contentObserverRef = useRef<ResizeObserver | null>(null);
+  const observedContentRef = useRef<Element | null>(null);
+  useEffect(() => () => contentObserverRef.current?.disconnect(), []);
+
   const ensureScrollListener = useCallback(() => {
     const el = messageListContainerRef.current;
-    if (!el || scrollListenerTargetRef.current === el) return;
+    if (!el) return;
+    const content = el.firstElementChild;
+    if (content && content !== observedContentRef.current && typeof ResizeObserver !== 'undefined') {
+      contentObserverRef.current ??= new ResizeObserver(followBottom);
+      contentObserverRef.current.disconnect();
+      contentObserverRef.current.observe(content);
+      observedContentRef.current = content;
+    }
+    if (scrollListenerTargetRef.current === el) return;
     scrollListenerTargetRef.current = el;
+    let lastScrollTop = el.scrollTop;
     const onScroll = () => {
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
-      isAtBottomRef.current = atBottom;
-      setShowScrollToBottom(!atBottom);
+      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
+      const scrolledUp = el.scrollTop < lastScrollTop;
+      lastScrollTop = el.scrollTop;
+      isAtBottomRef.current = followsAfterScroll({ following: isAtBottomRef.current, atBottom, scrolledUp });
+      setShowScrollToBottom(!isAtBottomRef.current);
+      // Our scroll landed short because content grew in the same frame: finish it.
+      if (isAtBottomRef.current && !atBottom && autoScrollRef.current) el.scrollTop = el.scrollHeight;
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-  }, []);
+  }, [followBottom]);
 
   const scrollMessagesToBottom = useCallback(() => {
     const el = messageListContainerRef.current;
@@ -583,13 +636,33 @@ export function useAssistantLogic({
     setShowScrollToBottom(false);
   }, []);
 
+  const toggleAutoScroll = useCallback(() => {
+    const on = !autoScrollRef.current;
+    autoScrollRef.current = on;
+    setAutoScroll(on);
+    writeAssistantAutoScroll(on);
+    if (on) scrollMessagesToBottom();
+  }, [scrollMessagesToBottom]);
+
+  // Sending a message brings the chat back to the bottom, wherever the user
+  // had scrolled; so does opening the surface (BESSER#854).
+  const lastUserMessageIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     ensureScrollListener();
-    const el = messageListContainerRef.current;
-    if (el && isAtBottomRef.current) {
-      el.scrollTop = el.scrollHeight;
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
+    if (lastUserMessage && lastUserMessage.id !== lastUserMessageIdRef.current) {
+      lastUserMessageIdRef.current = lastUserMessage.id;
+      isAtBottomRef.current = true;
     }
-  }, [messages, ensureScrollListener]);
+    followBottom();
+  }, [messages, ensureScrollListener, followBottom]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    isAtBottomRef.current = true;
+    const frame = requestAnimationFrame(followBottom);
+    return () => cancelAnimationFrame(frame);
+  }, [isActive, followBottom]);
 
   // When the user dismisses the API-key box (clicks outside / Cancel) without
   // a key while a Spec-Driven run was pending, the run cannot start — the
@@ -837,13 +910,17 @@ export function useAssistantLogic({
   }
 
   /** The workspace context the client sends with a message (its context provider), with the trace digest built
-   *  from that message (its focus); the digest is left out unless the project records traces and has recorded
-   *  something. */
+   *  from that message (its focus, else the elements selected on the canvas); the digest is left out unless the
+   *  project records traces and has recorded something. */
   function buildWorkspaceContext(message?: string) {
-    return {
-      ...workspaceContextWithoutDigest(),
-      traceDigest: buildAssistantTraceDigest(currentProjectRef.current, message),
-    };
+    const traceDigest = buildAssistantTraceDigest(currentProjectRef.current, message, selectedElementIds());
+    return { ...workspaceContextWithoutDigest(), traceDigest };
+  }
+
+  /** The ids of the elements and relationships selected on the UML canvas, or none when another editor is shown. */
+  function selectedElementIds(): string[] {
+    if (!isUmlDiagramType(currentDiagramTypeRef.current)) return [];
+    return [...(editorRef.current?.selectedElementIds ?? [])];
   }
 
   /** What the agent gets with a message, without the trace digest: a send passes it as its override, and the
@@ -954,8 +1031,27 @@ export function useAssistantLogic({
     }
   };
 
+  /** Keep a terminal reply's `llmUsage` on its exchange of the project conversation and in the project's total,
+   *  whether or not the project records traces. */
+  const recordUsage = (raw: unknown, turnId: unknown) => {
+    const usage = readLlmUsage(raw);
+    const project = selectProject(store.getState());
+    if (!usage || !project || project.id !== conversationStore.getProjectId()) return;
+    const id = typeof turnId === 'string' ? turnId : undefined;
+    const { messages, previous } = withExchangeUsage(
+      conversationStore.getMessages(),
+      id,
+      usage,
+      id ? reportedTurnsRef.current.get(id) : undefined,
+    );
+    if (id) reportedTurnsRef.current.set(id, usage);
+    setMessages(messages);
+    dispatch(recordAssistantTurnUsage({ projectId: project.id, previous, usage, at: new Date().toISOString() }));
+  };
+
   const handleAction = async (payload: AssistantActionPayload) => {
     recordReply(payload);
+    recordUsage(payload.llmUsage, payload.turnId);
     // Let the streaming sub-hook handle streaming/progress actions first
     if (streaming.handleStreamingAction(payload, setMessages)) {
       if (payload.action === 'stream_done') trackReply('stream', payload.diagramType);
@@ -1481,6 +1577,7 @@ export function useAssistantLogic({
 
     const onInjection = (command: InjectionCommand) => {
       const usage = readLlmUsage(command.llmUsage);
+      recordUsage(command.llmUsage, command.turnId);
       if (typeof command.message === 'string' && command.message !== INJECTION_FALLBACK_MESSAGE) {
         recordAssistantReply(currentProjectRef.current, 'answer', command.message, usage);
       } else if (usage) {
@@ -1991,6 +2088,17 @@ export function useAssistantLogic({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
 
+  // A pull from GitHub ("Load the repository model", "Get latest") replaces the
+  // open project's saved conversation without a project switch: show it when
+  // this chat is empty (the restore keeps a chat that has messages).
+  const savedConversation = useAppSelector((s) => selectProject(s)?.assistantConversation);
+  useEffect(() => {
+    if (currentProjectId !== undefined && conversationStore.getProjectId() === currentProjectId) {
+      restoreProjectConversation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedConversation]);
+
   // Another tab added turns or started a new chat: this session's agent memory is stale.
   useEffect(
     () => conversationStore.onRemoteTurns(() => assistantClient.restartWithHistoryOnNextMessage()),
@@ -2005,7 +2113,7 @@ export function useAssistantLogic({
       // Only the project this conversation belongs to (a switch rebinds it first).
       if (!project || project.id !== conversationStore.getProjectId()) return;
       const turns = projectConversationTurns(conversationStore.getMessages());
-      if (sameTurns(turns, project.assistantConversation?.turns)) return;
+      if (sameStoredTurns(turns, project.assistantConversation?.turns)) return;
       dispatch(setProjectConversation({ projectId: project.id, conversation: toProjectConversation(turns) }));
     };
     const unsubscribe = conversationStore.subscribe(() => {
@@ -2076,6 +2184,8 @@ export function useAssistantLogic({
     messageListContainerRef: messageListContainerRef as React.RefObject<HTMLDivElement>,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,

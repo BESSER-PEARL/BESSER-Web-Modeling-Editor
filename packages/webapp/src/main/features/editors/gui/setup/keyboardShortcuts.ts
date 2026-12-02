@@ -5,51 +5,52 @@ import type { Editor } from 'grapesjs';
 // ============================================
 
 /**
- * Setup keyboard shortcuts
- */
-/**
- * Setup keyboard shortcuts
+ * Setup keyboard shortcuts. GrapesJS's keymaster only knows '⌘' (or 'command') for the Mac key, so
+ * '⌘+s' never fired on macOS.
  */
 export function setupKeyboardShortcuts(editor: Editor) {
   editor.on('load', () => {
     const keymaps = editor.Keymaps;
+    // Keymaps ignores a handler's return value; only opts.prevent stops the browser's own
+    // Save / Print / Bookmark dialog. Copy and paste keep the default so native text copy works.
+    const prevent = { prevent: true };
 
     const shortcuts = [
       {
         id: 'core:save',
-        keys: 'ctrl+s, cmd+s',
+        keys: 'ctrl+s, ⌘+s',
         action: () => {
           editor.store();
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:preview-toggle',
-        keys: 'ctrl+p, cmd+p',
+        keys: 'ctrl+p, ⌘+p',
         action: () => {
           editor.runCommand('preview');
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:undo',
-        keys: 'ctrl+z, cmd+z',
+        keys: 'ctrl+z, ⌘+z',
         action: () => {
           editor.runCommand('core:undo');
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:redo',
-        keys: 'ctrl+shift+z, cmd+shift+z',
+        keys: 'ctrl+shift+z, ⌘+shift+z',
         action: () => {
           editor.runCommand('core:redo');
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:copy',
-        keys: 'ctrl+c, cmd+c',
+        keys: 'ctrl+c, ⌘+c',
         action: () => {
           editor.runCommand('core:copy');
           return false;
@@ -57,7 +58,7 @@ export function setupKeyboardShortcuts(editor: Editor) {
       },
       {
         id: 'core:paste',
-        keys: 'ctrl+v, cmd+v',
+        keys: 'ctrl+v, ⌘+v',
         action: () => {
           editor.runCommand('core:paste');
           return false;
@@ -74,7 +75,7 @@ export function setupKeyboardShortcuts(editor: Editor) {
       },
       {
         id: 'core:component-duplicate',
-        keys: 'ctrl+d, cmd+d',
+        keys: 'ctrl+d, ⌘+d',
         action: () => {
           const selected = editor.getSelected();
           if (selected) {
@@ -85,8 +86,8 @@ export function setupKeyboardShortcuts(editor: Editor) {
               editor.select(cloned);
             }
           }
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:component-select-parent',
@@ -104,24 +105,24 @@ export function setupKeyboardShortcuts(editor: Editor) {
       },
       {
         id: 'core:export',
-        keys: 'ctrl+e, cmd+e',
+        keys: 'ctrl+e, ⌘+e',
         action: () => {
           editor.runCommand('export-template');
-          return false;
         },
+        opts: prevent,
       },
       {
         id: 'core:show-json',
-        keys: 'ctrl+j, cmd+j',
+        keys: 'ctrl+j, ⌘+j',
         action: () => {
           editor.runCommand('show-json');
-          return false;
         },
+        opts: prevent,
       },
     ];
 
-    shortcuts.forEach(({ id, keys, action }) => {
-      keymaps.add(id, keys, action);
+    shortcuts.forEach(({ id, keys, action, opts }: { id: string; keys: string; action: () => unknown; opts?: { prevent: boolean } }) => {
+      keymaps.add(id, keys, action, opts);
     });
 
     // console.log('[Keyboard] Shortcuts registered');

@@ -54,6 +54,7 @@ export class UserDiagramConverter implements DiagramConverter {
     };
     if (spec?.className) data.className = spec.className;
     if (spec?.classId) data.classId = spec.classId;
+    if (spec?.displayLabel) data.displayLabel = spec.displayLabel;
     if (typeof spec?.icon === 'string' && spec.icon.trim() !== '') data.icon = spec.icon;
 
     return {

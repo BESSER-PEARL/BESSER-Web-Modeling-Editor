@@ -19,6 +19,8 @@ import {
   stripAgentConfigToSystem,
 } from '../../../features/deploy/utils/restoreBaseAgentModels';
 import { sanitizeRepoName } from '../../../shared/utils/validation';
+import { collectPersonalizationConflicts } from '../../../shared/utils/validate-user-profile-personalization';
+import type { UMLModel } from '@besser/wme';
 
 const hasWebAppDeploymentInputs = (project: BesserProject | null): boolean => {
   if (!project) return false;
@@ -221,7 +223,19 @@ export function useDeployment({ currentProject, isDeploymentAvailable }: UseDepl
 
     let personalizationMapping: PersonalizationMappingEntry[] | null = null;
     if (deploymentTarget === 'agent' && includePersonalization) {
-      const mapping = buildPersonalizationMapping(projectForDeploy);
+      let mapping: PersonalizationMappingEntry[];
+      try {
+        mapping = buildPersonalizationMapping(projectForDeploy);
+      } catch (error) {
+        // Two merged profile boxes set a field to different values: show the
+        // validator's localized conflicts rather than failing silently.
+        const conflicts = (projectForDeploy.diagrams?.UserDiagram ?? []).flatMap((diagram) =>
+          collectPersonalizationConflicts(diagram.model as UMLModel),
+        );
+        reportError(conflicts.length ? conflicts.join('\n\n') : t('deploy.toasts.personalizationInvalid'), { error });
+        track('render_deploy_blocked', { reason: 'invalid_input' });
+        return;
+      }
       if (mapping.length === 0) {
         reportError(t('deploy.toasts.noPersonalizationMappings'));
         track('render_deploy_blocked', { reason: 'invalid_input' });

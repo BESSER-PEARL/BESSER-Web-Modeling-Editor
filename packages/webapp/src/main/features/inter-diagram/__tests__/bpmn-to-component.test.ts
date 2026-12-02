@@ -67,7 +67,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
         expect(r.model.type).toBe('ComponentDiagram');
       }
     });
-    it('emits 1 Subsystem + 2 agent-Components (no skills, no has edges)', () => {
+    it('emits one Subsystem and two agent Components', () => {
       if (!r.ok) throw new Error('expected ok');
       expect(subsystems(r.model)).toHaveLength(1);
       const comps = components(r.model);
@@ -76,7 +76,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       expect(comps.filter((c) => stereoOf(c) === 'solution')).toHaveLength(1);
       expect(comps.filter((c) => stereoOf(c) === 'supervision')).toHaveLength(1);
     });
-    it('emits exactly 1 `supervises` edge (manager → worker, T1d; no `has` edges)', () => {
+    it('emits exactly one `supervises` edge (manager → worker)', () => {
       if (!r.ok) throw new Error('expected ok');
       const stereotypes = r.model.edges.map((e) => stereoOf(e)).sort();
       expect(stereotypes).toEqual(['supervises']);
@@ -106,7 +106,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
     });
     it('drops the message flow that targeted the non-agentic pool', () => {
       if (!r.ok) throw new Error('expected ok');
-      expect(edgesByStereo(r.model, 'delegates')).toHaveLength(0);
+      expect(r.model.edges).toHaveLength(0);
     });
     it('only warns about the tasks of the dropped non-agentic lane', () => {
       if (!r.ok) throw new Error('expected ok');
@@ -124,8 +124,33 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       const subs = subsystems(r2.model);
       expect(subs).toHaveLength(1);
       expect(nameOf(subs[0])).toBe('SwarmA');
-      expect(edgesByStereo(r2.model, 'delegates')).toHaveLength(0);
+      expect(r2.model.edges).toHaveLength(0);
     });
+  });
+
+  const laneData = (model: UMLModel, id: string) => nodeById(model, id)!.data;
+
+  it('derives a typed dependency for a cross-pool message between agent lanes', () => {
+    const model = fixture(multiPoolMessage);
+    Object.assign(laneData(model, 'lane-b-ext'), { isAgentic: true, role: 'solution' });
+    const result = bpmnModelToComponentModel(model);
+    if (!result.ok) throw new Error('expected ok');
+    const [edge] = result.model.edges;
+    expect(edge).toMatchObject({ type: 'ComponentDependency', data: { stereotype: 'supervises' } });
+    expect(nameOf(nodeById(result.model, edge.source))).toBe('Coordinator');
+    expect(nameOf(nodeById(result.model, edge.target))).toBe('External API');
+  });
+
+  it('combines opposite cross-pool messages between peers into one reciprocal collaboration', () => {
+    const model = fixture(multiPoolMessage);
+    Object.assign(laneData(model, 'lane-b-ext'), { isAgentic: true, role: 'supervision' });
+    const flow = model.edges.find((e) => e.id === 'msg-flow')!;
+    model.edges.push({ ...flow, id: 'msg-reverse', source: flow.target, target: flow.source });
+    const result = bpmnModelToComponentModel(model);
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.model.edges).toMatchObject([
+      { type: 'ComponentDependency', data: { stereotype: 'collaborates', collaborationDirection: 'reciprocal' } },
+    ]);
   });
 
   describe('edge de-duplication', () => {
@@ -139,9 +164,32 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       if (!r.ok) throw new Error('expected ok');
       expect(edgesByStereo(r.model, 'supervises')).toHaveLength(1);
     });
+
+    it.each([
+      ['solution', 'directed'],
+      ['solution', 'reciprocal'],
+      ['supervision', 'directed'],
+      ['supervision', 'reciprocal'],
+    ] as const)('derives one collaboration between %s lanes with %s flow', (role, collaborationDirection) => {
+      const model = fixture(minimalAgentic);
+      laneData(model, 'lane-manager').role = role;
+      laneData(model, 'lane-worker').role = role;
+      const flow = model.edges.find((e) => e.id === 'flow-1')!;
+      model.edges.push({ ...flow, id: 'flow-duplicate' });
+      if (collaborationDirection === 'reciprocal') {
+        model.edges.push({ ...flow, id: 'flow-reverse', source: flow.target, target: flow.source });
+      }
+      const result = bpmnModelToComponentModel(model);
+      if (!result.ok) throw new Error('expected ok');
+      expect(result.model.edges).toMatchObject([{ data: { stereotype: 'collaborates', collaborationDirection } }]);
+      const [edge] = result.model.edges;
+      expect(nameOf(nodeById(result.model, edge.source))).toBe('Manager');
+      expect(nameOf(nodeById(result.model, edge.target))).toBe('Worker');
+      expect(result.elementMapping[edge.id]).toBe(flow.id);
+    });
   });
 
-  describe('diverge-then-merge — surfaces supervises + revises + delegates', () => {
+  describe('diverge-then-merge — supervision and submission', () => {
     const r = bpmnModelToComponentModel(fixture(divergeMerge));
 
     it('produces a ComponentDiagram with 1 Subsystem + 2 Components (non-agentic lane skipped)', () => {
@@ -159,10 +207,15 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       expect(comps).toEqual(['solution', 'supervision']);
     });
 
-    it('emits one revises + one supervises edge (the delegate-to-Maintainer is gone)', () => {
+    it('emits a directed supervision and a directed submission', () => {
       if (!r.ok) throw new Error('expected ok');
-      const stereotypes = r.model.edges.map((e) => stereoOf(e)).sort();
-      expect(stereotypes).toEqual(['revises', 'supervises']);
+      expect(r.model.edges).toHaveLength(2);
+      const supervises = edgesByStereo(r.model, 'supervises')[0];
+      const submits = edgesByStereo(r.model, 'submits')[0];
+      expect(stereoOf(nodeById(r.model, supervises.source))).toBe('supervision');
+      expect(stereoOf(nodeById(r.model, supervises.target))).toBe('solution');
+      expect(submits.source).toBe(supervises.target);
+      expect(submits.target).toBe(supervises.source);
     });
 
     it('derives no Component from the non-agentic Maintainer lane', () => {
@@ -236,7 +289,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       const tgt = nodeById(r.model, edge!.target)!;
       expect(src.type).toBe('componentSubsystem');
       expect(tgt.type).toBe('componentSubsystem');
-      expect(stereoOf(edge)).toBe('delegates');
+      expect(stereoOf(edge)).toBeUndefined();
     });
 
     it('routes a lane→black-box-pool message flow as Component → Subsystem', () => {
@@ -248,6 +301,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       expect(src.type).toBe('component');
       expect(tgt.type).toBe('componentSubsystem');
       expect(nameOf(tgt)).toBe('LegacySystem');
+      expect(stereoOf(edge)).toBeUndefined();
     });
   });
 
@@ -312,7 +366,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       expect(capStereos(r.model)).toHaveLength(0);
     });
 
-    it('T-U2 — opt-in: one `tool` (deduped) + one `skill`, with `uses` and `has` edges', () => {
+    it('T-U2 — opt-in: one `tool` (deduped) + one `skill`, with `uses` and `knows` edges', () => {
       const r = bpmnModelToComponentModel(makeBpmn(), { agentDiagramsById, includeCapabilities: true });
       if (!r.ok) throw new Error('expected ok');
       const tools = byStereo(r.model, 'tool');
@@ -323,9 +377,9 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       expect(nameOf(skills[0])).toBe('Summarise');
       const edgeStereos = r.model.edges
         .map((e) => stereoOf(e))
-        .filter((s) => s === 'uses' || s === 'has')
+        .filter((s) => s === 'uses' || s === 'knows')
         .sort();
-      expect(edgeStereos).toEqual(['has', 'uses']); // relationship direction
+      expect(edgeStereos).toEqual(['knows', 'uses']); // relationship direction
     });
 
     it('T-U3 — dangling agentDiagramRef: no capabilities, no throw', () => {
@@ -397,7 +451,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       const parent = nodeById(r.model, tool.parentId)!;
       expect(nameOf(parent)).toBe('Tools');
       expect(edgesByStereo(r.model, 'uses')).toHaveLength(1);
-      expect(edgesByStereo(r.model, 'has')).toHaveLength(1);
+      expect(edgesByStereo(r.model, 'knows')).toHaveLength(1);
     });
 
     it('T-G2 — cross-agent global dedup: shared tool = 1 Component, N edges (D1)', () => {
@@ -651,7 +705,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       const r = bpmnModelToComponentModel(makeBpmn(), { agentDiagramsById, includeCapabilities: true });
       if (!r.ok) throw new Error('expected ok');
       expect(edgesByStereo(r.model, 'uses')).toHaveLength(3); // llm, rag, db
-      expect(r.model.edges.some((e) => stereoOf(e) === 'has')).toBe(false);
+      expect(r.model.edges.some((e) => stereoOf(e) === 'knows')).toBe(false);
     });
 
     it('T-U8 — resource zones sit to the LEFT of the agent Component (DQ-4)', () => {
@@ -778,7 +832,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       ]);
       for (const resource of resources) expect(result.elementMapping[resource.id]).toBe('lane-worker');
       expect(result.model.edges.map((e) => stereoOf(e)).sort()).toEqual([
-        'has',
+        'knows',
         'supervises',
         'uses',
         'uses',
@@ -865,7 +919,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       }
     });
 
-    it('uses HAS for skills and USES for tools, LLMs, RAGs, and databases', () => {
+    it('uses KNOWS for skills and USES for tools, LLMs, RAGs, and databases', () => {
       const result = bpmnModelToComponentModel(linkedBpmn(), {
         agentDiagramsById: new Map([['agent-1', agentModel]]),
         sqlDatabasesByAgentId: new Map([['agent-1', [{ name: 'Orders' }]]]),
@@ -873,7 +927,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       });
       if (!result.ok) throw new Error('expected ok');
       const agent = result.model.nodes.find((n) => nameOf(n) === 'Worker')!;
-      const expected: Record<string, string> = { skill: 'has', tool: 'uses', llm: 'uses', rag: 'uses', db: 'uses' };
+      const expected: Record<string, string> = { skill: 'knows', tool: 'uses', llm: 'uses', rag: 'uses', db: 'uses' };
       for (const [stereo, edgeStereo] of Object.entries(expected)) {
         const resource = byStereo(result.model, stereo)[0];
         const edge = result.model.edges.find((e) => e.source === agent.id && e.target === resource.id);
@@ -885,23 +939,19 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
   describe('resolveEdgeKind — profile vocabulary and compatibility', () => {
     const lane = (role: string, isAgentic = true) => ({ isAgentic, role });
 
-    it('supervision → solution ⟹ supervises (old manager → worker)', () => {
+    it('supervision → solution yields supervises', () => {
       expect(resolveEdgeKind(lane('supervision'), lane('solution'))).toBe('supervises');
     });
-    it('solution → supervision ⟹ revises (old worker → manager)', () => {
-      expect(resolveEdgeKind(lane('solution'), lane('supervision'))).toBe('revises');
+    it('solution → supervision yields submits', () => {
+      expect(resolveEdgeKind(lane('solution'), lane('supervision'))).toBe('submits');
     });
-    it('non-agentic endpoint ⟹ delegates (fallback)', () => {
-      expect(resolveEdgeKind(lane('solution', false), lane('supervision'))).toBe('delegates');
+    it('handles legacy profiles and the default solution role', () => {
+      expect(resolveEdgeKind(lane('worker'), lane('manager'))).toBe('submits');
+      expect(resolveEdgeKind(lane('supervisor'), lane(''))).toBe('supervises');
     });
-  });
-  describe('two-profile lane roles', () => {
-    const lane = (role: string, isAgentic = true) => ({ isAgentic, role });
-
-    it('maps supervision and solution pairs to the intended Component relationships', () => {
-      expect(resolveEdgeKind(lane('supervision'), lane('solution'))).toBe('supervises');
-      expect(resolveEdgeKind(lane('solution'), lane('supervision'))).toBe('revises');
-      expect(resolveEdgeKind(lane('solution'), lane('solution'))).toBe('collaborates');
+    it('uses a plain dependency when no Component relationship kind applies', () => {
+      expect(resolveEdgeKind(lane('solution', false), lane('supervision'))).toBeUndefined();
+      expect(resolveEdgeKind(lane('supervision'), lane('reviewer'))).toBeUndefined();
     });
 
     it('derives supervision to the Component supervision stereotype', () => {

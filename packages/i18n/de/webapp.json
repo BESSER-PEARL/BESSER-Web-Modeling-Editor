@@ -99,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Komponente",
       "deployment": "Bereitstellung",
-      "user": "Benutzer",
+      "user": "Benutzerprofil",
       "neuralNet": "Neuronales Netz",
       "gui": "GUI",
       "quantum": "Quanten",
@@ -107,7 +107,7 @@
     },
     "route": {
       "settings": "Einstellungen",
-      "agentCustomization": "Agentenanpassung",
+      "agentCustomization": "Agentenkonfiguration",
       "agentPersonalization": "Agentenpersonalisierung",
       "agentMappings": "Agentenzuordnungen",
       "agentComponents": "Komponenten",
@@ -198,60 +198,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Wird bearbeitet…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Ihre Konfiguration wird vorbereitet…",
       "rules": "Eine vordefinierte, literaturbasierte Zuordnung wird angewendet, um eine passende Konfiguration zu empfehlen.",
-      "llm": "Es kann einen Moment dauern, bis die beste LLM-basierte Konfiguration für Ihr ausgewähltes Benutzerprofil erstellt ist.",
-      "transform": "Es kann einen Moment dauern, bis das transformierte Agenten-Setup erstellt und auf Ihr Diagramm angewendet ist."
+      "llm": "Es kann einen Moment dauern, bis die beste LLM-basierte Konfiguration für Ihr ausgewähltes Benutzerprofil erstellt ist."
     },
-    "title": "Agentenanpassung",
-    "subtitle": "Passen Sie Ihren Agenten an ein bestimmtes Benutzerprofil aus dem Benutzerdiagramm an. Legen Sie fest, wie er spricht, aussieht und sich verhält, damit er zur Zielgruppe passt. Speichern Sie das Ergebnis anschließend als benannte Konfiguration. Später können Sie zwischen verschiedenen Konfigurationen wechseln.",
-    "tabsAriaLabel": "Abschnitte der Agentenkonfiguration",
-    "tab": {
-      "runtime": "Agentenlaufzeit",
-      "personalization": "Personalisierung"
-    },
-    "loadSavedLabel": "Gespeicherte Anpassung laden",
-    "activeBadgeTitleFallback": "Unbenannte Anpassung",
-    "activeLabel": "Aktiv: {{name}}",
-    "unnamedShort": "Unbenannt",
-    "selectAriaLabel": "Gespeicherte Anpassung laden",
-    "noSavedYet": "Noch keine gespeicherten Anpassungen",
-    "selectSaved": "Gespeicherte Anpassung auswählen",
-    "load": "Laden",
-    "section": {
-      "show": "Anzeigen",
-      "hide": "Ausblenden"
-    },
-    "profileMapping": {
-      "title": "Benutzerprofil-Zuordnung",
-      "description": "Wählen Sie das Benutzerprofil aus, das die Personalisierung und die automatischen Konfigurationsvorschläge leiten soll.",
-      "label": "Benutzerprofil-Zuordnung",
-      "noTabs": "Noch keine Tabs mit Benutzerdiagrammen und Modellen verfügbar",
-      "selectProfile": "Ein Benutzerprofil auswählen",
-      "createFirst": "Erstellen oder laden Sie zuerst einen Tab mit einem Benutzerdiagramm.",
-      "statusLine": "Status des Benutzerdiagramms im aktuellen Projekt: {{status}}.",
-      "statusAvailable": "verfügbar",
-      "statusMissing": "fehlt"
-    },
-    "propose": {
-      "rules": "Konfiguration automatisch mit vordefinierten Regeln vorschlagen",
-      "llm": "Konfiguration automatisch mit LLMs vorschlagen",
-      "rag": "Konfiguration automatisch RAG-basiert vorschlagen"
-    },
-    "recommendation": {
-      "title": "Letzte Empfehlung nach vordefinierten Regeln",
-      "matched_one": "{{count}} literaturbasierte Regel passt.",
-      "matched_other": "{{count}} literaturbasierte Regeln passen.",
-      "none": "Keine spezifische Literaturregel passt. Die Standardwerte wurden beibehalten.",
-      "signals": "Erkannte Signale: Alter {{age}}, Sprachen {{languages}}, mehrsprachig {{multilingual}}.",
-      "na": "k. A.",
-      "matchedRuleFallback": "Passende Regel"
-    },
+    "title": "Agentenkonfiguration",
+    "subtitle": "Konfigurieren Sie die Laufzeit, Plattformen und Verbindungen des Agenten.",
     "runtime": {
       "title": "Agentenlaufzeit",
-      "description": "Laufzeiteinstellungen für das aktive Agentendiagramm (Plattform, Intent-Erkennung, LLM-Anbieter/Modell). Diese Werte werden im Agentendiagramm selbst gespeichert, nicht im globalen Speicher.",
       "platform": "Plattform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -261,7 +215,6 @@
       "intentLlmBased": "LLM-basiert",
       "llm": "LLM",
       "useDefault": "(Standard verwenden)",
-      "defineLlmHint": "Definieren Sie ein LLM im Abschnitt LLMs unten, um es hier zu verwenden.",
       "defineLlmsHint": "Definiere LLMs auf der Seite <components>Agent-Komponenten</components>.",
       "enabled": "Aktiviert",
       "boolTrue": "Wahr",
@@ -371,199 +324,9 @@
       },
       "enablePlatform": "{{platform}} aktivieren"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs, die dem Agenten zur Verfügung stehen.",
-      "empty": "Noch keine LLMs definiert. Klicken Sie auf \"LLM hinzufügen\", um eines zu erstellen.",
-      "add": "LLM hinzufügen"
-    },
     "row": {
       "default": "Standard",
-      "name": "Name",
-      "namePlaceholder": "z. B. gpt-4o-mini",
-      "provider": "Anbieter",
-      "numPrevMessages": "Anzahl vorheriger Nachrichten",
-      "ollamaBaseUrl": "Basis-URL",
-      "ollamaModel": "Modell",
-      "ollamaModelPlaceholder": "z.B. llama3, mistral, qwen2.5",
-      "parameters": "Parameter (JSON)",
-      "globalContext": "Globaler Kontext (optional)",
-      "globalContextPlaceholder": "Kontext auf Systemebene, der an jeden Prompt angehängt wird",
-      "setDefault": "Als Standard festlegen",
-      "remove": "Entfernen",
-      "unnamedLlm": "(unbenanntes LLM)",
-      "errors": {
-        "notObject": "Parameter müssen ein JSON-Objekt sein",
-        "invalidJson": "Ungültiges JSON"
-      }
-    },
-    "overview": {
-      "title": "Personalisierungsübersicht",
-      "description": "Öffnen Sie jeweils nur einen Abschnitt, um denselben fokussierten Bearbeitungsablauf wie in der vorherigen Version beizubehalten."
-    },
-    "presentation": {
-      "title": "Darstellung",
-      "subtitle": "Sprache, Stil, Lesbarkeit, Stimme und Avatar."
-    },
-    "field": {
-      "language": "Sprache",
-      "style": "Stil",
-      "languageComplexity": "Sprachkomplexität",
-      "sentenceLength": "Satzlänge"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Englisch",
-      "spanish": "Spanisch",
-      "french": "Französisch",
-      "german": "Deutsch",
-      "portuguese": "Portugiesisch",
-      "luxembourgish": "Luxemburgisch",
-      "italian": "Italienisch"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formell",
-      "informal": "Informell",
-      "friendly": "Freundlich",
-      "technical": "Technisch"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Einfach",
-      "medium": "Mittel",
-      "complex": "Komplex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Knapp",
-      "verbose": "Ausführlich"
-    },
-    "useAbbreviations": "Abkürzungen verwenden",
-    "interface": {
-      "heading": "Textstil in der Oberfläche",
-      "size": "Größe",
-      "font": "Schriftart",
-      "lineSpacing": "Zeilenabstand",
-      "alignment": "Ausrichtung",
-      "contrast": "Kontrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesk",
-      "condensed": "Schmal"
-    },
-    "alignment": {
-      "left": "Links",
-      "center": "Zentriert",
-      "justify": "Blocksatz"
-    },
-    "contrast": {
-      "low": "Niedrig",
-      "medium": "Mittel",
-      "high": "Hoch"
-    },
-    "color": {
-      "label": "Farbe",
-      "help": "Wählen Sie eine Voreinstellung, die auf verschiedene Barrierefreiheitsbedürfnisse abgestimmt ist. Das Farbfeld zeigt die tatsächlich dargestellte Farbe.",
-      "radiogroupAria": "Textfarben-Voreinstellung",
-      "customPrefix": "Aktueller Wert:",
-      "customSuffix": "(benutzerdefiniert — wählen Sie oben eine Voreinstellung, um ihn zu ersetzen).",
-      "options": {
-        "default": {
-          "label": "Standard (Theme)",
-          "description": "Folgt dem aktiven Theme — passt sich an den Hell- oder Dunkelmodus an."
-        },
-        "black": {
-          "label": "Schwarz — hoher Kontrast",
-          "description": "Maximale Lesbarkeit auf hellen Hintergründen (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Dunkles Schiefergrau — hoher Kontrast mit sanfter Wirkung",
-          "description": "Hoher Kontrast, der die Augen bei längerem Lesen weniger ermüdet."
-        },
-        "slate": {
-          "label": "Schiefergrau — mittlerer Kontrast",
-          "description": "Geringerer Kontrast, schonender für sehbehinderte Nutzer auf hellen Bildschirmen."
-        },
-        "blue": {
-          "label": "Blau — für Farbsehschwächen geeignet",
-          "description": "Auch bei Rot- und Grünsehschwächen gut unterscheidbar."
-        },
-        "teal": {
-          "label": "Petrol — für Farbsehschwächen geeignet",
-          "description": "Wird als klarer Farbton bei allen gängigen Farbsehtypen wahrgenommen."
-        },
-        "white": {
-          "label": "Weiß — für dunkle Hintergründe",
-          "description": "Maximaler Kontrast, wenn der Agent auf einer dunklen Fläche dargestellt wird."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Stimmgeschlecht",
-      "male": "Männlich",
-      "female": "Weiblich",
-      "ambiguous": "Unbestimmt",
-      "speed": "Sprechgeschwindigkeit"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Avatar entfernen"
-    },
-    "modality": {
-      "title": "Modalität",
-      "subtitle": "Text sowie optionale Sprachein- und -ausgabe konfigurieren.",
-      "input": "Eingabemodalitäten",
-      "inputAlways": "Texteingabe ist immer aktiviert.",
-      "enableSpeechInput": "Spracheingabe aktivieren",
-      "output": "Ausgabemodalitäten",
-      "outputAlways": "Textausgabe ist immer aktiviert.",
-      "enableSpeechOutput": "Sprachausgabe aktivieren"
-    },
-    "content": {
-      "title": "Inhalt",
-      "subtitle": "Passen Sie Antworten anhand der ausgewählten Benutzerprofil-Zuordnung an.",
-      "adapt": "Inhalt an das Benutzerprofil anpassen",
-      "profileNote": "Das für die Anpassung verwendete Profil wird in der Benutzerprofil-Zuordnung ausgewählt.",
-      "enableNote": "Aktivieren Sie diese Option, um generierte Antworten auf das ausgewählte Profil und seine Attribute zuzuschneiden."
-    },
-    "behavior": {
-      "title": "Verhalten",
-      "subtitle": "Legen Sie Antwortzeit und Übermittlungsstil fest.",
-      "responseTiming": "Antwortzeit"
-    },
-    "timing": {
-      "instant": "Sofort",
-      "delayed": "Simuliertes Nachdenken"
-    },
-    "save": {
-      "title": "Diese Anpassung speichern",
-      "defaultName": "Standard-Agentkonfiguration",
-      "description": "Wenn Sie das obige Formular ausgefüllt haben, benennen Sie Ihre Anpassung und speichern Sie sie hier. Gespeicherte Anpassungen erscheinen oben auf der Seite in der Auswahl \"Gespeicherte Anpassung laden\", sodass Sie später zwischen ihnen wechseln können.",
-      "nameLabel": "Name der Anpassung",
-      "namePlaceholder": "Geben Sie dieser Konfiguration einen Namen",
-      "activeBadge": "Aktiv",
-      "unnamed": "Unbenannte Anpassung",
-      "notLinked": "Noch mit keiner gespeicherten Anpassung verknüpft.",
-      "savedLabel": "Gespeicherte Anpassungen",
-      "selectCustomization": "Eine Anpassung auswählen",
-      "lastUpdated": "Zuletzt aktualisiert {{date}}",
-      "loadSelected": "Ausgewählte laden",
-      "applying": "Wird angewendet…",
-      "saveAndApply": "Konfiguration speichern & anwenden",
-      "resetDefaults": "Auf Standard zurücksetzen",
-      "errors": {
-        "generic": "Konfiguration konnte nicht gespeichert werden."
-      }
-    },
-    "yaml": {
-      "title": "Agentkonfigurationsdatei (config.yaml)",
-      "description": "Bearbeiten Sie die config.yaml-Datei, die bei der Generierung des Agenten eingeschlossen wird.",
-      "linkText": "Konfigurationseigenschaften-Referenz ↗"
+      "unnamedLlm": "(unbenanntes LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -651,72 +414,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Konfigurationsdateien herunterladen oder hochladen.",
-      "downloadJson": "JSON herunterladen",
-      "uploadJson": "JSON hochladen",
-      "uploadNote": "Das Hochladen ersetzt die aktuellen Formularwerte, speichert aber nicht automatisch."
-    },
-    "confirm": {
-      "replace": "Ersetzen",
-      "deleteConfig": "Konfiguration \"{{name}}\" löschen?",
-      "overwrite": {
-        "title": "Bestehende Konfiguration ersetzen?",
-        "description": "Eine Konfiguration namens \"{{name}}\" existiert bereits. Beim Speichern wird sie ersetzt."
-      },
-      "profile": {
-        "title": "Bestehende Benutzerprofil-Zuordnung ersetzen?",
-        "description": "Das Benutzerprofil \"{{profile}}\" ist bereits der Konfiguration \"{{existing}}\" zugeordnet. Beim Speichern wird diese Zuordnung durch \"{{next}}\" ersetzt."
-      },
-      "removeLlm": {
-        "title": "Dieses LLM entfernen?",
-        "description": "„{{name}}“ wird entfernt. Alles, was es nutzt, verwendet dann das Standard-LLM."
-      },
-      "reset": {
-        "title": "Auf Standardwerte zurücksetzen?",
-        "description": "Alle ungespeicherten Änderungen in diesem Formular werden durch die Standardwerte ersetzt."
-      },
-      "upload": {
-        "title": "Aktuelle Konfiguration ersetzen?",
-        "description": "Das Laden von „{{name}}“ überschreibt die aktuellen Werte im Formular."
-      }
-    },
     "noActiveDiagram": "Kein aktives Agentendiagramm. Öffnen Sie zuerst ein Agentendiagramm.",
     "toasts": {
-      "persistFailed": "Agentendiagramm konnte nicht aktualisiert werden.",
-      "noActiveDiagram": "Kein aktives Agentendiagramm.",
-      "nameBeforeDefault": "Geben Sie dem LLM einen Namen, bevor Sie es als Standard markieren.",
-      "selectToLoad": "Bitte wählen Sie eine zu ladende Konfiguration aus.",
-      "notFound": "Die ausgewählte Konfiguration konnte nicht gefunden werden.",
-      "loaded": "Konfiguration \"{{name}}\" geladen.",
-      "selectToDelete": "Bitte wählen Sie eine zu löschende Konfiguration aus.",
-      "deleted": "Konfiguration gelöscht.",
-      "selectProfileFirst": "Bitte wählen Sie zuerst eine Benutzerprofil-Zuordnung aus.",
-      "profileUnavailable": "Das ausgewählte Benutzerprofil ist nicht verfügbar. Bitte wählen Sie ein gültiges gespeichertes Benutzerprofil aus.",
       "signInGitHub": "Melden Sie sich bei GitHub an, um Empfehlungen zu nutzen.",
-      "invalidMappingResponse": "Vom Backend wurde eine ungültige Antwort auf die Zuordnungsempfehlung empfangen.",
-      "ruleRecApplied_one": "Regelbasierte Empfehlung angewendet ({{count}} Regel passt).",
-      "ruleRecApplied_other": "Regelbasierte Empfehlung angewendet ({{count}} Regeln passen).",
-      "ruleRecAppliedNone": "Regelbasierte Empfehlung angewendet. Keine spezifische Regel passt, daher wurden die Standardwerte beibehalten.",
-      "mappingRecFailed": "Zuordnungsbasierte Empfehlung konnte nicht abgerufen werden: {{message}}",
-      "mappingRecUnexpected": "Beim Anfordern einer zuordnungsbasierten Empfehlung ist ein unerwarteter Fehler aufgetreten.",
-      "ragSoon": "Der RAG-basierte automatische Konfigurationsvorschlag ist bald verfügbar.",
-      "invalidRecResponse": "Vom Backend wurde eine ungültige Empfehlungsantwort empfangen.",
-      "llmRecApplied": "Eine LLM-basierte Empfehlung wurde auf die aktuelle Konfiguration angewendet.",
-      "llmRecFailed": "LLM-Empfehlung konnte nicht abgerufen werden: {{message}}",
-      "llmRecUnexpected": "Beim Anfordern einer LLM-basierten Empfehlung ist ein unerwarteter Fehler aufgetreten.",
-      "resetToDefaults": "Konfiguration auf Standardwerte zurückgesetzt.",
-      "nameBeforeSave": "Bitte geben Sie vor dem Speichern einen Konfigurationsnamen an.",
-      "openDiagramFirst": "Bitte öffnen Sie ein Agentendiagramm, bevor Sie speichern und anwenden.",
-      "selectProfileBeforeApply": "Bitte wählen Sie ein zuzuordnendes Benutzerprofil aus, bevor Sie speichern und anwenden.",
-      "transformFailed": "Agentenmodell konnte nicht transformiert werden: {{message}}",
-      "transformTimeout": "Die Personalisierung dauert länger als erwartet. Versuchen Sie es erneut mit einem kürzeren Agenten oder weniger Transformationen.",
-      "transformApplied": "Konfiguration transformiert, gespeichert und erfolgreich angewendet.",
-      "saveLocalFailed": "Konfiguration konnte nicht lokal gespeichert werden.",
-      "transformUnexpected": "Beim Transformieren des Agentenmodells ist ein unerwarteter Fehler aufgetreten.",
-      "uploadLoaded": "Konfiguration aus Datei geladen. Denken Sie daran, sie zu speichern, wenn Sie sie in Ihrer Bibliothek behalten möchten.",
-      "invalidFile": "Ungültige Konfigurationsdatei."
+      "ragSoon": "Der RAG-basierte automatische Konfigurationsvorschlag ist bald verfügbar."
     }
   },
   "generation": {
@@ -772,8 +473,9 @@
       "regular": "Reguläres JSON-Schema"
     },
     "agent": {
-      "title": "Agent-Sprachen auswählen",
-      "description": "Konfigurieren Sie Quell- und Zielsprachen für die Agent-Übersetzung.",
+      "title": "Agent generieren",
+      "description": "Prüfen Sie die Agentenkonfiguration und wählen Sie die zu generierenden personalisierten Varianten.",
+      "usingDefaultConfig": "Dieser Agent verwendet die Standardkonfiguration. Sie können sie in der Agentenkonfiguration ändern.",
       "noSavedConfig": "Keine gespeicherte Konfiguration gefunden. Der Agent wird mit der Standardkonfiguration generiert.",
       "configureTechnologies": "Agent-Technologien konfigurieren",
       "sourceLanguage": "Quellsprache (optional)",
@@ -783,8 +485,8 @@
       "translatedToAll": "Der Agent wird in alle ausgewählten gesprochenen Sprachen übersetzt.",
       "warningAriaLabel": "Warnung",
       "moreLanguagesWarning": "Das Hinzufügen weiterer Sprachen erhöht die Generierungszeit.",
-      "systemConfiguration": "Systemkonfiguration",
-      "editInAgentConfig": "In der Agentenkonfiguration bearbeiten",
+      "systemConfiguration": "Agentenkonfiguration",
+      "editInAgentConfig": "Konfiguration bearbeiten",
       "platform": "Plattform",
       "platformStreamlit": "WebSocket mit Streamlit-Oberfläche",
       "platformWebSocket": "WebSocket",
@@ -793,7 +495,7 @@
       "intentRecognition": "Intent-Erkennung",
       "classical": "Klassisch",
       "llmBased": "LLM-basiert",
-      "systemConfigHint": "Diese Werte stammen aus dem Tab „Systemkonfiguration“ in der Agentenkonfiguration und werden für jede Generierung verwendet.",
+      "systemConfigHint": "Diese Einstellungen stammen aus der Agentenkonfiguration.",
       "personalizationStrategy": "Personalisierungsstrategie",
       "none": "Keine",
       "personalizationAll": "Personalisierung (alle)",
@@ -977,6 +679,7 @@
           "toasts": {
             "failed": "Ihr Projekt wurde erstellt, aber das Speichern auf GitHub ist fehlgeschlagen: {{error}}",
             "saved": "Auf GitHub als {{repo}} gespeichert.",
+            "linkedElsewhere": "{{name}} ist mit dem gewählten Repository verknüpft und wurde daher nicht in einem neuen gespeichert.",
             "saving": "{{name}} wird auf GitHub gespeichert…"
           },
           "privateRepo": "Ein privates Repository namens <repo>{{repo}}</repo> bewahrt Ihr Modell und Ihren Code auf."
@@ -1295,6 +998,33 @@
         "connected": "Mit GitHub verbunden",
         "connect": "GitHub verbinden"
       }
+    },
+    "storageCleanup": {
+      "title": "Browserspeicher freigeben",
+      "description": "Projekte werden im lokalen Speicher dieses Browsers abgelegt, der etwa 5 MB fasst. Wählen Sie ältere Projekte aus, um sie zu löschen. Exportieren Sie vorher jedes Projekt, das Sie behalten möchten.",
+      "usage": "{{used}} von etwa {{limit}} belegt",
+      "empty": "Keine gespeicherten Projekte gefunden.",
+      "openBadge": "Geöffnet",
+      "lastModified": "Zuletzt bearbeitet am {{date}}",
+      "selectAria": "Projekt {{name}} zum Löschen auswählen",
+      "export": "Exportieren",
+      "exportAria": "Projekt {{name}} als JSON exportieren",
+      "hint": "Das gerade geöffnete Projekt kann hier nicht gelöscht werden. Sie können Projekte auch einzeln unter Datei › Projekt öffnen… löschen (Papierkorb-Symbol auf jeder Karte).",
+      "deleteNone": "Auswahl löschen",
+      "deleteSelected_one": "{{count}} Projekt löschen ({{size}})",
+      "deleteSelected_other": "{{count}} Projekte löschen ({{size}})",
+      "confirm": {
+        "title_one": "{{count}} Projekt löschen?",
+        "title_other": "{{count}} Projekte löschen?",
+        "description_one": "{{names}} aus diesem Browser löschen? Dadurch werden etwa {{size}} frei. Dies kann nicht rückgängig gemacht werden. Exportieren Sie es vorher, wenn Sie eine Kopie behalten möchten.",
+        "description_other": "{{names}} aus diesem Browser löschen? Dadurch werden etwa {{size}} frei. Dies kann nicht rückgängig gemacht werden. Exportieren Sie sie vorher, wenn Sie eine Kopie behalten möchten."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} Projekt gelöscht, {{size}} freigegeben.",
+        "deleted_other": "{{count}} Projekte gelöscht, {{size}} freigegeben.",
+        "deleteFailed": "Die ausgewählten Projekte konnten nicht gelöscht werden.",
+        "exportFailed": "Projekt „{{name}}“ konnte nicht exportiert werden."
+      }
     }
   },
   "github": {
@@ -1388,6 +1118,17 @@
       "noRepositories": "Keine Repositories geladen. Die Anfrage ist möglicherweise fehlgeschlagen.",
       "privateRepoOption": "{{name}} (privat)",
       "publicWarning": "Dieses Repository wird öffentlich sein. Jeder kann den generierten Code und das Modell sehen.",
+      "chatInRepo": "Den Assistenten-Chat im Repository speichern",
+      "chatInRepoHint_one": "Der Chat ({{count}} Nachricht) wird mit dem Modell in buml/diagrams.json gespeichert, wo ihn jeder lesen kann, der das Repository sieht. Deaktivieren, um ihn beim Speichern dieses Projekts wegzulassen; seine Trace, die die Anfragen des Chats enthält, wird dann ebenfalls weggelassen. Die Nutzungssummen (Modelle, Tokens und Kosten) werden trotzdem gespeichert.",
+      "chatInRepoHint_other": "Der Chat ({{count}} Nachrichten) wird mit dem Modell in buml/diagrams.json gespeichert, wo ihn jeder lesen kann, der das Repository sieht. Deaktivieren, um ihn beim Speichern dieses Projekts wegzulassen; seine Trace, die die Anfragen des Chats enthält, wird dann ebenfalls weggelassen. Die Nutzungssummen (Modelle, Tokens und Kosten) werden trotzdem gespeichert.",
+      "chatAndTraceInRepo": "Den Assistenten-Chat und die Projekt-Trace im Repository speichern",
+      "traceInRepo": "Die Projekt-Trace im Repository speichern",
+      "traceInRepoHint_one": "Die Projekt-Trace ({{count}} aufgezeichneter Schritt) wird mit dem Modell in buml/diagrams.json gespeichert, wo sie jeder lesen kann, der das Repository sieht. Sie enthält jede Anfrage an den Assistenten, auch aus früheren Chats. Deaktivieren, um sie beim Speichern dieses Projekts wegzulassen. Die Nutzungssummen (Modelle, Tokens und Kosten) werden trotzdem gespeichert.",
+      "traceInRepoHint_other": "Die Projekt-Trace ({{count}} aufgezeichnete Schritte) wird mit dem Modell in buml/diagrams.json gespeichert, wo sie jeder lesen kann, der das Repository sieht. Sie enthält jede Anfrage an den Assistenten, auch aus früheren Chats. Deaktivieren, um sie beim Speichern dieses Projekts wegzulassen. Die Nutzungssummen (Modelle, Tokens und Kosten) werden trotzdem gespeichert.",
+      "traceAlsoHint_one": "Die Projekt-Trace ({{count}} aufgezeichneter Schritt) wird dort ebenfalls gespeichert. Sie enthält jede Anfrage an den Assistenten, auch aus früheren Chats.",
+      "traceAlsoHint_other": "Die Projekt-Trace ({{count}} aufgezeichnete Schritte) wird dort ebenfalls gespeichert. Sie enthält jede Anfrage an den Assistenten, auch aus früheren Chats.",
+      "defaultProjectName": "Das Projekt hat noch den Standardnamen „{{name}}“, den das Repository übernimmt. Benennen Sie das Projekt um, um ihm einen eigenen Namen zu geben.",
+      "defaultDiagramTitle": "Das Klassendiagramm hat noch den Standardtitel „{{title}}“, nach dem die generierte App ihre Datenbankdatei benennt. Benennen Sie das Diagramm um und generieren Sie erneut.",
       "pushUpdate": "Update pushen",
       "repushHint": "Erneutes Pushen aktualisiert dieses Repository.",
       "selectRepository": "Repository auswählen…",
@@ -1823,6 +1564,9 @@
       "explainModelTitle": "Erhalten Sie eine verständliche Übersicht Ihres Modells — was es hauptsächlich abbildet und wie es zusammenhängt",
       "moreActions": "Weitere Aktionen",
       "yourModel": "Dein Modell",
+      "autoScroll": "Automatisch scrollen",
+      "autoScrollOn": "Automatisches Scrollen ist an: neue Nachrichten werden angezeigt",
+      "autoScrollOff": "Automatisches Scrollen ist aus: der Chat bleibt, wo Sie sind",
       "hideYourModel": "Modell ausblenden",
       "apiKeySet": "API-Schlüssel gesetzt",
       "useOwnApiKey": "Eigenen API-Schlüssel verwenden",
@@ -2038,6 +1782,19 @@
       "stats": "Dauer, LLM-Runden und geschätzte Kosten dieses Schritts",
       "costEstimate": "Aus Tokenzahlen zu Listenpreisen geschätzt. Ungefähr, keine Rechnung.",
       "stepElapsed": "{{duration}} in diesem Schritt"
+    },
+    "changes": {
+      "title": "Vom Assistenten geändert",
+      "added": "Hinzugefügt: {{items}}",
+      "modified": "Geändert: {{items}}",
+      "deleted": "Entfernt: {{items}}",
+      "earlier": "Frühere Änderungen des Assistenten sind blasser markiert.",
+      "clear": "Markierungen entfernen",
+      "chip": {
+        "added": "Neu",
+        "modified": "Geändert",
+        "deleted": "Entfernt"
+      }
     }
   },
   "deploy": {
@@ -2107,7 +1864,8 @@
       "noProjectAvailable": "Kein Projekt für die Bereitstellung verfügbar.",
       "githubSessionNotFound": "GitHub-Sitzung nicht gefunden. Bitte erneut verbinden.",
       "repoNameRequired": "Der Repository-Name ist erforderlich.",
-      "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren."
+      "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren.",
+      "personalizationInvalid": "Die Personalisierung konnte nicht für das Deployment vorbereitet werden. Prüfen Sie die Benutzerprofile auf widersprüchliche Einstellungen und versuchen Sie es erneut."
     }
   },
   "diagramTypes": {
@@ -2574,6 +2332,11 @@
         "freeDefaultModel": "das enthaltene kostenlose Modell",
         "keyRemoved": "API-Schlüssel aus diesem Tab entfernt."
       }
+    },
+    "storageQuota": {
+      "title": "Der Browserspeicher ist fast voll ({{used}} MB von {{limit}} MB).",
+      "instructions": "Ihre Projekte werden in diesem Browser gespeichert. Löschen Sie Projekte, die Sie nicht mehr brauchen, um Platz zu schaffen, sonst werden neue Änderungen eventuell nicht gespeichert. Klicken Sie auf „Speicher freigeben“, um die Größe jedes Projekts zu sehen und ältere zu löschen, oder öffnen Sie Datei › Projekt öffnen… und nutzen Sie das Papierkorb-Symbol auf einer Projektkarte. Exportieren Sie ein Projekt vorher (Datei › Projekt exportieren…), um eine Kopie zu behalten.",
+      "action": "Speicher freigeben"
     }
   },
   "shell": {
@@ -3058,9 +2821,11 @@
         "defaultHome": "Startseite",
         "defaultAbout": "Über",
         "defaultContact": "Kontakt",
-        "switchVariant": "Variante wechseln",
+        "enableReadAloud": "Vorlesen aktivieren",
+        "disableReadAloud": "Vorlesen deaktivieren",
+        "toggleReadAloud": "Vorlesen ein-/ausschalten",
+        "readAloudEnabledHint": "Vorlesen aktiviert · Im Canvas „Play“ verwenden",
         "addPersonalizedVariant": "Personalisierte Variante hinzufügen",
-        "base": "Basis",
         "createVariantTitle": "Seitenvariante erstellen",
         "createVariantDescription": "Wählen Sie ein Benutzerprofil, um eine personalisierte Variante von \"{{name}}\" zu erstellen.",
         "createVariant": "Variante erstellen",
@@ -4251,7 +4016,8 @@
       "invalidConstraintsLabel": "Ungültige Constraints:",
       "diagramValid": "Diagramm ist gültig",
       "validationErrorGeneric": "Validierungsfehler: {{error}}",
-      "unknownError": "Unbekannter Fehler"
+      "unknownError": "Unbekannter Fehler",
+      "unnamedUserProfile": "Mindestens ein Benutzerprofil hat keinen Namen. Bitte geben Sie jedem Benutzer einen Namen — dieser wird zur Identifikation im Personalisierungsdialog verwendet."
     },
     "warningsConfirm": {
       "title_one": "Das Modell hat eine Validierungswarnung",
@@ -4647,7 +4413,7 @@
     "loading": "Die Traces des Projekts werden geladen…",
     "noProject": "Öffne ein Projekt, um seine Traces zu sehen.",
     "emptyEnabled": "Noch nichts aufgezeichnet. Bearbeite ein Klassendiagramm oder generiere SQLAlchemy-Code, dann erscheinen hier die Traces.",
-    "emptyDisabled": "Die Trace-Aufzeichnung ist für dieses Projekt ausgeschaltet. Schalte sie oben ein, um Modellierungsänderungen und Codegenerierung aufzuzeichnen.",
+    "emptyDisabled": "Die Trace-Aufzeichnung ist für dieses Projekt ausgeschaltet. Schalte sie unten ein oder setze oben das Häkchen bei „{{label}}“, um Modellierungsänderungen und Codegenerierung aufzuzeichnen.",
     "redactedCodeNote": "Geheimnisse sind in der gespeicherten Kopie dieses Codes geschwärzt.",
     "toggle": {
       "label": "Traces für dieses Projekt aufzeichnen",
@@ -4750,7 +4516,7 @@
       },
       "empty": "Noch keine Trace-Verknüpfungen. Generiere Code aus einem Diagramm oder leite ein Diagramm aus einem anderen ab, um seine Herkunft zu sehen.",
       "history": "Historie anzeigen",
-      "historyHint": "Auch ältere Generierungen und gelöschte Elemente mit ihren Trace-Verknüpfungen anzeigen",
+      "historyHint": "Aus: nur das Projekt, wie es jetzt ist (der neueste Lauf jedes Generators). Ein: auch ältere Generierungen und gelöschte Elemente mit ihren Trace-Verknüpfungen.",
       "file": "Generierte Datei",
       "code": "Code",
       "prompt": "Prompt",
@@ -4800,6 +4566,8 @@
       "moreLinks": "und {{count}} weitere",
       "historyCapped": "Die letzten {{shown}} von {{total}} Änderungen. In Diagrammen öffnen zeigt alle.",
       "expandBundle": "{{count}} Verknüpfungen: Klicken, um sie einzeln anzuzeigen",
+      "pillOutOfDate_one": "{{count}} veraltet",
+      "pillOutOfDate_other": "{{count}} veraltet",
       "confidence": "Konfidenz",
       "confidenceNotAssessedNote": "Nicht bewertet: Die Operation, die diese Verknüpfung erstellt hat, hat keine Konfidenz gemeldet.",
       "evidence": "Beleg",
@@ -4826,6 +4594,13 @@
         "upstreamChanged": "Vorgelagert geändert",
         "aiLabelled": "KI-Entscheidung (ihre Pille trägt „KI“)",
         "width": "Dicker: höhere Konfidenz"
+      },
+      "legendHints": {
+        "rule": "Von einer deterministischen Regel aus der Vorlage eines Generators erstellt: Dasselbe Modell ergibt immer diese Verknüpfung.",
+        "aiLabelled": "Von einer KI-Entscheidung erstellt (dem Assistenten oder einem KI-basierten Generator). Ihre Pille trägt „KI“ und zeigt ihre Konfidenz.",
+        "outOfDate": "Ein Ende der Verknüpfung hat sich nach ihrem Erstellen geändert, daher passt der Code oder das Modell, auf das sie zeigt, möglicherweise nicht mehr.",
+        "upstreamChanged": "Keines der Enden hat sich geändert, aber etwas, woraus die Quelle abgeleitet wurde (zum Beispiel das Diagramm, aus dem sie generiert wurde). Die Quelle muss vielleicht neu generiert werden, und diese Verknüpfung mit ihr.",
+        "width": "Je dicker die Linie, desto höher die Konfidenz der Verknüpfung. Eine Verknüpfung unter voller Konfidenz zeigt diese auf ihrer Pille."
       },
       "connectors": "Konnektoren ({{count}})",
       "derivedTo": "Abgeleitet zu",
@@ -5092,18 +4867,26 @@
       "label": "Trace-Zusammenfassung",
       "operations_one": "Operation aufgezeichnet",
       "operations_other": "Operationen aufgezeichnet",
+      "operationsHint": "Alles, was für dieses Projekt aufgezeichnet wurde: Modellierungssitzungen, Gespräche mit dem Assistenten, Anforderungsextraktionen und Codegenerierungen.",
       "artifacts_one": "Artefakt",
       "artifacts_other": "Artefakte",
-      "links_one": "aktuelle Trace-Verknüpfung",
-      "links_other": "aktuelle Trace-Verknüpfungen",
-      "linksHint": "Die Verknüpfungen des Projekts, wie es jetzt ist: der neueste Lauf jedes Generators, ohne gelöschte Elemente.",
+      "artifactsHint": "Was die Trace kennt: Diagramme und ihre Elemente, Prompts, Anforderungen und generierte Dateien.",
+      "links_one": "artefaktübergreifende Trace-Verknüpfung",
+      "links_other": "artefaktübergreifende Trace-Verknüpfungen",
+      "linksHint": "Verknüpfungen zwischen zwei verschiedenen Artefakten, etwa einer Klasse und dem daraus generierten Code; Änderungen innerhalb eines Diagramms sind keine Verknüpfungen. Gezählt für das Projekt, wie es jetzt ist: der neueste Lauf jedes Generators, ohne gelöschte Elemente.",
       "outOfDate_one": "Verknüpfung möglicherweise veraltet",
       "outOfDate_other": "Verknüpfungen möglicherweise veraltet",
+      "outOfDateHint": "Artefaktübergreifende Trace-Verknüpfungen, deren Quelle, Ziel oder etwas, woraus die Quelle abgeleitet wurde, sich nach dem Erstellen der Verknüpfung geändert hat. Generiere den Code neu, um sie zu aktualisieren. Die Zeilen darunter schlüsseln die Zahl auf: eine pro Generator und eine für die Links, die nicht zum Code führen.",
       "staleFiles_one": "{{generator}}: {{count}} Datei veraltet",
       "staleFiles_other": "{{generator}}: {{count}} Dateien veraltet",
       "regenerate": "neu generieren, um den am {{time}} generierten Code zu aktualisieren",
       "unknownGenerator": "Ein Generator",
-      "showCoverage": "Abdeckung ansehen"
+      "showCoverage": "Abdeckung ansehen",
+      "staleLinks_one": "{{count}} veralteter Link",
+      "staleLinks_other": "{{count}} veraltete Links",
+      "otherStale_one": "{{count}} veralteter Link liegt zwischen Anforderungen und Modellen, nicht zum Code",
+      "otherStale_other": "{{count}} veraltete Links liegen zwischen Anforderungen und Modellen, nicht zum Code",
+      "showLineage": "Herkunft ansehen"
     },
     "recordingOff": {
       "title": "Die Trace-Aufzeichnung ist ausgeschaltet",
@@ -5116,7 +4899,7 @@
       "unusable": "Der gespeicherte Trace dieses Projekts konnte nicht gelesen werden (er ist möglicherweise beschädigt oder von einer neueren Version geschrieben). Er bleibt unverändert, und in dieser Sitzung wird für dieses Projekt nichts aufgezeichnet; lösche den Trace, um einen neuen zu beginnen."
     },
     "requirements": {
-      "empty": "Noch keine Anforderungen aufgezeichnet. Beschreibe dem Assistenten eine Anwendung: Die Anforderungen, die er extrahiert, erscheinen hier, mit den Modellelementen und dem Code, die sie umsetzen.",
+      "empty": "Noch keine Anforderungen aufgezeichnet. Beschreibe dem Assistenten eine Anwendung: Er zeichnet die Anforderungen auf, die deine Beschreibung nennt, etwa „Gäste buchen Zimmer“ oder „jedes Zimmer hat eine eindeutige Nummer“, mit den Modellelementen und dem Code, die sie umsetzen. Eine Anfrage, die nur die App nennt, wie „eine Hotel-App“, nennt keine.",
       "statusFilter": "Abdeckung",
       "filters": {
         "all": "Alle ({{count}})",
@@ -5149,5 +4932,34 @@
       "showTraceability": "Rückverfolgbarkeit anzeigen",
       "viewTrace": "Trace ansehen"
     }
+  },
+  "personalize": {
+    "noProfilesTitle": "Keine Benutzerprofile gefunden",
+    "noProfilesGuide": "Um diese Funktion zu nutzen, modellieren Sie zuerst Ihre Endbenutzer in der Benutzermodellierungs-Perspektive. Fügen Sie ein User Diagram hinzu, definieren Sie dort Ihre Benutzerprofile und kommen Sie dann hierher zurück, um Ihren Agenten zu personalisieren."
+  },
+  "recommendPersonalization": {
+    "title": "Personalisierung empfehlen",
+    "description": "Empfohlene Personalisierungseinstellungen basierend auf dem Benutzerprofilmodell erhalten.",
+    "reviewDescription": "Überprüfen Sie die empfohlenen Änderungen. Deaktivieren Sie alle, die Sie nicht anwenden möchten.",
+    "chooseMethod": "Empfehlungsmethode auswählen",
+    "methodRules": "Vordefinierte Regeln",
+    "methodLlm": "LLM (KI)",
+    "selectProfilesHint": "Wählen Sie die Benutzerprofile aus, für die Empfehlungen abgerufen werden sollen.",
+    "noProfiles": "Keine Benutzerprofile in diesem Diagramm gefunden.",
+    "noProfilesSelected": "Bitte wählen Sie mindestens ein Benutzerprofil aus.",
+    "invalidResponse": "Ungültige Antwort vom Backend erhalten.",
+    "noChanges": "Keine Änderungen für dieses Profil empfohlen.",
+    "next": "Weiter",
+    "back": "Zurück",
+    "getRecommendations": "Empfehlungen abrufen",
+    "fetching": "Wird abgerufen…",
+    "selectAll": "Alle auswählen",
+    "deselectAll": "Alle abwählen",
+    "apply": "Empfehlungen anwenden",
+    "applySelected_other": "Anwenden ({{count}} Änderung(en))",
+    "applied": "Personalisierungsempfehlungen erfolgreich angewendet.",
+    "failed": "Empfehlung konnte nicht abgerufen werden: {{message}}",
+    "validating": "Validierung...",
+    "validationFailed": "Das Diagramm hat Validierungsfehler. Bitte beheben Sie diese, bevor Sie Empfehlungen anwenden."
   }
 }

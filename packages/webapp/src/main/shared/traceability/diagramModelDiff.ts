@@ -9,6 +9,7 @@ import { elementView } from './v4ModelView';
 import { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
 import type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
 import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
+import { COMPONENT_TRACE_RULES } from './componentModelRules';
 
 /**
  * What changed between two versions of a diagram of any type, element by element (compared in `modelDiff.ts`).
@@ -68,13 +69,22 @@ interface ElementRule {
 
 type ApollonElementRecord = Record<string, ApollonElement>;
 
-interface ApollonTable {
+export interface ApollonTable {
   elements: Record<string, ElementRule>;
   /** Relationship type -> metaclass; a function when it depends on the relationship (a BPMN flow's kind) or on the
    *  elements it connects (a deployment association). */
   relationships: Record<
     string,
     string | ((relationship: ApollonRelationship, elements: ApollonElementRecord) => string)
+  >;
+  /** Non-scalar relationship fields that the diagram records as features. */
+  relationshipFeatures?: Record<
+    string,
+    (
+      relationship: ApollonRelationship,
+      metaclass: string,
+      referenceId: (id: string) => FeatureValue,
+    ) => Record<string, FeatureValue>
   >;
   /** Relationship metaclasses with no backend element (see {@link ElementRule.traceable}). */
   untraceableRelationships?: string[];
@@ -150,55 +160,6 @@ const NN_ELEMENTS: Record<string, ElementRule> = {
   Configuration: { metaclass: 'Configuration', traceable: false },
   NNReference: { metaclass: 'NNReference', traceable: false },
 };
-
-/**
- * Component stereotypes, as `stereotype_tokens.py` reads them: tokens split on commas and spaces (a `{permission:
- * ...}` suffix left out), trimmed, without guillemets or quotes, lower case.
- */
-function stereotypeTokens(raw: unknown): string[] {
-  if (typeof raw !== 'string') return [];
-  return raw
-    .replace(/\{permission:[^}]*\}/gi, ' ')
-    .split(/[,\s]+/)
-    .map((token) =>
-      token
-        .trim()
-        .replace(/^[«»]+|[«»]+$/g, '')
-        .replace(/^["']+|["']+$/g, '')
-        .toLowerCase(),
-    )
-    .filter(Boolean);
-}
-
-/** `COMPONENT_SUBTYPE_TOKENS` in the backend's constants: a component with one of these is that subclass. */
-const COMPONENT_SUBTYPES: Record<string, string> = {
-  skill: 'Skill',
-  tool: 'Tool',
-  llm: 'LLM',
-  db: 'Database',
-  rag: 'RAG',
-};
-/** `AgentCategory` values but `none`: a component with one of these is an `AgenticComponent`. */
-const AGENT_CATEGORIES = new Set(['solution', 'supervision', 'consensus', 'collaboration']);
-/** `AgenticEdgeKind` values: a dependency with one of these is an `AgenticEdge`. */
-const AGENTIC_EDGE_KINDS = new Set([
-  'delegates',
-  'supervises',
-  'revises',
-  'collaborates',
-  'has',
-  'uses',
-  'granted',
-  'implements',
-]);
-
-/** A component's metaclass (`component_diagram_processor.py::_build_component_node`). */
-function componentMetaclass(element: ApollonElement): string {
-  const tokens = stereotypeTokens(element.stereotype);
-  const subtype = tokens.find((token) => token in COMPONENT_SUBTYPES);
-  if (subtype) return COMPONENT_SUBTYPES[subtype];
-  return tokens.some((token) => AGENT_CATEGORIES.has(token)) ? 'AgenticComponent' : 'Component';
-}
 
 /** A deployment association is a communication path between two nodes, else an artifact's (or component's)
  *  deployment on a node (`deployment_diagram_processor.py::_build_deployment_relationship`). */
@@ -286,21 +247,7 @@ export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>>
     relationships: { NNNext: 'LayerOrder', NNComposition: 'NNComposition', NNAssociation: 'NNAssociation' },
     untraceableRelationships: ['LayerOrder', 'NNComposition', 'NNAssociation'],
   },
-  ComponentDiagram: {
-    elements: {
-      Component: { metaclass: componentMetaclass },
-      Subsystem: { metaclass: 'Subsystem' },
-      ComponentInterface: { metaclass: 'Interface' },
-    },
-    relationships: {
-      ComponentInterfaceProvided: 'InterfaceProvided',
-      ComponentInterfaceRequired: 'InterfaceRequired',
-      ComponentDependency: (dependency) =>
-        stereotypeTokens(dependency.stereotype).some((token) => AGENTIC_EDGE_KINDS.has(token))
-          ? 'AgenticEdge'
-          : 'ComponentDependency',
-    },
-  },
+  ComponentDiagram: COMPONENT_TRACE_RULES,
   DeploymentDiagram: {
     elements: {
       DeploymentNode: { metaclass: 'Node' },
@@ -495,6 +442,7 @@ export function snapshotApollonModel(
         source: reference(source, names),
         target: reference(target, names),
         ...scalarFeatures(rel),
+        ...table.relationshipFeatures?.[rel.type]?.(rel, metaclass, (id) => reference(id, names)),
         ...scalarFeatures(withNavigableDefault(rel.type, rel.source), 'source.'),
         ...scalarFeatures(withNavigableDefault(rel.type, rel.target), 'target.'),
       },

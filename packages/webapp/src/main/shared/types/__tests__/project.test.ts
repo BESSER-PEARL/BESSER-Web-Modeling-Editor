@@ -910,3 +910,93 @@ describe('retrofitAgentVariantSnapshots (via ensureProjectMigrated)', () => {
     }
   });
 });
+
+describe('ensureProjectMigrated Component collaborations', () => {
+  const collaborates = (id: string, source: string, target: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    type: 'ComponentDependency',
+    source,
+    target,
+    sourceHandle: 'right',
+    targetHandle: 'left',
+    data: { name: '', points: [], stereotype: 'collaborates', ...extra },
+  });
+  const withComponents = (edges: unknown[]) => {
+    const project = createDefaultProject('Agents', '', 'me');
+    project.diagrams.ComponentDiagram[0].model = {
+      ...(project.diagrams.ComponentDiagram[0].model as UMLModel),
+      edges,
+    } as any;
+    return ensureProjectMigrated(project).diagrams.ComponentDiagram[0].model as UMLModel;
+  };
+
+  it('folds the two direction-less edges the old BPMN derivation drew into one reciprocal collaboration', () => {
+    const model = withComponents([collaborates('ab', 'coder', 'tester'), collaborates('ba', 'tester', 'coder')]);
+    expect(model.edges.map((e) => e.id)).toEqual(['ab']);
+    expect(model.edges[0].data).toMatchObject({ collaborationDirection: 'reciprocal' });
+  });
+
+  it('keeps an opposite pair that states a direction for the backend to report', () => {
+    const edges = [
+      collaborates('ab', 'coder', 'tester', { collaborationDirection: 'directed' }),
+      collaborates('ba', 'tester', 'coder', { collaborationDirection: 'directed' }),
+    ];
+    expect(withComponents(edges).edges.map((e) => e.id)).toEqual(['ab', 'ba']);
+  });
+});
+
+describe('ensureProjectMigrated retired Component dependency kinds', () => {
+  const component = (id: string, stereotype: string) => ({
+    id,
+    type: 'component',
+    position: { x: 0, y: 0 },
+    width: 160,
+    height: 80,
+    data: { name: id, stereotype },
+  });
+  const dependency = (id: string, source: string, target: string, stereotype: string) => ({
+    id,
+    type: 'ComponentDependency',
+    source,
+    target,
+    sourceHandle: 'right',
+    targetHandle: 'left',
+    data: { name: '', points: [], stereotype },
+  });
+  const migrate = (project: BesserProject) =>
+    ensureProjectMigrated(project).diagrams.ComponentDiagram[0].model as UMLModel;
+
+  it('types a stored has / revises edge whose endpoints fit, once, and keeps the others as plain UML', () => {
+    const project = createDefaultProject('Agents', '', 'me');
+    project.diagrams.ComponentDiagram[0].model = {
+      ...(project.diagrams.ComponentDiagram[0].model as UMLModel),
+      nodes: [
+        component('writer', 'solution'),
+        component('peer', 'solution'),
+        component('lead', 'supervision'),
+        component('search', 'skill'),
+        component('repo', 'tool'),
+      ],
+      edges: [
+        dependency('has', 'writer', 'search', 'has'),
+        dependency('revises', 'writer', 'lead', 'revises'),
+        dependency('hasTool', 'writer', 'repo', 'has'),
+        dependency('revisesPeer', 'writer', 'peer', 'revises'),
+        dependency('delegates', 'lead', 'writer', 'delegates'),
+        dependency('granted', 'writer', 'repo', 'granted'),
+      ],
+    } as any;
+    const stereotypes = () =>
+      Object.fromEntries(migrate(project).edges.map((edge) => [edge.id, (edge.data as { stereotype?: string }).stereotype]));
+    const expected = {
+      has: 'knows',
+      revises: 'submits',
+      hasTool: 'has',
+      revisesPeer: 'revises',
+      delegates: 'delegates',
+      granted: 'granted',
+    };
+    expect(stereotypes()).toEqual(expected);
+    expect(stereotypes()).toEqual(expected);
+  });
+});
