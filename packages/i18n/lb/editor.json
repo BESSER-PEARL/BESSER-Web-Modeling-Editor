@@ -1164,5 +1164,196 @@
       "stateInitialIncoming": "Den Ufankszoustand start nëmmen den Zoustandsautomat; keng Transitioun féiert dran.",
       "generic": "Dës Elementer kënnen net verbonne ginn."
     }
+  },
+  "personalizationEditor": {
+    "defaultLabel": "Personaliséierung",
+    "toggleTitle": "Agent- a GUI-Personaliséierung fir dës Benotzergrupp astellen",
+    "helpButton": "Wat kann ech astellen?",
+    "helpButtonTitle": "Erkläert alles, wat Dir astelle kënnt",
+    "close": "Zoumaachen",
+    "agent": "AGENT",
+    "agentAria": "Agent-Personaliséierung",
+    "gui": "GUI",
+    "guiAria": "GUI-Personaliséierung",
+    "showAll": "▼ All Optioune weisen",
+    "showRecommended": "▲ Nëmmen déi recommandéiert weisen",
+    "sections": {
+      "presentation": "Presentatioun",
+      "content": "Inhalt",
+      "modality": "Modalitéit"
+    },
+    "original": "Original",
+    "custom": "Eegen",
+    "fields": {
+      "language": "Sprooch",
+      "conversationalTone": "Gespréichston",
+      "conversationalToneHelp": "Wéi den Agent de Benotzer usprécht.",
+      "explanationStyle": "Erklärungsstil",
+      "explanationStyleHelp": "Ännert, wéi Informatiounen erkläert ginn, ouni d'Fakten an d'Haaptaussoen z'änneren. Gëllt, wou et nëtzlech ass; praktesch Äntwerten wéi Ëffnungszäite bleiwen direkt.",
+      "languageComplexity": "Sproochkomplexitéit",
+      "textComplexity": "Textkomplexitéit",
+      "sentenceLength": "Saatzlängt",
+      "useAbbreviations": "Ofkierzunge benotzen",
+      "fontSize": "Schrëftgréisst",
+      "customFontSize": "Eege Schrëftgréisst",
+      "font": "Schrëft",
+      "lineSpacing": "Zeilenofstand",
+      "customLineSpacing": "Eegenen Zeilenofstand",
+      "alignment": "Ausriichtung",
+      "contrast": "Kontrast",
+      "color": "Faarf",
+      "adaptContent": "Inhalt un dëst Benotzerprofil upassen",
+      "adaptContentHint": "Wann aktivéiert, passt den Agent seng Äntwerten un dëst Profil un.",
+      "summarizeLongContent": "Laang Inhalter zesummefaassen",
+      "readAloud": "Text virliesen",
+      "input": "Agab",
+      "output": "Ausgab",
+      "voiceGender": "Geschlecht vun der Stëmm",
+      "voiceGenderDisabled": "Aktivéiert Sprooch ënner Ausgab, fir d'Geschlecht vun der Stëmm anzestellen.",
+      "voiceSpeed": "Vitesse vun der Stëmm",
+      "voiceSpeedDisabled": "Aktivéiert Sprooch ënner Ausgab, fir d'Vitesse vun der Stëmm anzestellen."
+    },
+    "color": {
+      "keepOriginal": "Originell Textfaarf behalen",
+      "custom": "Eege Faarf",
+      "black": "schwaarz",
+      "red": "rout",
+      "green": "gréng",
+      "blue": "blo"
+    },
+    "presets": {
+      "fontSize": {
+        "medium": "Mëttel (18px)",
+        "large": "Grouss (24px)",
+        "extraLarge": "Ganz grouss (32px)"
+      },
+      "lineSpacing": {
+        "normal": "Normal (1.2)",
+        "comfortable": "Bequem (1.5)",
+        "spacious": "Grouss (1.8)"
+      }
+    },
+    "modalities": {
+      "text": "Text",
+      "speech": "Sprooch",
+      "textAlwaysEnabled": "Text ass ëmmer aktivéiert"
+    },
+    "options": {
+      "original": "Original",
+      "simpleText": "Einfachen Text",
+      "english": "Englesch",
+      "spanish": "Spuenesch",
+      "french": "Franséisch",
+      "german": "Däitsch",
+      "portuguese": "Portugisesch",
+      "luxembourgish": "Lëtzebuergesch",
+      "italian": "Italienesch",
+      "formal": "formell",
+      "informal": "informell",
+      "friendly": "frëndlech",
+      "technical": "technesch",
+      "simple": "einfach",
+      "medium": "mëttel",
+      "complex": "komplex",
+      "concise": "kuerz",
+      "verbose": "ausféierlech",
+      "direct": "Direkt",
+      "step-by-step": "Schrëtt fir Schrëtt",
+      "narrative": "Erzielend",
+      "sans": "ouni Serifen",
+      "serif": "mat Serifen",
+      "monospace": "Monospace",
+      "neutral": "neutral",
+      "grotesque": "Grotesk",
+      "condensed": "schmuel",
+      "hyperlegible": "Hyperlegible",
+      "lexend": "Lexend",
+      "dyslexia": "Dyslexie",
+      "verdana": "Verdana",
+      "fredoka": "Fredoka",
+      "left": "lénks",
+      "center": "zentréiert",
+      "justify": "Blocksaz",
+      "low": "niddreg",
+      "high": "héich",
+      "male": "männlech",
+      "female": "weiblech",
+      "ambiguous": "neutral"
+    },
+    "help": {
+      "title": "Wat kann ech astellen?",
+      "intro": "Beschreift, wéi den Agent an d'Websäit sech fir dës Benotzergrupp ännere sollen. Loosst eng Astellung op Original, fir se ze loossen, wéi se ass.",
+      "agentHeading": "Agent",
+      "guiHeading": "GUI (Websäit)",
+      "disclaimer": "Ännerungen u Formuléierungen, Resuméeën an Inhalt ginn automatesch vun engem KI-Modell gemaach, an d'Bedeitung vum Text bleift erhalen.",
+      "agent": {
+        "language": {
+          "name": "Sprooch",
+          "desc": "d'Sprooch, an där den Agent äntwert."
+        },
+        "conversationalTone": {
+          "name": "Gespréichston",
+          "desc": "wéi den Agent mam Benotzer schwätzt (formell, frëndlech, ...)."
+        },
+        "explanationStyle": {
+          "name": "Erklärungsstil",
+          "desc": "direkt (nëmmen d'Fakten), Schrëtt fir Schrëtt oder als kuerz Geschicht erzielt."
+        },
+        "languageComplexity": {
+          "name": "Sproochkomplexitéit",
+          "desc": "einfach oder komplex Wierder."
+        },
+        "sentenceLength": {
+          "name": "Saatzlängt",
+          "desc": "méi kuerz oder méi laang Sätz."
+        },
+        "useAbbreviations": {
+          "name": "Ofkierzunge benotzen",
+          "desc": "Kuerzforme wéi „z. B.“ erlaben."
+        },
+        "interface": {
+          "name": "Interface",
+          "desc": "Textgréisst, Schrëft, Zeilenofstand, Ausriichtung, Kontrast a Faarf vum Chat."
+        },
+        "adaptContent": {
+          "name": "Inhalt un dëst Benotzerprofil upassen",
+          "desc": "den Agent passt dat, wat e seet, mat den Informatiounen, déi en huet, un d'Profil un."
+        },
+        "modality": {
+          "name": "Agab / Ausgab",
+          "desc": "wéi de Benotzer mam Agent schwätzt a wéi deen äntwert (Text oder Sprooch)."
+        },
+        "voice": {
+          "name": "Geschlecht / Vitesse vun der Stëmm",
+          "desc": "d'Stëmm, mat där den Agent schwätzt. Brauch Sproochausgab."
+        }
+      },
+      "gui": {
+        "language": {
+          "name": "Sprooch",
+          "desc": "d'Sprooch vum Text op der Säit."
+        },
+        "complexity": {
+          "name": "Textkomplexitéit a Saatzlängt",
+          "desc": "méi einfach Wierder a méi kuerz Sätz."
+        },
+        "styling": {
+          "name": "Textgestaltung",
+          "desc": "méi groussen Text, aner Schrëft, méi Zeilenofstand, Ausriichtung, Kontrast a Faarf."
+        },
+        "adaptContent": {
+          "name": "Inhalt un dëst Benotzerprofil upassen",
+          "desc": "schreift Deeler vun der Säit ëm, sou datt se zum Profil passen."
+        },
+        "summarize": {
+          "name": "Laang Inhalter zesummefaassen",
+          "desc": "setzt e kuerzen, einfache Resumé iwwer laang Texter. De ganzen Text bleift."
+        },
+        "readAloud": {
+          "name": "Text virliesen",
+          "desc": "setzt Ofspillknäpp ënner d'Texter, fir datt een se lauschtere kann."
+        }
+      }
+    }
   }
 }

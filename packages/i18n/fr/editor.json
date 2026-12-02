@@ -1164,5 +1164,196 @@
       "stateInitialIncoming": "L'état initial démarre seulement la machine à états ; aucune transition n'y entre.",
       "generic": "Ces éléments ne peuvent pas être reliés."
     }
+  },
+  "personalizationEditor": {
+    "defaultLabel": "Personnalisation",
+    "toggleTitle": "Configurer la personnalisation de l'agent et de l'interface pour ce groupe d'utilisateurs",
+    "helpButton": "Que puis-je régler ?",
+    "helpButtonTitle": "Explique tout ce que vous pouvez régler",
+    "close": "Fermer",
+    "agent": "AGENT",
+    "agentAria": "Personnalisation de l'agent",
+    "gui": "GUI",
+    "guiAria": "Personnalisation de l'interface",
+    "showAll": "▼ Afficher toutes les options",
+    "showRecommended": "▲ Afficher uniquement les recommandées",
+    "sections": {
+      "presentation": "Présentation",
+      "content": "Contenu",
+      "modality": "Modalité"
+    },
+    "original": "Original",
+    "custom": "Personnalisé",
+    "fields": {
+      "language": "Langue",
+      "conversationalTone": "Ton de la conversation",
+      "conversationalToneHelp": "La façon dont l'agent s'adresse à l'utilisateur.",
+      "explanationStyle": "Style d'explication",
+      "explanationStyleHelp": "Change la façon d'expliquer les informations en conservant les faits et le message principal. S'applique lorsque c'est utile ; les réponses pratiques comme les horaires d'ouverture restent directes.",
+      "languageComplexity": "Complexité de la langue",
+      "textComplexity": "Complexité du texte",
+      "sentenceLength": "Longueur des phrases",
+      "useAbbreviations": "Utiliser des abréviations",
+      "fontSize": "Taille de police",
+      "customFontSize": "Taille de police personnalisée",
+      "font": "Police",
+      "lineSpacing": "Interligne",
+      "customLineSpacing": "Interligne personnalisé",
+      "alignment": "Alignement",
+      "contrast": "Contraste",
+      "color": "Couleur",
+      "adaptContent": "Adapter le contenu à ce profil utilisateur",
+      "adaptContentHint": "Si activé, l'agent adapte ses réponses à ce profil.",
+      "summarizeLongContent": "Résumer les contenus longs",
+      "readAloud": "Lire le texte à voix haute",
+      "input": "Entrée",
+      "output": "Sortie",
+      "voiceGender": "Genre de la voix",
+      "voiceGenderDisabled": "Activez la parole dans Sortie pour choisir le genre de la voix.",
+      "voiceSpeed": "Vitesse de la voix",
+      "voiceSpeedDisabled": "Activez la parole dans Sortie pour choisir la vitesse de la voix."
+    },
+    "color": {
+      "keepOriginal": "Conserver la couleur d'origine du texte",
+      "custom": "Couleur personnalisée",
+      "black": "noir",
+      "red": "rouge",
+      "green": "vert",
+      "blue": "bleu"
+    },
+    "presets": {
+      "fontSize": {
+        "medium": "Moyenne (18px)",
+        "large": "Grande (24px)",
+        "extraLarge": "Très grande (32px)"
+      },
+      "lineSpacing": {
+        "normal": "Normal (1.2)",
+        "comfortable": "Confortable (1.5)",
+        "spacious": "Aéré (1.8)"
+      }
+    },
+    "modalities": {
+      "text": "texte",
+      "speech": "parole",
+      "textAlwaysEnabled": "Le texte est toujours activé"
+    },
+    "options": {
+      "original": "Original",
+      "simpleText": "Texte simple",
+      "english": "anglais",
+      "spanish": "espagnol",
+      "french": "français",
+      "german": "allemand",
+      "portuguese": "portugais",
+      "luxembourgish": "luxembourgeois",
+      "italian": "italien",
+      "formal": "formel",
+      "informal": "informel",
+      "friendly": "amical",
+      "technical": "technique",
+      "simple": "simple",
+      "medium": "moyen",
+      "complex": "complexe",
+      "concise": "concis",
+      "verbose": "détaillé",
+      "direct": "Direct",
+      "step-by-step": "Pas à pas",
+      "narrative": "Narratif",
+      "sans": "sans empattement",
+      "serif": "avec empattement",
+      "monospace": "chasse fixe",
+      "neutral": "neutre",
+      "grotesque": "grotesque",
+      "condensed": "condensée",
+      "hyperlegible": "hyperlisible",
+      "lexend": "lexend",
+      "dyslexia": "dyslexie",
+      "verdana": "verdana",
+      "fredoka": "fredoka",
+      "left": "gauche",
+      "center": "centré",
+      "justify": "justifié",
+      "low": "faible",
+      "high": "élevé",
+      "male": "masculin",
+      "female": "féminin",
+      "ambiguous": "neutre"
+    },
+    "help": {
+      "title": "Que puis-je régler ?",
+      "intro": "Décrivez comment l'agent et le site web doivent changer pour ce groupe d'utilisateurs. Laissez un réglage sur Original pour garder les choses telles quelles.",
+      "agentHeading": "Agent",
+      "guiHeading": "GUI (site web)",
+      "disclaimer": "Les changements de formulation, les résumés et le contenu sont produits automatiquement par un modèle d'IA, en conservant le sens du texte.",
+      "agent": {
+        "language": {
+          "name": "Langue",
+          "desc": "la langue dans laquelle l'agent répond."
+        },
+        "conversationalTone": {
+          "name": "Ton de la conversation",
+          "desc": "la façon dont l'agent parle à l'utilisateur (formel, amical, ...)."
+        },
+        "explanationStyle": {
+          "name": "Style d'explication",
+          "desc": "direct (juste les faits), pas à pas, ou sous forme de courte histoire."
+        },
+        "languageComplexity": {
+          "name": "Complexité de la langue",
+          "desc": "des mots simples ou complexes."
+        },
+        "sentenceLength": {
+          "name": "Longueur des phrases",
+          "desc": "des phrases plus courtes ou plus longues."
+        },
+        "useAbbreviations": {
+          "name": "Utiliser des abréviations",
+          "desc": "autoriser les formes courtes comme « p. ex. »."
+        },
+        "interface": {
+          "name": "Interface",
+          "desc": "taille du texte, police, interligne, alignement, contraste et couleur du chat."
+        },
+        "adaptContent": {
+          "name": "Adapter le contenu à ce profil utilisateur",
+          "desc": "l'agent adapte ce qu'il dit au profil, à partir des informations dont il dispose déjà."
+        },
+        "modality": {
+          "name": "Entrée / Sortie",
+          "desc": "comment l'utilisateur parle à l'agent et comment celui-ci répond (texte ou parole)."
+        },
+        "voice": {
+          "name": "Genre / vitesse de la voix",
+          "desc": "la voix utilisée quand l'agent parle. Nécessite la sortie vocale."
+        }
+      },
+      "gui": {
+        "language": {
+          "name": "Langue",
+          "desc": "la langue du texte de la page."
+        },
+        "complexity": {
+          "name": "Complexité du texte et longueur des phrases",
+          "desc": "des mots plus simples et des phrases plus courtes."
+        },
+        "styling": {
+          "name": "Mise en forme du texte",
+          "desc": "texte plus grand, autre police, interligne plus grand, alignement, contraste et couleur."
+        },
+        "adaptContent": {
+          "name": "Adapter le contenu à ce profil utilisateur",
+          "desc": "réécrit des parties de la page pour qu'elles correspondent au profil."
+        },
+        "summarize": {
+          "name": "Résumer les contenus longs",
+          "desc": "ajoute un résumé court et simple au-dessus des textes longs. Le texte complet reste."
+        },
+        "readAloud": {
+          "name": "Lire le texte à voix haute",
+          "desc": "ajoute des boutons Lecture sous les textes pour pouvoir les écouter."
+        }
+      }
+    }
   }
 }
