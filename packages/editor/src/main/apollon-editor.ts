@@ -15,7 +15,7 @@ import { UMLDiagram } from './services/uml-diagram/uml-diagram';
 import { UMLElementRepository } from './services/uml-element/uml-element-repository';
 import { AutoLayoutRepository } from './services/layouter/auto-layout-repository';
 import * as Apollon from './typings';
-import { UMLDiagramType, UMLModel } from './typings';
+import { CanvasView, UMLDiagramType, UMLModel } from './typings';
 import { Dispatch } from './utils/actions/actions';
 import { debounce } from './utils/debounce';
 import { delay } from './utils/delay';
@@ -261,6 +261,38 @@ export class ApollonEditor {
   scrollToElement(id: string) {
     const node = this.container.querySelector(`[data-id="${CSS.escape(id)}"]`);
     node?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  }
+
+  /**
+   * The canvas zoom and scroll position, or undefined before the first render.
+   * To restore it on a new editor, pass `zoom` as the `scale` option and call `restoreView`.
+   */
+  get view(): CanvasView | undefined {
+    if (!this.store) return undefined;
+    const canvas = this.container.querySelector<HTMLElement>('[data-editor-scroll]');
+    // Above 100% the zoom container around the canvas scrolls too.
+    const outer = canvas?.parentElement;
+    return {
+      zoom: this.store.getState().editor.zoomFactor,
+      scrollLeft: canvas?.scrollLeft ?? 0,
+      scrollTop: canvas?.scrollTop ?? 0,
+      outerScrollLeft: outer?.scrollLeft ?? 0,
+      outerScrollTop: outer?.scrollTop ?? 0,
+    };
+  }
+
+  /** Scrolls the canvas back to a `view`'s position, one frame later so the canvas has its size at that zoom. */
+  restoreView(view: CanvasView): void {
+    requestAnimationFrame(() => {
+      const canvas = this.container.querySelector<HTMLElement>('[data-editor-scroll]');
+      if (!canvas) return;
+      canvas.scrollLeft = view.scrollLeft;
+      canvas.scrollTop = view.scrollTop;
+      if (canvas.parentElement) {
+        canvas.parentElement.scrollLeft = view.outerScrollLeft;
+        canvas.parentElement.scrollTop = view.outerScrollTop;
+      }
+    });
   }
 
   _getNewSubscriptionId(subscribers: { [key: number]: any }): number {

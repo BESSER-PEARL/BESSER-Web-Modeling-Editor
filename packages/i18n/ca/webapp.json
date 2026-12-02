@@ -1810,6 +1810,7 @@
       "manualSyncBody": ". Això redesplega cada servei del blueprint (backend, frontend, agents) des del darrer commit amb un sol clic. El desplegament automàtic de Render pot ometre els enviaments quan l'aplicació de GitHub no té accés al repositori, així que Sincronització Manual és la via fiable.",
       "manualSyncBodyAgent": ". Això redesplega cada servei del blueprint des del darrer commit amb un sol clic. El desplegament automàtic de Render pot ometre els enviaments quan l'aplicació de GitHub no té accés al repositori, així que Sincronització Manual és la via fiable.",
       "openLiveAgent": "Obre l'agent en directe",
+      "liveAfterApply": "Estarà en línia uns minuts després de fer clic a Apply a Render.",
       "openLiveApp": "Obre l'aplicació en directe",
       "openRenderDeployment": "Obre el desplegament de Render",
       "openBlueprint": "Obre el Blueprint de Render",

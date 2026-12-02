@@ -370,6 +370,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
       return;
     }
     if (shouldOpenGuiTab(action)) {
+      // The open drawer covers the editor: close it or the switch is invisible.
+      onOpenChange(false);
       void switchDiagram('GUINoCodeDiagram');
       return;
     }

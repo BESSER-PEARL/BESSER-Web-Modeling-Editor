@@ -1810,6 +1810,7 @@
       "manualSyncBody": ". Dadurch wird jeder Service im Blueprint (Backend, Frontend, Agenten) mit einem Klick aus dem letzten Commit erneut bereitgestellt. Die automatische Bereitstellung von Render kann Pushes verpassen, wenn die GitHub-App keinen Zugriff auf das Repository hat. Daher ist „Manual Sync“ der zuverlässigste Weg.",
       "manualSyncBodyAgent": ". Dadurch wird jeder Service im Blueprint mit einem Klick aus dem letzten Commit erneut bereitgestellt. Die automatische Bereitstellung von Render kann Pushes verpassen, wenn die GitHub-App keinen Zugriff auf das Repository hat. Daher ist „Manual Sync“ der zuverlässigste Weg.",
       "openLiveAgent": "Live-Agent öffnen",
+      "liveAfterApply": "Sie ist einige Minuten nach dem Klick auf Apply in Render online.",
       "openLiveApp": "Live-App öffnen",
       "openRenderDeployment": "Render-Bereitstellung öffnen",
       "openBlueprint": "Render-Blueprint öffnen",

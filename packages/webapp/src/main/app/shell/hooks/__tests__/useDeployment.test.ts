@@ -7,6 +7,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BesserProject } from '../../../../shared/types/project';
 import { ApiError } from '../../../../shared/api/api-client';
+import { setProjectGitHubLink } from '../../../../shared/services/storage/projectGitHubLink';
 
 const captureEvent = vi.hoisted(() => vi.fn());
 const deployToRender = vi.hoisted(() => vi.fn());
@@ -16,7 +17,7 @@ const hasPersonalizationVariants = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock('../../../../shared/services/analytics/lazy-analytics', () => ({ captureEvent }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({
-  useGitHubAuth: () => ({ isAuthenticated: true, githubSession: 'session' }),
+  useGitHubAuth: () => ({ isAuthenticated: true, githubSession: 'session', username: 'JDoe' }),
 }));
 vi.mock('../../../../features/deploy/hooks/useRenderDeploy', () => ({
   useRenderDeploy: () => ({ deployToRender, isDeploying: false, deploymentResult: null }),
@@ -139,5 +140,27 @@ describe('useDeployment personalization', () => {
     expect(deployToRender).not.toHaveBeenCalled();
     const blocked = (captureEvent.mock.calls as [string, Record<string, unknown>][]).filter(([e]) => e === 'render_deploy_blocked');
     expect(blocked).toEqual([['render_deploy_blocked', { reason: 'invalid_input' }]]);
+  });
+});
+
+// BESSER #820: Save on GitHub records the repo only in the project's link, and
+// the classic deploy proposed the same name as a new repo: GitHub refused it.
+describe('useDeployment repository of a project saved on GitHub', () => {
+  const openAndPublish = async () => {
+    deployToRender.mockResolvedValue({ success: true, repo_name: 'hospital-acme', owner: 'jdoe', files_uploaded: 1 });
+    const { result } = renderHook(() => useDeployment({ currentProject: project, isDeploymentAvailable: true }));
+    act(() => result.current.handleDeploymentTargetChange('webapp'));
+    await act(() => result.current.handlePublishToRender());
+    return deployToRender.mock.calls[0][1];
+  };
+
+  it("deploys into the project's own linked repository instead of creating one", async () => {
+    setProjectGitHubLink('p1', { owner: 'jdoe', repo: 'hospital-acme', branch: 'main' });
+    expect(await openAndPublish()).toMatchObject({ repoName: 'hospital-acme', useExisting: true });
+  });
+
+  it("still creates a new repository when the project's repository belongs to someone else", async () => {
+    setProjectGitHubLink('p1', { owner: 'acme-org', repo: 'hospital-acme', branch: 'main' });
+    expect(await openAndPublish()).toMatchObject({ repoName: 'hospital-acme', useExisting: false });
   });
 });

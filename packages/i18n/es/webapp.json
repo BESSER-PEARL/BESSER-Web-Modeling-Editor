@@ -1810,6 +1810,7 @@
       "manualSyncBody": ". Eso redespliega cada servicio del blueprint (backend, frontend, agentes) desde el último commit con un solo clic. El autodespliegue de Render puede pasar por alto los envíos cuando la app de GitHub no tiene acceso al repositorio, por lo que Manual Sync es la vía fiable.",
       "manualSyncBodyAgent": ". Eso redespliega cada servicio del blueprint desde el último commit con un solo clic. El autodespliegue de Render puede pasar por alto los envíos cuando la app de GitHub no tiene acceso al repositorio, por lo que Manual Sync es la vía fiable.",
       "openLiveAgent": "Abrir agente en vivo",
+      "liveAfterApply": "Estará en línea unos minutos después de hacer clic en Apply en Render.",
       "openLiveApp": "Abrir aplicación en vivo",
       "openRenderDeployment": "Abrir despliegue de Render",
       "openBlueprint": "Abrir Blueprint de Render",
