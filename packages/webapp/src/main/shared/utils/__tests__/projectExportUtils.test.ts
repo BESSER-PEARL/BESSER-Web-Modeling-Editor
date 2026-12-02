@@ -482,8 +482,8 @@ describe('buildProjectExportEnvelope', () => {
         type,
         source,
         target,
-        sourceHandle: 'Right',
-        targetHandle: 'Left',
+        sourceHandle: 'right',
+        targetHandle: 'left',
         data: { ...data, points: [] },
       }) as BesserEdge;
     model.edges = [
