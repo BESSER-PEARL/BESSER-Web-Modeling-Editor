@@ -84,7 +84,9 @@
       "missing": "{{repo}}: branch or repository not found on GitHub",
       "not-in-tab": "{{repo}}: GitHub is not connected in this tab"
     },
-    "linkToGithub": "Link to GitHub"
+    "linkToGithub": "Link to GitHub",
+    "baseGuiPage": "Base page",
+    "selectGuiVariant": "Select page variant"
   },
   "nav": {
     "editors": "Editors",
@@ -99,7 +101,7 @@
       "bpmn": "BPMN",
       "component": "Component",
       "deployment": "Deployment",
-      "user": "User",
+      "user": "User Profile",
       "neuralNet": "Neural Net",
       "gui": "GUI",
       "quantum": "Quantum",
@@ -107,7 +109,7 @@
     },
     "route": {
       "settings": "Settings",
-      "agentCustomization": "Agent Customization",
+      "agentCustomization": "Agent Configuration",
       "agentPersonalization": "Agent Personalization",
       "agentMappings": "Agent Mappings",
       "agentComponents": "Components",
@@ -192,65 +194,20 @@
       "howItWorks": "How does this editor work?",
       "startTutorial": "Start Tutorial",
       "keyboardShortcuts": "Keyboard Shortcuts",
-      "aboutBesser": "About BESSER"
+      "aboutBesser": "About BESSER",
+      "tutorials": "Tutorials"
     }
   },
   "agentConfig": {
     "loadingTitle": "Working on it…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Preparing your configuration…",
       "rules": "Applying predefined literature-based mapping to recommend a fitting configuration.",
-      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile.",
-      "transform": "This might take a while to cook up the best transformed agent setup and apply it to your diagram."
+      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile."
     },
-    "title": "Agent Customization",
-    "subtitle": "Tailor your agent to a specific user profile from the User Diagram. Adjust how it talks, looks, and behaves to match that audience, then save the result as a named configuration you can switch between later.",
-    "tabsAriaLabel": "Agent configuration sections",
-    "tab": {
-      "runtime": "Agent Runtime",
-      "personalization": "Personalization"
-    },
-    "loadSavedLabel": "Load a saved customization",
-    "activeBadgeTitleFallback": "Unnamed customization",
-    "activeLabel": "Active: {{name}}",
-    "unnamedShort": "Unnamed",
-    "selectAriaLabel": "Load a saved customization",
-    "noSavedYet": "No saved customizations yet",
-    "selectSaved": "Select a saved customization",
-    "load": "Load",
-    "section": {
-      "show": "Show",
-      "hide": "Hide"
-    },
-    "profileMapping": {
-      "title": "User Profile Mapping",
-      "description": "Select the user profile that should guide personalization and automatic configuration proposals.",
-      "label": "User Profile Mapping",
-      "noTabs": "No User Diagram tabs with models available yet",
-      "selectProfile": "Select a user profile",
-      "createFirst": "Create or load a User Diagram tab first.",
-      "statusLine": "Current project User Diagram status: {{status}}.",
-      "statusAvailable": "available",
-      "statusMissing": "missing"
-    },
-    "propose": {
-      "rules": "Automatically propose configuration using predefined rules",
-      "llm": "Automatically propose configuration using LLMs",
-      "rag": "Automatically propose configuration using RAG based"
-    },
-    "recommendation": {
-      "title": "Latest predefined-rule recommendation",
-      "matched_one": "{{count}} literature-based rule matched.",
-      "matched_other": "{{count}} literature-based rules matched.",
-      "none": "No specific literature rule matched. Baseline defaults were preserved.",
-      "signals": "Detected signals: age {{age}}, languages {{languages}}, multilingual {{multilingual}}.",
-      "na": "n/a",
-      "matchedRuleFallback": "Matched rule"
-    },
+    "title": "Agent Configuration",
+    "subtitle": "Configure the agent runtime, platforms, and connection settings.",
     "runtime": {
       "title": "Agent Runtime",
-      "description": "Runtime settings for the active agent diagram (platform, intent recognition, LLM provider/model). These values live on the agent diagram itself, not in global storage.",
       "platform": "Platform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -260,7 +217,6 @@
       "intentLlmBased": "LLM-based",
       "llm": "LLM",
       "useDefault": "(use default)",
-      "defineLlmHint": "Define an LLM in the LLMs section below to use it here.",
       "defineLlmsHint": "Define LLMs in the <components>Agent Components</components> page.",
       "enabled": "Enabled",
       "boolTrue": "True",
@@ -370,199 +326,9 @@
       },
       "enablePlatform": "Enable {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs available to the agent.",
-      "empty": "No LLMs defined yet. Click \"Add LLM\" to create one.",
-      "add": "Add LLM"
-    },
     "row": {
       "default": "Default",
-      "name": "Name",
-      "namePlaceholder": "e.g. gpt-4o-mini",
-      "provider": "Provider",
-      "numPrevMessages": "Number of previous messages",
-      "ollamaBaseUrl": "Base URL",
-      "ollamaModel": "Model",
-      "ollamaModelPlaceholder": "e.g. llama3, mistral, qwen2.5",
-      "parameters": "Parameters (JSON)",
-      "globalContext": "Global context (optional)",
-      "globalContextPlaceholder": "System-level context appended to every prompt",
-      "setDefault": "Set as default",
-      "remove": "Remove",
-      "unnamedLlm": "(unnamed LLM)",
-      "errors": {
-        "notObject": "Parameters must be a JSON object",
-        "invalidJson": "Invalid JSON"
-      }
-    },
-    "overview": {
-      "title": "Personalization Overview",
-      "description": "Open one section at a time to keep the same focused editing flow as in the previous version."
-    },
-    "presentation": {
-      "title": "Presentation",
-      "subtitle": "Language, style, readability, voice, and avatar."
-    },
-    "field": {
-      "language": "Language",
-      "style": "Style",
-      "languageComplexity": "Language Complexity",
-      "sentenceLength": "Sentence Length"
-    },
-    "language": {
-      "original": "Original",
-      "english": "English",
-      "spanish": "Spanish",
-      "french": "French",
-      "german": "German",
-      "portuguese": "Portuguese",
-      "luxembourgish": "Luxembourgish",
-      "italian": "Italian"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Friendly",
-      "technical": "Technical"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Medium",
-      "complex": "Complex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Concise",
-      "verbose": "Verbose"
-    },
-    "useAbbreviations": "Use abbreviations",
-    "interface": {
-      "heading": "Style of text in interface",
-      "size": "Size",
-      "font": "Font",
-      "lineSpacing": "Line Spacing",
-      "alignment": "Alignment",
-      "contrast": "Contrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesque",
-      "condensed": "Condensed"
-    },
-    "alignment": {
-      "left": "Left",
-      "center": "Center",
-      "justify": "Justify"
-    },
-    "contrast": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Pick a preset suited to different accessibility needs. The swatch shows the actual rendered color.",
-      "radiogroupAria": "Text color preset",
-      "customPrefix": "Current value:",
-      "customSuffix": "(custom — pick a preset above to replace it).",
-      "options": {
-        "default": {
-          "label": "Default (theme)",
-          "description": "Follows the active theme — adapts to light or dark mode."
-        },
-        "black": {
-          "label": "Black — high contrast",
-          "description": "Maximum readability on light backgrounds (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Dark slate — soft high contrast",
-          "description": "High contrast with reduced visual fatigue for long reading."
-        },
-        "slate": {
-          "label": "Slate — medium contrast",
-          "description": "Lower contrast, gentler for low-vision users on bright screens."
-        },
-        "blue": {
-          "label": "Blue — color-blind safe",
-          "description": "Distinguishable across protan and deutan color vision."
-        },
-        "teal": {
-          "label": "Teal — color-blind safe",
-          "description": "Reads as a clear hue across all common color-vision types."
-        },
-        "white": {
-          "label": "White — for dark backgrounds",
-          "description": "Maximum contrast when the agent renders on a dark surface."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Voice Gender",
-      "male": "Male",
-      "female": "Female",
-      "ambiguous": "Ambiguous",
-      "speed": "Voice Speed"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Remove avatar"
-    },
-    "modality": {
-      "title": "Modality",
-      "subtitle": "Configure text plus optional speech input/output.",
-      "input": "Input Modalities",
-      "inputAlways": "Text input is always enabled.",
-      "enableSpeechInput": "Enable speech input",
-      "output": "Output Modalities",
-      "outputAlways": "Text output is always enabled.",
-      "enableSpeechOutput": "Enable speech output"
-    },
-    "content": {
-      "title": "Content",
-      "subtitle": "Adapt responses using the selected user profile mapping.",
-      "adapt": "Adapt content to user profile",
-      "profileNote": "The profile used for adaptation is selected in User Profile Mapping.",
-      "enableNote": "Enable this option to tailor generated responses to the selected profile and its attributes."
-    },
-    "behavior": {
-      "title": "Behavior",
-      "subtitle": "Define response timing and delivery style.",
-      "responseTiming": "Response Timing"
-    },
-    "timing": {
-      "instant": "Instant",
-      "delayed": "Simulated Thinking"
-    },
-    "save": {
-      "title": "Save this customization",
-      "defaultName": "Default Agent Configuration",
-      "description": "When you're done filling in the form above, name your customization and save it here. Saved customizations show up in the \"Load a saved customization\" picker at the top of the page so you can switch between them later.",
-      "nameLabel": "Customization Name",
-      "namePlaceholder": "Give this setup a name",
-      "activeBadge": "Active",
-      "unnamed": "Unnamed customization",
-      "notLinked": "Not linked to a saved customization yet.",
-      "savedLabel": "Saved Customizations",
-      "selectCustomization": "Select a customization",
-      "lastUpdated": "Last updated {{date}}",
-      "loadSelected": "Load Selected",
-      "applying": "Applying…",
-      "saveAndApply": "Save & Apply Configuration",
-      "resetDefaults": "Reset to Defaults",
-      "errors": {
-        "generic": "Failed to save configuration."
-      }
-    },
-    "yaml": {
-      "title": "Agent Configuration File (config.yaml)",
-      "description": "Edit the config.yaml file that will be included when generating the agent.",
-      "linkText": "Configuration properties reference ↗"
+      "unnamedLlm": "(unnamed LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -650,75 +416,18 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Download or upload configuration files.",
-      "downloadJson": "Download JSON",
-      "uploadJson": "Upload JSON",
-      "uploadNote": "Uploading replaces the current form values but does not auto-save."
-    },
-    "confirm": {
-      "replace": "Replace",
-      "deleteConfig": "Delete configuration \"{{name}}\"?",
-      "overwrite": {
-        "title": "Replace existing configuration?",
-        "description": "A configuration named \"{{name}}\" already exists. Saving will replace it."
-      },
-      "profile": {
-        "title": "Replace existing user profile mapping?",
-        "description": "User profile \"{{profile}}\" is already mapped to configuration \"{{existing}}\". Saving will replace that mapping with \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "Remove this LLM?",
-        "description": "“{{name}}” will be removed. Anything that uses it will fall back to the default LLM."
-      },
-      "reset": {
-        "title": "Reset to defaults?",
-        "description": "All unsaved changes in this form will be replaced with the default values."
-      },
-      "upload": {
-        "title": "Replace the current configuration?",
-        "description": "Loading “{{name}}” will overwrite the values currently in the form."
-      }
-    },
     "noActiveDiagram": "No active agent diagram. Open an agent diagram first.",
     "toasts": {
-      "persistFailed": "Failed to update agent diagram.",
-      "noActiveDiagram": "No active agent diagram.",
-      "nameBeforeDefault": "Give the LLM a name before marking it as default.",
-      "selectToLoad": "Please select a configuration to load.",
-      "notFound": "The selected configuration could not be found.",
-      "loaded": "Configuration \"{{name}}\" loaded.",
-      "selectToDelete": "Please select a configuration to delete.",
-      "deleted": "Configuration deleted.",
-      "selectProfileFirst": "Please select a user profile mapping first.",
-      "profileUnavailable": "The selected user profile is not available. Please select a valid saved user profile.",
       "signInGitHub": "Sign in to GitHub to use recommendations.",
-      "invalidMappingResponse": "Invalid mapping recommendation response received from backend.",
-      "ruleRecApplied_one": "Predefined-rule recommendation applied ({{count}} rule matched).",
-      "ruleRecApplied_other": "Predefined-rule recommendation applied ({{count}} rules matched).",
-      "ruleRecAppliedNone": "Predefined-rule recommendation applied. No specific rule matched, so defaults were preserved.",
-      "mappingRecFailed": "Failed to get mapping-based recommendation: {{message}}",
-      "mappingRecUnexpected": "An unexpected error occurred while requesting a predefined-rule recommendation.",
-      "ragSoon": "RAG-based automatic configuration proposal will be available soon.",
-      "invalidRecResponse": "Invalid recommendation response received from backend.",
-      "llmRecApplied": "LLM-based recommendation applied to the current configuration.",
-      "llmRecFailed": "Failed to get LLM recommendation: {{message}}",
-      "llmRecUnexpected": "An unexpected error occurred while requesting an LLM-based recommendation.",
-      "resetToDefaults": "Configuration reset to default values.",
-      "nameBeforeSave": "Please provide a configuration name before saving.",
-      "openDiagramFirst": "Please open an Agent diagram before saving and applying.",
-      "selectProfileBeforeApply": "Please select a user profile to map before saving and applying.",
-      "transformFailed": "Failed to transform agent model: {{message}}",
-      "transformTimeout": "Personalization is taking longer than expected. Try again with a shorter agent or fewer transformations.",
-      "transformApplied": "Configuration transformed, saved, and applied successfully.",
-      "saveLocalFailed": "Failed to save configuration locally.",
-      "transformUnexpected": "An unexpected error occurred while transforming the agent model.",
-      "uploadLoaded": "Configuration loaded from file. Remember to save it if you want it in your library.",
-      "invalidFile": "Invalid configuration file."
+      "ragSoon": "RAG-based automatic configuration proposal will be available soon."
     }
   },
   "generation": {
+    "readAloudAudio": {
+      "title": "Generate without audio?",
+      "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
+      "confirm": "Generate without audio"
+    },
     "generate": "Generate",
     "deploy": "Deploy",
     "defaultDiagramTitle": "Diagram",
@@ -771,8 +480,9 @@
       "regular": "Regular JSON Schema"
     },
     "agent": {
-      "title": "Select Agent Languages",
-      "description": "Configure source and target languages for agent translation.",
+      "title": "Generate Agent",
+      "description": "Review the agent configuration and choose which personalized variants to generate.",
+      "usingDefaultConfig": "This agent is using the default configuration. You can change it in Agent Configuration.",
       "noSavedConfig": "No saved configuration found. The agent will be generated with the default configuration.",
       "configureTechnologies": "Configure agent technologies",
       "sourceLanguage": "Source language (optional)",
@@ -782,8 +492,8 @@
       "translatedToAll": "The agent will be translated to all selected spoken languages.",
       "warningAriaLabel": "warning",
       "moreLanguagesWarning": "Adding more languages will increase the generation time.",
-      "systemConfiguration": "System configuration",
-      "editInAgentConfig": "Edit in Agent Config",
+      "systemConfiguration": "Agent configuration",
+      "editInAgentConfig": "Edit configuration",
       "platform": "Platform",
       "platformStreamlit": "WebSocket with Streamlit UI (legacy)",
       "platformWebSocket": "WebSocket",
@@ -792,7 +502,7 @@
       "intentRecognition": "Intent Recognition",
       "classical": "Classical",
       "llmBased": "LLM-based",
-      "systemConfigHint": "These values come from the System Configuration tab in Agent Config and are used for every generation.",
+      "systemConfigHint": "These settings come from Agent Configuration.",
       "personalizationStrategy": "Personalization Strategy",
       "none": "None",
       "personalizationAll": "Personalization (all)",
@@ -2111,7 +1821,8 @@
       "noProjectAvailable": "No project available for deployment.",
       "githubSessionNotFound": "GitHub session not found. Please reconnect.",
       "repoNameRequired": "Repository name is required.",
-      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option."
+      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option.",
+      "personalizationInvalid": "Personalization could not be prepared for deployment. Check the user profiles for conflicting settings, then try again."
     }
   },
   "diagramTypes": {
@@ -2311,7 +2022,7 @@
           "alt": "Define agent intents"
         },
         "customization": {
-          "title": "Agent Customization",
+          "title": "Agent Configuration",
           "body": "<p>Open Agent Config from the sidebar to configure model and runtime settings for generated agents.</p><ul><li>Classical intent recognition: train a local model from defined intents.</li><li>LLM-based intent recognition: delegate intent classification to an LLM.</li></ul>",
           "alt": "Agent configuration"
         }
@@ -2847,6 +2558,30 @@
       "armedHint": "Click a circuit cell to place {{gate}}. Press Esc to cancel."
     },
     "gui": {
+      "readAloud": {
+        "play": "Play",
+        "playSummary": "Play summary",
+        "listenText": "Listen to this text",
+        "listenSummary": "Listen to summary",
+        "summaryAudio": "Summary audio",
+        "textAudio": "Text audio",
+        "stop": "Stop",
+        "pause": "Pause",
+        "generating": "Generating…",
+        "generatingAudio": "Generating audio…",
+        "aiVoice": "AI-generated voice",
+        "previewFailed": "Audio preview failed. Press Play to try again.",
+        "playbackFailed": "Audio could not be played. Press Play to generate it again.",
+        "errors": {
+          "unexpectedResponse": "The audio service returned an unexpected response. Try again later.",
+          "noReadableText": "This element has no readable text to preview.",
+          "oneBlockAtATime": "Preview one text block at a time.",
+          "invalidClip": "The audio service returned an invalid clip. Try again.",
+          "unavailable": "Audio preview is not available on this server.",
+          "timeout": "Audio generation timed out. Try again with a shorter text block.",
+          "canceled": "Preview canceled"
+        }
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent Title",
@@ -3044,7 +2779,30 @@
         "noProfiles": "No user profiles are available. Create a user profile in the User Diagram first, then try again.",
         "autoPersonalize": "Auto-personalize with AI",
         "autoPersonalizeDescription": "Use an LLM to adapt the page's content and style to this profile. Leave unchecked to copy the page as-is.",
-        "userProfile": "User profile",
+        "definedGuiRules": "Defined GUI personalization rules",
+      "definedGuiRulesDescription": "The page is adapted with this profile's GUI content, text and styling rules. Content adaptation and text changes use an LLM.",
+      "pagesLabel": "Pages",
+      "allPages": "All pages",
+      "guiSettings_one": "{{count}} GUI setting defined for this profile.",
+      "guiSettings_other": "{{count}} GUI settings defined for this profile.",
+      "readAloudHint": " Read aloud adds Play controls below text blocks.",
+      "noGuiRules": "No GUI rules defined for this profile. Add them under GUI ? Presentation, Content, or Modality in the user profile first.",
+      "translatePage": "Translating page text",
+      "personalizePageText": "Personalizing page text",
+      "requestTimedOut": "The request timed out.",
+      "visualFallbackText": "Continue with visual rules only? Text personalization failed, so the original wording will be kept.",
+      "visualFallbackRules": "Continue by applying the defined GUI rules to the Base page?",
+      "visualFallbackCopy": "Do you still want to create a copy to manually personalize?",
+      "applyVisualRules": "Apply visual rules",
+      "applyRules": "Apply rules",
+      "createCopy": "Create copy",
+      "variantExistsRulesDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page and apply its defined GUI rules. Continue?",
+      "regenerateAi": "Regenerate with AI",
+      "replaceWithBase": "Replace with Base",
+      "createVariantsTitle": "Create page variants",
+      "createVariantsDescription": "Choose a user profile and the pages to personalize.",
+      "createVariants": "Create variants",
+      "userProfile": "User profile",
         "active": "active",
         "deleteVariantDescription": "\"{{name}}\" has personalized variants. Choose what to delete.",
         "basePage": "Base page",
@@ -3054,9 +2812,11 @@
         "defaultHome": "Home",
         "defaultAbout": "About",
         "defaultContact": "Contact",
-        "switchVariant": "Switch variant",
+        "enableReadAloud": "Enable read aloud",
+        "disableReadAloud": "Disable read aloud",
+        "toggleReadAloud": "Toggle read aloud",
+        "readAloudEnabledHint": "Read aloud enabled · Use Play in the canvas",
         "addPersonalizedVariant": "Add personalized variant",
-        "base": "Base",
         "createVariantTitle": "Create page variant",
         "createVariantDescription": "Choose a user profile to create a personalized variant of \"{{name}}\".",
         "createVariant": "Create variant",
@@ -4215,6 +3975,12 @@
     }
   },
   "validation": {
+    "personalization": {
+      "profileLevel": "User (profile level)",
+      "element": "element",
+      "unnamedProfile": "unnamed profile",
+      "conflict": "Personalization conflict in profile {{profile}}: field \"{{field}}\" has incompatible values: {{details}}."
+    },
     "toasts": {
       "noDiagramToValidate": "No diagram to validate",
       "diagramEmpty": "The diagram is empty. Add elements before running the quality check.",
@@ -4227,7 +3993,8 @@
       "invalidConstraintsLabel": "Invalid Constraints:",
       "diagramValid": "Diagram is valid",
       "validationErrorGeneric": "Validation error: {{error}}",
-      "unknownError": "Unknown error"
+      "unknownError": "Unknown error",
+      "unnamedUserProfile": "One or more User profile elements have no name. Please give each User a name — it is used to identify the profile in the personalization dialog."
     },
     "warningsConfirm": {
       "title_one": "The model has a validation warning",
@@ -5111,6 +4878,172 @@
     "entry": {
       "showTraceability": "Show traceability",
       "viewTrace": "View trace"
+    }
+  },
+  "personalize": {
+    "title": "Personalize",
+    "description": "Create a personalized variant of the agent model using a user profile",
+    "selectProfile": "Select a User Profile",
+    "selectProfilePlaceholder": "Choose a profile...",
+    "noProfiles": "No user profiles available",
+    "noProfilesTitle": "No user profiles found",
+    "noProfilesGuide": "To use this feature, first model your end-users in the User Modeling perspective. Add a User Diagram, define your user profiles there, and then come back here to personalise your agent.",
+    "noAgentDiagram": "No agent diagram is currently active",
+    "notAgentDiagram": "Active diagram is not an agent diagram",
+    "profileNotFound": "Selected profile not found",
+    "noValidBase": "Could not resolve base agent model",
+    "noValidProfiles": "No valid profiles found in selected diagram",
+    "applying": "Applying personalization...",
+    "applyingLabel": "Personalizing your agent model…",
+    "applyingHint": "This may take up to a minute. Please wait.",
+    "apply": "Apply Personalization",
+    "success": "Personalization applied successfully",
+    "transformFailed": "Personalization failed: {{message}}",
+    "transformTimeout": "Personalization request timed out (>10 minutes)",
+    "error": "Failed to apply personalization",
+    "unnamedUser": "Unnamed user"
+  },
+  "personalizationOverview": {
+    "title": "Personalization overview",
+    "description": "See your user models, your default agents and web UIs, and which personalizations have been applied.",
+    "step1": "1. User models",
+    "step2": "2. Default products and applied personalization",
+    "noProfiles": "No user profile found. Add a User element to a user diagram first.",
+    "settings_one": "{{count}} setting defined",
+    "settings_other": "{{count}} settings defined",
+    "noSettings": "Missing: no personalization rules",
+    "noSettingsHint": "Missing personalization rules: a user model is defined, but no rules say how to adapt agents and web UIs for it. Double-click a profile element or attribute to add rules, or use Recommend Personalization.",
+    "noTargets": "No agent or web UI in this project yet. Create one to personalize it.",
+    "defaultAgent": "Default agent",
+    "defaultWebUi": "Default web UI",
+    "open": "Open",
+    "applied": "personalized",
+    "notApplied": "not personalized yet",
+    "personalize": "Personalize",
+    "reapply": "Re-apply",
+    "howTo": "Clicking a button opens the agent or web UI editor; use its Personalize button to apply the selected profile.",
+    "close": "Close"
+  },
+  "userProfileForm": {
+    "title": "User Profile Form",
+    "closeAria": "Close user profile form",
+    "metamodelUnavailable": "The user metamodel isn't available yet. Open this on a User Profile diagram once the editor has finished loading.",
+    "addProfile": "Add profile",
+    "footerHint": "Each profile is a User plus its connected elements. Changes sync live with the diagram; fill a value to turn a field into a matching criterion.",
+    "profile": "Profile",
+    "profileName": "Profile name",
+    "profileNamePlaceholder": "Name this profile…",
+    "removeProfile": "Remove profile",
+    "removeNamed": "Remove {{name}}",
+    "profilePersonalization": "Profile personalization",
+    "attributes": "Attributes",
+    "noParts": "No parts are defined in the metamodel.",
+    "include": "Include",
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "notIncluded": "Not included.",
+    "noneAdded": "No {{name}} added yet.",
+    "comparisonOperatorAria": "{{name}} comparison operator",
+    "valueAria": "{{name}} value",
+    "valuePlaceholder": "value"
+  },
+  "recommendPersonalization": {
+    "title": "Recommend Personalization",
+    "description": "Get recommended personalization settings based on the user profile model.",
+    "reviewDescription": "Review the recommended changes below. Uncheck any you don't want to apply.",
+    "chooseMethod": "Choose recommendation method",
+    "methodRules": "Predefined rules",
+    "methodLlm": "LLM (AI)",
+    "methodRag": "RAG",
+    "selectProfilesHint": "Choose which user profiles to fetch recommendations for.",
+    "noProfiles": "No user profiles found in this diagram.",
+    "noProfilesSelected": "Please select at least one user profile.",
+    "invalidResponse": "Invalid response received from the backend.",
+    "noChanges": "No changes recommended for this profile.",
+    "next": "Next",
+    "back": "Back",
+    "getRecommendations": "Get Recommendations",
+    "fetching": "Fetching…",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "apply": "Apply Recommendations",
+    "applySelected_one": "Apply ({{count}} change)",
+    "applySelected_other": "Apply ({{count}} changes)",
+    "applied": "Personalization recommendations applied successfully.",
+    "failed": "Failed to get recommendation: {{message}}",
+    "validating": "Validating...",
+    "validationFailed": "The diagram has validation errors. Please fix them before applying recommendations.",
+    "fields": {
+      "language": "Language",
+      "conversationalTone": "Conversational tone",
+      "explanationStyle": "Explanation style",
+      "languageComplexity": "Language complexity",
+      "sentenceLength": "Sentence length",
+      "useAbbreviations": "Use abbreviations",
+      "fontSize": "Font size",
+      "fontFamily": "Font family",
+      "lineSpacing": "Line spacing",
+      "alignment": "Alignment",
+      "textColor": "Text color",
+      "contrast": "Contrast",
+      "voiceGender": "Voice gender",
+      "voiceSpeed": "Voice speed",
+      "inputModalities": "Input modalities",
+      "outputModalities": "Output modalities",
+      "adaptContent": "Adapt content"
+    }
+  },
+  "tutorials": {
+    "pageTitle": "Tutorials",
+    "pageDescription": "Practical guides to help you get the most out of the editor.",
+    "listHeading": "Tutorials",
+    "docsLink": "Open BESSER Documentation",
+    "personalization": {
+      "label": "Personalization",
+      "summary": "People differ in their needs, abilities, preferences, and expectations. The default application might not be inclusive, accessible, or user friendly enough for everyone. In BESSER, you start from a single base application and describe the groups of people who will use it. The tool then generates one adapted version per group automatically, while keeping the core behavior shared across all of them. This tutorial starts with the user model, shared by every target, then shows how to adapt an agent and how to adapt a GUI.",
+      "modelUsers": {
+        "title": "Model Your Users",
+        "body": "<p>Open the sidebar and switch to the <strong>User Diagram</strong>. This is where you describe the people your system is designed for, whether you adapt an agent or a GUI.</p><p>Drag a <strong>User</strong> element onto the canvas for each group you want to support, for example <code>YoungParaplegic</code> and <code>OlderAdult</code>. Each element represents a category of users, not a single individual. The same profiles are used for every target: the only difference is the model you personalize afterwards.</p>"
+      },
+      "defineSpecs": {
+        "title": "Describe What Makes Each Group Different",
+        "imageAlt": "User Diagram with a ParaplegicYoung user connected to a Disability element and an age attribute set to under 14, an Elderly user with an age attribute set to over 65, and the personalization properties panel open on the right",
+        "body": "<p>Click a User element to open its properties. Fill in the attributes that describe that group. For <code>YoungParaplegic</code>, you might indicate a young age range, a physical disability, and a need for exercise guidance adapted to limited lower-body mobility. For <code>OlderAdult</code>, you might indicate an older age range, a preference for simple and encouraging language, and a slower interaction pace.</p><p>The available attributes include age, skills, language, education, and accessibility needs. You do not need to fill in everything. Focus on the differences that actually matter for how your system should behave with each group.</p>"
+      },
+      "createVariants": {
+        "title": "Generate the Adapted Variants",
+        "imageAlt": "Agent Diagram showing a gym chatbot with the variant selector dropdown open, listing Base agent model, ParaplegicYoung, and Elderly as available variants",
+        "body": "<p>Once your users are described, open the model you want to adapt. Switch to your <strong>Agent Diagram</strong> and click the <strong>Personalize</strong> button in the top bar (the people icon). Select the user groups you want to target and confirm.</p><p>The editor creates one adapted variant of your agent per selected group. For the gym chatbot, you get a YoungParaplegic variant and an OlderAdult variant, each adjusted to fit that group while sharing the same conversation structure. You can switch between them using the selector in the top bar and edit each one independently before deploying.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Optional: Let the Tool Suggest Adaptations",
+        "body": "<p>If you are not sure how your agent should behave differently for each user group, BESSER can help you figure that out. While viewing your <strong>User Diagram</strong>, click the <strong>Recommend</strong> button in the top bar (the sparkle icon). The tool looks at your user descriptions and suggests what adaptations would make sense for each group.</p><p>You can review those suggestions, adjust anything that does not fit, and then apply them to generate your variants. This works well as a starting point when you have described your users but are still thinking through what the differences should mean in practice.</p>"
+      },
+      "jumpTo": "Jump to:",
+      "sections": {
+        "agent": "Adapting an agent",
+        "gui": "Adapting a GUI"
+      },
+      "gui": {
+        "base": {
+          "title": "Start from the Base Page",
+          "imageAlt": "GUI editor showing the Madrid Residence Certificate page in its original version, with normal text size and spacing",
+          "body": "<p>Design the page once in the <strong>GUI Diagram</strong>. This is the <strong>Base</strong> version, shared by all users. The example is a city council page.</p>"
+        },
+        "rules": {
+          "title": "Define the Profile's GUI Rules",
+          "body": "<p>In the <strong>User Diagram</strong>, open the personalization settings of the profile (here <code>Elderly</code>) and set the GUI rules:</p><ul><li>a <strong>larger text size</strong></li><li>a <strong>larger line spacing</strong></li><li>a <strong>simpler language complexity</strong> and shorter sentences</li></ul>"
+        },
+        "apply": {
+          "title": "Personalize the Page",
+          "body": "<p>In the <strong>GUI Diagram</strong>, click <strong>Personalize</strong> in the top bar and choose the profile (and the pages to adapt). The defined GUI rules of the profile are applied to a copy of the page. The Base page stays unchanged.</p>"
+        },
+        "result": {
+          "title": "Review the Variant",
+          "imageAlt": "GUI editor showing the Elderly variant of the same page, with larger text, more spacing and shorter, simpler sentences",
+          "body": "<p>Use the <strong>Variant</strong> dropdown in the top bar (here <code>Elderly</code>) to switch between the Base page and the variant of the selected page: bigger text, more spacing, simpler and shorter wording. You can still edit the variant by hand.</p><p>Deploy or generate the app to get one version per profile.</p>"
+        }
+      }
     }
   }
 }

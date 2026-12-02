@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { getProfileRepairHost } from './profileRepairHost';
 import { reportError } from '../errors/reportError';
 import type { CSSProperties } from 'react';
 import { postValidateDiagram, type ValidationResponse } from '../../api/validation';
@@ -6,6 +7,8 @@ import { ApiError } from '../../api/api-client';
 import { ApollonEditor } from '@besser/wme';
 import { prepareAgentModelForBackend } from '../../utils/projectExportUtils';
 import i18n from '../../i18n';
+import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-profile-graph';
+import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
 
@@ -17,7 +20,7 @@ import { stripStatusEmoji } from './stripStatusEmoji';
  * 2. Returns any validation errors from BUML construction
  * 3. For ClassDiagram/ObjectDiagram: also runs OCL constraint checks
  * 4. Returns unified validation results with errors, warnings, and OCL results
- * 
+ *
  * @param editor - Apollon editor instance (can be null/undefined for quantum circuits)
  * @param diagramTitle - Title of the diagram being validated
  * @param modelData - Optional: Direct model data (used for quantum circuits that don't use Apollon)
@@ -58,8 +61,55 @@ export async function validateDiagram(
     };
 
     // Get model data from editor or use provided modelData (for quantum circuits)
-    const model = modelData && modelData._suppressToasts ? { ...modelData } : modelData || editor?.model;
+    let model = modelData && modelData._suppressToasts ? { ...modelData } : modelData || editor?.model;
     if (model && model._suppressToasts) delete model._suppressToasts;
+
+    // Send an unmodified diagram when a profile is unnamed so the backend can
+    // identify the original boxes that need a name field.
+    const unnamedUser = model?.type === 'UserDiagram' && Object.values(model.elements ?? {}).some(
+      (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, model.elements),
+    );
+    const originalModel = model;
+    const repairHost = getProfileRepairHost();
+    const activeAtRequest = repairHost?.currentDiagramKey();
+
+    // Check personalization conflicts on the raw model (before backend reshaping).
+    // Conflicts are purely a frontend concern — specs are extra fields the backend
+    // ignores — so we validate them here and fail-fast before calling the server.
+    const personalizationErrors = collectPersonalizationConflicts(model);
+    if (personalizationErrors.length > 0) {
+      if (!suppressToasts) {
+        const errorMessage = `❌ ${i18n.t('validation.toasts.errorsLabel')}\n\n` + personalizationErrors.join('\n\n');
+        reportError(errorMessage, {
+          position: 'top-right',
+          autoClose: false,
+          hideProgressBar: false,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+          theme: 'dark',
+          style: {
+            fontSize: '16px',
+            padding: '20px',
+            width: '100%',
+            boxSizing: 'border-box' as const,
+            whiteSpace: 'pre-line' as const,
+            maxHeight: '600px',
+            overflow: 'auto',
+            overflowWrap: 'anywhere' as const,
+            wordBreak: 'break-word' as const,
+          },
+        });
+      }
+      return { isValid: false, errors: personalizationErrors };
+    }
+
+    // A UserDiagram must be reshaped for the backend's object-model conversion:
+    // give each `User` its own private copy of every reachable box (one owner
+    // per object), fuse the `single`-cardinality granular chips (age+nationality
+    // → one Personal_Information), and make all object names diagram-wide-unique.
+    // No-op for other diagram types.
+    if (!unnamedUser) model = flattenUserDiagramForBackend(model);
 
     if (!model) {
       if (!suppressToasts) reportError(i18n.t('validation.toasts.noDiagramToValidate'));
@@ -117,7 +167,38 @@ export async function validateDiagram(
       }
       return { isValid: false, errors: ['Validation failed'], failure: fetchError };
     }
-    
+
+    // Apply only the targeted repair to the current editor state: never replace
+    // the canvas with the backend's flattened validation copy.
+    const sameDiagram = repairHost && activeAtRequest != null && repairHost.currentDiagramKey() === activeAtRequest;
+    if (editor && sameDiagram && (!modelData || modelData === originalModel) && result.missing_user_name_fields?.length) {
+      const current: any = editor.model;
+      if (current?.type === 'UserDiagram') {
+        const elements = { ...current.elements };
+        let changed = false;
+        for (const id of result.missing_user_name_fields) {
+          const user = elements[id];
+          if (user?.type !== 'UserModelName' || user.className !== 'User') continue;
+          const attrs: string[] = Array.isArray(user.attributes) ? user.attributes : [];
+          if (attrs.some((attrId) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(elements[attrId]?.name ?? ''))) continue;
+          const attrId = crypto.randomUUID();
+          const bounds = user.bounds ?? { x: 0, y: 0, width: 200, height: 50 };
+          elements[attrId] = {
+            id: attrId, type: 'UserModelAttribute', name: 'name = ', owner: id,
+            bounds: { x: bounds.x + 1, y: bounds.y + 40 + attrs.length * 30, width: Math.max(0, bounds.width - 2), height: 30 },
+            attributeOperator: '=',
+          };
+          elements[id] = { ...user, attributes: [...attrs, attrId], bounds: { ...bounds, height: Math.max(bounds.height, 80 + attrs.length * 30) } };
+          changed = true;
+        }
+        if (changed) {
+          const repaired = { ...current, elements };
+          await repairHost.saveModel(repaired);
+          editor.model = repaired;
+        }
+      }
+    }
+
     // Small delay to ensure smooth transition
     if (!suppressToasts) {
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -140,7 +221,7 @@ export async function validateDiagram(
         }
       });
     }
-    
+
     // Show warnings
     if (!suppressToasts && result.warnings && result.warnings.length > 0) {
       const warningMessage = `${i18n.t('validation.toasts.warningsLabel')}\n\n` + result.warnings.map(stripStatusEmoji).join("\n\n");
@@ -157,7 +238,7 @@ export async function validateDiagram(
         }
       });
     }
-    
+
     // Show valid OCL constraints
     if (!suppressToasts && result.valid_constraints && result.valid_constraints.length > 0) {
       const validMessage = `${i18n.t('validation.toasts.validConstraintsLabel')}\n\n` + result.valid_constraints.map(stripStatusEmoji).join("\n\n");
@@ -174,7 +255,7 @@ export async function validateDiagram(
         }
       });
     }
-    
+
     // Show invalid OCL constraints
     if (!suppressToasts && result.invalid_constraints && result.invalid_constraints.length > 0) {
       const invalidMessage = `${i18n.t('validation.toasts.invalidConstraintsLabel')}\n\n` + result.invalid_constraints.map(stripStatusEmoji).join("\n\n");
@@ -191,7 +272,7 @@ export async function validateDiagram(
         }
       });
     }
-    
+
     // Show OCL message if available and no constraints
     if (!suppressToasts && result.ocl_message &&
         (!result.valid_constraints || result.valid_constraints.length === 0) &&
@@ -201,7 +282,7 @@ export async function validateDiagram(
         autoClose: 5000,
       });
     }
-    
+
     // Show success only if everything is valid and there are no warnings
     const hasWarnings = result.warnings && result.warnings.length > 0;
     const hasInvalidConstraints = result.invalid_constraints && result.invalid_constraints.length > 0;
@@ -216,9 +297,9 @@ export async function validateDiagram(
         progress: undefined,
       });
     }
-    
+
     return result;
-    
+
   } catch (error: unknown) {
     console.error('Error during validation:', error);
     if (!suppressToasts) {
@@ -232,10 +313,10 @@ export async function validateDiagram(
         error,
       });
     }
-    return { 
-      isValid: false, 
+    return {
+      isValid: false,
       errors: [error instanceof Error ? error.message : 'Unknown error'],
-      failure: error, 
+      failure: error,
     };
   }
 }
