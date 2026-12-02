@@ -4343,7 +4343,7 @@
     "0721275a-c3aa-415d-adef-3bd0559f1e36": {
       "id": "0721275a-c3aa-415d-adef-3bd0559f1e36",
       "name": "Goal_User_non_navigable",
-      "type": "ClassUnidirectional",
+      "type": "ClassBidirectional",
       "owner": null,
       "bounds": {
         "x": -400,
@@ -4379,7 +4379,8 @@
           "y": 0,
           "width": 0,
           "height": 0
-        }
+        },
+        "navigable": false
       },
       "target": {
         "direction": "Up",
@@ -4391,7 +4392,8 @@
           "y": 0,
           "width": 0,
           "height": 0
-        }
+        },
+        "navigable": true
       },
       "isManuallyLayouted": false
     }

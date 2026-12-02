@@ -36,6 +36,10 @@ import {
 } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { resolveUserModelView } from "@/components/svgs/nodes/userDiagram"
+import { isHiddenUserModelAttribute } from "@/services/userMetaModel/hidden-attributes"
+import { PersonalizationEditor } from "@/services/userMetaModel/personalization/PersonalizationEditor"
+import { getSuggestedPersonalizationFields } from "@/services/userMetaModel/personalization/personalization-field-config"
+import { parseUserCriterion } from "@/utils/classifierMemberDisplay"
 
 /**
  * Inspector body for `UserModelName`. Full v3 port.
@@ -475,6 +479,14 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
 
   const data = node.data as UserModelNameNodeProps
   const view = resolveUserModelView(data)
+  // Runtime / too-personal attributes (firstName, address, …) stay in the model
+  // as placeholders but are not offered here, as in the profile form.
+  const visibleRows = data.attributes
+    .map((row, idx) => ({ row, idx }))
+    .filter(({ row }) => {
+      const name = row.name ? parseUserCriterion(row.name)?.name || row.name : row.name
+      return !isHiddenUserModelAttribute(data.className, name)
+    })
 
   const update = (patch: Partial<UserModelNameNodeProps>) => {
     setNodes((all) =>
@@ -519,21 +531,12 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {/* No name field: box names are generated and made unique for the
+          backend's object model; a profile is named by its User's `name` row. */}
       <NodeStyleEditor
         nodeData={data}
         handleDataFieldUpdate={handleDataFieldUpdate}
         showNameInputChange={false}
-        preElements={[
-          <MuiTextField
-            key="name"
-            size="small"
-            variant="outlined"
-            label={t("popup.name", "Name")}
-            value={data.name}
-            onChange={(e) => update({ name: e.target.value })}
-            sx={{ flex: 1 }}
-          />,
-        ]}
       />
 
       {/* No class selector: the class link is bound to the meta-model
@@ -593,12 +596,12 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
       <div className="bp-section-head">
         <InspectorSectionHeader>
           {t("popup.attributes", "Attributes")}
-          <span className="bp-section-count">{data.attributes.length}</span>
+          <span className="bp-section-count">{visibleRows.length}</span>
         </InspectorSectionHeader>
         <AddRowButton onClick={addAttribute} />
       </div>
       <div className="bp-members" style={{ gap: 6 }}>
-        {data.attributes.map((row, idx) => (
+        {visibleRows.map(({ row, idx }) => (
           <AttrRow
             key={row.id}
             row={row}
@@ -608,6 +611,13 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
           />
         ))}
       </div>
+      <DividerLine width="100%" />
+      <PersonalizationEditor
+        value={data.personalization}
+        onChange={(spec) => update({ personalization: spec })}
+        label={t("popup.personalization", "Personalization")}
+        suggestedFields={getSuggestedPersonalizationFields(data.className)}
+      />
     </Box>
   )
 }

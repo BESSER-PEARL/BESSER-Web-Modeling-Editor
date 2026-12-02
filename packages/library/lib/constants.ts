@@ -1433,6 +1433,9 @@ const getUserDiagramMetaClassEntries = (): ReadonlyArray<DropElementConfig> =>
         // preferred UserDiagram preview). The inspector exposes a toggle
         // to opt into the attributes view.
         view: "icon" as const,
+        // Attribute chip (age, gender, nationality): its header and glyph.
+        ...(entry.displayLabel ? { displayLabel: entry.displayLabel } : {}),
+        ...(entry.icon ? { icon: entry.icon } : {}),
       },
       svg: entry.svg,
     })

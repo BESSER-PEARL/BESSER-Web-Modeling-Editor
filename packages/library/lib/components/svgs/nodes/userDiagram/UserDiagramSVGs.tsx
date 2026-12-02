@@ -19,6 +19,11 @@ import {
 } from "@/services/userMetaModel"
 import { diagramBridge } from "@/services/diagramBridge"
 import { IconImage } from "@/components/svgs/nodes/IconImage"
+import {
+  getAttributePaletteConfig,
+  resolveUserModelChipIcon,
+} from "@/services/userMetaModel/attribute-palette-config"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 
 /**
  * Full v3-parity rewrite of the UserDiagram SVGs.
@@ -59,6 +64,8 @@ interface UserModelNameSVGData {
   attributes: ClassNodeElement[]
   /** Per-node body: icon unless explicitly `"attributes"`. */
   view?: "icon" | "attributes"
+  /** Header override of an attribute chip (e.g. "gender"); the node stays an instance of its class. */
+  displayLabel?: string
 }
 
 interface UserModelNameSVGProps extends SVGComponentProps {
@@ -94,6 +101,57 @@ export function resolveUserModelView(data: {
   return data.view === "attributes" ? "attributes" : "icon"
 }
 
+/** Root class of the user metamodel; its `name` row names the profile. */
+const ROOT_USER_CLASS_NAME = "User"
+const USER_NAME_ATTRIBUTE = "name"
+
+/** Split a criterion row label (`name = Alice`, `age >= 18`) into name and value. */
+const splitCriterion = (raw: string): { name: string; value: string } => {
+  const match = raw.match(/^(.*?)\s*(?:<=|>=|==|=|<|>)\s*(.*)$/)
+  return { name: (match ? match[1] : raw).trim(), value: (match ? match[2] : "").trim() }
+}
+
+/** Value of a row as stored (`value`), else embedded in a legacy `name` (`name = Alice`). */
+const rowValue = (row: { name?: string; value?: unknown }): { name: string; value: string } => {
+  const parsed = splitCriterion(typeof row.name === "string" ? row.name : "")
+  const stored = row.value
+  return stored !== undefined && stored !== null && String(stored).trim() !== ""
+    ? { name: parsed.name, value: String(stored).trim() }
+    : parsed
+}
+
+/**
+ * The icon-view glyph with a value cue (gender glyph per value, `≥ 18` under
+ * the age glyph, the language code under Language), or `null` to keep the
+ * stored icon. `attributeLabels` are the rows as displayed (`age >= 18`).
+ */
+export function resolveUserModelChipGlyph(data: {
+  className?: string
+  displayLabel?: string
+  icon?: string
+  attributeLabels: string[]
+}): string | null {
+  return resolveUserModelChipIcon({
+    className: data.className,
+    displayLabel: data.displayLabel,
+    fallbackIcon: resolveUserModelIconBody(data),
+    attributeNames: data.attributeLabels,
+  })
+}
+
+/** True for the grouping boxes the profile canvas does not draw (`Accessibility`, `Competence`). */
+export function isHiddenUserModelBox(data: { className?: string; classId?: string }): boolean {
+  let name = data.className
+  if (data.classId) {
+    try {
+      name = diagramBridge.getClassById(data.classId)?.name || name
+    } catch {
+      /* keep the cached name */
+    }
+  }
+  return isHiddenUserModelContainer(name)
+}
+
 /**
  * Resolve the canvas header label for a `UserModelName` node — v3
  * parity with `uml-object-name-component.tsx`'s `isUserModelElement`
@@ -110,7 +168,11 @@ export function resolveUserModelHeaderLabel(data: {
   name: string
   classId?: string
   className?: string
+  displayLabel?: string
+  attributes?: Array<{ name?: string; value?: unknown }>
 }): string {
+  // An attribute chip shows its attribute ("gender"), not its class.
+  if (data.displayLabel) return data.displayLabel
   let resolvedClassName: string | undefined
   if (data.classId) {
     try {
@@ -118,6 +180,13 @@ export function resolveUserModelHeaderLabel(data: {
     } catch {
       resolvedClassName = undefined
     }
+  }
+  // The root User box shows its profile name (its `name` row) once one is set.
+  if ((resolvedClassName || data.className) === ROOT_USER_CLASS_NAME) {
+    const profileName = (data.attributes ?? [])
+      .map(rowValue)
+      .find((row) => row.name === USER_NAME_ATTRIBUTE)?.value
+    if (profileName) return profileName
   }
   return resolvedClassName || data.className || data.name
 }
@@ -155,7 +224,12 @@ export const UserModelNameSVG: FC<UserModelNameSVGProps> = ({
   const { fillColor, strokeColor, textColor } = getCustomColorsFromData(data)
 
   const iconViewActive = resolveUserModelView(data) === "icon"
-  const iconBody = iconViewActive ? resolveUserModelIconBody(data) : ""
+  const iconBody = iconViewActive
+    ? resolveUserModelChipGlyph({
+        ...data,
+        attributeLabels: attributes.map((row) => row.name),
+      }) ?? resolveUserModelIconBody(data)
+    : ""
   // v3 parity: header shows the resolved class name, not the instance
   // name — see `resolveUserModelHeaderLabel`.
   const headerLabel = resolveUserModelHeaderLabel(data)
@@ -314,7 +388,8 @@ export const UserModelIconSVG: FC<SVGComponentProps> = ({
  */
 function makeUserModelPaletteSVG(
   className: string,
-  attrNames: string[]
+  attrNames: string[],
+  chip?: { displayLabel: string; icon: string }
 ): FC<SVGComponentProps> {
   const Component: FC<SVGComponentProps> = ({
     width,
@@ -331,6 +406,7 @@ function makeUserModelPaletteSVG(
       data={{
         name: `${className.charAt(0).toLowerCase() + className.slice(1)}_1`,
         className,
+        ...(chip ?? {}),
         attributes: attrNames.map((n, i) => ({
           id: `__preview_${className}_${i}__`,
           name: `${n} =`,
@@ -338,7 +414,7 @@ function makeUserModelPaletteSVG(
       }}
     />
   )
-  Component.displayName = `UserModelName_${className}_SVG`
+  Component.displayName = `UserModelName_${className}${chip ? `_${chip.displayLabel}` : ""}_SVG`
   return Component
 }
 
@@ -356,6 +432,10 @@ export interface UserModelPaletteEntry {
   classId: string
   className: string
   attributes: { id: string; name: string; attributeType: string }[]
+  /** Attribute chip: the header label it shows instead of the class name. */
+  displayLabel?: string
+  /** Attribute chip: the glyph it starts with. */
+  icon?: string
   svg: FC<SVGComponentProps>
 }
 
@@ -366,17 +446,43 @@ export interface UserModelPaletteEntry {
  * `Education`, `Disability`, ...).
  */
 export function getUserModelNamePaletteEntries(): UserModelPaletteEntry[] {
-  const classes: UserMetaModelClass[] = getUserMetaModelClasses()
-  return classes.map((c) => ({
-    type: "UserModelName" as const,
-    classId: c.id,
-    className: c.name,
-    attributes: c.attributes,
-    svg: makeUserModelPaletteSVG(
-      c.name,
-      c.attributes.map((a) => a.name)
-    ),
-  }))
+  // Hidden grouping containers (Accessibility, Competence) are not drawn, so
+  // they are not offered either.
+  const classes: UserMetaModelClass[] = getUserMetaModelClasses().filter(
+    (c) => !isHiddenUserModelContainer(c.name)
+  )
+  return classes.flatMap((c): UserModelPaletteEntry[] => {
+    // A class with configured attributes (Personal_Information) is offered as
+    // one chip per attribute (age, gender, nationality): a real instance of the
+    // class carrying that one attribute, headed by the attribute's label.
+    const chipAttributes = c.attributes.filter((a) => getAttributePaletteConfig(c.name, a.name))
+    if (chipAttributes.length > 0) {
+      return chipAttributes.map((a) => {
+        const config = getAttributePaletteConfig(c.name, a.name)!
+        const chip = { displayLabel: config.label, icon: config.icons.default }
+        return {
+          type: "UserModelName" as const,
+          classId: c.id,
+          className: c.name,
+          attributes: [a],
+          ...chip,
+          svg: makeUserModelPaletteSVG(c.name, [a.name], chip),
+        }
+      })
+    }
+    return [
+      {
+        type: "UserModelName" as const,
+        classId: c.id,
+        className: c.name,
+        attributes: c.attributes,
+        svg: makeUserModelPaletteSVG(
+          c.name,
+          c.attributes.map((a) => a.name)
+        ),
+      },
+    ]
+  })
 }
 
 // Touch the type alias so TypeScript's noUnusedLocals doesn't flag it

@@ -17,8 +17,24 @@ import { FeedbackDropzone } from "@/components/wrapper/FeedbackDropzone"
 import { AssessmentSelectableWrapper } from "@/components"
 import { getCustomColorsFromDataForEdge } from "@/utils/layoutUtils"
 import { EdgeInlineMarkers } from "@/components/svgs/edges/InlineMarker"
+import { isHiddenUserModelBox } from "@/components/svgs/nodes/userDiagram"
+import type { Node } from "@xyflow/react"
 
-export const ObjectDiagramEdge = ({
+/** A link to a hidden profile grouping box (Accessibility, Competence) is not drawn either. */
+const isHiddenEnd = (nodes: Node[], id: string): boolean => {
+  const node = nodes.find((n) => n.id === id)
+  return node?.type === "UserModelName" && isHiddenUserModelBox((node.data ?? {}) as { className?: string })
+}
+
+export const ObjectDiagramEdge = (props: BaseEdgeProps) => {
+  const hidden = useDiagramStore(
+    (state) => isHiddenEnd(state.nodes, props.source) || isHiddenEnd(state.nodes, props.target)
+  )
+  if (hidden) return null
+  return <ObjectLinkEdge {...props} />
+}
+
+const ObjectLinkEdge = ({
   id,
   type,
   source,

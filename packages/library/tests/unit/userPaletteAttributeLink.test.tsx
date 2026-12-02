@@ -12,6 +12,8 @@ import { dropElementConfigs } from "@/constants"
 import { cloneDefaultDataWithFreshRowIds } from "@/components/DraggableGhost"
 import { UserModelNameEditPanel } from "@/components/inspectors/userDiagram/UserModelNameEditPanel"
 import { getUserMetaModelClasses } from "@/services/userMetaModel"
+import { getAttributePaletteConfig } from "@/services/userMetaModel/attribute-palette-config"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 import { DiagramStoreContext } from "@/store/context"
 import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { UMLDiagramType } from "@/types"
@@ -20,25 +22,35 @@ afterEach(cleanup)
 
 type Row = { id: string; name: string; attributeId?: string }
 
-const droppedData = (className: string) => {
-  const entry = dropElementConfigs[UMLDiagramType.UserDiagram].find(
-    (e) => e.defaultData?.className === className
-  )!
-  return cloneDefaultDataWithFreshRowIds(entry.defaultData!) as {
-    attributes: Row[]
-  }
-}
+type Dropped = { attributes: Row[]; displayLabel?: string }
+
+const droppedEntries = (className: string): Dropped[] =>
+  dropElementConfigs[UMLDiagramType.UserDiagram]
+    .filter((e) => e.defaultData?.className === className)
+    .map((e) => cloneDefaultDataWithFreshRowIds(e.defaultData!) as Dropped)
+
+const droppedData = (className: string) => droppedEntries(className)[0]
 
 describe("UserDiagram palette rows", () => {
   it("every dropped row references its meta-class attribute", () => {
     for (const metaClass of getUserMetaModelClasses()) {
-      const rows = droppedData(metaClass.name).attributes
-      expect(rows.map((r) => r.attributeId)).toEqual(
-        metaClass.attributes.map((a) => a.id)
-      )
-      // The row itself gets a fresh id per drop.
-      for (const row of rows) expect(row.id).not.toBe(row.attributeId)
+      const entries = droppedEntries(metaClass.name)
+      // Accessibility / Competence are hidden grouping containers: not offered.
+      if (isHiddenUserModelContainer(metaClass.name)) {
+        expect(entries).toEqual([])
+        continue
+      }
+      const chips = metaClass.attributes.filter((a) => getAttributePaletteConfig(metaClass.name, a.name))
+      // A class with configured attributes is offered as one chip per attribute.
+      const expected = chips.length ? chips.map((a) => [a.id]) : [metaClass.attributes.map((a) => a.id)]
+      expect(entries.map((e) => e.attributes.map((r) => r.attributeId))).toEqual(expected)
+      for (const row of entries.flatMap((e) => e.attributes)) expect(row.id).not.toBe(row.attributeId)
     }
+  })
+
+  it("offers Personal_Information as gender / age / nationality chips", () => {
+    const labels = droppedEntries("Personal_Information").map((e) => e.displayLabel)
+    expect(labels.sort()).toEqual(["age", "gender", "nationality"])
   })
 
   it("the inspector shows dropped rows as linked, not free-text", () => {

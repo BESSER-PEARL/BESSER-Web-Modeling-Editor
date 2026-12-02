@@ -142,7 +142,8 @@ describe("single name field", () => {
     expect(inputsWithValue("remember the index")).toHaveLength(1)
   })
 
-  it("UserModelNameEditPanel shows the name once", () => {
+  // Box names are generated and made unique for the backend; a profile is named by its `name` row.
+  it("UserModelNameEditPanel offers no name field", () => {
     renderWith(<UserModelNameEditPanel elementId="u" />, [
       {
         id: "u",
@@ -153,7 +154,7 @@ describe("single name field", () => {
         data: { name: "user_1", attributes: [] },
       },
     ])
-    expect(inputsWithValue("user_1")).toHaveLength(1)
+    expect(inputsWithValue("user_1")).toHaveLength(0)
   })
 })
 

@@ -4,6 +4,8 @@ import { useEffect, useMemo } from "react"
 import { DefaultNodeWrapper } from "../wrappers"
 import {
   UserModelNameSVG,
+  isHiddenUserModelBox,
+  resolveUserModelChipGlyph,
   resolveUserModelHeaderLabel,
   resolveUserModelView,
 } from "@/components/svgs/nodes/userDiagram"
@@ -106,6 +108,16 @@ export function UserModelName({
   // with `UserModelNameSVG` so the width budget below always matches
   // what's actually painted.
   const headerLabel = resolveUserModelHeaderLabel(data)
+  // A value-cue glyph (glyph + `≥ 18` underneath) is taller than the stored one.
+  const glyphHeight = useMemo(() => {
+    if (!iconViewActive) return 0
+    const glyph = resolveUserModelChipGlyph({
+      ...data,
+      attributeLabels: displayAttributes.map((row) => row.name),
+    })
+    const match = glyph?.match(/<svg\b[^>]*\bheight="(\d+(?:\.\d+)?)"/)
+    return match ? Number(match[1]) : 0
+  }, [iconViewActive, data, displayAttributes])
 
   // Icon view paints only the header, so attribute rows don't widen it.
   const maxTextWidth = useMemo(() => {
@@ -130,7 +142,7 @@ export function UserModelName({
   // the attribute-row-count-driven height.
   const minHeight = useMemo(() => {
     if (iconViewActive) {
-      return headerHeight + 60
+      return headerHeight + Math.max(60, glyphHeight + 12)
     }
     return calculateMinHeight(
       headerHeight,
@@ -139,7 +151,7 @@ export function UserModelName({
       attributeHeight,
       methodHeight
     )
-  }, [iconViewActive, headerHeight, attributes.length, attributeHeight, methodHeight])
+  }, [iconViewActive, glyphHeight, headerHeight, attributes.length, attributeHeight, methodHeight])
 
   useEffect(() => {
     // Icon view is fixed-height (maxHeight === minHeight), so the node
@@ -159,6 +171,10 @@ export function UserModelName({
   }, [id, setNodes, minWidth, width])
 
   const finalWidth = Math.max(width ?? 0, minWidth)
+
+  // Grouping containers (Accessibility, Competence) stay in the model for the
+  // backend but are not drawn; their children attach straight under User.
+  if (isHiddenUserModelBox(data)) return null
 
   return (
     <DefaultNodeWrapper
@@ -191,6 +207,7 @@ export function UserModelName({
             textColor: data.textColor,
             attributes: displayAttributes,
             view,
+            displayLabel: data.displayLabel,
           }}
           id={id}
           showAssessmentResults={!isDiagramModifiable}
