@@ -2,8 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle, ChevronDown, Moon, Star, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { inputBaseClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 import type { QualityCheckResult, QualityCheckState } from '../../../shared/types/quality-check';
 import { GitHubMenu } from '../../../features/github/components/GitHubMenu';
 import { WhatsNewMenu } from '../../../features/whats-new/WhatsNewMenu';

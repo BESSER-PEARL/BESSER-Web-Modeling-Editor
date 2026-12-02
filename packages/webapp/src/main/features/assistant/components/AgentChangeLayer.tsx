@@ -88,7 +88,8 @@ export function useAgentChangeMarks() {
       note(iteration.added, 'added');
       note(iteration.modified, 'modified');
       for (const mark of iteration.deleted) {
-        if (!ghosts.has(mark.id) && !elements[mark.id] && !relationships[mark.id]) ghosts.set(mark.id, { ...mark, age });
+        if (!ghosts.has(mark.id) && !elements[mark.id] && !relationships[mark.id])
+          ghosts.set(mark.id, { ...mark, age });
       }
     });
     // A new element's new members are part of it: one mark, on the element.
@@ -98,7 +99,15 @@ export function useAgentChangeMarks() {
     });
     const label = (id: string) =>
       elements[id] ? elementName(id, elements) : relationshipName(id, { elements, relationships });
-    return { projectId: currentProject?.id, diagramId: diagram?.id, elements, iterations, drawn, ghosts: [...ghosts.values()], label };
+    return {
+      projectId: currentProject?.id,
+      diagramId: diagram?.id,
+      elements,
+      iterations,
+      drawn,
+      ghosts: [...ghosts.values()],
+      label,
+    };
   }, [model, iterations, currentProject?.id, diagram?.id]);
 }
 
@@ -144,7 +153,12 @@ export const AgentChangeLayer: React.FC = () => {
           return (
             points && (
               <div key={id} className="absolute inset-0" style={style}>
-                <RelationshipMark testId={`agent-${kind}-relationship`} color={color} label={age === 0 ? chipLabel(kind) : null} points={points} />
+                <RelationshipMark
+                  testId={`agent-${kind}-relationship`}
+                  color={color}
+                  label={age === 0 ? chipLabel(kind) : null}
+                  points={points}
+                />
               </div>
             )
           );
@@ -183,11 +197,19 @@ export const AgentChangeLayer: React.FC = () => {
           }
           if (!bounds) return null;
           const { x: left, y: top } = toScreen(bounds.x, bounds.y);
-          const box: Box = { left, top, width: bounds.width * scale, height: bounds.height * scale, right: left + bounds.width * scale };
+          const box: Box = {
+            left,
+            top,
+            width: bounds.width * scale,
+            height: bounds.height * scale,
+            right: left + bounds.width * scale,
+          };
           return (
             <div key={id} className="absolute inset-0" style={style}>
               <ElementMark testId="agent-deleted-element" color={color} box={box} dashed />
-              {age === 0 && <Chip label={chipLabel('deleted')} color={color} style={{ left: box.left, top: box.top - 26 }} />}
+              {age === 0 && (
+                <Chip label={chipLabel('deleted')} color={color} style={{ left: box.left, top: box.top - 26 }} />
+              )}
             </div>
           );
         })}
@@ -229,9 +251,16 @@ export const AgentChangeBanner: React.FC = () => {
               />
             ),
         )}
-        {iterations.length > 1 && <p className="mt-1 text-xs text-muted-foreground">{t('assistant.changes.earlier')}</p>}
+        {iterations.length > 1 && (
+          <p className="mt-1 text-xs text-muted-foreground">{t('assistant.changes.earlier')}</p>
+        )}
       </div>
-      <Button variant="ghost" size="sm" className="h-7 shrink-0 gap-1 px-2 text-xs" onClick={() => clearAgentChanges(projectId, diagramId)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 shrink-0 gap-1 px-2 text-xs"
+        onClick={() => clearAgentChanges(projectId, diagramId)}
+      >
         <X className="size-3.5" aria-hidden />
         {t('assistant.changes.clear')}
       </Button>

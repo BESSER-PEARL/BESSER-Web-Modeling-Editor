@@ -82,18 +82,30 @@ describe('storeRepoModelAsProject', () => {
     expect(local?.name).toBe('Library');
   });
 
-  it('keeps this copy\'s assistant usage and takes the other copies\' usage from the repo', () => {
+  it("keeps this copy's assistant usage and takes the other copies' usage from the repo", () => {
     // One running total on the project made two copies' pushes conflict in the backend's three-way merge
     // (MergeConflict at project.assistantUsage.turns), and a pull replaced the local total with the repo's.
-    const usage = (turns: number) => ({ turns, inputTokens: turns * 100, outputTokens: 0, cachedTokens: 0, costUsd: 0, unpricedTurns: 0, byModel: {}, updatedAt: '' });
+    const usage = (turns: number) => ({
+      turns,
+      inputTokens: turns * 100,
+      outputTokens: 0,
+      cachedTokens: 0,
+      costUsd: 0,
+      unpricedTurns: 0,
+      byModel: {},
+      updatedAt: '',
+    });
     ProjectStorageRepository.saveProject({ ...project('k', 'en'), assistantUsage: { p1: usage(3) } } as never);
 
-    const stored = storeRepoModelAsProject({ ...project('k', 'en'), id: 'other', assistantUsage: { p1: usage(1), q7: usage(2) } }, 'p1');
+    const stored = storeRepoModelAsProject(
+      { ...project('k', 'en'), id: 'other', assistantUsage: { p1: usage(1), q7: usage(2) } },
+      'p1',
+    );
 
     expect(stored.assistantUsage).toEqual({ p1: usage(3), q7: usage(2) });
   });
 
-  it('merges the repo\'s trace into the project trace, so a later push keeps the operations others recorded', async () => {
+  it("merges the repo's trace into the project trace, so a later push keeps the operations others recorded", async () => {
     // A pull read only data.project: the next push of a trace without the repo's operations deleted them in the
     // backend's three-way merge (base [o1], ours [o9], theirs [o1, o2] -> [o2, o9]).
     setTraceStorage(memoryTraceStorage());

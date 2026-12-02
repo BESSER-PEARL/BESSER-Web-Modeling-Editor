@@ -32,7 +32,7 @@ const elementNode = (id: string): Element | null => document.querySelector(`[dat
  */
 function screenRect(node: Element): Pick<DOMRect, 'left' | 'top' | 'width' | 'height'> {
   const content = node.firstElementChild as SVGGraphicsElement | null;
-  const matrix = node instanceof SVGSVGElement ? content?.getScreenCTM?.() ?? node.getScreenCTM?.() : null;
+  const matrix = node instanceof SVGSVGElement ? (content?.getScreenCTM?.() ?? node.getScreenCTM?.()) : null;
   if (!matrix) return node.getBoundingClientRect();
   const { value: width } = (node as SVGSVGElement).width.baseVal;
   const { value: height } = (node as SVGSVGElement).height.baseVal;
@@ -99,7 +99,13 @@ export function useElementBoxes(ids: string[], layer: React.RefObject<HTMLDivEle
         if (node && origin) {
           const rect = screenRect(node);
           const left = rect.left - origin.left;
-          next[id] = { left, top: rect.top - origin.top, right: left + rect.width, width: rect.width, height: rect.height };
+          next[id] = {
+            left,
+            top: rect.top - origin.top,
+            right: left + rect.width,
+            width: rect.width,
+            height: rect.height,
+          };
         }
       }
       const text = JSON.stringify(next);
@@ -115,7 +121,11 @@ export function useElementBoxes(ids: string[], layer: React.RefObject<HTMLDivEle
   return boxes;
 }
 
-export const Chip: React.FC<{ label: string; color: string; style: React.CSSProperties }> = ({ label, color, style }) => (
+export const Chip: React.FC<{ label: string; color: string; style: React.CSSProperties }> = ({
+  label,
+  color,
+  style,
+}) => (
   <span
     className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-xs"
     style={{ backgroundColor: color, ...style }}
@@ -125,13 +135,13 @@ export const Chip: React.FC<{ label: string; color: string; style: React.CSSProp
 );
 
 /** An element tinted in `color` with a ring around it, over the box the editor draws; `dashed` for one that is gone. */
-export const ElementMark: React.FC<{ box: Box; color: string; testId: string; className?: string; dashed?: boolean }> = ({
-  box,
-  color,
-  testId,
-  className,
-  dashed,
-}) => (
+export const ElementMark: React.FC<{
+  box: Box;
+  color: string;
+  testId: string;
+  className?: string;
+  dashed?: boolean;
+}> = ({ box, color, testId, className, dashed }) => (
   <div
     data-testid={testId}
     className={cn('absolute rounded-[2px]', dashed && 'border-2 border-dashed', className)}
@@ -168,7 +178,11 @@ export const RelationshipMark: React.FC<{
         />
       </svg>
       {label && middle && (
-        <Chip label={label} color={color} style={{ left: middle.x, top: middle.y, transform: 'translate(-50%, -50%)' }} />
+        <Chip
+          label={label}
+          color={color}
+          style={{ left: middle.x, top: middle.y, transform: 'translate(-50%, -50%)' }}
+        />
       )}
     </>
   );

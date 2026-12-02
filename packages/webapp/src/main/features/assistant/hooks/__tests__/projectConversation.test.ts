@@ -96,7 +96,14 @@ describe('project conversation', () => {
 
   describe('LLM usage of each exchange (G13)', () => {
     // quizapplication@caedc43 buml/diagrams.json: 50 turns of {role, content}, no time, model or tokens.
-    const usage = { model: 'gpt-x', provider: 'openai', inputTokens: 1200, outputTokens: 300, cachedTokens: 800, costUsd: 0.0042 };
+    const usage = {
+      model: 'gpt-x',
+      provider: 'openai',
+      inputTokens: 1200,
+      outputTokens: 300,
+      cachedTokens: 800,
+      costUsd: 0.0042,
+    };
     const t0 = new Date('2026-11-26T13:00:00.000Z');
     const t1 = new Date('2026-11-26T13:00:20.000Z');
 
@@ -116,7 +123,10 @@ describe('project conversation', () => {
     });
 
     it('keeps the latest report of an agent turn, and adds the agent turns of one exchange', () => {
-      const first = withExchangeUsage([msg('user', 'A shop'), msg('assistant', 'Working')], 'turn-1', { model: 'gpt-x', inputTokens: 10 });
+      const first = withExchangeUsage([msg('user', 'A shop'), msg('assistant', 'Working')], 'turn-1', {
+        model: 'gpt-x',
+        inputTokens: 10,
+      });
       expect(first.previous).toBeUndefined();
       const second = withExchangeUsage(first.messages, 'turn-1', { model: 'gpt-x', inputTokens: 25 });
       expect(second.previous).toEqual({ model: 'gpt-x', inputTokens: 10 });
@@ -125,7 +135,7 @@ describe('project conversation', () => {
       expect(projectConversationTurns(third.messages)[1].llmUsage).toEqual({ model: 'gpt-x', inputTokens: 30 });
     });
 
-    it('files a late report of an earlier turn on that turn\'s exchange, not on the newest one', () => {
+    it("files a late report of an earlier turn on that turn's exchange, not on the newest one", () => {
       // AssistantClient delivers late frames for an earlier turn; before, it went on the last user message
       // with no earlier report, so the total counted turn A twice (400 tokens, expected 300).
       const first = withExchangeUsage([msg('user', 'A shop')], 'turn-A', { model: 'gpt-x', inputTokens: 100 });
@@ -133,13 +143,20 @@ describe('project conversation', () => {
       const late = withExchangeUsage(later, 'turn-A', { model: 'gpt-x', inputTokens: 300 });
       expect(late.previous).toEqual({ model: 'gpt-x', inputTokens: 100 });
       expect((late.messages[2] as { turnUsage?: unknown }).turnUsage).toBeUndefined();
-      expect((late.messages[0] as { turnUsage?: unknown }).turnUsage).toEqual({ 'turn-A': { model: 'gpt-x', inputTokens: 300 } });
+      expect((late.messages[0] as { turnUsage?: unknown }).turnUsage).toEqual({
+        'turn-A': { model: 'gpt-x', inputTokens: 300 },
+      });
     });
 
     it('files a report of a turn whose exchange is gone nowhere, and returns its earlier report', () => {
       // After a new chat the turn's exchange is gone: the report must not land on the new chat's exchange.
       const earlier = { model: 'gpt-x', inputTokens: 100 };
-      const late = withExchangeUsage([msg('user', 'New chat')], 'turn-A', { model: 'gpt-x', inputTokens: 300 }, earlier);
+      const late = withExchangeUsage(
+        [msg('user', 'New chat')],
+        'turn-A',
+        { model: 'gpt-x', inputTokens: 300 },
+        earlier,
+      );
       expect(late.previous).toEqual(earlier);
       expect((late.messages[0] as { turnUsage?: unknown }).turnUsage).toBeUndefined();
     });
@@ -147,7 +164,13 @@ describe('project conversation', () => {
     it('keeps the usage when the conversation is restored from the project and saved again', () => {
       const turns = [
         { role: 'user' as const, content: 'A shop', at: t0.toISOString() },
-        { role: 'assistant' as const, content: 'Created Product.', at: t1.toISOString(), model: 'gpt-x', llmUsage: usage },
+        {
+          role: 'assistant' as const,
+          content: 'Created Product.',
+          at: t1.toISOString(),
+          model: 'gpt-x',
+          llmUsage: usage,
+        },
       ];
       const restored = messagesFromProjectConversation({ turns, updatedAt: '' }, (role, content) => msg(role, content));
       expect(projectConversationTurns(restored)).toEqual(turns);
@@ -172,7 +195,9 @@ describe('project conversation', () => {
 
     it('sees a turn whose usage arrived after its text as changed', () => {
       const plain = [{ role: 'assistant' as const, content: 'Done' }];
-      expect(sameStoredTurns(plain, [{ role: 'assistant', content: 'Done', model: 'gpt-x', llmUsage: usage }])).toBe(false);
+      expect(sameStoredTurns(plain, [{ role: 'assistant', content: 'Done', model: 'gpt-x', llmUsage: usage }])).toBe(
+        false,
+      );
       expect(sameStoredTurns(plain, [{ role: 'assistant', content: 'Done' }])).toBe(true);
     });
   });

@@ -12,16 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import {
-  selectProject,
-  switchDiagramIndexThunk,
-  switchDiagramTypeThunk,
-} from '../../../app/store/workspaceSlice';
-import type {
-  GrapesJSProjectData,
-  ProjectDiagram,
-  SupportedDiagramType,
-} from '../../../shared/types/project';
+import { selectProject, switchDiagramIndexThunk, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
+import type { GrapesJSProjectData, ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
 import { isUMLModel } from '../../../shared/types/project';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import { splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
@@ -132,7 +124,11 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
 
   const isApplied = (column: TargetColumn, profile: ProfileRow): boolean => {
     const key = column.type === 'AgentDiagram' ? profile.agentKey : profile.guiKey;
-    return column.applied.keys.has(key) || (column.type === 'GUINoCodeDiagram' && !!profile.legacyGuiKey && column.applied.keys.has(profile.legacyGuiKey)) || column.applied.names.has(profile.name);
+    return (
+      column.applied.keys.has(key) ||
+      (column.type === 'GUINoCodeDiagram' && !!profile.legacyGuiKey && column.applied.keys.has(profile.legacyGuiKey)) ||
+      column.applied.names.has(profile.name)
+    );
   };
 
   const goTo = useCallback(
@@ -205,9 +201,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
             </ul>
           )}
           {profiles.some((p) => p.settingCount === 0) && (
-            <p className="text-xs text-warning">
-              {t('personalizationOverview.noSettingsHint')}
-            </p>
+            <p className="text-xs text-warning">{t('personalizationOverview.noSettingsHint')}</p>
           )}
         </section>
 
@@ -249,10 +243,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
                       {profiles.map((profile) => {
                         const applied = isApplied(column, profile);
                         return (
-                          <li
-                            key={profile.agentKey}
-                            className="flex items-center justify-between gap-3 px-3 py-2"
-                          >
+                          <li key={profile.agentKey} className="flex items-center justify-between gap-3 px-3 py-2">
                             <div className="flex min-w-0 items-center gap-2 text-sm">
                               {applied ? (
                                 <CheckCircle2 className="size-4 shrink-0 text-success" />
@@ -266,11 +257,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
                                   : t('personalizationOverview.notApplied')}
                               </span>
                             </div>
-                            <Button
-                              size="sm"
-                              variant={applied ? 'ghost' : 'outline'}
-                              onClick={() => void goTo(column)}
-                            >
+                            <Button size="sm" variant={applied ? 'ghost' : 'outline'} onClick={() => void goTo(column)}>
                               {applied
                                 ? t('personalizationOverview.reapply')
                                 : t('personalizationOverview.personalize')}

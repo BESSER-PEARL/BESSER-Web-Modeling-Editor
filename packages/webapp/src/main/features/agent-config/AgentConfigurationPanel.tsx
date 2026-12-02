@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType, diagramBridge } from '@besser/wme';
-import { AgentRuntimeConfig, DEFAULT_AGENT_RUNTIME_CONFIG } from '../../shared/services/storage/local-storage-repository';
+import {
+  AgentRuntimeConfig,
+  DEFAULT_AGENT_RUNTIME_CONFIG,
+} from '../../shared/services/storage/local-storage-repository';
 import { getActiveDiagram, isUMLModel } from '../../shared/types/project';
 import { useProject } from '../../app/hooks/useProject';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';

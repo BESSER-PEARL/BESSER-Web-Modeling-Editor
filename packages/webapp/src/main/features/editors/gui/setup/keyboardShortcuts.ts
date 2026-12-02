@@ -121,9 +121,21 @@ export function setupKeyboardShortcuts(editor: Editor) {
       },
     ];
 
-    shortcuts.forEach(({ id, keys, action, opts }: { id: string; keys: string; action: () => unknown; opts?: { prevent: boolean } }) => {
-      keymaps.add(id, keys, action, opts);
-    });
+    shortcuts.forEach(
+      ({
+        id,
+        keys,
+        action,
+        opts,
+      }: {
+        id: string;
+        keys: string;
+        action: () => unknown;
+        opts?: { prevent: boolean };
+      }) => {
+        keymaps.add(id, keys, action, opts);
+      },
+    );
 
     // console.log('[Keyboard] Shortcuts registered');
   });

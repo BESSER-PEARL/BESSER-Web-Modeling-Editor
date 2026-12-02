@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { freeRepoName, repoSlug, saveProjectOnGithub } from '../saveProjectOnGithub';
 import { createDefaultProject } from '../../../shared/types/project';
-import { getProjectGitHubLink, modelFingerprint, setProjectGitHubLink } from '../../../shared/services/storage/projectGitHubLink';
+import {
+  getProjectGitHubLink,
+  modelFingerprint,
+  setProjectGitHubLink,
+} from '../../../shared/services/storage/projectGitHubLink';
 import { createRepoForProject, listRepos } from '../../../shared/api/github';
 import { resetGitHubAuthForTests, startGitHubAuth } from '../../../shared/services/github/githubAuth';
 import { recordAssistantRequest, setTraceStorage } from '../../../shared/traceability/traceStore';
@@ -168,7 +172,14 @@ describe('saveProjectOnGithub', () => {
     vi.mocked(listRepos).mockResolvedValue(listing());
     vi.mocked(createRepoForProject).mockImplementation(async () => {
       setProjectGitHubLink(project.id, { owner: 'octocat', repo: 'ddd', branch: 'main' });
-      return { success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/new_project', commit_sha: 'abc', branch: 'main', message: '' };
+      return {
+        success: true,
+        owner: 'octocat',
+        repo_url: 'https://github.com/octocat/new_project',
+        commit_sha: 'abc',
+        branch: 'main',
+        message: '',
+      };
     });
 
     expect(await saveProjectOnGithub('session', project)).toBeNull();
@@ -185,7 +196,12 @@ describe('saveProjectOnGithub', () => {
     await recordAssistantRequest(project, 'A shop');
     vi.mocked(listRepos).mockResolvedValue(listing());
     vi.mocked(createRepoForProject).mockResolvedValue({
-      success: true, owner: 'octocat', repo_url: 'https://github.com/octocat/shop', commit_sha: 'abc', branch: 'main', message: '',
+      success: true,
+      owner: 'octocat',
+      repo_url: 'https://github.com/octocat/shop',
+      commit_sha: 'abc',
+      branch: 'main',
+      message: '',
     });
 
     await saveProjectOnGithub('session', project);

@@ -394,7 +394,8 @@ export interface SpecDrivenPushDialogState {
 
 /** The project name and the class diagram title (the generated app's name) still at the editor's default. */
 function defaultNamesOf(project: BesserProject): SpecDrivenPushDialogState['defaultNames'] {
-  const classDiagram = project.diagrams && project.currentDiagramIndices ? getActiveDiagram(project, 'ClassDiagram') : undefined;
+  const classDiagram =
+    project.diagrams && project.currentDiagramIndices ? getActiveDiagram(project, 'ClassDiagram') : undefined;
   return {
     ...(isDefaultProjectName(project.name) ? { projectName: project.name } : {}),
     ...(classDiagram && diagramHasContent(classDiagram) && isDefaultDiagramTitle('ClassDiagram', classDiagram.title)
@@ -426,7 +427,7 @@ export function useSpecDrivenGithubPush({
   const traced = isTraceabilityEnabled(currentProject);
   const trace = useProjectTrace(traced ? currentProject?.id : undefined);
   const conversationTurns = currentProject?.assistantConversation?.turns?.length ?? 0;
-  const traceOperations = traced ? trace?.operations.length ?? 0 : 0;
+  const traceOperations = traced ? (trace?.operations.length ?? 0) : 0;
   const chatChoiceShown = conversationTurns > 0 || traceOperations > 0;
 
   const [linkedRepo, setLinkedRepo] = useState<ProjectGitHubLink | null>(null);

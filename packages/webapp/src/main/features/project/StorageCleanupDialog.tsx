@@ -3,7 +3,15 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Download, HardDrive, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, dialogDisplayTitleClass } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  dialogDisplayTitleClass,
+} from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -99,7 +107,10 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
 
     try {
       setIsBusy(true);
-      const result = deleteStoredProjects(selectedProjects.map((p) => p.id), currentProjectId);
+      const result = deleteStoredProjects(
+        selectedProjects.map((p) => p.id),
+        currentProjectId,
+      );
       const remaining = ProjectStorageRepository.getAllProjects().length;
       result.deleted.forEach(() => track('project_deleted', { remaining_projects: remaining }));
       toast.success(

@@ -62,7 +62,8 @@ describe('independent agent and GUI personalization', () => {
     fireEvent.click(gui.getByLabelText('Read text aloud'));
     fireEvent.change(gui.getByLabelText('Language'), { target: { value: 'french' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
-      modality: { outputModalities: ['text'] }, gui: { modality: { readAloud: true }, presentation: { language: 'french' } },
+      modality: { outputModalities: ['text'] },
+      gui: { modality: { readAloud: true }, presentation: { language: 'french' } },
     });
   });
 
@@ -71,7 +72,9 @@ describe('independent agent and GUI personalization', () => {
     const gui = within(screen.getByRole('region', { name: 'GUI personalization' }));
     const checkbox = gui.getByLabelText('Summarize long content');
     fireEvent.click(checkbox);
-    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({ gui: { content: { summarizeLongContent: true } } });
+    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
+      gui: { content: { summarizeLongContent: true } },
+    });
     fireEvent.change(gui.getByLabelText('Language'), { target: { value: 'french' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!).gui.content.summarizeLongContent).toBe(true);
     fireEvent.change(gui.getByLabelText('Language'), { target: { value: 'original' } });
@@ -91,39 +94,63 @@ describe('independent agent and GUI personalization', () => {
     });
     fireEvent.click(checkbox);
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
-      content: { adaptContentToUserProfile: true }, gui: { presentation: { language: 'french' } },
+      content: { adaptContentToUserProfile: true },
+      gui: { presentation: { language: 'french' } },
     });
     expect(isPersonalizationSpecEmpty({ gui: { content: { adaptContentToUserProfile: true } } })).toBe(false);
   });
 
   it('shares sentence-length choices while keeping agent and GUI rules independent', () => {
     render(<ProfileEditor initial={{ presentation: { sentenceLength: 'verbose' } }} />);
-    const agent = within(screen.getByRole('region', { name: 'Agent personalization' })).getByLabelText('Sentence length');
+    const agent = within(screen.getByRole('region', { name: 'Agent personalization' })).getByLabelText(
+      'Sentence length',
+    );
     const gui = within(screen.getByRole('region', { name: 'GUI personalization' })).getByLabelText('Sentence length');
-    const options = (select: HTMLElement) => within(select).getAllByRole('option').map(option => (option as HTMLOptionElement).value);
+    const options = (select: HTMLElement) =>
+      within(select)
+        .getAllByRole('option')
+        .map((option) => (option as HTMLOptionElement).value);
     expect(options(gui)).toEqual(options(agent));
     expect(options(gui)).toEqual(['original', 'concise', 'verbose']);
     fireEvent.change(gui, { target: { value: 'concise' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
-      presentation: { sentenceLength: 'verbose' }, gui: { presentation: { sentenceLength: 'concise' } },
+      presentation: { sentenceLength: 'verbose' },
+      gui: { presentation: { sentenceLength: 'concise' } },
     });
     fireEvent.change(gui, { target: { value: 'original' } });
-    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({ presentation: { sentenceLength: 'verbose' } });
+    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
+      presentation: { sentenceLength: 'verbose' },
+    });
   });
 
   it('offers the same languages for both targets and keeps their selections independent', () => {
     render(<ProfileEditor initial={{ presentation: { language: 'english' } }} />);
     const agent = within(screen.getByRole('region', { name: 'Agent personalization' })).getByLabelText('Language');
     const gui = within(screen.getByRole('region', { name: 'GUI personalization' })).getByLabelText('Language');
-    const choices = (select: HTMLElement) => within(select).getAllByRole('option').map(option => (option as HTMLOptionElement).value);
+    const choices = (select: HTMLElement) =>
+      within(select)
+        .getAllByRole('option')
+        .map((option) => (option as HTMLOptionElement).value);
     expect(choices(gui)).toEqual(choices(agent));
-    expect(choices(gui)).toEqual(['original', 'english', 'spanish', 'french', 'german', 'portuguese', 'luxembourgish', 'italian']);
+    expect(choices(gui)).toEqual([
+      'original',
+      'english',
+      'spanish',
+      'french',
+      'german',
+      'portuguese',
+      'luxembourgish',
+      'italian',
+    ]);
     fireEvent.change(gui, { target: { value: 'french' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
-      presentation: { language: 'english' }, gui: { presentation: { language: 'french' } },
+      presentation: { language: 'english' },
+      gui: { presentation: { language: 'french' } },
     });
     fireEvent.change(gui, { target: { value: 'original' } });
-    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({ presentation: { language: 'english' } });
+    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toEqual({
+      presentation: { language: 'english' },
+    });
   });
 
   it('stores Simple text as an independent GUI rule and clears it with Original', () => {
@@ -131,14 +158,17 @@ describe('independent agent and GUI personalization', () => {
     const gui = within(screen.getByRole('region', { name: 'GUI personalization' }));
     fireEvent.change(gui.getByLabelText('Text complexity'), { target: { value: 'simple' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toMatchObject({
-      presentation: { languageComplexity: 'complex' }, gui: { presentation: { languageComplexity: 'simple' } },
+      presentation: { languageComplexity: 'complex' },
+      gui: { presentation: { languageComplexity: 'simple' } },
     });
     fireEvent.change(gui.getByLabelText('Text complexity'), { target: { value: 'original' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!).gui).toBeUndefined();
   });
 
   it('loads existing custom values and saves presets as numbers, with Original clearing only that setting', () => {
-    render(<ProfileEditor initial={{ presentation: { size: 20 }, gui: { presentation: { size: 22, lineSpacing: 1.7 } } }} />);
+    render(
+      <ProfileEditor initial={{ presentation: { size: 20 }, gui: { presentation: { size: 22, lineSpacing: 1.7 } } }} />,
+    );
     const gui = within(screen.getByRole('region', { name: 'GUI personalization' }));
     expect(gui.getByLabelText('Custom font size')).toHaveValue(22);
     expect(gui.getByLabelText('Custom line spacing')).toHaveValue(1.7);
@@ -146,19 +176,34 @@ describe('independent agent and GUI personalization', () => {
     fireEvent.change(gui.getByLabelText('Line spacing'), { target: { value: '1.5' } });
     expect(gui.getByLabelText('Font size')).toHaveDisplayValue('Large (24px)');
     expect(gui.queryByLabelText('Custom font size')).toBeNull();
-    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toMatchObject({ gui: { presentation: { size: 24, lineSpacing: 1.5 } } });
+    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toMatchObject({
+      gui: { presentation: { size: 24, lineSpacing: 1.5 } },
+    });
     fireEvent.change(gui.getByLabelText('Font size'), { target: { value: 'custom' } });
     fireEvent.change(gui.getByLabelText('Custom font size'), { target: { value: '29' } });
     expect(JSON.parse(screen.getByTestId('stored-spec').textContent!).gui.presentation.size).toBe(29);
     fireEvent.change(gui.getByLabelText('Font size'), { target: { value: '' } });
     expect(gui.getByLabelText('Font size')).toHaveDisplayValue('Original');
-    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toMatchObject({ presentation: { size: 20 }, gui: { presentation: { lineSpacing: 1.5 } } });
+    expect(JSON.parse(screen.getByTestId('stored-spec').textContent!)).toMatchObject({
+      presentation: { size: 20 },
+      gui: { presentation: { lineSpacing: 1.5 } },
+    });
   });
 
   it('preserves both targets when saving and reloading a profile element', () => {
     const spec: UserPersonalizationSpec = {
       presentation: { size: 16 },
-      gui: { presentation: { size: 24, font: 'serif', lineSpacing: 1.8, alignment: 'left', color: '#000000', contrast: 'high' }, content: { adaptContentToUserProfile: true } },
+      gui: {
+        presentation: {
+          size: 24,
+          font: 'serif',
+          lineSpacing: 1.8,
+          alignment: 'left',
+          color: '#000000',
+          contrast: 'high',
+        },
+        content: { adaptContentToUserProfile: true },
+      },
     };
     expect(saveAndReload(spec).personalization).toEqual(spec);
   });
@@ -185,8 +230,12 @@ describe('independent agent and GUI personalization', () => {
 
   it('keeps GUI text styling available when agent recommendations hide interface fields', () => {
     render(<PersonalizationEditor onChange={() => {}} defaultOpen suggestedFields={['presentation.language']} />);
-    expect(within(screen.getByRole('region', { name: 'Agent personalization' })).queryByLabelText('Font size')).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'GUI personalization' })).getByLabelText('Font size')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Agent personalization' })).queryByLabelText('Font size'),
+    ).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'GUI personalization' })).getByLabelText('Font size'),
+    ).toBeInTheDocument();
   });
 
   it('recognizes GUI-only rules as active and clears the last rule', () => {
@@ -204,8 +253,13 @@ describe('independent agent and GUI personalization', () => {
       type: 'UserDiagram',
       elements: {
         user: {
-          type: 'UserModelName', className: 'User', attributes: [],
-          personalization: { presentation: { size: 16 }, gui: { presentation: { size: 28, color: '#ff0000' }, content: { adaptContentToUserProfile: true } } },
+          type: 'UserModelName',
+          className: 'User',
+          attributes: [],
+          personalization: {
+            presentation: { size: 16 },
+            gui: { presentation: { size: 28, color: '#ff0000' }, content: { adaptContentToUserProfile: true } },
+          },
         },
       },
     };
@@ -215,20 +269,24 @@ describe('independent agent and GUI personalization', () => {
   });
 });
 
-
 describe('agent tone and explanation presentation', () => {
   for (const editor of ['canvas', 'form']) {
     it(`edits independent fields and migrates saved tone in the ${editor} editor`, () => {
       function Editor() {
         const [spec, setSpec] = useState<UserPersonalizationSpec | undefined>({
-          presentation: { style: 'formal' }, content: { adaptContentToUserProfile: false },
+          presentation: { style: 'formal' },
+          content: { adaptContentToUserProfile: false },
         });
-        return <>
-          {editor === 'canvas'
-            ? <PersonalizationEditor value={spec} onChange={setSpec} defaultOpen />
-            : <PersonalizationFields value={spec} onChange={setSpec} defaultOpen />}
-          <output data-testid="presentation-spec">{JSON.stringify(spec)}</output>
-        </>;
+        return (
+          <>
+            {editor === 'canvas' ? (
+              <PersonalizationEditor value={spec} onChange={setSpec} defaultOpen />
+            ) : (
+              <PersonalizationFields value={spec} onChange={setSpec} defaultOpen />
+            )}
+            <output data-testid="presentation-spec">{JSON.stringify(spec)}</output>
+          </>
+        );
       }
       render(<Editor />);
       expect(screen.getByLabelText('Conversational tone')).toHaveValue('formal');
@@ -241,11 +299,15 @@ describe('agent tone and explanation presentation', () => {
         content: { adaptContentToUserProfile: false },
       });
       const reloaded = saveAndReload(saved);
-      expect(aggregateProfilePersonalization({ elements: { user: reloaded } } as any).configuration)
-        .toEqual({ conversationalTone: 'informal', explanationStyle: 'narrative', adaptContentToUserProfile: false });
+      expect(aggregateProfilePersonalization({ elements: { user: reloaded } } as any).configuration).toEqual({
+        conversationalTone: 'informal',
+        explanationStyle: 'narrative',
+        adaptContentToUserProfile: false,
+      });
       fireEvent.change(screen.getByLabelText('Explanation style'), { target: { value: 'original' } });
-      expect(JSON.parse(screen.getByTestId('presentation-spec').textContent!).presentation)
-        .toEqual({ conversationalTone: 'informal' });
+      expect(JSON.parse(screen.getByTestId('presentation-spec').textContent!).presentation).toEqual({
+        conversationalTone: 'informal',
+      });
     });
   }
 });

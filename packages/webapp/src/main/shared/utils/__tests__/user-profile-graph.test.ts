@@ -43,7 +43,7 @@ const link = (id: string, source: string, target: string) => ({
 });
 
 const asModel = (elements: Record<string, any>, relationships: Record<string, any>): UMLModel =>
-  ({ type: 'UserDiagram', elements, relationships } as unknown as UMLModel);
+  ({ type: 'UserDiagram', elements, relationships }) as unknown as UMLModel;
 
 /* ------------------------------------------------------------------ */
 /*  Tests                                                              */
@@ -52,19 +52,31 @@ const asModel = (elements: Record<string, any>, relationships: Record<string, an
 describe('splitUserDiagramIntoProfiles', () => {
   it('keeps every original personalization rule when backend conversion merges boxes', () => {
     const root = { ...box('u1', 'User'), personalization: { gui: { modality: { readAloud: true } } } };
-    const first = { ...box('p1', 'Personal_Information', ['a1']), personalization: { presentation: { font: 'serif' } } };
+    const first = {
+      ...box('p1', 'Personal_Information', ['a1']),
+      personalization: { presentation: { font: 'serif' } },
+    };
     const second = { ...box('p2', 'Personal_Information', ['a2']), personalization: { presentation: { size: 20 } } };
     const age = { ...attr('a1', 'p1', 'age >= 18'), personalization: { content: { adaptContentToUserProfile: true } } };
-    const model = asModel({ u1: root, p1: first, p2: second, a1: age, a2: attr('a2', 'p2', 'nationality = French') },
-      { r1: link('r1', 'u1', 'p1'), r2: link('r2', 'u1', 'p2') });
+    const model = asModel(
+      { u1: root, p1: first, p2: second, a1: age, a2: attr('a2', 'p2', 'nationality = French') },
+      { r1: link('r1', 'u1', 'p1'), r2: link('r2', 'u1', 'p2') },
+    );
     const flattened = flattenUserDiagramForBackend(model);
     const rules = flattened.elements.p0_u1.profilePersonalizationRules;
-    expect(rules).toEqual(expect.arrayContaining([
-      expect.objectContaining({ source: 'profile', elementId: 'u1', rules: root.personalization }),
-      expect.objectContaining({ source: 'box', elementId: 'p1', rules: first.personalization }),
-      expect.objectContaining({ source: 'box', elementId: 'p2', rules: second.personalization }),
-      expect.objectContaining({ source: 'attribute', elementId: 'a1', attribute: 'age >= 18', rules: age.personalization }),
-    ]));
+    expect(rules).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ source: 'profile', elementId: 'u1', rules: root.personalization }),
+        expect.objectContaining({ source: 'box', elementId: 'p1', rules: first.personalization }),
+        expect.objectContaining({ source: 'box', elementId: 'p2', rules: second.personalization }),
+        expect.objectContaining({
+          source: 'attribute',
+          elementId: 'a1',
+          attribute: 'age >= 18',
+          rules: age.personalization,
+        }),
+      ]),
+    );
     expect(((model as any).elements.u1 as any).profilePersonalizationRules).toBeUndefined();
   });
   it('splits two Users sharing a box into two profiles that both contain the shared box', () => {
@@ -296,12 +308,19 @@ describe('mergeSingletonBoxes', () => {
   it('merges complementary rules and rejects only fields set to different values', () => {
     const elements: Record<string, any> = {
       u1: box('u1', 'User', []),
-      a: { ...box('a', 'Personal_Information', []), personalization: { presentation: { size: 20 }, gui: { presentation: { color: 'red' } } } },
-      b: { ...box('b', 'Personal_Information', []), personalization: { presentation: { contrast: 'high' }, gui: { presentation: { size: 'large' } } } },
+      a: {
+        ...box('a', 'Personal_Information', []),
+        personalization: { presentation: { size: 20 }, gui: { presentation: { color: 'red' } } },
+      },
+      b: {
+        ...box('b', 'Personal_Information', []),
+        personalization: { presentation: { contrast: 'high' }, gui: { presentation: { size: 'large' } } },
+      },
     };
     const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
     expect(mergeSingletonBoxes(model).elements.a.personalization).toEqual({
-      presentation: { size: 20, contrast: 'high' }, gui: { presentation: { color: 'red', size: 'large' } },
+      presentation: { size: 20, contrast: 'high' },
+      gui: { presentation: { color: 'red', size: 'large' } },
     });
     expect(elements.a.personalization.presentation).toEqual({ size: 20 });
     elements.b.personalization.presentation.size = 24;
@@ -313,13 +332,26 @@ describe('mergeSingletonBoxes', () => {
     // must accept it too; otherwise validation/export/deploy fail with a raw error.
     const elements: Record<string, any> = {
       u1: box('u1', 'User', []),
-      a: { ...box('a', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['text', 'speech'] } } },
-      b: { ...box('b', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['speech', 'text'] } } },
+      a: {
+        ...box('a', 'Personal_Information', []),
+        personalization: {
+          gui: { presentation: { size: 'large' } },
+          modality: { inputModalities: ['text', 'speech'] },
+        },
+      },
+      b: {
+        ...box('b', 'Personal_Information', []),
+        personalization: {
+          gui: { presentation: { size: 'large' } },
+          modality: { inputModalities: ['speech', 'text'] },
+        },
+      },
     };
     const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
     expect(collectPersonalizationConflicts(model)).toEqual([]);
     expect(mergeSingletonBoxes(model).elements.a.personalization).toEqual({
-      gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['text', 'speech'] },
+      gui: { presentation: { size: 'large' } },
+      modality: { inputModalities: ['text', 'speech'] },
     });
     expect(() => flattenUserDiagramForBackend(model)).not.toThrow();
   });
@@ -327,8 +359,14 @@ describe('mergeSingletonBoxes', () => {
   it('treats a GUI value the validator ignores ("original", "") as unset when merging', () => {
     const elements: Record<string, any> = {
       u1: box('u1', 'User', []),
-      a: { ...box('a', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'original', color: '' } } } },
-      b: { ...box('b', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large', color: 'red' } } } },
+      a: {
+        ...box('a', 'Personal_Information', []),
+        personalization: { gui: { presentation: { size: 'original', color: '' } } },
+      },
+      b: {
+        ...box('b', 'Personal_Information', []),
+        personalization: { gui: { presentation: { size: 'large', color: 'red' } } },
+      },
     };
     const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
     expect(collectPersonalizationConflicts(model)).toEqual([]);
@@ -384,8 +422,7 @@ describe('mergeSingletonBoxes', () => {
 });
 
 describe('flattenUserDiagramForBackend', () => {
-  const boxes = (m: any) =>
-    Object.values(m.elements).filter((e: any) => e.type === 'UserModelName') as any[];
+  const boxes = (m: any) => Object.values(m.elements).filter((e: any) => e.type === 'UserModelName') as any[];
 
   it('gives each User a private copy of a shared box (one owner per object)', () => {
     // u1 --- culture (shared) --- u2 : Culture is a 0..1 child of User.
@@ -414,7 +451,11 @@ describe('flattenUserDiagramForBackend', () => {
     expect(new Set(names).size).toBe(names.length);
 
     // Each Culture is linked from exactly one User (cardinality satisfied).
-    const cultureIds = new Set(boxes(out).filter((b) => b.className === 'Culture').map((b) => b.id));
+    const cultureIds = new Set(
+      boxes(out)
+        .filter((b) => b.className === 'Culture')
+        .map((b) => b.id),
+    );
     Object.values(out.relationships).forEach((rel: any) => {
       const endpoints = [rel.source.element, rel.target.element];
       const cultureEnd = endpoints.filter((e) => cultureIds.has(e));
@@ -474,12 +515,12 @@ describe('reinjectHiddenContainers', () => {
     expect(acc[0].attributes).toEqual([]);
 
     // User → Accessibility (once); Accessibility → each Disability.
-    const userToAcc = links(out).filter(
-      (r) => r.source.element === 'u1' && r.target.element === accId,
-    );
+    const userToAcc = links(out).filter((r) => r.source.element === 'u1' && r.target.element === accId);
     expect(userToAcc).toHaveLength(1);
 
-    const accToDis = links(out).filter((r) => r.source.element === accId && classOf(out, r.target.element) === 'Disability');
+    const accToDis = links(out).filter(
+      (r) => r.source.element === accId && classOf(out, r.target.element) === 'Disability',
+    );
     expect(accToDis.map((r) => r.target.element).sort()).toEqual(['d1', 'd2']);
 
     // No direct User→Disability link survives.
@@ -607,12 +648,7 @@ describe('flattenUserDiagramForBackend (hidden-container re-injection)', () => {
 
 describe('uniquifyNames', () => {
   it('fills empty names with user_<n> and de-duplicates collisions', () => {
-    const out = uniquifyNames([
-      { name: 'french' },
-      { name: '' },
-      { name: 'french' },
-      { name: '   ' },
-    ]);
+    const out = uniquifyNames([{ name: 'french' }, { name: '' }, { name: 'french' }, { name: '   ' }]);
     expect(out.map((e) => e.name)).toEqual(['french', 'user_2', 'french (2)', 'user_4']);
   });
 });
@@ -632,8 +668,7 @@ describe('applyGoalDefaults', () => {
 
   it('adds incremental name and a 2100 deadline, keeps user-set values', () => {
     const out = applyGoalDefaults(build());
-    const names = (id: string) =>
-      out.elements[id].attributes.map((a: string) => out.elements[a].name);
+    const names = (id: string) => out.elements[id].attributes.map((a: string) => out.elements[a].name);
     expect(names('g1')).toEqual(['description = Learn', 'name = goal_1', 'deadline = 2100-01-01T00:00']);
     expect(names('g2')).toEqual(['name = custom', 'deadline = 2100-01-01T00:00']);
   });

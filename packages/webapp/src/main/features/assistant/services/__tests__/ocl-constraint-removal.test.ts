@@ -19,25 +19,67 @@ function libraryModelV3() {
     type: 'ClassDiagram',
     size: { width: 1000, height: 800 },
     elements: {
-      'c-book': { id: 'c-book', name: 'Book', type: 'Class', owner: null, attributes: ['a-title'], methods: [],
-        bounds: { x: 0, y: 0, width: 200, height: 100 } },
-      'a-title': { id: 'a-title', name: '+ title: str', type: 'ClassAttribute', owner: 'c-book',
-        bounds: { x: 0, y: 40, width: 200, height: 30 } },
-      'c-account': { id: 'c-account', name: 'Account', type: 'Class', owner: null, attributes: [], methods: [],
-        bounds: { x: 400, y: 0, width: 200, height: 100 } },
-      'ocl-book': { id: 'ocl-book', name: '', type: 'ClassOCLConstraint', owner: null,
-        bounds: { x: -700, y: 0, width: 640, height: 130 }, description: '',
-        constraint: "context Book inv book_has_title: self.title <> ''\n\n" +
-          'context Book inv title_is_short: self.title.size() < 200' },
-      'ocl-acc': { id: 'ocl-acc', name: 'OCL', type: 'ClassOCLConstraint', owner: null,
-        bounds: { x: 700, y: 0, width: 240, height: 80 }, description: '',
-        constraint: 'context Account::deposit(amount: Integer) pre: amount > 0' },
+      'c-book': {
+        id: 'c-book',
+        name: 'Book',
+        type: 'Class',
+        owner: null,
+        attributes: ['a-title'],
+        methods: [],
+        bounds: { x: 0, y: 0, width: 200, height: 100 },
+      },
+      'a-title': {
+        id: 'a-title',
+        name: '+ title: str',
+        type: 'ClassAttribute',
+        owner: 'c-book',
+        bounds: { x: 0, y: 40, width: 200, height: 30 },
+      },
+      'c-account': {
+        id: 'c-account',
+        name: 'Account',
+        type: 'Class',
+        owner: null,
+        attributes: [],
+        methods: [],
+        bounds: { x: 400, y: 0, width: 200, height: 100 },
+      },
+      'ocl-book': {
+        id: 'ocl-book',
+        name: '',
+        type: 'ClassOCLConstraint',
+        owner: null,
+        bounds: { x: -700, y: 0, width: 640, height: 130 },
+        description: '',
+        constraint:
+          "context Book inv book_has_title: self.title <> ''\n\n" +
+          'context Book inv title_is_short: self.title.size() < 200',
+      },
+      'ocl-acc': {
+        id: 'ocl-acc',
+        name: 'OCL',
+        type: 'ClassOCLConstraint',
+        owner: null,
+        bounds: { x: 700, y: 0, width: 240, height: 80 },
+        description: '',
+        constraint: 'context Account::deposit(amount: Integer) pre: amount > 0',
+      },
     },
     relationships: {
-      'l-book': { id: 'l-book', type: 'ClassOCLLink', name: '',
-        source: { element: 'ocl-book', direction: 'Right' }, target: { element: 'c-book', direction: 'Left' } },
-      'l-acc': { id: 'l-acc', type: 'ClassOCLLink', name: '',
-        source: { element: 'ocl-acc', direction: 'Right' }, target: { element: 'c-account', direction: 'Left' } },
+      'l-book': {
+        id: 'l-book',
+        type: 'ClassOCLLink',
+        name: '',
+        source: { element: 'ocl-book', direction: 'Right' },
+        target: { element: 'c-book', direction: 'Left' },
+      },
+      'l-acc': {
+        id: 'l-acc',
+        type: 'ClassOCLLink',
+        name: '',
+        source: { element: 'ocl-acc', direction: 'Right' },
+        target: { element: 'c-account', direction: 'Left' },
+      },
     },
     interactive: { elements: {}, relationships: {} },
     assessments: {},
@@ -64,12 +106,16 @@ describe('ClassDiagramModifier — remove an OCL constraint', () => {
 
   it('removes the named constraint and keeps its class (modeling-agent#98)', () => {
     const result = modifier.applyModification(
-      libraryModel(), remove({ className: 'Book', constraintName: 'book_has_title' }));
+      libraryModel(),
+      remove({ className: 'Book', constraintName: 'book_has_title' }),
+    );
 
     expect(view(result).elements['c-book']).toBeDefined();
     expect(view(result).elements['a-title']).toBeDefined();
     // The other invariant in the same box stays.
-    expect(view(result).elements['ocl-book'].constraint).toBe('context Book inv title_is_short: self.title.size() < 200');
+    expect(view(result).elements['ocl-book'].constraint).toBe(
+      'context Book inv title_is_short: self.title.size() < 200',
+    );
     expect(view(result).relationships['l-book']).toBeDefined();
     expect(view(result).elements['ocl-acc']).toBeDefined();
   });

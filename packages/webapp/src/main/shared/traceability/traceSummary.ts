@@ -37,7 +37,10 @@ export interface TraceSummary {
  * (`lineageOf(index, null, { history: false })`), which the page computes once and shares.
  */
 export function traceSummary(index: TraceIndex, projectLineage: Lineage): TraceSummary {
-  const runs = new Map<string, { operation: TraceOperation; files: Map<string, CodeArtifact>; stale: Set<string>; staleLinks: number }>();
+  const runs = new Map<
+    string,
+    { operation: TraceOperation; files: Map<string, CodeArtifact>; stale: Set<string>; staleLinks: number }
+  >();
   let outOfDateLinks = 0;
   for (const edge of projectLineage.edges) {
     const stale = edge.outOfDate.length > 0;

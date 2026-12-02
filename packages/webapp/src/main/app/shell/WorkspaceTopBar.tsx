@@ -17,7 +17,6 @@ import { TopBarUtilities } from './menus/TopBarUtilities';
 import { HeaderTooltip } from './menus/HeaderTooltip';
 import type { WorkspaceTopBarProps } from './topbar-types';
 
-
 const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   isDarkTheme,
   headerBackgroundClass,

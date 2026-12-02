@@ -25,13 +25,7 @@ describe('agentic token vocabulary', () => {
   });
 
   it('offers the five Chapter 5 relationship kinds', () => {
-    expect([...AGENTIC_EDGE_KIND_TOKENS]).toEqual([
-      'knows',
-      'uses',
-      'supervises',
-      'submits',
-      'collaborates',
-    ]);
+    expect([...AGENTIC_EDGE_KIND_TOKENS]).toEqual(['knows', 'uses', 'supervises', 'submits', 'collaborates']);
   });
 
   it('allows collaboration only between distinct agents with the same role', () => {
@@ -47,7 +41,9 @@ describe('agentic token vocabulary', () => {
   it('reads the backend-only consensus and collaboration categories as agent roles', () => {
     expect(getComponentAgentRole('consensus')).toBe('consensus');
     expect(getComponentAgentRole('collaboration, external')).toBe('collaboration');
-    expect(isValidComponentRoleEdge('collaborates', getComponentAgentRole('consensus'), getComponentAgentRole('consensus'))).toBe(true);
+    expect(
+      isValidComponentRoleEdge('collaborates', getComponentAgentRole('consensus'), getComponentAgentRole('consensus')),
+    ).toBe(true);
   });
 
   it('stereotypeTokens splits on commas and whitespace, lowercased', () => {

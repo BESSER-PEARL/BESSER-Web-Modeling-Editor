@@ -987,7 +987,9 @@ describe('ensureProjectMigrated retired Component dependency kinds', () => {
       ],
     } as any;
     const stereotypes = () =>
-      Object.fromEntries(migrate(project).edges.map((edge) => [edge.id, (edge.data as { stereotype?: string }).stereotype]));
+      Object.fromEntries(
+        migrate(project).edges.map((edge) => [edge.id, (edge.data as { stereotype?: string }).stereotype]),
+      );
     const expected = {
       has: 'knows',
       revises: 'submits',

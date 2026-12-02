@@ -123,7 +123,9 @@ describe('useDeployment personalization', () => {
   it('shows the user why the personalization payload could not be built instead of failing silently', async () => {
     // Two boxes merged into one object set a field to different values: the
     // builder throws, and the Deploy button must not just do nothing.
-    const failure = new Error('Personalization field "gui.presentation.size" is set to different values on multiple boxes.');
+    const failure = new Error(
+      'Personalization field "gui.presentation.size" is set to different values on multiple boxes.',
+    );
     buildPersonalizationMapping.mockImplementation(() => {
       throw failure;
     });
@@ -137,7 +139,9 @@ describe('useDeployment personalization', () => {
     await expect(act(() => result.current.handlePublishToRender())).resolves.not.toThrow();
     expect(reportError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: failure }));
     expect(deployToRender).not.toHaveBeenCalled();
-    const blocked = (captureEvent.mock.calls as [string, Record<string, unknown>][]).filter(([e]) => e === 'render_deploy_blocked');
+    const blocked = (captureEvent.mock.calls as [string, Record<string, unknown>][]).filter(
+      ([e]) => e === 'render_deploy_blocked',
+    );
     expect(blocked).toEqual([['render_deploy_blocked', { reason: 'invalid_input' }]]);
   });
 });

@@ -602,7 +602,12 @@ describe('laneToAgentModel', () => {
       ['solution', 'collaborates'],
     ])('preserves the A2A channel kind to a %s peer', (peerRole, kind) => {
       const m = bpmn(
-        [agLane('L', 'Coder', 'solution'), agLane('P', 'Reviewer', peerRole), agTask('t1', 'Code', 'L'), agTask('p1', 'Review', 'P')],
+        [
+          agLane('L', 'Coder', 'solution'),
+          agLane('P', 'Reviewer', peerRole),
+          agTask('t1', 'Code', 'L'),
+          agTask('p1', 'Review', 'P'),
+        ],
         [seq('f1', 't1', 'p1')],
       );
       const result = laneToAgentModel(m, 'L');

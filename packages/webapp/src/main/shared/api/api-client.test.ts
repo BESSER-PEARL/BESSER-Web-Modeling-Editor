@@ -1,14 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from './api-client';
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 function pendingFetch() {
-  const fetch = vi.fn((_url: unknown, options: RequestInit) => new Promise<Response>((_resolve, reject) => {
-    const signal = options.signal!;
-    if (signal.aborted) reject(signal.reason);
-    else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-  }));
+  const fetch = vi.fn(
+    (_url: unknown, options: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = options.signal!;
+        if (signal.aborted) reject(signal.reason);
+        else signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      }),
+  );
   vi.stubGlobal('fetch', fetch);
   return fetch;
 }
@@ -27,7 +34,8 @@ describe('API request cancellation', () => {
   });
 
   it('still applies the timeout when a caller signal is supplied', async () => {
-    vi.useFakeTimers(); pendingFetch();
+    vi.useFakeTimers();
+    pendingFetch();
     const caller = new AbortController();
     const request = apiClient.get('/slow', { signal: caller.signal, timeout: 20 });
     const rejected = expect(request).rejects.toMatchObject({ name: 'TimeoutError' });

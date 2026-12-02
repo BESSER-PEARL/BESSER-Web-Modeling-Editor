@@ -209,7 +209,8 @@ export class ComponentDiagramModifier implements DiagramModifier {
       if (kind !== 'knows' && kind !== 'uses') {
         throw new Error('An interface binding requires a KNOWS or USES dependency.');
       }
-      const isInterface = (id: string) => ModifierHelpers.nodes(model).some((n) => n.id === id && n.type === 'componentInterface');
+      const isInterface = (id: string) =>
+        ModifierHelpers.nodes(model).some((n) => n.id === id && n.type === 'componentInterface');
       if (!isInterface(interfaceBinding.required) || !isInterface(interfaceBinding.provided)) {
         throw new Error('A Component dependency binding must reference two existing interfaces.');
       }
@@ -285,7 +286,10 @@ export class ComponentDiagramModifier implements DiagramModifier {
     const { dependencyStereotype, interfaceBinding } = m.changes;
     const matches = ModifierHelpers.edges(model).filter((edge) => {
       if (edge.type !== 'ComponentDependency' || !source || !target) return false;
-      const data = (edge.data ?? {}) as { interfaceBinding?: InterfaceBinding; collaborationDirection?: CollaborationDirection };
+      const data = (edge.data ?? {}) as {
+        interfaceBinding?: InterfaceBinding;
+        collaborationDirection?: CollaborationDirection;
+      };
       const stereotype = edgeStereotype(edge);
       const kind = getComponentEdgeKind(stereotype);
       if (dependencyStereotype && (kind ?? stereotype) !== dependencyStereotype) return false;

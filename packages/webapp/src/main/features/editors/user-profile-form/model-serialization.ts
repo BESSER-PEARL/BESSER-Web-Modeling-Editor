@@ -22,7 +22,12 @@
  * the library's v3 → v4 migrator before parsing.
  */
 
-import { convertV3ToV4, isHiddenUserModelContainer, isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
+import {
+  convertV3ToV4,
+  isHiddenUserModelContainer,
+  isPersonalizationSpecEmpty,
+  isUserPersonalizationSpec,
+} from '@besser/wme';
 import type { BesserEdge, BesserNode, UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { AttrValue, Instance, OPERATORS, Operator } from './types';
 import { MetaNode, MetaTree, ROOT_CLASS_NAME } from './metamodel-tree';
@@ -625,9 +630,7 @@ export const instanceSignature = (instance: Instance | null): string => {
   const attrs = instance.attributes
     // Keep an attribute if it carries a value OR a personalization spec, else a
     // spec on an unset attribute would be invisible to change detection.
-    .filter(
-      (a) => (a.value != null && String(a.value).trim() !== '') || !isPersonalizationSpecEmpty(a.personalization),
-    )
+    .filter((a) => (a.value != null && String(a.value).trim() !== '') || !isPersonalizationSpecEmpty(a.personalization))
     .map((a) => `${a.name}${a.operator}${a.value}#${personalizationSignature(a.personalization)}`)
     .sort()
     .join('|');

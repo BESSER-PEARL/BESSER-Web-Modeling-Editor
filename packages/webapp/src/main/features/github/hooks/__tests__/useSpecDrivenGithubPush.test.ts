@@ -47,7 +47,9 @@ const storeRepoModelAsProject = vi.hoisted(() =>
   })),
 );
 vi.mock('../../../../shared/services/project-import/projectImport', () => ({ storeRepoModelAsProject }));
-const buildGitHubExportEnvelope = vi.hoisted(() => vi.fn(async (project: { id: string }) => ({ builtForGitHub: project.id })));
+const buildGitHubExportEnvelope = vi.hoisted(() =>
+  vi.fn(async (project: { id: string }) => ({ builtForGitHub: project.id })),
+);
 vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildGitHubExportEnvelope }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({ useGitHubAuth: () => stable.auth }));
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => stable.project }));
@@ -99,17 +101,43 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
 
   it('names the defaults that leak into the app and offers the chat choice (G41, G48)', () => {
     // quizapplication@53f029a: New_Project, and Class_Diagram_3 in main_api.py, database.py, docker-compose.yml.
-    const classDiagram = { id: 'c3', title: 'Class Diagram 3', model: { type: 'ClassDiagram', version: '3.0.0', elements: { e: { id: 'e', type: 'Class', name: 'Quiz' } }, relationships: {} } };
+    const classDiagram = {
+      id: 'c3',
+      title: 'Class Diagram 3',
+      model: {
+        type: 'ClassDiagram',
+        version: '3.0.0',
+        elements: { e: { id: 'e', type: 'Class', name: 'Quiz' } },
+        relationships: {},
+      },
+    };
     const project = {
-      id: 'p1', name: 'New_Project', settings: {}, currentDiagramIndices: { ClassDiagram: 1 },
-      diagrams: { ClassDiagram: [{ id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', elements: {}, relationships: {} } }, classDiagram] },
-      assistantConversation: { turns: [{ role: 'user', content: 'A quiz' }, { role: 'assistant', content: 'Done' }], updatedAt: '' },
+      id: 'p1',
+      name: 'New_Project',
+      settings: {},
+      currentDiagramIndices: { ClassDiagram: 1 },
+      diagrams: {
+        ClassDiagram: [
+          { id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', elements: {}, relationships: {} } },
+          classDiagram,
+        ],
+      },
+      assistantConversation: {
+        turns: [
+          { role: 'user', content: 'A quiz' },
+          { role: 'assistant', content: 'Done' },
+        ],
+        updatedAt: '',
+      },
     } as never;
     const dispatch = vi.fn();
     stable.dispatch = dispatch;
     try {
       const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
-      expect(result.current.dialog.defaultNames).toEqual({ projectName: 'New_Project', diagramTitle: 'Class Diagram 3' });
+      expect(result.current.dialog.defaultNames).toEqual({
+        projectName: 'New_Project',
+        diagramTitle: 'Class Diagram 3',
+      });
       expect(result.current.dialog.conversationTurns).toBe(2);
       expect(result.current.dialog.publishConversation).toBe(true);
 
@@ -146,20 +174,36 @@ describe('useSpecDrivenGithubPush — pushing from the dialog records the chat c
 
   it('turns an unset choice into an explicit yes, so the trace goes with the chat the checkbox showed', async () => {
     // Only an explicit yes bundles the trace; the checkbox shows an unset choice as checked.
-    const { dispatch, pushed } = await pushFrom({ id: 'p1', name: 'Quiz', settings: {}, diagrams: {}, assistantConversation: chat });
+    const { dispatch, pushed } = await pushFrom({
+      id: 'p1',
+      name: 'Quiz',
+      settings: {},
+      diagrams: {},
+      assistantConversation: chat,
+    });
     expect(pushed.settings?.publishAssistantConversation).toBe(true);
     expect(dispatch).toHaveBeenCalledWith(setPublishAssistantConversation({ projectId: 'p1', publish: true }));
   });
 
   it('keeps a no, and records nothing when the dialog offered no choice', async () => {
-    const declined = await pushFrom({ id: 'p1', name: 'Quiz', settings: { publishAssistantConversation: false }, diagrams: {}, assistantConversation: chat });
+    const declined = await pushFrom({
+      id: 'p1',
+      name: 'Quiz',
+      settings: { publishAssistantConversation: false },
+      diagrams: {},
+      assistantConversation: chat,
+    });
     expect(declined.pushed.settings?.publishAssistantConversation).toBe(false);
-    expect(declined.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: setPublishAssistantConversation.type }));
+    expect(declined.dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: setPublishAssistantConversation.type }),
+    );
 
     buildGitHubExportEnvelope.mockClear();
     const nothingShown = await pushFrom({ id: 'p2', name: 'Quiz', settings: {}, diagrams: {} });
     expect(nothingShown.pushed.settings?.publishAssistantConversation).toBeUndefined();
-    expect(nothingShown.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: setPublishAssistantConversation.type }));
+    expect(nothingShown.dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: setPublishAssistantConversation.type }),
+    );
   });
 });
 
@@ -169,7 +213,7 @@ describe('useSpecDrivenGithubPush — the trace that reaches the repository', ()
     setTraceStorage(memoryTraceStorage());
   });
 
-  it('counts the operations of a traced project\'s trace, even with no chat', async () => {
+  it("counts the operations of a traced project's trace, even with no chat", async () => {
     // A new chat leaves no assistantConversation, while the trace keeps every earlier request and is pushed.
     const project = { id: 'p-trace', name: 'Shop', settings: { traceabilityEnabled: true }, diagrams: {} } as never;
     await recordAssistantRequest(project, 'A shop for my cousin');

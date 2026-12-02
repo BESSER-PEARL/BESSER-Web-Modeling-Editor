@@ -173,7 +173,13 @@ export const TraceabilityPage: React.FC = () => {
           </Alert>
         )}
 
-        {!isEmpty && <TraceSummaryHeader summary={summary} onShowOutOfDate={() => url.setTab('coverage')} onShowLineage={() => showLineage(null)} />}
+        {!isEmpty && (
+          <TraceSummaryHeader
+            summary={summary}
+            onShowOutOfDate={() => url.setTab('coverage')}
+            onShowLineage={() => showLineage(null)}
+          />
+        )}
       </div>
 
       {/* The tabs stay in reach while a long timeline or matrix scrolls. */}
@@ -200,7 +206,9 @@ export const TraceabilityPage: React.FC = () => {
                 {enabled ? <GitBranch className="size-5" /> : <CircleOff className="size-5" />}
               </span>
               <p className="max-w-md text-sm text-muted-foreground">
-                {enabled ? t('traceability.emptyEnabled') : t('traceability.emptyDisabled', { label: t('traceability.toggle.label') })}
+                {enabled
+                  ? t('traceability.emptyEnabled')
+                  : t('traceability.emptyDisabled', { label: t('traceability.toggle.label') })}
               </p>
               {/* The same switch as the box above, where it is easy to miss. */}
               {!enabled && (

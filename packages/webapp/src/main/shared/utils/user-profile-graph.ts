@@ -22,42 +22,25 @@
  * so it carries its own tiny criterion parser rather than reusing the form's.
  */
 
-import type { UMLModel } from '@besser/wme';
 import { isHiddenUserModelContainer, userMetaModel } from '@besser/wme';
-import { inProfileView, isV4UserModel, fromProfileView, toProfileView } from './userProfileView';
+import { inProfileView } from './userProfileView';
+import {
+  criterionValue,
+  readUserBoxName,
+  splitUserDiagramIntoProfiles,
+  uniqueBoxName,
+  uniquifyNames,
+} from './user-profile-split';
+
+// Splitting a diagram into its profiles lives in `user-profile-split.ts`; re-exported for existing callers.
+export { readUserBoxName, splitUserDiagramIntoProfiles, uniquifyNames };
+export type { ProfileSubModel } from './user-profile-split';
 // The fixed user metamodel (a ClassDiagram, the library's `userMetaModel`) is read only to learn each
 // containment's multiplicity (single `0..1` vs repeatable `0..*`), so the backend-payload merge knows which
 // same-class sibling boxes may be fused into one object and which may not.
 
 /** Root class name of the user metamodel — the element that heads a profile. */
 const ROOT_CLASS_NAME = 'User';
-/** Identity attribute on the root `User` element that names the profile. */
-const USER_NAME_ATTRIBUTE = 'name';
-
-export interface ProfileSubModel {
-  /** Id of the root `User` box this profile is built from. */
-  rootBoxId: string;
-  /** Profile name from the root User's `name` attribute; '' when unset. */
-  name: string;
-  /** Self-contained `UserDiagram` model for just this profile's subgraph. */
-  model: UMLModel;
-}
-
-/**
- * Return `name` if unused, else the next free `<base><n>` (incrementing a
- * trailing number, or appending `_2`, `_3`, … when there isn't one). Mirrors the
- * editor's create-time uniquifier so an already-saved model with duplicate box
- * names still exports a valid (unique-named) object model to the backend.
- */
-const uniqueBoxName = (name: string, taken: Set<string>): string => {
-  if (!taken.has(name)) return name;
-  const match = name.match(/^(.*?)(\d+)$/);
-  const base = match ? match[1] : `${name}_`;
-  let n = match ? parseInt(match[2], 10) + 1 : 2;
-  let candidate = `${base}${n}`;
-  while (taken.has(candidate)) candidate = `${base}${++n}`;
-  return candidate;
-};
 
 /**
  * Return a copy of a `UserDiagram` model in which every `UserModelName` box has
@@ -135,11 +118,17 @@ const getContainmentMap = (): Map<string, Map<string, Multiplicity>> => {
     let child: string;
     let childMult: string | undefined;
     if (isContainerMult(sm) && !isContainerMult(tm)) {
-      parent = sn; child = tn; childMult = tm;
+      parent = sn;
+      child = tn;
+      childMult = tm;
     } else if (isContainerMult(tm) && !isContainerMult(sm)) {
-      parent = tn; child = sn; childMult = sm;
+      parent = tn;
+      child = sn;
+      childMult = sm;
     } else {
-      parent = sn; child = tn; childMult = tm;
+      parent = sn;
+      child = tn;
+      childMult = tm;
     }
     if (parent === child) continue;
     const inner = map.get(parent) ?? new Map<string, Multiplicity>();
@@ -262,7 +251,7 @@ const mergeSingletonBoxesView = (model: any): any => {
   Object.entries(parentOf).forEach(([boxId, pid]) => {
     const cn = boxById[boxId]?.className;
     if (!cn) return;
-    (childrenByParent[pid] ||= {});
+    childrenByParent[pid] ||= {};
     (childrenByParent[pid][cn] ||= []).push(boxId);
   });
 
@@ -284,7 +273,8 @@ const mergeSingletonBoxesView = (model: any): any => {
   // value the validator accepts never throws here; different values are caught
   // (with a localized message) by the validator before this runs.
   const isUnset = (v: any, field: string): boolean =>
-    v === undefined || v === null ||
+    v === undefined ||
+    v === null ||
     (field.startsWith('gui.presentation.') && (v === '' || v === 'original')) ||
     (field === 'presentation.color' && v === '');
   const normalize = (v: any): string => (Array.isArray(v) ? [...v].sort().join(',') : String(v));
@@ -419,11 +409,14 @@ export const getContainerRoutes = (): Map<string, Map<string, ContainerRoute>> =
     let parent: string;
     let child: string;
     if (isContainerMult(sm) && !isContainerMult(tm)) {
-      parent = sn; child = tn;
+      parent = sn;
+      child = tn;
     } else if (isContainerMult(tm) && !isContainerMult(sm)) {
-      parent = tn; child = sn;
+      parent = tn;
+      child = sn;
     } else {
-      parent = sn; child = tn;
+      parent = sn;
+      child = tn;
     }
     if (parent === child) continue;
     (childrenOf.get(parent) ?? childrenOf.set(parent, new Set()).get(parent)!).add(child);
@@ -581,7 +574,8 @@ const applyGoalDefaultsView = (model: any): any => {
     const attrIds: string[] = [...(Array.isArray(box.attributes) ? box.attributes : [])];
     Object.entries(defaults).forEach(([attrName, value]) => {
       const existingId = attrIds.find(
-        (id) => elements[id]?.type === 'UserModelAttribute' && criterionValue(elements[id].name ?? '', attrName) !== null,
+        (id) =>
+          elements[id]?.type === 'UserModelAttribute' && criterionValue(elements[id].name ?? '', attrName) !== null,
       );
       if (existingId) {
         if (criterionValue(elements[existingId].name ?? '', attrName)) return; // user-set value wins
@@ -628,7 +622,7 @@ const flattenUserDiagramForBackendView = (model: any): any => {
   if (!model || model.type !== 'UserDiagram' || !model.elements) return model;
   model = applyGoalDefaultsView(model);
 
-  const profiles = splitUserDiagramIntoProfilesView(model);
+  const profiles = splitUserDiagramIntoProfiles(model);
   if (profiles.length === 0) return uniquifyUserModelNamesView(model);
 
   const mergedElements: Record<string, any> = {};
@@ -646,16 +640,25 @@ const flattenUserDiagramForBackendView = (model: any): any => {
       if (box.personalization && typeof box.personalization === 'object' && !Array.isArray(box.personalization)) {
         profilePersonalizationRules.push({
           source: box.id === profile.rootBoxId ? 'profile' : 'box',
-          elementId: box.id, className, rules: box.personalization,
+          elementId: box.id,
+          className,
+          rules: box.personalization,
         });
       }
       for (const attrId of Array.isArray(box.attributes) ? box.attributes : []) {
         const attribute = originalElements[attrId];
-        if (attribute?.type === 'UserModelAttribute' && attribute.personalization &&
-            typeof attribute.personalization === 'object' && !Array.isArray(attribute.personalization)) {
+        if (
+          attribute?.type === 'UserModelAttribute' &&
+          attribute.personalization &&
+          typeof attribute.personalization === 'object' &&
+          !Array.isArray(attribute.personalization)
+        ) {
           profilePersonalizationRules.push({
-            source: 'attribute', elementId: attribute.id, className,
-            attribute: attribute.name || '', rules: attribute.personalization,
+            source: 'attribute',
+            elementId: attribute.id,
+            className,
+            attribute: attribute.name || '',
+            rules: attribute.personalization,
           });
         }
       }
@@ -705,146 +708,6 @@ const flattenUserDiagramForBackendView = (model: any): any => {
   return uniquifyUserModelNamesView({ ...model, elements: mergedElements, relationships: mergedRelationships });
 };
 
-/** Read the value of a named criterion (`name = Alice`) from a raw criterion string. */
-const criterionValue = (raw: string, attributeName: string): string | null => {
-  const match = String(raw).match(/^(.*?)(?:<=|>=|==|=|<|>)(.*)$/);
-  const name = (match ? match[1] : raw).trim();
-  if (name !== attributeName) return null;
-  return (match ? match[2] : '').trim();
-};
-
-/**
- * Read the profile name carried by a `User` box's own sibling `name`
- * `UserModelAttribute`. Returns '' when the attribute is unset/absent — the
- * live source of truth for the profile name (canvas/form edits update this row).
- */
-export const readUserBoxName = (box: any, elements: Record<string, any>): string => {
-  const attrIds: string[] = Array.isArray(box?.attributes) ? box.attributes : [];
-  for (const id of attrIds) {
-    const el = elements[id];
-    if (el?.type !== 'UserModelAttribute') continue;
-    const value = criterionValue(el.name ?? '', USER_NAME_ATTRIBUTE);
-    if (value !== null) return value;
-  }
-  return '';
-};
-
-/**
- * Split a `UserDiagram` model into one `ProfileSubModel` per `User` box, using
- * "Users are walls" reachability (see file header). Returns [] when there is no
- * `User` box.
- */
-const splitUserDiagramIntoProfilesView = (
-  model: UMLModel | null | undefined,
-): ProfileSubModel[] => {
-  const elements = ((model as any)?.elements || {}) as Record<string, any>;
-  const relationships = ((model as any)?.relationships || {}) as Record<string, any>;
-
-  const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
-  const boxById: Record<string, any> = {};
-  boxes.forEach((box: any) => {
-    boxById[box.id] = box;
-  });
-
-  const isUserBox = (box: any): boolean => box?.className === ROOT_CLASS_NAME;
-
-  // Undirected adjacency between boxes (attributes hang off `box.attributes`,
-  // not relationships, so only box↔box links matter here).
-  const adjacency: Record<string, Set<string>> = {};
-  const addEdge = (a: string, b: string) => {
-    if (!boxById[a] || !boxById[b]) return;
-    (adjacency[a] ||= new Set()).add(b);
-    (adjacency[b] ||= new Set()).add(a);
-  };
-  Object.values(relationships).forEach((rel: any) => {
-    const s = rel?.source?.element;
-    const t = rel?.target?.element;
-    if (typeof s === 'string' && typeof t === 'string') addEdge(s, t);
-  });
-
-  const buildSubModel = (rootBox: any): ProfileSubModel => {
-    // BFS from the root. Include the root; for each neighbour, skip-and-don't-
-    // expand any *other* User box (a wall); include + expand every non-User box.
-    const memberBoxIds = new Set<string>([rootBox.id]);
-    const queue: string[] = [rootBox.id];
-    while (queue.length) {
-      const current = queue.shift()!;
-      const neighbours = adjacency[current] ? Array.from(adjacency[current]) : [];
-      for (const nb of neighbours) {
-        if (memberBoxIds.has(nb)) continue;
-        const nbBox = boxById[nb];
-        if (!nbBox || isUserBox(nbBox)) continue; // wall: another User
-        memberBoxIds.add(nb);
-        queue.push(nb);
-      }
-    }
-
-    // Assemble a self-contained model: member boxes + their attribute/icon
-    // children, plus the links whose both endpoints are members.
-    // Box display names must be unique within the emitted object model (the
-    // backend rejects duplicate object names). Newly-drawn boxes already get a
-    // unique name at create time, but a model saved before that fix can still
-    // hold collisions — de-dup here on the way out, cloning any box we rename so
-    // the shared canvas model is never mutated.
-    const takenNames = new Set<string>();
-    const subElements: Record<string, any> = {};
-    memberBoxIds.forEach((boxId) => {
-      const box = boxById[boxId];
-      if (!box) return;
-      const resolved = typeof box.name === 'string' ? uniqueBoxName(box.name, takenNames) : box.name;
-      if (typeof resolved === 'string') takenNames.add(resolved);
-      subElements[boxId] = resolved !== box.name ? { ...box, name: resolved } : box;
-      const attrIds: string[] = Array.isArray(box.attributes) ? box.attributes : [];
-      attrIds.forEach((aid) => {
-        if (elements[aid]) subElements[aid] = elements[aid];
-      });
-      if (box.icon && elements[box.icon]) subElements[box.icon] = elements[box.icon];
-    });
-
-    const subRelationships: Record<string, any> = {};
-    Object.entries(relationships).forEach(([rid, rel]: [string, any]) => {
-      const s = rel?.source?.element;
-      const t = rel?.target?.element;
-      if (memberBoxIds.has(s) && memberBoxIds.has(t)) subRelationships[rid] = rel;
-    });
-
-    const subModel = {
-      version: (model as any)?.version ?? '3.0.0',
-      type: 'UserDiagram',
-      size: (model as any)?.size ?? { width: 1400, height: 740 },
-      elements: subElements,
-      relationships: subRelationships,
-      interactive: { elements: {}, relationships: {} },
-      assessments: {},
-    } as unknown as UMLModel;
-
-    return {
-      rootBoxId: rootBox.id,
-      name: readUserBoxName(rootBox, elements),
-      model: subModel,
-    };
-  };
-
-  return boxes.filter(isUserBox).map(buildSubModel);
-};
-
-/**
- * Give every entry a unique, non-empty `name`. Empty names fall back to
- * `user_<n>`; duplicates get a ` (2)`, ` (3)`, … suffix. Used by the mapping
- * builders so each personalization entry is addressable by a distinct name.
- */
-export const uniquifyNames = <T extends { name: string }>(entries: T[]): T[] => {
-  const used = new Set<string>();
-  return entries.map((entry, index) => {
-    const base = (entry.name || '').trim() || `user_${index + 1}`;
-    let candidate = base;
-    let n = 2;
-    while (used.has(candidate)) candidate = `${base} (${n++})`;
-    used.add(candidate);
-    return { ...entry, name: candidate };
-  });
-};
-
 /* ------------------------------------------------------------------ */
 /*  Public API: a model of either form in, the same form out           */
 /* ------------------------------------------------------------------ */
@@ -856,12 +719,3 @@ export const mergeSingletonBoxes = inProfileView(mergeSingletonBoxesView);
 export const reinjectHiddenContainers = inProfileView(reinjectHiddenContainersView);
 export const applyGoalDefaults = inProfileView(applyGoalDefaultsView);
 export const flattenUserDiagramForBackend = inProfileView(flattenUserDiagramForBackendView);
-
-/** Split a `UserDiagram` (either form) into its profiles; each sub-model has the input's form. */
-export const splitUserDiagramIntoProfiles = (model: UMLModel | null | undefined): ProfileSubModel[] => {
-  if (!isV4UserModel(model)) return splitUserDiagramIntoProfilesView(model);
-  return splitUserDiagramIntoProfilesView(toProfileView(model)).map((profile) => ({
-    ...profile,
-    model: fromProfileView(profile.model),
-  }));
-};

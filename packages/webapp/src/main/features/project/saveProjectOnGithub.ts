@@ -42,7 +42,10 @@ export const freeRepoName = (slug: string, takenNames: string[]): string => {
  * existing repository first: then nothing is created, or (linked during the
  * create) the new repository is left unlinked, and null is returned.
  */
-export async function saveProjectOnGithub(githubSession: string, project: BesserProject): Promise<ProjectGitHubLink | null> {
+export async function saveProjectOnGithub(
+  githubSession: string,
+  project: BesserProject,
+): Promise<ProjectGitHubLink | null> {
   const slug = repoSlug(project.name);
   let takenNames: string[] = [];
   try {

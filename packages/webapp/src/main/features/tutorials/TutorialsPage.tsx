@@ -42,7 +42,10 @@ const tutorials: Tutorial[] = [
         section: 'agent',
         titleKey: `${P}.createVariants.title`,
         bodyKey: `${P}.createVariants.body`,
-        image: { src: '/images/help/tutorials/help-tutorials-agent-variants.png', altKey: `${P}.createVariants.imageAlt` },
+        image: {
+          src: '/images/help/tutorials/help-tutorials-agent-variants.png',
+          altKey: `${P}.createVariants.imageAlt`,
+        },
       },
       { section: 'agent', titleKey: `${P}.agentRecommendation.title`, bodyKey: `${P}.agentRecommendation.body` },
       {
@@ -133,7 +136,11 @@ export const TutorialsPage: React.FC = () => {
                 <button
                   key={section}
                   type="button"
-                  onClick={() => document.getElementById(`tutorial-section-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  onClick={() =>
+                    document
+                      .getElementById(`tutorial-section-${section}`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
                   className="rounded-md border border-border/70 bg-background px-3 py-1 text-muted-foreground transition hover:border-brand/30 hover:text-foreground"
                 >
                   {t(`tutorials.personalization.sections.${section}`)}
@@ -145,39 +152,43 @@ export const TutorialsPage: React.FC = () => {
               {selectedTutorial.steps.map((step, index) => {
                 const sharedCount = selectedTutorial.steps.filter((x) => !x.section).length;
                 const number = step.section
-                  ? sharedCount + selectedTutorial.steps.filter((x, i) => i <= index && x.section === step.section).length
+                  ? sharedCount +
+                    selectedTutorial.steps.filter((x, i) => i <= index && x.section === step.section).length
                   : index + 1;
                 const startsSection =
                   !!step.section && selectedTutorial.steps.findIndex((x) => x.section === step.section) === index;
                 return (
-                <React.Fragment key={step.titleKey}>
-                {startsSection && (
-                  <h2 id={`tutorial-section-${step.section}`} className="scroll-mt-4 pt-4 text-base font-semibold text-foreground">
-                    {t(`tutorials.personalization.sections.${step.section}`)}
-                  </h2>
-                )}
-                <div className="rounded-lg border border-border/70 bg-card p-5">
-                  <div className="mb-3 flex items-start gap-3">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-sm font-bold text-brand">
-                      {number}
-                    </span>
-                    <h3 className="pt-0.5 font-semibold text-foreground">{t(step.titleKey)}</h3>
-                  </div>
-                  <div className="ml-10 space-y-2 text-sm leading-relaxed text-muted-foreground">
-                    <Trans i18nKey={step.bodyKey} components={bodyComponents} />
-                  </div>
-                  {step.image && (
-                    <div className="mt-4">
-                      <img
-                        src={step.image.src}
-                        alt={t(step.image.altKey)}
-                        loading="lazy"
-                        className="w-full rounded-md border border-border/60 object-contain"
-                      />
+                  <React.Fragment key={step.titleKey}>
+                    {startsSection && (
+                      <h2
+                        id={`tutorial-section-${step.section}`}
+                        className="scroll-mt-4 pt-4 text-base font-semibold text-foreground"
+                      >
+                        {t(`tutorials.personalization.sections.${step.section}`)}
+                      </h2>
+                    )}
+                    <div className="rounded-lg border border-border/70 bg-card p-5">
+                      <div className="mb-3 flex items-start gap-3">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-sm font-bold text-brand">
+                          {number}
+                        </span>
+                        <h3 className="pt-0.5 font-semibold text-foreground">{t(step.titleKey)}</h3>
+                      </div>
+                      <div className="ml-10 space-y-2 text-sm leading-relaxed text-muted-foreground">
+                        <Trans i18nKey={step.bodyKey} components={bodyComponents} />
+                      </div>
+                      {step.image && (
+                        <div className="mt-4">
+                          <img
+                            src={step.image.src}
+                            alt={t(step.image.altKey)}
+                            loading="lazy"
+                            className="w-full rounded-md border border-border/60 object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-                </React.Fragment>
+                  </React.Fragment>
                 );
               })}
             </div>

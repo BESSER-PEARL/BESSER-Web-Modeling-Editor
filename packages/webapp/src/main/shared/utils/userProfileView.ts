@@ -134,7 +134,9 @@ export function toProfileView(model: unknown): any {
     };
   }
 
-  const { nodes: _nodes, edges: _edges, ...envelope } = model as Loose;
+  const envelope: Loose = { ...(model as Loose) };
+  delete envelope.nodes;
+  delete envelope.edges;
   return {
     version: '3.0.0',
     type: 'UserDiagram',

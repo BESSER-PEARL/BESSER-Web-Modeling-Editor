@@ -24,7 +24,6 @@ import type {
   QiskitConfig,
   SQLAlchemyConfig,
   SQLConfig,
-  SupabaseConfig,
 } from '../hooks/useGenerateCode';
 import {
   SPRING_BOOT_VERSIONS,

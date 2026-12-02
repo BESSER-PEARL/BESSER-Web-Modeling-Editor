@@ -135,7 +135,8 @@ describe('recording a GUI editor in the project trace', () => {
       },
     });
     const unrenderedProject = {
-      ...project, id: 'p-gui-unrendered',
+      ...project,
+      id: 'p-gui-unrendered',
       diagrams: { GUINoCodeDiagram: [{ id: 'gui-unrendered', title: 'Shop GUI', model: {} }] },
     } as unknown as BesserProject;
     const unrenderedDiagram = unrenderedProject.diagrams.GUINoCodeDiagram[0] as ProjectDiagram;
@@ -151,9 +152,9 @@ describe('recording a GUI editor in the project trace', () => {
     const trace = await loadProjectTrace(unrenderedProject.id);
     expect(trace.operations).toHaveLength(1);
     const session = trace.operations[0];
-    expect(session.type === 'ModelingSession' && session.changes.map((c) => [c.kind, c.feature, c.oldValue, c.newValue])).toEqual([
-      ['UPDATED', 'name', 'Orders', 'Open orders'],
-    ]);
+    expect(
+      session.type === 'ModelingSession' && session.changes.map((c) => [c.kind, c.feature, c.oldValue, c.newValue]),
+    ).toEqual([['UPDATED', 'name', 'Orders', 'Open orders']]);
   });
 
   it('records nothing for the ids it gives, when a save came before the editor finished loading', async () => {
@@ -163,7 +164,8 @@ describe('recording a GUI editor in the project trace', () => {
       pageManager: { pages: [{ id: 'home', name: 'Home', component: '<table title="Products"></table>' }] },
     });
     const earlyProject = {
-      ...project, id: 'p-gui-early-save',
+      ...project,
+      id: 'p-gui-early-save',
       diagrams: { GUINoCodeDiagram: [{ id: 'gui-early-save', title: 'Shop GUI', model: {} }] },
     } as unknown as BesserProject;
     const earlyDiagram = earlyProject.diagrams.GUINoCodeDiagram[0] as ProjectDiagram;

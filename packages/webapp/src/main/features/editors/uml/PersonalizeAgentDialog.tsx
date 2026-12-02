@@ -1,7 +1,11 @@
 import React, { useCallback, useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { selectActiveDiagram, selectWorkspaceLoading, refreshProjectStateThunk } from '../../../app/store/workspaceSlice';
+import {
+  selectActiveDiagram,
+  selectWorkspaceLoading,
+  refreshProjectStateThunk,
+} from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
 import { Button } from '@/components/ui/button';
 import {
@@ -103,7 +107,9 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
     // Mark entries whose user name appears more than once so the tab name is shown
     const nameCounts = new Map<string, number>();
     results.forEach((r) => nameCounts.set(r.userName, (nameCounts.get(r.userName) ?? 0) + 1));
-    results.forEach((r) => { r.showTab = (nameCounts.get(r.userName) ?? 0) > 1; });
+    results.forEach((r) => {
+      r.showTab = (nameCounts.get(r.userName) ?? 0) > 1;
+    });
 
     return results;
   }, [currentProject]);
@@ -145,12 +151,9 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
       // user's latest edits are picked up.
       const agentDiagramConfig = (activeAgentDiagram as any)?.config ?? {};
       const hasBeenPersonalized =
-        Array.isArray(agentDiagramConfig.personalizedVariants) &&
-        agentDiagramConfig.personalizedVariants.length > 0;
+        Array.isArray(agentDiagramConfig.personalizedVariants) && agentDiagramConfig.personalizedVariants.length > 0;
 
-      const storedBase = hasBeenPersonalized
-        ? LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id)
-        : null;
+      const storedBase = hasBeenPersonalized ? LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id) : null;
 
       const resolvedBase: UMLModel =
         storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram
@@ -196,7 +199,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
 
       const snapshotModel: UMLModel | undefined =
         transformedModel && typeof transformedModel === 'object' && 'model' in transformedModel
-          ? ((transformedModel as { model: UMLModel }).model)
+          ? (transformedModel as { model: UMLModel }).model
           : (transformedModel as UMLModel | undefined);
 
       if (!snapshotModel || !currentProject) {
@@ -228,10 +231,8 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
 
         // Find the current agent diagram index
         const agentIndex = currentProject.currentDiagramIndices?.AgentDiagram ?? 0;
-        const latestProject =
-          ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject;
-        const agentDiagram =
-          latestProject.diagrams.AgentDiagram?.[agentIndex] ?? activeAgentDiagram;
+        const latestProject = ProjectStorageRepository.loadProject(currentProject.id) ?? currentProject;
+        const agentDiagram = latestProject.diagrams.AgentDiagram?.[agentIndex] ?? activeAgentDiagram;
 
         const existingVariants = readAgentVariants(agentDiagram);
         const updatedVariants = upsertVariantForProfile(existingVariants, nextVariant);
@@ -243,7 +244,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
             ...agentDiagram,
             model: structuredClone(snapshotModel),
             config: {
-              ...(agentDiagram.config as Record<string, unknown> | undefined ?? {}),
+              ...((agentDiagram.config as Record<string, unknown> | undefined) ?? {}),
               personalizedVariants: updatedVariants,
               activePersonalizedVariantId: variantId,
             },
@@ -301,7 +302,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         // the user cannot accidentally dismiss a non-cancellable operation.
         onEscapeKeyDown={(e) => isApplying && e.preventDefault()}
         onInteractOutside={(e) => isApplying && e.preventDefault()}
-        style={isApplying ? { '--close-btn-display': 'none' } as React.CSSProperties : undefined}
+        style={isApplying ? ({ '--close-btn-display': 'none' } as React.CSSProperties) : undefined}
         {...(isApplying ? { 'data-loading': '' } : {})}
       >
         <style>{`[data-loading] > button[data-radix-dialog-close] { display: none; }`}</style>
@@ -314,29 +315,20 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         {isApplying ? (
           <div className="flex flex-col items-center justify-center gap-4 py-8">
             <Loader2 className="size-10 animate-spin text-brand" />
-            <p className="text-center text-sm font-medium text-foreground">
-              {t('personalize.applyingLabel')}
-            </p>
-            <p className="text-center text-xs text-muted-foreground">
-              {t('personalize.applyingHint')}
-            </p>
+            <p className="text-center text-sm font-medium text-foreground">{t('personalize.applyingLabel')}</p>
+            <p className="text-center text-xs text-muted-foreground">{t('personalize.applyingHint')}</p>
           </div>
         ) : availableProfiles.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-muted/30 px-4 py-6 text-center">
             <Users className="size-8 text-muted-foreground/60" />
             <p className="text-sm font-medium">{t('personalize.noProfilesTitle')}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {t('personalize.noProfilesGuide')}
-            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t('personalize.noProfilesGuide')}</p>
           </div>
         ) : (
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="profile-select">{t('personalize.selectProfile')}</Label>
-              <Select
-                value={selectedKey}
-                onValueChange={setSelectedKey}
-              >
+              <Select value={selectedKey} onValueChange={setSelectedKey}>
                 <SelectTrigger id="profile-select">
                   <SelectValue placeholder={t('personalize.selectProfilePlaceholder')} />
                 </SelectTrigger>
@@ -354,12 +346,7 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         )}
 
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleOpenChange(false)}
-            disabled={isApplying}
-          >
+          <Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isApplying}>
             {t('common.cancel')}
           </Button>
           <Button

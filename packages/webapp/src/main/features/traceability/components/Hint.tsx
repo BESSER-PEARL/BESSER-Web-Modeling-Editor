@@ -20,7 +20,13 @@ export const Hint: React.FC<HintProps> = ({ hint, children, className }) => (
     <Tooltip>
       <TooltipTrigger asChild>
         {children ? (
-          <span tabIndex={0} className={cn('cursor-help rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}>
+          <span
+            tabIndex={0}
+            className={cn(
+              'cursor-help rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              className,
+            )}
+          >
             {children}
           </span>
         ) : (
@@ -28,7 +34,10 @@ export const Hint: React.FC<HintProps> = ({ hint, children, className }) => (
             tabIndex={0}
             role="img"
             aria-label={hint}
-            className={cn('inline-flex cursor-help rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
+            className={cn(
+              'inline-flex cursor-help rounded text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              className,
+            )}
           >
             <Info className="size-3.5" />
           </span>

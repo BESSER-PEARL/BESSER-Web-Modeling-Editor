@@ -2,10 +2,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useState } from 're
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import {
-  selectActiveDiagram,
-  updateDiagramModelThunk,
-} from '../../../app/store/workspaceSlice';
+import { selectActiveDiagram, updateDiagramModelThunk } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
 import { BesserEditorContext } from './besser-editor-context';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -27,12 +24,7 @@ import {
   mergeSingletonBoxes,
   reinjectHiddenContainers,
 } from '../../../shared/utils/user-profile-graph';
-import type {
-  UserPersonalizationSpec,
-  UserPresentationSpec,
-  UserModalitySpec,
-  UserContentSpec,
-} from '@besser/wme';
+import type { UserPersonalizationSpec } from '@besser/wme';
 
 type Method = 'rules' | 'llm' | 'rag';
 type Step = 'method' | 'profiles' | 'review';
@@ -44,44 +36,44 @@ export interface RecommendPersonalizationDialogProps {
 
 // Maps backend field paths (from recommendedChanges) to UserPersonalizationSpec locations
 const FIELD_TO_SPEC: Record<string, { section: 'presentation' | 'modality' | 'content'; key: string }> = {
-  'presentation.agentLanguage':        { section: 'presentation', key: 'language' },
-  'presentation.conversationalTone':   { section: 'presentation', key: 'conversationalTone' },
-  'presentation.explanationStyle':     { section: 'presentation', key: 'explanationStyle' },
-  'presentation.agentStyle':           { section: 'presentation', key: 'conversationalTone' },
-  'presentation.languageComplexity':   { section: 'presentation', key: 'languageComplexity' },
-  'presentation.sentenceLength':       { section: 'presentation', key: 'sentenceLength' },
-  'presentation.useAbbreviations':     { section: 'presentation', key: 'useAbbreviations' },
-  'presentation.interfaceStyle.size':  { section: 'presentation', key: 'size' },
-  'presentation.interfaceStyle.font':  { section: 'presentation', key: 'font' },
+  'presentation.agentLanguage': { section: 'presentation', key: 'language' },
+  'presentation.conversationalTone': { section: 'presentation', key: 'conversationalTone' },
+  'presentation.explanationStyle': { section: 'presentation', key: 'explanationStyle' },
+  'presentation.agentStyle': { section: 'presentation', key: 'conversationalTone' },
+  'presentation.languageComplexity': { section: 'presentation', key: 'languageComplexity' },
+  'presentation.sentenceLength': { section: 'presentation', key: 'sentenceLength' },
+  'presentation.useAbbreviations': { section: 'presentation', key: 'useAbbreviations' },
+  'presentation.interfaceStyle.size': { section: 'presentation', key: 'size' },
+  'presentation.interfaceStyle.font': { section: 'presentation', key: 'font' },
   'presentation.interfaceStyle.lineSpacing': { section: 'presentation', key: 'lineSpacing' },
-  'presentation.interfaceStyle.alignment':   { section: 'presentation', key: 'alignment' },
-  'presentation.interfaceStyle.color':       { section: 'presentation', key: 'color' },
-  'presentation.interfaceStyle.contrast':    { section: 'presentation', key: 'contrast' },
-  'presentation.voiceStyle.gender':    { section: 'modality', key: 'voiceGender' },
-  'presentation.voiceStyle.speed':     { section: 'modality', key: 'voiceSpeed' },
-  'modality.inputModalities':          { section: 'modality', key: 'inputModalities' },
-  'modality.outputModalities':         { section: 'modality', key: 'outputModalities' },
+  'presentation.interfaceStyle.alignment': { section: 'presentation', key: 'alignment' },
+  'presentation.interfaceStyle.color': { section: 'presentation', key: 'color' },
+  'presentation.interfaceStyle.contrast': { section: 'presentation', key: 'contrast' },
+  'presentation.voiceStyle.gender': { section: 'modality', key: 'voiceGender' },
+  'presentation.voiceStyle.speed': { section: 'modality', key: 'voiceSpeed' },
+  'modality.inputModalities': { section: 'modality', key: 'inputModalities' },
+  'modality.outputModalities': { section: 'modality', key: 'outputModalities' },
   'content.adaptContentToUserProfile': { section: 'content', key: 'adaptContentToUserProfile' },
 };
 
 const FIELD_LABEL_KEYS: Record<string, string> = {
-  'presentation.agentLanguage':        'language',
-  'presentation.conversationalTone':   'conversationalTone',
-  'presentation.explanationStyle':     'explanationStyle',
-  'presentation.agentStyle':           'conversationalTone',
-  'presentation.languageComplexity':   'languageComplexity',
-  'presentation.sentenceLength':       'sentenceLength',
-  'presentation.useAbbreviations':     'useAbbreviations',
-  'presentation.interfaceStyle.size':  'fontSize',
-  'presentation.interfaceStyle.font':  'fontFamily',
+  'presentation.agentLanguage': 'language',
+  'presentation.conversationalTone': 'conversationalTone',
+  'presentation.explanationStyle': 'explanationStyle',
+  'presentation.agentStyle': 'conversationalTone',
+  'presentation.languageComplexity': 'languageComplexity',
+  'presentation.sentenceLength': 'sentenceLength',
+  'presentation.useAbbreviations': 'useAbbreviations',
+  'presentation.interfaceStyle.size': 'fontSize',
+  'presentation.interfaceStyle.font': 'fontFamily',
   'presentation.interfaceStyle.lineSpacing': 'lineSpacing',
-  'presentation.interfaceStyle.alignment':   'alignment',
-  'presentation.interfaceStyle.color':       'textColor',
-  'presentation.interfaceStyle.contrast':    'contrast',
-  'presentation.voiceStyle.gender':    'voiceGender',
-  'presentation.voiceStyle.speed':     'voiceSpeed',
-  'modality.inputModalities':          'inputModalities',
-  'modality.outputModalities':         'outputModalities',
+  'presentation.interfaceStyle.alignment': 'alignment',
+  'presentation.interfaceStyle.color': 'textColor',
+  'presentation.interfaceStyle.contrast': 'contrast',
+  'presentation.voiceStyle.gender': 'voiceGender',
+  'presentation.voiceStyle.speed': 'voiceSpeed',
+  'modality.inputModalities': 'inputModalities',
+  'modality.outputModalities': 'outputModalities',
   'content.adaptContentToUserProfile': 'adaptContent',
 };
 
@@ -111,12 +103,15 @@ function buildSpecFromChanges(changes: ChangeEntry[]): UserPersonalizationSpec {
     const mapping = FIELD_TO_SPEC[change.field];
     if (!mapping) continue;
     if (!spec[mapping.section]) (spec as Record<string, unknown>)[mapping.section] = {};
-    ((spec as Record<string, Record<string, unknown>>)[mapping.section])[mapping.key] = change.to;
+    (spec as Record<string, Record<string, unknown>>)[mapping.section][mapping.key] = change.to;
   }
   return spec;
 }
 
-export function mergeRecommendedChanges(existing: UserPersonalizationSpec | undefined, changes: ChangeEntry[]): UserPersonalizationSpec | undefined {
+export function mergeRecommendedChanges(
+  existing: UserPersonalizationSpec | undefined,
+  changes: ChangeEntry[],
+): UserPersonalizationSpec | undefined {
   const recommended = buildSpecFromChanges(changes);
   const sections = Object.keys(recommended) as Array<'presentation' | 'modality' | 'content'>;
   if (sections.length === 0) return existing;
@@ -182,7 +177,10 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
   const handleFetchRecommendations = useCallback(async () => {
     const action = method === 'llm' ? 'recommend_llm' : 'recommend_rules';
     const startedAt = performance.now();
-    if (!activeDiagram?.model) { track('agent_config_action_failed', { action, reason: 'no_diagram' }); return; }
+    if (!activeDiagram?.model) {
+      track('agent_config_action_failed', { action, reason: 'no_diagram' });
+      return;
+    }
     if (!githubSession) {
       track('agent_config_action_failed', { action, reason: 'not_signed_in' });
       reportError(t('agentConfig.toasts.signInGitHub'));
@@ -209,12 +207,12 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
           currentConfig: {},
         };
 
-        const data = await (method === 'llm'
+        const data = (await (method === 'llm'
           ? recommendAgentConfigLlm(body, githubSession)
-          : recommendAgentConfigMapping(body, githubSession)) as {
-            config?: Record<string, unknown>;
-            recommendedChanges?: Array<{ field: string; from: unknown; to: unknown }>;
-          };
+          : recommendAgentConfigMapping(body, githubSession))) as {
+          config?: Record<string, unknown>;
+          recommendedChanges?: Array<{ field: string; from: unknown; to: unknown }>;
+        };
 
         if (!data.config) throw new Error(t('recommendPersonalization.invalidResponse'));
 
@@ -246,9 +244,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
           ? pr
           : {
               ...pr,
-              changes: pr.changes.map((c, ci) =>
-                ci !== changeIdx ? c : { ...c, enabled: !c.enabled },
-              ),
+              changes: pr.changes.map((c, ci) => (ci !== changeIdx ? c : { ...c, enabled: !c.enabled })),
             },
       ),
     );
@@ -256,9 +252,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
 
   const toggleAllChanges = (profileIdx: number, enabled: boolean) => {
     setProfileRecommendations((prev) =>
-      prev.map((pr, pi) =>
-        pi !== profileIdx ? pr : { ...pr, changes: pr.changes.map((c) => ({ ...c, enabled })) },
-      ),
+      prev.map((pr, pi) => (pi !== profileIdx ? pr : { ...pr, changes: pr.changes.map((c) => ({ ...c, enabled })) })),
     );
   };
 
@@ -326,7 +320,9 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
             <RadioGroup value={method} onValueChange={(v) => setMethod(v as Method)}>
               <RadioGroupItem value="rules">{t('recommendPersonalization.methodRules')}</RadioGroupItem>
               <RadioGroupItem value="llm">{t('recommendPersonalization.methodLlm')}</RadioGroupItem>
-              <RadioGroupItem value="rag" disabled>{t('recommendPersonalization.methodRag')}</RadioGroupItem>
+              <RadioGroupItem value="rag" disabled>
+                {t('recommendPersonalization.methodRag')}
+              </RadioGroupItem>
             </RadioGroup>
             <p className="text-xs text-muted-foreground">{methodHint}</p>
           </div>
@@ -350,9 +346,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                       checked={selectedBoxIds.has(p.rootBoxId)}
                       onChange={() => toggleBoxId(p.rootBoxId)}
                     />
-                    <span className="text-sm font-medium">
-                      {p.name || t('personalize.unnamedUser')}
-                    </span>
+                    <span className="text-sm font-medium">{p.name || t('personalize.unnamedUser')}</span>
                   </label>
                 ))}
               </div>
@@ -366,9 +360,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
               <div key={pr.profile.rootBoxId} className="rounded-md border border-border">
                 {/* Profile header */}
                 <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2">
-                  <span className="text-sm font-semibold">
-                    {pr.profile.name || t('personalize.unnamedUser')}
-                  </span>
+                  <span className="text-sm font-semibold">{pr.profile.name || t('personalize.unnamedUser')}</span>
                   {pr.changes.length > 0 && (
                     <div className="flex gap-2 text-xs text-muted-foreground">
                       <button
@@ -391,9 +383,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                 </div>
 
                 {pr.changes.length === 0 ? (
-                  <p className="px-3 py-3 text-xs text-muted-foreground">
-                    {t('recommendPersonalization.noChanges')}
-                  </p>
+                  <p className="px-3 py-3 text-xs text-muted-foreground">{t('recommendPersonalization.noChanges')}</p>
                 ) : (
                   <div className="divide-y">
                     {pr.changes.map((change, changeIdx) => (
@@ -440,12 +430,12 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                 {t('recommendPersonalization.back')}
               </Button>
               <Button
-                onClick={() => { void handleFetchRecommendations(); }}
+                onClick={() => {
+                  void handleFetchRecommendations();
+                }}
                 disabled={isFetching || selectedBoxIds.size === 0}
               >
-                {isFetching
-                  ? t('recommendPersonalization.fetching')
-                  : t('recommendPersonalization.getRecommendations')}
+                {isFetching ? t('recommendPersonalization.fetching') : t('recommendPersonalization.getRecommendations')}
               </Button>
             </>
           )}
@@ -455,7 +445,9 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                 {t('recommendPersonalization.back')}
               </Button>
               <Button
-                onClick={() => { void handleApply(); }}
+                onClick={() => {
+                  void handleApply();
+                }}
                 disabled={isApplying || totalEnabledChanges === 0}
               >
                 {isApplying

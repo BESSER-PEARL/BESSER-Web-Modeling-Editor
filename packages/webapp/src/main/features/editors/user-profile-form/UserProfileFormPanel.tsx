@@ -13,8 +13,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { BesserEditor } from '@besser/wme';
-import { X, Plus, Trash2, ChevronDown, ChevronRight, UserCircle2, Info, Lock } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { X, Plus, Trash2, ChevronRight, UserCircle2, Info, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -99,18 +98,21 @@ const AttributeRow: React.FC<{
 
         {/* Comparison operator only for numeric fields; everything else is an equality value. */}
         {isNumeric ? (
-          <select
-            className={fieldSelectClass}
-            value={attr.operator}
-            onChange={(e) => onChange({ operator: e.target.value as Operator })}
-            aria-label={t('userProfileForm.comparisonOperatorAria', { name: attr.name })}
-          >
-            {OPERATORS.map((op) => (
-              <option key={op} value={op}>
-                {op === '==' ? '=' : op}
-              </option>
-            ))}
-          </select>
+          <Select value={attr.operator} onValueChange={(v) => onChange({ operator: v as Operator })}>
+            <SelectTrigger
+              className={fieldSelectClass}
+              aria-label={t('userProfileForm.comparisonOperatorAria', { name: attr.name })}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {OPERATORS.map((op) => (
+                <SelectItem key={op} value={op}>
+                  {op === '==' ? '=' : op}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <span className="text-sm font-medium text-muted-foreground/70" aria-hidden>
             =
@@ -118,19 +120,25 @@ const AttributeRow: React.FC<{
         )}
 
         {isEnum ? (
-          <select
-            className={cn(fieldSelectClass, 'w-full flex-1')}
-            value={attr.value}
-            onChange={(e) => onChange({ value: e.target.value })}
-            aria-label={t('userProfileForm.valueAria', { name: attr.name })}
+          <Select
+            value={attr.value === '' ? EMPTY_VALUE : attr.value}
+            onValueChange={(v) => onChange({ value: v === EMPTY_VALUE ? '' : v })}
           >
-            <option value="">—</option>
-            {attr.enumValues!.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger
+              className={cn(fieldSelectClass, 'w-full flex-1')}
+              aria-label={t('userProfileForm.valueAria', { name: attr.name })}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={EMPTY_VALUE}>—</SelectItem>
+              {attr.enumValues!.map((v) => (
+                <SelectItem key={v} value={v}>
+                  {v}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         ) : (
           <input
             type={isNumeric ? 'number' : 'text'}
@@ -249,9 +257,7 @@ const PartSection: React.FC<{
             <MetaIcon svg={meta?.icon} className="h-3.5 w-3.5" />
             <span>{childRef.className.replace(/_/g, ' ')}</span>
             {!isSingle && enabled && (
-              <span className="rounded-full bg-brand/10 px-1.5 text-xs font-medium text-brand">
-                {instances.length}
-              </span>
+              <span className="rounded-full bg-brand/10 px-1.5 text-xs font-medium text-brand">{instances.length}</span>
             )}
           </button>
         </CollapsibleTrigger>

@@ -39,7 +39,9 @@ export const GuiVariantSelector: React.FC = () => {
         value={state.activeId || BASE_GUI_PAGE}
         onValueChange={(value) =>
           window.dispatchEvent(
-            new CustomEvent(GUI_VARIANT_SELECT_EVENT, { detail: { variantId: value === BASE_GUI_PAGE ? null : value } }),
+            new CustomEvent(GUI_VARIANT_SELECT_EVENT, {
+              detail: { variantId: value === BASE_GUI_PAGE ? null : value },
+            }),
           )
         }
       >

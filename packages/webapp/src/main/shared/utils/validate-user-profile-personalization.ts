@@ -36,8 +36,7 @@ interface SourceSetting {
 /** Extract every set leaf field from a spec into a `path → normalizedValue` map. */
 function extractLeafFields(spec: UserPersonalizationSpec): Map<FieldPath, NormalizedValue> {
   const fields = new Map<FieldPath, NormalizedValue>();
-  const set = (path: FieldPath, v: unknown) =>
-    fields.set(path, Array.isArray(v) ? [...v].sort().join(',') : String(v));
+  const set = (path: FieldPath, v: unknown) => fields.set(path, Array.isArray(v) ? [...v].sort().join(',') : String(v));
 
   const { presentation, modality, content } = spec;
 
@@ -51,10 +50,13 @@ function extractLeafFields(spec: UserPersonalizationSpec): Map<FieldPath, Normal
     if (presentation.language !== undefined) set('presentation.language', presentation.language);
     const tone = presentation.conversationalTone ?? presentation.style;
     if (tone !== undefined) set('presentation.conversationalTone', tone);
-    if (presentation.explanationStyle !== undefined) set('presentation.explanationStyle', presentation.explanationStyle);
-    if (presentation.languageComplexity !== undefined) set('presentation.languageComplexity', presentation.languageComplexity);
+    if (presentation.explanationStyle !== undefined)
+      set('presentation.explanationStyle', presentation.explanationStyle);
+    if (presentation.languageComplexity !== undefined)
+      set('presentation.languageComplexity', presentation.languageComplexity);
     if (presentation.sentenceLength !== undefined) set('presentation.sentenceLength', presentation.sentenceLength);
-    if (presentation.useAbbreviations !== undefined) set('presentation.useAbbreviations', presentation.useAbbreviations);
+    if (presentation.useAbbreviations !== undefined)
+      set('presentation.useAbbreviations', presentation.useAbbreviations);
   }
 
   if (modality) {
@@ -116,8 +118,12 @@ function collectSpecsFromProfile(subModel: UMLModel): SpecEntry[] {
     for (const attrId of attrIds) {
       const attr = elements[attrId];
       if (!attr || attr.type !== 'UserModelAttribute') continue;
-      if (!isUserPersonalizationSpec(attr.personalization) || isPersonalizationSpecEmpty(attr.personalization)) continue;
-      const attrName = String(attr.name || '').split(/[<>=]/)[0].trim() || attrId;
+      if (!isUserPersonalizationSpec(attr.personalization) || isPersonalizationSpecEmpty(attr.personalization))
+        continue;
+      const attrName =
+        String(attr.name || '')
+          .split(/[<>=]/)[0]
+          .trim() || attrId;
       entries.push({
         label: `${boxLabel}.${attrName}`,
         fields: extractLeafFields(attr.personalization as UserPersonalizationSpec),

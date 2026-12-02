@@ -1,9 +1,19 @@
-import type { AssistantModelUsage, AssistantTurnUsage, AssistantUsageTotals, ProjectAssistantUsage } from '../types/project';
+import type {
+  AssistantModelUsage,
+  AssistantTurnUsage,
+  AssistantUsageTotals,
+  ProjectAssistantUsage,
+} from '../types/project';
 
 const roundUsd = (value: number): number => Math.round(value * 1e6) / 1e6;
 
 const emptyTotals = (): AssistantUsageTotals => ({
-  turns: 0, inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0, unpricedTurns: 0,
+  turns: 0,
+  inputTokens: 0,
+  outputTokens: 0,
+  cachedTokens: 0,
+  costUsd: 0,
+  unpricedTurns: 0,
 });
 
 /** Add (`sign` 1) or take back (`sign` -1) one turn's usage. */
@@ -22,7 +32,8 @@ function apply<T extends AssistantUsageTotals>(totals: T, usage: AssistantTurnUs
 /** A report's usage per model: its `models` rows merged by model id, else the whole turn under its main model. */
 function perModel(usage: AssistantTurnUsage): AssistantModelUsage[] {
   const byId = new Map<string, AssistantModelUsage[]>();
-  for (const row of usage.models?.length ? usage.models : [usage]) byId.set(row.model, [...(byId.get(row.model) ?? []), row]);
+  for (const row of usage.models?.length ? usage.models : [usage])
+    byId.set(row.model, [...(byId.get(row.model) ?? []), row]);
   return [...byId.values()].map((rows) => sumTurnUsages(rows)!);
 }
 
@@ -32,13 +43,20 @@ function perModel(usage: AssistantTurnUsage): AssistantModelUsage[] {
  * the turn counts it once in its own total.
  */
 export function addTurnUsage(
-  total: ProjectAssistantUsage | undefined, previous: AssistantTurnUsage | undefined, next: AssistantTurnUsage, now: string,
+  total: ProjectAssistantUsage | undefined,
+  previous: AssistantTurnUsage | undefined,
+  next: AssistantTurnUsage,
+  now: string,
 ): ProjectAssistantUsage {
-  let result: ProjectAssistantUsage = total ? { ...total, byModel: { ...total.byModel } } : { ...emptyTotals(), byModel: {}, updatedAt: now };
+  let result: ProjectAssistantUsage = total
+    ? { ...total, byModel: { ...total.byModel } }
+    : { ...emptyTotals(), byModel: {}, updatedAt: now };
   const byModel = result.byModel;
   const book = (usage: AssistantTurnUsage, sign: 1 | -1) => {
     for (const row of perModel(usage)) {
-      const bucket = byModel[row.model] ?? (sign > 0 ? { ...emptyTotals(), ...(row.provider ? { provider: row.provider } : {}) } : undefined);
+      const bucket =
+        byModel[row.model] ??
+        (sign > 0 ? { ...emptyTotals(), ...(row.provider ? { provider: row.provider } : {}) } : undefined);
       if (!bucket) continue;
       const updated = apply(bucket, row, sign);
       if (updated.turns > 0) byModel[row.model] = updated;

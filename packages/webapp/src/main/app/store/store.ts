@@ -24,5 +24,7 @@ setProfileRepairHost({
     const { project, activeDiagramType, activeDiagramIndex } = store.getState().workspace;
     return project ? JSON.stringify([project.id, activeDiagramType, activeDiagramIndex]) : null;
   },
-  saveModel: async (model) => { await store.dispatch(updateDiagramModelThunk({ model })).unwrap(); },
+  saveModel: async (model) => {
+    await store.dispatch(updateDiagramModelThunk({ model })).unwrap();
+  },
 });

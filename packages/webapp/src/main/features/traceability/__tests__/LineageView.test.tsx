@@ -345,8 +345,26 @@ describe('LineageView', () => {
     // Book was renamed after its link was made; Author's link still holds: one of the two may be out of date.
     const file = trace();
     file.artifacts.push(
-      { id: 'author', type: 'ModelArtifact', name: 'Author', elementId: 'c2', elementType: 'Class', parentId: 'cd', timestamp: time },
-      { id: 'alines', type: 'CodeArtifact', name: 'Author (5-6)', path: 'sql_alchemy.py', contentHash: 'h3', startLine: 5, endLine: 6, parentId: 'file', timestamp: time },
+      {
+        id: 'author',
+        type: 'ModelArtifact',
+        name: 'Author',
+        elementId: 'c2',
+        elementType: 'Class',
+        parentId: 'cd',
+        timestamp: time,
+      },
+      {
+        id: 'alines',
+        type: 'CodeArtifact',
+        name: 'Author (5-6)',
+        path: 'sql_alchemy.py',
+        contentHash: 'h3',
+        startLine: 5,
+        endLine: 6,
+        parentId: 'file',
+        timestamp: time,
+      },
     );
     file.traceLinks.push({ ...file.traceLinks[0], id: 'link2', sourceId: 'author', targetId: 'alines' });
     const { container } = view(file);
@@ -368,9 +386,12 @@ describe('LineageView', () => {
     expect((await screen.findByRole('tooltip')).textContent).toMatch(/On: also older generations and deleted elements/);
     fireEvent.blur(screen.getByRole('img', { name: /^Off: only the project as it is now/ }));
 
-    const legend = (text: string) => [...document.body.querySelectorAll<HTMLElement>('span[tabindex="0"]')].find((e) => e.textContent === text)!;
+    const legend = (text: string) =>
+      [...document.body.querySelectorAll<HTMLElement>('span[tabindex="0"]')].find((e) => e.textContent === text)!;
     fireEvent.focus(legend('Upstream changed'));
-    expect((await screen.findByRole('tooltip')).textContent).toMatch(/^Neither end changed, but something the source was derived from did/);
+    expect((await screen.findByRole('tooltip')).textContent).toMatch(
+      /^Neither end changed, but something the source was derived from did/,
+    );
     for (const entry of ['Rule', 'AI decision (its pill says “AI”)', 'Out of date', 'Thicker: more confident']) {
       expect(legend(entry)).toBeTruthy();
     }

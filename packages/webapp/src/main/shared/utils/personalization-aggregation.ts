@@ -27,9 +27,7 @@ import { toProfileView } from './userProfileView';
 const ROOT_CLASS_NAME = 'User';
 
 /** Nested objects are collapsed independently, so allow partial style objects. */
-export type AggregatedConfiguration = Partial<
-  Omit<AgentConfigurationPayload, 'interfaceStyle' | 'voiceStyle'>
-> & {
+export type AggregatedConfiguration = Partial<Omit<AgentConfigurationPayload, 'interfaceStyle' | 'voiceStyle'>> & {
   interfaceStyle?: Partial<AgentConfigurationPayload['interfaceStyle']>;
   voiceStyle?: Partial<AgentConfigurationPayload['voiceStyle']>;
 };
@@ -52,9 +50,7 @@ export interface AggregatedPersonalization {
  * Prefer profile-authored rules over older saved configuration mappings, but
  * only when some profile really carries rules: every project has a UserDiagram.
  */
-export const usesProfileAuthoredPersonalization = (
-  models: Array<UMLModel | null | undefined>,
-): boolean =>
+export const usesProfileAuthoredPersonalization = (models: Array<UMLModel | null | undefined>): boolean =>
   models.some((model) => model?.type === 'UserDiagram' && aggregateProfilePersonalization(model).specs.length > 0);
 
 /** When a stored profile and a project diagram share an id, use the project's current model. */
@@ -111,9 +107,7 @@ const applySpec = (config: AggregatedConfiguration, spec: UserPersonalizationSpe
  * Walk a `UserDiagram` model and aggregate every element personalization spec
  * into a sparse flat configuration plus a lossless per-source list.
  */
-export const aggregateProfilePersonalization = (
-  model: UMLModel | null | undefined,
-): AggregatedPersonalization => {
+export const aggregateProfilePersonalization = (model: UMLModel | null | undefined): AggregatedPersonalization => {
   const configuration: AggregatedConfiguration = {};
   const specs: PersonalizationSpecEntry[] = [];
 
@@ -147,7 +141,10 @@ export const aggregateProfilePersonalization = (
       const attrEl = elements[attrId];
       if (!attrEl || attrEl.type !== 'UserModelAttribute') continue;
       if (isUserPersonalizationSpec(attrEl.personalization) && !isPersonalizationSpecEmpty(attrEl.personalization)) {
-        const attrName = String(attrEl.name || '').split(/[<>=]/)[0].trim() || attrId;
+        const attrName =
+          String(attrEl.name || '')
+            .split(/[<>=]/)[0]
+            .trim() || attrId;
         attributeEntries.push({
           source: 'attribute',
           label: `${className}.${attrName}`,

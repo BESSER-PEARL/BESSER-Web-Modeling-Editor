@@ -200,8 +200,7 @@ describe('ComponentDiagramModifier', () => {
   const setRole = (m: BESSERModel, id: string, stereotype: string) => {
     nodeOf(m, id).data.stereotype = stereotype;
   };
-  const dependencies = (m: BESSERModel) =>
-    ((m as any).edges as any[]).filter((e) => e.type === 'ComponentDependency');
+  const dependencies = (m: BESSERModel) => ((m as any).edges as any[]).filter((e) => e.type === 'ComponentDependency');
 
   it('adds and removes a selected interface binding without changing its ownership links', () => {
     const original = components();
@@ -212,7 +211,10 @@ describe('ComponentDiagramModifier', () => {
     (original as any).edges.push(
       edge('required', 'ComponentRequiredInterface', 'c1', 'query'),
       edge('provided', 'ComponentProvidedInterface', 'c2', 'read'),
-      { ...edge('shorthand', 'ComponentDependency', 'c1', 'c2'), data: { name: '', label: '', points: [], stereotype: 'uses' } },
+      {
+        ...edge('shorthand', 'ComponentDependency', 'c1', 'c2'),
+        data: { name: '', label: '', points: [], stereotype: 'uses' },
+      },
     );
     const changes = {
       source: 'Planner',
@@ -257,7 +259,9 @@ describe('ComponentDiagramModifier', () => {
       mod('add_dependency', {}, { ...forward, collaborationDirection: 'directed' }),
     );
     expect(dependencies(directed)).toContainEqual(
-      expect.objectContaining({ data: expect.objectContaining({ stereotype: 'collaborates', collaborationDirection: 'directed' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ stereotype: 'collaborates', collaborationDirection: 'directed' }),
+      }),
     );
     expect(() => modifier.applyModification(directed, mod('remove_dependency', {}, reverse))).toThrow(/No dependency/);
     expect((modifier.applyModification(directed, mod('remove_dependency', {}, forward)) as any).edges).toEqual(
@@ -290,9 +294,14 @@ describe('ComponentDiagramModifier', () => {
     (original as any).edges = [];
     setRole(original, 'c1', 'solution');
     setRole(original, 'c2', 'supervision');
-    (original as any).nodes.push({ ...node('c3', 'component', 'Search', undefined, 400), data: { name: 'Search', stereotype: 'skill' } });
+    (original as any).nodes.push({
+      ...node('c3', 'component', 'Search', undefined, 400),
+      data: { name: 'Search', stereotype: 'skill' },
+    });
     const added = (source: string, target: string, dependencyStereotype: string) =>
-      dependencies(modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype })))[0];
+      dependencies(
+        modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype })),
+      )[0];
 
     expect(added('Planner', 'Search', 'has').data).toMatchObject({ stereotype: 'knows' });
     expect(added('Planner', 'Gateway', 'revises').data).toMatchObject({ stereotype: 'submits' });
@@ -310,7 +319,10 @@ describe('ComponentDiagramModifier', () => {
 
   it('names the stereotype filter the agent can send when several dependencies match', () => {
     const original = components();
-    (original as any).edges.push({ ...edge('d2', 'ComponentDependency', 'c2', 'c1'), data: { name: '', label: '', points: [], stereotype: 'uses' } });
+    (original as any).edges.push({
+      ...edge('d2', 'ComponentDependency', 'c2', 'c1'),
+      data: { name: '', label: '', points: [], stereotype: 'uses' },
+    });
     expect(() =>
       modifier.applyModification(original, mod('remove_dependency', {}, { source: 'Gateway', target: 'Planner' })),
     ).toThrow(/dependencyStereotype/);
@@ -322,7 +334,10 @@ describe('ComponentDiagramModifier', () => {
     setRole(original, 'c2', 'solution');
     Object.assign(edgeOf(original, 'd1').data, { stereotype: 'collaborates', collaborationDirection: 'directed' });
     const add = (source: string, target: string) =>
-      modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype: 'collaborates' }));
+      modifier.applyModification(
+        original,
+        mod('add_dependency', {}, { source, target, dependencyStereotype: 'collaborates' }),
+      );
 
     const reversed = add('Planner', 'Gateway');
     expect(dependencies(reversed).map((e) => e.id)).toEqual(['d1']);

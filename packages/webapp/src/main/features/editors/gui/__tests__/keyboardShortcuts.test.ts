@@ -36,8 +36,9 @@ const makeEditor = () => {
   editor = grapesjs.init({ container, storageManager: false, panels: { defaults: [] } });
   // GrapesJS's default W/S/A/D navigation throws in jsdom (no canvas frame) and would stop
   // keymaster's dispatch before our handlers run.
-  ['core:component-next', 'core:component-prev', 'core:component-enter', 'core:component-exit']
-    .forEach((id) => editor!.Keymaps.remove(id));
+  ['core:component-next', 'core:component-prev', 'core:component-enter', 'core:component-exit'].forEach((id) =>
+    editor!.Keymaps.remove(id),
+  );
   setupKeyboardShortcuts(editor);
   editor.trigger('load');
   return editor;

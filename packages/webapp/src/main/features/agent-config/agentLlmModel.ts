@@ -9,7 +9,8 @@ import {
   remapComponentLlmReferences,
   remapLlmReferences,
 } from './agentLlmUtils';
-import { cloneModel } from './agentConfigModel';
+
+const cloneModel = (model: UMLModel): UMLModel => JSON.parse(JSON.stringify(model)) as UMLModel;
 
 /** Provider on a diagram AgentLLM node. Canonical keys only — see canonicalizeAgentLLMProvider. */
 export type AgentLLMElementProvider = AgentLLMProviderType;

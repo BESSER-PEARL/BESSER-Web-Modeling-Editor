@@ -26,7 +26,13 @@ vi.mock('../../../../shared/services/analytics/events', () => ({ track: vi.fn(),
 const userModel = (size?: number) => ({
   type: 'UserDiagram',
   elements: {
-    user: { id: 'user', type: 'UserModelName', className: 'User', attributes: ['name'], ...(size ? { personalization: { gui: { presentation: { size } } } } : {}) },
+    user: {
+      id: 'user',
+      type: 'UserModelName',
+      className: 'User',
+      attributes: ['name'],
+      ...(size ? { personalization: { gui: { presentation: { size } } } } : {}),
+    },
     name: { id: 'name', type: 'UserModelAttribute', name: 'name = Alice', owner: 'user' },
   },
   relationships: {},
@@ -36,33 +42,64 @@ const createdEditors: any[] = [];
 
 function createEditor(withTextNode = false) {
   const attrs: Record<string, any> = {};
-  let components: any[] = [{ type: 'text', tagName: 'p', attributes: { id: 'message' }, content: 'Hello', style: { 'font-size': '12px' } }];
+  let components: any[] = [
+    { type: 'text', tagName: 'p', attributes: { id: 'message' }, content: 'Hello', style: { 'font-size': '12px' } },
+  ];
   if (withTextNode) {
     const text = document.createTextNode('Hello');
-    components[0].components = () => ({ forEach: (fn: (c: any) => void) => fn({ getEl: () => text, getId: () => 'textnode' }) });
+    components[0].components = () => ({
+      forEach: (fn: (c: any) => void) => fn({ getEl: () => text, getId: () => 'textnode' }),
+    });
   }
   const rules: any[] = [];
   const commands = new Map<string, any>();
-  const main = { components: () => ({ toJSON: () => components, forEach: (fn: (c: any) => void) => components.forEach(fn), reset: (next: any[]) => { components = next; } }) };
-  const page = { getId: () => 'home', getName: () => 'Home', getMainComponent: () => main, get: (key: string) => attrs[key], set: (key: string, value: any) => { attrs[key] = value; } };
+  const main = {
+    components: () => ({
+      toJSON: () => components,
+      forEach: (fn: (c: any) => void) => components.forEach(fn),
+      reset: (next: any[]) => {
+        components = next;
+      },
+    }),
+  };
+  const page = {
+    getId: () => 'home',
+    getName: () => 'Home',
+    getMainComponent: () => main,
+    get: (key: string) => attrs[key],
+    set: (key: string, value: any) => {
+      attrs[key] = value;
+    },
+  };
   const canvasDocument = document.implementation.createHTMLDocument('canvas');
   const editor: any = {
     Panels: {},
     Canvas: { getDocument: () => canvasDocument },
     off: vi.fn(),
-    on: vi.fn((event: string, fn: () => void) => { if (event === 'destroy') (editor.__destroyHandlers ??= []).push(fn); }),
+    on: vi.fn((event: string, fn: () => void) => {
+      if (event === 'destroy') (editor.__destroyHandlers ??= []).push(fn);
+    }),
     Commands: { add: (key: string, command: any) => commands.set(key, command) },
     runCommand: (key: string) => commands.get(key)?.run(editor),
     Pages: { getAll: () => [page], getSelected: () => page },
     Css: {
       getComponentRules: () => [],
-      getAll: () => ({ forEach: (fn: (r: any) => void) => rules.forEach(fn), add: (rule: any) => rules.push({ toJSON: () => rule }) }),
+      getAll: () => ({
+        forEach: (fn: (r: any) => void) => rules.forEach(fn),
+        add: (rule: any) => rules.push({ toJSON: () => rule }),
+      }),
       remove: (rule: any) => rules.splice(rules.indexOf(rule), 1),
     },
     Modal: {
-      setTitle: vi.fn(), open: vi.fn(),
-      setContent: (content: string | HTMLElement) => { if (typeof content === 'string') document.getElementById('modal')!.innerHTML = content; else document.getElementById('modal')!.replaceChildren(content); },
-      close: () => { document.getElementById('modal')!.innerHTML = ''; },
+      setTitle: vi.fn(),
+      open: vi.fn(),
+      setContent: (content: string | HTMLElement) => {
+        if (typeof content === 'string') document.getElementById('modal')!.innerHTML = content;
+        else document.getElementById('modal')!.replaceChildren(content);
+      },
+      close: () => {
+        document.getElementById('modal')!.innerHTML = '';
+      },
     },
   };
   setupPageSystem(editor);
@@ -85,7 +122,8 @@ async function confirmChoices() {
   await vi.advanceTimersByTimeAsync(20);
 }
 
-const confirmDisabled = () => (document.getElementById('gjs-personalization-confirm-btn') as HTMLButtonElement).disabled;
+const confirmDisabled = () =>
+  (document.getElementById('gjs-personalization-confirm-btn') as HTMLButtonElement).disabled;
 
 function selectVariant(variantId: string | null) {
   window.dispatchEvent(new CustomEvent(GUI_VARIANT_SELECT_EVENT, { detail: { variantId } }));
@@ -104,14 +142,19 @@ describe('GUI page personalization panel', () => {
   it('enables read-aloud-only rules without automatic synthesis', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui as any) = { modality: { readAloud: true } };
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const editor = createEditor();
     await openPicker();
     expect(confirmDisabled()).toBe(false);
     await confirmChoices();
     expect(editor.getComponents()[0].attributes['data-besser-read-aloud']).toBe('true');
     expect(apiClient.post).not.toHaveBeenCalled();
-    expect(track).toHaveBeenCalledWith('editor_action', expect.objectContaining({ editor: 'gui', action: 'personalize_variant', apply_gui_rules: true }));
+    expect(track).toHaveBeenCalledWith(
+      'editor_action',
+      expect.objectContaining({ editor: 'gui', action: 'personalize_variant', apply_gui_rules: true }),
+    );
     expect(document.querySelector('.audio-page-btn')).toBeNull();
     const hint = document.querySelector('.gjs-page-audio-hint')!;
     expect(hint.textContent).toContain('Play in the canvas');
@@ -127,14 +170,18 @@ describe('GUI page personalization panel', () => {
     try {
       const model = userModel(24);
       (model.elements.user.personalization!.gui as any) = { modality: { readAloud: true } };
-      vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+      vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+        diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+      } as any);
       createEditor();
       await openPicker();
       await confirmChoices();
       const button = document.querySelector('.read-aloud-btn')!;
       expect(button.getAttribute('title')).toBe(i18n.t('editors.gui.pages.disableReadAloud'));
       expect(button.getAttribute('aria-label')).toBe(i18n.t('editors.gui.pages.toggleReadAloud'));
-      expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(i18n.t('editors.gui.pages.readAloudEnabledHint'));
+      expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(
+        i18n.t('editors.gui.pages.readAloudEnabledHint'),
+      );
       // Real French strings, not the English source or a missing-key fallback.
       expect(button.getAttribute('title')).toBe('Désactiver la lecture à voix haute');
     } finally {
@@ -145,19 +192,35 @@ describe('GUI page personalization panel', () => {
   it('enables summary-only rules without general AI and mounts the summary above the full text', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui as any) = { content: { summarizeLongContent: true } };
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
-    vi.mocked(apiClient.post).mockResolvedValue({ guiPage: { components: [
-      { type: 'text', tagName: 'p', content: '<strong>Summary</strong><br/>A short overview.', attributes: { 'data-besser-gui-summary': 'true' } },
-      { type: 'text', tagName: 'p', content: 'Hello' },
-    ], css: [] } });
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
+    vi.mocked(apiClient.post).mockResolvedValue({
+      guiPage: {
+        components: [
+          {
+            type: 'text',
+            tagName: 'p',
+            content: '<strong>Summary</strong><br/>A short overview.',
+            attributes: { 'data-besser-gui-summary': 'true' },
+          },
+          { type: 'text', tagName: 'p', content: 'Hello' },
+        ],
+        css: [],
+      },
+    });
     const editor = createEditor();
     await openPicker();
     expect(confirmDisabled()).toBe(false);
     await confirmChoices();
-    expect(apiClient.post).toHaveBeenCalledWith('/personalize-gui-page', expect.objectContaining({
-      adaptFromProfile: false,
-      guiPersonalization: { presentation: {}, content: { summarizeLongContent: true } },
-    }), expect.anything());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/personalize-gui-page',
+      expect.objectContaining({
+        adaptFromProfile: false,
+        guiPersonalization: { presentation: {}, content: { summarizeLongContent: true } },
+      }),
+      expect.anything(),
+    );
     expect(editor.getComponents()[0].content).toContain('A short overview.');
     expect(editor.getComponents()[1].content).toBe('Hello');
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components).toHaveLength(1);
@@ -166,16 +229,22 @@ describe('GUI page personalization panel', () => {
   it('enables content-only rules and sends the selected profile without general AI', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui as any) = { content: { adaptContentToUserProfile: true } };
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const editor = createEditor();
     await openPicker();
     expect(confirmDisabled()).toBe(false);
     await confirmChoices();
-    expect(apiClient.post).toHaveBeenCalledWith('/personalize-gui-page', expect.objectContaining({
-      adaptFromProfile: false,
-      userProfileModel: expect.any(Object),
-      guiPersonalization: { presentation: {}, content: { adaptContentToUserProfile: true } },
-    }), expect.anything());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/personalize-gui-page',
+      expect.objectContaining({
+        adaptFromProfile: false,
+        userProfileModel: expect.any(Object),
+        guiPersonalization: { presentation: {}, content: { adaptContentToUserProfile: true } },
+      }),
+      expect.anything(),
+    );
     expect(editor.getComponents()[0].content).toBe('Bonjour');
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
   });
@@ -183,14 +252,20 @@ describe('GUI page personalization panel', () => {
   it('calls the backend for sentence length as the only rule without general AI', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui as any).presentation = { sentenceLength: 'concise' };
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const editor = createEditor();
     await openPicker();
     await confirmChoices();
-    expect(apiClient.post).toHaveBeenCalledWith('/personalize-gui-page', expect.objectContaining({
-      adaptFromProfile: false,
-      guiPersonalization: { presentation: { sentenceLength: 'concise' } },
-    }), expect.anything());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/personalize-gui-page',
+      expect.objectContaining({
+        adaptFromProfile: false,
+        guiPersonalization: { presentation: { sentenceLength: 'concise' } },
+      }),
+      expect.anything(),
+    );
     expect(editor.getComponents()[0].content).toBe('Bonjour');
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
   });
@@ -198,14 +273,20 @@ describe('GUI page personalization panel', () => {
   it('translates through the backend without general AI or Simple text and preserves Base', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui.presentation as any).language = 'french';
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const editor = createEditor();
     await openPicker();
     await confirmChoices();
-    expect(apiClient.post).toHaveBeenCalledWith('/personalize-gui-page', expect.objectContaining({
-      adaptFromProfile: false,
-      guiPersonalization: { presentation: { size: 24, language: 'french' } },
-    }), expect.anything());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/personalize-gui-page',
+      expect.objectContaining({
+        adaptFromProfile: false,
+        guiPersonalization: { presentation: { size: 24, language: 'french' } },
+      }),
+      expect.anything(),
+    );
     expect(editor.getComponents()[0]).toMatchObject({ content: 'Bonjour', style: { 'font-size': '24px !important' } });
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
   });
@@ -213,14 +294,20 @@ describe('GUI page personalization panel', () => {
   it('calls the backend for Simple text even when general AI adaptation is unchecked', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui.presentation as any).languageComplexity = 'simple';
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const editor = createEditor();
     await openPicker();
     await confirmChoices();
-    expect(apiClient.post).toHaveBeenCalledWith('/personalize-gui-page', expect.objectContaining({
-      adaptFromProfile: false,
-      guiPersonalization: { presentation: { size: 24, languageComplexity: 'simple' } },
-    }), expect.anything());
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/personalize-gui-page',
+      expect.objectContaining({
+        adaptFromProfile: false,
+        guiPersonalization: { presentation: { size: 24, languageComplexity: 'simple' } },
+      }),
+      expect.anything(),
+    );
     expect(editor.getComponents()[0]).toMatchObject({ content: 'Bonjour', style: { 'font-size': '24px !important' } });
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].content).toBe('Hello');
   });
@@ -237,9 +324,16 @@ describe('GUI page personalization panel', () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     document.body.innerHTML = '<div id="gjs-pages-panel"><div id="gjs-pages-list"></div></div><div id="modal"></div>';
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model: userModel(24) }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model: userModel(24) }] },
+    } as any);
     vi.mocked(globalConfirm).mockResolvedValue(true);
-    vi.mocked(apiClient.post).mockResolvedValue({ guiPage: { components: [{ type: 'text', tagName: 'p', content: 'Bonjour', style: { 'font-size': '10px' } }], css: [] } });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      guiPage: {
+        components: [{ type: 'text', tagName: 'p', content: 'Bonjour', style: { 'font-size': '10px' } }],
+        css: [],
+      },
+    });
   });
   afterEach(() => {
     createdEditors.splice(0).forEach((editor) => (editor.__destroyHandlers ?? []).forEach((fn: () => void) => fn()));
@@ -257,7 +351,9 @@ describe('GUI page personalization panel', () => {
 
     const model = userModel(24);
     (model.elements.user.personalization!.gui.presentation as any).font = 'dyslexia';
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     const dyslexic = createEditor();
     await openPicker();
     await confirmChoices();
@@ -270,15 +366,21 @@ describe('GUI page personalization panel', () => {
     await confirmChoices();
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(editor.getComponents()[0].style['font-size']).toBe('24px !important');
-    expect(JSON.parse(editor.page.get('besserPageVariants'))[0].snapshot.components[0].style['font-size']).toBe('24px !important');
+    expect(JSON.parse(editor.page.get('besserPageVariants'))[0].snapshot.components[0].style['font-size']).toBe(
+      '24px !important',
+    );
     expect(JSON.parse(editor.page.get('besserBaseSnapshot')).components[0].style['font-size']).toBe('12px');
   });
 
   it('updates rule availability when the selected profile changes', async () => {
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [
-      { id: 'users', title: 'Users', model: userModel(24) },
-      { id: 'empty', title: 'No rules', model: userModel() },
-    ] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: {
+        UserDiagram: [
+          { id: 'users', title: 'Users', model: userModel(24) },
+          { id: 'empty', title: 'No rules', model: userModel() },
+        ],
+      },
+    } as any);
     createEditor();
     await openPicker();
     expect(confirmDisabled()).toBe(false);
@@ -294,7 +396,9 @@ describe('GUI page personalization panel', () => {
   it('can fall back to the visual rules if the LLM fails', async () => {
     const model = userModel(24);
     (model.elements.user.personalization!.gui.presentation as any).languageComplexity = 'simple';
-    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({
+      diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] },
+    } as any);
     vi.mocked(apiClient.post).mockRejectedValue(new Error('LLM unavailable'));
     const editor = createEditor();
     await openPicker();

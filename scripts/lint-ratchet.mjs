@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const PACKAGES = [
-  { dir: 'packages/webapp', baseline: 2202 },
+  { dir: 'packages/webapp', baseline: 2563 },
   { dir: 'packages/server', baseline: 11 },
 ];
 

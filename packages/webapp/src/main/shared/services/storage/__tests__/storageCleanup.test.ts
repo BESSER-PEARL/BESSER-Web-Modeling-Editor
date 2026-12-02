@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectStorageRepository } from '../ProjectStorageRepository';
 import { deleteStoredProjects, listStoredProjects } from '../storageCleanup';
-import {
-  STORAGE_QUOTA_WARNING_EVENT,
-  checkLocalStorageQuota,
-  getLocalStorageUsageChars,
-} from '../localStorageQuota';
+import { STORAGE_QUOTA_WARNING_EVENT, checkLocalStorageQuota, getLocalStorageUsageChars } from '../localStorageQuota';
 import { writeStoredConversation, readStoredConversation } from '../assistantStorage';
 import { createDefaultProject, type BesserProject } from '../../../types/project';
-import { localStorageLatestProject, localStorageProjectPrefix, localStorageProjectsList } from '../../../constants/constant';
+import {
+  localStorageLatestProject,
+  localStorageProjectPrefix,
+  localStorageProjectsList,
+} from '../../../constants/constant';
 
 function save(name: string, editedAt: string, padding = 0): BesserProject {
   const project = createDefaultProject(name, 'x'.repeat(padding), 'me');

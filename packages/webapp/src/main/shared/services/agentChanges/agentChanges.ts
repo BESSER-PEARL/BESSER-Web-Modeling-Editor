@@ -76,7 +76,9 @@ const isBounds = (value: unknown): value is Bounds =>
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
   if (isObject(value)) {
-    const keys = Object.keys(value).filter((key) => value[key] !== undefined).sort();
+    const keys = Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort();
     return `{${keys.map((key) => `${JSON.stringify(key)}:${stable(value[key])}`).join(',')}}`;
   }
   return JSON.stringify(value) ?? 'null';
@@ -182,7 +184,13 @@ export const hasAgentChanges = ({ added, modified, deleted }: Omit<AgentIteratio
   added.length + modified.length + deleted.length > 0;
 
 /** Note one assistant edit of a diagram: its changes become the newest marks. */
-export function recordAgentIteration(projectId: string, diagramId: string, before: unknown, after: unknown, at = new Date()): void {
+export function recordAgentIteration(
+  projectId: string,
+  diagramId: string,
+  before: unknown,
+  after: unknown,
+  at = new Date(),
+): void {
   if (!isUMLModel(after) && !(isObject(after) && isObject(after.elements))) return;
   const changes = diffDiagramModels(before, after);
   if (!hasAgentChanges(changes)) return;
@@ -196,4 +204,5 @@ export function dropLatestAgentIteration(projectId: string, diagramId: string): 
   if (iterations.length) writeAgentChanges(projectId, diagramId, iterations.slice(1));
 }
 
-export const clearAgentChanges = (projectId: string, diagramId: string): void => writeAgentChanges(projectId, diagramId, []);
+export const clearAgentChanges = (projectId: string, diagramId: string): void =>
+  writeAgentChanges(projectId, diagramId, []);

@@ -35,7 +35,13 @@ describe('deployment personalization availability', () => {
     const nodes = [
       box('u', 'User'),
       box('box', 'Disability', [
-        { id: 'a', name: 'severity', attributeOperator: '==', value: 'high', personalization: { presentation: { size: 20 } } },
+        {
+          id: 'a',
+          name: 'severity',
+          attributeOperator: '==',
+          value: 'high',
+          personalization: { presentation: { size: 20 } },
+        },
       ]),
     ];
     expect(hasPersonalizationVariants(project(nodes, [link('l', 'u', 'box')]))).toBe(true);

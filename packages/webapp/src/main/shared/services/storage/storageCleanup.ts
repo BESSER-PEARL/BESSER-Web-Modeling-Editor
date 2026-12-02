@@ -79,10 +79,7 @@ export function listStoredProjects(currentProjectId?: string | null): StoredProj
  * Delete the given projects, skipping the protected one. Callers must have had
  * the user confirm the list first.
  */
-export function deleteStoredProjects(
-  projectIds: string[],
-  currentProjectId?: string | null,
-): StorageCleanupResult {
+export function deleteStoredProjects(projectIds: string[], currentProjectId?: string | null): StorageCleanupResult {
   const keep = protectedIds(currentProjectId);
   const stored = new Set(ProjectStorageRepository.getAllProjects().map((p) => p.id));
   const before = getLocalStorageUsageChars();

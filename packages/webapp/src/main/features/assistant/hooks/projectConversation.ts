@@ -66,10 +66,14 @@ export const projectConversationTurns = (messages: readonly ChatKitMessage[]): P
  * holds it any more (a new chat), the report is filed nowhere and `earlier` is returned as `previous`.
  */
 export const withExchangeUsage = (
-  messages: readonly ChatKitMessage[], turnId: string | undefined, usage: AssistantTurnUsage, earlier?: AssistantTurnUsage,
+  messages: readonly ChatKitMessage[],
+  turnId: string | undefined,
+  usage: AssistantTurnUsage,
+  earlier?: AssistantTurnUsage,
 ): { messages: ChatKitMessage[]; previous: AssistantTurnUsage | undefined } => {
   const key = turnId ?? 'turn';
-  const holder = turnId === undefined ? -1 : messages.findIndex((m) => m.role === 'user' && m.turnUsage?.[key] !== undefined);
+  const holder =
+    turnId === undefined ? -1 : messages.findIndex((m) => m.role === 'user' && m.turnUsage?.[key] !== undefined);
   const index = holder >= 0 || earlier ? holder : messages.map((m) => m.role).lastIndexOf('user');
   if (index < 0) return { messages: [...messages], previous: earlier };
   const exchange = messages[index];

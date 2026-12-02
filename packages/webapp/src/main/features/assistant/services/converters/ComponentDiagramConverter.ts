@@ -196,11 +196,22 @@ export class ComponentDiagramConverter implements DiagramConverter {
       if (!id || !nodeById.has(id)) throw new Error(`Unknown component '${ref}' in interface ownership.`);
       return id;
     };
-    const ownershipEdge = (type: 'ComponentProvidedInterface' | 'ComponentRequiredInterface', source: string, target: string) =>
-      buildV4Edge(generateUniqueId('cinterfacerel'), type, source, target, { source: 'bottom', target: 'top' }, {
-        name: '',
-        label: '',
-      });
+    const ownershipEdge = (
+      type: 'ComponentProvidedInterface' | 'ComponentRequiredInterface',
+      source: string,
+      target: string,
+    ) =>
+      buildV4Edge(
+        generateUniqueId('cinterfacerel'),
+        type,
+        source,
+        target,
+        { source: 'bottom', target: 'top' },
+        {
+          name: '',
+          label: '',
+        },
+      );
     for (const iface of interfaces) {
       if (interfaceIds.has(iface.id) || idMap[iface.id]) {
         throw new Error(`Duplicate Component interface id '${iface.id}'.`);
@@ -233,7 +244,12 @@ export class ComponentDiagramConverter implements DiagramConverter {
       const target = idMap[String(dep.target)];
       if (!source || !target) return;
       const distinct = source !== target;
-      const stereotype = agentDependencyStereotype(dep.stereotype, stereotypeOf(source), stereotypeOf(target), distinct);
+      const stereotype = agentDependencyStereotype(
+        dep.stereotype,
+        stereotypeOf(source),
+        stereotypeOf(target),
+        distinct,
+      );
       const kind = getComponentEdgeKind(stereotype);
       if (
         !isValidComponentRoleEdge(

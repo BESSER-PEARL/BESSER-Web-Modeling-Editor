@@ -31,7 +31,10 @@ const lends = {
   source: { element: 'c1', direction: 'Right' },
   target: { element: 'c2', direction: 'Left' },
   bounds: { x: 100, y: 30, width: 200, height: 1 },
-  path: [{ x: 0, y: 0 }, { x: 200, y: 0 }],
+  path: [
+    { x: 0, y: 0 },
+    { x: 200, y: 0 },
+  ],
 };
 
 describe('diffDiagramModels', () => {
@@ -45,19 +48,45 @@ describe('diffDiagramModels', () => {
     expect(changes.modified).toEqual(['c1']);
     expect(changes.deleted).toEqual([
       { id: 'c2', label: 'Loan', bounds: bounds(300, 0) },
-      { id: 'r1', label: 'Book – Loan', relationship: true, points: [{ x: 100, y: 30 }, { x: 300, y: 30 }] },
+      {
+        id: 'r1',
+        label: 'Book – Loan',
+        relationship: true,
+        points: [
+          { x: 100, y: 30 },
+          { x: 300, y: 30 },
+        ],
+      },
     ]);
   });
 
-  it('marks only the new class when a JSON copy drops the editor\'s unset fields', () => {
+  it("marks only the new class when a JSON copy drops the editor's unset fields", () => {
     // The editor serializes unset fields as undefined; the assistant's modifier deep-copies through JSON, which drops them.
-    const unset = { highlight: undefined, fillColor: undefined, strokeColor: undefined, textColor: undefined, description: undefined };
+    const unset = {
+      highlight: undefined,
+      fillColor: undefined,
+      strokeColor: undefined,
+      textColor: undefined,
+      description: undefined,
+    };
     const before = model(
-      [{ ...book, ...unset }, { ...title, ...unset }, { ...loan, ...unset }],
+      [
+        { ...book, ...unset },
+        { ...title, ...unset },
+        { ...loan, ...unset },
+      ],
       [{ ...lends, ...unset, source: { ...lends.source, multiplicity: undefined } }],
     );
     const after = JSON.parse(JSON.stringify(before));
-    after.elements.c3 = { id: 'c3', type: 'Class', name: 'Human', owner: null, bounds: bounds(600, 0), attributes: [], methods: [] };
+    after.elements.c3 = {
+      id: 'c3',
+      type: 'Class',
+      name: 'Human',
+      owner: null,
+      bounds: bounds(600, 0),
+      attributes: [],
+      methods: [],
+    };
 
     expect(diffDiagramModels(before, after)).toEqual({ added: ['c3'], modified: [], deleted: [] });
   });
@@ -66,7 +95,17 @@ describe('diffDiagramModels', () => {
     const before = model([book, title, loan], [lends]);
     const after = model(
       [{ ...book, bounds: bounds(50, 50) }, title, { ...loan, bounds: bounds(400, 90) }],
-      [{ ...lends, source: { element: 'c1', direction: 'Down' }, path: [{ x: 0, y: 0 }, { x: 5, y: 80 }], isManuallyLayouted: true }],
+      [
+        {
+          ...lends,
+          source: { element: 'c1', direction: 'Down' },
+          path: [
+            { x: 0, y: 0 },
+            { x: 5, y: 80 },
+          ],
+          isManuallyLayouted: true,
+        },
+      ],
     );
 
     expect(diffDiagramModels(before, after)).toEqual({ added: [], modified: [], deleted: [] });
@@ -74,7 +113,9 @@ describe('diffDiagramModels', () => {
 
   it('marks a new member alone, and its class changed when a member is deleted', () => {
     const isbn = { id: 'a2', type: 'ClassAttribute', name: '+ isbn: str', owner: 'c1' };
-    expect(diffDiagramModels(model([book, title]), model([{ ...book, attributes: ['a1', 'a2'] }, title, isbn]))).toEqual({
+    expect(
+      diffDiagramModels(model([book, title]), model([{ ...book, attributes: ['a1', 'a2'] }, title, isbn])),
+    ).toEqual({
       added: ['a2'],
       modified: [],
       deleted: [],
@@ -88,7 +129,10 @@ describe('diffDiagramModels', () => {
 
   it('marks a relationship whose end or multiplicity changed', () => {
     const before = model([book, loan], [lends]);
-    const after = model([book, loan], [{ ...lends, target: { element: 'c2', direction: 'Left', multiplicity: '0..*' } }]);
+    const after = model(
+      [book, loan],
+      [{ ...lends, target: { element: 'c2', direction: 'Left', multiplicity: '0..*' } }],
+    );
     expect(diffDiagramModels(before, after).modified).toEqual(['r1']);
   });
 
@@ -109,7 +153,10 @@ describe('the assistant iterations', () => {
   it('keeps the last few edits, newest first, and drops one on undo', () => {
     let current = model([]);
     for (let index = 0; index < MAX_AGENT_ITERATIONS + 1; index += 1) {
-      const next = model([...Object.values(current.elements) as Item[], { id: `c${index}`, type: 'Class', name: `C${index}` }]);
+      const next = model([
+        ...(Object.values(current.elements) as Item[]),
+        { id: `c${index}`, type: 'Class', name: `C${index}` },
+      ]);
       recordAgentIteration('p1', 'd1', current, next);
       current = next;
     }

@@ -5,14 +5,26 @@ import { collectPersonalizationConflicts } from '../validate-user-profile-person
 // Helpers to build minimal model fixtures
 // ---------------------------------------------------------------------------
 
-const BASE_MODEL = { version: '3.0.0', size: { width: 1400, height: 740 }, interactive: { elements: {}, relationships: {} }, assessments: {} };
+const BASE_MODEL = {
+  version: '3.0.0',
+  size: { width: 1400, height: 740 },
+  interactive: { elements: {}, relationships: {} },
+  assessments: {},
+};
 
 function makeAttr(id: string, name: string, personalization?: object) {
   return { id, type: 'UserModelAttribute', name, ...(personalization ? { personalization } : {}) };
 }
 
 function makeBox(id: string, className: string, attrs: string[], personalization?: object) {
-  return { id, type: 'UserModelName', className, name: `${className.toLowerCase()}Instance`, attributes: attrs, ...(personalization ? { personalization } : {}) };
+  return {
+    id,
+    type: 'UserModelName',
+    className,
+    name: `${className.toLowerCase()}Instance`,
+    attributes: attrs,
+    ...(personalization ? { personalization } : {}),
+  };
 }
 
 function makeLink(id: string, sourceId: string, targetId: string) {
@@ -29,10 +41,15 @@ function buildModel(elements: Record<string, object>, relationships: Record<stri
 
 describe('collectPersonalizationConflicts', () => {
   it('reports GUI content conflicts independently of agent content', () => {
-    const user = makeBox('u1', 'User', [], { content: { adaptContentToUserProfile: false }, gui: { content: { adaptContentToUserProfile: true } } });
+    const user = makeBox('u1', 'User', [], {
+      content: { adaptContentToUserProfile: false },
+      gui: { content: { adaptContentToUserProfile: true } },
+    });
     const disability = makeBox('d1', 'Disability', [], { gui: { content: { adaptContentToUserProfile: false } } });
     const model = buildModel({ u1: user, d1: disability }, { r1: makeLink('r1', 'u1', 'd1') }) as any;
-    expect(collectPersonalizationConflicts(model)).toEqual([expect.stringContaining('adaptContentToUserProfile (GUI content)')]);
+    expect(collectPersonalizationConflicts(model)).toEqual([
+      expect.stringContaining('adaptContentToUserProfile (GUI content)'),
+    ]);
     disability.personalization = { gui: { content: { adaptContentToUserProfile: true } } };
     expect(collectPersonalizationConflicts(model)).toEqual([]);
   });
@@ -160,12 +177,16 @@ describe('collectPersonalizationConflicts', () => {
   });
 });
 
-
 it('detects explanation style conflicts and treats saved style as conversational tone', () => {
-  const model = buildModel({
-    user: makeBox('user', 'User', [], { presentation: { style: 'formal', explanationStyle: 'direct' } }),
-    skill: makeBox('skill', 'Skill', [], { presentation: { conversationalTone: 'formal', explanationStyle: 'narrative' } }),
-  }, { link: makeLink('link', 'user', 'skill') }) as any;
+  const model = buildModel(
+    {
+      user: makeBox('user', 'User', [], { presentation: { style: 'formal', explanationStyle: 'direct' } }),
+      skill: makeBox('skill', 'Skill', [], {
+        presentation: { conversationalTone: 'formal', explanationStyle: 'narrative' },
+      }),
+    },
+    { link: makeLink('link', 'user', 'skill') },
+  ) as any;
   expect(collectPersonalizationConflicts(model)).toEqual([expect.stringContaining('explanationStyle')]);
   model.elements.skill.personalization.presentation.conversationalTone = 'informal';
   expect(collectPersonalizationConflicts(model)).toHaveLength(2);

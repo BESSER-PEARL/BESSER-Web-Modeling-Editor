@@ -6,5 +6,7 @@ export interface ProfileRepairHost {
   saveModel: (model: UMLModel) => Promise<void>;
 }
 let host: ProfileRepairHost | undefined;
-export const setProfileRepairHost = (value: ProfileRepairHost | undefined): void => { host = value; };
+export const setProfileRepairHost = (value: ProfileRepairHost | undefined): void => {
+  host = value;
+};
 export const getProfileRepairHost = (): ProfileRepairHost | undefined => host;
