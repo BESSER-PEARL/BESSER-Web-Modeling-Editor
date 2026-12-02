@@ -503,4 +503,21 @@ describe('user-profile-form round-trip of a develop-era profile (hidden containe
     expect(linked(flat, users[0].id, accs[0].id)).toBe(true);
     dis.forEach((d) => expect(linked(flat, accs[0].id, d.id)).toBe(true));
   });
+
+  it('drops the Accessibility box when its develop-era profile is removed in the form', () => {
+    const existing = JSON.parse(JSON.stringify(developParaplegicUser));
+    const [profile] = parseUserDiagramProfiles(existing, tree);
+    // Add profile, then remove the develop-era one (the form keeps its own state between writes).
+    const other = createEmptyInstance(tree.root!);
+    other.attributes.find((a) => a.name === 'name')!.value = 'Other';
+    const step1 = buildUserDiagramModel([profile, other], tree, existing) as any;
+    const step2 = buildUserDiagramModel([other], tree, step1) as any;
+
+    expect(boxesOf(step2).map((b) => b.className)).toEqual(['User']);
+    // Nothing the removed profile owned is left behind (rows, icons, links).
+    Object.values(step2.elements).forEach((el: any) => {
+      if (el.type !== 'UserModelName') expect(step2.elements[el.owner]).toBeDefined();
+    });
+    expect(Object.keys(step2.relationships)).toHaveLength(0);
+  });
 });

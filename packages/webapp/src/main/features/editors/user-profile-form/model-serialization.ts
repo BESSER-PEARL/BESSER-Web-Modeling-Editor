@@ -334,13 +334,22 @@ export const buildUserDiagramModel = (
 
   roots.forEach((root, rootIndex) => emit(root, null, 0, rootIndex));
 
-  Object.values(existingElements).forEach((el: any) => {
-    if (carried.has(el?.id) || carried.has(el?.owner)) elements[el.id] = el;
-  });
+  const kept = (id: string) => carried.has(id) || !!elements[id];
   Object.entries((existingModel?.relationships ?? {}) as Record<string, any>).forEach(([id, rel]) => {
     const s = rel?.source?.element;
     const t = rel?.target?.element;
-    if ((carried.has(s) || carried.has(t)) && elements[s] && elements[t]) relationships[id] = rel;
+    if ((carried.has(s) || carried.has(t)) && kept(s) && kept(t)) relationships[id] = rel;
+  });
+  // A hidden container left with no link (its profile was removed) would be an
+  // ownerless object the backend rejects, and no later write could reach it.
+  const linkedIds = new Set(
+    Object.values(relationships).flatMap((rel: any) => [rel?.source?.element, rel?.target?.element]),
+  );
+  carried.forEach((id) => {
+    if (isHiddenUserModelContainer(existingElements[id]?.className) && !linkedIds.has(id)) carried.delete(id);
+  });
+  Object.values(existingElements).forEach((el: any) => {
+    if (carried.has(el?.id) || carried.has(el?.owner)) elements[el.id] = el;
   });
 
   return {
