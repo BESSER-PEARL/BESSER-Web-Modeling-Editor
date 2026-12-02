@@ -1809,7 +1809,8 @@
       "noProjectAvailable": "Kee Projet fir d'Deployment verfügbar.",
       "githubSessionNotFound": "GitHub-Sitzung net fonnt. Verbann dech w.e.g. nach eng Kéier.",
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
-      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert."
+      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert.",
+      "personalizationInvalid": "D'Personaliséierung konnt net fir den Deployment preparéiert ginn. Iwwerpréift d'Benotzerprofiller op widderspréchlech Astellungen a probéiert et nach eng Kéier."
     }
   },
   "diagramTypes": {

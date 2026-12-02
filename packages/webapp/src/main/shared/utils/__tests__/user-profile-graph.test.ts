@@ -10,6 +10,7 @@ import {
   reinjectHiddenContainers,
   applyGoalDefaults,
 } from '../user-profile-graph';
+import { collectPersonalizationConflicts } from '../validate-user-profile-personalization';
 
 /* ------------------------------------------------------------------ */
 /*  Model builders                                                     */
@@ -292,7 +293,7 @@ describe('mergeSingletonBoxes', () => {
     expect(elements.nat.owner).toBe('piNat');
   });
 
-  it('merges complementary rules and rejects duplicate fields', () => {
+  it('merges complementary rules and rejects only fields set to different values', () => {
     const elements: Record<string, any> = {
       u1: box('u1', 'User', []),
       a: { ...box('a', 'Personal_Information', []), personalization: { presentation: { size: 20 }, gui: { presentation: { color: 'red' } } } },
@@ -303,8 +304,47 @@ describe('mergeSingletonBoxes', () => {
       presentation: { size: 20, contrast: 'high' }, gui: { presentation: { color: 'red', size: 'large' } },
     });
     expect(elements.a.personalization.presentation).toEqual({ size: 20 });
-    elements.b.personalization.presentation.size = 20;
+    elements.b.personalization.presentation.size = 24;
     expect(() => mergeSingletonBoxes(model)).toThrow('presentation.size');
+  });
+
+  it('merges two chips that set the same field to the same value (age + nationality both GUI size large)', () => {
+    // Same value on two boxes is not a conflict for the validator, so the merge
+    // must accept it too; otherwise validation/export/deploy fail with a raw error.
+    const elements: Record<string, any> = {
+      u1: box('u1', 'User', []),
+      a: { ...box('a', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['text', 'speech'] } } },
+      b: { ...box('b', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['speech', 'text'] } } },
+    };
+    const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
+    expect(collectPersonalizationConflicts(model)).toEqual([]);
+    expect(mergeSingletonBoxes(model).elements.a.personalization).toEqual({
+      gui: { presentation: { size: 'large' } }, modality: { inputModalities: ['text', 'speech'] },
+    });
+    expect(() => flattenUserDiagramForBackend(model)).not.toThrow();
+  });
+
+  it('treats a GUI value the validator ignores ("original", "") as unset when merging', () => {
+    const elements: Record<string, any> = {
+      u1: box('u1', 'User', []),
+      a: { ...box('a', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'original', color: '' } } } },
+      b: { ...box('b', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large', color: 'red' } } } },
+    };
+    const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
+    expect(collectPersonalizationConflicts(model)).toEqual([]);
+    expect(mergeSingletonBoxes(model).elements.a.personalization).toEqual({
+      gui: { presentation: { size: 'large', color: 'red' } },
+    });
+  });
+
+  it('leaves different values on singleton siblings to the validator, which reports them', () => {
+    const elements: Record<string, any> = {
+      u1: box('u1', 'User', []),
+      a: { ...box('a', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'large' } } } },
+      b: { ...box('b', 'Personal_Information', []), personalization: { gui: { presentation: { size: 'small' } } } },
+    };
+    const model = asModel(elements, { r1: link('r1', 'u1', 'a'), r2: link('r2', 'u1', 'b') });
+    expect(collectPersonalizationConflicts(model)).toEqual([expect.stringContaining('size (GUI presentation)')]);
   });
 
   it('does NOT fuse a repeatable (0..*) child class (two Skills stay two objects)', () => {

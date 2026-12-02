@@ -1809,7 +1809,8 @@
       "noProjectAvailable": "No hi ha cap projecte disponible per desplegar.",
       "githubSessionNotFound": "No s'ha trobat la sessió de GitHub. Torna a connectar-te.",
       "repoNameRequired": "El nom del repositori és obligatori.",
-      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció."
+      "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
+      "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
     }
   },
   "diagramTypes": {

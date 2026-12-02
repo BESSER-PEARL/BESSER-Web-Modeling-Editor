@@ -1809,7 +1809,8 @@
       "noProjectAvailable": "No hay ningún proyecto disponible para desplegar.",
       "githubSessionNotFound": "No se encontró la sesión de GitHub. Vuelve a conectarte.",
       "repoNameRequired": "El nombre del repositorio es obligatorio.",
-      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción."
+      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción.",
+      "personalizationInvalid": "No se pudo preparar la personalización para el despliegue. Revisa que los perfiles de usuario no tengan ajustes contradictorios e inténtalo de nuevo."
     }
   },
   "diagramTypes": {

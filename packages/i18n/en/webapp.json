@@ -1817,7 +1817,8 @@
       "noProjectAvailable": "No project available for deployment.",
       "githubSessionNotFound": "GitHub session not found. Please reconnect.",
       "repoNameRequired": "Repository name is required.",
-      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option."
+      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option.",
+      "personalizationInvalid": "Personalization could not be prepared for deployment. Check the user profiles for conflicting settings, then try again."
     }
   },
   "diagramTypes": {

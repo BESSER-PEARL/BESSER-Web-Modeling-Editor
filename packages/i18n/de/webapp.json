@@ -1809,7 +1809,8 @@
       "noProjectAvailable": "Kein Projekt für die Bereitstellung verfügbar.",
       "githubSessionNotFound": "GitHub-Sitzung nicht gefunden. Bitte erneut verbinden.",
       "repoNameRequired": "Der Repository-Name ist erforderlich.",
-      "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren."
+      "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren.",
+      "personalizationInvalid": "Die Personalisierung konnte nicht für das Deployment vorbereitet werden. Prüfen Sie die Benutzerprofile auf widersprüchliche Einstellungen und versuchen Sie es erneut."
     }
   },
   "diagramTypes": {

@@ -282,19 +282,27 @@ export const mergeSingletonBoxes = (model: any): any => {
 
   if (Object.keys(mergeInto).length === 0) return model;
 
+  // Same notion of "set" and "equal" as collectPersonalizationConflicts, so a
+  // value the validator accepts never throws here; different values are caught
+  // (with a localized message) by the validator before this runs.
+  const isUnset = (v: any, field: string): boolean =>
+    v === undefined || v === null ||
+    (field.startsWith('gui.presentation.') && (v === '' || v === 'original')) ||
+    (field === 'presentation.color' && v === '');
+  const normalize = (v: any): string => (Array.isArray(v) ? [...v].sort().join(',') : String(v));
   const mergeSpecs = (left: any, right: any, path = ''): any => {
     if (!right || typeof right !== 'object' || Array.isArray(right)) return left;
     const result = { ...(left || {}) };
     for (const [key, value] of Object.entries(right)) {
-      if (value === undefined || value === null) continue;
       const field = path ? `${path}.${key}` : key;
+      if (isUnset(value, field)) continue;
       const previous = result[key];
       if (value && typeof value === 'object' && !Array.isArray(value)) {
         result[key] = mergeSpecs(previous, value, field);
-      } else if (previous !== undefined && previous !== null) {
-        throw new Error(`Personalization field "${field}" is set on multiple boxes. Set it on only one box.`);
-      } else {
+      } else if (isUnset(previous, field)) {
         result[key] = value;
+      } else if (normalize(previous) !== normalize(value)) {
+        throw new Error(`Personalization field "${field}" is set to different values on multiple boxes.`);
       }
     }
     return result;

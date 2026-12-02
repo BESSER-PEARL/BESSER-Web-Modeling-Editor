@@ -1809,7 +1809,8 @@
       "noProjectAvailable": "Aucun projet disponible pour le déploiement.",
       "githubSessionNotFound": "Session GitHub introuvable. Veuillez vous reconnecter.",
       "repoNameRequired": "Le nom du dépôt est requis.",
-      "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option."
+      "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option.",
+      "personalizationInvalid": "La personnalisation n'a pas pu être préparée pour le déploiement. Vérifiez que les profils utilisateur ne contiennent pas de réglages contradictoires, puis réessayez."
     }
   },
   "diagramTypes": {
