@@ -1052,7 +1052,7 @@ function updatePagesList(editor: Editor) {
               <path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z" />
             </svg>
           </button>
-          <button class="gjs-page-btn read-aloud-btn" title="${isReadAloudVariant(page) ? 'Disable' : 'Enable'} read aloud" aria-label="Toggle read aloud" aria-pressed="${isReadAloudVariant(page)}" style="${isReadAloudVariant(page) ? 'color:#1d4ed8;' : ''}">
+          <button class="gjs-page-btn read-aloud-btn" title="${i18n.t(isReadAloudVariant(page) ? 'editors.gui.pages.disableReadAloud' : 'editors.gui.pages.enableReadAloud')}" aria-label="${i18n.t('editors.gui.pages.toggleReadAloud')}" aria-pressed="${isReadAloudVariant(page)}" style="${isReadAloudVariant(page) ? 'color:#1d4ed8;' : ''}">
             <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;">
               <path d="M3,9V15H7L12,20V4L7,9M16.5,12A4.5,4.5 0 0,0 14,7.97V16.02C15.5,15.29 16.5,13.77 16.5,12M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.84 14,18.7V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23Z" />
             </svg>
@@ -1069,7 +1069,7 @@ function updatePagesList(editor: Editor) {
             </svg>
           </button>
         </div>
-        ${isReadAloudVariant(page) ? '<div class="gjs-page-audio-hint">Read aloud enabled · Use Play in the canvas</div>' : ''}
+        ${isReadAloudVariant(page) ? `<div class="gjs-page-audio-hint">${i18n.t('editors.gui.pages.readAloudEnabledHint')}</div>` : ''}
       `;
       
       item.addEventListener('click', (e) => {

@@ -5,6 +5,7 @@ import { apiClient } from '../../../../shared/api/api-client';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { track } from '../../../../shared/services/analytics/events';
 import { READABILITY_FONT_STYLESHEETS } from '../../../../shared/utils/gui-personalization';
+import i18n from '../../../../shared/i18n';
 import {
   GUI_PERSONALIZE_EVENT,
   GUI_VARIANT_SELECT_EVENT,
@@ -118,6 +119,26 @@ describe('GUI page personalization panel', () => {
     selectVariant(null);
     await vi.advanceTimersByTimeAsync(40);
     expect(document.querySelector('.audio-page-btn')).toBeNull();
+  });
+
+  it('renders the read-aloud page-card strings in the selected language', async () => {
+    await i18n.changeLanguage('fr');
+    try {
+      const model = userModel(24);
+      (model.elements.user.personalization!.gui as any) = { modality: { readAloud: true } };
+      vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+      createEditor();
+      await openPicker();
+      await confirmChoices();
+      const button = document.querySelector('.read-aloud-btn')!;
+      expect(button.getAttribute('title')).toBe(i18n.t('editors.gui.pages.disableReadAloud'));
+      expect(button.getAttribute('aria-label')).toBe(i18n.t('editors.gui.pages.toggleReadAloud'));
+      expect(document.querySelector('.gjs-page-audio-hint')!.textContent).toBe(i18n.t('editors.gui.pages.readAloudEnabledHint'));
+      // Real French strings, not the English source or a missing-key fallback.
+      expect(button.getAttribute('title')).toBe('Désactiver la lecture à voix haute');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('enables summary-only rules without general AI and mounts the summary above the full text', async () => {
