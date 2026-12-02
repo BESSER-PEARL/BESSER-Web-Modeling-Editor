@@ -172,7 +172,8 @@ First-class part of the app, with two independent backends.
   `majority`, …) is expanded with the library's `generateGovernanceDsl`.
 - `services/undoStack.ts` keeps assistant edits reversible; `RateLimiterService.ts` throttles per tab.
 - What the assistant changed is marked on the canvas (`components/AgentChangeLayer.tsx`): `updateDiagramModelThunk`
-  diffs each `traceSource: 'assistant'` write of an Apollon diagram (`shared/services/agentChanges/`) and keeps the
+  diffs each `traceSource: 'assistant'` write of a UML diagram, node by node, row by row (attributes, methods,
+  bodies) and edge by edge (`shared/services/agentChanges/`), and keeps the
   last 3 edits' marks in `localStorage` (`agentChangeMarks.ts`), never in the model. The marks, chips and box
   tracking are shared with the GitHub attribution layer in `shared/components/model-marks/ModelMarks.tsx`.
 
