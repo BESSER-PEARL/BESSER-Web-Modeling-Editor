@@ -217,3 +217,46 @@ it('offers to open without the last project when the project was opened after th
 
   expect(screen.getByRole('button', { name: 'Open without loading the last project' })).toBeInTheDocument();
 });
+
+describe('crash screen: damaged or full storage', () => {
+  const damaged = {
+    besser_projects: '{{ not a list',
+    besser_project_a: 'garbage',
+    besser_latest_project: 'a',
+    besser_agentConfigs: '[not json',
+  };
+
+  it('backs up, resets and restores storage that does not parse, byte for byte', () => {
+    Object.entries(damaged).forEach(([key, value]) => localStorage.setItem(key, value));
+    const view = renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Download a backup of my projects' }));
+    expect(JSON.parse(vi.mocked(downloadFile).mock.calls[0][0] as string).unreadable).toEqual({ besser_project_a: 'garbage' });
+
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+    Object.keys(damaged).forEach((key) => expect(localStorage.getItem(key)).toBeNull());
+    view.unmount();
+
+    renderCrashScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore my data' }));
+    Object.entries(damaged).forEach(([key, value]) => expect(localStorage.getItem(key)).toBe(value));
+  });
+
+  it('says so when the restore does not fit, and keeps the copy', () => {
+    ProjectStorageRepository.saveProject(createDefaultProject('Shop', '', 'me'));
+    const view = renderCrashScreen();
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+    view.unmount();
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    renderCrashScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore my data' }));
+
+    expect(screen.getByText(/could not be restored/i)).toBeInTheDocument();
+    expect(localStorage.getItem(localStorageResetRecoveryCopy)).not.toBeNull();
+  });
+});
