@@ -1721,6 +1721,10 @@ function resolveCSSVariable(value: string, cssVarMap?: CSSVariableMap): string {
         }
         const resolved = CSS_VARIABLE_FALLBACKS[trimmedName]
         if (resolved) return resolved
+        // The old editor's --apollon-x is --besser-x (aliased in app.css).
+        if (trimmedName.startsWith("--apollon-")) {
+          return `var(${trimmedName.replace("--apollon-", "--besser-")}${fallback ? `, ${fallback.trim()}` : ""})`
+        }
 
         if (fallback) {
           // Fallback may itself contain var() calls
