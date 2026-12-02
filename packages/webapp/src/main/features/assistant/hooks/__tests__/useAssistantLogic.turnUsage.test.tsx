@@ -23,6 +23,9 @@ const _client = vi.hoisted(() => ({
   messageHandlers: [] as Array<(m: ChatMessage) => void>,
   injectionHandlers: [] as Array<(c: InjectionCommand) => void>,
   actionHandlers: [] as Array<(p: AssistantActionPayload) => void>,
+  // The turns the client still knows: like the real AssistantClient, a send starts one and resetSession (a new
+  // chat) forgets them all, and a frame stamped with a turn it does not know is dropped (acceptTurnFrame).
+  knownTurns: new Set<string>(),
 }));
 
 vi.mock('../../services', async (importOriginal) => {
@@ -56,12 +59,15 @@ vi.mock('../../services', async (importOriginal) => {
       return Promise.resolve();
     }
     disconnect() {}
-    resetSession() {}
+    resetSession() {
+      _client.knownTurns.clear();
+    }
     setContextProvider() {}
     setHistoryProvider() {}
     sendHistoryWithNextMessage() {}
     restartWithHistoryOnNextMessage() {}
     sendMessage(): SendStatus {
+      _client.knownTurns.add('t1');
       return 'sent';
     }
     sendVoiceMessage(): SendStatus {
@@ -121,13 +127,17 @@ function renderOnProject() {
   return { api, project: () => store.getState().workspace.project! };
 }
 
+/** Whether the client hands a frame on: one stamped with a turn it no longer knows is dropped. */
+const delivered = (frame: { turnId?: unknown }) => typeof frame.turnId !== 'string' || _client.knownTurns.has(frame.turnId);
+
 const emitAction = (payload: AssistantActionPayload) =>
   act(async () => {
-    _client.actionHandlers.forEach((h) => h(payload));
+    if (delivered(payload)) _client.actionHandlers.forEach((h) => h(payload));
   });
 
 beforeEach(() => {
   localStorage.clear();
+  _client.knownTurns.clear();
 });
 
 afterEach(() => {
@@ -148,7 +158,8 @@ describe('assistant turn usage on the project', () => {
     const early = { model: 'gpt-x', provider: 'openai', inputTokens: 400, outputTokens: 50, cachedTokens: 100, costUsd: 0.001 };
     const final = { ...early, inputTokens: 900, outputTokens: 120, cachedTokens: 300, costUsd: 0.0031 };
     await act(async () => {
-      _client.injectionHandlers.forEach((h) => h({ action: 'inject_complete_system', message: 'Created Product.', turnId: 't1', llmUsage: early } as InjectionCommand));
+      const injection = { action: 'inject_complete_system', message: 'Created Product.', turnId: 't1', llmUsage: early } as InjectionCommand;
+      if (delivered(injection)) _client.injectionHandlers.forEach((h) => h(injection));
     });
     // The agent's reply arrives as an action and, for display, as a message.
     await emitAction({ action: 'assistant_message', message: 'Your shop is ready.', turnId: 't1', llmUsage: final });
@@ -170,9 +181,9 @@ describe('assistant turn usage on the project', () => {
     expect(ProjectStorageRepository.loadProject(project().id)?.assistantUsage?.[project().id]?.turns).toBe(1);
   });
 
-  it('counts a turn once when its last report arrives after a new chat', async () => {
-    // The agent stamps the turn's totals so far on each terminal reply; before, a report arriving after the
-    // exchange was cleared found no earlier report and was added on top (turns 2, inputTokens 400).
+  it('keeps a turn counted once with its last report before a new chat, which drops the later ones', async () => {
+    // The agent stamps the turn's totals so far on each terminal reply. A new chat resets the client's session,
+    // and the client drops a reply stamped with a turn of the old chat: the later report never reaches the hook.
     const { api, project } = renderOnProject();
     await waitFor(() => expect(api.current).not.toBeNull());
     await act(async () => {
@@ -181,6 +192,7 @@ describe('assistant turn usage on the project', () => {
     await emitAction({ action: 'assistant_message', message: 'Working.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 100, costUsd: 0.01 } });
     act(() => api.current!.clearConversation());
     await emitAction({ action: 'assistant_message', message: 'Done.', turnId: 't1', llmUsage: { model: 'gpt-x', inputTokens: 300, costUsd: 0.03 } });
-    await waitFor(() => expect(project().assistantUsage?.[project().id]).toMatchObject({ turns: 1, inputTokens: 300, costUsd: 0.03 }));
+    await waitFor(() => expect(project().assistantUsage?.[project().id]).toMatchObject({ turns: 1, inputTokens: 100, costUsd: 0.01 }));
+    expect(api.current!.messages).toEqual([]);
   });
 });
