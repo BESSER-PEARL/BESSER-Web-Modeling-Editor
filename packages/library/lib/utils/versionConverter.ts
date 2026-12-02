@@ -1863,6 +1863,7 @@ function convertV3NodeDataToV4(
         attributeOperator?: "<" | "<=" | "==" | ">=" | ">"
         attributeId?: string
         value?: unknown
+        personalization?: unknown
         fillColor?: string
         textColor?: string
       }> = []
@@ -1874,6 +1875,7 @@ function convertV3NodeDataToV4(
             attributeOperator?: "<" | "<=" | "==" | ">=" | ">"
             attributeId?: string
             value?: unknown
+            personalization?: unknown
           }
           // Synthesize `attributeOperator` from the name
           // when the v3 fixture only embeds the comparator in the row's
@@ -1899,6 +1901,9 @@ function convertV3NodeDataToV4(
             }),
             ...(c.attributeId !== undefined && { attributeId: c.attributeId }),
             ...(c.value !== undefined && { value: c.value }),
+            ...(c.personalization !== undefined && {
+              personalization: c.personalization,
+            }),
             ...(c.fillColor && { fillColor: c.fillColor }),
             ...(c.textColor && { textColor: c.textColor }),
           })
@@ -1910,6 +1915,8 @@ function convertV3NodeDataToV4(
         description?: string
         icon?: string
         view?: "icon" | "attributes"
+        displayLabel?: string
+        personalization?: unknown
       }
       return {
         ...baseData,
@@ -1917,6 +1924,10 @@ function convertV3NodeDataToV4(
         ...(e.classId && { classId: e.classId }),
         ...(e.className && { className: e.className }),
         ...(e.description && { description: e.description }),
+        ...(e.displayLabel && { displayLabel: e.displayLabel }),
+        ...(e.personalization !== undefined && {
+          personalization: e.personalization,
+        }),
         ...(() => {
           const iconChild = v3ChildrenOf(element.id, allElements).find(
             (c) => c.type === "UserModelIcon"
@@ -2519,6 +2530,8 @@ function convertV3RelationshipToV4Edge(
     guard?: string
     associationId?: string
     stereotype?: string
+    interfaceBinding?: { required: string; provided: string }
+    collaborationDirection?: "directed" | "reciprocal"
   }
   let normalizedParams: string[] | undefined
   if (relationship.type === "StateTransition") {
@@ -2573,6 +2586,12 @@ function convertV3RelationshipToV4Edge(
       ...((relationship.type === "ComponentDependency" ||
         relationship.type === "DeploymentAssociation") &&
         r.stereotype !== undefined && { stereotype: r.stereotype }),
+      ...(relationship.type === "ComponentDependency" &&
+        r.interfaceBinding && { interfaceBinding: r.interfaceBinding }),
+      ...(relationship.type === "ComponentDependency" &&
+        r.collaborationDirection && {
+          collaborationDirection: r.collaborationDirection,
+        }),
       // StateTransition-specific data — v3 parity: `name` + `params`
       // (ordered string array) + optional `guard`. No `code`, no
       // `eventName`.
@@ -4498,6 +4517,7 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
           attributeOperator?: string
           attributeId?: string
           value?: unknown
+          personalization?: unknown
           fillColor?: string
           textColor?: string
         }>
@@ -4506,6 +4526,8 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
         description?: string
         icon?: string
         view?: "icon" | "attributes"
+        displayLabel?: string
+        personalization?: unknown
       }
       const attrs = data.attributes ?? []
       elements[node.id] = {
@@ -4519,6 +4541,10 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
         // (the v3 → v4 migrator defaults `view` to `"icon"` when absent,
         // so a missing field on v3 also round-trips cleanly).
         ...(data.view && { view: data.view }),
+        ...(data.displayLabel && { displayLabel: data.displayLabel }),
+        ...(data.personalization !== undefined && {
+          personalization: data.personalization,
+        }),
       } as V3UMLElement & {
         attributes: string[]
         classId?: string
@@ -4546,6 +4572,9 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
           }),
           ...(a.attributeId !== undefined && { attributeId: a.attributeId }),
           ...(a.value !== undefined && { value: a.value }),
+          ...(a.personalization !== undefined && {
+            personalization: a.personalization,
+          }),
           ...(a.fillColor && { fillColor: a.fillColor }),
           ...(a.textColor && { textColor: a.textColor }),
         } as V3UMLElement
