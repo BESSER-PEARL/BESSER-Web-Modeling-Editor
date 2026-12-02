@@ -1717,6 +1717,7 @@
         "update": "Actualizar mi diagrama",
         "replace": "Reemplazar mi diagrama",
         "notNow": "Ahora no",
+        "show": "Mostrar lo que la ejecución añadió al modelo",
         "updated": "Tu diagrama ahora incluye lo que la ejecución añadió al modelo.",
         "expired": "El modelo de la ejecución ya no está en el servidor. Genera de nuevo para obtenerlo.",
         "failed": "No se pudo cargar el modelo de la ejecución.",

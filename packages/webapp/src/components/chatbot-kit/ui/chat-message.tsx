@@ -1306,6 +1306,15 @@ function RunModelOfferPanel({
   const { t } = useTranslation()
   const offer = useRunModelOffer(runId, wholeResult)
   if (offer.state === "none") return null
+  if (offer.state === "closed") {
+    return (
+      <div className="border-t border-border/60 px-3 py-1.5 text-[11px]">
+        <Button type="button" size="xs" variant="ghost" onClick={offer.reopen}>
+          {t("assistant.runCard.modelOffer.show", { defaultValue: "Show what the run added to the model" })}
+        </Button>
+      </div>
+    )
+  }
   const edited = offer.state === "edited"
   const title = t("assistant.runCard.modelOffer.title", { defaultValue: "The run added to the model" })
 

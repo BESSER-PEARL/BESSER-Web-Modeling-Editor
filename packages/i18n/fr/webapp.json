@@ -1717,6 +1717,7 @@
         "update": "Mettre à jour mon diagramme",
         "replace": "Remplacer mon diagramme",
         "notNow": "Pas maintenant",
+        "show": "Afficher ce que l'exécution a ajouté au modèle",
         "updated": "Votre diagramme contient maintenant ce que l'exécution a ajouté au modèle.",
         "expired": "Le modèle de l'exécution n'est plus sur le serveur. Générez de nouveau pour l'obtenir.",
         "failed": "Impossible de charger le modèle de l'exécution.",

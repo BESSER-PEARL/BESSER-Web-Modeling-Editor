@@ -19,6 +19,7 @@ import {
   readRunModelOutcome,
   readRunSeedModel,
   recordRunSeedModel,
+  reopenRunModelOffer,
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
 import { withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
@@ -105,11 +106,13 @@ describe('runModelOfferState', () => {
     expect(runModelOfferState(RUN_ID, project, false)).toBe('offer');
   });
 
-  it('offers nothing once the user said "Not now"', () => {
+  it('folds the offer once the user said "Not now", until they open it again', () => {
     const project = libraryProject();
     recordRunSeedModel(RUN_ID, modelFingerprint(project));
     closeRunModelOffer(RUN_ID);
-    expect(runModelOfferState(RUN_ID, project, true)).toBe('none');
+    expect(runModelOfferState(RUN_ID, project, true)).toBe('closed');
+    reopenRunModelOffer(RUN_ID);
+    expect(runModelOfferState(RUN_ID, project, true)).toBe('offer');
   });
 });
 
@@ -136,7 +139,7 @@ describe("what became of a run's offer", () => {
     closeRunModelOffer(RUN_ID);
     otherRuns();
 
-    expect(runModelOfferState(RUN_ID, project, true)).not.toMatch(/offer|edited/);
+    expect(runModelOfferState(RUN_ID, project, true)).toBe('closed');
   });
 
   it('is remembered for a run whose seed this browser never knew', async () => {
@@ -148,7 +151,7 @@ describe("what became of a run's offer", () => {
     expect(runModelOfferState(RUN_ID, updated!, true)).toBe('none');
     const other = 'd'.repeat(32);
     closeRunModelOffer(other);
-    expect(runModelOfferState(other, project, true)).not.toMatch(/offer|edited/);
+    expect(runModelOfferState(other, project, true)).toBe('closed');
   });
 });
 

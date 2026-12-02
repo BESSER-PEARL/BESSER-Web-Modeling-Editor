@@ -1,7 +1,7 @@
 /**
  * The finished card of an edit run that changed the model offers that model: it lists what
- * the run added, "Update my diagram" loads it into the open project, "Not now" closes the
- * offer, and a canvas changed since the run started gets a warning and "Replace my diagram".
+ * the run added, "Update my diagram" loads it into the open project, "Not now" folds the
+ * offer to one line that opens it again, and a canvas changed since the run started gets a warning and "Replace my diagram".
  */
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
@@ -87,16 +87,24 @@ describe('the run card offers the model the run changed', () => {
     expect(Object.keys(shown.elements)).toContain('cls-payment');
   });
 
-  it('closes the offer on "Not now" and leaves the diagram as it is', async () => {
+  it('folds the offer on "Not now", leaves the diagram as it is, and keeps it reachable after a reload', async () => {
     recordRunSeedModel(RUN_ID, modelFingerprint(ProjectStorageRepository.loadProject(project.id)!));
     await renderCard();
 
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
 
-    expect(screen.queryByRole('region', { name: 'The run added to the model' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update my diagram' })).toBeNull();
     expect(readRunModelOutcome(RUN_ID).closed).toBe(true);
     expect(get).not.toHaveBeenCalled();
     expect(storedClasses()).toEqual(['cls-book']);
+
+    cleanup();
+    await renderCard();
+    fireEvent.click(screen.getByRole('button', { name: 'Show what the run added to the model' }));
+
+    expect(screen.getByRole('region', { name: 'The run added to the model' }).textContent).toContain(CHANGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Update my diagram' }));
+    await waitFor(() => expect(storedClasses()).toContain('cls-payment'));
   });
 
   it('warns before replacing a diagram changed since the run started, and replaces it only when asked', async () => {

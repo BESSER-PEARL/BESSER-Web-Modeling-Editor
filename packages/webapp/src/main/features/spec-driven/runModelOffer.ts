@@ -8,7 +8,7 @@
  * A project whose link pushes every finished run gets the model from that push
  * (useSpecDrivenGithubPush), so its card offers nothing.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useReducer, useState } from 'react';
 import { toast } from 'react-toastify';
 import i18n from '../../shared/i18n';
 import { ApiError } from '../../shared/api/api-client';
@@ -22,13 +22,17 @@ import {
   projectHoldsRunSeed,
   readRunModelOutcome,
   recordRunResultModel,
+  reopenRunModelOffer,
 } from '../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import { loadProjectThunk, selectProject } from '../../app/store/workspaceSlice';
 
-/** `offer`: the canvas holds the model the run started from; `edited`: it may not, so taking it replaces edits. */
-export type RunModelOfferState = 'none' | 'offer' | 'edited';
+/**
+ * `offer`: the canvas holds the model the run started from; `edited`: it may not, so taking it
+ * replaces edits; `closed`: folded to one line ("Not now"), which opens it again.
+ */
+export type RunModelOfferState = 'none' | 'offer' | 'edited' | 'closed';
 
 /**
  * What run `runId`'s card offers. `wholeResult`: the run finished with its whole output,
@@ -41,7 +45,8 @@ export function runModelOfferState(
 ): RunModelOfferState {
   if (!project || (wholeResult && getProjectGitHubLink(project.id)?.pushRuns)) return 'none';
   const outcome = readRunModelOutcome(runId);
-  if (outcome.resultContent !== undefined || outcome.closed) return 'none';
+  if (outcome.resultContent !== undefined) return 'none';
+  if (outcome.closed) return 'closed';
   return projectHoldsRunSeed(runId, project) ? 'offer' : 'edited';
 }
 
@@ -69,15 +74,18 @@ export interface RunModelOffer {
   take: (replaceEdits: boolean) => Promise<void>;
   /** "Not now". */
   close: () => void;
+  /** Open a folded offer again. */
+  reopen: () => void;
 }
 
 /** The offer on run `runId`'s card, for the open project. */
 export function useRunModelOffer(runId: string | undefined, wholeResult: boolean): RunModelOffer {
   const project = useAppSelector(selectProject);
   const dispatch = useAppDispatch();
-  const [settled, setSettled] = useState(false);
+  // The state is read from storage: re-render once this card changed it.
+  const [, rerender] = useReducer((revision: number) => revision + 1, 0);
   const [busy, setBusy] = useState(false);
-  const state = !runId || settled ? 'none' : runModelOfferState(runId, project, wholeResult);
+  const state = runId ? runModelOfferState(runId, project, wholeResult) : 'none';
 
   const take = useCallback(async (replaceEdits: boolean) => {
     if (!runId || !project) return;
@@ -85,7 +93,7 @@ export function useRunModelOffer(runId: string | undefined, wholeResult: boolean
     try {
       const updated = await takeRunModel(runId, project, { replaceEdits });
       if (!updated) return;
-      setSettled(true);
+      rerender();
       await dispatch(loadProjectThunk(project.id));
       toast.info(i18n.t('assistant.runCard.modelOffer.updated', {
         defaultValue: 'Your diagram now includes what the run added to the model.',
@@ -109,8 +117,14 @@ export function useRunModelOffer(runId: string | undefined, wholeResult: boolean
   const close = useCallback(() => {
     if (!runId) return;
     closeRunModelOffer(runId);
-    setSettled(true);
+    rerender();
   }, [runId]);
 
-  return { state, busy, take, close };
+  const reopen = useCallback(() => {
+    if (!runId) return;
+    reopenRunModelOffer(runId);
+    rerender();
+  }, [runId]);
+
+  return { state, busy, take, close, reopen };
 }

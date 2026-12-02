@@ -260,7 +260,7 @@ export async function pushRunToRepo(
     // Only the class diagram the run changed is taken: the rest of its export is the generation request's.
     const runProject = res.project_export && !holdsRunModel ? withPushedRunModel(project, res.project_export) : null;
     const takeRunModel = !!runProject && (await mayReplaceWithRunModel(id, project));
-    // The user kept their model: the run's card no longer offers the run's.
+    // The user kept their model: the run's card folds its offer of the run's.
     if (res.project_export && !holdsRunModel && !takeRunModel) closeRunModelOffer(id);
     if (res.status === 'pushed' && res.project_export && !holdsRunModel) {
       if (takeRunModel && runProject) {

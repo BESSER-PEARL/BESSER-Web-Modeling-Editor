@@ -176,7 +176,7 @@ export function recordRunSeedModel(runId: string, fingerprint: string, context?:
 export interface RunModelOutcome {
   /** `modelContentFingerprint` of the run's own model, once the editor took it. */
   resultContent?: string;
-  /** The run card no longer offers the run's model: the user said "Not now", or kept their model on a push. */
+  /** The run card folds the offer to one line: the user said "Not now", or kept their model on a push. */
   closed?: boolean;
 }
 
@@ -220,9 +220,14 @@ export function recordRunResultModel(runId: string, content: string): void {
   writeRunModelOutcome(runId, { resultContent: content });
 }
 
-/** Stop offering run `runId`'s model on its card. */
+/** Fold the offer of run `runId`'s model on its card to one line. */
 export function closeRunModelOffer(runId: string): void {
   writeRunModelOutcome(runId, { closed: true });
+}
+
+/** Show the offer of run `runId`'s model on its card again. */
+export function reopenRunModelOffer(runId: string): void {
+  writeRunModelOutcome(runId, { closed: false });
 }
 
 /** The fingerprint of the model run `runId` started from, or null when it is not known. */

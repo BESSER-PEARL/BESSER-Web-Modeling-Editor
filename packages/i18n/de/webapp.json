@@ -1717,6 +1717,7 @@
         "update": "Mein Diagramm aktualisieren",
         "replace": "Mein Diagramm ersetzen",
         "notNow": "Nicht jetzt",
+        "show": "Zeigen, was der Lauf dem Modell hinzugefügt hat",
         "updated": "Ihr Diagramm enthält jetzt, was der Lauf dem Modell hinzugefügt hat.",
         "expired": "Das Modell des Laufs ist nicht mehr auf dem Server. Generieren Sie erneut, um es zu erhalten.",
         "failed": "Das Modell des Laufs konnte nicht geladen werden.",

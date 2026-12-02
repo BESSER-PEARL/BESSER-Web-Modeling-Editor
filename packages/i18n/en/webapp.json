@@ -1725,6 +1725,7 @@
         "update": "Update my diagram",
         "replace": "Replace my diagram",
         "notNow": "Not now",
+        "show": "Show what the run added to the model",
         "updated": "Your diagram now includes what the run added to the model.",
         "expired": "The run's model is no longer on the server. Generate again to get it.",
         "failed": "Could not load the run's model.",

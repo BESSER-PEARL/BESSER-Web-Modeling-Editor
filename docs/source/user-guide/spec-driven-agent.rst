@@ -236,7 +236,9 @@ the run added to the model, with two buttons:
 * **Update my diagram** loads the run's class diagram into your project. The
   classes and attributes that were already there keep their place on the canvas;
   your other diagrams are not touched.
-* **Not now** closes the offer for that run and leaves your diagram as it is.
+* **Not now** leaves your diagram as it is and folds the offer to one line,
+  **Show what the run added to the model**, which opens it again for as long as
+  the server keeps the run.
 
 The editor never loads it on its own: the run works the change out with an AI
 model, which can be wrong, and you may have edited the diagram while the run was
@@ -248,7 +250,8 @@ the run started are lost.
 A project set to push every finished run to GitHub gets this model with the push
 (see `Saving the result to GitHub`_), so its card offers nothing. A model you
 took from the card is not taken or asked about again when you later save the run
-to GitHub. The run's model stays available as long as its download.
+to GitHub; if you keep your own model when saving it, the card folds the offer as
+**Not now** does. The run's model stays available as long as its download.
 
 Coming back later
 ~~~~~~~~~~~~~~~~~

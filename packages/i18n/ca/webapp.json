@@ -1717,6 +1717,7 @@
         "update": "Actualitza el meu diagrama",
         "replace": "Reemplaça el meu diagrama",
         "notNow": "Ara no",
+        "show": "Mostra el que l'execució ha afegit al model",
         "updated": "El teu diagrama ara inclou el que l'execució ha afegit al model.",
         "expired": "El model de l'execució ja no és al servidor. Torna a generar per obtenir-lo.",
         "failed": "No s'ha pogut carregar el model de l'execució.",
