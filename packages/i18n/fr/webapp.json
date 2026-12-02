@@ -84,7 +84,9 @@
       "unknown": "{{repo}} : impossible de joindre GitHub",
       "unlinked": "Lier ce projet à un dépôt GitHub",
       "not-in-tab": "{{repo}} : GitHub n’est pas connecté dans cet onglet"
-    }
+    },
+    "baseGuiPage": "Page de base",
+    "selectGuiVariant": "Sélectionner la variante de page"
   },
   "nav": {
     "editors": "Éditeurs",
@@ -193,7 +195,8 @@
       "howItWorks": "Comment fonctionne cet éditeur ?",
       "startTutorial": "Démarrer le tutoriel",
       "keyboardShortcuts": "Raccourcis clavier",
-      "aboutBesser": "À propos de BESSER"
+      "aboutBesser": "À propos de BESSER",
+      "tutorials": "Tutoriels"
     }
   },
   "agentConfig": {
@@ -652,6 +655,11 @@
       "invalidGovernance": "Vérifiez la politique de gouvernance de la passerelle « {{gateway}} ». Voir la console du navigateur pour les détails.",
       "deploymentDiagramRequired": "Aucun contenu dans le diagramme de déploiement — ajoutez au moins un élément avant de générer.",
       "noLinkedAgents": "Aucun agent n'est encore lié à un artefact. Dérivez le diagramme de déploiement via BPMN → Composant pour relier les contextes d'agent."
+    },
+    "readAloudAudio": {
+      "title": "Générer sans audio ?",
+      "description": "L'audio des textes à lire à voix haute n'a pas pu être créé : {{reason}} Générer tout de même l'application web, sans l'audio ? Les textes restent du texte simple.",
+      "confirm": "Générer sans audio"
     }
   },
   "project": {
@@ -2830,7 +2838,27 @@
         "regenerateWithAi": "Régénérer avec l'IA",
         "replaceWithBase": "Remplacer par la base",
         "untitledPage": "Page sans titre",
-        "copySuffix": "Copie"
+        "copySuffix": "Copie",
+        "definedGuiRules": "Règles de personnalisation de la GUI définies",
+        "definedGuiRulesDescription": "La page est adaptée avec les règles de contenu, de texte et de style de la GUI de ce profil. L'adaptation du contenu et les modifications de texte utilisent un LLM.",
+        "pagesLabel": "Pages",
+        "allPages": "Toutes les pages",
+        "guiSettings_one": "{{count}} paramètre de GUI défini pour ce profil.",
+        "guiSettings_other": "{{count}} paramètres de GUI définis pour ce profil.",
+        "readAloudHint": " La lecture à voix haute ajoute des commandes de lecture sous les blocs de texte.",
+        "noGuiRules": "Aucune règle de GUI n'est définie pour ce profil. Ajoutez-les d'abord dans le profil utilisateur sous GUI ? Présentation, Contenu ou Modalité.",
+        "translatePage": "Traduction du texte de la page",
+        "personalizePageText": "Personnalisation du texte de la page",
+        "visualFallbackText": "Continuer avec les règles visuelles uniquement ? La personnalisation du texte a échoué, la formulation d'origine sera donc conservée.",
+        "visualFallbackRules": "Continuer en appliquant les règles de GUI définies à la page de base ?",
+        "visualFallbackCopy": "Souhaitez-vous tout de même créer une copie à personnaliser manuellement ?",
+        "applyVisualRules": "Appliquer les règles visuelles",
+        "applyRules": "Appliquer les règles",
+        "variantExistsRulesDescription": "Une variante personnalisée pour \"{{name}}\" existe déjà. La créer à nouveau remplacera son contenu actuel par la page de base et appliquera les règles de GUI définies. Continuer ?",
+        "regenerateAi": "Régénérer avec l'IA",
+        "createVariantsTitle": "Créer des variantes de page",
+        "createVariantsDescription": "Choisissez un profil utilisateur et les pages à personnaliser.",
+        "createVariants": "Créer les variantes"
       },
       "columnsManager": {
         "title": "Colonnes du tableau",
@@ -3019,6 +3047,30 @@
         "hint": "Cliquez sur une page pour l’ouvrir",
         "summary": "Pages : {{pages}} · Liens dans les pages : {{links}}",
         "canvasLabel": "Carte de navigation. Pages : {{pages}}. Liens dans les pages : {{links}}."
+      },
+      "readAloud": {
+        "play": "Lire",
+        "playSummary": "Lire le résumé",
+        "listenText": "Écouter ce texte",
+        "listenSummary": "Écouter le résumé",
+        "summaryAudio": "Audio du résumé",
+        "textAudio": "Audio du texte",
+        "stop": "Arrêter",
+        "pause": "Pause",
+        "generating": "Génération…",
+        "generatingAudio": "Génération de l'audio…",
+        "aiVoice": "Voix générée par IA",
+        "previewFailed": "L'aperçu audio a échoué. Appuyez sur Lire pour réessayer.",
+        "playbackFailed": "L'audio n'a pas pu être lu. Appuyez sur Lire pour le générer à nouveau.",
+        "errors": {
+          "unexpectedResponse": "Le service audio a renvoyé une réponse inattendue. Réessayez plus tard.",
+          "noReadableText": "Cet élément ne contient aucun texte lisible à prévisualiser.",
+          "oneBlockAtATime": "Prévisualisez un seul bloc de texte à la fois.",
+          "invalidClip": "Le service audio a renvoyé un clip non valide. Réessayez.",
+          "unavailable": "L'aperçu audio n'est pas disponible sur ce serveur.",
+          "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
+          "canceled": "Aperçu annulé"
+        }
       }
     },
     "loadingGuiEditor": "Chargement de l'éditeur GUI…",
@@ -4023,6 +4075,12 @@
       "failed": "Échec de la vérification sémantique : {{error}}",
       "errorsLabel": "Erreurs :",
       "warningsLabel": "Avertissements :"
+    },
+    "personalization": {
+      "profileLevel": "Utilisateur (niveau profil)",
+      "element": "élément",
+      "unnamedProfile": "profil sans nom",
+      "conflict": "Conflit de personnalisation dans le profil {{profile}} : le champ \"{{field}}\" a des valeurs incompatibles : {{details}}."
     }
   },
   "quantum": {
@@ -4897,7 +4955,24 @@
     "noProfilesTitle": "Aucun profil utilisateur trouvé",
     "noProfilesGuide": "Pour utiliser cette fonctionnalité, modélisez d'abord vos utilisateurs finaux dans la perspective de modélisation utilisateur. Ajoutez un diagramme utilisateur, définissez-y vos profils, puis revenez ici pour personnaliser votre agent.",
     "applyingLabel": "Personnalisation du modèle agent en cours…",
-    "applyingHint": "Cela peut prendre jusqu'à une minute. Veuillez patienter."
+    "applyingHint": "Cela peut prendre jusqu'à une minute. Veuillez patienter.",
+    "title": "Personnaliser",
+    "description": "Créez une variante personnalisée du modèle d'agent à partir d'un profil utilisateur",
+    "selectProfile": "Sélectionner un profil utilisateur",
+    "selectProfilePlaceholder": "Choisir un profil...",
+    "noProfiles": "Aucun profil utilisateur disponible",
+    "noAgentDiagram": "Aucun diagramme d'agent n'est actif actuellement",
+    "notAgentDiagram": "Le diagramme actif n'est pas un diagramme d'agent",
+    "profileNotFound": "Le profil sélectionné est introuvable",
+    "noValidBase": "Impossible de résoudre le modèle d'agent de base",
+    "noValidProfiles": "Aucun profil valide trouvé dans le diagramme sélectionné",
+    "applying": "Application de la personnalisation...",
+    "apply": "Appliquer la personnalisation",
+    "success": "Personnalisation appliquée avec succès",
+    "transformFailed": "Échec de la personnalisation : {{message}}",
+    "transformTimeout": "La demande de personnalisation a expiré (>10 minutes)",
+    "error": "Impossible d'appliquer la personnalisation",
+    "unnamedUser": "Utilisateur sans nom"
   },
   "recommendPersonalization": {
     "title": "Recommander la personnalisation",
@@ -4922,6 +4997,124 @@
     "applied": "Recommandations de personnalisation appliquées avec succès.",
     "failed": "Impossible d'obtenir la recommandation : {{message}}",
     "validating": "Validation...",
-    "validationFailed": "Le diagramme contient des erreurs de validation. Veuillez les corriger avant d'appliquer les recommandations."
+    "validationFailed": "Le diagramme contient des erreurs de validation. Veuillez les corriger avant d'appliquer les recommandations.",
+    "methodRag": "RAG",
+    "applySelected_one": "Appliquer ({{count}} modification)",
+    "fields": {
+      "language": "Langue",
+      "conversationalTone": "Ton conversationnel",
+      "explanationStyle": "Style d'explication",
+      "languageComplexity": "Complexité du langage",
+      "sentenceLength": "Longueur des phrases",
+      "useAbbreviations": "Utiliser des abréviations",
+      "fontSize": "Taille de police",
+      "fontFamily": "Famille de police",
+      "lineSpacing": "Interligne",
+      "alignment": "Alignement",
+      "textColor": "Couleur du texte",
+      "contrast": "Contraste",
+      "voiceGender": "Genre de la voix",
+      "voiceSpeed": "Vitesse de la voix",
+      "inputModalities": "Modalités d'entrée",
+      "outputModalities": "Modalités de sortie",
+      "adaptContent": "Adapter le contenu"
+    }
+  },
+  "personalizationOverview": {
+    "title": "Aperçu de la personnalisation",
+    "description": "Consultez vos modèles d'utilisateurs, vos agents et interfaces web par défaut, ainsi que les personnalisations déjà appliquées.",
+    "step1": "1. Modèles d'utilisateurs",
+    "step2": "2. Produits par défaut et personnalisation appliquée",
+    "noProfiles": "Aucun profil utilisateur trouvé. Ajoutez d'abord un élément User à un diagramme d'utilisateur.",
+    "settings_one": "{{count}} paramètre défini",
+    "settings_other": "{{count}} paramètres définis",
+    "noSettings": "Manquant : aucune règle de personnalisation",
+    "noSettingsHint": "Règles de personnalisation manquantes : un modèle d'utilisateur est défini, mais aucune règle n'indique comment adapter les agents et les interfaces web pour lui. Double-cliquez sur un élément ou un attribut de profil pour ajouter des règles, ou utilisez Recommander la personnalisation.",
+    "noTargets": "Ce projet ne contient pas encore d'agent ni d'interface web. Créez-en un pour le personnaliser.",
+    "defaultAgent": "Agent par défaut",
+    "defaultWebUi": "Interface web par défaut",
+    "open": "Ouvrir",
+    "applied": "personnalisé",
+    "notApplied": "pas encore personnalisé",
+    "personalize": "Personnaliser",
+    "reapply": "Réappliquer",
+    "howTo": "Un clic sur un bouton ouvre l'éditeur d'agent ou d'interface web ; utilisez son bouton Personnaliser pour appliquer le profil sélectionné.",
+    "close": "Fermer"
+  },
+  "userProfileForm": {
+    "title": "Formulaire de profil utilisateur",
+    "closeAria": "Fermer le formulaire de profil utilisateur",
+    "metamodelUnavailable": "Le métamodèle utilisateur n'est pas encore disponible. Ouvrez ceci dans un diagramme de profil utilisateur une fois l'éditeur entièrement chargé.",
+    "addProfile": "Ajouter un profil",
+    "footerHint": "Chaque profil est un User accompagné de ses éléments connectés. Les modifications se synchronisent en direct avec le diagramme ; renseignez une valeur pour transformer un champ en critère de correspondance.",
+    "profile": "Profil",
+    "profileName": "Nom du profil",
+    "profileNamePlaceholder": "Nommer ce profil…",
+    "removeProfile": "Supprimer le profil",
+    "removeNamed": "Supprimer {{name}}",
+    "profilePersonalization": "Personnalisation du profil",
+    "attributes": "Attributs",
+    "noParts": "Aucune partie n'est définie dans le métamodèle.",
+    "include": "Inclure",
+    "add": "Ajouter",
+    "addNamed": "Ajouter {{name}}",
+    "notIncluded": "Non inclus.",
+    "noneAdded": "Aucun élément {{name}} ajouté pour le moment.",
+    "comparisonOperatorAria": "Opérateur de comparaison de {{name}}",
+    "valueAria": "Valeur de {{name}}",
+    "valuePlaceholder": "valeur"
+  },
+  "tutorials": {
+    "pageTitle": "Tutoriels",
+    "pageDescription": "Des guides pratiques pour tirer le meilleur parti de l'éditeur.",
+    "listHeading": "Tutoriels",
+    "docsLink": "Ouvrir la documentation BESSER",
+    "personalization": {
+      "label": "Personnalisation",
+      "summary": "Les personnes diffèrent par leurs besoins, leurs capacités, leurs préférences et leurs attentes. L'application par défaut peut ne pas être assez inclusive, accessible ou conviviale pour tout le monde. Dans BESSER, vous partez d'une seule application de base et vous décrivez les groupes de personnes qui l'utiliseront. L'outil génère ensuite automatiquement une version adaptée par groupe, tout en conservant le comportement de base commun à tous. Ce tutoriel commence par le modèle d'utilisateurs, partagé par toutes les cibles, puis montre comment adapter un agent et comment adapter une GUI.",
+      "modelUsers": {
+        "title": "Modélisez vos utilisateurs",
+        "body": "<p>Ouvrez la barre latérale et passez au <strong>diagramme d'utilisateurs</strong>. C'est ici que vous décrivez les personnes auxquelles votre système est destiné, que vous adaptiez un agent ou une GUI.</p><p>Faites glisser un élément <strong>User</strong> sur le canevas pour chaque groupe que vous souhaitez prendre en charge, par exemple <code>YoungParaplegic</code> et <code>OlderAdult</code>. Chaque élément représente une catégorie d'utilisateurs, et non une personne en particulier. Les mêmes profils servent pour toutes les cibles : la seule différence est le modèle que vous personnalisez ensuite.</p>"
+      },
+      "defineSpecs": {
+        "title": "Décrivez ce qui distingue chaque groupe",
+        "imageAlt": "Diagramme d'utilisateurs avec un utilisateur ParaplegicYoung relié à un élément Disability et à un attribut d'âge défini à moins de 14 ans, un utilisateur Elderly avec un attribut d'âge défini à plus de 65 ans, et le panneau des propriétés de personnalisation ouvert à droite",
+        "body": "<p>Cliquez sur un élément User pour ouvrir ses propriétés. Renseignez les attributs qui décrivent ce groupe. Pour <code>YoungParaplegic</code>, vous pouvez indiquer une tranche d'âge jeune, un handicap physique et un besoin de conseils d'exercice adaptés à une mobilité réduite du bas du corps. Pour <code>OlderAdult</code>, vous pouvez indiquer une tranche d'âge plus élevée, une préférence pour un langage simple et encourageant, et un rythme d'interaction plus lent.</p><p>Les attributs disponibles comprennent l'âge, les compétences, la langue, la formation et les besoins d'accessibilité. Vous n'avez pas à tout renseigner. Concentrez-vous sur les différences qui comptent réellement pour le comportement de votre système avec chaque groupe.</p>"
+      },
+      "createVariants": {
+        "title": "Générez les variantes adaptées",
+        "imageAlt": "Diagramme d'agent montrant un chatbot de salle de sport avec la liste déroulante des variantes ouverte, qui propose le modèle d'agent de base, ParaplegicYoung et Elderly comme variantes disponibles",
+        "body": "<p>Une fois vos utilisateurs décrits, ouvrez le modèle que vous souhaitez adapter. Passez à votre <strong>diagramme d'agent</strong> et cliquez sur le bouton <strong>Personnaliser</strong> dans la barre supérieure (l'icône de personnes). Sélectionnez les groupes d'utilisateurs ciblés et confirmez.</p><p>L'éditeur crée une variante adaptée de votre agent pour chaque groupe sélectionné. Pour le chatbot de salle de sport, vous obtenez une variante YoungParaplegic et une variante OlderAdult, chacune ajustée à son groupe tout en partageant la même structure de conversation. Vous pouvez passer de l'une à l'autre grâce au sélecteur de la barre supérieure et modifier chacune indépendamment avant le déploiement.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Facultatif : laissez l'outil suggérer des adaptations",
+        "body": "<p>Si vous ne savez pas comment votre agent doit se comporter différemment pour chaque groupe d'utilisateurs, BESSER peut vous aider à le déterminer. Dans votre <strong>diagramme d'utilisateurs</strong>, cliquez sur le bouton <strong>Recommander</strong> de la barre supérieure (l'icône d'étincelle). L'outil examine les descriptions de vos utilisateurs et suggère les adaptations qui auraient du sens pour chaque groupe.</p><p>Vous pouvez examiner ces suggestions, ajuster ce qui ne convient pas, puis les appliquer pour générer vos variantes. C'est un bon point de départ lorsque vous avez décrit vos utilisateurs mais réfléchissez encore à ce que les différences doivent signifier en pratique.</p>"
+      },
+      "jumpTo": "Aller à :",
+      "sections": {
+        "agent": "Adapter un agent",
+        "gui": "Adapter une GUI"
+      },
+      "gui": {
+        "base": {
+          "title": "Partir de la page de base",
+          "imageAlt": "Éditeur de GUI affichant la page Certificat de résidence de Madrid dans sa version d'origine, avec une taille de texte et un espacement normaux",
+          "body": "<p>Concevez la page une seule fois dans le <strong>diagramme de GUI</strong>. C'est la version <strong>de base</strong>, partagée par tous les utilisateurs. L'exemple est une page de mairie.</p>"
+        },
+        "rules": {
+          "title": "Définir les règles de GUI du profil",
+          "body": "<p>Dans le <strong>diagramme d'utilisateurs</strong>, ouvrez les paramètres de personnalisation du profil (ici <code>Elderly</code>) et définissez les règles de GUI :</p><ul><li>une <strong>taille de texte plus grande</strong></li><li>un <strong>interligne plus grand</strong></li><li>une <strong>complexité du langage plus simple</strong> et des phrases plus courtes</li></ul>"
+        },
+        "apply": {
+          "title": "Personnaliser la page",
+          "body": "<p>Dans le <strong>diagramme de GUI</strong>, cliquez sur <strong>Personnaliser</strong> dans la barre supérieure et choisissez le profil (et les pages à adapter). Les règles de GUI définies du profil sont appliquées à une copie de la page. La page de base reste inchangée.</p>"
+        },
+        "result": {
+          "title": "Examiner la variante",
+          "imageAlt": "Éditeur de GUI affichant la variante Elderly de la même page, avec un texte plus grand, plus d'espacement et des phrases plus courtes et plus simples",
+          "body": "<p>Utilisez la liste déroulante <strong>Variante</strong> de la barre supérieure (ici <code>Elderly</code>) pour basculer entre la page de base et la variante de la page sélectionnée : texte plus grand, plus d'espacement, formulations plus simples et plus courtes. Vous pouvez toujours modifier la variante à la main.</p><p>Déployez ou générez l'application pour obtenir une version par profil.</p>"
+        }
+      }
+    }
   }
 }
