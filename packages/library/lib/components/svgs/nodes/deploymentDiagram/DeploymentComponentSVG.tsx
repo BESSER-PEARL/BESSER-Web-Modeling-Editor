@@ -6,7 +6,7 @@ import AssessmentIcon from "../../AssessmentIcon"
 import { SVGComponentProps } from "@/types/SVG"
 import { DeploymentComponentProps } from "@/types"
 import { getCustomColorsFromData } from "@/utils/layoutUtils"
-import { isAgentStereotype } from "@/utils/agenticTokens"
+import { hasAgentRolePreset } from "@/utils/agenticTokens"
 import { AgenticBotIcon } from "@/components/svgs/icons/agentic"
 import { DEFAULT_COMPONENT_STEREOTYPE } from "@/nodes/componentDiagram/stereotypeDefaults"
 
@@ -67,7 +67,7 @@ export const DeploymentComponentSVG: React.FC<Props> = ({
           />
         </g>
 
-        {isAgentStereotype(stereotype) && (
+        {hasAgentRolePreset(stereotype) && (
           <AgenticBotIcon x={7} y={7} color={strokeColor} />
         )}
 
