@@ -1,4 +1,6 @@
 import React, { useState } from "react"
+import { ThemeProvider } from "@mui/material/styles"
+import { inspectorTheme } from "@/styles/inspector-theme"
 import {
   Box,
   Button,
@@ -8,8 +10,8 @@ import {
   DialogTitle,
   FormControlLabel,
   IconButton,
-  MenuItem,
-  Select,
+  NativeSelect,
+  OutlinedInput,
   TextField,
   Typography,
 } from "@mui/material"
@@ -108,7 +110,8 @@ const controlSx = {
   minWidth: 0,
   width: 150,
   fontSize: 13,
-  "& .MuiSelect-select": { py: 0.5 },
+  "& .MuiSelect-select, & .MuiNativeSelect-select": { py: 0.5 },
+  "& .MuiNativeSelect-icon": { color: "var(--besser-gray-variant, #495057)" },
 }
 const rowSx = {
   display: "flex",
@@ -154,22 +157,22 @@ const OptionSelect: React.FC<{
   title,
 }) => (
   <Row label={label} disabled={disabled} title={title}>
-    <Select
+    <NativeSelect
       size="small"
+      input={<OutlinedInput size="small" />}
       sx={controlSx}
       value={value}
-      displayEmpty
       disabled={disabled}
       inputProps={{ "aria-label": label }}
       onChange={(event) => onChange(String(event.target.value))}
     >
-      {emptyLabel !== undefined && <MenuItem value="">{emptyLabel}</MenuItem>}
+      {emptyLabel !== undefined && <option value="">{emptyLabel}</option>}
       {options.map((option) => (
-        <MenuItem key={option} value={option}>
+        <option key={option} value={option}>
           {optionLabel(option)}
-        </MenuItem>
+        </option>
       ))}
-    </Select>
+    </NativeSelect>
   </Row>
 )
 
@@ -213,7 +216,7 @@ const ColorField: React.FC<{
     minWidth: 0,
     borderRadius: "50%",
     border: "1px solid",
-    borderColor: "divider",
+    borderColor: "var(--besser-gray, #e9ecef)",
     outline: selected ? "2px solid" : "none",
     outlineColor: "primary.main",
     outlineOffset: 1,
@@ -305,10 +308,10 @@ const NumberPresetField: React.FC<{
   return (
     <>
       <Row label={label}>
-        <Select
+        <NativeSelect
           size="small"
+          input={<OutlinedInput size="small" />}
           sx={controlSx}
-          displayEmpty
           inputProps={{ "aria-label": label }}
           value={custom ? "custom" : value === undefined ? "" : String(value)}
           onChange={(event) => {
@@ -317,16 +320,14 @@ const NumberPresetField: React.FC<{
             if (selected !== "custom") onChange(parseNumber(selected))
           }}
         >
-          <MenuItem value="">{t("personalizationEditor.original")}</MenuItem>
+          <option value="">{t("personalizationEditor.original")}</option>
           {presets.map((preset) => (
-            <MenuItem key={preset.value} value={String(preset.value)}>
+            <option key={preset.value} value={String(preset.value)}>
               {t(`personalizationEditor.${preset.labelKey}`)}
-            </MenuItem>
+            </option>
           ))}
-          <MenuItem value="custom">
-            {t("personalizationEditor.custom")}
-          </MenuItem>
-        </Select>
+          <option value="custom">{t("personalizationEditor.custom")}</option>
+        </NativeSelect>
       </Row>
       {custom && (
         <Row label={customLabel}>
@@ -486,7 +487,13 @@ const PersonalizationHelp: React.FC<{
             </li>
           ))}
         </ul>
-        <Typography sx={{ mt: 1.5, fontSize: 12, color: "text.secondary" }}>
+        <Typography
+          sx={{
+            mt: 1.5,
+            fontSize: 12,
+            color: "var(--besser-gray-variant, #495057)",
+          }}
+        >
           {h("disclaimer")}
         </Typography>
       </DialogContent>
@@ -501,7 +508,7 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({
     sx={{
       fontSize: 12,
       fontWeight: 600,
-      color: "text.secondary",
+      color: "var(--besser-gray-variant, #495057)",
       mt: 1,
       mb: 0.25,
     }}
@@ -522,7 +529,7 @@ const TargetSection: React.FC<{
       my: 1,
       p: 1.25,
       border: "1px solid",
-      borderColor: "divider",
+      borderColor: "var(--besser-gray, #e9ecef)",
       borderRadius: 1,
     }}
   >
@@ -687,371 +694,381 @@ export const PersonalizationEditor: React.FC<Props> = ({
       recordGuiRuleChange(field, fieldValue === true)
   }
 
+  // Themed here so it looks the same inside the editor's inspector and in the webapp's profile form.
   return (
-    <Box sx={{ fontSize: 13 }}>
-      <Button
-        fullWidth
-        variant="outlined"
-        size="small"
-        onClick={() => setOpen((o) => !o)}
-        title={p("toggleTitle")}
-        aria-expanded={open}
-        sx={{
-          justifyContent: "space-between",
-          textTransform: "none",
-          fontSize: 13,
-          fontWeight: 600,
-          height: 32,
-        }}
-      >
-        <Box
-          component="span"
-          sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+    <ThemeProvider theme={inspectorTheme}>
+      <Box sx={{ fontSize: 13 }}>
+        <Button
+          fullWidth
+          variant="outlined"
+          size="small"
+          onClick={() => setOpen((o) => !o)}
+          title={p("toggleTitle")}
+          aria-expanded={open}
+          sx={{
+            justifyContent: "space-between",
+            textTransform: "none",
+            fontSize: 13,
+            fontWeight: 600,
+            height: 32,
+          }}
         >
-          {label ?? p("defaultLabel")}
-          {active && (
-            <Box
-              component="span"
-              aria-hidden
-              sx={{
-                width: 7,
-                height: 7,
-                borderRadius: "50%",
-                bgcolor: "primary.main",
-                flexShrink: 0,
-              }}
-            />
-          )}
-        </Box>
-        <Box component="span" aria-hidden sx={{ fontSize: 12 }}>
-          {open ? "▾" : "▸"}
-        </Box>
-      </Button>
-      {open && (
-        <Box sx={{ mt: 0.75 }}>
-          <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-            <Button
-              size="small"
-              variant="text"
-              onClick={() => setHelpOpen(true)}
-              title={p("helpButtonTitle")}
-              sx={{ textTransform: "none", fontSize: 12, py: 0 }}
-            >
-              {p("helpButton")}
-            </Button>
+          <Box
+            component="span"
+            sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
+          >
+            {label ?? p("defaultLabel")}
+            {active && (
+              <Box
+                component="span"
+                aria-hidden
+                sx={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: "50%",
+                  bgcolor: "primary.main",
+                  flexShrink: 0,
+                }}
+              />
+            )}
           </Box>
-          <PersonalizationHelp
-            open={helpOpen}
-            onClose={() => setHelpOpen(false)}
-            t={t}
-          />
-
-          <TargetSection title={p("agent")} ariaLabel={p("agentAria")}>
-            {presentationVisible && (
-              <>
-                <SectionTitle>{p("sections.presentation")}</SectionTitle>
-                {isVisible("presentation.language") && (
-                  <OptionSelect
-                    label={p("fields.language")}
-                    value={presentation.language ?? CONTENT_DEFAULT}
-                    options={PERSONALIZATION_OPTIONS.language}
-                    optionLabel={optionLabel}
-                    onChange={(language) =>
-                      patchPresentation({
-                        language: (language ||
-                          undefined) as UserPresentationSpec["language"],
-                      })
-                    }
-                  />
-                )}
-                {isVisible("presentation.conversationalTone") && (
-                  <OptionSelect
-                    label={p("fields.conversationalTone")}
-                    title={p("fields.conversationalToneHelp")}
-                    value={
-                      presentation.conversationalTone ??
-                      presentation.style ??
-                      CONTENT_DEFAULT
-                    }
-                    options={PERSONALIZATION_OPTIONS.conversationalTone}
-                    optionLabel={optionLabel}
-                    onChange={(tone) =>
-                      patchPresentation({
-                        conversationalTone: (tone ||
-                          undefined) as UserPresentationSpec["conversationalTone"],
-                        style: undefined,
-                      })
-                    }
-                  />
-                )}
-                {isVisible("presentation.explanationStyle") && (
-                  <OptionSelect
-                    label={p("fields.explanationStyle")}
-                    title={p("fields.explanationStyleHelp")}
-                    value={presentation.explanationStyle ?? CONTENT_DEFAULT}
-                    options={PERSONALIZATION_OPTIONS.explanationStyle}
-                    optionLabel={optionLabel}
-                    onChange={(style) =>
-                      patchPresentation({
-                        explanationStyle:
-                          style as UserPresentationSpec["explanationStyle"],
-                      })
-                    }
-                  />
-                )}
-                {isVisible("presentation.languageComplexity") && (
-                  <OptionSelect
-                    label={p("fields.languageComplexity")}
-                    value={presentation.languageComplexity ?? CONTENT_DEFAULT}
-                    options={PERSONALIZATION_OPTIONS.languageComplexity}
-                    optionLabel={optionLabel}
-                    onChange={(complexity) =>
-                      patchPresentation({
-                        languageComplexity: (complexity ||
-                          undefined) as UserPresentationSpec["languageComplexity"],
-                      })
-                    }
-                  />
-                )}
-                {isVisible("presentation.sentenceLength") && (
-                  <OptionSelect
-                    label={p("fields.sentenceLength")}
-                    value={presentation.sentenceLength ?? CONTENT_DEFAULT}
-                    options={PERSONALIZATION_OPTIONS.sentenceLength}
-                    optionLabel={optionLabel}
-                    onChange={(length) =>
-                      patchPresentation({
-                        sentenceLength: (length ||
-                          undefined) as UserPresentationSpec["sentenceLength"],
-                      })
-                    }
-                  />
-                )}
-                {isVisible("presentation.useAbbreviations") && (
-                  <CheckField
-                    label={p("fields.useAbbreviations")}
-                    checked={presentation.useAbbreviations ?? false}
-                    onChange={(checked) =>
-                      patchPresentation({
-                        useAbbreviations: checked || undefined,
-                      })
-                    }
-                  />
-                )}
-                <TextStyleFields
-                  presentation={presentation}
-                  onChange={patchPresentation}
-                  isVisible={isVisible}
-                  t={t}
-                  optionLabel={optionLabel}
-                />
-              </>
-            )}
-            {contentVisible && (
-              <>
-                <SectionTitle>{p("sections.content")}</SectionTitle>
-                <CheckField
-                  label={p("fields.adaptContent")}
-                  checked={content.adaptContentToUserProfile ?? false}
-                  onChange={(checked) =>
-                    patchContent({
-                      adaptContentToUserProfile: checked || undefined,
-                    })
-                  }
-                />
-                <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-                  {p("fields.adaptContentHint")}
-                </Typography>
-              </>
-            )}
-            {modalityVisible && (
-              <>
-                <SectionTitle>{p("sections.modality")}</SectionTitle>
-                {isVisible("modality.inputModalities") && (
-                  <Row
-                    label={p("fields.input")}
-                    title={p("modalities.textAlwaysEnabled")}
-                  >
-                    <CheckField
-                      label={p("modalities.speech")}
-                      checked={(modality.inputModalities ?? []).includes(
-                        "speech"
-                      )}
-                      onChange={(checked) =>
-                        patchModality({
-                          inputModalities: speechModalities(checked),
-                        })
-                      }
-                    />
-                  </Row>
-                )}
-                {isVisible("modality.outputModalities") && (
-                  <Row
-                    label={p("fields.output")}
-                    title={p("modalities.textAlwaysEnabled")}
-                  >
-                    <CheckField
-                      label={p("modalities.speech")}
-                      checked={speechOutputEnabled}
-                      onChange={(checked) =>
-                        patchModality({
-                          outputModalities: speechModalities(checked),
-                        })
-                      }
-                    />
-                  </Row>
-                )}
-                {isVisible("modality.voiceGender") && (
-                  <OptionSelect
-                    label={p("fields.voiceGender")}
-                    disabled={!speechOutputEnabled}
-                    title={
-                      speechOutputEnabled
-                        ? undefined
-                        : p("fields.voiceGenderDisabled")
-                    }
-                    value={modality.voiceGender ?? ""}
-                    options={PERSONALIZATION_OPTIONS.voiceGender}
-                    optionLabel={optionLabel}
-                    emptyLabel={p("original")}
-                    onChange={(gender) =>
-                      patchModality({
-                        voiceGender: (gender ||
-                          undefined) as UserModalitySpec["voiceGender"],
-                      })
-                    }
-                  />
-                )}
-                {isVisible("modality.voiceSpeed") && (
-                  <Row
-                    label={p("fields.voiceSpeed")}
-                    disabled={!speechOutputEnabled}
-                    title={
-                      speechOutputEnabled
-                        ? undefined
-                        : p("fields.voiceSpeedDisabled")
-                    }
-                  >
-                    <TextField
-                      size="small"
-                      type="number"
-                      sx={controlSx}
-                      disabled={!speechOutputEnabled}
-                      placeholder={p("original")}
-                      inputProps={{
-                        step: 0.1,
-                        "aria-label": p("fields.voiceSpeed"),
-                      }}
-                      value={modality.voiceSpeed ?? ""}
-                      onChange={(event) =>
-                        patchModality({
-                          voiceSpeed: parseNumber(event.target.value),
-                        })
-                      }
-                    />
-                  </Row>
-                )}
-              </>
-            )}
-            {hasSuggestions && (
+          <Box component="span" aria-hidden sx={{ fontSize: 12 }}>
+            {open ? "▾" : "▸"}
+          </Box>
+        </Button>
+        {open && (
+          <Box sx={{ mt: 0.75 }}>
+            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
               <Button
                 size="small"
                 variant="text"
-                onClick={() => setShowAll((v) => !v)}
-                sx={{ textTransform: "none", fontSize: 12, mt: 0.5, px: 0 }}
+                onClick={() => setHelpOpen(true)}
+                title={p("helpButtonTitle")}
+                sx={{ textTransform: "none", fontSize: 12, py: 0 }}
               >
-                {showAll ? p("showRecommended") : p("showAll")}
+                {p("helpButton")}
               </Button>
-            )}
-          </TargetSection>
-
-          <TargetSection title={p("gui")} ariaLabel={p("guiAria")}>
-            <SectionTitle>{p("sections.presentation")}</SectionTitle>
-            <OptionSelect
-              label={p("fields.language")}
-              value={guiPresentation.language ?? "original"}
-              options={PERSONALIZATION_OPTIONS.language}
-              optionLabel={optionLabel}
-              onChange={(language) =>
-                patchGuiPresentation({
-                  language:
-                    language === "original"
-                      ? undefined
-                      : (language as UserGuiPresentationSpec["language"]),
-                })
-              }
-            />
-            <OptionSelect
-              label={p("fields.textComplexity")}
-              value={guiPresentation.languageComplexity ?? "original"}
-              options={["original", "simple"]}
-              optionLabel={(option) =>
-                option === "simple" ? p("options.simpleText") : p("original")
-              }
-              onChange={(complexity) =>
-                patchGuiPresentation({
-                  languageComplexity:
-                    complexity === "simple" ? "simple" : undefined,
-                })
-              }
-            />
-            <OptionSelect
-              label={p("fields.sentenceLength")}
-              value={guiPresentation.sentenceLength ?? "original"}
-              options={PERSONALIZATION_OPTIONS.sentenceLength}
-              optionLabel={optionLabel}
-              onChange={(length) =>
-                patchGuiPresentation({
-                  sentenceLength:
-                    length === "original"
-                      ? undefined
-                      : (length as UserGuiPresentationSpec["sentenceLength"]),
-                })
-              }
-            />
-            <TextStyleFields
-              presentation={guiPresentation}
-              onChange={patchGuiPresentation}
+            </Box>
+            <PersonalizationHelp
+              open={helpOpen}
+              onClose={() => setHelpOpen(false)}
               t={t}
-              optionLabel={optionLabel}
             />
-            <SectionTitle>{p("sections.content")}</SectionTitle>
-            <CheckField
-              label={p("fields.adaptContent")}
-              checked={guiContent.adaptContentToUserProfile ?? false}
-              onChange={(checked) =>
-                patchGuiContent({
-                  adaptContentToUserProfile: checked || undefined,
-                })
-              }
-            />
-            <CheckField
-              label={p("fields.summarizeLongContent")}
-              checked={guiContent.summarizeLongContent ?? false}
-              onChange={(checked) =>
-                patchGuiContent({ summarizeLongContent: checked || undefined })
-              }
-            />
-            <SectionTitle>{p("sections.modality")}</SectionTitle>
-            <CheckField
-              label={p("fields.readAloud")}
-              checked={spec.gui?.modality?.readAloud ?? false}
-              onChange={(checked) => {
-                onChange(
-                  clean({
-                    ...spec,
-                    gui: {
-                      ...spec.gui,
-                      modality: { readAloud: checked || undefined },
-                    },
+
+            <TargetSection title={p("agent")} ariaLabel={p("agentAria")}>
+              {presentationVisible && (
+                <>
+                  <SectionTitle>{p("sections.presentation")}</SectionTitle>
+                  {isVisible("presentation.language") && (
+                    <OptionSelect
+                      label={p("fields.language")}
+                      value={presentation.language ?? CONTENT_DEFAULT}
+                      options={PERSONALIZATION_OPTIONS.language}
+                      optionLabel={optionLabel}
+                      onChange={(language) =>
+                        patchPresentation({
+                          language: (language ||
+                            undefined) as UserPresentationSpec["language"],
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("presentation.conversationalTone") && (
+                    <OptionSelect
+                      label={p("fields.conversationalTone")}
+                      title={p("fields.conversationalToneHelp")}
+                      value={
+                        presentation.conversationalTone ??
+                        presentation.style ??
+                        CONTENT_DEFAULT
+                      }
+                      options={PERSONALIZATION_OPTIONS.conversationalTone}
+                      optionLabel={optionLabel}
+                      onChange={(tone) =>
+                        patchPresentation({
+                          conversationalTone: (tone ||
+                            undefined) as UserPresentationSpec["conversationalTone"],
+                          style: undefined,
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("presentation.explanationStyle") && (
+                    <OptionSelect
+                      label={p("fields.explanationStyle")}
+                      title={p("fields.explanationStyleHelp")}
+                      value={presentation.explanationStyle ?? CONTENT_DEFAULT}
+                      options={PERSONALIZATION_OPTIONS.explanationStyle}
+                      optionLabel={optionLabel}
+                      onChange={(style) =>
+                        patchPresentation({
+                          explanationStyle:
+                            style as UserPresentationSpec["explanationStyle"],
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("presentation.languageComplexity") && (
+                    <OptionSelect
+                      label={p("fields.languageComplexity")}
+                      value={presentation.languageComplexity ?? CONTENT_DEFAULT}
+                      options={PERSONALIZATION_OPTIONS.languageComplexity}
+                      optionLabel={optionLabel}
+                      onChange={(complexity) =>
+                        patchPresentation({
+                          languageComplexity: (complexity ||
+                            undefined) as UserPresentationSpec["languageComplexity"],
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("presentation.sentenceLength") && (
+                    <OptionSelect
+                      label={p("fields.sentenceLength")}
+                      value={presentation.sentenceLength ?? CONTENT_DEFAULT}
+                      options={PERSONALIZATION_OPTIONS.sentenceLength}
+                      optionLabel={optionLabel}
+                      onChange={(length) =>
+                        patchPresentation({
+                          sentenceLength: (length ||
+                            undefined) as UserPresentationSpec["sentenceLength"],
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("presentation.useAbbreviations") && (
+                    <CheckField
+                      label={p("fields.useAbbreviations")}
+                      checked={presentation.useAbbreviations ?? false}
+                      onChange={(checked) =>
+                        patchPresentation({
+                          useAbbreviations: checked || undefined,
+                        })
+                      }
+                    />
+                  )}
+                  <TextStyleFields
+                    presentation={presentation}
+                    onChange={patchPresentation}
+                    isVisible={isVisible}
+                    t={t}
+                    optionLabel={optionLabel}
+                  />
+                </>
+              )}
+              {contentVisible && (
+                <>
+                  <SectionTitle>{p("sections.content")}</SectionTitle>
+                  <CheckField
+                    label={p("fields.adaptContent")}
+                    checked={content.adaptContentToUserProfile ?? false}
+                    onChange={(checked) =>
+                      patchContent({
+                        adaptContentToUserProfile: checked || undefined,
+                      })
+                    }
+                  />
+                  <Typography
+                    sx={{
+                      fontSize: 12,
+                      color: "var(--besser-gray-variant, #495057)",
+                    }}
+                  >
+                    {p("fields.adaptContentHint")}
+                  </Typography>
+                </>
+              )}
+              {modalityVisible && (
+                <>
+                  <SectionTitle>{p("sections.modality")}</SectionTitle>
+                  {isVisible("modality.inputModalities") && (
+                    <Row
+                      label={p("fields.input")}
+                      title={p("modalities.textAlwaysEnabled")}
+                    >
+                      <CheckField
+                        label={p("modalities.speech")}
+                        checked={(modality.inputModalities ?? []).includes(
+                          "speech"
+                        )}
+                        onChange={(checked) =>
+                          patchModality({
+                            inputModalities: speechModalities(checked),
+                          })
+                        }
+                      />
+                    </Row>
+                  )}
+                  {isVisible("modality.outputModalities") && (
+                    <Row
+                      label={p("fields.output")}
+                      title={p("modalities.textAlwaysEnabled")}
+                    >
+                      <CheckField
+                        label={p("modalities.speech")}
+                        checked={speechOutputEnabled}
+                        onChange={(checked) =>
+                          patchModality({
+                            outputModalities: speechModalities(checked),
+                          })
+                        }
+                      />
+                    </Row>
+                  )}
+                  {isVisible("modality.voiceGender") && (
+                    <OptionSelect
+                      label={p("fields.voiceGender")}
+                      disabled={!speechOutputEnabled}
+                      title={
+                        speechOutputEnabled
+                          ? undefined
+                          : p("fields.voiceGenderDisabled")
+                      }
+                      value={modality.voiceGender ?? ""}
+                      options={PERSONALIZATION_OPTIONS.voiceGender}
+                      optionLabel={optionLabel}
+                      emptyLabel={p("original")}
+                      onChange={(gender) =>
+                        patchModality({
+                          voiceGender: (gender ||
+                            undefined) as UserModalitySpec["voiceGender"],
+                        })
+                      }
+                    />
+                  )}
+                  {isVisible("modality.voiceSpeed") && (
+                    <Row
+                      label={p("fields.voiceSpeed")}
+                      disabled={!speechOutputEnabled}
+                      title={
+                        speechOutputEnabled
+                          ? undefined
+                          : p("fields.voiceSpeedDisabled")
+                      }
+                    >
+                      <TextField
+                        size="small"
+                        type="number"
+                        sx={controlSx}
+                        disabled={!speechOutputEnabled}
+                        placeholder={p("original")}
+                        inputProps={{
+                          step: 0.1,
+                          "aria-label": p("fields.voiceSpeed"),
+                        }}
+                        value={modality.voiceSpeed ?? ""}
+                        onChange={(event) =>
+                          patchModality({
+                            voiceSpeed: parseNumber(event.target.value),
+                          })
+                        }
+                      />
+                    </Row>
+                  )}
+                </>
+              )}
+              {hasSuggestions && (
+                <Button
+                  size="small"
+                  variant="text"
+                  onClick={() => setShowAll((v) => !v)}
+                  sx={{ textTransform: "none", fontSize: 12, mt: 0.5, px: 0 }}
+                >
+                  {showAll ? p("showRecommended") : p("showAll")}
+                </Button>
+              )}
+            </TargetSection>
+
+            <TargetSection title={p("gui")} ariaLabel={p("guiAria")}>
+              <SectionTitle>{p("sections.presentation")}</SectionTitle>
+              <OptionSelect
+                label={p("fields.language")}
+                value={guiPresentation.language ?? "original"}
+                options={PERSONALIZATION_OPTIONS.language}
+                optionLabel={optionLabel}
+                onChange={(language) =>
+                  patchGuiPresentation({
+                    language:
+                      language === "original"
+                        ? undefined
+                        : (language as UserGuiPresentationSpec["language"]),
                   })
-                )
-                recordGuiRuleChange("readAloud", checked)
-              }}
-            />
-          </TargetSection>
-        </Box>
-      )}
-    </Box>
+                }
+              />
+              <OptionSelect
+                label={p("fields.textComplexity")}
+                value={guiPresentation.languageComplexity ?? "original"}
+                options={["original", "simple"]}
+                optionLabel={(option) =>
+                  option === "simple" ? p("options.simpleText") : p("original")
+                }
+                onChange={(complexity) =>
+                  patchGuiPresentation({
+                    languageComplexity:
+                      complexity === "simple" ? "simple" : undefined,
+                  })
+                }
+              />
+              <OptionSelect
+                label={p("fields.sentenceLength")}
+                value={guiPresentation.sentenceLength ?? "original"}
+                options={PERSONALIZATION_OPTIONS.sentenceLength}
+                optionLabel={optionLabel}
+                onChange={(length) =>
+                  patchGuiPresentation({
+                    sentenceLength:
+                      length === "original"
+                        ? undefined
+                        : (length as UserGuiPresentationSpec["sentenceLength"]),
+                  })
+                }
+              />
+              <TextStyleFields
+                presentation={guiPresentation}
+                onChange={patchGuiPresentation}
+                t={t}
+                optionLabel={optionLabel}
+              />
+              <SectionTitle>{p("sections.content")}</SectionTitle>
+              <CheckField
+                label={p("fields.adaptContent")}
+                checked={guiContent.adaptContentToUserProfile ?? false}
+                onChange={(checked) =>
+                  patchGuiContent({
+                    adaptContentToUserProfile: checked || undefined,
+                  })
+                }
+              />
+              <CheckField
+                label={p("fields.summarizeLongContent")}
+                checked={guiContent.summarizeLongContent ?? false}
+                onChange={(checked) =>
+                  patchGuiContent({
+                    summarizeLongContent: checked || undefined,
+                  })
+                }
+              />
+              <SectionTitle>{p("sections.modality")}</SectionTitle>
+              <CheckField
+                label={p("fields.readAloud")}
+                checked={spec.gui?.modality?.readAloud ?? false}
+                onChange={(checked) => {
+                  onChange(
+                    clean({
+                      ...spec,
+                      gui: {
+                        ...spec.gui,
+                        modality: { readAloud: checked || undefined },
+                      },
+                    })
+                  )
+                  recordGuiRuleChange("readAloud", checked)
+                }}
+              />
+            </TargetSection>
+          </Box>
+        )}
+      </Box>
+    </ThemeProvider>
   )
 }
