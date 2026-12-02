@@ -265,6 +265,15 @@ API key, for the providers the agent's BYOK supports (OpenAI, Anthropic, Mistral
   to it); another provider becomes the default bring-your-own-key of every request that carries
   none (a key typed in the assistant's own dialog still wins). OpenAI covers every feature;
   voice input (Whisper) and the UML-specification RAG (OpenAI embeddings) need an OpenAI key.
+- **An OpenAI key also goes to the local backend**, as its `OPENAI_API_KEY` (on its stdin as well,
+  never in its environment). The backend's personalization features call OpenAI with the server's
+  own key, which the editor never sends: agent personalization (`/transform-agent-model-json`
+  rewrites the replies), GUI text rules (`/personalize-gui-page`) and GUI read-aloud audio
+  (`/generate-gui-audio`, `BESSER_GUI_TTS_*` default to OpenAI). Without an OpenAI key in Settings a
+  key exported in the shell the app inherited is used (moved to stdin too); without either, audio
+  answers "OPENAI_API_KEY is required…" (shown under the Play button) and agent personalization
+  fails with the backend's generic "Internal server error". Another provider's key never reaches
+  the backend.
 - Saving or removing the key restarts the services and reloads the editor.
 
 Without a key the local agent still runs (a key entered in the assistant's own dialog works

@@ -198,6 +198,28 @@ describe('SidecarManager, bundled runtime', () => {
     expect(agent.spec.args.join(' ')).not.toContain(token);
   });
 
+  it("gives the backend the Settings OpenAI key on its stdin, for its personalization features", async () => {
+    const { manager, spawned } = makeManager({ getLlmKey: () => ({ provider: 'openai', key: 'sk-openai-for-backend' }) }, {}, { OPENAI_API_KEY: 'sk-from-shell' });
+    await manager.prepare();
+    expect(await manager.waitUntilReady(10_000)).toBe(true);
+    const [backend, agent] = spawned;
+    expect(backend.spec.stdinSecrets?.OPENAI_API_KEY).toBe('sk-openai-for-backend');
+    expect(JSON.stringify(backend.spec.env)).not.toContain('sk-openai-for-backend');
+    expect(backend.spec.env.OPENAI_API_KEY).toBeUndefined();
+    // The agent still gets it its own way (BESSER_DESKTOP_LLM_KEY), never as OPENAI_API_KEY.
+    expect(agent.spec.stdinSecrets?.OPENAI_API_KEY).toBeUndefined();
+    expect(agent.spec.stdinSecrets?.BESSER_DESKTOP_LLM_KEY).toBe('sk-openai-for-backend');
+  });
+
+  it("keeps another provider's key from the backend; a shell OpenAI key moves to its stdin", async () => {
+    const { manager, spawned } = makeManager({ getLlmKey: () => ({ provider: 'anthropic', key: 'sk-ant-not-for-backend' }) }, {}, { OPENAI_API_KEY: 'sk-from-shell' });
+    await manager.prepare();
+    const [backend] = spawned;
+    expect(JSON.stringify(backend.spec)).not.toContain('sk-ant-not-for-backend');
+    expect(backend.spec.env.OPENAI_API_KEY).toBeUndefined();
+    expect(backend.spec.stdinSecrets?.OPENAI_API_KEY).toBe('sk-from-shell');
+  });
+
   it('puts no token in a runtime that uses no local sidecar', async () => {
     const { manager } = makeManager({ localToken: 'b'.repeat(64) }, { mode: 'hosted', assistantMode: 'hosted' });
     const runtime = await manager.prepare();

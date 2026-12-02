@@ -9,6 +9,7 @@ describe('stdinSecrets', () => {
       'BESSER_DESKTOP_LLM_KEY',
       'BESSER_DESKTOP_LLM_PROVIDER',
       'GITHUB_CLIENT_SECRET',
+      'OPENAI_API_KEY',
       'BESSER_CLI_ENV_ANTHROPIC_API_KEY',
       'BESSER_CLI_ENV_OPENAI_API_KEY',
     ]) {

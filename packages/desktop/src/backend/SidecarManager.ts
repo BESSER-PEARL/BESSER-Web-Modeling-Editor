@@ -393,6 +393,11 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     else delete env[LOCAL_TOKEN_ENV];
     // GitHub sign-in against the local backend: the loopback callback on its own port.
     Object.assign(env, localOAuthEnv(this.options.githubOAuthApp ?? null, port));
+    // The backend's personalization features (agent replies, GUI text, GUI read-aloud audio) call
+    // OpenAI with the server's own OPENAI_API_KEY, which the editor never sends. In the app that is
+    // the user's OpenAI key from Settings; without one, a key in the shell the app inherited stays.
+    const key = this.options.getLlmKey();
+    if (key?.provider === 'openai') env.OPENAI_API_KEY = key.key;
     // The token goes on the launcher's stdin, not in its environment (stdinSecrets.ts).
     const { env: publicEnv, secrets } = splitSecrets(env);
     const launch = (): LaunchSpec => ({

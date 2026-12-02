@@ -13,6 +13,7 @@
  *   BESSER_DESKTOP_LLM_KEY / _PROVIDER  the user's key; the agent removes both at startup
  *   BESSER_CLI_ENV_*_API_KEY            a shell key forwarded to an assistant-engine CLI only
  *   GITHUB_CLIENT_SECRET                the build's OAuth app, for the local backend's sign-in
+ *   OPENAI_API_KEY                      the backend's OpenAI key (Settings' OpenAI key, or the shell's)
  */
 export const SECRETS_ON_STDIN_FLAG = '--secrets-on-stdin';
 
@@ -21,6 +22,7 @@ const SECRET_NAMES = new Set([
   'BESSER_DESKTOP_LLM_KEY',
   'BESSER_DESKTOP_LLM_PROVIDER',
   'GITHUB_CLIENT_SECRET',
+  'OPENAI_API_KEY',
 ]);
 
 export function isSecretVariable(name: string): boolean {
