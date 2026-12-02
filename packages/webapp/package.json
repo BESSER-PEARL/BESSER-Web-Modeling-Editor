@@ -1,6 +1,6 @@
 {
   "name": "webapp",
-  "version": "8.9.4",
+  "version": "8.11.0",
   "private": true,
   "scripts": {
     "clean": "rimraf ../../build/webapp",
