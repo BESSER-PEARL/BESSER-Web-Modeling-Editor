@@ -1810,6 +1810,7 @@
       "manualSyncBody": ". Dat setzt all Service am Blueprint (Backend, Frontend, Agenten) aus dem leschte Commit mat engem Klick nei an. Den Auto-Deploy vu Render ka Pushen verpassen wann dem GitHub App den Accès op d'Repo net erlaabt ass, dofir ass Manual Sync dee verlässleche Wee.",
       "manualSyncBodyAgent": ". Dat setzt all Service am Blueprint aus dem leschte Commit mat engem Klick nei an. Den Auto-Deploy vu Render ka Pushen verpassen wann dem GitHub App den Accès op d'Repo net erlaabt ass, dofir ass Manual Sync dee verlässleche Wee.",
       "openLiveAgent": "Live-Agent opmaachen",
+      "liveAfterApply": "Si ass e puer Minutten nodeems Dir op Render op Apply klickt online.",
       "openLiveApp": "Live-App opmaachen",
       "openRenderDeployment": "Render-Deployment opmaachen",
       "openBlueprint": "Render-Blueprint opmaachen",
