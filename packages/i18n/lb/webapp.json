@@ -2201,7 +2201,8 @@
       "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
       "discard": "Sécherheetskopie läschen",
       "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
-      "discardConfirmButton": "Kopie definitiv läschen"
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",

@@ -1,5 +1,6 @@
 import {
   legacyUnprefixedLocalStorageKeys,
+  localStorageLatestProject,
   localStoragePrefix,
   localStorageProjectPrefix,
   localStorageProjectsList,
@@ -100,6 +101,19 @@ export function restoreResetRecoveryCopy(): boolean {
 
 export function deleteResetRecoveryCopy(): void {
   localStorage.removeItem(localStorageResetRecoveryCopy);
+}
+
+export function hasLatestProject(): boolean {
+  try {
+    return localStorage.getItem(localStorageLatestProject) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** The next load opens no project and shows the project hub; every project is kept. */
+export function forgetLatestProject(): void {
+  localStorage.removeItem(localStorageLatestProject);
 }
 
 export const PROJECTS_BACKUP_KIND = 'besser-projects-backup';

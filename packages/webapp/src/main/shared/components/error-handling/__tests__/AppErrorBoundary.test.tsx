@@ -176,3 +176,44 @@ describe('crash screen: safety copy', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('crash screen: open without the last project', () => {
+  it('reloads with no project open and keeps every project for the project hub', () => {
+    ProjectStorageRepository.saveProject(createDefaultProject('Fine', '', 'me'));
+    ProjectStorageRepository.saveProject(createDefaultProject('Crashes the editor', '', 'me'));
+    renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open without loading the last project' }));
+
+    expect(ProjectStorageRepository.getCurrentProject()).toBeNull();
+    expect(ProjectStorageRepository.getAllProjects().map((p) => p.name).sort()).toEqual(['Crashes the editor', 'Fine']);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not offered when no project was open', () => {
+    renderCrashScreen();
+    expect(screen.queryByRole('button', { name: 'Open without loading the last project' })).not.toBeInTheDocument();
+  });
+});
+
+it('offers to open without the last project when the project was opened after the page loaded', () => {
+  let crash = false;
+  const MaybeCrash = () => {
+    if (crash) throw new Error('crash');
+    return <p>editor</p>;
+  };
+  const view = render(
+    <ErrorBoundary>
+      <MaybeCrash />
+    </ErrorBoundary>,
+  );
+  ProjectStorageRepository.saveProject(createDefaultProject('Opened later', '', 'me'));
+  crash = true;
+  view.rerender(
+    <ErrorBoundary>
+      <MaybeCrash />
+    </ErrorBoundary>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Open without loading the last project' })).toBeInTheDocument();
+});

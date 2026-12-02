@@ -2201,7 +2201,8 @@
       "restoreFailed": "No s'ha pogut restaurar la còpia de seguretat: l'emmagatzematge d'aquest navegador és ple. Allibera espai i torna-ho a provar.",
       "discard": "Elimina la còpia de seguretat",
       "discardConfirm": "Vols eliminar definitivament la còpia de seguretat? Els projectes que conté no es podran recuperar després.",
-      "discardConfirmButton": "Elimina la còpia definitivament"
+      "discardConfirmButton": "Elimina la còpia definitivament",
+      "openWithoutLastProject": "Obre sense carregar l'últim projecte"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

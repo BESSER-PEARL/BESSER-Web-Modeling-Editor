@@ -2209,7 +2209,8 @@
       "restoreFailed": "The safety copy could not be restored: this browser's storage is full. Free some space and try again.",
       "discard": "Delete the safety copy",
       "discardConfirm": "Delete the safety copy for good? The projects it holds cannot be recovered afterwards.",
-      "discardConfirmButton": "Delete the copy for good"
+      "discardConfirmButton": "Delete the copy for good",
+      "openWithoutLastProject": "Open without loading the last project"
     },
     "cookie": {
       "toggleEnable": "Enable analytics",

@@ -2201,7 +2201,8 @@
       "restoreFailed": "Die Sicherheitskopie konnte nicht wiederhergestellt werden: Der Speicher dieses Browsers ist voll. Geben Sie etwas Speicherplatz frei und versuchen Sie es erneut.",
       "discard": "Sicherheitskopie löschen",
       "discardConfirm": "Sicherheitskopie endgültig löschen? Die darin enthaltenen Projekte können danach nicht wiederhergestellt werden.",
-      "discardConfirmButton": "Kopie endgültig löschen"
+      "discardConfirmButton": "Kopie endgültig löschen",
+      "openWithoutLastProject": "Öffnen, ohne das letzte Projekt zu laden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivieren",

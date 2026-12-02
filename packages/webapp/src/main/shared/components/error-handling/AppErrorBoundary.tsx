@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import {
   buildProjectsBackup,
   deleteResetRecoveryCopy,
+  forgetLatestProject,
+  hasLatestProject,
   hasResetRecoveryCopy,
   resetAppLocalStorage,
   restoreResetRecoveryCopy,
@@ -95,6 +97,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     window.location.reload();
   };
 
+  /** For a project whose stored data crashes the editor: the project hub still opens the others. */
+  private handleOpenWithoutLastProject = (): void => {
+    try {
+      forgetLatestProject();
+    } catch (error) {
+      console.error('[ErrorBoundary] Could not clear the last project:', error);
+    }
+    window.location.reload();
+  };
+
   /** Shown on every load while the reset's safety copy exists, crashed or not. */
   private renderRecoveryNotice(className: string): ReactNode {
     if (!this.state.recoveryCopy) return null;
@@ -161,6 +173,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <RefreshCw className="size-4" />
                 {i18n.t('shared.appErrorBoundary.reload')}
               </Button>
+              {hasLatestProject() && (
+                <Button variant="outline" onClick={this.handleOpenWithoutLastProject}>
+                  {i18n.t('shared.appErrorBoundary.openWithoutLastProject')}
+                </Button>
+              )}
               <Button variant="outline" onClick={this.handleDownloadBackup}>
                 <Download className="size-4" />
                 {i18n.t('shared.appErrorBoundary.downloadBackup')}

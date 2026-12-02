@@ -2201,7 +2201,8 @@
       "restoreFailed": "No se pudo restaurar la copia de seguridad: el almacenamiento de este navegador está lleno. Libera espacio y vuelve a intentarlo.",
       "discard": "Eliminar la copia de seguridad",
       "discardConfirm": "¿Eliminar definitivamente la copia de seguridad? Los proyectos que contiene no se podrán recuperar después.",
-      "discardConfirmButton": "Eliminar la copia definitivamente"
+      "discardConfirmButton": "Eliminar la copia definitivamente",
+      "openWithoutLastProject": "Abrir sin cargar el último proyecto"
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",

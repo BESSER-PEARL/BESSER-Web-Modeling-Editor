@@ -2201,7 +2201,8 @@
       "restoreFailed": "La copie de secours n'a pas pu être restaurée : le stockage de ce navigateur est plein. Libérez de l'espace et réessayez.",
       "discard": "Supprimer la copie de secours",
       "discardConfirm": "Supprimer définitivement la copie de secours ? Les projets qu'elle contient ne pourront plus être récupérés.",
-      "discardConfirmButton": "Supprimer définitivement la copie"
+      "discardConfirmButton": "Supprimer définitivement la copie",
+      "openWithoutLastProject": "Ouvrir sans charger le dernier projet"
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",
