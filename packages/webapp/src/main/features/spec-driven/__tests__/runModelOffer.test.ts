@@ -19,7 +19,8 @@ import {
   recordRunSeedModel,
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { createDefaultProject, type BesserProject } from '../../../shared/types/project';
-import { runModelOfferState, takeRunModel, withRunClassDiagram } from '../runModelOffer';
+import { withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
+import { runModelOfferState, takeRunModel } from '../runModelOffer';
 
 const get = vi.hoisted(() => vi.fn());
 vi.mock('../../../shared/api/api-client', async (importOriginal) => {

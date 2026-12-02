@@ -47,6 +47,7 @@ import {
   type ProjectGitHubLink,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
+import { RunDiagramGoneError, withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
 import {
   closeRunModelOffer,
   projectHoldsRunResult,
@@ -173,6 +174,16 @@ export async function mayReplaceWithRunModel(runId: string, project: BesserProje
 }
 
 /** The link at `sha` with the project's model counted as not saved there. */
+/** `project` with the class diagram the push wrote for the run; null when that diagram is no longer in it. */
+function withPushedRunModel(project: BesserProject, runExport: Record<string, unknown>): BesserProject | null {
+  try {
+    return withRunClassDiagram(project, runExport);
+  } catch (error) {
+    if (error instanceof RunDiagramGoneError) return null;
+    throw error;
+  }
+}
+
 const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGitHubLink => {
   const { syncedModel: _synced, baselinePending: _pending, ...rest } = link;
   return { ...rest, baseCommitSha: sha, lastSyncedAt: new Date().toISOString() };
@@ -246,13 +257,15 @@ export async function pushRunToRepo(
     // still holds the model the run started from, or the user agrees. A canvas
     // that took it from the run's card already holds it: nothing to take or ask.
     const holdsRunModel = !!res.project_export && projectHoldsRunResult(id, project);
-    const takeRunModel = !!res.project_export && !holdsRunModel && (await mayReplaceWithRunModel(id, project));
+    // Only the class diagram the run changed is taken: the rest of its export is the generation request's.
+    const runProject = res.project_export && !holdsRunModel ? withPushedRunModel(project, res.project_export) : null;
+    const takeRunModel = !!runProject && (await mayReplaceWithRunModel(id, project));
     // The user kept their model: the run's card no longer offers the run's.
     if (res.project_export && !holdsRunModel && !takeRunModel) closeRunModelOffer(id);
     if (res.status === 'pushed' && res.project_export && !holdsRunModel) {
-      if (takeRunModel) {
+      if (takeRunModel && runProject) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
-        const updated = storeRepoModelAsProject(res.project_export, project.id);
+        const updated = storeRepoModelAsProject(runProject, project.id);
         recordRunResultModel(id, modelContentFingerprint(updated));
         markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
         await loadProject(project.id);
@@ -291,10 +304,10 @@ export async function pushRunToRepo(
           createdAt: new Date().toISOString(),
         });
       }
-      if (takeRunModel) {
+      if (takeRunModel && runProject) {
         // The run's code has the model it changed: show that model, unsaved
         // against the branch until its pull request is merged.
-        const updated = storeRepoModelAsProject(res.project_export, project.id);
+        const updated = storeRepoModelAsProject(runProject, project.id);
         recordRunResultModel(id, modelContentFingerprint(updated));
         await loadProject(project.id);
       }

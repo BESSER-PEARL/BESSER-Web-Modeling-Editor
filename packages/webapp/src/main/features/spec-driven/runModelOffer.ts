@@ -15,6 +15,7 @@ import { ApiError } from '../../shared/api/api-client';
 import { fetchSpecDrivenRunModel } from '../../shared/api/specDriven';
 import { reportError } from '../../shared/services/errors/reportError';
 import { storeRepoModelAsProject } from '../../shared/services/project-import/projectImport';
+import { RunDiagramGoneError, withRunClassDiagram } from '../../shared/services/project-import/runClassDiagram';
 import { getProjectGitHubLink, modelContentFingerprint } from '../../shared/services/storage/projectGitHubLink';
 import {
   closeRunModelOffer,
@@ -22,7 +23,7 @@ import {
   readRunSeed,
   recordRunResultModel,
 } from '../../shared/services/storage/specDrivenRunRecords';
-import type { BesserProject, ProjectDiagram } from '../../shared/types/project';
+import type { BesserProject } from '../../shared/types/project';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import { loadProjectThunk, selectProject } from '../../app/store/workspaceSlice';
 
@@ -42,52 +43,6 @@ export function runModelOfferState(
   const seed = readRunSeed(runId);
   if (seed.resultContent !== undefined || seed.modelOfferClosed) return 'none';
   return projectHoldsRunSeed(runId, project) ? 'offer' : 'edited';
-}
-
-/** The class diagram the run changed is not in the project any more. */
-class RunDiagramGoneError extends Error {}
-
-type ModelElements = Record<string, Record<string, unknown>>;
-type ClassModel = Record<string, unknown> & { elements?: ModelElements; relationships?: ModelElements };
-
-/** `run`'s elements, each keeping what the server's round trip leaves out of it (its colours). */
-const withLocalExtras = (local: ModelElements | undefined, run: ModelElements | undefined): ModelElements =>
-  Object.fromEntries(Object.entries(run ?? {}).map(([id, element]) => [id, { ...local?.[id], ...element }]));
-
-/**
- * `project` with the class diagram the run's model sync changed replaced by the run's,
- * matched by diagram id. Every other diagram and project field stays the editor's:
- * the run's export is the generation request's project, which leaves some of them out.
- */
-export function withRunClassDiagram(project: BesserProject, runExport: Record<string, unknown>): BesserProject {
-  const run = (runExport.project ?? runExport) as Partial<BesserProject>;
-  const runDiagrams = run.diagrams?.ClassDiagram ?? [];
-  const index = Math.min(Math.max(run.currentDiagramIndices?.ClassDiagram ?? 0, 0), runDiagrams.length - 1);
-  const runDiagram = runDiagrams[index];
-  const local = project.diagrams?.ClassDiagram ?? [];
-  if (!runDiagram?.id || !local.some((diagram) => diagram.id === runDiagram.id)) {
-    throw new RunDiagramGoneError(i18n.t('assistant.runCard.modelOffer.diagramGone', {
-      defaultValue: 'The class diagram this run changed is no longer in the project.',
-    }));
-  }
-  const merge = (diagram: ProjectDiagram): ProjectDiagram => {
-    const mine = (diagram.model ?? {}) as ClassModel;
-    const theirs = runDiagram.model as ClassModel;
-    const model = {
-      ...mine,
-      ...theirs,
-      elements: withLocalExtras(mine.elements, theirs.elements),
-      relationships: withLocalExtras(mine.relationships, theirs.relationships),
-    };
-    return { ...diagram, model } as ProjectDiagram;
-  };
-  return {
-    ...project,
-    diagrams: {
-      ...project.diagrams,
-      ClassDiagram: local.map((diagram) => (diagram.id === runDiagram.id ? merge(diagram) : diagram)),
-    },
-  };
 }
 
 /**
