@@ -4,8 +4,8 @@ import grapesjs from 'grapesjs';
 import { setupKeyboardShortcuts } from '../GraphicalUIEditor';
 
 // GrapesJS's keymaster only knows '⌘' (or 'command') for the Mac key; 'cmd+c' never fired.
-const press = (keyCode: number, mods: { metaKey?: boolean; ctrlKey?: boolean }) => {
-  const modCode = mods.metaKey ? 91 : 17;
+const press = (keyCode: number, mods: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+  const modCode = mods.metaKey ? 91 : mods.ctrlKey ? 17 : undefined;
   const fire = (type: string, code: number, init: KeyboardEventInit) => {
     const ev = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
     Object.defineProperty(ev, 'keyCode', { get: () => code });
@@ -13,10 +13,12 @@ const press = (keyCode: number, mods: { metaKey?: boolean; ctrlKey?: boolean }) 
     document.dispatchEvent(ev);
     return ev;
   };
-  fire('keydown', modCode, mods);
+  if (modCode) fire('keydown', modCode, mods);
+  if (mods.shiftKey) fire('keydown', 16, mods);
   const down = fire('keydown', keyCode, mods);
   fire('keyup', keyCode, mods);
-  fire('keyup', modCode, {});
+  if (mods.shiftKey) fire('keyup', 16, {});
+  if (modCode) fire('keyup', modCode, {});
   return down;
 };
 
@@ -72,5 +74,32 @@ describe('GUI editor keyboard shortcuts', () => {
   it('Cmd+C leaves the native copy alone', () => {
     makeEditor();
     expect(press(67, { metaKey: true }).defaultPrevented).toBe(false);
+  });
+
+  it('Cmd+Shift+Z runs core:redo, not core:undo', () => {
+    const ed = makeEditor();
+    const run = vi.spyOn(ed, 'runCommand');
+    press(90, { metaKey: true, shiftKey: true });
+    expect(run).toHaveBeenCalledWith('core:redo');
+    expect(run).not.toHaveBeenCalledWith('core:undo');
+  });
+
+  // An unknown modifier ('cmd+d') parsed to no modifier and fired on the bare letter.
+  it.each([
+    ['S', 83],
+    ['P', 80],
+    ['Z', 90],
+    ['C', 67],
+    ['V', 86],
+    ['D', 68],
+    ['E', 69],
+    ['J', 74],
+  ])('a bare %s runs no shortcut', (_key, keyCode) => {
+    const ed = makeEditor();
+    const run = vi.spyOn(ed, 'runCommand');
+    const store = vi.spyOn(ed, 'store');
+    press(keyCode, {});
+    expect(run).not.toHaveBeenCalled();
+    expect(store).not.toHaveBeenCalled();
   });
 });
