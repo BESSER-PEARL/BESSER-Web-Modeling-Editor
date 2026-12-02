@@ -40,6 +40,7 @@ describe('buildGitHubExportEnvelope', () => {
   it('bundles the trace when the project records one, never personalization (G40)', async () => {
     const project = createDefaultProject('Shop', '', 'me');
     project.settings.traceabilityEnabled = true;
+    project.settings.publishAssistantConversation = true;
     await recordAssistantRequest(project, 'A shop');
     const envelope = await buildGitHubExportEnvelope(project);
     expect(envelope.trace?.operations.length).toBeGreaterThan(0);
@@ -60,6 +61,20 @@ describe('buildGitHubExportEnvelope', () => {
     expect(envelope.project.assistantConversation).toBeUndefined();
     expect(envelope.trace).toBeUndefined();
     expect(JSON.stringify(envelope)).not.toContain('300 EUR');
+  });
+
+  it('leaves the trace out until the user chose to publish the chat in the push dialog', async () => {
+    // Save, autosave, create repo and deploy show no choice: a user who never saw the dialog and clicked
+    // "New chat" would otherwise push every request of the discarded chat into a possibly public repository.
+    const project = createDefaultProject('Shop', '', 'me');
+    project.settings.traceabilityEnabled = true;
+    await recordAssistantRequest(project, 'A shop for my cousin, budget 300 EUR');
+    const unset = await buildGitHubExportEnvelope(project);
+    expect(unset.trace).toBeUndefined();
+    expect(JSON.stringify(unset)).not.toContain('300 EUR');
+
+    project.settings.publishAssistantConversation = true;
+    expect((await buildGitHubExportEnvelope(project)).trace?.operations.length).toBeGreaterThan(0);
   });
 
   it('keeps exportedAt while nothing else changed, so a re-push changes no file (G45)', async () => {

@@ -43,9 +43,8 @@ const storeRepoModelAsProject = vi.hoisted(() =>
   vi.fn((data: { name: string }, id: string) => ({ id, name: data.name, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } })),
 );
 vi.mock('../../../../shared/services/project-import/projectImport', () => ({ storeRepoModelAsProject }));
-vi.mock('../../../../shared/utils/projectExportUtils', () => ({
-  buildGitHubExportEnvelope: async (project: { id: string }) => ({ builtForGitHub: project.id }),
-}));
+const buildGitHubExportEnvelope = vi.hoisted(() => vi.fn(async (project: { id: string }) => ({ builtForGitHub: project.id })));
+vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildGitHubExportEnvelope }));
 vi.mock('../../../../shared/hooks/useGitHubAuth', () => ({ useGitHubAuth: () => stable.auth }));
 vi.mock('../../../../app/hooks/useProject', () => ({ useProject: () => stable.project }));
 vi.mock('../../../../app/store/hooks', () => ({
@@ -115,6 +114,48 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
     } finally {
       stable.dispatch = () => {};
     }
+  });
+});
+
+describe('useSpecDrivenGithubPush — pushing from the dialog records the chat choice it showed', () => {
+  const chat = { turns: [{ role: 'user', content: 'A quiz' }], updatedAt: '' };
+  const pushFrom = async (project: unknown) => {
+    const dispatch = vi.fn();
+    stable.dispatch = dispatch;
+    try {
+      const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project as never }));
+      await act(async () => {
+        await result.current.dialog.push({ useExisting: false, repoName: 'quiz', isPrivate: true });
+      });
+    } finally {
+      stable.dispatch = () => {};
+    }
+    return { dispatch, pushed: buildGitHubExportEnvelope.mock.calls[0]?.[0] as { settings?: Record<string, unknown> } };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    post.mockReset();
+    post.mockResolvedValue({ success: false });
+    buildGitHubExportEnvelope.mockClear();
+  });
+
+  it('turns an unset choice into an explicit yes, so the trace goes with the chat the checkbox showed', async () => {
+    // Only an explicit yes bundles the trace; the checkbox shows an unset choice as checked.
+    const { dispatch, pushed } = await pushFrom({ id: 'p1', name: 'Quiz', settings: {}, diagrams: {}, assistantConversation: chat });
+    expect(pushed.settings?.publishAssistantConversation).toBe(true);
+    expect(dispatch).toHaveBeenCalledWith(setPublishAssistantConversation({ projectId: 'p1', publish: true }));
+  });
+
+  it('keeps a no, and records nothing when the dialog offered no choice', async () => {
+    const declined = await pushFrom({ id: 'p1', name: 'Quiz', settings: { publishAssistantConversation: false }, diagrams: {}, assistantConversation: chat });
+    expect(declined.pushed.settings?.publishAssistantConversation).toBe(false);
+    expect(declined.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: setPublishAssistantConversation.type }));
+
+    buildGitHubExportEnvelope.mockClear();
+    const nothingShown = await pushFrom({ id: 'p2', name: 'Quiz', settings: {}, diagrams: {} });
+    expect(nothingShown.pushed.settings?.publishAssistantConversation).toBeUndefined();
+    expect(nothingShown.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: setPublishAssistantConversation.type }));
   });
 });
 

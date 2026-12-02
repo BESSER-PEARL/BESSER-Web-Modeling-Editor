@@ -154,6 +154,8 @@ describe('saveProjectOnGithub', () => {
     setTraceStorage(memoryTraceStorage());
     const project = createDefaultProject('Shop', '', 'me');
     project.settings.traceabilityEnabled = true;
+    // The trace goes only after a yes in the push dialog; this save shows no choice.
+    project.settings.publishAssistantConversation = true;
     await recordAssistantRequest(project, 'A shop');
     vi.mocked(listRepos).mockResolvedValue(listing());
     vi.mocked(createRepoForProject).mockResolvedValue({

@@ -397,6 +397,9 @@ export function useSpecDrivenGithubPush(
   projectRef.current = currentProject;
   const traced = isTraceabilityEnabled(currentProject);
   const trace = useProjectTrace(traced ? currentProject?.id : undefined);
+  const conversationTurns = currentProject?.assistantConversation?.turns?.length ?? 0;
+  const traceOperations = traced ? trace?.operations.length ?? 0 : 0;
+  const chatChoiceShown = conversationTurns > 0 || traceOperations > 0;
 
   const [linkedRepo, setLinkedRepo] = useState<ProjectGitHubLink | null>(null);
   const [isPushing, setIsPushing] = useState(false);
@@ -471,7 +474,12 @@ export function useSpecDrivenGithubPush(
 
   const push = useCallback(
     async (config: SpecDrivenPushConfig): Promise<SpecDrivenPushOutcome> => {
-      const project = projectRef.current;
+      let project = projectRef.current;
+      // The dialog shows an unset chat choice as checked: pushing accepts it, and only that yes bundles the trace.
+      if (project && chatChoiceShown && project.settings?.publishAssistantConversation === undefined) {
+        dispatch(setPublishAssistantConversation({ projectId: project.id, publish: true }));
+        project = { ...project, settings: { ...project.settings, publishAssistantConversation: true } };
+      }
       const id = runId;
       if (!project || !id) {
         const message = i18n.t('github.push.toasts.nothingToPush', { defaultValue: 'Nothing to push.' });
@@ -498,7 +506,7 @@ export function useSpecDrivenGithubPush(
         setIsPushing(false);
       }
     },
-    [runId, githubSession, linkedRepo, dispatch, loadProject],
+    [runId, githubSession, linkedRepo, dispatch, loadProject, chatChoiceShown],
   );
 
   const openConflictPullRequest = useCallback(async (): Promise<string | null> => {
@@ -554,8 +562,8 @@ export function useSpecDrivenGithubPush(
       onChangeRepo,
       push,
       openConflictPullRequest,
-      conversationTurns: currentProject?.assistantConversation?.turns?.length ?? 0,
-      traceOperations: traced ? trace?.operations.length ?? 0 : 0,
+      conversationTurns,
+      traceOperations,
       publishConversation: !currentProject || publishesAssistantConversation(currentProject),
       onPublishConversationChange,
       defaultNames: currentProject ? defaultNamesOf(currentProject) : {},

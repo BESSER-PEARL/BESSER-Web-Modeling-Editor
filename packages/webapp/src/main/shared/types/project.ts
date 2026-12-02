@@ -364,7 +364,8 @@ export interface BesserProject {
     traceabilityEnabled?: boolean;
     /**
      * Save the assistant conversation (and the trace, which holds its requests) in the project's GitHub repo.
-     * On when unset; the user turns it off in the push dialog. Optional, so no schema bump.
+     * The chat goes when unset; the trace only on an explicit `true`, set by a push from the dialog.
+     * Optional, so no schema bump.
      */
     publishAssistantConversation?: boolean;
   };

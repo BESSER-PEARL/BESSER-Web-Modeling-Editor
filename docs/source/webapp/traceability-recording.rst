@@ -228,9 +228,11 @@ about those. Importing a project checks its trace first and stores it only once 
 is stored.
 
 A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace of a project that
-records one into ``buml/diagrams.json``, beside ``project``. It is left out, with the assistant
-conversation, when the user unticks "Save the assistant chat in the repository" in the push dialog: the
-trace holds the conversation's requests too. The dialog offers that choice, and names the trace, whenever
-the trace has operations, also when a new chat left the project with no conversation. A pull merges the
+records one into ``buml/diagrams.json``, beside ``project``, only once the user said yes to "Save the
+assistant chat in the repository" in the push dialog (``settings.publishAssistantConversation`` is
+``true``): the trace holds every request sent to the assistant, those of discarded chats too, and the
+other ways to GitHub (save, autosave, creating the repository, deploy) show no choice. Pushing from the
+dialog with the box left ticked records that yes. The dialog offers the choice, and names the trace,
+whenever the trace has operations, also when a new chat left the project with no conversation. A pull merges the
 repository's trace into the project trace (``mergeRepoTrace``, as a generation fragment is merged), so the
 next push, which the backend merges three ways, keeps the operations others recorded.

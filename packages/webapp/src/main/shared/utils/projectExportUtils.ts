@@ -298,15 +298,18 @@ const fingerprint = (text: string): string => {
 
 /**
  * The envelope a GitHub push writes as `buml/diagrams.json`: no personalization, the BESSER version, and the
- * trace when the project records one. Without the assistant conversation when the user left it out, and then
- * without the trace too, which holds the conversation's requests. While nothing else changed since the last
- * push, `exportedAt` stays the same, so a re-push changes no file.
+ * trace when the project records one and the user said yes to publishing the chat in the push dialog (the trace
+ * holds every request, discarded chats' too; the other push paths show no choice). Without the assistant
+ * conversation when the user left it out. While nothing else changed since the last push, `exportedAt` stays
+ * the same, so a re-push changes no file.
  */
 export async function buildGitHubExportEnvelope(project: BesserProject): Promise<ProjectExportEnvelope> {
   await loadBesserVersion();
   const publishChat = publishesAssistantConversation(project);
   const includeTrace =
-    publishChat && isTraceabilityEnabled(project) && (await loadProjectTrace(project.id)).operations.length > 0;
+    project.settings?.publishAssistantConversation === true
+    && isTraceabilityEnabled(project)
+    && (await loadProjectTrace(project.id)).operations.length > 0;
   const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false, includeTrace });
   if (!publishChat) delete envelope.project.assistantConversation;
 
