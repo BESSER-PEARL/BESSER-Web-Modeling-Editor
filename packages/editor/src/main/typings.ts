@@ -34,6 +34,15 @@ export type ApollonOptions = {
   scale?: number;
 };
 
+/** Zoom and scroll position of the canvas (`ApollonEditor.view`). */
+export type CanvasView = {
+  zoom: number;
+  scrollLeft: number;
+  scrollTop: number;
+  outerScrollLeft: number;
+  outerScrollTop: number;
+};
+
 export type Selection = {
   elements: { [id: string]: boolean };
   relationships: { [id: string]: boolean };
