@@ -1708,6 +1708,7 @@
       "finishNowHint": "Arrêter le travail et lancer les vérifications finales sur ce que l'agent a fait, pour obtenir un résultat vérifié.",
       "finishNowChecksBegun": "Les vérifications finales ont déjà commencé.",
       "finishingNote": "L'agent s'arrête à sa prochaine étape et lance ses vérifications finales sur ce qu'il a fait.",
+      "finishNowFailed": "Impossible de joindre l'exécution ; elle continue. Réessayez ou arrêtez-la.",
       "finishedEarly": "Vous avez demandé à cette exécution de terminer plus tôt : elle a arrêté le travail et lancé ses vérifications finales sur ce qu'elle avait. Les éléments de la liste restés ouverts n'ont pas été faits."
     },
     "runFinished": {

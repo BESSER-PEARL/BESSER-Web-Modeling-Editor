@@ -73,6 +73,25 @@ describe('Finish now', () => {
     });
   });
 
+  it.each([
+    ['the server did not find the run', () => Promise.resolve(new Response(JSON.stringify({ status: 'not_found' }), { status: 200 }))],
+    ['the server answered with an error', () => Promise.resolve(new Response('', { status: 500 }))],
+    ['the network failed', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ])('says the request did not reach the run when %s', async (_why, answer) => {
+    const fetchMock = vi.fn(answer);
+    vi.stubGlobal('fetch', fetchMock);
+    renderCard(card(['customize']));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish now' }));
+
+    expect(await screen.findByText(/Could not reach the run; it keeps working/)).toBeTruthy();
+    expect(screen.queryByText(/stops at its next step/)).toBeNull();
+    // A retry clears the note while it is in flight.
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ status: 'finishing' }), { status: 200 })));
+    fireEvent.click(screen.getByRole('button', { name: 'Finish now' }));
+    await waitFor(() => expect(screen.queryByText(/Could not reach the run/)).toBeNull());
+    expect(screen.getByText(/stops at its next step/)).toBeTruthy();
+  });
+
   it('is disabled once the final checks have begun, and says why', () => {
     renderCard(card(['customize', 'validate']));
     const button = screen.getByRole('button', { name: 'Finish now' }) as HTMLButtonElement;

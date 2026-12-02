@@ -1708,6 +1708,7 @@
       "finishNowHint": "Die Arbeit beenden und die abschließenden Prüfungen auf dem bisher Erstellten ausführen, damit Sie ein geprüftes Ergebnis erhalten.",
       "finishNowChecksBegun": "Die abschließenden Prüfungen haben bereits begonnen.",
       "finishingNote": "Der Agent hört beim nächsten Schritt auf und führt die abschließenden Prüfungen auf dem Erstellten aus.",
+      "finishNowFailed": "Der Lauf war nicht erreichbar; er arbeitet weiter. Versuchen Sie es erneut oder stoppen Sie ihn.",
       "finishedEarly": "Sie haben diesen Lauf vorzeitig abschließen lassen: Er hat die Arbeit beendet und die abschließenden Prüfungen auf dem Erstellten ausgeführt. Offene Punkte der Checkliste wurden nicht erledigt."
     },
     "runFinished": {

@@ -1708,6 +1708,7 @@
       "finishNowHint": "Deixar de treballar i executar les comprovacions finals sobre el que ha fet l'agent, per obtenir un resultat comprovat.",
       "finishNowChecksBegun": "Les comprovacions finals ja han començat.",
       "finishingNote": "L'agent s'atura al pas següent i executa les comprovacions finals sobre el que té.",
+      "finishNowFailed": "No s'ha pogut contactar amb l'execució; continua treballant. Torna-ho a provar o atura-la.",
       "finishedEarly": "Has demanat que aquesta execució acabés abans: ha deixat de treballar i ha executat les comprovacions finals sobre el que tenia. Els punts de la llista que han quedat pendents no s'han fet."
     },
     "runFinished": {

@@ -1773,6 +1773,7 @@ function SpecDrivenCard({
 
   const [stopRequested, setStopRequested] = useState(false)
   const [finishRequested, setFinishRequested] = useState(false)
+  const [finishFailed, setFinishFailed] = useState(false)
   const finishNowOffered = useFinishNowOffered()
   const [redownloadState, setRedownloadState] = useState<
     "idle" | "busy" | "failed"
@@ -1814,8 +1815,12 @@ function SpecDrivenCard({
   const handleFinish = () => {
     if (!runId || finishRequested) return
     setFinishRequested(true)
+    setFinishFailed(false)
+    // A lost request leaves the run working: offer the button again and say so.
     void finishSpecDrivenRun(runId).then((accepted) => {
-      if (!accepted) setFinishRequested(false)
+      if (accepted) return
+      setFinishRequested(false)
+      setFinishFailed(true)
     })
   }
 
@@ -2520,6 +2525,9 @@ function SpecDrivenCard({
           </span>
           {showStop && finishRequested && !checksBegun ? (
             <p className="w-full text-[11px] text-muted-foreground">{t("assistant.runCard.finishingNote")}</p>
+          ) : null}
+          {showStop && finishFailed && !finishRequested && !stopRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-red-600 dark:text-red-400">{t("assistant.runCard.finishNowFailed")}</p>
           ) : null}
         </div>
       ) : null}
