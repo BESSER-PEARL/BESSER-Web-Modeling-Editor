@@ -910,8 +910,12 @@ export class BesserEditor {
     })
   }
 
-  /** The canvas pan and zoom, or undefined before React Flow has mounted. */
+  /**
+   * The canvas pan and zoom, or undefined before React Flow has mounted and
+   * while the diagram is empty (a model loaded into it later is fitted).
+   */
   get canvasView(): Besser.CanvasView | undefined {
+    if (this.diagramStore.getState().nodes.length === 0) return undefined
     return this.reactFlowInstance?.getViewport()
   }
 
@@ -929,16 +933,24 @@ export class BesserEditor {
    * Centre the canvas on an element: a node, an edge (its midpoint), or a
    * row of a node (an attribute, method, …, shown on its node). Zooms in to
    * at least 75 % so the element can be read. A no-op for an unknown id.
+   * Resolves once the canvas has arrived (after a model being loaded has
+   * rendered and the pan has ended), so a mark drawn over the element can
+   * wait for it; `false` when nothing moved or a later move replaced it.
    */
-  public scrollToElement(id: string): void {
+  public scrollToElement(id: string): Promise<boolean> {
     const instance = this.reactFlowInstance
-    if (!instance) return
-    this.moveViewport(() => {
-      const center = this.elementCenter(instance, id)
-      if (!center) return
-      const zoom = Math.max(instance.getViewport().zoom, 0.75)
-      void instance.setCenter(center.x, center.y, { zoom, duration: 300 })
-    })
+    if (!instance) return Promise.resolve(false)
+    return new Promise((resolve) =>
+      this.moveViewport(
+        () => {
+          const center = this.elementCenter(instance, id)
+          if (!center) return resolve(false)
+          const zoom = Math.max(instance.getViewport().zoom, 0.75)
+          void instance.setCenter(center.x, center.y, { zoom, duration: 300 }).then(resolve)
+        },
+        () => resolve(false)
+      )
+    )
   }
 
   /** Flow-coordinate centre of a node, an edge or a node's row. */

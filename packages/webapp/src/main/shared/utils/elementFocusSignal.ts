@@ -11,11 +11,11 @@ import type { BesserEditor } from '@besser/wme';
 let pending: string | null = null;
 const listeners = new Set<(elementId: string) => void>();
 
-/** Centre the editor on the element, select it and mark it. */
+/** Centre the editor on the element, then mark it once the pan has ended. */
 export function focusElementOnCanvas(editor: BesserEditor, elementId: string): void {
-  editor.scrollToElement(elementId);
-  editor.select([elementId]);
-  listeners.forEach((listener) => listener(elementId));
+  void Promise.resolve(editor.scrollToElement(elementId)).finally(() => {
+    listeners.forEach((listener) => listener(elementId));
+  });
 }
 
 /** Called with the id of every element focused from now on. */

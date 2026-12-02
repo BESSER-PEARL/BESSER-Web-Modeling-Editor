@@ -69,7 +69,9 @@ describe("editor viewport API", () => {
     await mount()
     // Flow point at the pane's centre, up to the pane's (unknown) half size.
     const centredOn = async (id: string) => {
-      act(() => editor!.scrollToElement(id))
+      act(() => {
+        void editor!.scrollToElement(id)
+      })
       await settle()
       const { x, y, zoom } = editor!.canvasView!
       return { x: -x / zoom, y: -y / zoom, zoom }
@@ -95,4 +97,86 @@ describe("editor viewport API", () => {
     act(() => editor!.select(["B-attr"]))
     expect(store.getState().selectedElementIds).toEqual(["B"])
   })
+})
+
+describe("editor viewport API: loads and moves", () => {
+  const mountModel = async (m: UMLModel) => {
+    const el = document.createElement("div")
+    host = el
+    document.body.appendChild(el)
+    act(() => {
+      editor = new BesserEditor(el, { type: m.type, model: m })
+    })
+    await settle(2600)
+  }
+
+  it("reads no canvas view while the diagram is empty, so a model loaded into it is fitted", async () => {
+    await mountModel({ ...model, nodes: [], edges: [] } as UMLModel)
+    expect(editor!.canvasView).toBeUndefined()
+    act(() => {
+      editor!.model = model
+    })
+    await settle(2600)
+    expect(editor!.canvasView).toBeDefined()
+  }, 15_000)
+
+  it("resolves scrollToElement once the canvas has arrived, false for an unknown id", async () => {
+    await mountModel(model)
+    let arrived: boolean | undefined
+    void editor!.scrollToElement("B").then((value) => (arrived = value))
+    expect(arrived).toBeUndefined()
+    await settle(800)
+    expect(arrived).toBe(true)
+    await expect(editor!.scrollToElement("nope")).resolves.toBe(false)
+  })
+
+  it("tags state-machine and agent-state body rows with their id, for marks drawn over the canvas", async () => {
+    await mountModel({
+      version: "4.0.0",
+      id: "sm",
+      title: "SM",
+      type: UMLDiagramType.StateMachineDiagram,
+      nodes: [
+        {
+          id: "S",
+          type: "State",
+          position: { x: 0, y: 0 },
+          width: 200,
+          height: 120,
+          data: { name: "S", bodies: [{ id: "S-body", name: "work()" }], fallbackBodies: [{ id: "S-fb", name: "retry()" }] },
+        },
+      ],
+      edges: [],
+      assessments: {},
+    } as unknown as UMLModel)
+    expect(host.querySelector('[data-id="S-body"]')).not.toBeNull()
+    expect(host.querySelector('[data-id="S-fb"]')).not.toBeNull()
+    act(() => editor?.destroy())
+    editor = null
+    document.body.innerHTML = ""
+    await mountModel({
+      version: "4.0.0",
+      id: "ag",
+      title: "AG",
+      type: UMLDiagramType.AgentDiagram,
+      nodes: [
+        {
+          id: "A",
+          type: "AgentState",
+          position: { x: 0, y: 0 },
+          width: 250,
+          height: 140,
+          data: {
+            name: "A",
+            bodies: [{ id: "A-body", name: "hello", replyType: "text" }],
+            fallbackBodies: [{ id: "A-fb", name: "sorry", replyType: "text" }],
+          },
+        },
+      ],
+      edges: [],
+      assessments: {},
+    } as unknown as UMLModel)
+    expect(host.querySelector('[data-id="A-body"]')).not.toBeNull()
+    expect(host.querySelector('[data-id="A-fb"]')).not.toBeNull()
+  }, 15_000)
 })

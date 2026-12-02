@@ -47,7 +47,9 @@ const Row = ({
   textColor: string
 }) => (
   <foreignObject x={0} y={y} width={width} height={STATE_ROW_HEIGHT}>
+    {/* `data-id`: the host marks a row it shows from outside the canvas. */}
     <div
+      data-id={row.id}
       title={row.name ?? ""}
       style={{
         display: "flex",

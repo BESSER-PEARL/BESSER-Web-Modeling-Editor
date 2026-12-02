@@ -226,6 +226,7 @@ export const BesserEditorComponent: React.FC = () => {
     if (!editor || !diagramId || !containerRef.current?.isConnected) return;
     const view = editor.canvasView;
     if (view) canvasViews.set(diagramId, view);
+    else canvasViews.delete(diagramId);
   }, []);
 
   // Unmounting for another editor (GUI, quantum, KG): a layout cleanup still sees the canvas attached.

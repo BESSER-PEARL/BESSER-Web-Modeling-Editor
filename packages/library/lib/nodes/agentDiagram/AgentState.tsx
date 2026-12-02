@@ -208,6 +208,7 @@ export function AgentState({
                 return (
                   <AgentPill
                     key={b.id}
+                    rowId={b.id}
                     accent={accent}
                     icon={<RIcon size={11} />}
                     label={label}
@@ -228,6 +229,7 @@ export function AgentState({
                 return (
                   <AgentPill
                     key={b.id}
+                    rowId={b.id}
                     accent={accent}
                     icon={<RIcon size={11} />}
                     label={label}
