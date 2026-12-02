@@ -11,11 +11,13 @@ const press = (keyCode: number, mods: { metaKey?: boolean; ctrlKey?: boolean }) 
     Object.defineProperty(ev, 'keyCode', { get: () => code });
     Object.defineProperty(ev, 'which', { get: () => code });
     document.dispatchEvent(ev);
+    return ev;
   };
   fire('keydown', modCode, mods);
-  fire('keydown', keyCode, mods);
+  const down = fire('keydown', keyCode, mods);
   fire('keyup', keyCode, mods);
   fire('keyup', modCode, {});
+  return down;
 };
 
 let editor: Editor | undefined;
@@ -52,5 +54,23 @@ describe('GUI editor keyboard shortcuts', () => {
     const run = vi.spyOn(ed, 'runCommand');
     press(67, { ctrlKey: true });
     expect(run).toHaveBeenCalledWith('core:copy');
+  });
+
+  // Cmd+S / P / D / E / J would also open the browser's Save / Print / Bookmark / ... dialog.
+  it.each([
+    ['S', 83],
+    ['P', 80],
+    ['Z', 90],
+    ['D', 68],
+    ['E', 69],
+    ['J', 74],
+  ])('Cmd+%s prevents the browser default', (_key, keyCode) => {
+    makeEditor();
+    expect(press(keyCode, { metaKey: true }).defaultPrevented).toBe(true);
+  });
+
+  it('Cmd+C leaves the native copy alone', () => {
+    makeEditor();
+    expect(press(67, { metaKey: true }).defaultPrevented).toBe(false);
   });
 });
