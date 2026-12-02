@@ -2349,13 +2349,13 @@
       "failed": "Échec de l'import : {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Valider ce modèle utilisateur avant de le quitter ?",
-      "description": "Vous avez modifié ce modèle utilisateur depuis sa dernière validation.",
-      "confirmLabel": "Valider maintenant",
-      "cancelLabel": "Quitter sans valider"
+      "title": "Validez vos modèles avant de passer à la tâche suivante",
+      "description": "Ce modèle utilisateur n'a pas été validé après vos dernières modifications.",
+      "confirmLabel": "Valider les modèles",
+      "cancelLabel": "Ignorer"
     },
     "leaveWithIssues": {
-      "title": "Ce modèle utilisateur contient des erreurs de validation. Le quitter quand même ?",
+      "title": "Il y a des problèmes avec votre diagramme, voulez-vous quand même quitter ce modèle ?",
       "description": "Le contrôle qualité a détecté des erreurs. Vous pouvez rester pour les corriger ou quitter ce modèle quand même.",
       "confirmLabel": "Quitter le modèle",
       "cancelLabel": "Rester"
@@ -3523,11 +3523,21 @@
       },
       "toolbar": {
         "addRelation": "Ajouter une relation",
+        "addingRelation": "Ajout d'une relation…",
         "addRelationTooltip": "Ajouter une relation : faites glisser du nœud source vers le nœud cible",
         "exportHtml": "Exporter en HTML",
         "exportHtmlTooltip": "Télécharger le graphe actuel sous forme de fichier HTML interactif autonome",
         "connectHint": "Faites glisser d'un nœud source vers un nœud cible pour créer une relation. Les positions des nœuds sont verrouillées tant que ce mode est actif — Échap pour quitter.",
+        "showingNodes_one": "Affichage de {{visible}} nœud sur {{count}}",
+        "showingNodes_other": "Affichage de {{visible}} nœuds sur {{count}}",
         "raiseLimit": "augmenter la limite dans les paramètres KG",
+        "nodesFragment_one": "{{count}} nœud",
+        "nodesFragment_other": "{{count}} nœuds",
+        "relationsFragment_one": "{{count}} relation",
+        "relationsFragment_other": "{{count}} relations",
+        "counts": "{{nodes}} · {{relations}}",
+        "undo": "Annuler",
+        "redo": "Rétablir",
         "undoTooltip": "Annuler (Ctrl+Z)",
         "redoTooltip": "Rétablir (Ctrl+Y)"
       },
@@ -3579,10 +3589,12 @@
       "inspector": {
         "titleNode": "Nœud",
         "titleRelation": "Relation",
+        "titleInspector": "Inspecteur",
         "selectedCount_one": "{{count}} sélectionné",
         "selectedCount_other": "{{count}} sélectionnés",
         "unsavedChanges": "Modifications non enregistrées",
         "close": "Fermer",
+        "noSelection": "Cliquez sur un nœud ou une relation du canevas pour le modifier ici. Faites glisser sur le canevas vide pour en sélectionner plusieurs. Maintenez Espace pour vous déplacer.",
         "fields": {
           "type": "Type",
           "label": "Libellé",

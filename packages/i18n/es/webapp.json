@@ -2349,13 +2349,13 @@
       "failed": "Error al importar: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "¿Validar este modelo de usuario antes de salir?",
-      "description": "Has cambiado este modelo de usuario desde la última validación.",
-      "confirmLabel": "Validar ahora",
-      "cancelLabel": "Salir sin validar"
+      "title": "Valida tus modelos antes de pasar a la siguiente tarea",
+      "description": "Este modelo de usuario no se ha validado tras tus últimos cambios.",
+      "confirmLabel": "Validar modelos",
+      "cancelLabel": "Ignorar"
     },
     "leaveWithIssues": {
-      "title": "Este modelo de usuario tiene errores de validación. ¿Salir de todos modos?",
+      "title": "Hay problemas con tu diagrama, ¿aun así quieres salir de este modelo?",
       "description": "La comprobación de calidad encontró errores. Puedes quedarte para corregirlos o salir de este modelo de todos modos.",
       "confirmLabel": "Salir del modelo",
       "cancelLabel": "Quedarse"
@@ -3523,11 +3523,21 @@
       },
       "toolbar": {
         "addRelation": "Añadir relación",
+        "addingRelation": "Añadiendo relación…",
         "addRelationTooltip": "Añadir una relación: arrastra del nodo origen al nodo destino",
         "exportHtml": "Exportar HTML",
         "exportHtmlTooltip": "Descargar el grafo actual como un archivo HTML interactivo independiente",
         "connectHint": "Arrastra de un nodo origen a un nodo destino para crear una relación. Las posiciones de los nodos quedan bloqueadas mientras este modo está activo: Esc para salir.",
+        "showingNodes_one": "Mostrando {{visible}} de {{count}} nodo",
+        "showingNodes_other": "Mostrando {{visible}} de {{count}} nodos",
         "raiseLimit": "aumentar el límite en los ajustes de KG",
+        "nodesFragment_one": "{{count}} nodo",
+        "nodesFragment_other": "{{count}} nodos",
+        "relationsFragment_one": "{{count}} relación",
+        "relationsFragment_other": "{{count}} relaciones",
+        "counts": "{{nodes}} · {{relations}}",
+        "undo": "Deshacer",
+        "redo": "Rehacer",
         "undoTooltip": "Deshacer (Ctrl+Z)",
         "redoTooltip": "Rehacer (Ctrl+Y)"
       },
@@ -3579,10 +3589,12 @@
       "inspector": {
         "titleNode": "Nodo",
         "titleRelation": "Relación",
+        "titleInspector": "Inspector",
         "selectedCount_one": "{{count}} seleccionado",
         "selectedCount_other": "{{count}} seleccionados",
         "unsavedChanges": "Cambios sin guardar",
         "close": "Cerrar",
+        "noSelection": "Haz clic en un nodo o relación del lienzo para editarlo aquí. Arrastra sobre el lienzo vacío para seleccionar varios. Mantén Espacio para desplazarte.",
         "fields": {
           "type": "Tipo",
           "label": "Etiqueta",

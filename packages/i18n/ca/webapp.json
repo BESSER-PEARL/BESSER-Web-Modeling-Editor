@@ -2349,13 +2349,13 @@
       "failed": "Ha fallat la importació: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Vols validar aquest model d'usuari abans de sortir?",
-      "description": "Has canviat aquest model d'usuari des de l'última validació.",
-      "confirmLabel": "Valida ara",
-      "cancelLabel": "Surt sense validar"
+      "title": "Valida els teus models abans de passar a la tasca següent",
+      "description": "Aquest model d'usuari no s'ha validat després dels teus darrers canvis.",
+      "confirmLabel": "Validar models",
+      "cancelLabel": "Ignora"
     },
     "leaveWithIssues": {
-      "title": "Aquest model d'usuari té errors de validació. Vols sortir igualment?",
+      "title": "Hi ha problemes amb el teu diagrama, encara vols sortir d'aquest model?",
       "description": "La comprovació de qualitat ha trobat errors. Pots quedar-te per corregir-los o sortir d'aquest model igualment.",
       "confirmLabel": "Surt del model",
       "cancelLabel": "Queda't"
@@ -3523,11 +3523,21 @@
       },
       "toolbar": {
         "addRelation": "Afegeix una relació",
+        "addingRelation": "S'està afegint una relació…",
         "addRelationTooltip": "Afegeix una relació: arrossega del node d'origen al node de destinació",
         "exportHtml": "Exporta HTML",
         "exportHtmlTooltip": "Baixa el graf actual com a fitxer HTML interactiu autònom",
         "connectHint": "Arrossega d'un node d'origen a un node de destinació per crear una relació. Les posicions dels nodes queden bloquejades mentre aquest mode és actiu: Esc per sortir.",
+        "showingNodes_one": "Es mostra {{visible}} d'{{count}} node",
+        "showingNodes_other": "Es mostren {{visible}} de {{count}} nodes",
         "raiseLimit": "augmenta el límit a la configuració del KG",
+        "nodesFragment_one": "{{count}} node",
+        "nodesFragment_other": "{{count}} nodes",
+        "relationsFragment_one": "{{count}} relació",
+        "relationsFragment_other": "{{count}} relacions",
+        "counts": "{{nodes}} · {{relations}}",
+        "undo": "Desfés",
+        "redo": "Refés",
         "undoTooltip": "Desfés (Ctrl+Z)",
         "redoTooltip": "Refés (Ctrl+Y)"
       },
@@ -3579,10 +3589,12 @@
       "inspector": {
         "titleNode": "Node",
         "titleRelation": "Relació",
+        "titleInspector": "Inspector",
         "selectedCount_one": "{{count}} seleccionat",
         "selectedCount_other": "{{count}} seleccionats",
         "unsavedChanges": "Canvis sense desar",
         "close": "Tanca",
+        "noSelection": "Fes clic en un node o relació del llenç per editar-lo aquí. Arrossega sobre el llenç buit per seleccionar-ne diversos. Mantén Espai per desplaçar-te.",
         "fields": {
           "type": "Tipus",
           "label": "Etiqueta",

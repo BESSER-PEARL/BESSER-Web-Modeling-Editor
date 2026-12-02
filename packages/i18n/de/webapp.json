@@ -2349,13 +2349,13 @@
       "failed": "Import fehlgeschlagen: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Dieses Benutzermodell vor dem Verlassen validieren?",
-      "description": "Sie haben dieses Benutzermodell seit der letzten Validierung geändert.",
-      "confirmLabel": "Jetzt validieren",
-      "cancelLabel": "Ohne Validierung verlassen"
+      "title": "Validieren Sie Ihre Modelle, bevor Sie zur nächsten Aufgabe wechseln",
+      "description": "Dieses Benutzermodell wurde nach Ihren letzten Änderungen nicht validiert.",
+      "confirmLabel": "Modelle validieren",
+      "cancelLabel": "Ignorieren"
     },
     "leaveWithIssues": {
-      "title": "Dieses Benutzermodell enthält Validierungsfehler. Trotzdem verlassen?",
+      "title": "Es gibt Probleme mit Ihrem Diagramm. Möchten Sie dieses Modell trotzdem verlassen?",
       "description": "Die Qualitätsprüfung hat Fehler gefunden. Sie können bleiben, um sie zu beheben, oder dieses Modell trotzdem verlassen.",
       "confirmLabel": "Modell verlassen",
       "cancelLabel": "Bleiben"
@@ -3523,11 +3523,21 @@
       },
       "toolbar": {
         "addRelation": "Beziehung hinzufügen",
+        "addingRelation": "Beziehung wird hinzugefügt…",
         "addRelationTooltip": "Eine Beziehung hinzufügen: vom Quellknoten zum Zielknoten ziehen",
         "exportHtml": "HTML exportieren",
         "exportHtmlTooltip": "Den aktuellen Graphen als eigenständige interaktive HTML-Datei herunterladen",
         "connectHint": "Ziehen Sie von einem Quellknoten auf einen Zielknoten, um eine Beziehung zu erstellen. Die Knotenpositionen sind gesperrt, solange dieser Modus aktiv ist — Esc zum Beenden.",
+        "showingNodes_one": "{{visible}} von {{count}} Knoten wird angezeigt",
+        "showingNodes_other": "{{visible}} von {{count}} Knoten werden angezeigt",
         "raiseLimit": "das Limit in den KG-Einstellungen erhöhen",
+        "nodesFragment_one": "{{count}} Knoten",
+        "nodesFragment_other": "{{count}} Knoten",
+        "relationsFragment_one": "{{count}} Beziehung",
+        "relationsFragment_other": "{{count}} Beziehungen",
+        "counts": "{{nodes}} · {{relations}}",
+        "undo": "Rückgängig",
+        "redo": "Wiederholen",
         "undoTooltip": "Rückgängig (Ctrl+Z)",
         "redoTooltip": "Wiederholen (Ctrl+Y)"
       },
@@ -3579,10 +3589,12 @@
       "inspector": {
         "titleNode": "Knoten",
         "titleRelation": "Beziehung",
+        "titleInspector": "Inspektor",
         "selectedCount_one": "{{count}} ausgewählt",
         "selectedCount_other": "{{count}} ausgewählt",
         "unsavedChanges": "Nicht gespeicherte Änderungen",
         "close": "Schließen",
+        "noSelection": "Klicken Sie auf einen Knoten oder eine Beziehung auf der Zeichenfläche, um sie hier zu bearbeiten. Ziehen Sie auf leerer Fläche, um mehrere auszuwählen. Halten Sie die Leertaste zum Verschieben.",
         "fields": {
           "type": "Typ",
           "label": "Bezeichnung",

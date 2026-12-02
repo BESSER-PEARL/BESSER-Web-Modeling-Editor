@@ -2349,13 +2349,13 @@
       "failed": "Import feelgeschloen: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Dëse Benotzermodell validéieren, ier Dir en verloosst?",
-      "description": "Dir hutt dëse Benotzermodell zënter der leschter Validatioun geännert.",
-      "confirmLabel": "Elo validéieren",
-      "cancelLabel": "Ouni Validatioun verloossen"
+      "title": "Validéiert Är Modeller ier Dir bei déi nächst Aufgab gitt",
+      "description": "Dëse User-Model gouf no Äre leschten Ännerungen net validéiert.",
+      "confirmLabel": "Modeller validéieren",
+      "cancelLabel": "Ignoréieren"
     },
     "leaveWithIssues": {
-      "title": "Dëse Benotzermodell huet Validatiounsfeeler. Trotzdeem verloossen?",
+      "title": "Et gi Problemer mat Ärem Diagramm, wëllt Dir dëse Model trotzdeem verloossen?",
       "description": "De Qualitéitscheck huet Feeler fonnt. Dir kënnt bleiwen fir se ze fixen oder dëse Model trotzdeem verloossen.",
       "confirmLabel": "Model verloossen",
       "cancelLabel": "Bleiwen"
@@ -3523,11 +3523,21 @@
       },
       "toolbar": {
         "addRelation": "Relatioun derbäisetzen",
+        "addingRelation": "Relatioun gëtt derbäigesat…",
         "addRelationTooltip": "Eng Relatioun derbäisetzen: zitt vum Quellknuetpunkt op den Zilknuetpunkt",
         "exportHtml": "HTML exportéieren",
         "exportHtmlTooltip": "De aktuelle Graf als eegestänneg interaktiv HTML-Datei eroflueden",
         "connectHint": "Zitt vun engem Quellknuetpunkt op en Zilknuetpunkt, fir eng Relatioun ze erstellen. D'Positioune vun de Knuetpunkte si gespaart, soulaang dëse Modus un ass — Esc fir erauszegoen.",
+        "showingNodes_one": "{{visible}} vun {{count}} Knuetpunkt gëtt gewisen",
+        "showingNodes_other": "{{visible}} vun {{count}} Knuetpunkte ginn gewisen",
         "raiseLimit": "d'Limitt an den KG-Astellungen eropsetzen",
+        "nodesFragment_one": "{{count}} Knuetpunkt",
+        "nodesFragment_other": "{{count}} Knuetpunkten",
+        "relationsFragment_one": "{{count}} Relatioun",
+        "relationsFragment_other": "{{count}} Relatiounen",
+        "counts": "{{nodes}} · {{relations}}",
+        "undo": "Réckgängeg maachen",
+        "redo": "Widderhuelen",
         "undoTooltip": "Réckgängeg maachen (Ctrl+Z)",
         "redoTooltip": "Widderhuelen (Ctrl+Y)"
       },
@@ -3579,10 +3589,12 @@
       "inspector": {
         "titleNode": "Knuetpunkt",
         "titleRelation": "Relatioun",
+        "titleInspector": "Inspekter",
         "selectedCount_one": "{{count}} ausgewielt",
         "selectedCount_other": "{{count}} ausgewielt",
         "unsavedChanges": "Net gespäichert Ännerungen",
         "close": "Zoumaachen",
+        "noSelection": "Klickt op e Knuetpunkt oder eng Relatioun op der Zeechefläch, fir se hei z'änneren. Zitt op der eideler Zeechefläch, fir méi op eemol auszewielen. Haalt d'Espace-Tast, fir ze verschéiwen.",
         "fields": {
           "type": "Typ",
           "label": "Etikett",
