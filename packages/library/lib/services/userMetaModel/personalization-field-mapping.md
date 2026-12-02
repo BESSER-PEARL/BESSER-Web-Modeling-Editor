@@ -101,15 +101,15 @@ The guiding principle for this mapping is: **can the personalization be reasonab
 
 The taxonomy follows Conrardy et al. [ICWE 2026], which defines four personalization categories for conversational agents. Three are currently modelled here (Behavior is out of scope):
 
-| Dimension | Definition | Fields |
-|-----------|-----------|--------|
-| **Presentation** | Adapts *how* content is delivered without changing its meaning â€” covers both linguistic style choices and visual/auditory form | `language`, `conversationalTone`, `explanationStyle`, `languageComplexity`, `sentenceLength`, `useAbbreviations`, `size`, `font`, `lineSpacing`, `alignment`, `color`, `contrast` |
-| **Modality** | Adapts the input/output channels used for interaction | `inputModalities`, `outputModalities`, `voiceGender`, `voiceSpeed` |
-| **Content** | Adapts *what* is shown or done â€” i.e. the semantics of the interaction. Currently limited to a single boolean that enables the full semantic adaptation pipeline | `adaptContentToUserProfile` |
+| Dimension        | Definition                                                                                                                                                         | Fields                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Presentation** | Adapts _how_ content is delivered without changing its meaning â€” covers both linguistic style choices and visual/auditory form                                   | `language`, `conversationalTone`, `explanationStyle`, `languageComplexity`, `sentenceLength`, `useAbbreviations`, `size`, `font`, `lineSpacing`, `alignment`, `color`, `contrast` |
+| **Modality**     | Adapts the input/output channels used for interaction                                                                                                              | `inputModalities`, `outputModalities`, `voiceGender`, `voiceSpeed`                                                                                                                |
+| **Content**      | Adapts _what_ is shown or done â€” i.e. the semantics of the interaction. Currently limited to a single boolean that enables the full semantic adaptation pipeline | `adaptContentToUserProfile`                                                                                                                                                       |
 
 ### `content.adaptContentToUserProfile`
 
-When enabled, the agent tailors the semantic substance of its responses to this user profile â€” e.g. surfacing profile-relevant examples, omitting topics not relevant to the user, or emphasising information that matches their background. This is a semantic change to *what* the agent says, as opposed to presentation fields which only affect *how* it says it. The adaptation is driven by an LLM that receives the full user profile as context at both design time (rewriting hardcoded responses) and runtime (via a context prompt).
+When enabled, the agent tailors the semantic substance of its responses to this user profile â€” e.g. surfacing profile-relevant examples, omitting topics not relevant to the user, or emphasising information that matches their background. This is a semantic change to _what_ the agent says, as opposed to presentation fields which only affect _how_ it says it. The adaptation is driven by an LLM that receives the full user profile as context at both design time (rewriting hardcoded responses) and runtime (via a context prompt).
 
 ---
 
@@ -127,12 +127,12 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields:**
 
-| Field | Rationale |
-|-------|-----------|
-| `presentation.language` | Direct: set the output language to match the user's spoken language |
-| `presentation.languageComplexity` | Match complexity to the user's CEFR proficiency level |
-| `presentation.sentenceLength` | Shorter sentences for lower proficiency levels |
-| `presentation.useAbbreviations` | Avoid domain abbreviations with lower-proficiency users |
+| Field                             | Rationale                                                           |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `presentation.language`           | Direct: set the output language to match the user's spoken language |
+| `presentation.languageComplexity` | Match complexity to the user's CEFR proficiency level               |
+| `presentation.sentenceLength`     | Shorter sentences for lower proficiency levels                      |
+| `presentation.useAbbreviations`   | Avoid domain abbreviations with lower-proficiency users             |
 
 **Not recommended:** `style` (register is not directly inferred from a language element), `font` (script stack is a technical detail, not a direct user preference), modality fields (I/O channel choice is independent of language), voice settings, `adaptContentToUserProfile`.
 
@@ -142,10 +142,10 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields:**
 
-| Field | Rationale |
-|-------|-----------|
-| `presentation.languageComplexity` | Expert users expect technical depth; beginners need simplification |
-| `presentation.useAbbreviations` | Domain abbreviations are appropriate only at higher skill levels |
+| Field                               | Rationale                                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `presentation.languageComplexity`   | Expert users expect technical depth; beginners need simplification                              |
+| `presentation.useAbbreviations`     | Domain abbreviations are appropriate only at higher skill levels                                |
 | `content.adaptContentToUserProfile` | Skill domain context can inform what the agent says (e.g. tailoring examples to the skill area) |
 
 **Not recommended:** `language` (skills are language-independent), `style` (formality is not directly skill-driven), visual presentation fields, modality fields, voice settings.
@@ -156,10 +156,10 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields:**
 
-| Field | Rationale |
-|-------|-----------|
-| `presentation.languageComplexity` | Academic degree implies higher reading level; no degree implies simpler language |
-| `presentation.useAbbreviations` | Field-specific abbreviations suit relevant graduates |
+| Field                               | Rationale                                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `presentation.languageComplexity`   | Academic degree implies higher reading level; no degree implies simpler language        |
+| `presentation.useAbbreviations`     | Field-specific abbreviations suit relevant graduates                                    |
 | `content.adaptContentToUserProfile` | `fieldOfDegree` provides domain context that can meaningfully shape what the agent says |
 
 **Not recommended:** `language` (nationality/language are separate attributes), `style` (formality is not directly education-driven), visual presentation fields, modality fields, voice settings.
@@ -170,20 +170,20 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields** (which apply depends on the `affects` attribute):
 
-| Field | Rationale |
-|-------|-----------|
-| `presentation.size` | Larger font for visual impairments |
-| `presentation.font` | Dyslexia-friendly fonts (e.g. neutral/grotesque) for reading disorders |
-| `presentation.lineSpacing` | Increased spacing aids readability for visual/cognitive disabilities |
-| `presentation.alignment` | Left-aligned text is easier to scan for dyslexia |
-| `presentation.color` | Color adjustments for color-blindness or visual impairments |
-| `presentation.contrast` | High contrast for low vision; reduced contrast for photo-sensitivity |
-| `presentation.languageComplexity` | Cognitive disabilities benefit from simpler language |
-| `presentation.sentenceLength` | Short sentences reduce cognitive load |
-| `presentation.useAbbreviations` | Avoid abbreviations that increase cognitive load |
-| `modality.inputModalities` | Motor impairments â†’ voice input; hearing impairments â†’ text-only input |
-| `modality.outputModalities` | Visual impairments â†’ audio output; hearing impairments â†’ text-only output |
-| `modality.voiceSpeed` | Slower speech aids comprehension for cognitive or hearing disabilities |
+| Field                               | Rationale                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `presentation.size`                 | Larger font for visual impairments                                                                    |
+| `presentation.font`                 | Dyslexia-friendly fonts (e.g. neutral/grotesque) for reading disorders                                |
+| `presentation.lineSpacing`          | Increased spacing aids readability for visual/cognitive disabilities                                  |
+| `presentation.alignment`            | Left-aligned text is easier to scan for dyslexia                                                      |
+| `presentation.color`                | Color adjustments for color-blindness or visual impairments                                           |
+| `presentation.contrast`             | High contrast for low vision; reduced contrast for photo-sensitivity                                  |
+| `presentation.languageComplexity`   | Cognitive disabilities benefit from simpler language                                                  |
+| `presentation.sentenceLength`       | Short sentences reduce cognitive load                                                                 |
+| `presentation.useAbbreviations`     | Avoid abbreviations that increase cognitive load                                                      |
+| `modality.inputModalities`          | Motor impairments â†’ voice input; hearing impairments â†’ text-only input                            |
+| `modality.outputModalities`         | Visual impairments â†’ audio output; hearing impairments â†’ text-only output                         |
+| `modality.voiceSpeed`               | Slower speech aids comprehension for cognitive or hearing disabilities                                |
 | `content.adaptContentToUserProfile` | Content can be semantically filtered (e.g. no exercise recommendations involving affected body parts) |
 
 **Not recommended:** `presentation.language` and `presentation.conversationalTone` (not disability-driven), `modality.voiceGender` (not an accessibility parameter).
@@ -194,8 +194,8 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields:**
 
-| Field | Rationale |
-|-------|-----------|
+| Field                               | Rationale                                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `content.adaptContentToUserProfile` | Religious/cultural context can require avoiding or prioritising certain recommendations; this is a semantic content adaptation |
 
 **Not recommended:** `presentation.language` â€” language should be modelled explicitly via a `Language` element, not inferred from religion. `presentation.conversationalTone`, visual settings, modality, and voice settings are not directly inferred from cultural/religious identity. `languageComplexity` and `sentenceLength` are skill/education concerns.
@@ -206,14 +206,15 @@ The root `User` box is the top-level profile specification for an entire user se
 
 **Recommended fields** (driven primarily by `age` and `nationality`):
 
-| Field | Rationale |
-|-------|-----------|
-| `presentation.languageComplexity` | Age-appropriate reading level (simpler for young children or elderly users) |
-| `presentation.sentenceLength` | Shorter sentences are more accessible for children or elderly users |
-| `presentation.size` | Larger text benefits elderly users |
-| `content.adaptContentToUserProfile` | Nationality provides cultural/contextual information relevant to *what* the agent says; age informs age-appropriate content |
+| Field                               | Rationale                                                                                                                   |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `presentation.languageComplexity`   | Age-appropriate reading level (simpler for young children or elderly users)                                                 |
+| `presentation.sentenceLength`       | Shorter sentences are more accessible for children or elderly users                                                         |
+| `presentation.size`                 | Larger text benefits elderly users                                                                                          |
+| `content.adaptContentToUserProfile` | Nationality provides cultural/contextual information relevant to _what_ the agent says; age informs age-appropriate content |
 
 **Not recommended:**
+
 - `presentation.language` â€” nationality is not a proxy for language; if language preference matters, model it explicitly with a `Language` element.
 - `modality.voiceGender` â€” voice gender should not be inferred from the `gender` attribute without explicit user preference; no default personalization is applied for gender.
 - `presentation.conversationalTone`, deep visual settings (font, line spacing, contrast), and modality channel fields are not directly driven by personal information.
@@ -223,7 +224,6 @@ The root `User` box is the top-level profile specification for an entire user se
 ## Adding a New Element Type
 
 If a new element type is added to the user model, add an entry to `personalization-field-config.ts` in the `ELEMENT_SUGGESTED_FIELDS` map. Until an entry is added, the editor falls back to showing **all** fields for that element type â€” nothing breaks, but the UX is unfiltered.
-
 
 ### Conversational tone and explanation style
 

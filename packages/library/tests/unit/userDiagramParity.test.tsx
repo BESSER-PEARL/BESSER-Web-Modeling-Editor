@@ -109,7 +109,7 @@ describe("personalized_gym_agent.json template", () => {
       template,
       (x) => x.type === "UserModelName" && !!x.data
     )
-    expect(users.length).toBe(10)
+    expect(users.length).toBe(8)
     for (const u of users) {
       const icon = (u.data as { icon?: string }).icon ?? ""
       expect(icon.trim().startsWith("<svg")).toBe(true)

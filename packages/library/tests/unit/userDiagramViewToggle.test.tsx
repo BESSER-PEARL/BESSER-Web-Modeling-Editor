@@ -38,13 +38,13 @@ const rows = [
   },
   {
     id: "r2",
-    name: "lastName",
+    name: "nationality",
     attributeType: "str",
     attributeOperator: "==" as const,
   },
   {
     id: "r3",
-    name: "firstName",
+    name: "gender",
     attributeType: "str",
     attributeOperator: "==" as const,
   },
@@ -125,7 +125,7 @@ describe("UserModelName canvas node", () => {
     const { container } = renderNode(userNode({ view: "attributes" }))
     expect(container.getElementsByTagName("image")[0] ?? null).toBeNull()
     expect(container.textContent).toContain("age < 18")
-    expect(container.textContent).toContain("lastName ==")
+    expect(container.textContent).toContain("nationality ==")
   })
 
   it("resizes the node to the table height in attributes view", () => {
@@ -160,7 +160,7 @@ describe("UserModelNameEditPanel view switch", () => {
 
   it("keeps the attribute rows editable in icon view", () => {
     const { store, container } = renderPanel(userNode({ view: "icon" }))
-    const nameInput = screen.getByDisplayValue("lastName")
+    const nameInput = screen.getByDisplayValue("nationality")
     fireEvent.change(nameInput, { target: { value: "surname" } })
     expect(
       (nodeOf(store).data as UserModelNameNodeProps).attributes[1].name

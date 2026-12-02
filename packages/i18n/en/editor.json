@@ -524,7 +524,8 @@
       "RebindTo": "Rebind to",
       "CancelEdit": "Cancel",
       "ApplyRoleChange": "Change role and remove relationships",
-      "ApplyBindingRemoval": "Apply interface edit"
+      "ApplyBindingRemoval": "Apply interface edit",
+      "RoleMismatch": "The roles of these components do not allow this relationship."
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",

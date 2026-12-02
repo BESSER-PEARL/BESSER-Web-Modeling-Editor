@@ -310,11 +310,11 @@ describe("stored routes on load", () => {
   // bottom → top through Disability.
   it("re-attaches template ObjectLinks to facing sides instead of their saved route", () => {
     const model = modelsIn("project/personalized_gym_agent.json").find(
-      (m) => m.type === "UserDiagram" && m.nodes.length === 3
+      (m) => m.type === "UserDiagram" && m.edges.length > 0
     )!
     const layout = computeFloatingLayout(model.nodes, model.edges)
     const rs = nodeRects(model.nodes)
-    expect(layout.size).toBe(2)
+    expect(layout.size).toBe(model.edges.length)
     for (const e of model.edges) {
       const g = layout.get(e.id)!
       expect(g.hasBends, e.id).toBe(false)

@@ -25,6 +25,7 @@ import {
 } from "@/types"
 import { parseUserCriterion } from "@/utils/classifierMemberDisplay"
 import { applyNodeSize } from "@/utils/nodeSizing"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 
 /**
  * `UserModelName`. Full v3-parity rewrite.
@@ -59,7 +60,7 @@ const formatUserModelAttributeForDisplay = (
   const name = legacy?.name || row.name
   const hasValue =
     row.value !== undefined && row.value !== null && row.value !== ""
-  const value = hasValue ? String(row.value) : legacy?.value ?? ""
+  const value = hasValue ? String(row.value) : (legacy?.value ?? "")
   const operator = row.attributeOperator ?? legacy?.operator
   if (value !== "") {
     return { ...row, name: `${name} ${operator ?? "="} ${value}` }
@@ -92,7 +93,8 @@ export function UserModelName({
   )
 
   const isDiagramModifiable = useDiagramModifiable()
-  const [userSvgWrapperEl, userSvgWrapperRef] = usePopoverAnchor<HTMLDivElement>()
+  const [userSvgWrapperEl, userSvgWrapperRef] =
+    usePopoverAnchor<HTMLDivElement>()
 
   const headerHeight = LAYOUT.DEFAULT_HEADER_HEIGHT
   const attributeHeight = LAYOUT.DEFAULT_ATTRIBUTE_HEIGHT
@@ -105,7 +107,10 @@ export function UserModelName({
   // `uml-object-name-component.tsx`'s `isUserModelElement` branch. Shared
   // with `UserModelNameSVG` so the width budget below always matches
   // what's actually painted.
-  const headerLabel = resolveUserModelHeaderLabel(data)
+  const headerLabel = resolveUserModelHeaderLabel({
+    ...data,
+    attributes: displayAttributes,
+  })
 
   // Icon view paints only the header, so attribute rows don't widen it.
   const maxTextWidth = useMemo(() => {
@@ -139,7 +144,13 @@ export function UserModelName({
       attributeHeight,
       methodHeight
     )
-  }, [iconViewActive, headerHeight, attributes.length, attributeHeight, methodHeight])
+  }, [
+    iconViewActive,
+    headerHeight,
+    attributes.length,
+    attributeHeight,
+    methodHeight,
+  ])
 
   useEffect(() => {
     // Icon view is fixed-height (maxHeight === minHeight), so the node
@@ -159,6 +170,10 @@ export function UserModelName({
   }, [id, setNodes, minWidth, width])
 
   const finalWidth = Math.max(width ?? 0, minWidth)
+
+  // Grouping containers (Competence, Accessibility) stay in the model, but carry no
+  // attributes of their own: the canvas does not draw them (`hidden-containers.ts`).
+  if (isHiddenUserModelContainer(className)) return null
 
   return (
     <DefaultNodeWrapper
@@ -191,6 +206,7 @@ export function UserModelName({
             textColor: data.textColor,
             attributes: displayAttributes,
             view,
+            displayLabel: data.displayLabel,
           }}
           id={id}
           showAssessmentResults={!isDiagramModifiable}

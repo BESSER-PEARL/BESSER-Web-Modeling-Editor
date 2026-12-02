@@ -1,3 +1,4 @@
+import type { UserPersonalizationSpec } from "../../services/userMetaModel/personalization-spec"
 import type { AgentLLMProviderType } from "../../services/agentLlm"
 import type {
   BPMNAgentRole,
@@ -900,6 +901,8 @@ export type UserModelAttributeRow = ClassNodeElement & {
   value?: unknown
   /** Optional per-row icon name / SVG reference (v3 parity). */
   icon?: string
+  /** Attribute-level personalization spec (`services/userMetaModel/personalization-spec.ts`). */
+  personalization?: UserPersonalizationSpec
 }
 
 /**
@@ -926,6 +929,13 @@ export type UserModelNameNodeProps = DefaultNodeProps & {
    * accordingly.
    */
   view?: "icon" | "attributes"
+  /**
+   * Header text of an attribute chip (e.g. `gender`): the node stays an
+   * instance of its class (`classId` / `className` unchanged).
+   */
+  displayLabel?: string
+  /** Profile-level personalization spec, on the root `User` box. */
+  personalization?: UserPersonalizationSpec
 }
 
 /**

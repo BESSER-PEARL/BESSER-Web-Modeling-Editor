@@ -15,6 +15,7 @@ import { getUserMetaModelClasses } from "@/services/userMetaModel"
 import { DiagramStoreContext } from "@/store/context"
 import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { UMLDiagramType } from "@/types"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 
 afterEach(cleanup)
 
@@ -32,10 +33,32 @@ const droppedData = (className: string) => {
 describe("UserDiagram palette rows", () => {
   it("every dropped row references its meta-class attribute", () => {
     for (const metaClass of getUserMetaModelClasses()) {
-      const rows = droppedData(metaClass.name).attributes
-      expect(rows.map((r) => r.attributeId)).toEqual(
-        metaClass.attributes.map((a) => a.id)
+      // Hidden grouping containers are not in the palette.
+      if (isHiddenUserModelContainer(metaClass.name)) continue
+      const entries = dropElementConfigs[UMLDiagramType.UserDiagram].filter(
+        (e) => e.defaultData?.className === metaClass.name
       )
+      const chips = entries.filter((e) => e.defaultData?.displayLabel)
+      const rows = entries.flatMap(
+        (e) =>
+          (
+            cloneDefaultDataWithFreshRowIds(e.defaultData!) as {
+              attributes: Row[]
+            }
+          ).attributes
+      )
+      if (chips.length > 0) {
+        // A class offered as attribute chips: one linked row per chip.
+        expect(chips).toHaveLength(entries.length)
+        for (const row of rows)
+          expect(metaClass.attributes.map((a) => a.id)).toContain(
+            row.attributeId
+          )
+      } else {
+        expect(rows.map((r) => r.attributeId)).toEqual(
+          metaClass.attributes.map((a) => a.id)
+        )
+      }
       // The row itself gets a fresh id per drop.
       for (const row of rows) expect(row.id).not.toBe(row.attributeId)
     }
@@ -43,7 +66,7 @@ describe("UserDiagram palette rows", () => {
 
   it("the inspector shows dropped rows as linked, not free-text", () => {
     const metaClass = getUserMetaModelClasses().find(
-      (c) => c.attributes.length > 0
+      (c) => c.attributes.length > 0 && c.name !== "Personal_Information"
     )!
     const node: Node = {
       id: "user-1",

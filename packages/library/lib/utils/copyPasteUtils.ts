@@ -279,6 +279,26 @@ export interface MaterializedClipboard {
  * the parent already carries the whole offset, so moving the child too
  * would drift it inside its own frame (the old double offset).
  */
+/** `interfaceBinding` onto the copied interfaces, or removed when either was not copied. */
+const remapInterfaceBinding = (
+  data: Record<string, unknown> | undefined,
+  nodeIdMap: Map<string, string>
+): Record<string, unknown> => {
+  const binding = data?.interfaceBinding as
+    | { required?: string; provided?: string }
+    | undefined
+  if (!binding) return {}
+  const required = binding.required
+    ? nodeIdMap.get(binding.required)
+    : undefined
+  const provided = binding.provided
+    ? nodeIdMap.get(binding.provided)
+    : undefined
+  return {
+    interfaceBinding: required && provided ? { required, provided } : undefined,
+  }
+}
+
 export const materializeClipboardData = (
   clipboardData: ClipboardData,
   offsetMultiplier: number
@@ -355,6 +375,9 @@ export const materializeClipboardData = (
         selected: true,
         data: {
           ...data,
+          // A pasted Component dependency is bound through the pasted interfaces when
+          // both were copied; a binding to an interface left behind is dropped.
+          ...remapInterfaceBinding(data, nodeIdMap),
           points: Array.isArray(edge.data?.points)
             ? (edge.data.points as Array<{ x: number; y: number }>).map(
                 (point) => ({

@@ -408,13 +408,13 @@ describe("edge inspectors", () => {
       [edge]
     )
     const field = screen.getByLabelText("Stereotype") as HTMLInputElement
-    expect(field.placeholder).toBe("e.g. delegates, has, uses")
+    expect(field.placeholder).toBe("e.g. knows, uses, submits")
     fireEvent.click(screen.getByRole("button", { name: "Preset" }))
     expect(
       within(screen.getByRole("menu")).getAllByRole("menuitem")
-    ).toHaveLength(8)
-    fireEvent.click(within(screen.getByRole("menu")).getByText("delegates"))
-    expect(edgeData(diagram).stereotype).toBe("delegates")
+    ).toHaveLength(5)
+    fireEvent.click(within(screen.getByRole("menu")).getByText("supervises"))
+    expect(edgeData(diagram).stereotype).toBe("supervises")
   })
 
   it("interface edges have no stereotype field", () => {

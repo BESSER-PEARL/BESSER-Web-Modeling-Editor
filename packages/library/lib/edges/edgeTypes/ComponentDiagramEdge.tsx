@@ -1,3 +1,7 @@
+import {
+  getCollaborationDirection,
+  type CollaborationDirection,
+} from "@/utils/componentTokens"
 import { BaseEdge } from "@xyflow/react"
 import { usePopoverAnchor } from "@/hooks/usePopoverAnchor"
 import {
@@ -40,8 +44,7 @@ export const ComponentDiagramEdge = ({
   data,
   selected,
 }: BaseEdgeProps) => {
-  const [anchorEl, anchorRef] =
-    usePopoverAnchor<SVGForeignObjectElement>()
+  const [anchorEl, anchorRef] = usePopoverAnchor<SVGForeignObjectElement>()
   const { handleDelete } = useToolbar({ id })
 
   const config = useEdgeConfig(
@@ -116,8 +119,19 @@ export const ComponentDiagramEdge = ({
 
   const { strokeColor, textColor } = getCustomColorsFromDataForEdge(data)
   // Only a dependency owns a stereotype; one left over after a type switch stays hidden.
-  const stereotype = type === "ComponentDependency" ? data?.stereotype : undefined
-  const markerKey = `${id}-${markerStart ?? "none"}-${markerEnd ?? "none"}`
+  const stereotype =
+    type === "ComponentDependency" ? data?.stereotype : undefined
+  // A reciprocal collaboration has no direction: no arrowhead.
+  const reciprocal =
+    type === "ComponentDependency" &&
+    getCollaborationDirection({
+      stereotype,
+      collaborationDirection: (
+        data as { collaborationDirection?: CollaborationDirection } | undefined
+      )?.collaborationDirection,
+    }) === "reciprocal"
+  const shownMarkerEnd = reciprocal ? undefined : markerEnd
+  const markerKey = `${id}-${markerStart ?? "none"}-${shownMarkerEnd ?? "none"}`
 
   return (
     <AssessmentSelectableWrapper elementId={id} asElement="g">
@@ -143,7 +157,7 @@ export const ComponentDiagramEdge = ({
           {!isReconnectingRef.current && (
             <EdgeInlineMarkers
               pathD={currentPath}
-              markerEnd={markerEnd}
+              markerEnd={shownMarkerEnd}
               markerStart={markerStart}
               strokeColor={strokeColor}
             />

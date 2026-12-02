@@ -1,9 +1,6 @@
 import { FC } from "react"
 import { SVGComponentProps } from "@/types/SVG"
-import {
-  ClassNodeElement,
-  UserModelAttributeRow,
-} from "@/types"
+import { ClassNodeElement, UserModelAttributeRow } from "@/types"
 import { LAYOUT } from "@/constants"
 import { StyledRect } from "@/components/svgs/StyledElements"
 import { SeparationLine } from "@/components/svgs/nodes/SeparationLine"
@@ -19,6 +16,15 @@ import {
 } from "@/services/userMetaModel"
 import { diagramBridge } from "@/services/diagramBridge"
 import { IconImage } from "@/components/svgs/nodes/IconImage"
+import {
+  getAttributePaletteConfig,
+  resolveUserModelChipIcon,
+} from "@/services/userMetaModel/attribute-palette-config"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
+import { parseUserCriterion } from "@/utils/classifierMemberDisplay"
+
+const ROOT_USER_CLASS_NAME = "User"
+const USER_NAME_ATTRIBUTE = "name"
 
 /**
  * Full v3-parity rewrite of the UserDiagram SVGs.
@@ -59,6 +65,8 @@ interface UserModelNameSVGData {
   attributes: ClassNodeElement[]
   /** Per-node body: icon unless explicitly `"attributes"`. */
   view?: "icon" | "attributes"
+  /** Header text of an attribute chip (e.g. `gender`). */
+  displayLabel?: string
 }
 
 interface UserModelNameSVGProps extends SVGComponentProps {
@@ -110,7 +118,13 @@ export function resolveUserModelHeaderLabel(data: {
   name: string
   classId?: string
   className?: string
+  displayLabel?: string
+  attributes?: { name: string; value?: unknown }[]
 }): string {
+  // An attribute chip shows its attribute ("gender"); a named root User box its profile name.
+  if (data.displayLabel) return data.displayLabel
+  const profileName = resolveUserProfileName(data)
+  if (profileName) return profileName
   let resolvedClassName: string | undefined
   if (data.classId) {
     try {
@@ -120,6 +134,24 @@ export function resolveUserModelHeaderLabel(data: {
     }
   }
   return resolvedClassName || data.className || data.name
+}
+
+/** The root `User` box's profile name: the value of its `name` criterion; '' otherwise. */
+export function resolveUserProfileName(data: {
+  className?: string
+  attributes?: { name: string; value?: unknown }[]
+}): string {
+  if (data.className !== ROOT_USER_CLASS_NAME) return ""
+  for (const row of data.attributes ?? []) {
+    const criterion = parseUserCriterion(row.name ?? "")
+    if ((criterion?.name ?? row.name?.trim()) !== USER_NAME_ATTRIBUTE) continue
+    const value =
+      row.value !== undefined && row.value !== null && row.value !== ""
+        ? String(row.value)
+        : (criterion?.value ?? "")
+    return value.trim()
+  }
+  return ""
 }
 
 /**
@@ -155,7 +187,17 @@ export const UserModelNameSVG: FC<UserModelNameSVGProps> = ({
   const { fillColor, strokeColor, textColor } = getCustomColorsFromData(data)
 
   const iconViewActive = resolveUserModelView(data) === "icon"
-  const iconBody = iconViewActive ? resolveUserModelIconBody(data) : ""
+  const classIcon = iconViewActive ? resolveUserModelIconBody(data) : ""
+  // An attribute chip's glyph follows its value (gender ♀ / ♂), and an open value
+  // (age, nationality, a language code) is drawn under the glyph.
+  const iconBody = iconViewActive
+    ? (resolveUserModelChipIcon({
+        className: data.className,
+        displayLabel: data.displayLabel,
+        fallbackIcon: classIcon,
+        attributeNames: attributes.map((row) => row.name),
+      }) ?? classIcon)
+    : ""
   // v3 parity: header shows the resolved class name, not the instance
   // name — see `resolveUserModelHeaderLabel`.
   const headerLabel = resolveUserModelHeaderLabel(data)
@@ -196,11 +238,7 @@ export const UserModelNameSVG: FC<UserModelNameSVGProps> = ({
           textDecoration="underline"
           fill={textColor}
         >
-          <tspan
-            x={width / 2}
-            dy="0"
-            textDecoration="underline"
-          >
+          <tspan x={width / 2} dy="0" textDecoration="underline">
             {headerLabel}
           </tspan>
         </CustomText>
@@ -314,7 +352,8 @@ export const UserModelIconSVG: FC<SVGComponentProps> = ({
  */
 function makeUserModelPaletteSVG(
   className: string,
-  attrNames: string[]
+  attrNames: string[],
+  displayLabel?: string
 ): FC<SVGComponentProps> {
   const Component: FC<SVGComponentProps> = ({
     width,
@@ -331,6 +370,7 @@ function makeUserModelPaletteSVG(
       data={{
         name: `${className.charAt(0).toLowerCase() + className.slice(1)}_1`,
         className,
+        displayLabel,
         attributes: attrNames.map((n, i) => ({
           id: `__preview_${className}_${i}__`,
           name: `${n} =`,
@@ -338,7 +378,7 @@ function makeUserModelPaletteSVG(
       }}
     />
   )
-  Component.displayName = `UserModelName_${className}_SVG`
+  Component.displayName = `UserModelName_${className}_${displayLabel ?? ""}_SVG`
   return Component
 }
 
@@ -355,6 +395,10 @@ export interface UserModelPaletteEntry {
    */
   classId: string
   className: string
+  /** Set on an attribute chip (e.g. `gender`): the header text of the dropped box. */
+  displayLabel?: string
+  /** The chip's glyph, while its attribute has no value yet. */
+  icon?: string
   attributes: { id: string; name: string; attributeType: string }[]
   svg: FC<SVGComponentProps>
 }
@@ -367,16 +411,46 @@ export interface UserModelPaletteEntry {
  */
 export function getUserModelNamePaletteEntries(): UserModelPaletteEntry[] {
   const classes: UserMetaModelClass[] = getUserMetaModelClasses()
-  return classes.map((c) => ({
-    type: "UserModelName" as const,
-    classId: c.id,
-    className: c.name,
-    attributes: c.attributes,
-    svg: makeUserModelPaletteSVG(
-      c.name,
-      c.attributes.map((a) => a.name)
-    ),
-  }))
+  return (
+    classes
+      // Grouping containers (Competence, Accessibility) carry no attributes and
+      // are not drawn; their children attach directly under User.
+      .filter((c) => !isHiddenUserModelContainer(c.name))
+      .flatMap((c): UserModelPaletteEntry[] => {
+        // A class with configured attributes (Personal_Information) is offered as one
+        // chip per attribute (gender, age, nationality): a box of that class with the
+        // one attribute, headed by the attribute's name.
+        const chips = c.attributes.filter((a) =>
+          getAttributePaletteConfig(c.name, a.name)
+        )
+        if (chips.length > 0) {
+          return chips.map((a) => {
+            const config = getAttributePaletteConfig(c.name, a.name)!
+            return {
+              type: "UserModelName" as const,
+              classId: c.id,
+              className: c.name,
+              displayLabel: config.label,
+              icon: config.icons.default,
+              attributes: [a],
+              svg: makeUserModelPaletteSVG(c.name, [a.name], config.label),
+            }
+          })
+        }
+        return [
+          {
+            type: "UserModelName" as const,
+            classId: c.id,
+            className: c.name,
+            attributes: c.attributes,
+            svg: makeUserModelPaletteSVG(
+              c.name,
+              c.attributes.map((a) => a.name)
+            ),
+          },
+        ]
+      })
+  )
 }
 
 // Touch the type alias so TypeScript's noUnusedLocals doesn't flag it

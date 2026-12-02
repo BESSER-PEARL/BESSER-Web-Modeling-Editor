@@ -249,7 +249,7 @@ describe("agentic lane canvas", () => {
           '[data-testid="agentic-lane-markers"] text'
         )
       ).map((t) => t.textContent)
-    ).toEqual(["S", "0"])
+    ).toEqual(["So", "0"])
     cleanup()
     const plain = renderSvg(
       <BPMNSwimlaneNodeSVG
@@ -266,9 +266,9 @@ describe("agentic lane canvas", () => {
 
   it("badges legacy and custom roles", () => {
     expect(laneRoleBadge("manager")).toBe("Sv")
-    expect(laneRoleBadge("worker")).toBe("S")
+    expect(laneRoleBadge("worker")).toBe("So")
     expect(laneRoleBadge("reviewer")).toBe("RE")
-    expect(laneRoleBadge(undefined)).toBe("S")
+    expect(laneRoleBadge(undefined)).toBe("So")
   })
 })
 

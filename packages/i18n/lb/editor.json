@@ -524,7 +524,8 @@
       "ComponentStereotypePlaceholder": "z. B. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "z. B. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "z. B. subsystem, solution",
-      "Realizes": "Realiséiert"
+      "Realizes": "Realiséiert",
+      "RoleMismatch": "D’Rolle vun dëse Komponenten erlaben dës Relatioun net."
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Knued",

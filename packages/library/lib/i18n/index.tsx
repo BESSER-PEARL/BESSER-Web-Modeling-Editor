@@ -1,4 +1,10 @@
-import { useCallback, useContext } from "react"
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react"
 import { StoreApi, useStore } from "zustand"
 import en from "@besser/i18n/en/editor.json"
 import { MetadataStoreContext } from "@/store/context"
@@ -19,7 +25,10 @@ type Bundle = Record<string, unknown>
 // English is bundled as the fallback; every other locale is its own chunk, added by `loadLocale`.
 const dictionary: Partial<Record<Locale, Bundle>> = { [Locale.en]: en }
 
-const loaders: Record<Exclude<Locale, Locale.en>, () => Promise<{ default: Bundle }>> = {
+const loaders: Record<
+  Exclude<Locale, Locale.en>,
+  () => Promise<{ default: Bundle }>
+> = {
   [Locale.lb]: () => import("@besser/i18n/lb/editor.json"),
   [Locale.de]: () => import("@besser/i18n/de/editor.json"),
   [Locale.fr]: () => import("@besser/i18n/fr/editor.json"),
@@ -27,12 +36,15 @@ const loaders: Record<Exclude<Locale, Locale.en>, () => Promise<{ default: Bundl
   [Locale.ca]: () => import("@besser/i18n/ca/editor.json"),
 }
 
-export const isLocaleLoaded = (locale: Locale): boolean => dictionary[locale] !== undefined
+export const isLocaleLoaded = (locale: Locale): boolean =>
+  dictionary[locale] !== undefined
 
 /** Fetch a locale's labels. Until it resolves, an editor in that locale shows English. */
 export const loadLocale = async (locale: Locale): Promise<void> => {
   if (dictionary[locale]) return
-  dictionary[locale] = (await loaders[locale as Exclude<Locale, Locale.en>]()).default
+  dictionary[locale] = (
+    await loaders[locale as Exclude<Locale, Locale.en>]()
+  ).default
 }
 
 export type TranslationParams = Record<string, string | number>
@@ -42,7 +54,10 @@ export type TranslationParams = Record<string, string | number>
  * (missing segment, a segment that is an object rather than a leaf), so a
  * key that exists in `en` but not yet in a locale falls through to English.
  */
-const resolve = (key: string, bundle: Bundle | undefined): string | undefined => {
+const resolve = (
+  key: string,
+  bundle: Bundle | undefined
+): string | undefined => {
   let current: unknown = bundle
   for (const part of key.split(".")) {
     if (typeof current !== "object" || current === null) return undefined
@@ -62,7 +77,11 @@ const interpolate = (text: string, params?: TranslationParams): string =>
   params
     ? text.replace(
         /\{\{\s*(\w+)\s*\}\}|\{(\w+)\}/g,
-        (match, doubleName: string | undefined, singleName: string | undefined) => {
+        (
+          match,
+          doubleName: string | undefined,
+          singleName: string | undefined
+        ) => {
           const name = (doubleName ?? singleName) as string
           return Object.prototype.hasOwnProperty.call(params, name)
             ? String(params[name])
@@ -109,12 +128,43 @@ const noStore = {
  * Translation hook for library components. Re-renders when the editor's
  * locale changes (`editor.locale = …` / `setLocale`).
  */
+/** The locale an `I18nProvider` sets for library components rendered outside an editor. */
+const LocaleContext = createContext<Locale | undefined>(undefined)
+
+/**
+ * Renders library components outside an editor (e.g. the personalization editor
+ * in the webapp's profile form) in `locale`, loading its labels first; English
+ * shows until they arrive.
+ */
+export const I18nProvider: React.FC<{
+  locale: Locale
+  children?: React.ReactNode
+}> = ({ locale, children }) => {
+  const [, setLoaded] = useState(0)
+  useEffect(() => {
+    if (isLocaleLoaded(locale)) return
+    let active = true
+    void loadLocale(locale).then(() => {
+      if (active) setLoaded((n) => n + 1)
+    })
+    return () => {
+      active = false
+    }
+  }, [locale])
+  return (
+    <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>
+  )
+}
+
 export const useTranslation = (): { t: Translate; locale: Locale } => {
   const store = useContext(MetadataStoreContext)
-  const locale = useStore(
+  const provided = useContext(LocaleContext)
+  const storeLocale = useStore(
     (store ?? noStore) as unknown as StoreApi<{ locale: Locale }>,
     (state) => state.locale
   )
+  // Inside an editor its locale wins; outside one, an I18nProvider's.
+  const locale = store ? storeLocale : (provided ?? storeLocale)
   // Stable per locale, so `t` is safe in memo/effect dependency lists.
   const t: Translate = useCallback(
     (key, fallback, params) => translate(key, fallback, locale, params),

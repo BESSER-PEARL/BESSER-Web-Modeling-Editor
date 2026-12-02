@@ -68,8 +68,11 @@ export const objectLinkConnectionRule: DiagramConnectionRule = ({
 
   try {
     return (
-      diagramBridge.getAvailableAssociations(targetClassId, sourceClassId)
-        .length > 0
+      diagramBridge.getAvailableAssociations(
+        targetClassId,
+        sourceClassId,
+        targetType === "UserModelName" && sourceNode?.type === "UserModelName"
+      ).length > 0
     )
   } catch {
     // Malformed bridge data must not lock the canvas — fall back to

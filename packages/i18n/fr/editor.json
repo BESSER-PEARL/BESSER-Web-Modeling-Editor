@@ -524,7 +524,8 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Réalise"
+      "Realizes": "Réalise",
+      "RoleMismatch": "Les rôles de ces composants ne permettent pas cette relation."
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Nœud",

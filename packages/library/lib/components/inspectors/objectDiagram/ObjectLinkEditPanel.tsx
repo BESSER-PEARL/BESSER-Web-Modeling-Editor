@@ -14,10 +14,7 @@ import { DividerLine, EdgeStyleEditor, Typography } from "@/components/ui"
 import { CustomEdgeProps } from "@/edges/EdgeProps"
 import { PopoverProps } from "@/components/popovers/types"
 import { SwapHorizIcon } from "@/components/Icon"
-import {
-  diagramBridge,
-  IAssociationInfo,
-} from "@/services/diagramBridge"
+import { diagramBridge, IAssociationInfo } from "@/services/diagramBridge"
 import { ObjectNodeProps } from "@/types"
 import { useTranslation } from "@/i18n"
 
@@ -65,7 +62,9 @@ export const ObjectLinkEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
     try {
       return diagramBridge.getAvailableAssociations(
         sourceClassId,
-        targetClassId
+        targetClassId,
+        sourceNode?.type === "UserModelName" &&
+          targetNode?.type === "UserModelName"
       )
     } catch {
       return []

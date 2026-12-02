@@ -42,9 +42,16 @@ export type CustomEdgeProps = {
   isDefault?: boolean
   /**
    * ComponentDependency / DeploymentAssociation only: edge stereotype
-   * (agentic edge kind such as `delegates` or `supervises`).
+   * (agentic edge kind such as `knows` or `supervises`).
    */
   stereotype?: string
+  /**
+   * ComponentDependency (`knows` / `uses`) only: the required and provided
+   * `componentInterface` node ids the dependency is bound through.
+   */
+  interfaceBinding?: { required: string; provided: string }
+  /** ComponentDependency (`collaborates`) only; unset means reciprocal. */
+  collaborationDirection?: "directed" | "reciprocal"
 }
 
 export type ExtendedEdgeProps = EdgeProps<Edge<CustomEdgeProps>> & {

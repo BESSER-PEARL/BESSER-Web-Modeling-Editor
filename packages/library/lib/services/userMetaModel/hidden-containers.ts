@@ -13,13 +13,13 @@
  * generators are UNCHANGED — the container is simply not drawn. Removing an
  * entry here makes the container reappear on the canvas with no other change.
  */
-export const HIDDEN_USER_MODEL_CONTAINERS: ReadonlySet<string> = new Set<string>([
-  'Competence',
-  'Accessibility',
-]);
+export const HIDDEN_USER_MODEL_CONTAINERS: ReadonlySet<string> =
+  new Set<string>(["Competence", "Accessibility"])
 
 /** True when a grouping class should be hidden from the canvas. */
-export const isHiddenUserModelContainer = (className: string | undefined): boolean => {
-  if (!className) return false;
-  return HIDDEN_USER_MODEL_CONTAINERS.has(className);
-};
+export const isHiddenUserModelContainer = (
+  className: string | undefined
+): boolean => {
+  if (!className) return false
+  return HIDDEN_USER_MODEL_CONTAINERS.has(className)
+}

@@ -962,6 +962,11 @@ export class BesserEditor {
     return shownId
   }
 
+  /** The ids of the nodes and edges selected on the canvas (the assistant scopes trace questions to them). */
+  get selectedElementIds(): string[] {
+    return [...this.diagramStore.getState().selectedElementIds]
+  }
+
   /**
    * Replace the canvas selection. Mirrors the v3
    * `editor.select(ids)` API. Filters to known node/edge ids so callers

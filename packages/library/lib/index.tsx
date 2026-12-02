@@ -96,6 +96,8 @@ export type { GovPolicyType } from "./services/bpmnCollaborationBlocks"
 // Agentic Component-diagram stereotype vocabulary (mirrors BESSER
 // `uml_component/agentic.py`).
 export * from "./utils/agenticTokens"
+// The agentic Component relationship profile: dependency kinds, role rules, retired kinds.
+export * from "./utils/componentTokens"
 
 // Host providers registered through the BesserEditor setters
 // (setLineageProvider / setElementPickerProvider / setAgentDiagramLinker /
@@ -132,7 +134,11 @@ export type {
 export { UndoIcon } from "./components/Icon/UndoIcon"
 export { RedoIcon } from "./components/Icon/RedoIcon"
 export { AutoLayoutIcon } from "./components/Icon/AutoLayoutIcon"
-export { FitViewIcon, ZoomInIcon, ZoomOutIcon } from "./components/Icon/ZoomIcons"
+export {
+  FitViewIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "./components/Icon/ZoomIcons"
 
 // On-demand loader for the non-English editor labels (English is bundled).
 export { loadLocale } from "./i18n"
@@ -180,6 +186,37 @@ export {
   getUserMetaModelV4,
 } from "./services/userMetaModel"
 export type { UserMetaModelClass } from "./services/userMetaModel"
+
+// User-profile modeling: the attributes and grouping classes the modeling
+// frontend hides (editor-only concrete syntax; the transmitted model keeps
+// them), the per-element personalization specs and their editor, and the
+// value-driven attribute chips of the palette.
+export {
+  HIDDEN_USER_MODEL_ATTRIBUTES,
+  isHiddenUserModelAttribute,
+} from "./services/userMetaModel/hidden-attributes"
+export {
+  HIDDEN_USER_MODEL_CONTAINERS,
+  isHiddenUserModelContainer,
+} from "./services/userMetaModel/hidden-containers"
+export type {
+  UserPersonalizationSpec,
+  UserPresentationSpec,
+  UserModalitySpec,
+  UserContentSpec,
+  UserGuiPresentationSpec,
+  UserGuiPersonalizationSpec,
+} from "./services/userMetaModel/personalization-spec"
+export {
+  isUserPersonalizationSpec,
+  isPersonalizationSpecEmpty,
+  PERSONALIZATION_OPTIONS,
+  cleanPersonalizationSpec,
+} from "./services/userMetaModel/personalization-spec"
+export { PersonalizationEditor } from "./services/userMetaModel/personalization/PersonalizationEditor"
+export { getSuggestedPersonalizationFields } from "./services/userMetaModel/personalization/personalization-field-config"
+export type { PersonalizationFieldKey } from "./services/userMetaModel/personalization/personalization-field-config"
+export { I18nProvider } from "./i18n"
 
 // Sanitisers for model content that may come from a repository anyone with write access can edit.
 export { sanitizeSvg } from "./utils/sanitizeSvg"

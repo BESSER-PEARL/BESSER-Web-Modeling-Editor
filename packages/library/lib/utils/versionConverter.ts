@@ -1867,6 +1867,7 @@ function convertV3NodeDataToV4(
         attributeOperator?: "<" | "<=" | "==" | ">=" | ">"
         attributeId?: string
         value?: unknown
+        personalization?: Record<string, unknown>
         fillColor?: string
         textColor?: string
       }> = []
@@ -1878,6 +1879,7 @@ function convertV3NodeDataToV4(
             attributeOperator?: "<" | "<=" | "==" | ">=" | ">"
             attributeId?: string
             value?: unknown
+            personalization?: Record<string, unknown>
           }
           // Synthesize `attributeOperator` from the name
           // when the v3 fixture only embeds the comparator in the row's
@@ -1903,6 +1905,9 @@ function convertV3NodeDataToV4(
             }),
             ...(c.attributeId !== undefined && { attributeId: c.attributeId }),
             ...(c.value !== undefined && { value: c.value }),
+            ...(c.personalization !== undefined && {
+              personalization: c.personalization,
+            }),
             ...(c.fillColor && { fillColor: c.fillColor }),
             ...(c.textColor && { textColor: c.textColor }),
           })
@@ -1914,12 +1919,22 @@ function convertV3NodeDataToV4(
         description?: string
         icon?: string
         view?: "icon" | "attributes"
+        displayLabel?: string
+        personalization?: Record<string, unknown>
+        profilePersonalizationRules?: unknown[]
       }
       return {
         ...baseData,
         attributes,
         ...(e.classId && { classId: e.classId }),
         ...(e.className && { className: e.className }),
+        // An attribute chip's header text, and the personalization specs the
+        // profile carries (see `services/userMetaModel/personalization-spec.ts`).
+        ...(e.displayLabel && { displayLabel: e.displayLabel }),
+        ...(e.personalization !== undefined && { personalization: e.personalization }),
+        ...(e.profilePersonalizationRules !== undefined && {
+          profilePersonalizationRules: e.profilePersonalizationRules,
+        }),
         ...(e.description && { description: e.description }),
         ...(() => {
           const iconChild = v3ChildrenOf(element.id, allElements).find(
@@ -2577,6 +2592,13 @@ function convertV3RelationshipToV4Edge(
       ...((relationship.type === "ComponentDependency" ||
         relationship.type === "DeploymentAssociation") &&
         r.stereotype !== undefined && { stereotype: r.stereotype }),
+      // The agentic Component relationship profile: the interface pair a
+      // knows / uses dependency is bound through (interface element ids,
+      // which keep their ids as nodes) and a collaboration's direction.
+      ...(relationship.type === "ComponentDependency" &&
+        pickComponentDependencyProfile(
+          relationship as unknown as Record<string, unknown>
+        )),
       // StateTransition-specific data — v3 parity: `name` + `params`
       // (ordered string array) + optional `guard`. No `code`, no
       // `eventName`.
@@ -4463,6 +4485,25 @@ export function convertV4ToV3Agent(model: UMLModel): V3UMLModel {
   } as V3UMLModel
 }
 
+/** `interfaceBinding` / `collaborationDirection` of a ComponentDependency (v3 root or v4 data), when set. */
+function pickComponentDependencyProfile(source: Record<string, unknown>): {
+  interfaceBinding?: { required: string; provided: string }
+  collaborationDirection?: "directed" | "reciprocal"
+} {
+  const binding = source.interfaceBinding as { required?: unknown; provided?: unknown } | undefined
+  const direction = source.collaborationDirection
+  return {
+    ...(binding &&
+      typeof binding.required === "string" &&
+      typeof binding.provided === "string" && {
+        interfaceBinding: { required: binding.required, provided: binding.provided },
+      }),
+    ...((direction === "directed" || direction === "reciprocal") && {
+      collaborationDirection: direction,
+    }),
+  }
+}
+
 /**
  * Inverse migrator: v4 UserDiagram → v3 `UMLModel`. Re-expands
  * the collapsed `UserModelAttribute` / `UserModelIcon` rows back into
@@ -4507,6 +4548,7 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
           attributeOperator?: string
           attributeId?: string
           value?: unknown
+          personalization?: Record<string, unknown>
           fillColor?: string
           textColor?: string
         }>
@@ -4515,6 +4557,9 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
         description?: string
         icon?: string
         view?: "icon" | "attributes"
+        displayLabel?: string
+        personalization?: Record<string, unknown>
+        profilePersonalizationRules?: unknown[]
       }
       const attrs = data.attributes ?? []
       elements[node.id] = {
@@ -4523,6 +4568,11 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
         ...(data.classId && { classId: data.classId }),
         ...(data.className && { className: data.className }),
         ...(data.description && { description: data.description }),
+        ...(data.displayLabel && { displayLabel: data.displayLabel }),
+        ...(data.personalization !== undefined && { personalization: data.personalization }),
+        ...(data.profilePersonalizationRules !== undefined && {
+          profilePersonalizationRules: data.profilePersonalizationRules,
+        }),
         // Preserve per-node view on v3 emit so a
         // v4 → v3 → v4 round-trip preserves the user's explicit choice
         // (the v3 → v4 migrator defaults `view` to `"icon"` when absent,
@@ -4555,6 +4605,7 @@ export function convertV4ToV3User(v4: UMLModel): V3UMLModel {
           }),
           ...(a.attributeId !== undefined && { attributeId: a.attributeId }),
           ...(a.value !== undefined && { value: a.value }),
+          ...(a.personalization !== undefined && { personalization: a.personalization }),
           ...(a.fillColor && { fillColor: a.fillColor }),
           ...(a.textColor && { textColor: a.textColor }),
         } as V3UMLElement

@@ -15,26 +15,27 @@
  *
  * Keyed by `${DeclaringClassName}.${attributeName}`.
  */
-export const HIDDEN_USER_MODEL_ATTRIBUTES: ReadonlySet<string> = new Set<string>([
-  // Personal_Information — runtime PII that identifies an individual.
-  // (nationality_iso3166 kept: it can drive design-level behaviour, not just PII.)
-  'Personal_Information.firstName',
-  'Personal_Information.lastName',
-  'Personal_Information.address',
-  // Education — names a specific institution / degree, not a design-level category.
-  'Education.providedBy',
-  'Education.degreeName',
-  // Goal — only the description is modeled; `name` and `deadline` are filled with
-  // defaults (goal_N / 2100) when the model is sent to the backend.
-  'Goal.name',
-  'Goal.deadline',
-]);
+export const HIDDEN_USER_MODEL_ATTRIBUTES: ReadonlySet<string> =
+  new Set<string>([
+    // Personal_Information — runtime PII that identifies an individual.
+    // (nationality_iso3166 kept: it can drive design-level behaviour, not just PII.)
+    "Personal_Information.firstName",
+    "Personal_Information.lastName",
+    "Personal_Information.address",
+    // Education — names a specific institution / degree, not a design-level category.
+    "Education.providedBy",
+    "Education.degreeName",
+    // Goal — only the description is modeled; `name` and `deadline` are filled with
+    // defaults (goal_N / 2100) when the model is sent to the backend.
+    "Goal.name",
+    "Goal.deadline",
+  ])
 
 /** True when an attribute should be hidden from the modeling environment. */
 export const isHiddenUserModelAttribute = (
   className: string | undefined,
-  attributeName: string | undefined,
+  attributeName: string | undefined
 ): boolean => {
-  if (!className || !attributeName) return false;
-  return HIDDEN_USER_MODEL_ATTRIBUTES.has(`${className}.${attributeName}`);
-};
+  if (!className || !attributeName) return false
+  return HIDDEN_USER_MODEL_ATTRIBUTES.has(`${className}.${attributeName}`)
+}

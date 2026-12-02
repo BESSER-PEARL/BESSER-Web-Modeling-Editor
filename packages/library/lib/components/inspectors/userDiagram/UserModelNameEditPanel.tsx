@@ -13,10 +13,7 @@ import {
 import React, { useMemo, useState } from "react"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
-import {
-  UserModelAttributeRow,
-  UserModelNameNodeProps,
-} from "@/types"
+import { UserModelAttributeRow, UserModelNameNodeProps } from "@/types"
 import { DividerLine, NodeStyleEditor } from "@/components/ui"
 import { PopoverProps } from "@/components/popovers/types"
 import { normalizeType } from "@/utils/typeNormalization"
@@ -36,6 +33,14 @@ import {
 } from "../_shared"
 import { useTranslation } from "@/i18n"
 import { resolveUserModelView } from "@/components/svgs/nodes/userDiagram"
+import { PersonalizationEditor } from "@/services/userMetaModel/personalization/PersonalizationEditor"
+import { getSuggestedPersonalizationFields } from "@/services/userMetaModel/personalization/personalization-field-config"
+import { isHiddenUserModelAttribute } from "@/services/userMetaModel/hidden-attributes"
+import { parseUserCriterion } from "@/utils/classifierMemberDisplay"
+
+/** A row's attribute name: its own name, or the name part of a legacy `age >= 18` criterion. */
+const rowAttributeName = (row: UserModelAttributeRow): string =>
+  parseUserCriterion(row.name ?? "")?.name.trim() || (row.name ?? "").trim()
 
 /**
  * Inspector body for `UserModelName`. Full v3 port.
@@ -116,9 +121,15 @@ function buildMetaContext(): MetaContext {
   const enumerations = new Map<string, string[]>()
   const v4 = getUserMetaModelV4()
   for (const n of v4.nodes ?? []) {
-    const nd = (n as {
-      data?: { name?: string; stereotype?: string; attributes?: { name?: string }[] }
-    }).data
+    const nd = (
+      n as {
+        data?: {
+          name?: string
+          stereotype?: string
+          attributes?: { name?: string }[]
+        }
+      }
+    ).data
     if (nd?.stereotype === "Enumeration" && typeof nd?.name === "string") {
       enumerations.set(
         nd.name,
@@ -133,6 +144,8 @@ function buildMetaContext(): MetaContext {
 
 interface AttrRowProps {
   row: UserModelAttributeRow
+  /** Class of the box the row belongs to, for the recommended personalization fields. */
+  ownerClassName?: string
   metaCtx: MetaContext
   onPatch: (patch: Partial<UserModelAttributeRow>) => void
   onDelete: () => void
@@ -163,9 +176,13 @@ const UserRowStyleControls: React.FC<{
         {label}
       </MuiTypography>
       <Tooltip
-        title={t("popup.object.colorResetHint", "{{label}} (right-click to reset)", {
-          label,
-        })}
+        title={t(
+          "popup.object.colorResetHint",
+          "{{label}} (right-click to reset)",
+          {
+            label,
+          }
+        )}
       >
         <Box
           component="label"
@@ -247,6 +264,7 @@ const UserRowStyleControls: React.FC<{
 
 const AttrRow: React.FC<AttrRowProps> = ({
   row,
+  ownerClassName,
   metaCtx,
   onPatch,
   onDelete,
@@ -281,7 +299,7 @@ const AttrRow: React.FC<AttrRowProps> = ({
   // `GenderEnum`) when available, else the row's own type.
   const enumTypeName = linked?.attributeType ?? row.attributeType
   const enumLiterals = enumTypeName
-    ? metaCtx.enumerations.get(enumTypeName) ?? []
+    ? (metaCtx.enumerations.get(enumTypeName) ?? [])
     : []
   const isEnumeration = enumLiterals.length > 0
 
@@ -328,7 +346,7 @@ const AttrRow: React.FC<AttrRowProps> = ({
               PRIMITIVE_SET.has(
                 String(row.attributeType ?? "str").toLowerCase()
               )
-                ? row.attributeType ?? "str"
+                ? (row.attributeType ?? "str")
                 : "str"
             }
             onChange={(e) =>
@@ -451,6 +469,12 @@ const AttrRow: React.FC<AttrRowProps> = ({
           onChange={(e) => onValueChange(e.target.value)}
         />
       )}
+      {/* Attribute-level personalization: how the agent and the GUI adapt to users who match this criterion. */}
+      <PersonalizationEditor
+        value={row.personalization}
+        onChange={(personalization) => onPatch({ personalization })}
+        suggestedFields={getSuggestedPersonalizationFields(ownerClassName)}
+      />
     </div>
   )
 }
@@ -488,10 +512,7 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
     update({ [key]: value } as Partial<UserModelNameNodeProps>)
   }
 
-  const setAttribute = (
-    idx: number,
-    patch: Partial<UserModelAttributeRow>
-  ) => {
+  const setAttribute = (idx: number, patch: Partial<UserModelAttributeRow>) => {
     const next = [...data.attributes]
     next[idx] = { ...next[idx], ...patch }
     update({ attributes: next })
@@ -598,16 +619,36 @@ export const UserModelNameEditPanel: React.FC<PopoverProps> = ({
         <AddRowButton onClick={addAttribute} />
       </div>
       <div className="bp-members" style={{ gap: 6 }}>
-        {data.attributes.map((row, idx) => (
-          <AttrRow
-            key={row.id}
-            row={row}
-            metaCtx={metaCtx}
-            onPatch={(patch) => setAttribute(idx, patch)}
-            onDelete={() => removeAttribute(idx)}
-          />
-        ))}
+        {data.attributes.map((row, idx) =>
+          // Runtime / individual attributes (firstName, address, …) are not shown:
+          // they stay in the model as placeholders (`hidden-attributes.ts`).
+          isHiddenUserModelAttribute(
+            data.className,
+            rowAttributeName(row)
+          ) ? null : (
+            <AttrRow
+              key={row.id}
+              row={row}
+              ownerClassName={data.className}
+              metaCtx={metaCtx}
+              onPatch={(patch) => setAttribute(idx, patch)}
+              onDelete={() => removeAttribute(idx)}
+            />
+          )
+        )}
       </div>
+      {/* The profile-level spec is authored on the root User box only; other boxes
+          carry personalization on their attributes. */}
+      {data.className === "User" && (
+        <>
+          <DividerLine width="100%" />
+          <PersonalizationEditor
+            value={data.personalization}
+            onChange={(personalization) => update({ personalization })}
+            suggestedFields={getSuggestedPersonalizationFields(data.className)}
+          />
+        </>
+      )}
     </Box>
   )
 }

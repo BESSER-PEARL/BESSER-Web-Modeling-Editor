@@ -524,7 +524,8 @@
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
       "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
-      "Realizes": "Realitza"
+      "Realizes": "Realitza",
+      "RoleMismatch": "Els rols d’aquests components no permeten aquesta relació."
     },
     "DeploymentDiagram": {
       "DeploymentNode": "Node",

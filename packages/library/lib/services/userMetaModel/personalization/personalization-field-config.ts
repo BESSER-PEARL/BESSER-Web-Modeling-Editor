@@ -13,43 +13,43 @@
  */
 
 export type PersonalizationFieldKey =
-  | 'presentation.size'
-  | 'presentation.font'
-  | 'presentation.lineSpacing'
-  | 'presentation.alignment'
-  | 'presentation.color'
-  | 'presentation.contrast'
-  | 'presentation.language'
-  | 'presentation.conversationalTone'
-  | 'presentation.explanationStyle'
-  | 'presentation.languageComplexity'
-  | 'presentation.sentenceLength'
-  | 'presentation.useAbbreviations'
-  | 'modality.inputModalities'
-  | 'modality.outputModalities'
-  | 'modality.voiceGender'
-  | 'modality.voiceSpeed'
-  | 'content.adaptContentToUserProfile';
+  | "presentation.size"
+  | "presentation.font"
+  | "presentation.lineSpacing"
+  | "presentation.alignment"
+  | "presentation.color"
+  | "presentation.contrast"
+  | "presentation.language"
+  | "presentation.conversationalTone"
+  | "presentation.explanationStyle"
+  | "presentation.languageComplexity"
+  | "presentation.sentenceLength"
+  | "presentation.useAbbreviations"
+  | "modality.inputModalities"
+  | "modality.outputModalities"
+  | "modality.voiceGender"
+  | "modality.voiceSpeed"
+  | "content.adaptContentToUserProfile"
 
 export const ALL_PERSONALIZATION_FIELDS: PersonalizationFieldKey[] = [
-  'presentation.size',
-  'presentation.font',
-  'presentation.lineSpacing',
-  'presentation.alignment',
-  'presentation.color',
-  'presentation.contrast',
-  'presentation.language',
-  'presentation.conversationalTone',
-  'presentation.explanationStyle',
-  'presentation.languageComplexity',
-  'presentation.sentenceLength',
-  'presentation.useAbbreviations',
-  'modality.inputModalities',
-  'modality.outputModalities',
-  'modality.voiceGender',
-  'modality.voiceSpeed',
-  'content.adaptContentToUserProfile',
-];
+  "presentation.size",
+  "presentation.font",
+  "presentation.lineSpacing",
+  "presentation.alignment",
+  "presentation.color",
+  "presentation.contrast",
+  "presentation.language",
+  "presentation.conversationalTone",
+  "presentation.explanationStyle",
+  "presentation.languageComplexity",
+  "presentation.sentenceLength",
+  "presentation.useAbbreviations",
+  "modality.inputModalities",
+  "modality.outputModalities",
+  "modality.voiceGender",
+  "modality.voiceSpeed",
+  "content.adaptContentToUserProfile",
+]
 
 /**
  * Recommended personalization fields per user model element className.
@@ -76,10 +76,10 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    * Font, style, and modality are not direct inferences from a language element.
    */
   Language: [
-    'presentation.language',
-    'presentation.languageComplexity',
-    'presentation.sentenceLength',
-    'presentation.useAbbreviations',
+    "presentation.language",
+    "presentation.languageComplexity",
+    "presentation.sentenceLength",
+    "presentation.useAbbreviations",
   ],
 
   /**
@@ -88,9 +88,9 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    * can also inform what the agent says, hence adaptContentToUserProfile.
    */
   Skill: [
-    'presentation.languageComplexity',
-    'presentation.useAbbreviations',
-    'content.adaptContentToUserProfile',
+    "presentation.languageComplexity",
+    "presentation.useAbbreviations",
+    "content.adaptContentToUserProfile",
   ],
 
   /**
@@ -99,9 +99,9 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    * semantically tailored to the user's field.
    */
   Education: [
-    'presentation.languageComplexity',
-    'presentation.useAbbreviations',
-    'content.adaptContentToUserProfile',
+    "presentation.languageComplexity",
+    "presentation.useAbbreviations",
+    "content.adaptContentToUserProfile",
   ],
 
   /**
@@ -110,19 +110,19 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    * cognitive, hearing). Language and style are not disability-driven.
    */
   Disability: [
-    'presentation.size',
-    'presentation.font',
-    'presentation.lineSpacing',
-    'presentation.alignment',
-    'presentation.color',
-    'presentation.contrast',
-    'presentation.languageComplexity',
-    'presentation.sentenceLength',
-    'presentation.useAbbreviations',
-    'modality.inputModalities',
-    'modality.outputModalities',
-    'modality.voiceSpeed',
-    'content.adaptContentToUserProfile',
+    "presentation.size",
+    "presentation.font",
+    "presentation.lineSpacing",
+    "presentation.alignment",
+    "presentation.color",
+    "presentation.contrast",
+    "presentation.languageComplexity",
+    "presentation.sentenceLength",
+    "presentation.useAbbreviations",
+    "modality.inputModalities",
+    "modality.outputModalities",
+    "modality.voiceSpeed",
+    "content.adaptContentToUserProfile",
   ],
 
   /**
@@ -131,9 +131,7 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    * or prioritising recommendations based on cultural constraints. It is not a
    * reliable proxy for language (model that explicitly), style, or presentation.
    */
-  Culture: [
-    'content.adaptContentToUserProfile',
-  ],
+  Culture: ["content.adaptContentToUserProfile"],
 
   /**
    * Personal_Information (gender, age, nationality_iso3166):
@@ -144,15 +142,15 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
    *   from gender identity without explicit user preference.
    */
   Personal_Information: [
-    'presentation.languageComplexity',
-    'presentation.language',
-    'presentation.sentenceLength',
-    'presentation.size',
-    'content.adaptContentToUserProfile',
-    'presentation.font',
-    'presentation.lineSpacing',
+    "presentation.languageComplexity",
+    "presentation.language",
+    "presentation.sentenceLength",
+    "presentation.size",
+    "content.adaptContentToUserProfile",
+    "presentation.font",
+    "presentation.lineSpacing",
   ],
-};
+}
 
 /**
  * Return the recommended personalization fields for a given canvas element
@@ -160,8 +158,8 @@ const ELEMENT_SUGGESTED_FIELDS: Record<string, PersonalizationFieldKey[]> = {
  * falls back to showing all fields.
  */
 export function getSuggestedPersonalizationFields(
-  className: string | undefined,
+  className: string | undefined
 ): PersonalizationFieldKey[] | undefined {
-  if (!className) return undefined;
-  return ELEMENT_SUGGESTED_FIELDS[className];
+  if (!className) return undefined
+  return ELEMENT_SUGGESTED_FIELDS[className]
 }
