@@ -12,7 +12,11 @@ import {
   ASSISTANT_CHANGE_TARGET_EVENT,
   writeChangeTargetChoice,
 } from '../../../../shared/services/storage/assistantStorage';
-import { recordRunSeedModel, writeProjectLastRun } from '../../../../shared/services/storage/specDrivenRunRecords';
+import {
+  recordRunResultModel,
+  recordRunSeedModel,
+  writeProjectLastRun,
+} from '../../../../shared/services/storage/specDrivenRunRecords';
 import { modelContentFingerprint } from '../../../../shared/services/storage/projectGitHubLink';
 import type { BesserProject } from '../../../../shared/types/project';
 
@@ -64,6 +68,16 @@ describe('readChangeTarget', () => {
   it('defaults to the model once the model changed since the run started', () => {
     runFrom(AT_RUN);
     expect(readChangeTarget(EDITED)).toEqual({ target: 'model', chosen: false, runId: RUN });
+  });
+
+  // A push of the run's commit loads the run's own model into the project (useSpecDrivenGithubPush):
+  // no edit by the user, so the next change is still about the app.
+  it("defaults to the app while the project holds the model the run produced", () => {
+    const fromRun = project(['Product', 'Order', 'Customer']);
+    runFrom(AT_RUN);
+    recordRunResultModel(RUN, modelContentFingerprint(fromRun));
+    expect(readChangeTarget(fromRun)).toEqual({ target: 'app', chosen: false, runId: RUN });
+    expect(readChangeTarget(project(['Product', 'Order', 'Customer', 'Payment']))?.target).toBe('model');
   });
 
   it('defaults to the app when it is not known what the run started from', () => {

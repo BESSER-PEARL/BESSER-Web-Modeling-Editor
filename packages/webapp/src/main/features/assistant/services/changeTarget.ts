@@ -6,8 +6,9 @@
  *
  * Shown while the project has a last Spec-Driven run (a finished run, or a
  * linked repository's app this browser continued from). The default:
- * - the model, when the model differs from the one the run started from: the
- *   user has worked on the diagrams since, so a change is about them;
+ * - the model, when the model differs from the one the run started from, or
+ *   from the run's own model once the editor took it: the user has worked on
+ *   the diagrams since, so a change is about them;
  * - else the app, also when it is not known what the run started from.
  * The user's click wins until the next run.
  */
@@ -34,8 +35,9 @@ export function readChangeTarget(project: BesserProject | null | undefined): Cha
   if (!last) return undefined;
   const choice = readChangeTargetChoice(project.id);
   if (choice?.runId === last.runId) return { target: choice.target, chosen: true, runId: last.runId };
-  const startedFrom = readRunSeed(last.runId).content;
-  const edited = startedFrom !== undefined && startedFrom !== modelContentFingerprint(project);
+  const seed = readRunSeed(last.runId);
+  const unedited = seed.resultContent ?? seed.content;
+  const edited = unedited !== undefined && unedited !== modelContentFingerprint(project);
   return { target: edited ? 'model' : 'app', chosen: false, runId: last.runId };
 }
 

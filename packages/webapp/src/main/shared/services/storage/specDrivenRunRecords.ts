@@ -139,6 +139,8 @@ export interface RunSeedContext {
   baseCommitSha?: string;
   /** `modelContentFingerprint` of the model. */
   content?: string;
+  /** `modelContentFingerprint` of the run's own model, once the editor took it in place of this one. */
+  resultContent?: string;
 }
 
 type RunSeedEntry = [string, string, RunSeedContext?];
@@ -164,6 +166,12 @@ export function recordRunSeedModel(runId: string, fingerprint: string, context?:
   } catch {
     /* ignore */
   }
+}
+
+/** Remember that the project now holds run `runId`'s own model; no-op when the run's seed is not known. */
+export function recordRunResultModel(runId: string, content: string): void {
+  const entry = readRunSeedModels().find(([id]) => id === runId);
+  if (entry) recordRunSeedModel(runId, entry[1], { ...entry[2], resultContent: content });
 }
 
 /** The fingerprint of the model run `runId` started from, or null when it is not known. */
