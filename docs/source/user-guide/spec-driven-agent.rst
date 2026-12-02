@@ -161,13 +161,16 @@ Finish now or Stop
 
 **Finish now** tells the agent to stop working and run its final checks on
 what it has made. It stops at its next step (the step in progress still
-finishes), then the run checks, repairs what blocks the app when that is
-switched on, and packages the result as any finished run. Use it when the
+finishes), then the run checks and packages the result as any finished run,
+without spending more turns on repairs: what the checks find is reported on
+the card. Use it when the
 change you asked for is done but the agent is still working, for example
 writing and running its own test scripts. The finished card says the run
 finished early at your request, and its checklist shows the items that were
 not done. The button is disabled once the final checks have begun, since there
 is nothing left to cut short, and it is shown only when the server offers it.
+If the request does not reach the run, the card says so and the run keeps
+working; try again or use Stop.
 
 **Stop** ends the run at once and skips what is left, the checks included. If
 the run had written files, they are kept: the card reads **Stopped — files
