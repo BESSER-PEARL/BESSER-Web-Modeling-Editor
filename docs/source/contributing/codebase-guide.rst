@@ -178,16 +178,16 @@ exposes two small endpoints.
 .. code-block:: text
 
    packages/server/src/main/
-   ├── server.ts              # Express app setup, middleware, route mounting
+   ├── server.ts              # Express setup, static hosting, Sentry, route mounting
    ├── routes.ts              # API routes (/api/uml-agent/rate-limit, /api/svg)
    ├── resources/             # Request handlers
-   │   ├── svg-export-resource.ts            #   Headless model → SVG (optional ELK auto-layout)
-   │   └── uml-agent-rate-limiter-resource.ts #   Assistant rate limiting
+   │   ├── svg-export-resource.ts            #   POST /api/svg: headless model → SVG (optional ELK auto-layout)
+   │   └── uml-agent-rate-limiter-resource.ts #   POST/DELETE /api/uml-agent/rate-limit/check
    ├── services/              # Business logic
    │   ├── conversion-service/ #   Renders a UML model to SVG with BesserEditor under jsdom
    │   ├── storage-service/    #   File-system helpers
    │   └── uml-agent/          #   Rate-limiter service
-   ├── constants.ts           # Port, storage paths
+   ├── constants.ts           # Paths to build/webapp and the diagram store
    └── utils.ts               # Shared helpers
 
 **Key patterns:**
