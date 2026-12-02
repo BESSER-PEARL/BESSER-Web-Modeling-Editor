@@ -310,7 +310,8 @@ describe('agent transition defaults', () => {
     });
   });
 
-  it('add_transition defaults to when_intent_matched and labels from changes.name', () => {
+  // Develop: a transition that names no trigger continues unconditionally, like a new arrow in the editor.
+  it('add_transition defaults to auto and labels from changes.name', () => {
     const start = model('AgentDiagram', [agentState('s1', 'A'), agentState('s2', 'B')]);
     const result: any = new AgentDiagramModifier().applyModification(start, {
       action: 'add_transition',
@@ -319,7 +320,7 @@ describe('agent transition defaults', () => {
     } as any);
     const edge = result.edges[0];
     expect(edge.data.name).toBe('next');
-    expect(edge.data.predefined.predefinedType).toBe('when_intent_matched');
+    expect(edge.data.predefined.predefinedType).toBe('auto');
   });
 });
 
