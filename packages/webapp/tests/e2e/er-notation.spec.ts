@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
  *
  * Rendering-level assertions (diamond at midpoint, underline on isId, hidden
  * methods compartment) are covered by manual browser verification — they
- * require interacting with the Apollon editor's internal model, which is not
+ * require interacting with the BESSER WME editor's internal model, which is not
  * exposed on `window` for the UML editor.
  */
 test.describe('ER Notation setting', () => {
@@ -87,7 +87,7 @@ test.describe('ER Notation setting', () => {
     await navigateToSettings(page);
     await page.getByTestId('class-notation-er').click();
 
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await sidebar.getByRole('button', { name: /class/i }).click();
 
     // The Class editor returns; confirm no crash loader visible and main canvas is live.
@@ -116,7 +116,7 @@ async function createBlankProject(page: import('@playwright/test').Page, name: s
 }
 
 async function navigateToSettings(page: import('@playwright/test').Page) {
-  const sidebar = page.getByRole('complementary');
+  const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
   await expect(sidebar).toBeVisible({ timeout: 10_000 });
   await sidebar.getByRole('button', { name: /settings/i }).click();
   await expect(page.getByRole('heading', { name: /project settings/i })).toBeVisible({ timeout: 10_000 });

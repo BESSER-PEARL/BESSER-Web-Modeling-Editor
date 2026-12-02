@@ -3,7 +3,7 @@ import { Circuit } from '../types';
 import { serializeCircuit, deserializeCircuit } from '../utils';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { track, trackFailure } from '../../../../shared/services/analytics/events';
-import { QuantumCircuitData, isQuantumCircuitData, BesserProject, getActiveDiagram } from '../../../../shared/types/project';
+import { QuantumCircuitData, isQuantumCircuitData, BesserProject, getActiveDiagram, type ProjectDiagram } from '../../../../shared/types/project';
 import { recordDiagramUpdate } from '../../../../shared/traceability/traceStore';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
@@ -63,7 +63,7 @@ export function useCircuitPersistence(
                 ...(previous ?? {}),
                 model: quantumData,
                 lastUpdate: new Date().toISOString(),
-            };
+            } as ProjectDiagram;
             const updated = ProjectStorageRepository.updateDiagram(
                 project.id,
                 'QuantumCircuitDiagram',

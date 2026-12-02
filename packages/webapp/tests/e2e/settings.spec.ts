@@ -17,7 +17,7 @@ test.describe('Project Settings', () => {
   });
 
   test('can navigate to /project-settings via sidebar', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // The Settings button is rendered after the diagram type buttons.
@@ -139,7 +139,7 @@ test.describe('Project Settings', () => {
     await navigateToSettings(page);
 
     // Click the Class diagram button in the sidebar to return to the editor.
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await sidebar.getByRole('button', { name: /class/i }).click();
 
     // The settings heading should no longer be visible.
@@ -189,7 +189,7 @@ async function createBlankProject(page: import('@playwright/test').Page, name: s
 }
 
 async function navigateToSettings(page: import('@playwright/test').Page) {
-  const sidebar = page.getByRole('complementary');
+  const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
   await expect(sidebar).toBeVisible({ timeout: 10_000 });
   await sidebar.getByRole('button', { name: /settings/i }).click();
   await expect(page.getByRole('heading', { name: /project settings/i })).toBeVisible({ timeout: 10_000 });

@@ -556,7 +556,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
   return ReactDOM.createPortal(
     <div
       ref={panelRef}
-      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card shadow-elevation-3"
+      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card/95 shadow-elevation-3 backdrop-blur-sm"
       style={{ zIndex: Z_INDEX.POPOVER }}
     >
       {/* Header */}

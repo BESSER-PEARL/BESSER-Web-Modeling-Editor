@@ -71,7 +71,7 @@ test.describe('live: model from a description, then spec-driven free generation'
 
     // The agent draws the class diagram on the canvas; a class renders as SVG
     // text. Wait for it to appear.
-    await expect(page.locator('svg text').getByText('Book', { exact: false }).first()).toBeVisible({
+    await expect(page.locator('.react-flow__node').getByText('Book', { exact: false }).first()).toBeVisible({
       timeout: 180_000,
     });
 

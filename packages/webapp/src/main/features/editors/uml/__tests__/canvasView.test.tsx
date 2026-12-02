@@ -39,9 +39,6 @@ vi.mock('@besser/wme', async (importOriginal) => {
     subscribeToModelChange() {
       return 1;
     }
-    subscribeToBesserErrors() {
-      return 2;
-    }
     unsubscribeFromModelChange() {}
     setAgentDiagramLinker() {}
     setLineageProvider() {}

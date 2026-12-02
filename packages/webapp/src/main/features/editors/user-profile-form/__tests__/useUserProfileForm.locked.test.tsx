@@ -38,18 +38,25 @@ const userModel = (over: Partial<UMLModel> = {}): UMLModel =>
 
 const fakeEditor = (model: UMLModel) => {
   const listeners: ((m: UMLModel) => void)[] = [];
+  let current = model;
+  const writes: UMLModel[] = [];
   const editor = {
-    model,
-    ready: Promise.resolve(),
-    applyModel: vi.fn(),
+    get model() {
+      return current;
+    },
+    set model(next: UMLModel) {
+      current = next;
+      writes.push(next);
+    },
+    nextRender: Promise.resolve(),
     subscribeToModelChange: (cb: (m: UMLModel) => void) => listeners.push(cb),
     unsubscribeFromModelChange: vi.fn(),
   };
   const emit = (next: UMLModel) => {
-    editor.model = next;
+    current = next;
     listeners.forEach((cb) => cb(next));
   };
-  return { editor, emit };
+  return { editor, emit, writes };
 };
 
 const setAge = (prev: Instance[]): Instance[] =>
@@ -60,7 +67,7 @@ afterEach(() => vi.useRealTimers());
 
 describe('useUserProfileForm while locked', () => {
   it('ignores edits on a locked diagram and accepts them once unlocked', async () => {
-    const { editor, emit } = fakeEditor(userModel({ locked: true }));
+    const { editor, emit, writes } = fakeEditor(userModel({ locked: true }));
     const { result } = renderHook(() => useUserProfileForm(true, editor as unknown as BesserEditor));
     expect(result.current.locked).toBe(true);
 
@@ -68,7 +75,7 @@ describe('useUserProfileForm while locked', () => {
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    expect(editor.applyModel).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(0);
     expect(result.current.profiles[0]?.attributes[0].value).toBe('');
 
     act(() => emit(userModel()));
@@ -77,7 +84,7 @@ describe('useUserProfileForm while locked', () => {
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    expect(editor.applyModel).toHaveBeenCalledTimes(1);
+    expect(writes).toHaveLength(1);
   });
 
   it('treats a locked box as a lock on the form', () => {
@@ -98,7 +105,7 @@ describe('useUserProfileForm while locked', () => {
   // Unticking a section removed a locked link together with its end box.
   it('treats a locked link as a lock on the form', async () => {
     const lockedLink = { id: 'e1', source: 'n1', target: 'n2', type: 'UserModelLink', data: { points: [] }, locked: true };
-    const { editor } = fakeEditor(userModel({ edges: [lockedLink] as unknown as UMLModel['edges'] }));
+    const { editor, writes } = fakeEditor(userModel({ edges: [lockedLink] as unknown as UMLModel['edges'] }));
     const { result } = renderHook(() => useUserProfileForm(true, editor as unknown as BesserEditor));
     expect(result.current.locked).toBe(true);
 
@@ -106,6 +113,6 @@ describe('useUserProfileForm while locked', () => {
     await act(async () => {
       await vi.runAllTimersAsync();
     });
-    expect(editor.applyModel).not.toHaveBeenCalled();
+    expect(writes).toHaveLength(0);
   });
 });

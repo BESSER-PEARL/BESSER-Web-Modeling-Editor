@@ -17,7 +17,7 @@ test.describe('Navigation and sidebar', () => {
   });
 
   test('sidebar shows all diagram type icons', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // UML diagram types
@@ -32,7 +32,7 @@ test.describe('Navigation and sidebar', () => {
   });
 
   test('click each diagram type and verify editor loads', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     const diagramTypes = [
@@ -57,7 +57,7 @@ test.describe('Navigation and sidebar', () => {
   });
 
   test('click Settings in sidebar and verify settings page loads', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // Click the Settings button.
@@ -68,7 +68,7 @@ test.describe('Navigation and sidebar', () => {
   });
 
   test('collapse sidebar and verify icons-only view', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // By default, the sidebar starts collapsed (w-[72px]).
@@ -96,7 +96,7 @@ test.describe('Navigation and sidebar', () => {
   });
 
   test('expand sidebar and verify labels appear', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // Expand the sidebar.

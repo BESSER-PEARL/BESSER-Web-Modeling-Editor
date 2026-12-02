@@ -39,7 +39,7 @@ test.describe('Smoke tests', () => {
     await createBlankProject(page, 'Sidebar_Test');
 
     // WorkspaceSidebar renders an <aside> element.
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // Sidebar has multiple buttons (6 diagram types + settings + collapse toggle = 8+)
@@ -52,7 +52,7 @@ test.describe('Smoke tests', () => {
   test('can switch between diagram types via the sidebar', async ({ page }) => {
     await createBlankProject(page, 'Switch_Diagram_Test');
 
-    const sidebar = page.getByRole('complementary');
+    const sidebar = page.getByRole('complementary', { name: 'Workspace', exact: true });
     await expect(sidebar).toBeVisible({ timeout: 10_000 });
 
     // Click the second button (Object diagram) — first is Class (default active).

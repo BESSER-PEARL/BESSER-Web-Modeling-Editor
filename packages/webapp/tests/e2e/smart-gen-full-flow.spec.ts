@@ -175,8 +175,8 @@ test('full conversation (no AI): request → model → GUI → PAUSE → generat
   await composer.press('Enter');
 
   // 1 — the CLASS MODEL rendered on the canvas.
-  await expect(page.locator('svg text').getByText('Task', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('svg text').getByText('Project', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('.react-flow__node').getByText('Task', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.react-flow__node').getByText('Project', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/spec is ready/i).first()).toBeVisible();
 
   // 2 — the GUI-choice prompt appears; pick Auto-generate.

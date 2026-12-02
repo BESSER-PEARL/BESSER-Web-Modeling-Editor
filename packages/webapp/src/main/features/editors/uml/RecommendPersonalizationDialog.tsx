@@ -279,10 +279,12 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
       }
 
       await dispatch(updateDiagramModelThunk({ model: updatedModel })).unwrap();
-      // One undoable step in the live editor (the `model` setter is a load that wipes undo history).
+      // Push the model to the live editor; remounting it (bumpEditorRevision)
+      // would clear the undo history for a plain model update.
       if (editor) {
-        await editor.ready;
-        editor.applyModel({ ...updatedModel });
+        await editor.nextRender;
+        editor.model = { ...updatedModel };
+        await editor.nextRender;
       }
       toast.success(t('recommendPersonalization.applied'));
       onOpenChange(false);

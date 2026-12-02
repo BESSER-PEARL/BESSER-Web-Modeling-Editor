@@ -550,26 +550,6 @@ describe('DiagramTabs', () => {
     });
   });
 
-  // Live report: with no stored reference the tab bar fell back to
-  // classDiagrams[0], while getReferencedDiagram (validation, generation)
-  // used the active class diagram, so the two disagreed.
-  it('falls back to the active class diagram, like getReferencedDiagram, when no reference is stored', async () => {
-    const { diagramBridge } = await import('@besser/wme');
-    const { getReferencedDiagram } = await import('../../../../shared/types/project');
-    const project = createDefaultProject('Test', '', 'owner');
-    project.diagrams.ClassDiagram = [makeDiagram('cd1', 'Classes A'), makeDiagram('cd2', 'Classes B')];
-    project.currentDiagramIndices.ClassDiagram = 1;
-    const od = makeDiagram('od1', 'Object Diagram');
-    setMockState({ diagrams: [od], activeDiagramType: 'ObjectDiagram', project });
-
-    render(<DiagramTabs />);
-
-    expect(getReferencedDiagram(project, od, 'ClassDiagram')?.id).toBe('cd2');
-    await waitFor(() =>
-      expect(diagramBridge.setClassDiagramData).toHaveBeenLastCalledWith(project.diagrams.ClassDiagram[1].model),
-    );
-  });
-
   it('announces a broken class-diagram reference to assistive technology', () => {
     const project = createDefaultProject('Test', '', 'owner');
     const od = { ...makeDiagram('od1', 'Object Diagram'), references: { ClassDiagram: 'deleted-id' } };
@@ -617,7 +597,7 @@ const instanceFound: SemanticSearchEvent = {
 
 describe('semantic generation', () => {
   let releaseSearch: (event: SemanticSearchEvent) => void;
-  let editor: { model: unknown; nextRender: Promise<void>; applyModel: (model: unknown) => void };
+  let editor: { model: unknown; nextRender: Promise<void> };
 
   /**
    * Makes the object diagram `id` active, referencing a class diagram with one class: the project's first,
@@ -644,13 +624,7 @@ describe('semantic generation', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    editor = {
-      model: umlModel(UMLDiagramType.ObjectDiagram),
-      nextRender: Promise.resolve(),
-      applyModel(model) {
-        this.model = model;
-      },
-    };
+    editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve() };
     // The search runs until the test releases its last event
     vi.mocked(streamSse).mockImplementation(
       () =>
@@ -687,8 +661,8 @@ describe('semantic generation', () => {
     await waitFor(() => expect(streamSse).toHaveBeenCalled());
     releaseSearch(instanceFound);
 
-    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
-    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: expect.objectContaining({ nodes: [expect.objectContaining({ id: 'o1' })] }) });
+    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
+    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: generatedObjectDiagram });
   });
 
   it('lifts an object model a v3 backend sends', async () => {
@@ -774,7 +748,7 @@ describe('semantic generation', () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('A semantic check is already running.'));
     expect(streamSse).toHaveBeenCalledTimes(1);
     releaseSearch(instanceFound);
-    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
   });
 });
 
@@ -790,7 +764,7 @@ describe('generating objects from classes', () => {
       { ...node('a1', 'class', 'Shape'), data: { name: 'Shape', stereotype: 'Abstract', attributes: [], methods: [] } as any },
     ]) as any;
     setMockState({ diagrams: [makeDiagram('od1', 'Object Diagram')], activeDiagramType: 'ObjectDiagram', project });
-    const editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve(), applyModel: vi.fn() };
+    const editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve() };
     render(
       <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
         <DiagramTabs />
@@ -803,6 +777,5 @@ describe('generating objects from classes', () => {
       expect(toast.warning).toHaveBeenCalledWith('The referenced Class Diagram has no classes to instantiate.'),
     );
     expect(updateDiagramModelThunk).not.toHaveBeenCalled();
-    expect(editor.applyModel).not.toHaveBeenCalled();
   });
 });

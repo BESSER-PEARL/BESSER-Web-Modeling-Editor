@@ -59,7 +59,7 @@ test.describe('Project management', () => {
     await createBlankProject(page, 'Persistent_Project');
 
     // Verify the workspace is active.
-    await expect(page.getByRole('complementary')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('complementary', { name: 'Workspace', exact: true })).toBeVisible({ timeout: 10_000 });
 
     // Reload the page — the project should be auto-loaded from localStorage.
     await page.reload();
@@ -89,7 +89,7 @@ test.describe('Project management', () => {
   test('existing projects appear in the project hub list', async ({ page }) => {
     // Create a first project.
     await createBlankProject(page, 'First_Project');
-    await expect(page.getByRole('complementary')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('complementary', { name: 'Workspace', exact: true })).toBeVisible({ timeout: 10_000 });
 
     // Open the project hub again.
     await page.locator('header img[alt="BESSER"]').click();
@@ -104,7 +104,7 @@ test.describe('Project management', () => {
   test('can switch between two projects', async ({ page }) => {
     // Create the first project.
     await createBlankProject(page, 'Project_Alpha');
-    await expect(page.getByRole('complementary')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('complementary', { name: 'Workspace', exact: true })).toBeVisible({ timeout: 10_000 });
 
     // Open hub and create a second project.
     await page.locator('header img[alt="BESSER"]').click();
@@ -138,7 +138,7 @@ test.describe('Project management', () => {
 
   test('can rename a project from the header', async ({ page }) => {
     await createBlankProject(page, 'Original_Name');
-    await expect(page.getByRole('complementary')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('complementary', { name: 'Workspace', exact: true })).toBeVisible({ timeout: 10_000 });
 
     // The first input in the header is the project name.
     const projectNameInput = page.locator('header input').first();
@@ -189,7 +189,7 @@ test.describe('From Data', () => {
   };
   const diagram = {
     title: 'UneRtM',
-    model: { type: 'ClassDiagram', elements: {}, relationships: {} },
+    model: { version: '4.0.0', type: 'ClassDiagram', nodes: [], edges: [] },
     diagramType: 'ClassDiagram',
   };
 
