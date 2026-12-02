@@ -2187,7 +2187,9 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen."
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",

@@ -2187,7 +2187,9 @@
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",
       "description": "Une erreur inattendue s'est produite. Veuillez essayer de recharger l'application.",
-      "reload": "Recharger l'application"
+      "reload": "Recharger l'application",
+      "downloadBackup": "Télécharger une sauvegarde de mes projets",
+      "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage."
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",

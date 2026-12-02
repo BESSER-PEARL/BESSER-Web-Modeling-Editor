@@ -2187,7 +2187,9 @@
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
       "description": "Ha ocorregut un error inesperat. Si us plau, intenta recarregar l'aplicació.",
-      "reload": "Recarrega l'aplicació"
+      "reload": "Recarrega l'aplicació",
+      "downloadBackup": "Baixa una còpia de seguretat dels meus projectes",
+      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge."
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

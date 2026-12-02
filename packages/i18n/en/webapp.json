@@ -2195,7 +2195,9 @@
     "appErrorBoundary": {
       "title": "Something went wrong",
       "description": "An unexpected error has occurred. Please try reloading the application.",
-      "reload": "Reload Application"
+      "reload": "Reload Application",
+      "downloadBackup": "Download a backup of my projects",
+      "backupFailed": "The backup could not be made: this browser does not let the editor read its storage."
     },
     "cookie": {
       "toggleEnable": "Enable analytics",

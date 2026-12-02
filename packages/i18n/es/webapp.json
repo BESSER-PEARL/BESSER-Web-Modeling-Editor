@@ -2187,7 +2187,9 @@
     "appErrorBoundary": {
       "title": "Algo salió mal",
       "description": "Ha ocurrido un error inesperado. Por favor, intenta recargar la aplicación.",
-      "reload": "Recargar aplicación"
+      "reload": "Recargar aplicación",
+      "downloadBackup": "Descargar una copia de seguridad de mis proyectos",
+      "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento."
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",

@@ -1,8 +1,9 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Download, RefreshCw } from 'lucide-react';
 import i18n from '@/main/shared/i18n';
 import { Button } from '@/components/ui/button';
-import { clearAppLocalStorage } from '../../services/storage/resetStorage';
+import { buildProjectsBackup, clearAppLocalStorage } from '../../services/storage/resetStorage';
+import { downloadFile } from '../../utils/download';
 import { errorProperties, track } from '../../services/analytics/events';
 
 interface ErrorBoundaryProps {
@@ -12,6 +13,7 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
+  backupFailed?: boolean;
 }
 
 /**
@@ -45,6 +47,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     window.location.reload();
   };
 
+  private handleDownloadBackup = (): void => {
+    try {
+      const backup = JSON.stringify(buildProjectsBackup(), null, 2);
+      const date = new Date().toISOString().slice(0, 10);
+      downloadFile(backup, `besser-projects-backup-${date}.json`, 'application/json');
+      this.setState({ backupFailed: false });
+    } catch (error) {
+      console.error('[ErrorBoundary] Backup failed:', error);
+      this.setState({ backupFailed: true });
+    }
+  };
+
   private handleReload = (): void => {
     window.location.reload();
   };
@@ -76,6 +90,15 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <RefreshCw className="size-4" />
                 {i18n.t('shared.appErrorBoundary.reload')}
               </Button>
+              <Button variant="outline" onClick={this.handleDownloadBackup}>
+                <Download className="size-4" />
+                {i18n.t('shared.appErrorBoundary.downloadBackup')}
+              </Button>
+              {this.state.backupFailed && (
+                <p role="alert" className="text-xs text-destructive">
+                  {i18n.t('shared.appErrorBoundary.backupFailed')}
+                </p>
+              )}
               <button
                 onClick={this.handleResetAndReload}
                 className="text-xs text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
