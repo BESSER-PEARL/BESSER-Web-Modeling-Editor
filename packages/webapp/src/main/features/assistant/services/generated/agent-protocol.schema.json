@@ -570,6 +570,8 @@
         "handler_missing",
         "generation_handler_error",
         "model_refusal",
+        "output_truncated",
+        "input_too_long",
         "unknown"
       ],
       "title": "ErrorCode",
@@ -991,6 +993,7 @@
     },
     "InjectElement": {
       "additionalProperties": true,
+      "description": "No longer sent since 2.4 (the single-element path is gone: every add is a\n``modify_model`` or a complete system); kept so an editor still reads an older agent.",
       "properties": {
         "action": {
           "const": "inject_element",
@@ -1179,9 +1182,91 @@
       "title": "LastGeneration",
       "type": "object"
     },
+    "LlmModelUsage": {
+      "description": "One model's LLM totals in a turn.",
+      "properties": {
+        "cachedTokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The part of inputTokens read from a prompt cache (2.4).",
+          "title": "Cachedtokens"
+        },
+        "costUsd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Estimated cost in USD at the agent's rates (2.4). Absent when a call had no price, and on turns the assistant engine ran (the engine's own plan pays).",
+          "title": "Costusd"
+        },
+        "inputTokens": {
+          "title": "Inputtokens",
+          "type": "integer"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "outputTokens": {
+          "title": "Outputtokens",
+          "type": "integer"
+        },
+        "provider": {
+          "description": "openai (the server), the user's own key's provider, or the assistant engine (claude-code, codex).",
+          "title": "Provider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "provider",
+        "inputTokens",
+        "outputTokens"
+      ],
+      "title": "LlmModelUsage",
+      "type": "object"
+    },
     "LlmUsage": {
       "description": "The turn's LLM totals so far, on its terminal replies once it made a call.",
       "properties": {
+        "cachedTokens": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The part of inputTokens read from a prompt cache (2.4).",
+          "title": "Cachedtokens"
+        },
+        "costUsd": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Estimated cost in USD at the agent's rates (2.4). Absent when a call had no price, and on turns the assistant engine ran (the engine's own plan pays).",
+          "title": "Costusd"
+        },
         "inputTokens": {
           "title": "Inputtokens",
           "type": "integer"
@@ -1190,6 +1275,22 @@
           "description": "The model that used the most tokens this turn.",
           "title": "Model",
           "type": "string"
+        },
+        "models": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/LlmModelUsage"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Each model's own totals, when more than one model served the turn (2.4).",
+          "title": "Models"
         },
         "outputTokens": {
           "title": "Outputtokens",
@@ -2138,6 +2239,19 @@
           ],
           "default": null,
           "title": "Outofdatelinks"
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The project's current requirement rows; more than the requirements sent means the rest were cut (counted as not shown).",
+          "title": "Requirements"
         }
       },
       "title": "TraceCounts",
@@ -3776,6 +3890,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.3",
+  "protocolVersion": "2.4",
   "title": "AgentProtocol"
 }

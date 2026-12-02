@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.2.0.
+ * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.3.0.
  * Generated from diagram-v4.schema.json by `npm run api:diagram-types`; do not edit.
  */
 
@@ -339,11 +339,23 @@ export interface ObjectData {
   classId?: string | null;
   className?: string | null;
   description?: string | null;
+  /**
+   * UserDiagram: header shown instead of the name (attribute palette chips).
+   */
+  displayLabel?: string | null;
   fillColor?: string | null;
   highlight?: string | null;
   icon?: string | null;
   methods?: ObjectSlot[];
   name: string;
+  /**
+   * UserDiagram: profile-level rules (on the root ``User`` box) or box-level rules.
+   */
+  personalization?: PersonalizationSpec | null;
+  /**
+   * UserDiagram, root ``User`` box: every rule of the profile, captured before the editor merges boxes; read instead of walking the boxes when present.
+   */
+  profilePersonalizationRules?: ProfilePersonalizationRule[] | null;
   strokeColor?: string | null;
   textColor?: string | null;
   [k: string]: unknown;
@@ -360,10 +372,51 @@ export interface ObjectSlot {
   };
   id: string;
   name: string;
+  /**
+   * UserDiagram rows: rules that apply when this criterion matches.
+   */
+  personalization?: PersonalizationSpec | null;
   value?: {
     [k: string]: unknown;
   };
   visibility?: ('public' | 'private' | 'protected' | 'package') | null;
+  [k: string]: unknown;
+}
+/**
+ * UserDiagram personalization rules of a profile box or an attribute row. Each part is an open
+ * object of the editor's choices (e.g. ``presentation.language``, ``presentation.conversationalTone``,
+ * ``modality.outputModalities``, ``content.adaptContentToUserProfile``, ``gui.modality.readAloud``).
+ */
+export interface PersonalizationSpec {
+  content?: {
+    [k: string]: unknown;
+  } | null;
+  gui?: {
+    [k: string]: unknown;
+  } | null;
+  modality?: {
+    [k: string]: unknown;
+  } | null;
+  presentation?: {
+    [k: string]: unknown;
+  } | null;
+  [k: string]: unknown;
+}
+/**
+ * One rule set of a ``User`` profile, captured by the editor before it merges boxes.
+ */
+export interface ProfilePersonalizationRule {
+  /**
+   * source 'attribute' only: the row's text.
+   */
+  attribute?: string | null;
+  className?: string | null;
+  /**
+   * Id of the box or row the rules were set on.
+   */
+  elementId?: string | null;
+  rules?: PersonalizationSpec | null;
+  source?: ('profile' | 'box' | 'attribute') | null;
   [k: string]: unknown;
 }
 export interface StateMachineDiagram {
@@ -1146,7 +1199,7 @@ export interface ComponentDiagram {
   [k: string]: unknown;
 }
 export interface ComponentEdge {
-  data?: StereotypedEdgeData;
+  data?: ComponentEdgeData;
   id: string;
   source: string;
   sourceHandle?: string | null;
@@ -1160,15 +1213,39 @@ export interface ComponentEdge {
     | 'ComponentRequiredThreeQuarterInterface';
   [k: string]: unknown;
 }
-export interface StereotypedEdgeData {
+/**
+ * ``stereotype`` holds a ComponentDependency's agentic kind: ``knows``, ``uses``, ``supervises``,
+ * ``submits`` or ``collaborates`` (the retired ``has`` / ``revises`` and a ``{permission: ...}`` suffix
+ * are still read).
+ */
+export interface ComponentEdgeData {
+  /**
+   * ComponentDependency with kind collaborates only; omitted means a legacy reciprocal collaboration. Never null: the backend refuses a null.
+   */
+  collaborationDirection?: 'directed' | 'reciprocal';
+  interfaceBinding?: InterfaceBinding;
   isManuallyLayouted?: boolean | null;
   label?: string | null;
   name?: string | null;
   points?: Point[];
   /**
-   * e.g. 'delegates {permission: repo:write}'.
+   * e.g. 'supervises' or '«use»'.
    */
   stereotype?: string | null;
+  [k: string]: unknown;
+}
+/**
+ * ComponentDependency with kind knows or uses only; omit for the single-interface shorthand. Never null: the backend refuses a null.
+ */
+export interface InterfaceBinding {
+  /**
+   * Interface the dependency's target provides.
+   */
+  provided: string;
+  /**
+   * Interface the dependency's source requires.
+   */
+  required: string;
   [k: string]: unknown;
 }
 export interface ComponentNode {
@@ -1280,6 +1357,17 @@ export interface DeploymentEdge {
     | 'DeploymentRequiredInterface'
     | 'DeploymentRequiredQuarterInterface'
     | 'DeploymentRequiredThreeQuarterInterface';
+  [k: string]: unknown;
+}
+export interface StereotypedEdgeData {
+  isManuallyLayouted?: boolean | null;
+  label?: string | null;
+  name?: string | null;
+  points?: Point[];
+  /**
+   * e.g. 'supervises' or '«use»'.
+   */
+  stereotype?: string | null;
   [k: string]: unknown;
 }
 export interface DeploymentNodeNode {

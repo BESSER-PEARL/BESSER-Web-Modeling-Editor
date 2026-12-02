@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.3.
+ * The modeling agent's WebSocket protocol, version 2.4.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -48,6 +48,8 @@ export type ErrorCode =
   | 'handler_missing'
   | 'generation_handler_error'
   | 'model_refusal'
+  | 'output_truncated'
+  | 'input_too_long'
   | 'unknown';
 
 /**
@@ -223,6 +225,10 @@ export interface TraceCounts {
   links?: number | null;
   operations?: TraceOperationCounts | null;
   outOfDateLinks?: number | null;
+  /**
+   * The project's current requirement rows; more than the requirements sent means the rest were cut (counted as not shown).
+   */
+  requirements?: number | null;
 }
 export interface TraceOperationCounts {
   CodeGeneration?: number | null;
@@ -335,10 +341,42 @@ export interface AssistantMessage {
  * The turn's LLM totals so far, on its terminal replies once it made a call.
  */
 export interface LlmUsage {
+  /**
+   * The part of inputTokens read from a prompt cache (2.4).
+   */
+  cachedTokens?: number | null;
+  /**
+   * Estimated cost in USD at the agent's rates (2.4). Absent when a call had no price, and on turns the assistant engine ran (the engine's own plan pays).
+   */
+  costUsd?: number | null;
   inputTokens: number;
   /**
    * The model that used the most tokens this turn.
    */
+  model: string;
+  /**
+   * Each model's own totals, when more than one model served the turn (2.4).
+   */
+  models?: LlmModelUsage[] | null;
+  outputTokens: number;
+  /**
+   * openai (the server), the user's own key's provider, or the assistant engine (claude-code, codex).
+   */
+  provider: string;
+}
+/**
+ * One model's LLM totals in a turn.
+ */
+export interface LlmModelUsage {
+  /**
+   * The part of inputTokens read from a prompt cache (2.4).
+   */
+  cachedTokens?: number | null;
+  /**
+   * Estimated cost in USD at the agent's rates (2.4). Absent when a call had no price, and on turns the assistant engine ran (the engine's own plan pays).
+   */
+  costUsd?: number | null;
+  inputTokens: number;
   model: string;
   outputTokens: number;
   /**
@@ -383,6 +421,10 @@ export interface AgentError {
   turnId?: string | null;
   [k: string]: unknown;
 }
+/**
+ * No longer sent since 2.4 (the single-element path is gone: every add is a
+ * ``modify_model`` or a complete system); kept so an editor still reads an older agent.
+ */
 export interface InjectElement {
   action: 'inject_element';
   diagramId?: string | null;
