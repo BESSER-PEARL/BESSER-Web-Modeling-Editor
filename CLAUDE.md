@@ -527,7 +527,9 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   does not ship").
 - The webapp is served from `app://besser/` (not `file://`) with the same CSP as `packages/server`; a new external
   origin the webapp loads from must be added to `window/security.ts` too. In local mode the app makes no
-  third-party request (`BESSER_DESKTOP_LOG_REQUESTS=1` logs every request to `logs/requests.log`).
+  third-party request (`BESSER_DESKTOP_LOG_REQUESTS=1` logs every request to `logs/requests.log`), except the
+  GUI editor's GrapesJS icon font from cdnjs (README, Follow-ups). An OpenAI key in Settings also goes to the
+  backend as its `OPENAI_API_KEY` (stdin), for agent/GUI personalization and the GUI read-aloud audio.
 - Modes: bundled runtime (default) → the user's Python → hosted backend + a notice. Backend health on `/health`,
   `CORS_ORIGINS` is `app://besser` only (plus the dev server's origin when unpackaged); the local agent listens on
   `ws://127.0.0.1:<free>` with `app://besser` as its allowed origin. Both local services require the per-launch

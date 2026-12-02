@@ -120,15 +120,18 @@ resources may be read-only (AppImage, signed `.app`) and their mtimes change on 
 bytecode must not depend on them. Generator templates are not compiled (a `__pycache__` there
 would be copied into generated projects).
 
-Sizes on Linux x64 (measured 2026-11-24; BESSER 8.11.0 `10a6e9c7` and modeling-agent 8.2.0 `d7f87fe`,
-both hash-locked; sizes in MiB as the script prints them):
+Sizes on Linux x64 (measured 2026-12-02; BESSER `work` `6c7b8f13` (8.11.0 with the 2026-12-02
+merge) and modeling-agent `agent-cli-providers` `57a793b` (8.2.0 refresh, protocol 2.4), both
+hash-locked; sizes in MiB as the script prints them):
 
 | Runtime on disk                                         | gzip of it (≈ installer share) | Agent cold start                                    |
 | ------------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
-| 945 MiB (python 75 MiB, backend 213 MiB, agent 656 MiB) | 295 MiB                        | ~4.5 s (both sidecars ready 4.4–5.0 s after launch) |
+| 945 MiB (python 75 MiB, backend 214 MiB, agent 656 MiB) | 296 MiB                        | ~3 s (both sidecars ready 2.8–2.9 s after launch)   |
 
-The Linux AppImage with the default runtime is 433 MiB (454 MB). BESSER 8.11.0 added 2 MiB
-(the traceability metamodel and the Spec-Driven Agent's new modules); agent 8.2.0 none. The
+The Linux AppImage with the default runtime is 434 MiB (455 MB). The 2026-12-02 update added
+0.5 MiB (BESSER's GUI read-aloud and TTS providers, the Component legacy reader); the agent
+none (its lock holds the same 175 pins). BESSER 8.11.0 added 2 MiB before that (the
+traceability metamodel and the Spec-Driven Agent's new modules); agent 8.2.0 none. The
 agent's lock leaves out `pyarrow`, `onnxruntime` and `kubernetes` (required by streamlit and
 chromadb, never imported by the agent), which took the runtime down from 1.25 GB / 379 MB
 compressed before. Pruning saves ~86 MiB; bytecode adds ~213 MiB on disk and saves ~0.5 s
@@ -536,9 +539,9 @@ Updates… says that no desktop release has been published yet (`no-release`). O
 **Release checklist** (a release is what installed apps update to):
 1. **Pin the bundled sources** in a reviewed pull request: set `besser.commit` and `agent.commit` in
    `packages/desktop/runtime-sources.json` to full 40-character SHAs of the BESSER and
-   modeling-agent commits this editor was tested with (last end-to-end run, 2026-11-24: BESSER 8.11.0
-   `10a6e9c79559cb4b40899243a2418210cc159dbf` and modeling-agent 8.2.0
-   `d7f87fee5228ac4041e237f6638d0bfcd636b674`, both local commits at the time). Both commits must be on GitHub (the release
+   modeling-agent commits this editor was tested with (last end-to-end run, 2026-12-02: BESSER
+   `6c7b8f1346c484d6f13dbc36fa68b1a4a71b79cd` and modeling-agent
+   `57a793b722f2b84063a9acdca38b09b0e896a07e`, both local commits at the time). Both commits must be on GitHub (the release
    job fetches them from `BESSER-PEARL/BESSER` and `BESSER-PEARL/modeling-agent`) and carry
    `requirements-desktop.lock`. Check offline:
    `node packages/desktop/scripts/bundle-python.mjs --release --check-sources` prints the two
@@ -607,6 +610,25 @@ something requires `electron` (`npm run dev:desktop`, `npm start` here) or by
 back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-desktop CI jobs.
 
 ## Follow-ups
+
+- **Third-party requests from the GUI editor.** The app makes none in local mode, except two that
+  come from the webapp's GUI editor: GrapesJS loads its icon font from
+  `cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/` whenever the GUI editor opens (allowed by
+  both CSPs, `GRAPESJS_ICONS`; there since the first desktop build), and a GUI variant that uses a
+  readability font (`hyperlegible`, `lexend`, `dyslexia`, `fredoka`) asks for stylesheets on
+  `fonts.googleapis.com` and `cdn.jsdelivr.net` (`READABILITY_FONT_STYLESHEETS`, new with the
+  2026-12-02 update). The CSP blocks the second pair, so nothing leaves the machine, the console
+  shows two CSP errors, and the variant falls back to the next font of its stack (Comic Sans MS,
+  Verdana). Self-hosting both (`font-awesome@4.7.0`, `@fontsource/{atkinson-hyperlegible,lexend,
+  fredoka,opendyslexic}`) in the webapp, as the editor's own fonts are, would close both.
+- **GUI read-aloud audio** uses the backend's TTS settings (`BESSER_GUI_TTS_PROVIDER`, default
+  OpenAI with the key described under _The assistant's API key_; `piper` with a local Piper
+  service via `BESSER_GUI_TTS_URL`, set in the environment the app is started from). Settings has
+  no field for them.
+- **Personalization recommendations** (_Personalization overview › Recommend Personalization_)
+  need a GitHub session on the backend, also for the rule-based method; with the bundled backend
+  that means the build's own OAuth App (_GitHub sign-in_), otherwise the dialog says "Sign in to
+  GitHub to use recommendations."
 
 - **Bundled runtime, untested here**: the macOS (arm64, and x64 cross-installed on arm64) and
   Windows runtimes are only built by `desktop-release.yml`; their first run needs checking. On
