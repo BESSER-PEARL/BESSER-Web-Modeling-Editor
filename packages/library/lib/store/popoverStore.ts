@@ -1,5 +1,6 @@
 import { create, StoreApi, UseBoundStore } from "zustand"
 import { devtools } from "zustand/middleware"
+import type { ComponentEditRequest } from "@/utils/componentEdits"
 
 export type PopoverStore = {
   popoverElementId: string | null
@@ -13,6 +14,9 @@ export type PopoverStore = {
   /** Points the open inspector at another element (selection follow). */
   retargetPopOverElementId: (value: string) => void
   setPopupEnabled: (isPopupEnabled: boolean) => void
+  /** A Component edit waiting for the user's confirmation (role change, broken binding). */
+  componentEditRequest: ComponentEditRequest | null
+  setComponentEditRequest: (request: ComponentEditRequest | null) => void
   reset: () => void
 }
 
@@ -20,11 +24,13 @@ type InitialPopoverState = {
   popoverElementId: string | null
   popoverRequest: number
   popupEnabled: boolean
+  componentEditRequest: ComponentEditRequest | null
 }
 const initialPopoverState: InitialPopoverState = {
   popoverElementId: null,
   popoverRequest: 0,
   popupEnabled: true,
+  componentEditRequest: null,
 }
 
 export const createPopoverStore = (): UseBoundStore<StoreApi<PopoverStore>> =>
@@ -51,6 +57,10 @@ export const createPopoverStore = (): UseBoundStore<StoreApi<PopoverStore>> =>
 
         setPopupEnabled: (popupEnabled) => {
           set({ popupEnabled }, undefined, "setPopupEnabled")
+        },
+
+        setComponentEditRequest: (componentEditRequest) => {
+          set({ componentEditRequest }, undefined, "setComponentEditRequest")
         },
 
         reset: () => {

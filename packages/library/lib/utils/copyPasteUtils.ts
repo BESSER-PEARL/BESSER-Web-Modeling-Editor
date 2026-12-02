@@ -1,6 +1,7 @@
 import { generateUUID } from "@/utils"
 import type { Node, Edge } from "@xyflow/react"
 import { CANVAS } from "@/constants"
+import { remapComponentBindings } from "./componentProfile"
 
 export interface ClipboardData {
   /** Diagram type the copy came from; paste refuses a different type. */
@@ -367,9 +368,12 @@ export const materializeClipboardData = (
       } as Edge
     })
 
+  // Bound Component dependencies follow their pasted interfaces, or are dropped.
+  const boundEdges = remapComponentBindings(materializedNodes, materializedEdges, nodeIdMap)
+  const kept = new Set([...materializedNodes, ...boundEdges].map((e) => e.id))
   return {
     nodes: materializedNodes,
-    edges: materializedEdges,
-    newElementIds,
+    edges: boundEdges,
+    newElementIds: newElementIds.filter((id) => kept.has(id)),
   }
 }

@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react"
+import React, { useEffect, useId, useState } from "react"
 import { InputAdornment, Menu, MenuItem, TextField, Tooltip } from "@mui/material"
 import { useTranslation } from "@/i18n"
 import { ChevronDownIcon } from "../_shared"
@@ -18,6 +18,8 @@ export interface PresetFieldProps {
   /** Bare strings are shown as-is; `PresetOption`s show their `label`. */
   presets: readonly (string | PresetOption)[]
   placeholder?: string
+  /** Typed text is committed on blur or Enter, not per keystroke (an edit that may ask first). */
+  commitOnBlur?: boolean
 }
 
 const toOption = (preset: string | PresetOption): PresetOption =>
@@ -28,11 +30,23 @@ const toOption = (preset: string | PresetOption): PresetOption =>
  * dependency stereotypes, lane roles). Replaces develop's Textfield + full-width
  * preset Dropdown pair with one control.
  */
-export const PresetField: React.FC<PresetFieldProps> = ({ label, value, onChange, presets, placeholder }) => {
+export const PresetField: React.FC<PresetFieldProps> = ({
+  label,
+  value,
+  onChange,
+  presets,
+  placeholder,
+  commitOnBlur = false,
+}) => {
   const { t } = useTranslation()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const menuId = useId()
   const current = value ?? ""
+  const [draft, setDraft] = useState(current)
+  useEffect(() => setDraft(current), [current])
+  const commit = () => {
+    if (draft !== current) onChange(draft)
+  }
   const options = presets.map(toOption)
   const pick = t("popup.presetPlaceholder", "Choose a preset…")
 
@@ -42,9 +56,17 @@ export const PresetField: React.FC<PresetFieldProps> = ({ label, value, onChange
         size="small"
         fullWidth
         label={label}
-        value={current}
+        value={commitOnBlur ? draft : current}
         placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => (commitOnBlur ? setDraft(e.target.value) : onChange(e.target.value))}
+        onBlur={commitOnBlur ? commit : undefined}
+        onKeyDown={
+          commitOnBlur
+            ? (e) => {
+                if (e.key === "Enter") commit()
+              }
+            : undefined
+        }
         slotProps={{
           input: {
             sx: { pr: 0.5 },

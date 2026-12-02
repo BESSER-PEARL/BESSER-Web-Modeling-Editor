@@ -9,6 +9,7 @@ import { ElementPickerField, PresetField } from "@/components/inspectors/shared"
 import { COMPONENT_STEREOTYPE_PRESETS } from "@/utils/agenticTokens"
 import { DEFAULT_COMPONENT_STEREOTYPE } from "@/nodes/componentDiagram/stereotypeDefaults"
 import { useTranslation } from "@/i18n"
+import { useComponentEdits } from "@/hooks/useComponentEdits"
 
 /** A component realizes classes (the v4 node type also covers interfaces and enumerations). */
 const REALIZES_TYPE_TOKENS = ["class"]
@@ -17,6 +18,7 @@ export const ComponentEditPopover: React.FC<PopoverProps> = ({
   elementId,
 }: PopoverProps) => {
   const { t } = useTranslation()
+  const { changeStereotype } = useComponentEdits()
   const { nodes, setNodes } = useDiagramStore(
     useShallow((state) => ({
       nodes: state.nodes,
@@ -57,7 +59,9 @@ export const ComponentEditPopover: React.FC<PopoverProps> = ({
         <PresetField
           label={t("popup.stereotype", "Stereotype")}
           value={nodeData.stereotype ?? DEFAULT_COMPONENT_STEREOTYPE}
-          onChange={(stereotype) => update({ stereotype })}
+          // A role change that invalidates dependencies asks first (edit dialog).
+          onChange={(stereotype) => changeStereotype(elementId, stereotype)}
+          commitOnBlur
           presets={COMPONENT_STEREOTYPE_PRESETS}
           placeholder={t(
             "packages.ComponentDiagram.ComponentStereotypePlaceholder",

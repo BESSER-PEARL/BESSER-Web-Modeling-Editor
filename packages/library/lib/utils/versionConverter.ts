@@ -2589,7 +2589,13 @@ function convertV3RelationshipToV4Edge(
         )),
       ...((relationship.type === "ComponentDependency" ||
         relationship.type === "DeploymentAssociation") &&
-        r.stereotype !== undefined && { stereotype: r.stereotype }),
+        r.stereotype !== undefined && {
+          // Older agents appended `{permission: ...}` to a dependency; it is not B-UML.
+          stereotype:
+            relationship.type === "ComponentDependency"
+              ? r.stereotype.replace(/\s*\{permission:[^}]*\}/gi, "")
+              : r.stereotype,
+        }),
       ...(relationship.type === "ComponentDependency" &&
         r.interfaceBinding && { interfaceBinding: r.interfaceBinding }),
       ...(relationship.type === "ComponentDependency" &&

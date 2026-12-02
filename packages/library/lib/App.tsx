@@ -1,3 +1,4 @@
+import { ComponentEditDialog } from "@/components/componentDiagram/ComponentEditDialog"
 import {
   ReactFlowProvider,
   ReactFlowInstance,
@@ -494,6 +495,7 @@ function App({ onReactFlowInit }: AppProps) {
           mutually-excludes against `usePropertiesPanel`, so without this
           mounting fix Assessment mode showed neither inspector surface. */}
       {showPropertiesPanel && mode !== BesserMode.Exporting && <PropertiesPanel />}
+      {diagramType === "ComponentDiagram" && <ComponentEditDialog />}
       <ScrollOverlay />
     </div>
   )
