@@ -392,7 +392,7 @@ let _routes: Map<string, Map<string, ContainerRoute>> | null = null;
  * on the way to the backend we re-insert `C` so the transmitted B-UML model
  * reads `P → C → X`, matching the original metamodel.
  */
-const getContainerRoutes = (): Map<string, Map<string, ContainerRoute>> => {
+export const getContainerRoutes = (): Map<string, Map<string, ContainerRoute>> => {
   if (_routes) return _routes;
   const routes = new Map<string, Map<string, ContainerRoute>>();
   const data: any = userMetaModel as any;

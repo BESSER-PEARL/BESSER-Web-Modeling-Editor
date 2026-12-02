@@ -12,7 +12,7 @@ import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { isHiddenUserModelContainer, isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import { AttrValue, Instance, OPERATORS, Operator } from './types';
 import { MetaNode, MetaTree, ROOT_CLASS_NAME } from './metamodel-tree';
-import { splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
+import { getContainerRoutes, splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
 
 /**
  * Stable, order-insensitive JSON of a personalization spec for change-detection.
@@ -188,6 +188,19 @@ export const buildUserDiagramModel = (
       .filter((el: any) => el?.type === 'UserModelName' && !understood.has(el.id))
       .map((el: any) => el.id as string),
   );
+  // `${parentBoxId}::${containerClass}` -> carried container box linked to that parent.
+  const carriedContainerByParent = new Map<string, string>();
+  Object.values((existingModel?.relationships ?? {}) as Record<string, any>).forEach((rel: any) => {
+    [[rel?.source?.element, rel?.target?.element], [rel?.target?.element, rel?.source?.element]].forEach(([p, c]) => {
+      if (carried.has(c)) carriedContainerByParent.set(`${p}::${existingElements[c]?.className}`, c);
+    });
+  });
+  // The carried container a new `childClass` box under `parentBoxId` belongs in, if any.
+  const carriedContainerFor = (parentBoxId: string, childClass: string): string | undefined => {
+    const parentClass = elements[parentBoxId]?.className;
+    const route = parentClass ? getContainerRoutes().get(parentClass)?.get(childClass) : undefined;
+    return route ? carriedContainerByParent.get(`${parentBoxId}::${route.containerClass}`) : undefined;
+  };
 
   let counter = 0;
   const reservedIds = new Set([...Object.keys(existingModel?.elements ?? {}), ...Object.keys(existingModel?.relationships ?? {})]);
@@ -304,8 +317,13 @@ export const buildUserDiagramModel = (
     elements[boxId] = box;
 
     // A child reached through a carried container keeps that container's links instead.
+    // A new child goes under the parent's carried container of its class, else the
+    // backend would get a second container for the same parent.
     const viaCarried = !!instance.viaBoxId && carried.has(instance.viaBoxId);
-    if (parentBoxId && !viaCarried) addLink(relationships, nextId('link'), parentBoxId, boxId);
+    if (parentBoxId && !viaCarried) {
+      const container = carriedContainerFor(parentBoxId, instance.className);
+      addLink(relationships, nextId('link'), container ?? parentBoxId, boxId);
+    }
 
     Object.values(instance.children).forEach((list) => {
       list.forEach((child) => emit(child, boxId, depth + 1, rootIndex));

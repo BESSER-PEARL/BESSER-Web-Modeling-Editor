@@ -12,6 +12,7 @@ import {
   instanceSignature,
 } from '../model-serialization';
 import { Instance } from '../types';
+import { flattenUserDiagramForBackend } from '../../../../shared/utils/user-profile-graph';
 // A profile saved by develop's gym template: User -> Accessibility -> Disability.
 import developParaplegicUser from './fixtures/develop-gym-paraplegic-user.json';
 
@@ -480,5 +481,26 @@ describe('user-profile-form round-trip of a develop-era profile (hidden containe
     // And the written model parses back to the same profile.
     const [reparsed] = parseUserDiagramProfiles(written as UMLModel, tree);
     expect(instanceSignature(reparsed)).toBe(instanceSignature(profile));
+  });
+
+  it('puts a Disability added in the form under the existing Accessibility box', () => {
+    const existing = JSON.parse(JSON.stringify(developParaplegicUser));
+    const [profile] = parseUserDiagramProfiles(existing, tree);
+    // What the form's addChild does: append a fresh instance under User.
+    const added = createEmptyInstance(tree.byClassName.Disability);
+    added.attributes.find((a) => a.name === 'name')!.value = 'Blindness';
+    profile.children.Disability = [...(profile.children.Disability ?? []), added];
+
+    const written = buildUserDiagramModel([profile], tree, existing) as any;
+    const flat = flattenUserDiagramForBackend(written);
+    const users = boxesOf(flat).filter((b) => b.className === 'User');
+    const accs = boxesOf(flat).filter((b) => b.className === 'Accessibility');
+    const dis = boxesOf(flat).filter((b) => b.className === 'Disability');
+    // One Accessibility per User, or the backend rejects Accessibility_end 0..1.
+    expect(users).toHaveLength(1);
+    expect(accs).toHaveLength(1);
+    expect(dis).toHaveLength(2);
+    expect(linked(flat, users[0].id, accs[0].id)).toBe(true);
+    dis.forEach((d) => expect(linked(flat, accs[0].id, d.id)).toBe(true));
   });
 });
