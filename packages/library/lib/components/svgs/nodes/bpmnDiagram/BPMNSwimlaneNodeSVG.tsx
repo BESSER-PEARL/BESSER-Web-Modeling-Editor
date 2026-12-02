@@ -18,7 +18,7 @@ import {
 // to 16px by its canvas stylesheet, which is what users saw.
 const MARKER_X = (LANE_HEADER_WIDTH + AGENTIC_LANE_HEADER_WIDTH) / 2
 const BOT_ICON_HALF_WIDTH = 9
-const ROLE_BADGE: Record<string, string> = { solution: "S", supervision: "Sv" }
+const ROLE_BADGE: Record<string, string> = { solution: "So", supervision: "Sv" }
 
 /** Badge text for a lane role: the preset abbreviations, else its first two letters. */
 export const laneRoleBadge = (role: unknown): string => {

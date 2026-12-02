@@ -181,7 +181,7 @@ describe("agentic lane canvas", () => {
         data={{ name: "A", isAgentic: true, role: "solution", trustScore: 0, multiplicity: 1 } as never}
       />
     )
-    expect(Array.from(one.container.querySelectorAll('[data-testid="agentic-lane-markers"] text')).map((t) => t.textContent)).toEqual(["S", "0"])
+    expect(Array.from(one.container.querySelectorAll('[data-testid="agentic-lane-markers"] text')).map((t) => t.textContent)).toEqual(["So", "0"])
     cleanup()
     const plain = renderSvg(
       <BPMNSwimlaneNodeSVG id="l" width={560} height={150} data={{ name: "A" } as never} />
@@ -191,9 +191,10 @@ describe("agentic lane canvas", () => {
 
   it("badges legacy and custom roles", () => {
     expect(laneRoleBadge("manager")).toBe("Sv")
-    expect(laneRoleBadge("worker")).toBe("S")
+    // "So", as develop badges it, so a solution lane does not read like "Sv"
+    expect(laneRoleBadge("worker")).toBe("So")
     expect(laneRoleBadge("reviewer")).toBe("RE")
-    expect(laneRoleBadge(undefined)).toBe("S")
+    expect(laneRoleBadge(undefined)).toBe("So")
   })
 })
 
