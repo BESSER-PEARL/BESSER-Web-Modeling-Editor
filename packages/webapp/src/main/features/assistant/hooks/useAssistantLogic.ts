@@ -26,6 +26,7 @@ import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { countModelElements } from '../../../shared/utils/modelElementCount';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
@@ -1709,7 +1710,7 @@ export function useAssistantLogic({
       // shape — everything is v4-native now, but stale stored models may
       // still be v3 until the storage migration touches them.
       const elementsCount = Array.isArray(activeModel?.nodes)
-        ? activeModel.nodes.length
+        ? countModelElements(activeModel)
         : activeModel?.elements
         ? Object.keys(activeModel.elements).length
         : 0;

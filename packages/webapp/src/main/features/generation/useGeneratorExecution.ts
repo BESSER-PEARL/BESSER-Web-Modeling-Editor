@@ -79,6 +79,7 @@ import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
+import { countModelElements } from '../../shared/utils/modelElementCount';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -194,16 +195,17 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
     classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.methods) ? n.data.methods.length : 0), 0) +
     countByType(['ClassMethod']);
   const relationshipsCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  const elementsCount = countModelElements(model);
 
   return {
-    elements_count: nodes.length,
+    elements_count: elementsCount,
     classes_count: classesCount,
     abstract_classes_count: abstractClassesCount,
     attributes_count: attributesCount,
     methods_count: methodsCount,
     enumerations_count: enumerationsCount,
     relationships_count: relationshipsCount,
-    total_size: nodes.length + relationshipsCount,
+    total_size: elementsCount + relationshipsCount,
   };
 }
 
