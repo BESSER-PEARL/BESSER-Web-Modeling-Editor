@@ -1080,23 +1080,26 @@ function attachDownloadHandler(buttonId: string, content: string, filename: stri
 /**
  * Setup keyboard shortcuts
  */
-function setupKeyboardShortcuts(editor: Editor) {
+export function setupKeyboardShortcuts(editor: Editor) {
   editor.on('load', () => {
     const keymaps = editor.Keymaps;
-
+    // Keymaps ignores a handler's return value; only opts.prevent stops the browser's own
+    // Save / Print / Bookmark dialog. Copy and paste keep the default so native text copy works.
+    const prevent = { prevent: true };
+    
     const shortcuts = [
-      { id: 'core:save', keys: 'ctrl+s, cmd+s', action: () => { editor.store(); return false; } },
-      { id: 'core:preview-toggle', keys: 'ctrl+p, cmd+p', action: () => { editor.runCommand('preview'); return false; } },
-      { id: 'core:undo', keys: 'ctrl+z, cmd+z', action: () => { editor.runCommand('core:undo'); return false; } },
-      { id: 'core:redo', keys: 'ctrl+shift+z, cmd+shift+z', action: () => { editor.runCommand('core:redo'); return false; } },
-      { id: 'core:copy', keys: 'ctrl+c, cmd+c', action: () => { editor.runCommand('core:copy'); return false; } },
-      { id: 'core:paste', keys: 'ctrl+v, cmd+v', action: () => { editor.runCommand('core:paste'); return false; } },
-      { id: 'core:component-delete', keys: 'delete, backspace', action: () => {
+      { id: 'core:save', keys: 'ctrl+s, ⌘+s', action: () => { editor.store(); }, opts: prevent },
+      { id: 'core:preview-toggle', keys: 'ctrl+p, ⌘+p', action: () => { editor.runCommand('preview'); }, opts: prevent },
+      { id: 'core:undo', keys: 'ctrl+z, ⌘+z', action: () => { editor.runCommand('core:undo'); }, opts: prevent },
+      { id: 'core:redo', keys: 'ctrl+shift+z, ⌘+shift+z', action: () => { editor.runCommand('core:redo'); }, opts: prevent },
+      { id: 'core:copy', keys: 'ctrl+c, ⌘+c', action: () => { editor.runCommand('core:copy'); return false; } },
+      { id: 'core:paste', keys: 'ctrl+v, ⌘+v', action: () => { editor.runCommand('core:paste'); return false; } },
+      { id: 'core:component-delete', keys: 'delete, backspace', action: () => { 
         const selected = editor.getSelected();
         if (selected) selected.remove();
         return false;
       }},
-      { id: 'core:component-duplicate', keys: 'ctrl+d, cmd+d', action: () => {
+      { id: 'core:component-duplicate', keys: 'ctrl+d, ⌘+d', action: () => {
         const selected = editor.getSelected();
         if (selected) {
           const cloned = selected.clone();
@@ -1106,8 +1109,7 @@ function setupKeyboardShortcuts(editor: Editor) {
             editor.select(cloned);
           }
         }
-        return false;
-      }},
+      }, opts: prevent },
       { id: 'core:component-select-parent', keys: 'escape', action: () => {
         const selected = editor.getSelected();
         if (selected) {
@@ -1118,12 +1120,12 @@ function setupKeyboardShortcuts(editor: Editor) {
         }
         return false;
       }},
-      { id: 'core:export', keys: 'ctrl+e, cmd+e', action: () => { editor.runCommand('export-template'); return false; } },
-      { id: 'core:show-json', keys: 'ctrl+j, cmd+j', action: () => { editor.runCommand('show-json'); return false; } },
+      { id: 'core:export', keys: 'ctrl+e, ⌘+e', action: () => { editor.runCommand('export-template'); }, opts: prevent },
+      { id: 'core:show-json', keys: 'ctrl+j, ⌘+j', action: () => { editor.runCommand('show-json'); }, opts: prevent },
     ];
-
-    shortcuts.forEach(({ id, keys, action }) => {
-      keymaps.add(id, keys, action);
+    
+    shortcuts.forEach(({ id, keys, action, opts }) => {
+      keymaps.add(id, keys, action, opts);
     });
 
     // console.log('[Keyboard] Shortcuts registered');
