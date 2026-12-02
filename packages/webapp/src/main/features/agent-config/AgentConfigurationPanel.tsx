@@ -8,6 +8,7 @@ import { ProjectStorageRepository } from '../../shared/services/storage/ProjectS
 import { DEFAULT_AGENT_RUNTIME_CONFIG, type AgentRuntimeConfig } from '../../shared/services/storage/local-storage-repository';
 import { normalizeStoredPlatform } from './runtimeConfigKeys';
 import { listAgentLLMElements } from './agentLlmUtils';
+import { normalizeStoredAgentModel } from '../../shared/utils/projectExportUtils';
 import { AgentRuntimePanel } from './AgentRuntimePanel';
 
 /** Provider on an AgentLLM definition. Canonical keys only — see canonicalizeAgentLLMProvider. */
@@ -118,8 +119,11 @@ export const AgentConfigurationPanel: React.FC = () => {
   useEffect(() => setAgentRuntimeConfig(runtimeConfigInitial), [runtimeConfigInitial]);
   useEffect(() => { diagramBridge.setAgentPlatform(agentRuntimeConfig.agentPlatform); }, [agentRuntimeConfig.agentPlatform]);
 
-  // The runtime panel only reads the LLMs' ids and names.
-  const agentLLMElements = useMemo(() => listAgentLLMElements(currentAgentModel), [currentAgentModel]);
+  // The runtime panel only reads the LLMs' ids and names; legacy component locations are folded in first.
+  const agentLLMElements = useMemo(
+    () => (currentAgentModel ? listAgentLLMElements(normalizeStoredAgentModel(currentAgentDiagram)) : []),
+    [currentAgentModel, currentAgentDiagram],
+  );
 
   const updateAgentRuntimeConfig = useCallback((patch: Partial<AgentRuntimeConfig>) => {
     setAgentRuntimeConfig((previous) => {
