@@ -47,11 +47,14 @@ export interface AggregatedPersonalization {
   specs: PersonalizationSpecEntry[];
 }
 
-/** Prefer profile-authored rules over older saved configuration mappings. */
+/**
+ * Prefer profile-authored rules over older saved configuration mappings, but
+ * only when some profile really carries rules: every project has a UserDiagram.
+ */
 export const usesProfileAuthoredPersonalization = (
   models: Array<UMLModel | null | undefined>,
 ): boolean =>
-  models.some((model) => model?.type === 'UserDiagram');
+  models.some((model) => model?.type === 'UserDiagram' && aggregateProfilePersonalization(model).specs.length > 0);
 
 /** When a stored profile and a project diagram share an id, use the project's current model. */
 export const mergeProfileModels = (

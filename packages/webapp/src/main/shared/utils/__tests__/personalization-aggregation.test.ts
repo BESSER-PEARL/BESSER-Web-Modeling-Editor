@@ -47,10 +47,13 @@ const modelWith = (opts: {
   }) as unknown as UMLModel;
 
 describe('aggregateProfilePersonalization', () => {
-  it('uses profile-based generation even when the profile has no explicit rules', () => {
+  it('uses profile-based generation only when a profile carries personalization rules', () => {
+    // Every default project has a UserDiagram; one without rules must not hide
+    // a develop user's saved legacy profile -> configuration mappings.
     expect(usesProfileAuthoredPersonalization([])).toBe(false);
-    expect(usesProfileAuthoredPersonalization([modelWith({})])).toBe(true);
+    expect(usesProfileAuthoredPersonalization([modelWith({})])).toBe(false);
     expect(usesProfileAuthoredPersonalization([modelWith({ userSpec: { presentation: { language: 'french' } } })])).toBe(true);
+    expect(usesProfileAuthoredPersonalization([modelWith({}), modelWith({ ageSpec: { gui: { presentation: { size: 'large' } } } })])).toBe(true);
   });
 
   it('uses the project copy when a stored profile has the same id', () => {
