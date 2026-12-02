@@ -14,6 +14,7 @@ import { getInspector, InspectorKind } from "../inspectors/registry"
 import "../inspectors/nodeTypeInspectorAliases"
 import { XIcon } from "../inspectors/_shared/icons"
 import { InspectorLockGate } from "../inspectors/_shared/InspectorLockGate"
+import { TraceabilityLink } from "../inspectors/shared/TraceabilityLink"
 // Approach B — keep MUI primitives but theme them to
 // match the webapp's Tailwind/Radix design tokens. The override file
 // maps borderRadius, font, padding, and focus rings to the same look as
@@ -280,9 +281,12 @@ export const PropertiesPanel: React.FC = () => {
             }}
           >
             {inspectorKind === "edit" ? (
-              <InspectorLockGate elementId={selectedId}>
-                <InspectorComponent elementId={selectedId} />
-              </InspectorLockGate>
+              <>
+                <InspectorLockGate elementId={selectedId}>
+                  <InspectorComponent elementId={selectedId} />
+                </InspectorLockGate>
+                <TraceabilityLink elementId={selectedId} />
+              </>
             ) : (
               <InspectorComponent elementId={selectedId} />
             )}

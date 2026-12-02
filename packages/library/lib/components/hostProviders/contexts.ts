@@ -67,3 +67,15 @@ export interface AgentDiagramLinker {
 export const agentDiagramLinkerContext =
   createHostProviderContext<AgentDiagramLinker>()
 export const useAgentDiagramLinker = agentDiagramLinkerContext.useValue
+
+/** Whether an element has a recorded trace, and how to show it (the trace lives in the host). */
+export interface TraceabilityProvider {
+  /** Whether the project's trace knows the element (so the link leads somewhere). */
+  hasTrace: (elementId: string) => boolean
+  /** Show the element's traceability (the host opens its Traceability page). */
+  onShowTrace: (elementId: string) => void
+}
+
+export const traceabilityContext =
+  createHostProviderContext<TraceabilityProvider>()
+export const useTraceability = traceabilityContext.useValue

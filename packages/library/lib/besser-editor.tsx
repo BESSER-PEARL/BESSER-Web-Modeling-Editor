@@ -64,9 +64,11 @@ import {
   agentDiagramLinkerContext,
   elementPickerContext,
   lineageContext,
+  traceabilityContext,
   type AgentDiagramLinker,
   type ElementPickerProvider,
   type LineageProvider,
+  type TraceabilityProvider,
 } from "@/components/hostProviders/contexts"
 
 // Re-export the warning channel from the editor
@@ -126,6 +128,8 @@ export class BesserEditor {
     new HostProviderSlot<ElementPickerProvider>(elementPickerContext)
   private readonly agentDiagramLinkerSlot =
     new HostProviderSlot<AgentDiagramLinker>(agentDiagramLinkerContext)
+  private readonly traceabilitySlot =
+    new HostProviderSlot<TraceabilityProvider>(traceabilityContext)
   constructor(element: HTMLElement, options?: Besser.BesserOptions) {
     if (!(element instanceof HTMLElement)) {
       throw new Error("Element is required to initialize BesserEditor")
@@ -241,12 +245,14 @@ export class BesserEditor {
               <AlignmentGuidesStoreContext.Provider
                 value={this.alignmentGuidesStore}
               >
-                {this.elementPickerSlot.wrap(
-                  this.lineageSlot.wrap(
-                    this.agentDiagramLinkerSlot.wrap(
-                      <AppWithProvider
-                        onReactFlowInit={this.setReactFlowInstance.bind(this)}
-                      />
+                {this.traceabilitySlot.wrap(
+                  this.elementPickerSlot.wrap(
+                    this.lineageSlot.wrap(
+                      this.agentDiagramLinkerSlot.wrap(
+                        <AppWithProvider
+                          onReactFlowInit={this.setReactFlowInstance.bind(this)}
+                        />
+                      )
                     )
                   )
                 )}
@@ -904,6 +910,65 @@ export class BesserEditor {
     })
   }
 
+  /** The canvas pan and zoom, or undefined before React Flow has mounted. */
+  get canvasView(): Besser.CanvasView | undefined {
+    return this.reactFlowInstance?.getViewport()
+  }
+
+  /**
+   * Move the canvas back to a `canvasView` read from this or an earlier editor.
+   * Queued like `fitView`, so it replaces the fit of a model being loaded.
+   */
+  public restoreView(view: Besser.CanvasView): void {
+    const instance = this.reactFlowInstance
+    if (!instance) return
+    this.moveViewport(() => void instance.setViewport(view))
+  }
+
+  /**
+   * Centre the canvas on an element: a node, an edge (its midpoint), or a
+   * row of a node (an attribute, method, …, shown on its node). Zooms in to
+   * at least 75 % so the element can be read. A no-op for an unknown id.
+   */
+  public scrollToElement(id: string): void {
+    const instance = this.reactFlowInstance
+    if (!instance) return
+    this.moveViewport(() => {
+      const center = this.elementCenter(instance, id)
+      if (!center) return
+      const zoom = Math.max(instance.getViewport().zoom, 0.75)
+      void instance.setCenter(center.x, center.y, { zoom, duration: 300 })
+    })
+  }
+
+  /** Flow-coordinate centre of a node, an edge or a node's row. */
+  private elementCenter(
+    instance: ReactFlowInstance,
+    id: string
+  ): { x: number; y: number } | null {
+    const nodeCenter = (nodeId: string) => {
+      const node = instance.getInternalNode(nodeId)
+      if (!node) return null
+      const { x, y } = node.internals.positionAbsolute
+      const width = node.measured?.width ?? node.width ?? 0
+      const height = node.measured?.height ?? node.height ?? 0
+      return { x: x + width / 2, y: y + height / 2 }
+    }
+    const direct = nodeCenter(id)
+    if (direct) return direct
+    const edge = instance.getEdge(id)
+    if (edge) {
+      const source = nodeCenter(edge.source)
+      const target = nodeCenter(edge.target)
+      if (source && target) {
+        return { x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 }
+      }
+      return source ?? target
+    }
+    const owner = findRowOwner(this.diagramStore.getState().nodes, id)
+    return owner ? nodeCenter(owner) : null
+  }
+
   /**
    * Replace the canvas selection. Mirrors the v3
    * `editor.select(ids)` API. Filters to known node/edge ids so callers
@@ -915,7 +980,13 @@ export class BesserEditor {
       ...nodes.map((n) => n.id),
       ...edges.map((e) => e.id),
     ])
-    const filtered = ids.filter((id) => known.has(id))
+    const filtered = [
+      ...new Set(
+        ids
+          .map((id) => (known.has(id) ? id : findRowOwner(nodes, id)))
+          .filter((id): id is string => !!id && known.has(id))
+      ),
+    ]
     const wanted = new Set(filtered)
     // `selected` is runtime-only state (not persisted), so set it directly
     // like React Flow's own select changes do.
@@ -1068,6 +1139,15 @@ export class BesserEditor {
   }
 
   /**
+   * Register a traceability provider so inspectors show "Show traceability"
+   * for elements the host's trace knows. Pass `null` to clear. Safe before or
+   * after mount.
+   */
+  public setTraceabilityProvider(provider: TraceabilityProvider | null): void {
+    this.traceabilitySlot.set(provider)
+  }
+
+  /**
    * Re-arrange the current diagram with ELK — the same per-diagram-type
    * routine the in-canvas auto-layout button runs (`options.strategy` picks
    * one of `getAutoLayoutStrategies(diagramType)`; default: the first). Node positions and
@@ -1113,4 +1193,29 @@ export class BesserEditor {
     const syncMessage = new Uint8Array(new Uint8Array([MessageType.YjsSYNC]))
     return YjsSyncClass.uint8ToBase64(syncMessage)
   }
+}
+
+/** Id of the node whose `data` holds a row (attribute, method, body, …) with this id. */
+function findRowOwner(
+  nodes: ReadonlyArray<{ id: string; data: unknown }>,
+  rowId: string
+): string | null {
+  for (const node of nodes) {
+    const data = node.data as Record<string, unknown> | undefined
+    if (!data) continue
+    for (const value of Object.values(data)) {
+      if (
+        Array.isArray(value) &&
+        value.some(
+          (row) =>
+            row !== null &&
+            typeof row === "object" &&
+            (row as { id?: unknown }).id === rowId
+        )
+      ) {
+        return node.id
+      }
+    }
+  }
+  return null
 }
