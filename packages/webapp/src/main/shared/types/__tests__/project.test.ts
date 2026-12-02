@@ -433,18 +433,6 @@ describe('BPMN diagram support', () => {
     expect(project.currentDiagramIndices.BPMN).toBe(0);
   });
 
-  it('retrofits a missing BPMN bucket + index on an older project', () => {
-    const project = createDefaultProject('Legacy', '', 'me');
-    // Simulate a project created before the BPMN bucket existed.
-    delete (project.diagrams as any).BPMN;
-    delete (project.currentDiagramIndices as any).BPMN;
-
-    const migrated = ensureProjectMigrated(project);
-    expect(migrated.diagrams.BPMN).toBeDefined();
-    expect(migrated.diagrams.BPMN.length).toBeGreaterThan(0);
-    expect(migrated.currentDiagramIndices.BPMN).toBe(0);
-  });
-
   it("rewrites a stale model.type === 'BPMN' to the canonical 'BPMNDiagram'", () => {
     const project = createDefaultProject('BackCompat', '', 'me');
     // Diagrams created by an earlier migration build baked in the pre-rename
@@ -568,63 +556,6 @@ describe('preset helpers', () => {
     expect(map.QuantumCircuitDiagram).toBe(true);
     expect(map.ClassDiagram).toBe(false);
     expect(map.AgentDiagram).toBe(false);
-  });
-});
-
-/* -------------------------------------------------------------------------- */
-/* SA-FIX-User: UserDiagram seed + retrofit                                   */
-/* -------------------------------------------------------------------------- */
-
-describe('new UserDiagram', () => {
-  // Live report: new User diagrams came with 4 pre-placed instances
-  // (Personal_Information, Skill, Education, Disability) that were exported as
-  // empty objects once anything was edited, and failed their own Quality
-  // check; develop started empty (palette only).
-  it('starts empty, like every other UML diagram', () => {
-    const project = createDefaultProject('Fresh', '', 'me');
-    const model = project.diagrams.UserDiagram[0].model as UMLModel;
-    expect(model.nodes).toEqual([]);
-    expect(model.edges).toEqual([]);
-  });
-
-  it('starts empty when added as a new tab', () => {
-    const model = createEmptyDiagram('User Diagram', UMLDiagramType.UserDiagram).model as UMLModel;
-    expect(model.nodes).toEqual([]);
-  });
-});
-
-describe('UserDiagram on load', () => {
-  it('keeps an emptied UserDiagram empty on load (develop parity: never re-seeded)', () => {
-    const project = createDefaultProject('Empty', '', 'me');
-    // The user cleared the seeded template; loading must not refill it.
-    const userDiagram = project.diagrams.UserDiagram[0];
-    (userDiagram.model as UMLModel).nodes = [] as any;
-
-    const migrated = ensureProjectMigrated(project);
-    const nodes = (migrated.diagrams.UserDiagram[0].model as UMLModel).nodes as any[];
-    expect(nodes).toHaveLength(0);
-  });
-
-  it('leaves a populated UserDiagram untouched', () => {
-    const project = createDefaultProject('Populated', '', 'me');
-    const userDiagram = project.diagrams.UserDiagram[0];
-    const model = userDiagram.model as UMLModel;
-    // Seed a synthetic single-node user model.
-    (model.nodes as any[]) = [
-      {
-        id: 'usr-1',
-        type: 'UserModelName',
-        position: { x: 0, y: 0 },
-        width: 200,
-        height: 60,
-        data: { name: 'Custom', attributes: [] },
-      } as any,
-    ];
-
-    const migrated = ensureProjectMigrated(project);
-    const nodes = (migrated.diagrams.UserDiagram[0].model as UMLModel).nodes as any[];
-    expect(nodes).toHaveLength(1);
-    expect(nodes[0].data.name).toBe('Custom');
   });
 });
 

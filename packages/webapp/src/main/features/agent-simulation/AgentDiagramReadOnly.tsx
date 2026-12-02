@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BesserEditor, BesserMode, UMLDiagramType, type UMLModel } from '@besser/wme';
+import { BesserEditor, BesserMode, UMLDiagramType, Locale, type UMLModel } from '@besser/wme';
 import { Bot, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAppSelector } from '@/main/app/store/hooks';
 import { selectActiveDiagram } from '@/main/app/store/workspaceSlice';
 import { selectStdoutLines } from './agentSimulationSlice';
 import { isUMLModel } from '@/main/shared/types/project';
-import { toEditorLocale } from '@/main/shared/i18n/languages';
 
 const ACTIVE_STATE_FILL = '#03d7fc';
 const ACTIVE_TRANSITION_STROKE = '#03d7fc';
@@ -91,7 +90,7 @@ interface AgentDiagramReadOnlyProps {
 }
 
 export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ currentState }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<BesserEditor | null>(null);
   const isReadyRef = useRef(false);
@@ -157,7 +156,7 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
       readonly: true,
       mode: BesserMode.Exporting,
       enablePopups: false,
-      locale: toEditorLocale(i18n.language),
+      locale: Locale.en,
       model: umlModel ? buildHighlightedModel(umlModel, initState) : undefined,
     });
     editorRef.current = editor;
@@ -165,11 +164,6 @@ export const AgentDiagramReadOnly: React.FC<AgentDiagramReadOnlyProps> = ({ curr
     void editor.ready.then(() => {
       if (editorRef.current !== editor) return;
       isReadyRef.current = true;
-      // Updates that arrived while the editor was loading were skipped.
-      if (currentStateRef.current !== initState || diagramRef.current?.model !== origModel) {
-        applyHighlight();
-        return;
-      }
       // Bring the initial state into view, as develop's scrollToState did.
       const stateId = umlModel && initState ? findStateNodeId(umlModel, initState) : null;
       if (stateId) editor.fitToElements([stateId]);

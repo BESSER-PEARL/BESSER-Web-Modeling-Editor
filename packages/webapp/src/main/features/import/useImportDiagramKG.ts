@@ -9,7 +9,8 @@ import { uuid } from '../../shared/utils/uuid';
 import { bumpEditorRevision } from '../../app/store/workspaceSlice';
 import { displayError } from '../../app/store/errorManagementSlice';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { isUMLModel, toSupportedDiagramType } from '../../shared/types/project';
+import { isUMLModel, isV3UMLModel, toSupportedDiagramType } from '../../shared/types/project';
+import { migrateUMLModelV3ToV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 import { useBumlToDiagram } from './useBumlToDiagram';
 
 
@@ -33,6 +34,8 @@ export const useImportDiagramFromKG = () => {
         throw new Error(errorMsg);
       }
       // Should be a diagram JSON
+      // The backend may still answer a v3 model: lift it to v4 before validating.
+      if (isV3UMLModel(data.model)) data = { ...data, model: migrateUMLModelV3ToV4(data.model) };
       if (!isUMLModel(data.model)) {
         throw new Error(t('import.errors.invalidFromBackend'));
       }

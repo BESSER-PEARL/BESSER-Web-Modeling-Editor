@@ -191,13 +191,18 @@ const isModelEmpty = (model: unknown): boolean => {
   if (!model || typeof model !== 'object') {
     return true;
   }
-  const { elements, relationships } = model as {
+  // v4 models carry `nodes` / `edges` arrays; legacy v3 models `elements` / `relationships` records.
+  const { nodes, edges, elements, relationships } = model as {
+    nodes?: unknown[];
+    edges?: unknown[];
     elements?: Record<string, unknown>;
     relationships?: Record<string, unknown>;
   };
+  const hasNodes = Array.isArray(nodes) && nodes.length > 0;
+  const hasEdges = Array.isArray(edges) && edges.length > 0;
   const hasElements = !!elements && Object.keys(elements).length > 0;
   const hasRelationships = !!relationships && Object.keys(relationships).length > 0;
-  return !hasElements && !hasRelationships;
+  return !hasNodes && !hasEdges && !hasElements && !hasRelationships;
 };
 
 export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({

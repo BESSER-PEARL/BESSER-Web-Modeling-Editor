@@ -92,14 +92,13 @@ deployment.
    ├── app/                        # Application shell
    │   ├── application.tsx         #   Root component (routing, modals, layout)
    │   ├── shell/                  #   Top bar, sidebar, menus
-   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Community, Help menus
+   │   │   ├── WorkspaceTopBar.tsx #     File, Generate, Deploy, Help menus
    │   │   ├── WorkspaceSidebar.tsx#     Diagram type navigation + settings
    │   │   ├── WorkspaceShell.tsx  #     Layout container
    │   │   └── menus/             #     Individual menu components
    │   │       ├── FileMenu.tsx
    │   │       ├── GenerateMenu.tsx
    │   │       ├── DeployMenu.tsx
-   │   │       ├── CommunityMenu.tsx
    │   │       ├── HelpMenu.tsx
    │   │       └── TopBarUtilities.tsx  # Quality Check, Theme, GitHub, Sync
    │   ├── store/                  #   Redux store
@@ -109,10 +108,7 @@ deployment.
    │   └── hooks/                  #   App-level React hooks
    ├── features/                   # Feature modules (one folder per feature)
    │   ├── editors/                #   Editor wrappers + diagram tab strip
-   │   │   ├── uml/BesserEditorComponent.tsx  # Main editor wrapper
-   │   │   ├── gui/                #     GrapesJS GUI editor
-   │   │   ├── quantum/            #     Quantum circuit editor
-   │   │   └── user-profile-form/  #     Form-based user-profile creator
+   │   │   └── uml/BesserEditorComponent.tsx  # Main editor wrapper
    │   ├── project/                #   Project hub, settings, templates
    │   ├── generation/             #   Code generation dialogs and logic
    │   ├── deploy/                 #   Render deployment
@@ -178,23 +174,19 @@ exposes two small endpoints.
 .. code-block:: text
 
    packages/server/src/main/
-   ├── server.ts              # Express setup, static hosting, Sentry, route mounting
-   ├── routes.ts              # API routes (/api/uml-agent/rate-limit, /api/svg)
-   ├── resources/             # Request handlers
-   │   ├── svg-export-resource.ts            #   POST /api/svg: headless model → SVG (optional ELK auto-layout)
-   │   └── uml-agent-rate-limiter-resource.ts #   POST/DELETE /api/uml-agent/rate-limit/check
-   ├── services/              # Business logic
-   │   ├── conversion-service/ #   Renders a UML model to SVG with BesserEditor under jsdom
-   │   ├── storage-service/    #   File-system helpers
-   │   └── uml-agent/          #   Rate-limiter service
-   ├── constants.ts           # Paths to build/webapp and the diagram store
-   └── utils.ts               # Shared helpers
+   ├── server.ts                          # Express setup, static hosting, Sentry
+   ├── routes.ts                          # Mounts /api
+   ├── resources/
+   │   ├── uml-agent-rate-limiter-resource.ts  # POST/DELETE /api/uml-agent/rate-limit/check
+   │   └── svg-export-resource.ts              # POST /api/svg
+   ├── services/
+   │   ├── conversion-service/            #   SVG conversion helpers
+   │   └── storage-service/               #   File-backed storage helper
+   ├── constants.ts                       # Paths to build/webapp
+   └── utils.ts                           # Shared helpers
 
 **Key patterns:**
 
-- ``POST /api/svg`` accepts an editor JSON model (v4, or legacy v3 which is
-  lifted automatically) and returns ``{ svg, clip }``; pass
-  ``autoLayout: false`` to keep the incoming positions.
 - The server does NOT run code generation, validation, or GitHub OAuth — all of
   that is handled by the BESSER Python backend at ``BACKEND_URL``.
 - It does NOT talk to the modeling agent either; the browser opens that
@@ -253,7 +245,7 @@ Where Code Lives: Quick Lookup
    * - Undo/redo
      - ``library/lib/store/diagramStore.ts``
    * - Translations
-     - ``packages/i18n/<locale>/webapp.json`` (webapp) and ``packages/i18n/<locale>/editor.json`` (library)
+     - ``packages/i18n/<locale>/{editor,webapp}.json``
    * - Environment variables
      - ``webapp/src/main/shared/constants/constant.ts``
    * - Project data model
@@ -262,5 +254,3 @@ Where Code Lives: Quick Lookup
      - ``webapp/src/main/shared/services/storage/ProjectStorageRepository.ts``
    * - Browser project storage
      - ``webapp/src/main/shared/services/storage/``
-   * - Headless SVG export endpoint
-     - ``server/src/main/resources/svg-export-resource.ts``

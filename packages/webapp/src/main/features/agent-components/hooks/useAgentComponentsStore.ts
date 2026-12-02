@@ -40,7 +40,7 @@ const EMPTY_SQL_DATABASE: SqlDatabaseEntry = {
  *
  * Reads come from Redux (the stored diagram, normalized); writes go to project storage, whose
  * change notification flows back into Redux — and from there into the diagram bridge, which
- * ApollonEditorComponent keeps in sync.
+ * BesserEditorComponent keeps in sync.
  */
 export function useAgentComponentsStore() {
   const activeDiagram = useAppSelector(selectActiveDiagram);
@@ -73,10 +73,14 @@ export function useAgentComponentsStore() {
 
   const defaultLlmName = String(activeDiagram?.config?.default_llm_name || '');
 
+  // Canvas states are v4 nodes; reasoning states are `AgentState` nodes with
+  // `data.stateType === 'reasoning'` (legacy: a separate `AgentReasoningState` type).
   const hasReasoningState = React.useMemo(() => {
-    const elements = activeDiagram && isUMLModel(activeDiagram.model) ? activeDiagram.model.elements || {} : {};
-    return Object.values(elements).some(
-      (element) => element.type === 'AgentState' && (element as { stateType?: string }).stateType === 'reasoning',
+    const nodes = activeDiagram && isUMLModel(activeDiagram.model) ? activeDiagram.model.nodes || [] : [];
+    return nodes.some(
+      (node) =>
+        (node.type as string) === 'AgentReasoningState' ||
+        ((node.type as string) === 'AgentState' && (node.data as { stateType?: unknown } | undefined)?.stateType === 'reasoning'),
     );
   }, [activeDiagram]);
 

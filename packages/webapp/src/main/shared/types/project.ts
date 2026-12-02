@@ -583,12 +583,12 @@ export const toUMLDiagramType = (type: SupportedDiagramType): UMLDiagramType | n
       return UMLDiagramType.NNDiagram;
     case 'UserDiagram':
       return UMLDiagramType.UserDiagram;
-    case 'BPMN':
-      return UMLDiagramType.BPMN;
     case 'GUINoCodeDiagram':
       return null; // GUINoCodeDiagram doesn't have a UML diagram type
     case 'QuantumCircuitDiagram':
       return null; // QuantumCircuitDiagram doesn't have a UML diagram type
+    case 'BPMN':
+      return UMLDiagramType.BPMN;
     case 'KnowledgeGraphDiagram':
       return null; // KnowledgeGraphDiagram doesn't have a UML diagram type
     default:
@@ -609,15 +609,6 @@ const generateUUID = (): string => {
     (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16),
   );
 };
-
-// The 4 meta-model classes of the retired UserDiagram seed template. Stored
-// projects can still carry that untouched template (see isUserDiagramSeedOnly).
-const DEFAULT_USER_META_CLASSES = [
-  'Personal_Information',
-  'Skill',
-  'Education',
-  'Disability',
-] as const;
 
 // Default diagram factory
 export const createEmptyDiagram = (
@@ -699,8 +690,7 @@ export const createEmptyDiagram = (
     };
   }
 
-  // For UML diagrams (v4 shape). Every new diagram starts blank, as in develop:
-  // a seeded UserDiagram template was exported as empty objects once edited.
+  // For UML diagrams (v4 shape)
   return {
     id: generateUUID(),
     title,
@@ -850,6 +840,11 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
     obj.diagrams.QuantumCircuitDiagram = [createEmptyDiagram('Quantum Circuit', null, 'quantum')];
   }
 
+  // Add BPMN diagram if missing
+  if (!obj.diagrams.BPMN) {
+    obj.diagrams.BPMN = [createEmptyDiagram('BPMN Diagram', UMLDiagramType.BPMN)];
+  }
+
   // Add NNDiagram if missing
   if (!obj.diagrams.NNDiagram) {
     obj.diagrams.NNDiagram = [createEmptyDiagram('NN Diagram', UMLDiagramType.NNDiagram)];
@@ -860,19 +855,9 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
     obj.diagrams.UserDiagram = [createEmptyDiagram('User Diagram', UMLDiagramType.UserDiagram)];
   }
 
-  // Add BPMN diagram if missing
-  if (!obj.diagrams.BPMN) {
-    obj.diagrams.BPMN = [createEmptyDiagram('BPMN Diagram', UMLDiagramType.BPMN)];
-  }
-
   // Ensure index entry exists for UserDiagram
   if (obj.currentDiagramIndices.UserDiagram === undefined) {
     obj.currentDiagramIndices.UserDiagram = 0;
-  }
-
-  // Ensure index entry exists for BPMN
-  if (obj.currentDiagramIndices.BPMN === undefined) {
-    obj.currentDiagramIndices.BPMN = 0;
   }
 
   // Add KnowledgeGraphDiagram if missing
@@ -1275,40 +1260,6 @@ const migrateReferencesToIds = (project: BesserProject): BesserProject => {
   return project;
 };
 
-/**
- * Keys a seeded UserDiagram attribute row may carry. Anything else (e.g. a
- * user-entered `attributeValue`) means the template has been edited.
- */
-const USER_SEED_ATTRIBUTE_KEYS = new Set(['id', 'name', 'attributeType', 'attributeId', 'attributeOperator']);
-
-/**
- * True when a UserDiagram model contains only the pristine seed template
- * produced by `buildUserDiagramSeedNodes`: no edges, and every node is a
- * `UserModelName` card for one of the default meta-model classes (each at
- * most once) whose attribute rows carry no user-entered values. Positions
- * and generated ids are ignored — moving a card around is not content.
- */
-export const isUserDiagramSeedOnly = (model: UMLModel): boolean => {
-  if (Array.isArray(model.edges) && model.edges.length > 0) return false;
-  const nodes = Array.isArray(model.nodes) ? model.nodes : [];
-  if (nodes.length === 0) return true;
-  const seen = new Set<string>();
-  for (const node of nodes as any[]) {
-    if (node?.type !== 'UserModelName') return false;
-    const data = node?.data ?? {};
-    const name = data.className ?? data.name;
-    if (!DEFAULT_USER_META_CLASSES.includes(name) || seen.has(name)) return false;
-    seen.add(name);
-    const attrs = Array.isArray(data.attributes) ? data.attributes : [];
-    for (const attr of attrs) {
-      if (!attr || typeof attr !== 'object') return false;
-      if (Object.keys(attr).some((key) => !USER_SEED_ATTRIBUTE_KEYS.has(key))) return false;
-      if (attr.attributeOperator !== undefined && attr.attributeOperator !== '==') return false;
-    }
-  }
-  return true;
-};
-
 const UML_DIAGRAM_TYPES: ReadonlySet<string> = new Set(Object.values(UMLDiagramType));
 
 export const isUMLModel = (model: unknown): model is UMLModel => {
@@ -1379,6 +1330,7 @@ export const isKnowledgeGraphData = (model: unknown): model is KnowledgeGraphDat
   );
 };
 
+
 /**
  * Find perspectives that are hidden but the project still references them
  * (either by holding non-empty diagrams of that type, or via cross-diagram
@@ -1440,13 +1392,7 @@ export function diagramHasContent(diagram: ProjectDiagram): boolean {
     const sqlDatabases = (diagram.agentConfigForm as { db?: { sqlDatabases?: unknown } } | undefined)?.db?.sqlDatabases;
     const hasSqlDatabases = model.type === UMLDiagramType.AgentDiagram &&
       Array.isArray(sqlDatabases) && sqlDatabases.length > 0;
-    if (hasAgentComponents || hasSqlDatabases) return true;
-    if (!hasNodes && !hasEdges) return false;
-    // A UserDiagram still carrying nothing but the untouched meta-model seed
-    // template (`createEmptyDiagram`) has no user content, so treating it as
-    // empty keeps exports and backend payloads free of template noise.
-    if (model.type === UMLDiagramType.UserDiagram && isUserDiagramSeedOnly(model)) return false;
-    return true;
+    return !!(hasNodes || hasEdges || hasAgentComponents || hasSqlDatabases);
   }
 
   if (isGrapesJSProjectData(model)) {

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { toast } from 'react-toastify';
-import { useTranslation } from 'react-i18next';
 import i18n from '../../shared/i18n';
 import { useAppDispatch } from '../../app/store/hooks';
 import { uuid } from '../../shared/utils/uuid';
@@ -53,19 +52,9 @@ export const maybeMigrateImportedDiagram = (diagram: ProjectDiagram): ProjectDia
   return { ...diagram, model: migratedModel };
 };
 
-/** Read a `File` as UTF-8 text via `FileReader` (rejects with a translated message). */
-const readFileAsText = (file: File, readFailedMessage: string): Promise<string> =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(e.target?.result as string);
-    reader.onerror = () => reject(new Error(readFailedMessage));
-    reader.readAsText(file);
-  });
-
 export const useImportDiagram = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { t } = useTranslation();
   const convertBumlToDiagram = useBumlToDiagram();
   const convertBpmnXmlToDiagram = useImportBpmnXml();
 
@@ -78,16 +67,21 @@ export const useImportDiagram = () => {
           // Handle Python/BUML file - convert to diagram
           diagram = await convertBumlToDiagram(file);
         } else if (isBpmnXmlFile(file)) {
-          // Handle BPMN 2.0 XML file - parse to a v4 diagram (already v4-shape)
+          // Handle BPMN 2.0 XML file - parse with bpmn-xml-importer
           diagram = await convertBpmnXmlToDiagram(file);
         } else if (isJsonFile(file)) {
           // Handle JSON file - parse directly
-          const fileContent = await readFileAsText(file, t('import.errors.readFileFailed'));
+          const fileContent = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target?.result as string);
+            reader.onerror = () => reject(new Error('Failed to read file'));
+            reader.readAsText(file);
+          });
 
           diagram = JSON.parse(fileContent);
           diagram.id = uuid();
         } else {
-          throw new Error(t('import.errors.unsupportedFileTypeBpmn'));
+          throw new Error('Unsupported file type. Please select a .json, .py, or .bpmn file.');
         }
 
         // Accept legacy v3 single-file exports by
@@ -100,7 +94,7 @@ export const useImportDiagram = () => {
 
         // Ensure the diagram has a valid model with type
         if (!isUMLModel(diagram.model)) {
-          throw new Error(t('import.errors.invalidMissingType'));
+          throw new Error('Invalid diagram: missing model or type information');
         }
 
         dispatch(bumpEditorRevision());
@@ -108,15 +102,15 @@ export const useImportDiagram = () => {
       } catch (error) {
         console.error('Error importing diagram:', error);
 
-        let errorMessage = t('import.errors.unknownOccurred');
+        let errorMessage = 'Unknown error occurred';
         if (error instanceof Error) {
           errorMessage = error.message;
         }
 
-        dispatch(displayError(t('import.errors.title'), t('import.errors.couldNotImportFile', { message: errorMessage })));
+        dispatch(displayError('Import failed', `Could not import selected file: ${errorMessage}`));
       }
     },
-    [dispatch, navigate, convertBumlToDiagram, convertBpmnXmlToDiagram, t],
+    [dispatch, navigate, convertBumlToDiagram, convertBpmnXmlToDiagram],
   );
 
   return importDiagram;
@@ -125,7 +119,6 @@ export const useImportDiagram = () => {
 // Helper function to import a single diagram JSON and add it to the current project
 export const useImportDiagramToProject = () => {
   const dispatch = useAppDispatch();
-  const { t } = useTranslation();
   const convertBumlToDiagram = useBumlToDiagram();
   const convertBpmnXmlToDiagram = useImportBpmnXml();
 
@@ -142,18 +135,23 @@ export const useImportDiagramToProject = () => {
           failureReason = 'request';
           diagram = await convertBumlToDiagram(file);
         } else if (isBpmnXmlFile(file)) {
-          // Handle BPMN 2.0 XML file - parse to a v4 diagram (already v4-shape)
+          // Handle BPMN 2.0 XML file - parse with bpmn-xml-importer
           failureReason = 'invalid';
           diagram = await convertBpmnXmlToDiagram(file);
         } else if (isJsonFile(file)) {
           failureReason = 'invalid';
           // Handle JSON file - parse directly
-          const fileContent = await readFileAsText(file, t('import.errors.readFileFailed'));
+          const fileContent = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target?.result as string);
+            reader.onerror = () => reject(new Error('Failed to read file'));
+            reader.readAsText(file);
+          });
 
           diagram = JSON.parse(fileContent);
         } else {
           failureReason = 'unsupported';
-          throw new Error(t('import.errors.unsupportedFileTypeBpmn'));
+          throw new Error('Unsupported file type. Please select a .json, .py, or .bpmn file.');
         }
 
         // Migrate v3-shape uploads before validation.
@@ -162,7 +160,7 @@ export const useImportDiagramToProject = () => {
         // Validate that it's a valid diagram
         if (!isUMLModel(diagram.model)) {
           failureReason = 'invalid';
-          throw new Error(t('import.errors.invalidFormat'));
+          throw new Error('Invalid diagram format: missing model or type');
         }
         failureReason = 'exception';
 
@@ -170,7 +168,7 @@ export const useImportDiagramToProject = () => {
         const currentProject = ProjectStorageRepository.getCurrentProject();
         if (!currentProject) {
           failureReason = 'no_project';
-          throw new Error(t('import.errors.noProjectOpen'));
+          throw new Error('No project is currently open. Please create or open a project first.');
         }
 
         // Convert UMLDiagramType to SupportedDiagramType
@@ -189,14 +187,16 @@ export const useImportDiagramToProject = () => {
         const existingDiagrams = currentProject.diagrams[diagramType] ?? [];
         if (existingDiagrams.length >= MAX_DIAGRAMS_PER_TYPE) {
           failureReason = 'limit_reached';
-          throw new Error(t('import.errors.maxDiagramsReached', { max: MAX_DIAGRAMS_PER_TYPE, diagramType }));
+          throw new Error(
+            `Cannot import: maximum of ${MAX_DIAGRAMS_PER_TYPE} ${diagramType} diagrams per project has been reached.`,
+          );
         }
         const newDiagram = {
           id: newId,
           title: importedDiagram.title,
           model: importedDiagram.model,
           lastUpdate: importedDiagram.lastUpdate,
-          description: importedDiagram.description || t('import.descriptions.imported', { diagramType }),
+          description: importedDiagram.description || `Imported ${diagramType} diagram`,
         };
 
         const updatedDiagrams = [...existingDiagrams, newDiagram];
@@ -235,17 +235,17 @@ export const useImportDiagramToProject = () => {
           success: true,
           diagramType,
           diagramTitle: importedDiagram.title,
-          message: t('import.success.diagramImported', { diagramType, projectName: currentProject.name }),
+          message: `${diagramType} diagram imported into project "${currentProject.name}".`,
         };
       } catch (error) {
         track('diagram_import_failed', { format, source: 'file', reason: failureReason, ...errorProperties(error) });
-        // Errors are NOT dispatched to errorManagementSlice here — the callers
-        // (WorkspaceShell handlers, ProjectHubDialog) surface them via
-        // react-toastify, and a duplicate persistent banner would be noise.
+        // Don't dispatch displayError here — the caller (WorkspaceShell handler)
+        // surfaces the error via react-toastify, and a duplicate persistent
+        // banner from errorManagementSlice would be uniformity drift.
         throw error;
       }
     },
-    [dispatch, convertBumlToDiagram, convertBpmnXmlToDiagram, t],
+    [dispatch, convertBumlToDiagram, convertBpmnXmlToDiagram],
   );
 
   return importDiagramToProject;
@@ -276,12 +276,34 @@ export function selectDiagramFileForProject(): Promise<File> {
   });
 }
 
+// Complete workflow function for importing a diagram to the current project
+export const useImportDiagramToProjectWorkflow = () => {
+  const importDiagramToProject = useImportDiagramToProject();
+
+  const handleImportDiagramToProject = useCallback(async () => {
+    try {
+      // Select the file
+      const file = await selectDiagramFileForProject();
+
+      // Import the diagram to the project (now handles both JSON and Python files)
+      const result = await importDiagramToProject(file);
+
+      return result;
+    } catch (error) {
+      console.error('Failed to import diagram to project:', error);
+      throw error;
+    }
+  }, [importDiagramToProject]);
+
+  return handleImportDiagramToProject;
+};
+
 // File picker restricted to BPMN 2.0 XML files.
 export function selectBpmnXmlFileForProject(): Promise<File> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.bpmn,.xml'; // BPMN 2.0 XML only
+    input.accept = '.bpmn,.xml';
     input.multiple = false;
 
     input.onchange = (e) => {
@@ -301,40 +323,14 @@ export function selectBpmnXmlFileForProject(): Promise<File> {
   });
 }
 
-// Complete workflow function for importing a diagram to the current project
-export const useImportDiagramToProjectWorkflow = () => {
-  const importDiagramToProject = useImportDiagramToProject();
-
-  const handleImportDiagramToProject = useCallback(async () => {
-    try {
-      // Select the file
-      const file = await selectDiagramFileForProject();
-
-      // Import the diagram to the project (JSON, Python/BUML, or BPMN 2.0 XML)
-      const result = await importDiagramToProject(file);
-
-      return result;
-    } catch (error) {
-      console.error('Failed to import diagram to project:', error);
-      throw error;
-    }
-  }, [importDiagramToProject]);
-
-  return handleImportDiagramToProject;
-};
-
 // Workflow scoped to BPMN diagrams: pick a .bpmn / .xml file and add it to the current project.
 export const useImportBpmnDiagramToProjectWorkflow = () => {
   const importDiagramToProject = useImportDiagramToProject();
 
-  const handleImportBpmnDiagramToProject = useCallback(async () => {
+  const handleImportBpmnDiagram = useCallback(async () => {
     try {
-      // Select a BPMN 2.0 XML file
       const file = await selectBpmnXmlFileForProject();
-
-      // Import the BPMN diagram to the project
       const result = await importDiagramToProject(file);
-
       return result;
     } catch (error) {
       console.error('Failed to import BPMN diagram to project:', error);
@@ -342,5 +338,5 @@ export const useImportBpmnDiagramToProjectWorkflow = () => {
     }
   }, [importDiagramToProject]);
 
-  return handleImportBpmnDiagramToProject;
+  return handleImportBpmnDiagram;
 };

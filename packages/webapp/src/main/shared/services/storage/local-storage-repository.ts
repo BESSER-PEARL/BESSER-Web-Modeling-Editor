@@ -27,13 +27,6 @@ export interface AgentRuntimeConfig {
   agentLlmProvider: AgentLLMProvider;
   agentLlmModel: string;
   agentCustomLlmModel: string;
-  /**
-   * Name of a registered AgentLLM definition the runtime should use.
-   * Empty string means "(use default)" — the agent's default LLM
-   * (``default_llm_name``) resolves at codegen time. Mirrored into the
-   * diagram config's ``llm: { name }`` block consumed by the BAF
-   * generator template.
-   */
   agentLlmName: string;
 }
 

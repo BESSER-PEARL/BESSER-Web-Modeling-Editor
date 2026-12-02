@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ApollonEditor, UMLModel } from '@besser/wme';
+import { BesserEditor, UMLModel } from '@besser/wme';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -378,7 +378,7 @@ export const useGenerateCode = () => {
 
   const runGeneration = useCallback(
     async (
-      editor: ApollonEditor | null,
+      editor: BesserEditor | null,
       generatorType: string,
       diagramTitle: string,
       config?: GeneratorConfig[keyof GeneratorConfig],

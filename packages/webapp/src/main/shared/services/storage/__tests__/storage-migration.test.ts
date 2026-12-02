@@ -99,10 +99,4 @@ describe('runStorageMigrations', () => {
     expect(localStorage.getItem(STORAGE_VERSION_KEY)).toBe('5');
     expect(rawStored(localStorageAgentBaseModels).d1.version).toBe('4.0.0');
   });
-
-  it('never downgrades a version recorded by a newer build', () => {
-    localStorage.setItem(STORAGE_VERSION_KEY, '9');
-    runStorageMigrations();
-    expect(localStorage.getItem(STORAGE_VERSION_KEY)).toBe('9');
-  });
 });

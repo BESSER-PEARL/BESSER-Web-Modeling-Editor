@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApollonEditor, UMLModel } from '@besser/wme';
+import { BesserEditor, UMLModel } from '@besser/wme';
 import { useFileDownload } from '../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { reportError } from '../../shared/services/errors/reportError';
@@ -15,7 +15,7 @@ export const useExportBUML = () => {
   const { t } = useTranslation();
 
   const exportBUML = useCallback(
-    async (editor: ApollonEditor, diagramTitle: string, referenceDiagramData?: UMLModel): Promise<ExportOutcome> => {
+    async (editor: BesserEditor, diagramTitle: string, referenceDiagramData?: UMLModel): Promise<ExportOutcome> => {
       const validationResult = await validateDiagram(editor, diagramTitle);
       if (!validationResult.isValid) {
         reportError(validationResult.message || t('export.toasts.validationFailed'));

@@ -9,7 +9,8 @@ import { uuid } from '../../shared/utils/uuid';
 import { displayError } from '../../app/store/errorManagementSlice';
 import { MODEL_GENERATORS, recordDiagramCreated, recordDiagramDeleted } from '../../shared/traceability/traceStore';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { isUMLModel, toSupportedDiagramType } from '../../shared/types/project';
+import { isUMLModel, isV3UMLModel, toSupportedDiagramType } from '../../shared/types/project';
+import { migrateUMLModelV3ToV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 import { loadProjectThunk } from '../../app/store/workspaceSlice';
 
 // Hook to import diagram from image file and API key
@@ -27,9 +28,9 @@ export const useImportDiagramPictureFromImage = () => {
       const activeClassDiagram = classDiagramsForMerge[
         Math.min(classActiveIndex, Math.max(classDiagramsForMerge.length - 1, 0))
       ];
-      const activeClassElements = (activeClassDiagram as any)?.model?.elements;
+      const activeClassNodes = (activeClassDiagram as any)?.model?.nodes;
       const existingModel =
-        activeClassElements && Object.keys(activeClassElements).length > 0
+        Array.isArray(activeClassNodes) && activeClassNodes.length > 0
           ? { title: activeClassDiagram.title, model: (activeClassDiagram as any).model }
           : undefined;
 
@@ -42,6 +43,8 @@ export const useImportDiagramPictureFromImage = () => {
         reportError(errorMsg);
         throw new Error(errorMsg);
       }
+      // The backend may still answer a v3 model: lift it to v4 before validating.
+      if (isV3UMLModel(data.model)) data = { ...data, model: migrateUMLModelV3ToV4(data.model) };
       if (!isUMLModel(data.model)) {
         throw new Error(t('import.errors.invalidFromBackend'));
       }

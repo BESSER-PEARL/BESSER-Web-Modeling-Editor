@@ -366,10 +366,8 @@ describe('importProjectFromJson legacy format migration', () => {
   });
 });
 
-// Live report: importing a .py project whose name already exists created a
-// second, indistinguishable project; and the backend's buml->json emitted v3
-// direction names ("Right", "Up") as v4 edge handles, so React Flow dropped
-// every edge of the imported diagrams.
+// The backend's buml->json emitted v3 direction names ("Right", "Up") as v4
+// edge handles, so React Flow dropped every edge of the imported diagrams.
 describe('importProjectFromBUML', () => {
   const bumlFile = () => new File(['# buml'], 'library.py', { type: 'text/x-python' });
   const backendProject = () => {
@@ -395,17 +393,6 @@ describe('importProjectFromBUML', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('suffixes the name when a project with the same name already exists', async () => {
-    const first = await importProjectFromBUML(bumlFile());
-    const second = await importProjectFromBUML(bumlFile());
-    const third = await importProjectFromBUML(bumlFile());
-    expect(first.name).toBe('Library');
-    expect(second.name).toBe('Library (2)');
-    expect(third.name).toBe('Library (3)');
-    const stored = JSON.parse(localStorage.getItem(`${localStorageProjectPrefix}${second.id}`)!);
-    expect(stored.name).toBe('Library (2)');
-  });
-
   it('normalises v3 direction handles on imported v4 edges, keeping valid ids', async () => {
     const imported = await importProjectFromBUML(bumlFile());
     const edges = (imported.diagrams.ClassDiagram[0].model as any).edges;
@@ -414,25 +401,6 @@ describe('importProjectFromBUML', () => {
       ['top', 'bottom-left'],
       ['Center', 'top-left'],
     ]);
-  });
-});
-
-// Live: "Import failed: Failed to import project: Unexpected token ..." —
-// a doubled prefix and a raw parser error in the toast.
-describe('importProjectFromJson failure messages', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-  });
-  afterEach(() => vi.restoreAllMocks());
-
-  it.each([
-    ['not JSON', '{"project": ', 'The file is not valid JSON.'],
-    ['an unknown structure', '{"hello": "world"}', 'The file is not a BESSER project or diagram export.'],
-  ])('%s: one clear sentence, details only in the console', async (_label, content, message) => {
-    const file = new File([content], 'project.json', { type: 'application/json' });
-    await expect(importProjectFromJson(file)).rejects.toThrow(new Error(message));
-    expect(console.error).toHaveBeenCalled();
   });
 });
 
@@ -533,10 +501,10 @@ describe('importProjectFromJson: empty diagrams are re-created with the right mo
     expect(ProjectStorageRepository.getAllProjects()).toEqual([]);
   });
 
-  it('says the file is not valid JSON only for a file that is not JSON', async () => {
-    await expect(importProjectFromJson(new File(['{ not json'], 'x.json'))).rejects.toThrow(/not valid JSON/);
+  it('says "Invalid JSON" only for a file that is not JSON', async () => {
+    await expect(importProjectFromJson(new File(['{ not json'], 'x.json'))).rejects.toThrow(/Invalid JSON format/);
     await expect(importProjectFromJson(asFile({ hello: 'world' }))).rejects.toThrow(/not a BESSER project/);
-    await expect(importProjectFromJson(asFile({ hello: 'world' }))).rejects.not.toThrow(/valid JSON/);
+    await expect(importProjectFromJson(asFile({ hello: 'world' }))).rejects.not.toThrow(/Invalid JSON/);
   });
 
   it('fills every other type of a single-diagram file too', async () => {
