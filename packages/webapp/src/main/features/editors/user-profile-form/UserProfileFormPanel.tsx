@@ -38,13 +38,13 @@ interface UserProfileFormPanelProps {
 }
 
 const fieldSelectClass =
-  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-[13px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-ring/70 focus-visible:ring-offset-0';
+  'h-8 w-auto gap-1 border-border bg-card px-1.5 py-0 text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border focus-visible:ring-1 focus-visible:ring-ring/70 focus-visible:ring-offset-0';
 
 // Radix Select forbids an empty-string item value; the "—" (no value) option uses this instead.
 const EMPTY_VALUE = '__empty__';
 
 const valueInputClass =
-  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-[13px] ring-offset-background transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring/20';
+  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-sm ring-offset-background transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring/20';
 
 /* ------------------------------------------------------------------ */
 /*  Small helpers                                                      */
@@ -91,7 +91,7 @@ const AttributeRow: React.FC<{
     <div className="py-0.5">
       <div className="flex items-center gap-1.5">
         <label
-          className="min-w-[104px] max-w-[104px] truncate text-[13px] font-medium text-muted-foreground"
+          className="min-w-[104px] max-w-[104px] truncate text-sm font-medium text-muted-foreground"
           title={attr.name}
         >
           {attr.name}
@@ -112,7 +112,7 @@ const AttributeRow: React.FC<{
             ))}
           </select>
         ) : (
-          <span className="text-[13px] font-medium text-muted-foreground/70" aria-hidden>
+          <span className="text-sm font-medium text-muted-foreground/70" aria-hidden>
             =
           </span>
         )}
@@ -187,7 +187,7 @@ const InstanceCard: React.FC<{
     <div className="rounded-md border border-border bg-card/60 p-2">
       <div className="mb-1.5 flex items-center gap-1.5">
         <MetaIcon svg={instance.icon} className="h-4 w-4" />
-        <span className="text-[13px] font-semibold text-foreground">{label ?? instance.className}</span>
+        <span className="text-sm font-semibold text-foreground">{label ?? instance.className}</span>
         {onRemove && (
           <button
             className="ml-auto rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
@@ -215,7 +215,7 @@ const InstanceCard: React.FC<{
 
       {/* Nested parts of this instance */}
       {meta && meta.children.length > 0 && (
-        <div className="mt-2 space-y-1.5 border-l-2 border-brand/15 pl-2">
+        <div className="mt-2 space-y-1.5 border-l-2 border-border pl-2">
           {meta.children.map((childRef) => (
             <PartSection key={childRef.className} parent={instance} childRef={childRef} cb={cb} />
           ))}
@@ -244,12 +244,12 @@ const PartSection: React.FC<{
     <Collapsible defaultOpen={enabled}>
       <div className="flex items-center gap-1.5">
         <CollapsibleTrigger asChild>
-          <button className="group flex items-center gap-1 text-[13px] font-semibold text-foreground/80 transition-colors hover:text-brand">
+          <button className="group flex items-center gap-1 text-sm font-semibold text-foreground/80 transition-colors hover:text-brand">
             <ChevronRight className="size-3 transition-transform group-data-[state=open]:rotate-90" />
             <MetaIcon svg={meta?.icon} className="h-3.5 w-3.5" />
             <span>{childRef.className.replace(/_/g, ' ')}</span>
             {!isSingle && enabled && (
-              <span className="rounded-full bg-brand/10 px-1.5 text-[12px] font-medium text-brand">
+              <span className="rounded-full bg-brand/10 px-1.5 text-xs font-medium text-brand">
                 {instances.length}
               </span>
             )}
@@ -257,7 +257,7 @@ const PartSection: React.FC<{
         </CollapsibleTrigger>
 
         {isSingle ? (
-          <label className="ml-auto flex cursor-pointer items-center gap-1 text-[12px] font-medium text-muted-foreground">
+          <label className="ml-auto flex cursor-pointer items-center gap-1 text-xs font-medium text-muted-foreground">
             <Checkbox
               checked={enabled}
               onCheckedChange={(checked) => {
@@ -269,7 +269,7 @@ const PartSection: React.FC<{
           </label>
         ) : (
           <button
-            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-accent"
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-border hover:bg-accent"
             onClick={() => cb.addChild(parent.key, childRef.className)}
             title={t('userProfileForm.addNamed', { name: childRef.className })}
           >
@@ -292,7 +292,7 @@ const PartSection: React.FC<{
               />
             ))
           ) : (
-            <p className="pl-1 text-[12px] italic text-muted-foreground">
+            <p className="pl-1 text-xs italic text-muted-foreground">
               {isSingle
                 ? t('userProfileForm.notIncluded')
                 : t('userProfileForm.noneAdded', { name: childRef.className.toLowerCase() })}
@@ -327,13 +327,13 @@ const ProfileCard: React.FC<{
   return (
     <div className="space-y-3">
       {/* Root User block */}
-      <div className="rounded-lg border border-brand/25 bg-brand/[0.04] p-2.5">
+      <div className="rounded-lg border border-border bg-brand/5 p-2.5">
         <div className="flex items-center gap-2">
           <MetaIcon svg={rootMeta.icon} className="h-5 w-5" />
-          <span className="text-[14px] font-bold text-brand-dark">
+          <span className="text-base font-bold text-brand-dark">
             {nameAttr?.value?.trim() || `${rootMeta.className} ${index + 1}`}
           </span>
-          <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-brand">
+          <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-brand">
             {t('userProfileForm.profile')}
           </span>
           {onRemove && (
@@ -353,7 +353,7 @@ const ProfileCard: React.FC<{
             drives the canvas header for this User box. */}
         {nameAttr && (
           <div className="mt-2">
-            <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <label className="mb-1 block text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t('userProfileForm.profileName')}
             </label>
             <input
@@ -361,7 +361,7 @@ const ProfileCard: React.FC<{
               value={nameAttr.value ?? ''}
               placeholder={t('userProfileForm.profileNamePlaceholder')}
               onChange={(e) => cb.setAttr(root.key, nameIdx, { value: e.target.value })}
-              className="w-full rounded-md border border-brand/25 bg-background px-2 py-1 text-[13px] text-foreground outline-none focus:border-brand"
+              className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-brand"
             />
           </div>
         )}
@@ -396,7 +396,7 @@ const ProfileCard: React.FC<{
 
       {/* Quick-access attribute chips (personalization level) */}
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-2xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t('userProfileForm.attributes')}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -438,7 +438,7 @@ const ProfileCard: React.FC<{
           <PartSection key={childRef.className} parent={root} childRef={childRef} cb={cb} />
         ))}
         {rootMeta.children.length === 0 && (
-          <p className="text-[13px] italic text-muted-foreground">{t('userProfileForm.noParts')}</p>
+          <p className="text-sm italic text-muted-foreground">{t('userProfileForm.noParts')}</p>
         )}
       </div>
     </div>
@@ -548,13 +548,13 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
   return ReactDOM.createPortal(
     <div
       ref={panelRef}
-      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card shadow-popover"
+      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-border bg-card shadow-popover"
       style={{ zIndex: Z_INDEX.POPOVER }}
     >
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-brand/12 px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <UserCircle2 className="size-4 text-brand" />
-        <span className="text-[15px] font-semibold text-foreground">{t('userProfileForm.title')}</span>
+        <span className="text-base font-semibold text-foreground">{t('userProfileForm.title')}</span>
         <button
           className="ml-auto rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           onClick={onClose}
@@ -568,7 +568,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
       {/* Body */}
       <div className="flex-1 space-y-4 overflow-y-auto p-3">
         {!rootMeta || !cb || !ready ? (
-          <div className="flex items-start gap-2 rounded-md border border-dashed border-border bg-muted/30 p-3 text-[13px] text-muted-foreground">
+          <div className="flex items-start gap-2 rounded-md border border-dashed border-border bg-muted/30 p-3 text-sm text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" />
             <span>{t('userProfileForm.metamodelUnavailable')}</span>
           </div>
@@ -577,7 +577,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
             {locked && (
               <div
                 role="status"
-                className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-[13px] text-foreground"
+                className="flex items-start gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm text-foreground"
               >
                 <Lock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{t('editors.userProfileForm.locked')}</span>
@@ -597,7 +597,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
             <Button
               variant="outline"
               size="sm"
-              className="w-full gap-1.5 border-dashed border-brand/30 text-brand hover:bg-brand/[0.04]"
+              className="w-full gap-1.5 border-dashed border-border text-brand hover:bg-brand/5"
               onClick={addProfile}
               disabled={locked}
             >
@@ -609,7 +609,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
       </div>
 
       {/* Footer hint */}
-      <div className="border-t border-brand/12 px-3 py-2 text-[12px] leading-snug text-muted-foreground">
+      <div className="border-t border-border px-3 py-2 text-xs leading-snug text-muted-foreground">
         {t('userProfileForm.footerHint')}
       </div>
     </div>,

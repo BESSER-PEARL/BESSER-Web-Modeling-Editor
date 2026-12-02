@@ -216,7 +216,7 @@ function ImageAttachment({ file }: { file: File }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <div className="cursor-pointer overflow-hidden rounded-lg border transition-opacity hover:opacity-80">
+        <div className="cursor-pointer overflow-hidden rounded-lg border border-border transition-opacity hover:opacity-80">
           <img
             alt={t('assistant.chatKit.attachmentAlt', { name: file.name })}
             className="max-h-48 max-w-[280px] object-contain"
@@ -508,7 +508,7 @@ const ReasoningBlock = ({ part }: { part: ReasoningPart }) => {
               closed: { height: 0, opacity: 0 },
             }}
             transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
-            className="border-t"
+            className="border-t border-border"
           >
             <div className="p-2">
               <div className="whitespace-pre-wrap text-xs">{part.reasoning}</div>

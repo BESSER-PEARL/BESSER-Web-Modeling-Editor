@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { X, User, HelpCircle } from 'lucide-react';
 import { attributeIconService } from '../../../shared/services/attribute-icons/attributeIconService';
 
@@ -27,13 +28,14 @@ export const AttributeChip: React.FC<AttributeChipProps> = ({
   onRemove,
   displayName = attribute,
 }) => {
+  const { t } = useTranslation();
   const iconName = attributeIconService.getIconName(containerClass, attribute, value);
   const IconComponent = ICON_MAP[iconName] || HelpCircle;
 
   const isEnum = enumValues.length > 0;
 
   return (
-    <div className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1.5 text-[13px] transition-all hover:border-brand/50 hover:bg-brand/10">
+    <div className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-brand/5 px-2.5 text-sm transition-colors hover:bg-brand/10">
       <div className="flex items-center gap-1.5">
         <IconComponent className="size-3.5 text-brand" />
         <span className="font-medium text-foreground">{displayName}</span>
@@ -42,16 +44,17 @@ export const AttributeChip: React.FC<AttributeChipProps> = ({
       {value ? (
         <span className="text-muted-foreground">{value}</span>
       ) : (
-        <span className="text-muted-foreground/50">not set</span>
+        <span className="text-muted-foreground">{t('userProfileForm.chip.notSet')}</span>
       )}
 
       {isEnum ? (
         <select
-          className="ml-1 h-5 border-0 bg-transparent text-[12px] text-foreground outline-none focus:ring-1 focus:ring-brand/50"
+          className="ml-1 h-5 rounded-sm border-0 bg-transparent text-xs text-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
           value={value || ''}
           onChange={(e) => onValueChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
-          title={`Change ${displayName}`}
+          title={t('userProfileForm.chip.change', { name: displayName })}
+          aria-label={t('userProfileForm.chip.change', { name: displayName })}
         >
           <option value="">—</option>
           {enumValues.map((v) => (
@@ -63,12 +66,13 @@ export const AttributeChip: React.FC<AttributeChipProps> = ({
       ) : (
         <input
           type="text"
-          className="ml-1 h-5 w-20 border-0 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground/30 focus:ring-1 focus:ring-brand/50"
+          className="ml-1 h-5 w-20 rounded-sm border-0 bg-transparent text-xs text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/70"
           value={value || ''}
-          placeholder="value"
+          placeholder={t('userProfileForm.chip.valuePlaceholder')}
           onChange={(e) => onValueChange(e.target.value)}
           onClick={(e) => e.stopPropagation()}
-          title={`Set ${displayName}`}
+          title={t('userProfileForm.chip.set', { name: displayName })}
+          aria-label={t('userProfileForm.chip.set', { name: displayName })}
         />
       )}
 
@@ -78,8 +82,8 @@ export const AttributeChip: React.FC<AttributeChipProps> = ({
           e.stopPropagation();
           onRemove();
         }}
-        title={`Remove ${displayName}`}
-        aria-label={`Remove ${displayName}`}
+        title={t('userProfileForm.chip.remove', { name: displayName })}
+        aria-label={t('userProfileForm.chip.remove', { name: displayName })}
       >
         <X className="size-3" />
       </button>

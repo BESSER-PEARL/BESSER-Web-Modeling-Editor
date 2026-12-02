@@ -182,7 +182,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
           {profiles.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('personalizationOverview.noProfiles')}</p>
           ) : (
-            <ul className="divide-y rounded-md border">
+            <ul className="divide-y divide-border rounded-md border border-border">
               {profiles.map((profile) => (
                 <li key={profile.agentKey} className="flex items-center justify-between gap-3 px-3 py-2">
                   <div className="min-w-0">
@@ -192,8 +192,8 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
                   <span
                     className={
                       profile.settingCount > 0
-                        ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                        : 'rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200'
+                        ? 'rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-xs text-success'
+                        : 'rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs text-warning'
                     }
                   >
                     {profile.settingCount > 0
@@ -205,7 +205,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
             </ul>
           )}
           {profiles.some((p) => p.settingCount === 0) && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">
+            <p className="text-xs text-warning">
               {t('personalizationOverview.noSettingsHint')}
             </p>
           )}
@@ -223,8 +223,8 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
           ) : (
             <div className="space-y-3">
               {columns.map((column) => (
-                <div key={`${column.type}-${column.diagram.id}`} className="rounded-md border">
-                  <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-3 py-2">
+                <div key={`${column.type}-${column.diagram.id}`} className="rounded-md border border-border">
+                  <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-3 py-2">
                     <div className="flex min-w-0 items-center gap-2">
                       {column.type === 'AgentDiagram' ? (
                         <Bot className="size-4 shrink-0" />
@@ -245,7 +245,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
                     </Button>
                   </div>
                   {profiles.length === 0 ? null : (
-                    <ul className="divide-y">
+                    <ul className="divide-y divide-border">
                       {profiles.map((profile) => {
                         const applied = isApplied(column, profile);
                         return (
@@ -255,7 +255,7 @@ export const PersonalizationOverviewDialog: React.FC<PersonalizationOverviewDial
                           >
                             <div className="flex min-w-0 items-center gap-2 text-sm">
                               {applied ? (
-                                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                                <CheckCircle2 className="size-4 shrink-0 text-success" />
                               ) : (
                                 <Circle className="size-4 shrink-0 text-muted-foreground" />
                               )}

@@ -342,7 +342,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                 {profiles.map((p) => (
                   <label
                     key={p.rootBoxId}
-                    className="flex cursor-pointer items-center gap-3 rounded-md border p-3 hover:bg-muted/40"
+                    className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:bg-muted/40"
                   >
                     <input
                       type="checkbox"
@@ -363,9 +363,9 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
         {step === 'review' && (
           <div className="max-h-[400px] space-y-3 overflow-y-auto py-2 pr-1">
             {profileRecommendations.map((pr, profileIdx) => (
-              <div key={pr.profile.rootBoxId} className="rounded-md border">
+              <div key={pr.profile.rootBoxId} className="rounded-md border border-border">
                 {/* Profile header */}
-                <div className="flex items-center justify-between border-b bg-muted/30 px-3 py-2">
+                <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2">
                   <span className="text-sm font-semibold">
                     {pr.profile.name || t('personalize.unnamedUser')}
                   </span>

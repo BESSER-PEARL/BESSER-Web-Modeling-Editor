@@ -152,7 +152,7 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
         {projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('project.storageCleanup.empty')}</p>
         ) : (
-          <ul className="flex max-h-[45vh] flex-col divide-y divide-border/60 overflow-y-auto rounded-xl border border-border/60">
+          <ul className="flex max-h-[45vh] flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
             {projects.map((project) => {
               const checkboxId = `storage-cleanup-${project.id}`;
               return (
@@ -168,12 +168,12 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
                     <span className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium">{project.name}</span>
                       {project.isProtected && (
-                        <Badge className="shrink-0 rounded-full border-brand/20 bg-brand/10 px-2 py-0 text-[10px] font-medium text-brand">
+                        <Badge className="shrink-0 rounded-full border-brand/20 bg-brand/10 px-2 py-0 text-2xs font-medium text-brand">
                           {t('project.storageCleanup.openBadge')}
                         </Badge>
                       )}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-3 font-mono text-[10px] tracking-wide text-muted-foreground">
+                    <span className="mt-0.5 flex items-center gap-3 text-2xs tabular-nums text-muted-foreground">
                       <span>{formatStorageSize(project.sizeBytes)}</span>
                       <span className="flex items-center gap-1">
                         <CalendarDays className="size-3" />
