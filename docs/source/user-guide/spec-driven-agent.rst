@@ -226,6 +226,30 @@ When a run updates an existing application, its card shows **What changed**:
 how the model differs from the one the app was built from, and the code files
 the agent wrote, edited or deleted.
 
+.. _spec-driven-model-offer:
+
+When the change you asked for adds to the data model ("add a Course that groups
+quizzes"), the run adds the new classes, new attributes of existing classes and
+new enumeration literals to the model it builds from. The card then lists what
+the run added to the model, with two buttons:
+
+* **Update my diagram** loads the run's class diagram into your project. The
+  classes and attributes that were already there keep their place on the canvas;
+  your other diagrams are not touched.
+* **Not now** closes the offer for that run and leaves your diagram as it is.
+
+The editor never loads it on its own: the run works the change out with an AI
+model, which can be wrong, and you may have edited the diagram while the run was
+working. If the diagram changed after the run started (or the editor cannot
+tell), the card says so and offers **Replace my diagram** instead: the run's
+class diagram then takes the place of yours, and the changes you made to it since
+the run started are lost.
+
+A project set to push every finished run to GitHub gets this model with the push
+(see `Saving the result to GitHub`_), so its card offers nothing. A model you
+took from the card is not taken or asked about again when you later save the run
+to GitHub. The run's model stays available as long as its download.
+
 Coming back later
 ~~~~~~~~~~~~~~~~~
 
@@ -293,6 +317,8 @@ the model the run started from. If you edited the model during the run, the
 editor asks: **Take the run's model** (your edits since the run started are
 lost) or **Keep my model**, which keeps your edits as unsaved changes you can
 save to GitHub on top of the run's commit.
+If you already took the run's model from its card, and have not edited it since,
+the push neither asks nor loads it again.
 
 Pushes go to the repository's real owner, so a project linked to an
 organization's repository, or to one you collaborate on, pushes there. When
