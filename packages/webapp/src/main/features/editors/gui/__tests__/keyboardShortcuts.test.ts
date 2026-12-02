@@ -34,6 +34,10 @@ const makeEditor = () => {
   const container = document.createElement('div');
   document.body.appendChild(container);
   editor = grapesjs.init({ container, storageManager: false, panels: { defaults: [] } });
+  // GrapesJS's default W/S/A/D navigation throws in jsdom (no canvas frame) and would stop
+  // keymaster's dispatch before our handlers run.
+  ['core:component-next', 'core:component-prev', 'core:component-enter', 'core:component-exit']
+    .forEach((id) => editor!.Keymaps.remove(id));
   setupKeyboardShortcuts(editor);
   editor.trigger('load');
   return editor;
@@ -67,7 +71,8 @@ describe('GUI editor keyboard shortcuts', () => {
     ['E', 69],
     ['J', 74],
   ])('Cmd+%s prevents the browser default', (_key, keyCode) => {
-    makeEditor();
+    // The real preview / export commands throw in jsdom; only the default matters here.
+    vi.spyOn(makeEditor(), 'runCommand').mockReturnValue(undefined);
     expect(press(keyCode, { metaKey: true }).defaultPrevented).toBe(true);
   });
 
