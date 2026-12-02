@@ -7,7 +7,7 @@ import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../../shared/services/analytics/events';
 import { GUI_PERSONALIZE_EVENT, GUI_VARIANTS_REQUEST_EVENT, GUI_VARIANTS_STATE_EVENT, GUI_VARIANT_SELECT_EVENT } from '../../../../shared/constants/gui-personalize-event';
 import { isReadAloudVariant, setPageReadAloud, setupGuiReadAloudControls } from './guiReadAloudControls';
-import { aggregateGuiPresentation, aggregateGuiContent, guiReadAloudEnabled, applyGuiPresentation, captureGuiFontSizes, guiProfileOptions, type GuiProfileOption } from '../../../../shared/utils/gui-personalization';
+import { aggregateGuiPresentation, aggregateGuiContent, guiReadAloudEnabled, applyGuiPresentation, captureGuiFontSizes, guiProfileOptions, READABILITY_FONT_STYLESHEETS, usesReadabilityWebFont, type GuiProfileOption } from '../../../../shared/utils/gui-personalization';
 import { mergeSingletonBoxes, reinjectHiddenContainers } from '../../../../shared/utils/user-profile-graph';
 
 
@@ -161,6 +161,19 @@ const captureSnapshot = (editor: Editor, page: any): PageSnapshot => {
   return { components, css, ...(Object.keys(fontSizes).length ? { fontSizes } : {}) };
 };
 
+// The readability web fonts come from third-party hosts: load them into the
+// canvas only when the page uses one, so a project without one requests nothing.
+const loadReadabilityFontsIfUsed = (editor: Editor, styles: string, doc = editor.Canvas?.getDocument?.()) => {
+  if (!doc?.head || !usesReadabilityWebFont(styles) || doc.head.querySelector('link[data-besser-readability-font]')) return;
+  READABILITY_FONT_STYLESHEETS.forEach((href) => {
+    const link = doc.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute('data-besser-readability-font', '');
+    doc.head.appendChild(link);
+  });
+};
+
 const applySnapshot = (editor: Editor, page: any, snapshot: PageSnapshot) => {
   const main = page?.getMainComponent?.();
   // Remove every rule styling the CURRENT (outgoing) content before swapping, so
@@ -186,6 +199,7 @@ const applySnapshot = (editor: Editor, page: any, snapshot: PageSnapshot) => {
       console.warn('[Personalization] Failed to add CSS rule:', err);
     }
   });
+  loadReadabilityFontsIfUsed(editor, JSON.stringify(snapshot ?? {}));
 };
 
 // Persist the live canvas into whichever variant/base is currently active.
@@ -1322,6 +1336,9 @@ function setupPageListeners(editor: Editor) {
   
   const events = ['page:add', 'page:remove', 'page:select', 'page:update'];
   events.forEach(event => editor.on(event, () => updatePagesList(editor)));
+  // A saved project can open on a variant that already uses a readability font.
+  editor.on('canvas:frame:load', ({ window }: { window: Window }) =>
+    loadReadabilityFontsIfUsed(editor, editor.getCss() ?? '', window.document));
   
   editor.on('load', () => {
     setTimeout(() => {

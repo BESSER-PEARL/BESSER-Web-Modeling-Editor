@@ -4,6 +4,7 @@ import { ProjectStorageRepository } from '../../../../shared/services/storage/Pr
 import { apiClient } from '../../../../shared/api/api-client';
 import { globalConfirm } from '../../../../shared/services/confirm/globalConfirm';
 import { track } from '../../../../shared/services/analytics/events';
+import { READABILITY_FONT_STYLESHEETS } from '../../../../shared/utils/gui-personalization';
 import {
   GUI_PERSONALIZE_EVENT,
   GUI_VARIANT_SELECT_EVENT,
@@ -43,8 +44,10 @@ function createEditor(withTextNode = false) {
   const commands = new Map<string, any>();
   const main = { components: () => ({ toJSON: () => components, forEach: (fn: (c: any) => void) => components.forEach(fn), reset: (next: any[]) => { components = next; } }) };
   const page = { getId: () => 'home', getName: () => 'Home', getMainComponent: () => main, get: (key: string) => attrs[key], set: (key: string, value: any) => { attrs[key] = value; } };
+  const canvasDocument = document.implementation.createHTMLDocument('canvas');
   const editor: any = {
     Panels: {},
+    Canvas: { getDocument: () => canvasDocument },
     off: vi.fn(),
     on: vi.fn((event: string, fn: () => void) => { if (event === 'destroy') (editor.__destroyHandlers ??= []).push(fn); }),
     Commands: { add: (key: string, command: any) => commands.set(key, command) },
@@ -64,8 +67,11 @@ function createEditor(withTextNode = false) {
   setupPageSystem(editor);
   createdEditors.push(editor);
   editor.runCommand('open-pages-tab');
-  return { page, getComponents: () => components };
+  return { page, getComponents: () => components, canvasDocument };
 }
+
+const fontLinks = (doc: Document) =>
+  Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).map((link) => link.getAttribute('href'));
 
 async function openPicker() {
   await vi.advanceTimersByTimeAsync(20);
@@ -218,6 +224,22 @@ describe('GUI page personalization panel', () => {
     vi.clearAllTimers();
     vi.useRealTimers();
     document.body.innerHTML = '';
+  });
+
+  it('loads the third-party readability fonts into the canvas only when a variant uses one', async () => {
+    const plain = createEditor();
+    await openPicker();
+    await confirmChoices();
+    // A size-only rule (and a project with no profile at all) loads nothing external.
+    expect(fontLinks(plain.canvasDocument)).toEqual([]);
+
+    const model = userModel(24);
+    (model.elements.user.personalization!.gui.presentation as any).font = 'dyslexia';
+    vi.mocked(ProjectStorageRepository.getCurrentProject).mockReturnValue({ diagrams: { UserDiagram: [{ id: 'users', title: 'Users', model }] } } as any);
+    const dyslexic = createEditor();
+    await openPicker();
+    await confirmChoices();
+    expect(fontLinks(dyslexic.canvasDocument)).toEqual(READABILITY_FONT_STYLESHEETS);
   });
 
   it('applies rules without calling the LLM, saves a variant, and preserves Base', async () => {

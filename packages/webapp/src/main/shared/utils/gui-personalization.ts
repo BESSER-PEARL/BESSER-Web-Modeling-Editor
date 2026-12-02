@@ -76,6 +76,10 @@ export const READABILITY_FONT_STYLESHEETS = [
   'https://cdn.jsdelivr.net/npm/@fontsource/opendyslexic/index.css',
 ];
 
+/** True when styles use a font that only READABILITY_FONT_STYLESHEETS provides. */
+export const usesReadabilityWebFont = (styles: string): boolean =>
+  /Atkinson Hyperlegible|Lexend|OpenDyslexic|Fredoka/.test(styles);
+
 const CONTRAST_PALETTES = {
   high: { color: '#000000', background: '#ffffff' },
   medium: { color: '#444444', background: '#f5f5f5' },

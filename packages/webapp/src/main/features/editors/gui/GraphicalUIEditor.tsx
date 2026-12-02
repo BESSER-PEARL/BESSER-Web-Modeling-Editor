@@ -21,7 +21,6 @@ import { guiTraceRecorderOf } from './guiTraceRecording';
 import i18n from '@/main/shared/i18n';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import grapesjsLocaleLb from './i18n/grapesjsLocaleLb';
-import { READABILITY_FONT_STYLESHEETS } from '@/main/shared/utils/gui-personalization';
 
 // Personalization variant data lives on live GrapesJS page objects (set via
 // page.set(...) in setupPageSystem.ts). It must survive into the STORED GUI
@@ -537,7 +536,7 @@ async function initializeEditor(container: HTMLDivElement): Promise<Editor> {
     // hosts, so real typography has to come from our own origin. The agent's
     // design-system tokens reference these families.
     canvas: {
-      styles: ['/fonts/design-fonts.css', ...READABILITY_FONT_STYLESHEETS],
+      styles: ['/fonts/design-fonts.css'],
       scripts: [],
     },
 
