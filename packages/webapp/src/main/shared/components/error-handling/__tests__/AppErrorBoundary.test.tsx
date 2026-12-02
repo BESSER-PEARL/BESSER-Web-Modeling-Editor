@@ -5,6 +5,7 @@ import { ErrorBoundary } from '../AppErrorBoundary';
 import { downloadFile } from '../../../utils/download';
 import { ProjectStorageRepository } from '../../../services/storage/ProjectStorageRepository';
 import { createDefaultProject } from '../../../types/project';
+import { localStorageResetRecoveryCopy } from '../../../constants/constant';
 
 vi.mock('../../../utils/download', () => ({ downloadFile: vi.fn() }));
 
@@ -94,6 +95,81 @@ describe('crash screen: reset', () => {
     renderCrashScreen();
 
     fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+
+    expect(ProjectStorageRepository.getAllProjects()).toHaveLength(0);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('crash screen: safety copy', () => {
+  const storeProject = () => ProjectStorageRepository.saveProject(createDefaultProject('Shop', '', 'me'));
+  const resetThroughTheCrashScreen = () => {
+    const view = renderCrashScreen();
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+    view.unmount();
+  };
+  const nextLoad = (children = <p>editor</p>) => render(<ErrorBoundary>{children}</ErrorBoundary>);
+
+  it('offers on the next load to restore what the reset removed, and restores it', () => {
+    storeProject();
+    resetThroughTheCrashScreen();
+    expect(ProjectStorageRepository.getAllProjects()).toHaveLength(0);
+
+    nextLoad();
+    expect(screen.getByText('editor')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore my data' }));
+
+    expect(ProjectStorageRepository.getAllProjects().map((p) => p.name)).toEqual(['Shop']);
+    expect(localStorage.getItem(localStorageResetRecoveryCopy)).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers the restore on the crash screen too, when the editor still crashes after the reset', () => {
+    storeProject();
+    resetThroughTheCrashScreen();
+
+    renderCrashScreen();
+
+    expect(screen.getByRole('button', { name: 'Restore my data' })).toBeInTheDocument();
+  });
+
+  it('deletes the safety copy only after a confirmation', () => {
+    storeProject();
+    resetThroughTheCrashScreen();
+    nextLoad();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the safety copy' }));
+    expect(localStorage.getItem(localStorageResetRecoveryCopy)).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(localStorage.getItem(localStorageResetRecoveryCopy)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the safety copy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete the copy for good' }));
+    expect(localStorage.getItem(localStorageResetRecoveryCopy)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restore my data' })).not.toBeInTheDocument();
+  });
+
+  it('when there is no room for the copy, says so and resets only after the backup was downloaded', () => {
+    storeProject();
+    const realSetItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(localStorage, 'setItem').mockImplementation((key: string, value: string) => {
+      if (key === localStorageResetRecoveryCopy) throw new DOMException('full', 'QuotaExceededError');
+      realSetItem(key, value);
+    });
+    renderCrashScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: /reset local data/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
+
+    expect(ProjectStorageRepository.getAllProjects()).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByText(/could not keep a safety copy/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete local data and reload' })).toBeDisabled();
+
+    const [download] = screen.getAllByRole('button', { name: 'Download a backup of my projects' }).slice(-1);
+    fireEvent.click(download);
     fireEvent.click(screen.getByRole('button', { name: 'Delete local data and reload' }));
 
     expect(ProjectStorageRepository.getAllProjects()).toHaveLength(0);

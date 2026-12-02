@@ -226,6 +226,8 @@ export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_a
 export const localStorageLegacyAgentConfig = 'agentConfig';
 // Project traces before IndexedDB, one per project id; moved over when first read, removed with the project.
 export const localStorageLegacyTracePrefix = localStoragePrefix + 'traces_';
+// What the crash screen's reset removed, kept outside `besser_` so the reset itself does not clear it.
+export const localStorageResetRecoveryCopy = 'besser-reset-recovery-copy';
 // Unprefixed keys of the pre-v7 webapp, removed by the v2 storage migration and by "Reset and reload".
 // Literals on purpose: the keys of a past version must not follow a rename of a live constant.
 // 'github_username' and 'umlAgentRateLimiterState' are still live: clearing them is intended (Reset

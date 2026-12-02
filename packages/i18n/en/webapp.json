@@ -2200,9 +2200,16 @@
       "backupFailed": "The backup could not be made: this browser does not let the editor read its storage.",
       "resetLink": "Reset local data…",
       "confirmTitle": "Delete everything the editor stores in this browser?",
-      "confirmBody": "This deletes every project stored in this browser, with their assistant conversations, GitHub links, agent configurations and user profiles. It cannot be undone. Download a backup first if you may want them back.",
+      "confirmBody": "This deletes every project stored in this browser, with their assistant conversations, GitHub links, agent configurations and user profiles. The editor keeps one safety copy in this browser and offers to restore it on the next load; once that copy is deleted, or the browser's site data is cleared, the deletion cannot be undone. Download a backup first if you may want them back.",
       "confirmReset": "Delete local data and reload",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "noRoomForCopy": "The editor could not keep a safety copy in this browser (its storage is probably full), so this deletion could not be undone. Download the backup before you continue.",
+      "recoveryNotice": "Your local data was reset. The editor kept a safety copy of what it deleted in this browser.",
+      "restore": "Restore my data",
+      "restoreFailed": "The safety copy could not be restored: this browser's storage is full. Free some space and try again.",
+      "discard": "Delete the safety copy",
+      "discardConfirm": "Delete the safety copy for good? The projects it holds cannot be recovered afterwards.",
+      "discardConfirmButton": "Delete the copy for good"
     },
     "cookie": {
       "toggleEnable": "Enable analytics",

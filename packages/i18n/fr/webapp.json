@@ -2192,9 +2192,16 @@
       "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage.",
       "resetLink": "Réinitialiser les données locales…",
       "confirmTitle": "Supprimer tout ce que l'éditeur enregistre dans ce navigateur ?",
-      "confirmBody": "Cela supprime tous les projets enregistrés dans ce navigateur, avec leurs conversations avec l'assistant, leurs liens GitHub, les configurations d'agent et les profils utilisateur. Cette action est irréversible. Téléchargez d'abord une sauvegarde si vous risquez d'en avoir besoin.",
+      "confirmBody": "Cela supprime tous les projets enregistrés dans ce navigateur, avec leurs conversations avec l'assistant, leurs liens GitHub, les configurations d'agent et les profils utilisateur. L'éditeur conserve une copie de secours dans ce navigateur et propose de la restaurer au prochain chargement ; une fois cette copie supprimée, ou les données du site effacées par le navigateur, la suppression est irréversible. Téléchargez d'abord une sauvegarde si vous risquez d'en avoir besoin.",
       "confirmReset": "Supprimer les données locales et recharger",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "noRoomForCopy": "L'éditeur n'a pas pu conserver de copie de secours dans ce navigateur (son stockage est probablement plein) : cette suppression serait donc irréversible. Téléchargez la sauvegarde avant de continuer.",
+      "recoveryNotice": "Vos données locales ont été réinitialisées. L'éditeur a conservé dans ce navigateur une copie de secours de ce qu'il a supprimé.",
+      "restore": "Restaurer mes données",
+      "restoreFailed": "La copie de secours n'a pas pu être restaurée : le stockage de ce navigateur est plein. Libérez de l'espace et réessayez.",
+      "discard": "Supprimer la copie de secours",
+      "discardConfirm": "Supprimer définitivement la copie de secours ? Les projets qu'elle contient ne pourront plus être récupérés.",
+      "discardConfirmButton": "Supprimer définitivement la copie"
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",

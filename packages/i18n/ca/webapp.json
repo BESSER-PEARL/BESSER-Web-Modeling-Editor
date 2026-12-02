@@ -2192,9 +2192,16 @@
       "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge.",
       "resetLink": "Restableix les dades locals…",
       "confirmTitle": "Vols eliminar tot el que l'editor desa en aquest navegador?",
-      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. No es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
+      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. L'editor desa una còpia de seguretat en aquest navegador i ofereix restaurar-la en la propera càrrega; un cop eliminada aquesta còpia, o si s'esborren les dades del lloc del navegador, no es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
       "confirmReset": "Elimina les dades locals i recarrega",
-      "cancel": "Cancel·la"
+      "cancel": "Cancel·la",
+      "noRoomForCopy": "L'editor no ha pogut desar una còpia de seguretat interna en aquest navegador (probablement l'emmagatzematge és ple), així que aquesta eliminació no es podria desfer. Baixa la còpia de seguretat abans de continuar.",
+      "recoveryNotice": "Les teves dades locals s'han restablert. L'editor ha desat en aquest navegador una còpia de seguretat del que va eliminar.",
+      "restore": "Restaura les meves dades",
+      "restoreFailed": "No s'ha pogut restaurar la còpia de seguretat: l'emmagatzematge d'aquest navegador és ple. Allibera espai i torna-ho a provar.",
+      "discard": "Elimina la còpia de seguretat",
+      "discardConfirm": "Vols eliminar definitivament la còpia de seguretat? Els projectes que conté no es podran recuperar després.",
+      "discardConfirmButton": "Elimina la còpia definitivament"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

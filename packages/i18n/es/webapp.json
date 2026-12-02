@@ -2192,9 +2192,16 @@
       "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento.",
       "resetLink": "Restablecer los datos locales…",
       "confirmTitle": "¿Eliminar todo lo que el editor guarda en este navegador?",
-      "confirmBody": "Esto elimina todos los proyectos guardados en este navegador, con sus conversaciones con el asistente, enlaces de GitHub, configuraciones de agentes y perfiles de usuario. No se puede deshacer. Descarga primero una copia de seguridad si quizá quieras recuperarlos.",
+      "confirmBody": "Esto elimina todos los proyectos guardados en este navegador, con sus conversaciones con el asistente, enlaces de GitHub, configuraciones de agentes y perfiles de usuario. El editor guarda una copia de seguridad en este navegador y ofrece restaurarla en la próxima carga; una vez eliminada esa copia, o si se borran los datos del sitio del navegador, no se puede deshacer. Descarga primero una copia de seguridad si quizá quieras recuperarlos.",
       "confirmReset": "Eliminar los datos locales y recargar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "noRoomForCopy": "El editor no pudo guardar una copia de seguridad interna en este navegador (probablemente su almacenamiento está lleno), así que esta eliminación no se podría deshacer. Descarga la copia de seguridad antes de continuar.",
+      "recoveryNotice": "Tus datos locales se han restablecido. El editor guardó en este navegador una copia de seguridad de lo que eliminó.",
+      "restore": "Restaurar mis datos",
+      "restoreFailed": "No se pudo restaurar la copia de seguridad: el almacenamiento de este navegador está lleno. Libera espacio y vuelve a intentarlo.",
+      "discard": "Eliminar la copia de seguridad",
+      "discardConfirm": "¿Eliminar definitivamente la copia de seguridad? Los proyectos que contiene no se podrán recuperar después.",
+      "discardConfirmButton": "Eliminar la copia definitivamente"
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",
