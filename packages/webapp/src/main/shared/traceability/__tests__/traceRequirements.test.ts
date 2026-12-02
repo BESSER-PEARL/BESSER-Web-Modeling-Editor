@@ -3,6 +3,8 @@ import { quoteIsInPrompt, readAssistantRequirements, requestStating } from '../a
 import type { AssistantRequirements } from '../assistantRequirements';
 import { diffClassModel, findNamedElement } from '../classModelDiff';
 import type { ClassModelLike } from '../classModelDiff';
+import { assoc, attr, classModel, cls, enumeration, literal, method, oclBox } from './classModelFixtures';
+import type { ClassItem } from './classModelFixtures';
 import {
   UNKNOWN_ASSISTANT_LLM_NAME,
   recordConversationRequest,
@@ -30,24 +32,20 @@ import type {
 import type { BesserProject, ProjectDiagram } from '../../types/project';
 
 /** A hotel class diagram as the assistant's converter builds it. */
-const HOTEL: ClassModelLike = {
-  elements: {
-    room: { id: 'room', type: 'Class', name: 'Room', owner: null },
-    number: { id: 'number', type: 'ClassAttribute', name: 'number', owner: 'room' },
-    booking: { id: 'booking', type: 'Class', name: 'Booking', owner: null },
-    guests: { id: 'guests', type: 'ClassAttribute', name: 'guestCount', owner: 'booking' },
-    checkOut: { id: 'checkOut', type: 'ClassMethod', name: 'checkOut(day: int)', owner: 'booking' },
-    status: { id: 'status', type: 'Enumeration', name: 'BookingStatus', owner: null },
-    confirmed: { id: 'confirmed', type: 'ClassAttribute', name: 'CONFIRMED', owner: 'status' },
-    ocl: {
-      id: 'ocl', type: 'ClassOCLConstraint', name: '', owner: null,
-      constraint: 'context Booking inv guestsWithinCapacity: self.guestCount <= 4\n\ncontext Booking inv other: true',
-    },
-  },
-  relationships: {
-    rooms: { id: 'rooms', type: 'ClassBidirectional', name: 'rooms', source: { element: 'booking' }, target: { element: 'room' } },
-  },
-};
+const HOTEL_ITEMS: ClassItem[] = [
+  cls('room', 'Room'),
+  attr('number', 'room', 'number'),
+  cls('booking', 'Booking'),
+  attr('guests', 'booking', 'guestCount'),
+  method('checkOut', 'booking', 'checkOut', { parameters: [{ id: 'day', name: 'day', parameterType: 'int' }] }),
+  enumeration('status', 'BookingStatus'),
+  literal('confirmed', 'status', 'CONFIRMED'),
+  oclBox('ocl', 'context Booking inv guestsWithinCapacity: self.guestCount <= 4\n\ncontext Booking inv other: true'),
+];
+const HOTEL_EDGES = [assoc('rooms', 'booking', 'room', { name: 'rooms' })];
+const HOTEL: ClassModelLike = classModel(HOTEL_ITEMS, HOTEL_EDGES);
+/** The hotel with more classes. */
+const hotelWith = (...items: ClassItem[]): ClassModelLike => classModel([...HOTEL_ITEMS, ...items], HOTEL_EDGES);
 
 const PROMPT = 'A hotel. Each room is identified by its number. Guests must not exceed the capacity. Use FastAPI.';
 const REPLY = {
@@ -268,7 +266,7 @@ describe('recording the requirements of an assistant edit', () => {
     warn.mockRestore();
   });
 
-  const LIBRARY: ClassModelLike = { elements: { b: { id: 'b', type: 'Class', name: 'Book', owner: null } } };
+  const LIBRARY: ClassModelLike = classModel([cls('b', 'Book')]);
   const LIBRARY_REQUEST = 'A library. Books are unique by ISBN.';
   const LIBRARY_REQUIREMENTS: AssistantRequirements = {
     requirements: [{ id: 'R1', text: 'Books are unique by ISBN', quote: 'unique by ISBN', kind: 'uniqueness' }],
@@ -321,7 +319,7 @@ describe('recording the requirements of an assistant edit', () => {
     const { trace, callId } = record(readAssistantRequirements(REPLY)!);
     const second = recordConversationRequest(trace, LIBRARY_REQUEST, { actorName: 'Ada', now: '2026-11-06T11:00:00.000Z' });
     const request = { ...second, text: LIBRARY_REQUEST, contentHash: 'h2' };
-    const merged: ClassModelLike = { ...HOTEL, elements: { ...HOTEL.elements, ...LIBRARY.elements } };
+    const merged: ClassModelLike = hotelWith(cls('b', 'Book'));
     recordElementChanges(trace, diffClassModel(HOTEL, merged), {
       diagramId: 'd1', diagramTitle: 'Hotel', actorName: 'Ada', source: 'assistant', now: '2026-11-06T11:00:05.000Z',
       request, requirementsRequest: request, requirements: LIBRARY_REQUIREMENTS, model: merged,
@@ -344,7 +342,7 @@ describe('recording the requirements in the project trace', () => {
     await recordAssistantRequest(project, PROMPT);
     expectAssistantRequirements(project, REPLY);
     recordClassDiagramUpdate(project, diagram, {}, HOTEL, 'assistant');
-    recordClassDiagramUpdate(project, diagram, HOTEL, { ...HOTEL, elements: { ...HOTEL.elements } }, 'assistant');
+    recordClassDiagramUpdate(project, diagram, HOTEL, hotelWith(), 'assistant');
     await flushTraceSaves();
 
     const trace = await loadProjectTrace(project.id);
@@ -379,8 +377,7 @@ describe('recording the requirements in the project trace', () => {
     expectAssistantRequirements(resumed, REPLY);
     recordClassDiagramUpdate(resumed, diagram, {}, HOTEL, 'assistant');
     // A later edit of the same reply (a layout or repair pass) adds an element.
-    const guest = { id: 'guest', type: 'Class', name: 'Guest', owner: null };
-    recordClassDiagramUpdate(resumed, diagram, HOTEL, { ...HOTEL, elements: { ...HOTEL.elements, guest } }, 'assistant');
+    recordClassDiagramUpdate(resumed, diagram, HOTEL, hotelWith(cls('guest', 'Guest')), 'assistant');
     await flushTraceSaves();
 
     const trace = await loadProjectTrace(resumed.id);
