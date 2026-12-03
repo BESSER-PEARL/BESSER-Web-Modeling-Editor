@@ -235,7 +235,10 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
 
   return (
     <TooltipProvider delayDuration={300}>
-      <aside className={`${sidebarBaseClass} ${isSidebarExpanded ? 'w-48' : 'w-[72px]'}`}>
+      <aside
+        aria-label={t('nav.workspace')}
+        className={`${sidebarBaseClass} ${isSidebarExpanded ? 'w-48' : 'w-[72px]'}`}
+      >
         {isSidebarExpanded && <p className={sidebarTitleClass}>{t('nav.editors')}</p>}
         {/* The list scrolls in a short window; the collapse toggle stays below it. -m-1 p-1 keeps focus rings unclipped. */}
         <nav aria-label={t('nav.editors')} className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '../../../../../../i18n/en/webapp.json';
-import { APOLLON_TABLES, snapshotKnowledgeGraph, snapshotQuantumModel } from '../../../shared/traceability/diagramModelDiff';
+import { UML_TABLES, snapshotKnowledgeGraph, snapshotQuantumModel } from '../../../shared/traceability/diagramModelDiff';
 import i18n from '../../../shared/i18n';
 import { generatorLabel } from '../traceLabels';
 import { cardCounts } from '../lineage/lineageLabels';
@@ -12,9 +12,13 @@ describe('element type labels', () => {
   it('names every metaclass the diagram tables record', () => {
     // Live: agent, BPMN, NN, quantum and state machine elements showed raw names (AGENTSTATE, LAYERORDER).
     const metaclasses = new Set<string>();
-    for (const table of Object.values(APOLLON_TABLES)) {
-      for (const rule of Object.values(table!.elements)) if (typeof rule.metaclass === 'string') metaclasses.add(rule.metaclass);
-      for (const mapped of Object.values(table!.relationships)) if (typeof mapped === 'string') metaclasses.add(mapped);
+    for (const table of Object.values(UML_TABLES)) {
+      for (const rule of [...Object.values(table!.nodes), ...Object.values(table!.components ?? {})]) {
+        if (typeof rule.metaclass === 'string') metaclasses.add(rule.metaclass);
+        else for (const data of [{}, { stateType: 'reasoning', isAgentic: true }]) metaclasses.add(rule.metaclass(data as never));
+        for (const row of Object.values(rule.rows ?? {})) if (row.mode === 'element') metaclasses.add(row.metaclass);
+      }
+      for (const mapped of Object.values(table!.edges)) if (typeof mapped === 'string') metaclasses.add(mapped);
     }
     const quantum = snapshotQuantumModel({ cols: [['H', 'X'], ['Swap', 'Swap'], ['Measure', 'Rx(0.5)'], ['mystery', 1]] }, 'qc');
     for (const snapshot of quantum.values()) metaclasses.add(snapshot.elementType);

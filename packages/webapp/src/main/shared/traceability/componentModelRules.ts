@@ -1,5 +1,5 @@
 import { getComponentAgentRole, getComponentEdgeKind, stereotypeTokens } from '@besser/wme';
-import type { ApollonTable } from './diagramModelDiff';
+import type { UmlTable } from './diagramModelDiff';
 import type { FeatureValue } from './modelDiff';
 
 /** Matches the Component subtypes built by the backend converter. */
@@ -19,20 +19,24 @@ function componentMetaclass({ stereotype: raw }: Record<string, unknown>): strin
   return getComponentAgentRole(stereotype) ? 'AgenticComponent' : 'Component';
 }
 
-export const COMPONENT_TRACE_RULES: ApollonTable = {
-  elements: {
-    Component: { metaclass: componentMetaclass },
-    Subsystem: { metaclass: 'Subsystem' },
-    ComponentInterface: { metaclass: 'Interface' },
+/** Component diagram (`component_diagram_processor.py`), v4 node and edge types. */
+export const COMPONENT_TRACE_RULES: UmlTable = {
+  nodes: {
+    component: { metaclass: componentMetaclass },
+    componentSubsystem: { metaclass: 'Subsystem' },
+    componentInterface: { metaclass: 'Interface' },
   },
-  relationships: {
-    ComponentInterfaceProvided: 'InterfaceProvided',
-    ComponentInterfaceRequired: 'InterfaceRequired',
-    ComponentDependency: ({ stereotype }) =>
-      typeof stereotype === 'string' && getComponentEdgeKind(stereotype) ? 'AgenticEdge' : 'ComponentDependency',
+  edges: {
+    ComponentProvidedInterface: 'InterfaceProvided',
+    ComponentRequiredInterface: 'InterfaceRequired',
+    ComponentRequiredQuarterInterface: 'InterfaceRequired',
+    ComponentRequiredThreeQuarterInterface: 'InterfaceRequired',
+    ComponentDependency: ({ data }) =>
+      typeof data?.stereotype === 'string' && getComponentEdgeKind(data.stereotype) ? 'AgenticEdge' : 'ComponentDependency',
   },
-  relationshipFeatures: {
-    ComponentDependency({ interfaceBinding }, metaclass, referenceId) {
+  edgeFeatures: {
+    ComponentDependency({ data }, metaclass, referenceId) {
+      const interfaceBinding = data?.interfaceBinding;
       const features: Record<string, FeatureValue> = {};
       if (metaclass !== 'AgenticEdge' || !interfaceBinding || typeof interfaceBinding !== 'object') return features;
       const binding = interfaceBinding as Record<string, unknown>;

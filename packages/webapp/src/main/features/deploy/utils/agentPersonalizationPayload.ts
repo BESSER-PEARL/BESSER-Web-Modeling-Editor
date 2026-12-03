@@ -1,8 +1,9 @@
 import { UMLDiagramType } from '@besser/wme';
 import type { UMLModel } from '@besser/wme';
 import type { BesserProject } from '../../../shared/types/project';
-import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
+import { getActiveDiagram, isUMLModel, isV3UMLModel } from '../../../shared/types/project';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import {
   splitUserDiagramIntoProfiles,
@@ -17,6 +18,19 @@ export interface PersonalizationMappingEntry {
   user_profile: Record<string, unknown>;
   agent_model: Record<string, unknown>;
 }
+
+/**
+ * A stored snapshot (variant, base model, saved profile) may predate the v4
+ * migration: lift it rather than drop it or post v3 to the v4 backend.
+ */
+const asV4 = (model: unknown): unknown => {
+  if (!model || !isV3UMLModel(model)) return model;
+  try {
+    return normalizeUmlModelSnapshot(model);
+  } catch {
+    return model;
+  }
+};
 
 /** True when a project profile contains an authored personalization spec. */
 export const hasPersonalizationVariants = (project: BesserProject | null | undefined): boolean => {
@@ -44,7 +58,7 @@ export const buildPersonalizationMapping = (
   const agentDiagram = getActiveDiagram(project, 'AgentDiagram');
   const baseAgentModel =
     agentDiagram && isUMLModel(agentDiagram.model) && agentDiagram.model.type === UMLDiagramType.AgentDiagram
-      ? (LocalStorageRepository.getAgentBaseModel(agentDiagram.id) as UMLModel | null) ??
+      ? (asV4(LocalStorageRepository.getAgentBaseModel(agentDiagram.id)) as UMLModel | null) ??
         (agentDiagram.model as UMLModel)
       : null;
   if (!baseAgentModel) return [];
@@ -56,7 +70,8 @@ export const buildPersonalizationMapping = (
   const rawStoredVariants = (agentDiagram?.config as Record<string, unknown> | undefined)?.personalizedVariants;
   const variantModelByProfileName = new Map<string, UMLModel>();
   if (Array.isArray(rawStoredVariants)) {
-    for (const v of rawStoredVariants) {
+    for (const stored of rawStoredVariants) {
+      const v = stored && typeof stored === 'object' ? { ...stored, model: asV4((stored as Record<string, unknown>).model) } : stored;
       if (
         v && typeof v === 'object' &&
         typeof (v as Record<string, unknown>).profileName === 'string' &&
@@ -77,8 +92,9 @@ export const buildPersonalizationMapping = (
   const localProfiles = LocalStorageRepository.getUserProfiles();
   const userModels: UMLModel[] = [];
   for (const profile of localProfiles) {
-    if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-      userModels.push(profile.model as UMLModel);
+    const model = asV4(profile.model);
+    if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+      userModels.push(model as UMLModel);
     }
   }
   for (const diagram of project.diagrams?.UserDiagram ?? []) {
