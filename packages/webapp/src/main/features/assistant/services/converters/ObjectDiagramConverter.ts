@@ -80,7 +80,7 @@ export class ObjectDiagramConverter implements DiagramConverter {
 
   convertCompleteSystem(systemSpec: any) {
     this.positionGenerator.reset();
-    const model = createEmptyV4Model('ObjectDiagram');
+    const model = createEmptyV4Model('ObjectDiagram', systemSpec.systemName || '');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const objectIdMap: Record<string, string> = {};

@@ -16,7 +16,6 @@ import type {
   TypingHandler,
 } from './assistant-types';
 import { ProtocolError } from './errors';
-import { countModelElements } from '../../../shared/utils/modelElementCount';
 import { track } from '../../../shared/services/analytics/events';
 import {
   isAssistantKeyProvider,
@@ -183,6 +182,10 @@ const SIDE_EFFECT_ACTIONS = new Set([
   'trigger_deploy',
   'trigger_github_save',
   'auto_generate_gui',
+  // Create / switch diagram tabs: they change the workspace, and a scraped
+  // switch could redirect the next structured edit onto another diagram.
+  'create_diagram_tab',
+  'switch_diagram',
 ]);
 
 const isActionPayload = (payload: unknown): payload is AssistantActionPayload => {
@@ -287,8 +290,7 @@ const buildDiagramSummary = (diagram: any, diagramType: string, diagramId?: stri
     const summary: DiagramSummary = {
       type: diagramType,
       diagramId,
-      // Rows (attributes, methods, ...) count as elements, as they did in v3.
-      elementCount: countModelElements(model),
+      elementCount: nodes.length,
       relationshipCount: edges.length,
       elementsByType,
     };
@@ -1095,8 +1097,14 @@ export class AssistantClient {
             isUser: false,
             timestamp: new Date(),
             diagramType: typeof directAction.diagramType === 'string' ? directAction.diagramType : payload.diagramType,
+            // Carried on the message itself so the chips attach to THIS message,
+            // whenever it is appended (agent replies are appended in arrival
+            // order, behind any queued injection).
+            ...(Array.isArray(directAction.suggestedActions) && directAction.suggestedActions.length > 0
+              ? { suggestedActions: directAction.suggestedActions as unknown[] }
+              : {}),
           };
-          this.emitMessage(chatMessage);        
+          this.emitMessage(chatMessage);
         }
         return;
       }

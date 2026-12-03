@@ -12,7 +12,7 @@ import { setupPageSystem, loadDefaultPages } from './setup/setupPageSystem';
 import { registerAllComponents } from './registerAllComponents';
 import { ensureDesignSystemStyles } from './designSystem';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram, type ProjectDiagram } from '../../../shared/types/project';
+import { GrapesJSProjectData, isGrapesJSProjectData, normalizeToGrapesJSProjectData, createDefaultGUITemplate, getActiveDiagram, getReferencedDiagram } from '../../../shared/types/project';
 import { downloadFile } from '../../../shared/utils/download';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
@@ -741,7 +741,8 @@ export function setupProjectStorageIntegration(
           }
 
           // Model exists but has no pages - this is a new/empty diagram (first visit)
-          if (project && Array.isArray(model.pages) && model.pages.length === 0) {
+          const activeDiagram = project ? getActiveDiagram(project, 'GUINoCodeDiagram') : undefined;
+          if (project && activeDiagram && Array.isArray(model.pages) && model.pages.length === 0) {
             console.log('[Storage] First visit to GUI editor - initializing with default template');
             const defaultTemplate = createDefaultGUITemplate();
 
@@ -750,10 +751,10 @@ export function setupProjectStorageIntegration(
               project.id,
               'GUINoCodeDiagram',
               {
-                ...(getActiveDiagram(project, 'GUINoCodeDiagram') ?? {}),
+                ...activeDiagram,
                 model: defaultTemplate,
                 lastUpdate: new Date().toISOString(),
-              } as ProjectDiagram
+              }
             );
 
             return defaultTemplate;

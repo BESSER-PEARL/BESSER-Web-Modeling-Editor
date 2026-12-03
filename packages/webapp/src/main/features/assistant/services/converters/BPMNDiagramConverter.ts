@@ -11,11 +11,12 @@
  *     `bpmnSwimlane`, …); containment is via top-level `parentId` with the
  *     child position RELATIVE to its parent (pools are top-level, lanes carry
  *     `parentId = pool.id`, flow nodes carry `parentId = lane.id` or the pool),
- *   - flows are v4 sequence / message / data-association edges; the label is
- *     written to BOTH `edge.data.name` AND `edge.data.label`; cross-pool flows
- *     become message flows,
+ *   - flows are one of the four v4 edge-type strings; the label is written to
+ *     BOTH `edge.data.name` AND `edge.data.label`; cross-pool flows become
+ *     message flows; `edge.data.isDefault` carries the default-flow marker,
  *   - agentic lane / task / gateway fields go into `node.data` under their v3
- *     names when the spec supplies them (never inferred),
+ *     names, only on elements the spec marks agentic (never inferred); a
+ *     gateway's `governancePolicy` expands to a generated `governanceDsl`,
  *   - the finished layout is shifted so its bounding box is centred on the
  *     origin (0,0) — the same convention develop's converter used so the
  *     viewport-recentering heuristics in `useModelInjection` see a stable,
@@ -27,33 +28,37 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, clampIntoLaneBody, resolveBpmnEdgeType } from '@besser/wme';
+import type { UMLModel } from '@besser/wme';
 import { DiagramConverter, centerNodesOnOrigin, generateUniqueId } from './base';
-import { createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
+import {
+  BpmnAgenticSpec,
+  bpmnGatewayAgenticData,
+  bpmnLaneAgenticData,
+  bpmnTaskAgenticData,
+  createEmptyV4Model,
+  directionToHandle,
+  resolveGovernanceDsl,
+} from '../shared/v4Builders';
 
-interface SpecNode {
+interface SpecNode extends BpmnAgenticSpec {
   id?: string;
   name?: string;
-  type?: string; // startEvent | endEvent | intermediateEvent | task | gateway
+  type?: string; // startEvent | endEvent | intermediateEvent | task | gateway | subprocess | …
   taskType?: string;
   gatewayType?: string;
   eventType?: string;
   poolId?: string; // optional: id of the pool (participant) this node belongs to
   laneId?: string; // optional: id of the lane (role) within poolId
-  isAgentic?: boolean;
-  reflectionMode?: string;
   // reviewer lane for reflectionMode 'cross', as a spec lane id or lane name
   reflectionReviewerLaneId?: string;
-  trustScore?: number;
-  agentDiagramRef?: string;
-  gatewayRole?: string;
-  governanceDsl?: string;
 }
 
 interface SpecFlow {
   source?: string; // node id
   target?: string; // node id
   name?: string; // optional edge label (branch condition)
+  isDefault?: boolean; // default sequence flow marker
   isDataAssociation?: boolean; // set here for data-object links, never by the agent
   dataObjectIsSource?: boolean; // input association: data object -> node
 }
@@ -69,14 +74,9 @@ interface SpecDataAssociation {
   direction?: string; // 'input' | 'output'
 }
 
-interface SpecLane {
+interface SpecLane extends BpmnAgenticSpec {
   id?: string;
   name?: string;
-  isAgentic?: boolean;
-  role?: string;
-  trustScore?: number;
-  multiplicity?: number;
-  agentDiagramRef?: string;
 }
 
 interface SpecPool {
@@ -86,19 +86,7 @@ interface SpecPool {
 }
 
 type StableNode = SpecNode & { id: string };
-type Pool = {
-  id: string;
-  name: string;
-  lanes: Array<{
-    id: string;
-    name: string;
-    isAgentic?: boolean;
-    role?: string;
-    trustScore?: number;
-    multiplicity?: number;
-    agentDiagramRef?: string;
-  }>;
-};
+type Pool = { id: string; name: string; lanes: Array<SpecLane & { id: string; name: string }> };
 type DataPlan = {
   objects: Array<{ id: string; name: string; anchor?: string }>;
   flows: SpecFlow[];
@@ -108,7 +96,7 @@ type DataPlan = {
   colGap: number;
 };
 /** The node a band's flow nodes are parented to, with its canvas origin. */
-type BandParent = { id: string; absX: number; absY: number };
+type BandParent = { id: string; absX: number; absY: number; lane?: { type: string; data: Record<string, unknown> } };
 /** A laid-out flow node in canvas coordinates, with the parent it was placed in. */
 type Placement = { x: number; y: number; width: number; height: number; parent?: BandParent };
 
@@ -133,14 +121,31 @@ const POOL_GAP = 40; // vertical gap between sibling pools
 const BAND_V_PADDING = 20; // top/bottom padding inside a lane/pool band
 const BAND_MIN_HEIGHT = 130; // single-row lane height
 
-const TASK_TYPES = new Set(['default', 'user', 'service', 'send', 'receive', 'manual', 'business-rule', 'script']);
+const TASK_TYPES = new Set([
+  'default', 'user', 'service', 'send', 'receive', 'manual', 'business-rule', 'businessRule', 'script',
+]);
 const GATEWAY_TYPES = new Set(['exclusive', 'parallel', 'inclusive', 'event-based', 'complex']);
 
 /** Per-node-type default geometry. */
 function sizeForType(type: string): { width: number; height: number } {
-  if (type === 'bpmnTask') return { width: TASK_W, height: TASK_H };
-  if (type === 'bpmnDataObject') return { width: DATA_W, height: DATA_H };
-  return { width: EVENT_SIZE, height: EVENT_SIZE };
+  switch (type) {
+    case 'bpmnStartEvent':
+    case 'bpmnIntermediateEvent':
+    case 'bpmnEndEvent':
+    case 'bpmnGateway':
+      return { width: EVENT_SIZE, height: EVENT_SIZE };
+    case 'bpmnDataObject':
+      return { width: DATA_W, height: DATA_H };
+    case 'bpmnDataStore':
+      return { width: 50, height: 50 };
+    case 'bpmnAnnotation':
+      return { width: 120, height: 40 };
+    case 'bpmnGroup':
+      return { width: 200, height: 200 };
+    default:
+      // bpmnTask / bpmnSubprocess / bpmnTransaction / bpmnCallActivity
+      return { width: TASK_W, height: TASK_H };
+  }
 }
 
 export class BPMNDiagramConverter implements DiagramConverter {
@@ -148,18 +153,39 @@ export class BPMNDiagramConverter implements DiagramConverter {
     return 'BPMN' as const;
   }
 
-  convertSingleElement(spec: any) {
-    // Single-element generation funnels into a one-node process so the
-    // DiagramConverter contract still holds (the agent funnels these the
-    // same way as the single-element generation path).
-    return this.convertCompleteSystem({ nodes: [spec], flows: [] });
+  convertSingleElement(spec: any, position?: { x: number; y: number }): { nodes: BesserNode[]; edges: BesserEdge[] } {
+    const pos = position || { x: 0, y: 0 };
+    const type = this.normalizeType(spec?.type);
+    const node = this.buildNode(
+      generateUniqueId('bpmn'),
+      type,
+      typeof spec?.name === 'string' ? spec.name : '',
+      pos.x,
+      pos.y,
+      spec,
+    );
+    this.expandGovernance({ nodes: [node], edges: [] });
+    return { nodes: [node], edges: [] };
   }
 
   convertCompleteSystem(systemSpec: any) {
-    const model = createEmptyV4Model(UMLDiagramType.BPMN);
+    const model = createEmptyV4Model(
+      UMLDiagramType.BPMN,
+      systemSpec?.systemName || systemSpec?.name || '',
+    );
 
-    const rawNodes: SpecNode[] = Array.isArray(systemSpec?.nodes) ? systemSpec.nodes : [];
-    const flows: SpecFlow[] = Array.isArray(systemSpec?.flows) ? systemSpec.flows : [];
+    // Accept a handful of alternate array names the agent may emit.
+    const rawNodes: SpecNode[] = [
+      ...(Array.isArray(systemSpec?.nodes) ? systemSpec.nodes : []),
+      ...(Array.isArray(systemSpec?.tasks) ? systemSpec.tasks.map((t: any) => ({ ...t, type: t.type ?? 'task' })) : []),
+      ...(Array.isArray(systemSpec?.activities) ? systemSpec.activities.map((t: any) => ({ ...t, type: t.type ?? 'task' })) : []),
+      ...(Array.isArray(systemSpec?.events) ? systemSpec.events.map((e: any) => ({ ...e, type: e.type ?? 'event' })) : []),
+      ...(Array.isArray(systemSpec?.gateways) ? systemSpec.gateways.map((g: any) => ({ ...g, type: g.type ?? 'gateway' })) : []),
+    ];
+    const flows: SpecFlow[] = [
+      ...(Array.isArray(systemSpec?.flows) ? systemSpec.flows : []),
+      ...(Array.isArray(systemSpec?.sequenceFlows) ? systemSpec.sequenceFlows : []),
+    ];
     const rawPools: SpecPool[] = Array.isArray(systemSpec?.pools) ? systemSpec.pools : [];
 
     // Give every node a stable spec-id (referenced by flows).
@@ -175,15 +201,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
         name: typeof p.name === 'string' ? p.name : '',
         lanes: (Array.isArray(p.lanes) ? p.lanes : [])
           .filter((l): l is SpecLane & { id: string } => typeof l.id === 'string' && l.id.trim().length > 0)
-          .map((l) => ({
-            id: l.id.trim(),
-            name: typeof l.name === 'string' ? l.name : '',
-            isAgentic: l.isAgentic,
-            role: l.role,
-            trustScore: l.trustScore,
-            multiplicity: l.multiplicity,
-            agentDiagramRef: l.agentDiagramRef,
-          })),
+          .map((l) => ({ ...l, id: l.id.trim(), name: typeof l.name === 'string' ? l.name : '' })),
       }));
 
     const layerOf = this.computeLayers(nodes, flows);
@@ -195,6 +213,9 @@ export class BPMNDiagramConverter implements DiagramConverter {
     } else {
       this.layoutWithPools(nodes, flows, pools, layerOf, model, data);
     }
+
+    // Expanded once every flow exists: the DSL lists the block's agent lanes.
+    this.expandGovernance(model as UMLModel);
 
     centerNodesOnOrigin(model);
     return model;
@@ -257,6 +278,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
     data: DataPlan,
     placed: Record<string, Placement>,
     idMap: Record<string, string>,
+    typeMap: Record<string, string>,
     model: Record<string, any>,
   ): void {
     if (!data.objects.length) return;
@@ -283,9 +305,11 @@ export class BPMNDiagramConverter implements DiagramConverter {
         const absY = top + row * (DATA_H + DATA_ROW_GAP);
         const nodeId = generateUniqueId('bpmn');
         idMap[obj.id] = nodeId;
+        typeMap[obj.id] = 'bpmnDataObject';
         const parent = anchor?.parent?.id ? anchor.parent : undefined;
         if (parent) {
-          const node = this.buildNode(nodeId, 'bpmnDataObject', obj.name, absX - parent.absX, absY - parent.absY, {});
+          const relative = clampIntoLaneBody({ x: absX - parent.absX, y: absY - parent.absY }, parent.lane);
+          const node = this.buildNode(nodeId, 'bpmnDataObject', obj.name, relative.x, relative.y, {});
           node.parentId = parent.id;
           model.nodes.push(node);
         } else {
@@ -307,6 +331,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
     data: DataPlan,
   ): void {
     const idMap: Record<string, string> = {}; // spec id -> node id
+    const typeMap: Record<string, string> = {}; // spec id -> v4 node type
     const placed: Record<string, Placement> = {};
 
     const byLayer: Record<number, string[]> = {};
@@ -323,13 +348,14 @@ export class BPMNDiagramConverter implements DiagramConverter {
       const type = this.normalizeType(n.type);
       const nodeId = generateUniqueId('bpmn');
       idMap[n.id] = nodeId;
+      typeMap[n.id] = type;
       const node = this.buildNode(nodeId, type, n.name ?? '', x, y, n);
       model.nodes.push(node);
       placed[n.id] = { x, y, width: node.width ?? 0, height: node.height ?? 0 };
     });
-    this.placeDataObjects(data, placed, idMap, model);
+    this.placeDataObjects(data, placed, idMap, typeMap, model);
 
-    [...flows, ...data.flows].forEach((f) => this.emitFlow(f, idMap, layerOf, byLayer, model));
+    [...flows, ...data.flows].forEach((f) => this.emitFlow(f, idMap, typeMap, layerOf, byLayer, model));
   }
 
   // ------------------------------------------------------------------
@@ -345,6 +371,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
     data: DataPlan,
   ): void {
     const idMap: Record<string, string> = {}; // spec id -> node id
+    const typeMap: Record<string, string> = {}; // spec id -> v4 node type
     const placed: Record<string, Placement> = {};
 
     type Band = { key: string; nodeIds: string[] };
@@ -446,21 +473,14 @@ export class BPMNDiagramConverter implements DiagramConverter {
               poolWidth - POOL_HEADER_WIDTH,
               laneHeight,
               poolNodeId,
-              {
-                isAgentic: lane.isAgentic === true,
-                role: lane.role,
-                trustScore: typeof lane.trustScore === 'number' ? lane.trustScore : 0,
-                multiplicity: typeof lane.multiplicity === 'number' ? lane.multiplicity : 1,
-                ...(typeof lane.agentDiagramRef === 'string' && lane.agentDiagramRef
-                  ? { agentDiagramRef: lane.agentDiagramRef }
-                  : {}),
-              },
+              bpmnLaneAgenticData(lane),
             ),
           );
           bandParent[band.key] = {
             id: laneNodeId,
             absX: POOL_HEADER_WIDTH,
             absY: laneAbsY,
+            lane: { type: 'bpmnSwimlane', data: bpmnLaneAgenticData(lane) },
           };
           laneIdMap[band.key] = laneNodeId;
         });
@@ -504,11 +524,12 @@ export class BPMNDiagramConverter implements DiagramConverter {
       const type = this.normalizeType(n.type);
       const nodeId = generateUniqueId('bpmn');
       idMap[n.id] = nodeId;
+      typeMap[n.id] = type;
       const reviewerLaneId = resolveLaneRef(n.reflectionReviewerLaneId, n.poolId);
 
       if (parent && parent.id) {
-        // Position RELATIVE to the parent lane/pool.
-        const relative = { x: absX - parent.absX, y: absY - parent.absY };
+        // Position RELATIVE to the parent lane/pool, clear of a lane's header.
+        const relative = clampIntoLaneBody({ x: absX - parent.absX, y: absY - parent.absY }, parent.lane);
         const node = this.buildNode(nodeId, type, n.name ?? '', relative.x, relative.y, n, reviewerLaneId);
         node.parentId = parent.id;
         model.nodes.push(node);
@@ -531,8 +552,8 @@ export class BPMNDiagramConverter implements DiagramConverter {
       const L = layerOf[n.id] ?? 0;
       (byLayer[L] ||= []).push(n.id);
     });
-    this.placeDataObjects(data, placed, idMap, model);
-    [...flows, ...data.flows].forEach((f) => this.emitFlow(f, idMap, layerOf, byLayer, model, poolIndexOf));
+    this.placeDataObjects(data, placed, idMap, typeMap, model);
+    [...flows, ...data.flows].forEach((f) => this.emitFlow(f, idMap, typeMap, layerOf, byLayer, model, poolIndexOf));
   }
 
   // ------------------------------------------------------------------
@@ -555,29 +576,16 @@ export class BPMNDiagramConverter implements DiagramConverter {
     if (type === 'bpmnTask') {
       data.taskType = TASK_TYPES.has(String(spec.taskType)) ? spec.taskType : 'default';
       data.marker = 'none';
-      data = {
-        ...data,
-        isAgentic: spec.isAgentic === true,
-        reflectionMode: typeof spec.reflectionMode === 'string' ? spec.reflectionMode : 'none',
-        trustScore: typeof spec.trustScore === 'number' ? spec.trustScore : 0,
-        ...(typeof spec.agentDiagramRef === 'string' && spec.agentDiagramRef
-          ? { agentDiagramRef: spec.agentDiagramRef }
-          : {}),
-        ...(reviewerLaneId ? { reflectionReviewerLaneId: reviewerLaneId } : {}),
-      };
+      data = { ...data, ...bpmnTaskAgenticData(spec, reviewerLaneId) };
     } else if (type === 'bpmnGateway') {
       data.gatewayType = GATEWAY_TYPES.has(String(spec.gatewayType)) ? spec.gatewayType : 'exclusive';
-      data = {
-        ...data,
-        isAgentic: spec.isAgentic === true,
-        gatewayRole: typeof spec.gatewayRole === 'string' ? spec.gatewayRole : 'diverging',
-        trustScore: typeof spec.trustScore === 'number' ? spec.trustScore : 0,
-        ...(typeof spec.governanceDsl === 'string' && spec.governanceDsl.trim()
-          ? { governanceDsl: spec.governanceDsl }
-          : {}),
-      };
+      data = { ...data, ...bpmnGatewayAgenticData(spec) };
     } else if (type === 'bpmnStartEvent' || type === 'bpmnIntermediateEvent' || type === 'bpmnEndEvent') {
       data.eventType = typeof spec.eventType === 'string' && spec.eventType ? spec.eventType : 'default';
+    } else if (type === 'bpmnSubprocess' || type === 'bpmnTransaction') {
+      data.isExpanded = false;
+    } else if (type === 'bpmnCallActivity') {
+      data.calledElement = '';
     }
 
     return {
@@ -617,14 +625,14 @@ export class BPMNDiagramConverter implements DiagramConverter {
   }
 
   /**
-   * Emit a v4 flow edge without route points (the editor routes it). Data-object
-   * links are data associations; when `poolIndexOf` is supplied and the flow's
-   * endpoints sit in different pools, it becomes a message flow with a vertical
-   * direction override; everything else is a sequence flow.
+   * Emit a v4 flow edge without route points (the editor routes it). Cross-pool
+   * flows become message flows; every other pair (a data association included)
+   * resolves its subtype via `resolveBpmnEdgeType`.
    */
   private emitFlow(
     f: SpecFlow,
     idMap: Record<string, string>,
+    typeMap: Record<string, string>,
     layerOf: Record<string, number>,
     byLayer: Record<number, string[]>,
     model: Record<string, any>,
@@ -640,7 +648,7 @@ export class BPMNDiagramConverter implements DiagramConverter {
         : { sourceDir: 'Down', targetDir: 'Up' }
       : this.edgeDirections(String(f.source), String(f.target), layerOf, byLayer);
 
-    let edgeType = f.isDataAssociation ? 'BPMNDataAssociationFlow' : 'BPMNSequenceFlow';
+    let edgeType = resolveBpmnEdgeType(typeMap[String(f.source)], typeMap[String(f.target)], 'BPMNSequenceFlow');
     if (poolIndexOf && !f.isDataAssociation) {
       const sPool = poolIndexOf[String(f.source)];
       const tPool = poolIndexOf[String(f.target)];
@@ -662,12 +670,21 @@ export class BPMNDiagramConverter implements DiagramConverter {
       data: {
         label: name,
         name,
-        isDefault: false,
+        isDefault: !!f.isDefault,
         isManuallyLayouted: false,
         points: [],
       },
     };
     model.edges.push(edge);
+  }
+
+  /** Replace each gateway's requested policy (held in `governanceDsl`) by the generated DSL. */
+  private expandGovernance(model: Pick<UMLModel, 'nodes' | 'edges'>): void {
+    for (const node of model.nodes) {
+      if (node.type === 'bpmnGateway' && typeof node.data.governanceDsl === 'string') {
+        node.data.governanceDsl = resolveGovernanceDsl(node.data.governanceDsl, node.id, model as UMLModel);
+      }
+    }
   }
 
   // ------------------------------------------------------------------
@@ -678,6 +695,13 @@ export class BPMNDiagramConverter implements DiagramConverter {
     if (t === 'endevent' || t === 'end' || t === 'endnode') return 'bpmnEndEvent';
     if (t === 'intermediateevent' || t === 'intermediate') return 'bpmnIntermediateEvent';
     if (t === 'gateway' || t === 'gate') return 'bpmnGateway';
+    if (t === 'subprocess') return 'bpmnSubprocess';
+    if (t === 'transaction') return 'bpmnTransaction';
+    if (t === 'callactivity') return 'bpmnCallActivity';
+    if (t === 'dataobject' || t === 'data') return 'bpmnDataObject';
+    if (t === 'datastore') return 'bpmnDataStore';
+    if (t === 'annotation' || t === 'textannotation' || t === 'text') return 'bpmnAnnotation';
+    if (t === 'group') return 'bpmnGroup';
     return 'bpmnTask'; // default: any unrecognized node is a task
   }
 
@@ -708,7 +732,6 @@ export class BPMNDiagramConverter implements DiagramConverter {
         queue.push(n.id);
       }
     });
-    // Pure cycle with no source: seed the first node at layer 0.
     if (queue.length === 0 && nodes.length) {
       layer[nodes[0].id] = 0;
       queue.push(nodes[0].id);
@@ -726,7 +749,6 @@ export class BPMNDiagramConverter implements DiagramConverter {
         if (remaining[v] <= 0 && !visited.has(v)) queue.push(v);
       });
     }
-    // Any node never reached (cycle remnant) gets a best-effort layer 0.
     nodes.forEach((n) => {
       if (!(n.id in layer)) layer[n.id] = 0;
     });

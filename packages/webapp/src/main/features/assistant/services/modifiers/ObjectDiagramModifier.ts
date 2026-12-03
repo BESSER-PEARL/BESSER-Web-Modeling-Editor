@@ -68,6 +68,32 @@ export class ObjectDiagramModifier implements DiagramModifier {
 
   // ─── Helpers ────────────────────────────────────────────────────────────
 
+  /**
+   * Find an object node by its instance name. Tries:
+   *  1) exact `data.name` match,
+   *  2) before-the-colon prefix match (handles legacy "name: Class"
+   *     strings the LLM may emit),
+   *  3) case-insensitive variant of the above.
+   */
+  private findObjectNodeByName(model: BESSERModel, name: string): BesserNode | undefined {
+    if (!name) return undefined;
+    const normalized = name.trim().toLowerCase();
+    const candidates = ModifierHelpers.nodes(model).filter((n) => n.type === OBJECT_NODE_TYPE);
+    for (const n of candidates) {
+      const data = (n.data as any) || {};
+      if (data.name === name) return n;
+    }
+    for (const n of candidates) {
+      const data = (n.data as any) || {};
+      const nodeName = typeof data.name === 'string' ? data.name : '';
+      const nodeNameLower = nodeName.trim().toLowerCase();
+      if (nodeNameLower === normalized) return n;
+      const beforeColon = nodeNameLower.split(':')[0].trim();
+      if (beforeColon === normalized) return n;
+    }
+    return undefined;
+  }
+
   /** Compute the next vertical slot below all existing nodes. */
   private nextPosition(model: BESSERModel): { x: number; y: number } {
     let maxY = 0;
@@ -92,16 +118,18 @@ export class ObjectDiagramModifier implements DiagramModifier {
       objectName = objectName.split(':')[0].trim();
     }
 
-    // If objectName is empty or equals className, generate a proper instance name
+    // Generate a sensible instance name when LLM omitted it (or echoed the
+    // class name back). Counts existing objects whose `data.classId`
+    // matches the requested class so re-runs auto-increment.
     const requestedClassId = (changes as any).classId as string | undefined;
     if (!objectName || (className && objectName.toLowerCase() === className.toLowerCase())) {
       let count = 1;
       for (const n of ModifierHelpers.nodes(model)) {
         if (n.type !== OBJECT_NODE_TYPE) continue;
         const data = (n.data as any) || {};
-        // Develop counted v3 names "x: ClassName", i.e. objects without a classId.
         if (
-          (!data.classId && data.className === className) ||
+          (requestedClassId && data.classId === requestedClassId) ||
+          (className && data.className === className) ||
           (typeof data.name === 'string' && data.name.includes(`: ${className}`))
         ) {
           count++;
@@ -161,14 +189,13 @@ export class ObjectDiagramModifier implements DiagramModifier {
 
   private modifyObject(model: BESSERModel, modification: ModelModification): BESSERModel {
     const { objectId, objectName } = modification.target;
-    const node = objectId
-      ? ModifierHelpers.findNodeById(model, objectId)
-      : ModifierHelpers.findNodeByName(model, objectName!, OBJECT_NODE_TYPE);
-
-    if (node && modification.changes.name) {
-      (node.data as any).name = modification.changes.name;
+    const node = (objectId ? ModifierHelpers.findNodeById(model, objectId) : undefined) ||
+      (objectName ? this.findObjectNodeByName(model, objectName) : undefined);
+    // The agent has sent the new name as `objectName` as well as `name`.
+    const newName = modification.changes.name || modification.changes.objectName;
+    if (node && newName) {
+      (node.data as any).name = newName;
     }
-
     return model;
   }
 
@@ -184,19 +211,19 @@ export class ObjectDiagramModifier implements DiagramModifier {
       throw new Error('modify_attribute_value requires target.objectName, target.attributeName, and changes.value');
     }
 
-    const node = ModifierHelpers.findNodeByName(model, objectName, OBJECT_NODE_TYPE);
+    const node = this.findObjectNodeByName(model, objectName);
     if (!node) {
       throw new Error(`Object '${objectName}' not found in the model.`);
     }
 
     const data = node.data as any;
     const rows: ObjectAttributeRow[] = Array.isArray(data.attributes) ? data.attributes : [];
+    const targetLower = attributeName.toLowerCase();
 
     let found = false;
     for (const row of rows) {
-      // Legacy rows may still embed "name = value" in `name`.
       const rowName = (row.name || '').split('=')[0].trim();
-      if (rowName === attributeName) {
+      if (rowName === attributeName || rowName.toLowerCase() === targetLower) {
         row.name = rowName;
         row.value = newValue as any;
         found = true;
@@ -211,23 +238,38 @@ export class ObjectDiagramModifier implements DiagramModifier {
     return model;
   }
 
+  /**
+   * The modeling agent names the endpoints on the target
+   * (`target.sourceObject` / `target.targetObject`) and the link label in
+   * `changes.relationshipType`; `changes.source` / `changes.target` /
+   * `changes.name` are accepted too.
+   */
   private addLink(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const sourceId = modification.target.objectId ||
-      ModifierHelpers.findNodeByName(model, modification.changes.source!, OBJECT_NODE_TYPE)?.id;
-    const targetId = ModifierHelpers.findNodeByName(model, modification.changes.target!, OBJECT_NODE_TYPE)?.id;
+    const target = modification.target || {};
+    const changes = modification.changes || {};
+    const sourceName = target.sourceObject || changes.source;
+    const targetName = target.targetObject || changes.target;
 
-    if (!sourceId || !targetId) {
-      throw new Error('Could not locate source or target object for link.');
+    let sourceNode: BesserNode | undefined;
+    if (target.objectId) {
+      sourceNode = ModifierHelpers.findNodeById(model, target.objectId);
     }
+    if (!sourceNode && sourceName) sourceNode = this.findObjectNodeByName(model, sourceName);
+    const targetNode = targetName ? this.findObjectNodeByName(model, targetName) : undefined;
 
-    const linkName = modification.changes.name || '';
+    if (!sourceNode || !targetNode) {
+      throw new Error(`Could not locate source (${sourceName}) or target (${targetName}) object for link.`);
+    }
+    const linkName = changes.name || changes.relationshipType || '';
+
+    const linkId = ModifierHelpers.generateUniqueId('link');
     const edge: BesserEdge = {
-      id: ModifierHelpers.generateUniqueId('link'),
+      id: linkId,
       type: 'ObjectLink' as any,
-      source: sourceId,
-      target: targetId,
-      sourceHandle: 'left',
-      targetHandle: 'right',
+      source: sourceNode.id,
+      target: targetNode.id,
+      sourceHandle: 'right',
+      targetHandle: 'left',
       data: {
         name: linkName,
         label: linkName,
@@ -257,27 +299,17 @@ export class ObjectDiagramModifier implements DiagramModifier {
       }
     }
 
-    let targetId: string | null = objectId || null;
-
-    // Case-insensitive match on the name, or on the part before a colon
-    // (legacy "instanceName: ClassName" names).
-    if (!targetId) {
+    let targetNode: BesserNode | undefined;
+    if (objectId) targetNode = ModifierHelpers.findNodeById(model, objectId);
+    if (!targetNode) {
       for (const cand of candidates) {
-        const normalized = cand.toLowerCase();
-        for (const n of ModifierHelpers.nodes(model)) {
-          if (n.type !== OBJECT_NODE_TYPE) continue;
-          const nodeName = String((n.data as any)?.name || '').toLowerCase();
-          if (nodeName === normalized || nodeName.split(':')[0].trim() === normalized) {
-            targetId = n.id;
-            break;
-          }
-        }
-        if (targetId) break;
+        targetNode = this.findObjectNodeByName(model, cand);
+        if (targetNode) break;
       }
     }
 
-    if (targetId) {
-      return ModifierHelpers.removeNodeWithChildren(model, targetId);
+    if (targetNode) {
+      return ModifierHelpers.removeNodeWithChildren(model, targetNode.id);
     }
 
     // Idempotent: already removed in an earlier batch — no-op.

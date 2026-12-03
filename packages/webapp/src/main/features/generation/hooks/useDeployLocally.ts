@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { BesserEditor } from '@besser/wme';
 import { toast, Id } from 'react-toastify';
-import { reportError } from '../../../shared/services/errors/reportError'; // Import Id type
+import { reportError } from '../../../shared/services/errors/reportError';
 import { useTranslation } from 'react-i18next';
 import { validateDiagram } from '../../../shared/services/validation/validateDiagram';
 import { confirmValidationWarnings } from '../../../shared/services/validation/confirmValidationWarnings';

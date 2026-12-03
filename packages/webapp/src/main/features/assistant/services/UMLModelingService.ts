@@ -67,6 +67,19 @@ export interface ModelUpdate {
 export type BESSERModel = UMLModel;
 
 /**
+ * Put an assistant edit on the canvas as ONE undoable step. `editor.model =`
+ * is a model swap that clears the user's undo history; `applyModel` (when the
+ * editor build has it) records the change instead.
+ */
+export function applyModelToEditor(editor: any, model: BESSERModel): void {
+  if (typeof editor?.applyModel === 'function') {
+    editor.applyModel(model);
+  } else {
+    editor.model = model;
+  }
+}
+
+/**
  * Service class for handling UML modeling operations
  * Centralizes all model manipulation logic
  * Supports all diagram types: ClassDiagram, ObjectDiagram, StateMachineDiagram,
@@ -366,9 +379,9 @@ export class UMLModelingService {
       })).unwrap();
 
       if (this.editor) {
-        await this.editor.nextRender;
-        this.editor.model = { ...updatedModel };
-        await this.editor.nextRender;
+        await this.editor.ready;
+        applyModelToEditor(this.editor, { ...(updatedModel as any) });
+        await this.editor.ready;
       } else {
         console.warn('[UMLModelingService] No editor reference — model saved to Redux only');
       }
@@ -432,9 +445,9 @@ export class UMLModelingService {
     })).unwrap();
 
     if (this.editor) {
-      await this.editor.nextRender;
-      this.editor.model = { ...mergedModel };
-      await this.editor.nextRender;
+      await this.editor.ready;
+      applyModelToEditor(this.editor, { ...(mergedModel as any) });
+      await this.editor.ready;
     } else {
       console.warn('[UMLModelingService] No editor reference — model saved to Redux only');
     }

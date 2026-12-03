@@ -55,11 +55,10 @@ export interface Instance {
   /** Instance-level personalization spec; on the root `User` this is the profile-level spec. */
   personalization?: UserPersonalizationSpec;
   /**
-   * Id of the backing `UserModelName` box in the source model, when this
-   * instance was parsed from one. Preserves element identity across a
-   * build → parse round-trip so shared boxes (reachable from two `User`
-   * roots) are emitted once and their canvas positions are reused. Absent for
-   * instances freshly created in the form.
+   * Id of the `UserModelName` node backing this instance (from the model, or
+   * minted when the instance is created in the form). Keeps node identity across
+   * a build → parse round-trip, so later writes update that box in place and a
+   * box shared by two `User` roots is emitted once.
    */
   boxId?: string;
   /** Hidden container box (e.g. `Accessibility`) this instance was parsed through, if any. */

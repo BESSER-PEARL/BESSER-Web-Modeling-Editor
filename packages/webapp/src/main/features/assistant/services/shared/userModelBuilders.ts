@@ -35,11 +35,12 @@ export type UserAttributeRow = {
   attributeOperator: UserModelOperator;
   value?: unknown;
   attributeId?: string;
+  attributeType?: string;
 };
 
 /**
  * Build a criterion row from an attribute spec
- * ({name, operator?, value?, attributeId?}).
+ * ({name, operator?, value?, attributeId?, type?}).
  */
 export function buildUserAttributeRow(attr: any, id: string = generateUniqueId('userattr')): UserAttributeRow {
   const row: UserAttributeRow = {
@@ -49,6 +50,7 @@ export function buildUserAttributeRow(attr: any, id: string = generateUniqueId('
   };
   if (attr?.value !== undefined && attr?.value !== null) row.value = attr.value;
   if (attr?.attributeId) row.attributeId = attr.attributeId;
+  if (attr?.type) row.attributeType = attr.type;
   return row;
 }
 

@@ -60,6 +60,20 @@ function normalizeEdgeHandles(project: BesserProject): void {
   }
 }
 
+/** "Name", or "Name (2)", "Name (3)"... when another stored project already uses it. */
+function uniqueProjectName(name: string, id: string): string {
+  const taken = new Set(
+    ProjectStorageRepository.getAllProjects()
+      .filter((p) => p.id !== id)
+      .map((p) => (p.name ?? '').trim().toLowerCase()),
+  );
+  if (!taken.has(name.trim().toLowerCase())) return name;
+  const base = name.replace(/\s\(\d+\)$/, '');
+  let n = 2;
+  while (taken.has(`${base} (${n})`.toLowerCase())) n += 1;
+  return `${base} (${n})`;
+}
+
 // Interface for V2 JSON export format
 interface V2ExportData {
   project: BesserProject;
@@ -148,12 +162,12 @@ function migrateOldWebappProject(data: any): BesserProject {
     'ObjectDiagram',
     'StateMachineDiagram',
     'AgentDiagram',
+    'NNDiagram',
     'ComponentDiagram',
     'DeploymentDiagram',
     'UserDiagram',
     'GUINoCodeDiagram',
     'QuantumCircuitDiagram',
-    'NNDiagram',
     'BPMN',
   ];
 
@@ -401,7 +415,7 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   // Loading runs this check too: without it here, a project is stored that can never be opened,
   // and a repo's invalid model would replace a working local project.
   if (!isProject(imported)) {
-    throw new Error('This file is not a valid BESSER project.');
+    throw new Error(INVALID_PROJECT);
   }
   const project = ensureProjectMigrated(imported);
   // Like a local load: a v3 diagram that cannot migrate is kept and opens
@@ -409,6 +423,7 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   const unconverted = ALL_DIAGRAM_TYPES.flatMap((type) =>
     (project.diagrams[type] ?? []).filter((d) => d && isV3UMLModel(d.model)),
   );
+  project.name = uniqueProjectName(project.name, project.id);
   normalizeEdgeHandles(project);
 
   // Check if the imported GUI model is empty
@@ -492,6 +507,9 @@ export async function importProjectFromBUML(file: File): Promise<BesserProject> 
     throw new Error('Invalid BUML file structure');
   }
 }
+
+const UNSUPPORTED_STRUCTURE = 'Invalid project file format - unsupported structure';
+const INVALID_PROJECT = 'This file is not a valid BESSER project.';
 
 /**
  * Store a repository's model file (`buml/diagrams.json`, a V2 export envelope,
@@ -604,6 +622,10 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
             bareModel = migrateUMLModelV3ToV4(bareModel, supportedType);
             toast.info(i18n.t('import.toasts.migratedFromV3'), { autoClose: 4000 });
           }
+          if (knownWireType && bareModel && typeof bareModel === 'object' && bareModel.type !== wireType) {
+            // Stamp the canonical wire value (only differs for legacy 'BPMN').
+            bareModel = { ...bareModel, type: wireType };
+          }
 
           const diagramTypeToUMLType: Record<SupportedDiagramType, UMLDiagramType | null> = {
             ClassDiagram: UMLDiagramType.ClassDiagram,
@@ -633,7 +655,6 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
             BPMN: 'BPMN Diagram',
             KnowledgeGraphDiagram: 'Knowledge Graph',
           };
-
 
           // ALL_DIAGRAM_TYPES (incl. BPMN) — the prior local list silently
           // dropped BPMN, which produced a project without a BPMN bucket and
@@ -690,12 +711,20 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
           console.log(`Project "${importedProject.name}" imported successfully (raw diagram format)`);
           resolve(importedProject);
         } else {
-          throw new Error('this file is not a BESSER project');
+          throw new Error(UNSUPPORTED_STRUCTURE);
         }
       } catch (error) {
+        // The user gets one sentence; the parser / converter detail stays here.
         console.error('JSON import failed:', error);
-        const reason = error instanceof SyntaxError ? 'Invalid JSON format' : (error as Error)?.message || 'unknown error';
-        reject(new Error(`Failed to import project: ${reason}`));
+        const key =
+          error instanceof SyntaxError
+            ? 'import.errors.invalidJson'
+            : error instanceof Error && error.message === UNSUPPORTED_STRUCTURE
+              ? 'import.errors.unsupportedProjectFile'
+              : error instanceof Error && error.message === INVALID_PROJECT
+                ? 'import.errors.projectInvalid'
+                : 'import.errors.projectUnreadable';
+        reject(new Error(i18n.t(key)));
       }
     };
 

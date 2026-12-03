@@ -14,7 +14,7 @@
  *   - `AgentStateTransition` edges carry the canonical
  *     `{transitionType, predefined | custom, params, points}` data.
  *   - The entry state is a `StateInitialNode` marker wired to the state by
- *     an `AgentStateTransitionInit` edge.
+ *     an `AgentStateTransitionInit` edge (one marker, one init edge).
  */
 import { AgentComponentType, normalizeAgentComponents } from '@besser/wme';
 import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
@@ -25,9 +25,11 @@ import {
   AgentBodyRow,
   AgentComponentEntry,
   agentStateHeight,
+  buildAgentComponent,
   buildAgentStateBody,
+  buildIntentComponents,
+  buildTransitionConditionData,
 } from '../converters/AgentDiagramConverter';
-import { buildTransitionTrigger } from '../agentTransitionTrigger';
 
 /** Agent actions carry type-specific fields not declared on the shared ModificationChanges. */
 type AgentChanges = Record<string, any>;
@@ -91,17 +93,17 @@ export class AgentDiagramModifier implements DiagramModifier {
       case 'add_intent_training_phrase':
         return this.addTrainingPhraseToIntent(updatedModel, modification);
       case 'add_rag_element':
-        return this.addRagElement(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.rag(this.componentSpec(modification)));
       case 'add_llm':
-        return this.addLLM(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.llm(this.componentSpec(modification)));
       case 'add_tool':
-        return this.addTool(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.tool(this.componentSpec(modification)));
       case 'add_skill':
-        return this.addSkill(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.skill(this.componentSpec(modification)));
       case 'add_workspace':
-        return this.addWorkspace(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.workspace(this.componentSpec(modification)));
       case 'add_gui':
-        return this.addGUI(updatedModel, modification);
+        return this.addComponent(updatedModel, buildAgentComponent.gui(this.componentSpec(modification)));
       case 'remove_element':
         return this.removeElement(updatedModel, modification);
       default:
@@ -140,6 +142,48 @@ export class AgentDiagramModifier implements DiagramModifier {
   /** The endpoint node a transition names: "initial" → the StateInitialNode, else an AgentState. */
   private findEndpoint(model: BESSERModel, name: string): BesserNode | undefined {
     return name.toLowerCase() === 'initial' ? this.findInitialNode(model) : this.findStateNode(model, name);
+  }
+
+  /** "initial → state": wire the marker (added left of the state if missing) to `target` only. */
+  private setInitialState(model: BESSERModel, target: BesserNode): BESSERModel {
+    let marker = this.findInitialNode(model);
+    if (!marker) {
+      const height = target.height ?? 100;
+      marker = {
+        id: ModifierHelpers.generateUniqueId('initial'),
+        type: STATE_INITIAL as any,
+        position: { x: target.position.x - 120, y: target.position.y + height / 2 - 22.5 },
+        width: 45,
+        height: 45,
+        measured: { width: 45, height: 45 },
+        data: { name: '' },
+      };
+      ModifierHelpers.addNode(model, marker);
+    }
+    const m = model as any;
+    m.edges = (m.edges ?? []).filter((e: BesserEdge) => e.source !== marker!.id);
+    ModifierHelpers.addEdge(model, {
+      id: ModifierHelpers.generateUniqueId('transition'),
+      source: marker.id,
+      target: target.id,
+      type: 'AgentStateTransitionInit' as any,
+      sourceHandle: 'right',
+      targetHandle: 'left',
+      data: { params: {}, points: [] } as any,
+    });
+    return model;
+  }
+
+  /** `changes` + the target's `name` (the assistant may name a component on either). */
+  private componentSpec(modification: ModelModification): AgentChanges {
+    const changes = modification.changes as AgentChanges;
+    const targetName = (modification.target as AgentChanges).name;
+    return { ...changes, name: targetName || changes.name };
+  }
+
+  private addComponent(model: BESSERModel, component: AgentComponentEntry): BESSERModel {
+    componentsOf(model)[component.id] = component;
+    return model;
   }
 
   // ─── Action handlers ────────────────────────────────────────────────────
@@ -183,28 +227,12 @@ export class AgentDiagramModifier implements DiagramModifier {
   private addIntent(model: BESSERModel, modification: ModelModification): BESSERModel {
     const changes = modification.changes as AgentChanges;
     const target = modification.target;
-
-    const intentId = ModifierHelpers.generateUniqueId('intent');
-    const bodies: string[] = [];
-    for (const phrase of changes.trainingPhrases || []) {
-      const bodyId = ModifierHelpers.generateUniqueId('intentBody');
-      bodies.push(bodyId);
-      componentsOf(model)[bodyId] = {
-        id: bodyId,
-        name: phrase,
-        type: AgentComponentType.AgentIntentBody,
-        owner: intentId,
-      };
-    }
-
-    componentsOf(model)[intentId] = {
-      id: intentId,
-      name: target.intentName || changes.intentName || changes.name || '',
-      type: AgentComponentType.AgentIntent,
-      owner: null,
-      intent_description: changes.intentDescription || '',
-      bodies,
-    };
+    const { components } = buildIntentComponents({
+      intentName: target.intentName || changes.intentName || changes.name || '',
+      trainingPhrases: changes.trainingPhrases || [],
+      intentDescription: changes.intentDescription || changes.intent_description || '',
+    });
+    Object.assign(componentsOf(model), components);
     return model;
   }
 
@@ -236,7 +264,8 @@ export class AgentDiagramModifier implements DiagramModifier {
     if (!intent) {
       throw new Error(`Intent not found: ${intentName || intentId}`);
     }
-    const phrase = (modification.changes as AgentChanges).trainingPhrase;
+    const changes = modification.changes as AgentChanges;
+    const phrase = changes.trainingPhrase || changes.text;
     if (!phrase) {
       throw new Error('add_intent_training_phrase requires changes.trainingPhrase');
     }
@@ -286,11 +315,13 @@ export class AgentDiagramModifier implements DiagramModifier {
    * Add a transition between two states (or from the initial node). The
    * modeling assistant names both endpoints on the target
    * (`target.sourceStateName` / `target.targetStateName`; "initial" is the
-   * entry node).
+   * entry node); `changes.source` / `changes.target` are accepted too.
    */
   private addTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
     const changes = modification.changes as AgentChanges;
-    const { sourceStateName: sourceName, targetStateName: targetName } = modification.target;
+    const target = modification.target;
+    const sourceName: string | undefined = target.sourceStateName || changes.source;
+    const targetName: string | undefined = target.targetStateName || changes.target;
 
     if (!sourceName || !targetName) {
       throw new Error('Transition requires target.sourceStateName and target.targetStateName.');
@@ -298,35 +329,36 @@ export class AgentDiagramModifier implements DiagramModifier {
 
     const sourceNode = this.findEndpoint(model, sourceName);
     const targetNode = this.findStateNode(model, targetName);
+    if (targetNode && (sourceName.toLowerCase() === 'initial' || (sourceNode?.type as string) === STATE_INITIAL)) {
+      return this.setInitialState(model, targetNode);
+    }
     if (!sourceNode || !targetNode) {
       throw new Error(`Could not locate source (${sourceName}) or target (${targetName}) for transition.`);
     }
 
-    const isInitialTransition = (sourceNode.type as string) === STATE_INITIAL;
-    const name = changes.label || changes.name || '';
     const transitionData: Record<string, unknown> = {
-      label: name,
-      ...(name && { name }),
+      name: changes.label || changes.name || '',
+      params: {} as Record<string, string>,
       points: [],
       isManuallyLayouted: false,
     };
 
-    if (!isInitialTransition) {
-      // A transition that does not say what triggers it continues unconditionally, like a new arrow in the
-      // editor (an intent-matched one with no intent is an error at generation time).
-      Object.assign(transitionData, buildTransitionTrigger({
+    // A transition that does not say what triggers it continues unconditionally, like a new arrow in the
+    // editor (an intent-matched one with no intent is an error at generation time).
+    Object.assign(
+      transitionData,
+      buildTransitionConditionData({
+        ...changes,
         condition: changes.condition || 'auto',
-        intentName: changes.intentName || changes.name,
-        conditionValue: changes.conditionValue,
-        conditionCode: changes.conditionCode,
-      }));
-    }
+        intentName: changes.intentName || changes.conditionValue || changes.name,
+      }),
+    );
 
     const edge: BesserEdge = {
       id: ModifierHelpers.generateUniqueId('transition'),
       source: sourceNode.id,
       target: targetNode.id,
-      type: (isInitialTransition ? 'AgentStateTransitionInit' : 'AgentStateTransition') as any,
+      type: 'AgentStateTransition' as any,
       sourceHandle: 'right',
       targetHandle: 'left',
       data: transitionData as any,
@@ -339,7 +371,7 @@ export class AgentDiagramModifier implements DiagramModifier {
   private removeTransition(model: BESSERModel, modification: ModelModification): BESSERModel {
     const m = model as any;
     const edges: BesserEdge[] = m.edges ?? [];
-    const { transitionId, sourceStateName, targetStateName } = modification.target;
+    const { transitionId } = modification.target;
 
     if (transitionId) {
       if (!edges.some((e) => e.id === transitionId)) {
@@ -349,116 +381,20 @@ export class AgentDiagramModifier implements DiagramModifier {
       return model;
     }
 
-    if (!sourceStateName || !targetStateName) {
+    const sourceName: string | undefined = modification.target?.sourceStateName || modification.changes?.source;
+    const targetName: string | undefined = modification.target?.targetStateName || modification.changes?.target;
+    if (!sourceName || !targetName) {
       throw new Error(
         'remove_transition requires target.transitionId, or target.sourceStateName and target.targetStateName.',
       );
     }
-    const src = this.findEndpoint(model, sourceStateName);
-    const tgt = this.findStateNode(model, targetStateName);
+    const src = this.findEndpoint(model, sourceName);
+    const tgt = this.findStateNode(model, targetName);
     const match = src && tgt ? edges.find((e) => e.source === src.id && e.target === tgt.id) : undefined;
     if (!match) {
-      throw new Error(`No transition from ${sourceStateName} to ${targetStateName}.`);
+      throw new Error(`No transition from ${sourceName} to ${targetName}.`);
     }
     m.edges = edges.filter((e) => e.id !== match.id);
-    return model;
-  }
-
-  /** Add a RAG knowledge base component (off-canvas). */
-  private addRagElement(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const ragId = ModifierHelpers.generateUniqueId('rag');
-    componentsOf(model)[ragId] = {
-      id: ragId,
-      type: AgentComponentType.AgentRagElement,
-      name: modification.target.name || ch.name || 'RAG DB',
-      owner: null,
-      llm_name: ch.llm_name || '',
-      llm_prompt: ch.llm_prompt || '',
-      k: ch.k ?? 4,
-      embedding_provider: ch.embedding_provider || 'openai',
-    };
-    return model;
-  }
-
-  /** Add an LLM configuration component (off-canvas). */
-  private addLLM(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const llmId = ModifierHelpers.generateUniqueId('llm');
-    componentsOf(model)[llmId] = {
-      id: llmId,
-      type: AgentComponentType.AgentLLM,
-      name: modification.target.name || ch.name || 'LLM',
-      owner: null,
-      provider: ch.provider || 'openai',
-      num_previous_messages: ch.num_previous_messages ?? 1,
-      global_context: ch.global_context || '',
-    };
-    return model;
-  }
-
-  /** Add a tool component (off-canvas). */
-  private addTool(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const toolId = ModifierHelpers.generateUniqueId('tool');
-    componentsOf(model)[toolId] = {
-      id: toolId,
-      type: AgentComponentType.AgentTool,
-      name: modification.target.name || ch.name || 'Tool',
-      owner: null,
-      description: ch.description || '',
-      code: ch.code || '',
-    };
-    return model;
-  }
-
-  /** Add a skill component (off-canvas). */
-  private addSkill(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const skillId = ModifierHelpers.generateUniqueId('skill');
-    componentsOf(model)[skillId] = {
-      id: skillId,
-      type: AgentComponentType.AgentSkill,
-      name: modification.target.name || ch.name || 'Skill',
-      owner: null,
-      content: ch.content || '',
-      description: ch.description || '',
-    };
-    return model;
-  }
-
-  /** Add a workspace component (off-canvas). */
-  private addWorkspace(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const wsId = ModifierHelpers.generateUniqueId('workspace');
-    componentsOf(model)[wsId] = {
-      id: wsId,
-      type: AgentComponentType.AgentWorkspace,
-      name: modification.target.name || ch.name || 'Workspace',
-      owner: null,
-      path: ch.path || '',
-      description: ch.description || '',
-      writable: ch.writable !== false,
-      max_read_bytes: 200000,
-    };
-    return model;
-  }
-
-  /** Add a GUI page component (off-canvas). */
-  private addGUI(model: BESSERModel, modification: ModelModification): BESSERModel {
-    const ch = modification.changes as AgentChanges;
-    const guiId = ModifierHelpers.generateUniqueId('gui');
-    const guiPageId = ch.gui_id || modification.target.name || ch.name || 'gui_page';
-    componentsOf(model)[guiId] = {
-      id: guiId,
-      type: AgentComponentType.AgentGUI,
-      name: guiPageId,
-      owner: null,
-      gui_id: guiPageId,
-      persist: ch.persist !== false,
-      is_form: ch.is_form === true,
-      width: ch.width || '',
-    };
     return model;
   }
 

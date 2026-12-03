@@ -1,16 +1,23 @@
-import { AgentComponentType, BesserEditor, UMLModel, diagramBridge } from '@besser/wme';
+import { AgentComponentType, BesserEditor, UMLDiagramType, UMLModel, diagramBridge } from '@besser/wme';
 import type { CanvasView, LineageProvider } from '@besser/wme';
 import React, { useEffect, useLayoutEffect, useRef, useContext, useCallback, useMemo } from 'react';
+import { useStore } from 'react-redux';
+import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 
 import { toEditorLocale } from '../../../shared/i18n/languages';
 import { BesserEditorContext } from './besser-editor-context';
 import { describeLineageSource } from './lineageSource';
+import {
+  clearPendingLineageSelection,
+  setPendingLineageSelection,
+  takePendingLineageSelection,
+} from './pendingLineageSelection';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { isUMLModel, isV3UMLModel } from '../../../shared/types/project';
+import { isUMLModel, isV3UMLModel, SupportedDiagramType } from '../../../shared/types/project';
+import type { RootState } from '../../../app/store/store';
 import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../shared/utils/elementFocusSignal';
-import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import {
   updateDiagramModelThunk,
   selectActiveDiagram,
@@ -24,12 +31,30 @@ import {
   selectNNDiagrams,
 } from '../../../app/store/workspaceSlice';
 import { notifyError, reportError } from '../../../shared/services/errors/reportError';
+import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
 import { useTraceabilityProvider } from '../../traceability';
 
 // Zoom and scroll per diagram id, kept for the session so a rebuilt editor reopens where the user left it.
 const canvasViews = new Map<string, CanvasView>();
+
+/**
+ * Identifies the (project, diagram type, diagram index) tuple that the
+ * currently-mounted editor instance is bound to. Captured once at setup
+ * time and frozen for the editor's lifetime. Both the debounced save and
+ * the flush-on-cleanup path consult this against live Redux state before
+ * dispatching `updateDiagramModelThunk` — if the user has navigated to a
+ * different project (e.g. File > New Project) between scheduling and
+ * firing, the save targets the wrong project's diagram slot, which is
+ * how the StateMachine-then-new-project content-bleed regression
+ * manifested. Mismatched flushes are dropped instead.
+ */
+type EditorBinding = {
+  projectId: string | null;
+  diagramType: SupportedDiagramType;
+  diagramIndex: number;
+};
 
 export const BesserEditorComponent: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,9 +63,11 @@ export const BesserEditorComponent: React.FC = () => {
   const debouncedSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setupRunRef = useRef(0);
   const lastHandledRevisionRef = useRef(0);
+  const editorBindingRef = useRef<EditorBinding | null>(null);
   // The diagram the mounted editor shows (the active one in Redux may already be the next).
   const shownDiagramIdRef = useRef<string | null>(null);
   const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
   const options = useAppSelector(selectEditorOptions);
   const editorRevision = useAppSelector(selectEditorRevision);
@@ -52,9 +79,6 @@ export const BesserEditorComponent: React.FC = () => {
   const agenticEnabledRef = useRef(agenticEnabled);
   agenticEnabledRef.current = agenticEnabled;
   const { setEditor } = useContext(BesserEditorContext);
-  // Element id to select after the next editor rebuild (set by
-  // the lineage provider's onShowSource; consumed by the setup effect).
-  const pendingSelectionRef = useRef<string | null>(null);
   const { t, i18n } = useTranslation();
   const localeRef = useRef(toEditorLocale(i18n.resolvedLanguage ?? i18n.language));
   localeRef.current = toEditorLocale(i18n.resolvedLanguage ?? i18n.language);
@@ -114,12 +138,12 @@ export const BesserEditorComponent: React.FC = () => {
       },
       onShowSource: async (resolved) => {
         // Selected by the setup effect once the source diagram's editor is mounted.
-        pendingSelectionRef.current = resolved.sourceElementId;
+        setPendingLineageSelection(sourceDiagram.id, resolved.sourceElementId);
         try {
           await dispatch(openDiagramThunk({ diagramType: lineage.sourceDiagramType, index: sourceIndex })).unwrap();
         } catch (err) {
           console.error('[lineage] opening the source diagram failed:', err);
-          pendingSelectionRef.current = null;
+          clearPendingLineageSelection();
           reportError(t('editors.diagramTabs.lineage.openFailed'), { error: err });
         }
       },
@@ -152,6 +176,49 @@ export const BesserEditorComponent: React.FC = () => {
     return run;
   }, []);
 
+  // Returns true if the editor's captured binding still matches live
+  // Redux state. Used to gate save dispatches so a stale save from the
+  // previous diagram/project can't bleed into the freshly-loaded one.
+  const bindingMatchesCurrentState = useCallback((): boolean => {
+    const binding = editorBindingRef.current;
+    if (!binding) return false;
+    const { workspace } = store.getState();
+    return (
+      binding.projectId === (workspace.project?.id ?? null) &&
+      binding.diagramType === workspace.activeDiagramType &&
+      binding.diagramIndex === workspace.activeDiagramIndex
+    );
+  }, [store]);
+
+  // Flush any pending debounced save synchronously.
+  // Mirrors GraphicalUIEditor's flush-on-cleanup pattern so a rapid tab
+  // switch within the 300 ms debounce window doesn't drop the user's
+  // last keystroke.
+  //
+  // Content-bleed-on-new-project: only flush when the captured
+  // binding still matches live state. When `createProjectThunk` (or any
+  // other thunk that swaps the active project/diagram) runs while a
+  // debounced save is pending, the global Redux state has already moved
+  // on by the time we get here — dispatching `updateDiagramModelThunk`
+  // unguarded would write the old editor's model into the *new*
+  // project's diagram slot, leaving the canvas displaying stale content.
+  const flushPendingSave = useCallback(() => {
+    if (!debouncedSaveRef.current) return;
+    clearTimeout(debouncedSaveRef.current);
+    debouncedSaveRef.current = null;
+    const editor = editorRef.current;
+    if (!editor) return;
+    if (!bindingMatchesCurrentState()) return;
+    try {
+      // editor.model is a synchronous getter on the current state — by
+      // dispatching the thunk inline (no await), we hand the latest model
+      // to Redux before destroy() rips the editor down.
+      dispatch(updateDiagramModelThunk({ model: editor.model }));
+    } catch (error) {
+      console.warn('Failed to flush pending UML save on cleanup:', error);
+    }
+  }, [dispatch, bindingMatchesCurrentState]);
+
   const rememberView = useCallback(() => {
     const editor = editorRef.current;
     const diagramId = shownDiagramIdRef.current;
@@ -168,13 +235,12 @@ export const BesserEditorComponent: React.FC = () => {
   // Cleanup function
   const cleanupEditor = useCallback(async () => {
     rememberView();
-    // Clear any pending debounced save
-    if (debouncedSaveRef.current) {
-      clearTimeout(debouncedSaveRef.current);
-      debouncedSaveRef.current = null;
-    }
+    // Flush any pending debounced save before tearing the editor down.
+    // Without this, a keystroke within the last 300 ms of editing is lost.
+    flushPendingSave();
     const editor = editorRef.current;
     editorRef.current = null;
+    editorBindingRef.current = null;
     if (!editor) {
       await pendingDestroyRef.current;
       return;
@@ -185,7 +251,7 @@ export const BesserEditorComponent: React.FC = () => {
       modelSubscriptionRef.current = null;
     }
     await destroyEditorDeferred(editor);
-  }, [destroyEditorDeferred, rememberView]);
+  }, [destroyEditorDeferred, flushPendingSave, rememberView]);
 
   // Keep the diagramBridge's agentPlatform in sync with the active diagram's config.
   // This ensures editor popups read the correct platform even when the user hasn't
@@ -195,18 +261,22 @@ export const BesserEditorComponent: React.FC = () => {
     diagramBridge.setAgentPlatform(platform);
   }, [reduxDiagram]);
 
-  // Single writer of the agent component lists in diagramBridge (like the diagram
-  // references below): state/transition popups read LLM/GUI/RAG/intent names from it.
-  // Runs whenever the active diagram changes, including edits made in the agent
-  // components panel (which persist to storage and flow back through Redux).
+  // Single writer of the agent component lists in diagramBridge: the AgentState /
+  // transition inspectors read LLM / GUI / RAG / intent names from it. Runs whenever
+  // the active diagram changes, including edits made on the agent Components page
+  // (which persist to storage and flow back through Redux). Components live in the
+  // stored diagram's `model.components` (legacy canvas nodes are normalized in).
   useEffect(() => {
     const components = Object.values(getAgentComponents(reduxDiagram));
-    const ofType = (type: AgentComponentType) => components.filter((component) => (component.type as string) === type);
+    const ofType = (type: AgentComponentType) => components.filter((component) => component.type === type);
     const named = (type: AgentComponentType) => ofType(type).filter((component) => component.name);
 
     diagramBridge.setAgentGUIs(
-      ofType(AgentComponentType.AgentGUI)
-        .map((gui) => ({ name: gui.gui_id || gui.id, gui_id: gui.gui_id || '', is_form: !!gui.is_form })),
+      ofType(AgentComponentType.AgentGUI).map((gui) => ({
+        name: String(gui.gui_id || gui.name || gui.id),
+        gui_id: String(gui.gui_id || ''),
+        is_form: !!gui.is_form,
+      })),
     );
     diagramBridge.setAgentIntents(
       named(AgentComponentType.AgentIntent).map((intent) => ({ name: String(intent.name), id: intent.id })),
@@ -233,11 +303,12 @@ export const BesserEditorComponent: React.FC = () => {
       .filter(d => d.id && d.title)
       .map(d => ({ id: d.id, name: d.title }));
 
+    diagramBridge.setStateMachineDiagrams(stateMachines);
+    // Targets for methods implemented by a neural network (`neuralNetworkId`).
     const neuralNetworks = neuralNetworkDiagrams
       .filter(d => d.id && d.title)
       .map(d => ({ id: d.id, name: d.title }));
 
-    diagramBridge.setStateMachineDiagrams(stateMachines);
     diagramBridge.setQuantumCircuitDiagrams(quantumCircuits);
     diagramBridge.setNeuralNetworkDiagrams(neuralNetworks);
   }, [stateMachineDiagrams, quantumCircuitDiagrams, nnDiagrams]);
@@ -288,6 +359,18 @@ export const BesserEditorComponent: React.FC = () => {
       const currentDiagram = reduxDiagramRef.current;
       const savedView = currentDiagram ? canvasViews.get(currentDiagram.id) : undefined;
 
+      // Capture the (project, diagram type, diagram index) identity that
+      // this editor instance is bound to. Used by `flushPendingSave` and
+      // the debounced subscriber to refuse writes when the user has
+      // navigated to a different project/diagram between when the save
+      // was scheduled and when it would have fired.
+      const setupState = store.getState().workspace;
+      editorBindingRef.current = {
+        projectId: setupState.project?.id ?? null,
+        diagramType: setupState.activeDiagramType,
+        diagramIndex: setupState.activeDiagramIndex,
+      };
+
       // A v3 model that failed to migrate cannot be shown; open read-only
       // so no edit can replace it (the save thunk refuses too).
       const legacyV3 = !!currentDiagram?.model && isV3UMLModel(currentDiagram.model);
@@ -313,9 +396,24 @@ export const BesserEditorComponent: React.FC = () => {
         return;
       }
 
+      // Library notices meant for the user; the other kinds are internal warnings.
+      nextEditor.subscribeToBesserErrors((err) => {
+        if (err.kind === 'pasteRefused') toast.info(err.message, { toastId: 'paste-refused' });
+      });
+
       // Load diagram model if available (only UML models)
       if (currentDiagram?.model && isUMLModel(currentDiagram.model)) {
         nextEditor.model = currentDiagram.model;
+      }
+
+      // Seed the cross-diagram bridge from the freshly-loaded ClassDiagram
+      // so the very first paint (before any user edits) has live data.
+      if (currentOptions.type === UMLDiagramType.ClassDiagram && isUMLModel(nextEditor.model)) {
+        try {
+          diagramBridge.setClassDiagramData(nextEditor.model);
+        } catch {
+          /* bridge not available */
+        }
       }
 
       // If a lineage click-through requested a source-element
@@ -323,8 +421,9 @@ export const BesserEditorComponent: React.FC = () => {
       // model is loaded.
       // A "Your model" click raises the same kind of request from outside.
       const focusId = consumeElementFocusRequest();
+      const elementId = takePendingLineageSelection(currentDiagram?.id);
       // A requested element focus or selection moves the viewport itself and wins over the saved view.
-      const restoreView = savedView && !focusId && !pendingSelectionRef.current;
+      const restoreView = savedView && !focusId && !elementId;
       if (focusId) {
         setTimeout(() => {
           try {
@@ -334,9 +433,7 @@ export const BesserEditorComponent: React.FC = () => {
           }
         }, 50);
       }
-      if (pendingSelectionRef.current) {
-        const elementId = pendingSelectionRef.current;
-        pendingSelectionRef.current = null;
+      if (elementId) {
         // Small delay so the editor's internal model state has fully
         // settled after the model was applied.
         setTimeout(() => {
@@ -348,10 +445,33 @@ export const BesserEditorComponent: React.FC = () => {
         }, 50);
       }
 
-      // Subscribe to model changes (debounced to avoid excessive localStorage writes on every keystroke)
+      // Subscribe to model changes.
+      // - Redux persistence is debounced (300 ms) to avoid excessive
+      //   localStorage writes on every keystroke.
+      // - The cross-diagram bridge (consumed by ObjectDiagram/UserDiagram
+      //   palettes) is updated SYNCHRONOUSLY on every model commit so it
+      //   never lags the live ClassDiagram editor. fix
+      //   for: previously the bridge was fed from a debounced
+      //   Redux selector in DiagramTabs.tsx, which trailed the editor by
+      //   one 300 ms window.
+      const isClassDiagram = currentOptions.type === UMLDiagramType.ClassDiagram;
       modelSubscriptionRef.current = nextEditor.subscribeToModelChange((model: UMLModel) => {
+        if (isClassDiagram) {
+          try {
+            diagramBridge.setClassDiagramData(model);
+          } catch {
+            /* bridge not available */
+          }
+        }
         if (debouncedSaveRef.current) clearTimeout(debouncedSaveRef.current);
         debouncedSaveRef.current = setTimeout(() => {
+          debouncedSaveRef.current = null;
+          // Guard against the project being swapped (e.g. via
+          // `createProjectThunk` / `loadProjectThunk`) between the
+          // model change and the debounce firing. Without this check
+          // the dispatched thunk reads live Redux state and writes the
+          // stale model into the *new* project's matching slot.
+          if (!bindingMatchesCurrentState()) return;
           dispatch(updateDiagramModelThunk({ model }));
         }, 300);
       });
@@ -373,7 +493,15 @@ export const BesserEditorComponent: React.FC = () => {
     };
 
     setupEditor().catch(notifyError('Editor setup'));
-  }, [editorRevision, cleanupEditor, dispatch, setEditor, t]);
+  }, [
+    editorRevision,
+    cleanupEditor,
+    dispatch,
+    setEditor,
+    store,
+    bindingMatchesCurrentState,
+    t,
+  ]);
 
   // Show or hide the agentic BPMN controls when the perspectives change.
   useEffect(() => {

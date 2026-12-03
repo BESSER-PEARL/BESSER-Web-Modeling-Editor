@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const toastMock = vi.hoisted(() => ({ warning: vi.fn(), error: vi.fn() }));
+vi.mock('react-toastify', () => ({ toast: toastMock }));
+
 import { ProjectStorageRepository } from '../ProjectStorageRepository';
 import { createDefaultProject } from '../../../types/project';
 import { localStorageProjectPrefix, localStorageProjectsList } from '../../../constants/constant';
@@ -76,6 +79,7 @@ describe('pre-migration backups and the storage quota', () => {
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: new QuotaStorage() });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    toastMock.error.mockClear();
   });
   afterEach(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
@@ -103,15 +107,22 @@ describe('pre-migration backups and the storage quota', () => {
   });
 
   it('removes backups to make room for a save instead of failing it', () => {
-    const a = storeV3Project('A', 400_000);
-    const b = storeV3Project('B', 400_000);
+    const a = storeV3Project('A', 1_000_000);
+    const b = storeV3Project('B', 1_000_000);
     ProjectStorageRepository.loadProject(a);
     ProjectStorageRepository.loadProject(b);
     expect(backupKeys()).toHaveLength(2);
 
-    const big = createDefaultProject('Big', 'z'.repeat(3_800_000), '');
+    const big = createDefaultProject('Big', 'z'.repeat(1_500_000), '');
     expect(() => ProjectStorageRepository.saveProject(big)).not.toThrow();
     expect(backupKeys()).toEqual([]);
     expect(ProjectStorageRepository.loadProject(big.id)?.name).toBe('Big');
+  });
+
+  it('tells the user when a save fails because storage is full', () => {
+    localStorage.setItem('besser_other', 'o'.repeat(5_000_000));
+    const project = createDefaultProject('P', 'p'.repeat(500_000), '');
+    expect(() => ProjectStorageRepository.saveProject(project)).toThrow('storage is full');
+    expect(toastMock.error).toHaveBeenCalledWith(expect.stringContaining('storage is full'), expect.anything());
   });
 });

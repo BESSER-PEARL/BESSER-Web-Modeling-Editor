@@ -11,7 +11,7 @@
  *     `node.data.attributes` ({id, name, attributeOperator, value,
  *     attributeId?}) — there is no separate UserModelAttribute node,
  *   - the metamodel class icon is a plain `data.icon` SVG string (no
- *     separate UserModelIcon node),
+ *     separate UserModelIcon node) and the node renders in icon view,
  *   - links are `UserModelLink` edges (the library's default edge type for
  *     UserDiagram; handled exactly like ObjectLink).
  */
@@ -52,6 +52,8 @@ export class UserDiagramConverter implements DiagramConverter {
       name: profileName,
       attributes,
       methods: [],
+      // User diagrams render in icon view (the v3 fork's preferred preview).
+      view: 'icon',
     };
     if (spec?.className) data.className = spec.className;
     if (spec?.classId) data.classId = spec.classId;
@@ -77,7 +79,7 @@ export class UserDiagramConverter implements DiagramConverter {
 
   convertCompleteSystem(systemSpec: any) {
     this.positionGenerator.reset();
-    const model = createEmptyV4Model('UserDiagram');
+    const model = createEmptyV4Model('UserDiagram', systemSpec?.systemName || '');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     const profileIdMap: Record<string, string> = {};
@@ -86,8 +88,11 @@ export class UserDiagramConverter implements DiagramConverter {
       const position = profileSpec.position || this.positionGenerator.getNextPosition();
       const { nodes: built } = this.convertSingleElement(profileSpec, position);
       const node = built[0];
-      const key = profileSpec.profileName || profileSpec.className;
-      if (key) profileIdMap[key] = node.id;
+      // Links may reference a profile by its instance name OR its class name.
+      if (profileSpec.profileName) profileIdMap[profileSpec.profileName] = node.id;
+      if (profileSpec.className && !profileIdMap[profileSpec.className]) {
+        profileIdMap[profileSpec.className] = node.id;
+      }
       nodes.push(node);
     });
 

@@ -14,7 +14,7 @@ import { AgentDiagramModifier } from '../modifiers/AgentDiagramModifier';
 import { BPMNDiagramModifier } from '../modifiers/BPMNDiagramModifier';
 import { ClassDiagramConverter } from '../converters/ClassDiagramConverter';
 import { ObjectDiagramConverter } from '../converters/ObjectDiagramConverter';
-import { AgentDiagramConverter } from '../converters/AgentDiagramConverter';
+import { AgentDiagramConverter, buildTransitionConditionData } from '../converters/AgentDiagramConverter';
 import { UMLModelingService } from '../UMLModelingService';
 import { createEmptyV4Model } from '../shared/v4Builders';
 
@@ -254,15 +254,42 @@ describe('agent initial state', () => {
 
   const initEdges = (m: any) => m.edges.filter((e: any) => e.type === 'AgentStateTransitionInit');
 
-  it('add_transition from "initial" wires the initial node to the state; remove_transition removes it', () => {
-    const modifier = new AgentDiagramModifier();
-    const marker = { id: 'init', type: 'StateInitialNode', position: { x: -120, y: 0 }, width: 45, height: 45, data: { name: '' } };
-    const wired: any = modifier.applyModification(model('AgentDiagram', [marker, agentState('s1', 'Welcome')]), {
+  it('add_transition from "initial" draws the initial node and wires it to the state', () => {
+    const start = model('AgentDiagram', [agentState('s1', 'Welcome'), agentState('s2', 'Menu')]);
+    const result: any = new AgentDiagramModifier().applyModification(start, {
       action: 'add_transition',
       target: { sourceStateName: 'initial', targetStateName: 'Welcome' },
       changes: {},
     } as any);
-    expect(initEdges(wired).map((e: any) => [e.source, e.target])).toEqual([['init', 's1']]);
+    const marker = result.nodes.find((n: any) => n.type === 'StateInitialNode');
+    expect(marker).toBeDefined();
+    expect(initEdges(result).map((e: any) => [e.source, e.target])).toEqual([[marker.id, 's1']]);
+  });
+
+  it('add_transition from "initial" moves the init edge (one initial state)', () => {
+    const start = model('AgentDiagram', [agentState('s1', 'Welcome'), agentState('s2', 'Menu')]);
+    const modifier = new AgentDiagramModifier();
+    const once: any = modifier.applyModification(start, {
+      action: 'add_transition',
+      target: { sourceStateName: 'initial', targetStateName: 'Welcome' },
+      changes: {},
+    } as any);
+    const result: any = modifier.applyModification(once, {
+      action: 'add_transition',
+      target: { sourceStateName: 'initial', targetStateName: 'Menu' },
+      changes: {},
+    } as any);
+    expect(result.nodes.filter((n: any) => n.type === 'StateInitialNode')).toHaveLength(1);
+    expect(initEdges(result).map((e: any) => e.target)).toEqual(['s2']);
+  });
+
+  it('remove_transition from "initial" removes the init edge', () => {
+    const modifier = new AgentDiagramModifier();
+    const wired: any = modifier.applyModification(model('AgentDiagram', [agentState('s1', 'Welcome')]), {
+      action: 'add_transition',
+      target: { sourceStateName: 'initial', targetStateName: 'Welcome' },
+      changes: {},
+    } as any);
     const result: any = modifier.applyModification(wired, {
       action: 'remove_transition',
       target: { sourceStateName: 'initial', targetStateName: 'Welcome' },
@@ -277,12 +304,7 @@ describe('agent initial state', () => {
 // reads as `when_intent_matched`; the port defaulted to 'auto'.
 describe('agent transition defaults', () => {
   it('the converter defaults to when_intent_matched', () => {
-    const converted: any = new AgentDiagramConverter().convertCompleteSystem({
-      states: [{ stateName: 'A' }, { stateName: 'B' }],
-      transitions: [{ source: 'A', target: 'B' }],
-    });
-    const edge = converted.edges.find((e: any) => e.type === 'AgentStateTransition');
-    expect(edge.data).toMatchObject({
+    expect(buildTransitionConditionData({})).toEqual({
       transitionType: 'predefined',
       predefined: { predefinedType: 'when_intent_matched', intentName: '' },
     });

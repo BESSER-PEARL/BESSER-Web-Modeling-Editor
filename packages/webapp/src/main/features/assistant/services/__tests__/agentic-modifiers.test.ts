@@ -82,13 +82,36 @@ describe('BPMNDiagramModifier pools and lanes', () => {
 
   it('adds a plain lane unless the change asks for an agentic one', () => {
     const plain = modifier.applyModification(pooledBpmn(), mod('add_swimlane', { nodeName: 'Ops' }, { poolName: 'Shop' }));
-    expect(byName(plain, 'Ops')).toMatchObject({ type: 'bpmnSwimlane', parentId: 'pool', data: { isAgentic: false } });
+    expect(byName(plain, 'Ops')).toMatchObject({ type: 'bpmnSwimlane', parentId: 'pool' });
+    expect(byName(plain, 'Ops').data).not.toHaveProperty('isAgentic');
 
     const agentic = modifier.applyModification(
       pooledBpmn(),
       mod('add_swimlane', { nodeName: 'Bot' }, { poolName: 'Shop', isAgentic: true }),
     );
     expect(byName(agentic, 'Bot')).toMatchObject({ data: { isAgentic: true } });
+  });
+
+  it('migrates a legacy lane role and clamps lane numbers', () => {
+    const added = modifier.applyModification(
+      pooledBpmn(),
+      mod('add_swimlane', { nodeName: 'Boss' }, { poolName: 'Shop', isAgentic: true, role: 'manager', trustScore: 150, multiplicity: 0 }),
+    );
+    expect(byName(added, 'Boss').data).toMatchObject({ role: 'supervision', trustScore: 100, multiplicity: 1 });
+
+    const modified = modifier.applyModification(
+      pooledBpmn(),
+      mod('modify_swimlane', { swimlaneName: 'Sales' }, { isAgentic: true, role: 'worker', trustScore: -5, multiplicity: 3 }),
+    );
+    expect(byName(modified, 'Sales').data).toMatchObject({ role: 'solution', trustScore: 0, multiplicity: 3 });
+  });
+
+  it('puts a task added to a lane inside that lane', () => {
+    const result = modifier.applyModification(pooledBpmn(), mod('add_task', { nodeName: 'Ship' }, { owner: 'Billing' }));
+    const task = byName(result, 'Ship');
+    expect(task.parentId).toBe('other');
+    const lane = byName(result, 'Billing');
+    expect(task.position.x + task.width).toBeLessThanOrEqual(lane.width);
   });
 
   it('makes a flow between different pools a message flow', () => {
@@ -149,6 +172,8 @@ describe('ComponentDiagramModifier', () => {
     );
     const reviewer = byName(result, 'Reviewer');
     expect(reviewer).toMatchObject({ type: 'component', parentId: 'sub', data: { stereotype: 'supervision' } });
+    const sub = byName(result, 'Core');
+    expect(reviewer.position.y + reviewer.height).toBeLessThanOrEqual(sub.height);
     expect((result as any).edges.at(-1)).toMatchObject({
       type: 'ComponentDependency',
       source: reviewer.id,
@@ -311,10 +336,11 @@ describe('DeploymentDiagramModifier', () => {
     );
   });
 
-  it('puts an artifact into the named Node', () => {
+  it('stacks an artifact inside the named Node', () => {
     const withNode = model('DeploymentDiagram', [node('node', 'deploymentNode', 'Server')]);
     const result = modifier.applyModification(withNode, mod('add_artifact', { elementName: 'app.jar' }, { owner: 'Server' }));
     const artifact = byName(result, 'app.jar');
     expect(artifact).toMatchObject({ type: 'deploymentArtifact', parentId: 'node', data: { manifests: [] } });
+    expect(artifact.position.y + artifact.height).toBeLessThanOrEqual(byName(result, 'Server').height);
   });
 });

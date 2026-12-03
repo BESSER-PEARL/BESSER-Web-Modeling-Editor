@@ -84,7 +84,9 @@
       "unknown": "{{repo}}: no se pudo acceder a GitHub",
       "unlinked": "Vincular este proyecto a un repositorio de GitHub",
       "not-in-tab": "{{repo}}: GitHub no está conectado en esta pestaña"
-    }
+    },
+    "baseGuiPage": "Página base",
+    "selectGuiVariant": "Seleccionar la variante de página"
   },
   "nav": {
     "editors": "Editores",
@@ -193,7 +195,8 @@
       "howItWorks": "¿Cómo funciona este editor?",
       "startTutorial": "Iniciar tutorial",
       "keyboardShortcuts": "Atajos de teclado",
-      "aboutBesser": "Acerca de BESSER"
+      "aboutBesser": "Acerca de BESSER",
+      "tutorials": "Tutoriales"
     }
   },
   "agentConfig": {
@@ -623,6 +626,8 @@
       "springPackageNameInvalid": "El nombre del paquete debe ser un paquete Java válido, p. ej. com.example.",
       "openUmlBeforeDeploy": "Abre un diagrama UML antes de desplegar.",
       "noValidPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Cree asignaciones y guarde variantes personalizadas primero.",
+      "openBpmnEditor": "Abre un diagrama BPMN antes de exportar a BPMN 2.0 XML.",
+      "qualityCheckUnavailable": "La comprobación de calidad aún no está disponible para este editor.",
       "traceNotRecorded": "El código se generó, pero su traza no se registró: el backend no pudo trazar esta generación."
     },
     "context": {
@@ -650,6 +655,11 @@
       "invalidGovernance": "Revise la política de gobernanza de la compuerta «{{gateway}}». Consulte la consola del navegador para más detalles.",
       "deploymentDiagramRequired": "No se encontró contenido en el diagrama de despliegue: añada al menos un elemento antes de generar.",
       "noLinkedAgents": "Todavía no hay ningún agente vinculado a un artefacto. Derive el diagrama de despliegue mediante BPMN → Componente para conectar los contextos de agente."
+    },
+    "readAloudAudio": {
+      "title": "¿Generar sin audio?",
+      "description": "No se pudo crear el audio de los textos de lectura en voz alta: {{reason}} ¿Desea generar la aplicación web de todos modos, sin el audio? Los textos se mantienen como texto sin formato.",
+      "confirm": "Generar sin audio"
     }
   },
   "project": {
@@ -850,7 +860,9 @@
         "propertiesPanel": "Panel de propiedades",
         "propertiesPanelDesc": "Usar el panel lateral derecho en lugar del cuadro emergente flotante",
         "classNotation": "Notación del diagrama de clases",
-        "classNotationDesc": "UML (predeterminado) muestra clases UML estándar; ER muestra una representación entidad/relación al estilo Chen"
+        "classNotationDesc": "UML (predeterminado) muestra clases UML estándar; ER muestra una representación entidad/relación al estilo Chen",
+        "iconView": "Vista de iconos",
+        "iconViewDesc": "Mostrar los objetos con el icono de su clase en lugar de la tabla de atributos"
       },
       "diagrams": {
         "title": "Diagramas",
@@ -901,7 +913,7 @@
           "ObjectDiagram": "Instancias de un diagrama de clases, usadas para pruebas y validación OCL.",
           "StateMachineDiagram": "Modelado de comportamiento basado en estados.",
           "AgentDiagram": "Especificación de agente conversacional / de IA.",
-          "UserDiagram": "Actores y sus interacciones.",
+          "UserDiagram": "Perfiles de usuario (datos demográficos, accesibilidad, competencias, cultura) para la personalización.",
           "GUINoCodeDiagram": "Diseño de interfaz gráfica de usuario (inspirado en IFML).",
           "QuantumCircuitDiagram": "Especificación de programa cuántico.",
           "BPMN": "Notación de Modelo y Proceso de Negocio.",
@@ -943,7 +955,8 @@
         "Quantum Circuit": "Circuito cuántico",
         "Neural Network": "Red neuronal",
         "Full Project": "Proyecto completo",
-        "Multi-agent": "Multiagente"
+        "Multi-agent": "Multiagente",
+        "BPMN Diagram": "Diagrama BPMN"
       },
       "confirm": {
         "title": "Diagrama existente detectado",
@@ -1546,10 +1559,10 @@
     "chat": {
       "newChat": "Nuevo chat",
       "newConversationTitle": "Iniciar una nueva conversación",
-      "newChatConfirm": "¿Iniciar un chat nuevo? Se borrará la conversación actual.",
-      "newChatConfirmWithRun": "¿Iniciar un chat nuevo? Se borrará la conversación actual y se detendrá la generación en curso.",
+      "newChatConfirm": "¿Iniciar un nuevo chat? Se borrará la conversación actual.",
+      "newChatConfirmWithRun": "¿Iniciar un nuevo chat? Se borrará la conversación actual y se detendrá la generación en curso.",
       "explainModel": "Explicar este modelo",
-      "explainModelTitle": "Obtén un resumen claro de tu modelo: lo que representa y cómo se relaciona",
+      "explainModelTitle": "Obtén un resumen en lenguaje sencillo de tu modelo: los elementos principales que describe y cómo se relacionan",
       "moreActions": "Más acciones",
       "yourModel": "Tu modelo",
       "hideYourModel": "Ocultar tu modelo",
@@ -1667,6 +1680,31 @@
         "checksOff": "No se comprueba en este servidor: {{checks}}",
         "verifiedBlurb": "Ejercitado por una llamada a la aplicación en ejecución, con la evidencia.",
         "footer": "Verificado significa que una llamada a la aplicación en ejecución lo ejercitó. Encontrado en el código significa que su fuente está citada, pero nada lo ejecutó. No se pudo verificar significa que no hay evidencia en ningún sentido — no es un aprobado."
+      }
+    },
+    "modelOverview": {
+      "title": "Tu modelo",
+      "close": "Cerrar la vista general del modelo",
+      "empty": "Aún no hay nada modelado: pide al asistente que cree un sistema y el plano aparecerá aquí.",
+      "dataModel": "Modelo de datos",
+      "relationships": "Relaciones",
+      "screens": "Pantallas",
+      "constraints": "Restricciones",
+      "unnamed": "Sin nombre",
+      "page": "Página",
+      "kinds": {
+        "class": "clase",
+        "enum": "enumeración",
+        "interface": "interfaz",
+        "abstract": "abstracta"
+      },
+      "relationKinds": {
+        "association": "asociación",
+        "inheritance": "herencia",
+        "composition": "composición",
+        "aggregation": "agregación",
+        "realization": "realización",
+        "dependency": "dependencia"
       }
     },
     "openingGitHubSave": "Abriendo «Guardar en GitHub».",
@@ -2276,6 +2314,10 @@
       "backOnline": "De nuevo en línea.",
       "dismiss": "Descartar aviso de sin conexión"
     },
+    "storage": {
+      "saveFailedFull": "El almacenamiento del navegador está lleno, así que no se pudieron guardar sus cambios. Exporte sus proyectos y elimine los que ya no necesite.",
+      "nearlyFull": "El almacenamiento del navegador está al {{percent}} %. Exporte sus proyectos y elimine los que ya no necesite para no perder cambios."
+    },
     "byok": {
       "toast": {
         "keySaved": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}.",
@@ -2372,6 +2414,10 @@
       "generateObjectsTooltip": "Crea una instancia de objeto por cada clase del diagrama referenciado, con valores predeterminados para cada atributo.",
       "generate": "Generar",
       "noClassDiagramsAvailable": "No hay diagramas de clases disponibles",
+      "profileFormOpen": "Editar como formulario",
+      "profileFormClose": "Cerrar formulario",
+      "profileFormOpenTitle": "Editar este perfil con un formulario guiado",
+      "profileFormCloseTitle": "Cerrar el formulario del perfil de usuario",
       "deleteConfirmTitle": "¿Eliminar este diagrama?",
       "deleteConfirmDescription": "«{{title}}» y todo su contenido se quitarán del proyecto. Esta acción no se puede deshacer.",
       "deleteConfirmAction": "Eliminar diagrama",
@@ -2792,7 +2838,27 @@
         "regenerateWithAi": "Regenerar con IA",
         "replaceWithBase": "Reemplazar con base",
         "untitledPage": "Página sin título",
-        "copySuffix": "Copia"
+        "copySuffix": "Copia",
+        "definedGuiRules": "Reglas de personalización de la GUI definidas",
+        "definedGuiRulesDescription": "La página se adapta con las reglas de contenido, texto y estilo de la GUI de este perfil. La adaptación del contenido y los cambios de texto usan un LLM.",
+        "pagesLabel": "Páginas",
+        "allPages": "Todas las páginas",
+        "guiSettings_one": "{{count}} ajuste de GUI definido para este perfil.",
+        "guiSettings_other": "{{count}} ajustes de GUI definidos para este perfil.",
+        "readAloudHint": " La lectura en voz alta añade controles de reproducción debajo de los bloques de texto.",
+        "noGuiRules": "No hay reglas de GUI definidas para este perfil. Añádalas primero en el perfil de usuario, en GUI ? Presentación, Contenido o Modalidad.",
+        "translatePage": "Traduciendo el texto de la página",
+        "personalizePageText": "Personalizando el texto de la página",
+        "visualFallbackText": "¿Continuar solo con las reglas visuales? La personalización del texto falló, por lo que se mantendrá la redacción original.",
+        "visualFallbackRules": "¿Continuar aplicando las reglas de GUI definidas a la página base?",
+        "visualFallbackCopy": "¿Aun así desea crear una copia para personalizarla manualmente?",
+        "applyVisualRules": "Aplicar reglas visuales",
+        "applyRules": "Aplicar reglas",
+        "variantExistsRulesDescription": "Ya existe una variante personalizada para \"{{name}}\". Si la crea de nuevo, su contenido actual se reemplazará por la página base y se aplicarán las reglas de GUI definidas. ¿Continuar?",
+        "regenerateAi": "Regenerar con IA",
+        "createVariantsTitle": "Crear variantes de página",
+        "createVariantsDescription": "Elija un perfil de usuario y las páginas que desea personalizar.",
+        "createVariants": "Crear variantes"
       },
       "columnsManager": {
         "title": "Columnas de la tabla",
@@ -2981,6 +3047,30 @@
         "hint": "Haz clic en una página para abrirla",
         "summary": "Páginas: {{pages}} · Enlaces en las páginas: {{links}}",
         "canvasLabel": "Mapa de navegación. Páginas: {{pages}}. Enlaces en las páginas: {{links}}."
+      },
+      "readAloud": {
+        "play": "Reproducir",
+        "playSummary": "Reproducir el resumen",
+        "listenText": "Escuchar este texto",
+        "listenSummary": "Escuchar el resumen",
+        "summaryAudio": "Audio del resumen",
+        "textAudio": "Audio del texto",
+        "stop": "Detener",
+        "pause": "Pausa",
+        "generating": "Generando…",
+        "generatingAudio": "Generando audio…",
+        "aiVoice": "Voz generada por IA",
+        "previewFailed": "Falló la vista previa del audio. Pulse Reproducir para intentarlo de nuevo.",
+        "playbackFailed": "No se pudo reproducir el audio. Pulse Reproducir para generarlo de nuevo.",
+        "errors": {
+          "unexpectedResponse": "El servicio de audio devolvió una respuesta inesperada. Inténtelo de nuevo más tarde.",
+          "noReadableText": "Este elemento no tiene texto legible para previsualizar.",
+          "oneBlockAtATime": "Previsualice un solo bloque de texto a la vez.",
+          "invalidClip": "El servicio de audio devolvió un clip no válido. Inténtelo de nuevo.",
+          "unavailable": "La vista previa de audio no está disponible en este servidor.",
+          "timeout": "La generación de audio agotó el tiempo de espera. Inténtelo de nuevo con un bloque de texto más corto.",
+          "canceled": "Vista previa cancelada"
+        }
       }
     },
     "loadingGuiEditor": "Cargando el editor de GUI…",
@@ -3428,7 +3518,8 @@
       },
       "palette": {
         "heading": "Tipos de nodo",
-        "hint": "Arrastra un tipo de nodo al lienzo para crear un nodo nuevo. Para crear una relación entre nodos existentes, haz clic en <action>{{addRelation}}</action> en la barra de herramientas y luego en el nodo origen seguido del nodo destino."
+        "hint": "Arrastra un tipo de nodo al lienzo para crear un nodo nuevo. Para crear una relación entre nodos existentes, haz clic en <action>{{addRelation}}</action> en la barra de herramientas y luego en el nodo origen seguido del nodo destino.",
+        "canvasHint": "Arrastra sobre el lienzo vacío para seleccionar varios. Mantén Espacio para desplazarte."
       },
       "toolbar": {
         "addRelation": "Añadir relación",
@@ -3454,7 +3545,8 @@
         "autoLayout": "Diseño automático",
         "fitToView": "Ajustar a la vista",
         "zoomIn": "Acercar",
-        "zoomOut": "Alejar"
+        "zoomOut": "Alejar",
+        "resetZoom": "Restablecer el zoom al 100%"
       },
       "nodeList": {
         "heading": "Nodos ({{count}})",
@@ -3758,12 +3850,14 @@
     "success": {
       "diagram": "Diagrama {{diagramType}} importado correctamente y añadido al proyecto «{{projectName}}». Este diagrama se ha convertido del formato {{fileType}} al nuevo formato de proyecto.",
       "kg": "Diagrama {{diagramType}} importado correctamente desde Knowledge Graph y añadido al proyecto «{{projectName}}».",
-      "image": "Diagrama {{diagramType}} importado correctamente desde una imagen y añadido al proyecto «{{projectName}}»."
+      "image": "Diagrama {{diagramType}} importado correctamente desde una imagen y añadido al proyecto «{{projectName}}».",
+      "diagramImported": "Diagrama {{diagramType}} importado en el proyecto \"{{projectName}}\"."
     },
     "descriptions": {
       "imported": "Diagrama {{diagramType}} importado",
       "importedFromKg": "Diagrama {{diagramType}} importado desde Knowledge Graph",
-      "importedFromImage": "Diagrama {{diagramType}} importado desde una imagen"
+      "importedFromImage": "Diagrama {{diagramType}} importado desde una imagen",
+      "importedFromBpmnXml": "Importado desde BPMN 2.0 XML"
     },
     "errors": {
       "title": "Error en la importación",
@@ -3779,7 +3873,13 @@
       "couldNotImportFromKg": "No se pudo importar el diagrama desde Knowledge Graph: {{message}}",
       "couldNotImportFromImage": "No se pudo importar el diagrama desde una imagen: {{message}}",
       "readFileFailed": "No se pudo leer el archivo",
-      "invalidFromBackend": "El backend devolvió un diagrama no válido"
+      "invalidFromBackend": "El backend devolvió un diagrama no válido",
+      "couldNotParseError": "No se pudo analizar la respuesta de error",
+      "unsupportedFileTypeBpmn": "Tipo de archivo no compatible. Selecciona un archivo .json, .py o .bpmn.",
+      "invalidJson": "El archivo no es un JSON válido.",
+      "unsupportedProjectFile": "El archivo no es una exportación de proyecto o diagrama de BESSER.",
+      "projectUnreadable": "No se pudo leer el proyecto de este archivo.",
+      "projectInvalid": "El archivo no es un proyecto de BESSER válido."
     },
     "warnings": {
       "danglingAgentRef": "El elemento «{{name}}» enlaza un comportamiento de agente que no está en este proyecto. Use «Definir comportamiento del agente» en él para crear uno nuevo.",
@@ -3826,6 +3926,11 @@
     "toasts": {
       "migratedFromV3": "Diagrama migrado del esquema v3 al v4 durante la importación.",
       "migratedFromV3Many": "Diagramas migrados del esquema v3 a v4 al importar."
+    },
+    "bpmn": {
+      "defaultTitle": "BPMN importado",
+      "warningsSummary": "BPMN importado con {{count}} advertencia(s) de validación:",
+      "moreWarnings": "…y {{count}} más"
     }
   },
   "knowledgeGraph": {
@@ -3982,6 +4087,12 @@
       "failed": "Falló la comprobación semántica: {{error}}",
       "errorsLabel": "Errores:",
       "warningsLabel": "Advertencias:"
+    },
+    "personalization": {
+      "profileLevel": "Usuario (nivel de perfil)",
+      "element": "elemento",
+      "unnamedProfile": "perfil sin nombre",
+      "conflict": "Conflicto de personalización en el perfil {{profile}}: el campo \"{{field}}\" tiene valores incompatibles: {{details}}."
     }
   },
   "quantum": {
@@ -4108,7 +4219,10 @@
       "embeddingBaseUrl": "URL base de embedding",
       "embeddingBaseUrlPlaceholder": "http://localhost:11434",
       "embeddingModel": "Modelo de embedding",
-      "embeddingModelPlaceholder": "e.g. nomic-embed-text"
+      "embeddingModelPlaceholder": "e.g. nomic-embed-text",
+      "hybridRag": "RAG híbrido (BM25)",
+      "bm25Weight": "Peso BM25",
+      "bm25WeightDescription": "Peso de la puntuación por palabras clave (BM25) en la clasificación híbrida, entre 0 y 1."
     },
     "guis": {
       "title": "GUIs",
@@ -4853,7 +4967,24 @@
     "noProfilesTitle": "No se encontraron perfiles de usuario",
     "noProfilesGuide": "Para usar esta función, primero modele a sus usuarios finales en la perspectiva de modelado de usuarios. Añada un diagrama de usuario, defina sus perfiles allí y luego vuelva aquí para personalizar su agente.",
     "applyingLabel": "Personalizando el modelo de agente…",
-    "applyingHint": "Esto puede tardar hasta un minuto. Por favor, espere."
+    "applyingHint": "Esto puede tardar hasta un minuto. Por favor, espere.",
+    "title": "Personalizar",
+    "description": "Cree una variante personalizada del modelo de agente a partir de un perfil de usuario",
+    "selectProfile": "Seleccionar un perfil de usuario",
+    "selectProfilePlaceholder": "Elegir un perfil...",
+    "noProfiles": "No hay perfiles de usuario disponibles",
+    "noAgentDiagram": "Actualmente no hay ningún diagrama de agente activo",
+    "notAgentDiagram": "El diagrama activo no es un diagrama de agente",
+    "profileNotFound": "No se encontró el perfil seleccionado",
+    "noValidBase": "No se pudo resolver el modelo de agente base",
+    "noValidProfiles": "No se encontraron perfiles válidos en el diagrama seleccionado",
+    "applying": "Aplicando la personalización...",
+    "apply": "Aplicar personalización",
+    "success": "Personalización aplicada correctamente",
+    "transformFailed": "Falló la personalización: {{message}}",
+    "transformTimeout": "La solicitud de personalización agotó el tiempo de espera (>10 minutos)",
+    "error": "No se pudo aplicar la personalización",
+    "unnamedUser": "Usuario sin nombre"
   },
   "recommendPersonalization": {
     "title": "Recomendar personalización",
@@ -4878,6 +5009,124 @@
     "applied": "Recomendaciones de personalización aplicadas correctamente.",
     "failed": "No se pudo obtener la recomendación: {{message}}",
     "validating": "Validando...",
-    "validationFailed": "El diagrama tiene errores de validación. Por favor, corrígelos antes de aplicar las recomendaciones."
+    "validationFailed": "El diagrama tiene errores de validación. Por favor, corrígelos antes de aplicar las recomendaciones.",
+    "methodRag": "RAG",
+    "applySelected_one": "Aplicar ({{count}} cambio)",
+    "fields": {
+      "language": "Idioma",
+      "conversationalTone": "Tono conversacional",
+      "explanationStyle": "Estilo de explicación",
+      "languageComplexity": "Complejidad del lenguaje",
+      "sentenceLength": "Longitud de las frases",
+      "useAbbreviations": "Usar abreviaturas",
+      "fontSize": "Tamaño de fuente",
+      "fontFamily": "Familia de fuente",
+      "lineSpacing": "Interlineado",
+      "alignment": "Alineación",
+      "textColor": "Color del texto",
+      "contrast": "Contraste",
+      "voiceGender": "Género de la voz",
+      "voiceSpeed": "Velocidad de la voz",
+      "inputModalities": "Modalidades de entrada",
+      "outputModalities": "Modalidades de salida",
+      "adaptContent": "Adaptar contenido"
+    }
+  },
+  "personalizationOverview": {
+    "title": "Resumen de personalización",
+    "description": "Consulte sus modelos de usuario, sus agentes e interfaces web predeterminados y las personalizaciones que se han aplicado.",
+    "step1": "1. Modelos de usuario",
+    "step2": "2. Productos predeterminados y personalización aplicada",
+    "noProfiles": "No se encontró ningún perfil de usuario. Añada primero un elemento User a un diagrama de usuario.",
+    "settings_one": "{{count}} ajuste definido",
+    "settings_other": "{{count}} ajustes definidos",
+    "noSettings": "Falta: sin reglas de personalización",
+    "noSettingsHint": "Faltan reglas de personalización: hay un modelo de usuario definido, pero ninguna regla indica cómo adaptar los agentes y las interfaces web para él. Haga doble clic en un elemento o atributo del perfil para añadir reglas, o use Recomendar personalización.",
+    "noTargets": "Este proyecto aún no tiene ningún agente ni interfaz web. Cree uno para personalizarlo.",
+    "defaultAgent": "Agente predeterminado",
+    "defaultWebUi": "Interfaz web predeterminada",
+    "open": "Abrir",
+    "applied": "personalizado",
+    "notApplied": "aún no personalizado",
+    "personalize": "Personalizar",
+    "reapply": "Volver a aplicar",
+    "howTo": "Al hacer clic en un botón se abre el editor de agentes o de interfaces web; use su botón Personalizar para aplicar el perfil seleccionado.",
+    "close": "Cerrar"
+  },
+  "userProfileForm": {
+    "title": "Formulario de perfil de usuario",
+    "closeAria": "Cerrar el formulario de perfil de usuario",
+    "metamodelUnavailable": "El metamodelo de usuario aún no está disponible. Ábralo en un diagrama de perfil de usuario cuando el editor haya terminado de cargarse.",
+    "addProfile": "Añadir perfil",
+    "footerHint": "Cada perfil es un User junto con sus elementos conectados. Los cambios se sincronizan en vivo con el diagrama; rellene un valor para convertir un campo en un criterio de coincidencia.",
+    "profile": "Perfil",
+    "profileName": "Nombre del perfil",
+    "profileNamePlaceholder": "Ponga nombre a este perfil…",
+    "removeProfile": "Quitar perfil",
+    "removeNamed": "Quitar {{name}}",
+    "profilePersonalization": "Personalización del perfil",
+    "attributes": "Atributos",
+    "noParts": "No hay partes definidas en el metamodelo.",
+    "include": "Incluir",
+    "add": "Añadir",
+    "addNamed": "Añadir {{name}}",
+    "notIncluded": "No incluido.",
+    "noneAdded": "Aún no se ha añadido ningún elemento de {{name}}.",
+    "comparisonOperatorAria": "Operador de comparación de {{name}}",
+    "valueAria": "Valor de {{name}}",
+    "valuePlaceholder": "valor"
+  },
+  "tutorials": {
+    "pageTitle": "Tutoriales",
+    "pageDescription": "Guías prácticas para sacar el máximo partido al editor.",
+    "listHeading": "Tutoriales",
+    "docsLink": "Abrir la documentación de BESSER",
+    "personalization": {
+      "label": "Personalización",
+      "summary": "Las personas difieren en sus necesidades, capacidades, preferencias y expectativas. Es posible que la aplicación predeterminada no sea lo bastante inclusiva, accesible o fácil de usar para todos. En BESSER, usted parte de una única aplicación base y describe los grupos de personas que la usarán. La herramienta genera entonces automáticamente una versión adaptada por grupo, manteniendo el comportamiento central compartido por todas. Este tutorial empieza con el modelo de usuarios, común a todos los destinos, y luego muestra cómo adaptar un agente y cómo adaptar una GUI.",
+      "modelUsers": {
+        "title": "Modele a sus usuarios",
+        "body": "<p>Abra la barra lateral y cambie al <strong>diagrama de usuarios</strong>. Aquí describe a las personas a las que va dirigido su sistema, tanto si adapta un agente como una GUI.</p><p>Arrastre un elemento <strong>User</strong> al lienzo por cada grupo que quiera atender, por ejemplo <code>YoungParaplegic</code> y <code>OlderAdult</code>. Cada elemento representa una categoría de usuarios, no a una persona concreta. Se usan los mismos perfiles para todos los destinos: la única diferencia es el modelo que personaliza después.</p>"
+      },
+      "defineSpecs": {
+        "title": "Describa qué distingue a cada grupo",
+        "imageAlt": "Diagrama de usuarios con un usuario ParaplegicYoung conectado a un elemento Disability y a un atributo de edad establecido en menos de 14, un usuario Elderly con un atributo de edad establecido en más de 65, y el panel de propiedades de personalización abierto a la derecha",
+        "body": "<p>Haga clic en un elemento User para abrir sus propiedades. Rellene los atributos que describen a ese grupo. Para <code>YoungParaplegic</code>, podría indicar un rango de edad joven, una discapacidad física y la necesidad de orientación para el ejercicio adaptada a una movilidad reducida de la parte inferior del cuerpo. Para <code>OlderAdult</code>, podría indicar un rango de edad mayor, una preferencia por un lenguaje sencillo y alentador, y un ritmo de interacción más lento.</p><p>Los atributos disponibles incluyen edad, habilidades, idioma, educación y necesidades de accesibilidad. No es necesario rellenarlo todo. Céntrese en las diferencias que realmente importan para cómo debe comportarse su sistema con cada grupo.</p>"
+      },
+      "createVariants": {
+        "title": "Genere las variantes adaptadas",
+        "imageAlt": "Diagrama de agente que muestra un chatbot de gimnasio con el desplegable de variantes abierto, que lista el modelo de agente base, ParaplegicYoung y Elderly como variantes disponibles",
+        "body": "<p>Una vez descritos sus usuarios, abra el modelo que quiere adaptar. Cambie a su <strong>diagrama de agente</strong> y haga clic en el botón <strong>Personalizar</strong> de la barra superior (el icono de personas). Seleccione los grupos de usuarios a los que se dirige y confirme.</p><p>El editor crea una variante adaptada de su agente por cada grupo seleccionado. Para el chatbot de gimnasio, obtiene una variante YoungParaplegic y una variante OlderAdult, cada una ajustada a su grupo y con la misma estructura de conversación. Puede alternar entre ellas con el selector de la barra superior y editar cada una de forma independiente antes de desplegarla.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Opcional: deje que la herramienta sugiera adaptaciones",
+        "body": "<p>Si no está seguro de cómo debería comportarse su agente de forma diferente para cada grupo de usuarios, BESSER puede ayudarle a averiguarlo. Mientras ve su <strong>diagrama de usuarios</strong>, haga clic en el botón <strong>Recomendar</strong> de la barra superior (el icono de destellos). La herramienta analiza las descripciones de sus usuarios y sugiere qué adaptaciones tendrían sentido para cada grupo.</p><p>Puede revisar esas sugerencias, ajustar lo que no encaje y luego aplicarlas para generar sus variantes. Funciona bien como punto de partida cuando ya ha descrito a sus usuarios pero aún está pensando qué deben significar las diferencias en la práctica.</p>"
+      },
+      "jumpTo": "Ir a:",
+      "sections": {
+        "agent": "Adaptar un agente",
+        "gui": "Adaptar una GUI"
+      },
+      "gui": {
+        "base": {
+          "title": "Empezar con la página base",
+          "imageAlt": "Editor de GUI que muestra la página del Certificado de residencia de Madrid en su versión original, con tamaño de texto y espaciado normales",
+          "body": "<p>Diseñe la página una sola vez en el <strong>diagrama de GUI</strong>. Esta es la versión <strong>base</strong>, compartida por todos los usuarios. El ejemplo es una página de un ayuntamiento.</p>"
+        },
+        "rules": {
+          "title": "Definir las reglas de GUI del perfil",
+          "body": "<p>En el <strong>diagrama de usuarios</strong>, abra los ajustes de personalización del perfil (aquí <code>Elderly</code>) y defina las reglas de GUI:</p><ul><li>un <strong>tamaño de texto mayor</strong></li><li>un <strong>interlineado mayor</strong></li><li>una <strong>complejidad del lenguaje más sencilla</strong> y frases más cortas</li></ul>"
+        },
+        "apply": {
+          "title": "Personalizar la página",
+          "body": "<p>En el <strong>diagrama de GUI</strong>, haga clic en <strong>Personalizar</strong> en la barra superior y elija el perfil (y las páginas que desea adaptar). Las reglas de GUI definidas del perfil se aplican a una copia de la página. La página base permanece sin cambios.</p>"
+        },
+        "result": {
+          "title": "Revisar la variante",
+          "imageAlt": "Editor de GUI que muestra la variante Elderly de la misma página, con texto más grande, más espaciado y frases más cortas y sencillas",
+          "body": "<p>Use el desplegable <strong>Variante</strong> de la barra superior (aquí <code>Elderly</code>) para alternar entre la página base y la variante de la página seleccionada: texto más grande, más espaciado, redacción más sencilla y corta. Aún puede editar la variante a mano.</p><p>Despliegue o genere la aplicación para obtener una versión por perfil.</p>"
+        }
+      }
+    }
   }
 }

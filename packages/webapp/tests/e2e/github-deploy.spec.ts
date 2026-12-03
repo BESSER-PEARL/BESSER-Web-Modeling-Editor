@@ -134,6 +134,14 @@ test.describe('GitHub deploy: projectExport envelope', () => {
     expect(typeof capturedBody.projectExport.project).toBe('object');
     expect(capturedBody.projectExport.project.diagrams).toBeTruthy();
     expect(Object.keys(capturedBody.projectExport.project.diagrams).length).toBeGreaterThan(0);
+    // The seeded v4 class node must survive the content filter.
+    const classDiagrams = capturedBody.projectExport.project.diagrams.ClassDiagram;
+    expect(Array.isArray(classDiagrams)).toBe(true);
+    expect(
+      classDiagrams.some((d: any) =>
+        Array.isArray(d?.model?.nodes) && d.model.nodes.some((n: any) => n?.data?.name === 'FooClass'),
+      ),
+    ).toBe(true);
   });
 });
 

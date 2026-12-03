@@ -69,7 +69,8 @@ const COMPONENT_H = 80;
 const COMPONENT_GAP = 20;
 const SUBSYSTEM_GAP_X = 60;
 const SUBSYSTEM_PADDING = 30;
-const TOP_PADDING = 40;
+// Children start below the subsystem's «subsystem» stereotype and name.
+const TOP_PADDING = 70;
 // The library's fixed interface size (`INTERFACE.SIZE`).
 const INTERFACE_SIZE = 30;
 // A component or a subsystem may own an interface.
@@ -80,14 +81,15 @@ export class ComponentDiagramConverter implements DiagramConverter {
     return 'ComponentDiagram' as const;
   }
 
-  convertSingleElement(spec: any) {
+  convertSingleElement(spec: any): { nodes: BesserNode[]; edges: BesserEdge[] } {
     const name = spec?.name || spec?.elementName || 'Component';
-    return this.convertCompleteSystem({
+    const { nodes, edges } = this.convertCompleteSystem({
       systemName: name,
       subsystems: [],
       components: [{ id: 'comp1', name, owner: null, stereotype: spec?.stereotype || DEFAULT_COMPONENT_AGENT_ROLE }],
       dependencies: [],
     });
+    return { nodes, edges };
   }
 
   convertCompleteSystem(systemSpec: any) {
@@ -96,7 +98,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
     const interfaces: ComponentInterfaceSpec[] = Array.isArray(systemSpec?.interfaces) ? systemSpec.interfaces : [];
     const deps: ComponentDependencySpec[] = Array.isArray(systemSpec?.dependencies) ? systemSpec.dependencies : [];
 
-    const model = createEmptyV4Model('ComponentDiagram');
+    const model = createEmptyV4Model('ComponentDiagram', systemSpec?.systemName || '');
     const nodes: BesserNode[] = model.nodes;
     const edges: BesserEdge[] = model.edges;
     // spec id -> node id
@@ -210,8 +212,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
       const node = buildV4Node(
         id,
         'componentInterface',
-        // Centred where develop drew its 20 px interface.
-        { x: anchorPos.x + 15, y: anchorPos.y + (anchorNode?.height ?? 0) + 30 + index * 35 },
+        { x: anchorPos.x + 20, y: anchorPos.y + (anchorNode?.height ?? 0) + 35 + index * 45 },
         { width: INTERFACE_SIZE, height: INTERFACE_SIZE },
         { name: iface.name },
       );

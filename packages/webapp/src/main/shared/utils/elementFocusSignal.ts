@@ -1,5 +1,5 @@
 /**
- * elementFocusSignal — show one class-diagram element on the canvas: scroll to
+ * elementFocusSignal — show one diagram element on the canvas: centre it, select
  * it and mark it (the mark is drawn by `ModelFocusLayer`).
  *
  * Switching diagram type recreates the BesserEditor, so a caller that switches

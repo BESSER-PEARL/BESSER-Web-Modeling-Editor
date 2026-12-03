@@ -27,10 +27,17 @@ import {
   localStorageLatestProject,
   localStorageProjectsList,
 } from '../../constants/constant';
+import i18n from '../../i18n';
+import { reportError } from '../errors/reportError';
 import { clearStoredConversation, clearStoredConversations } from './assistantStorage';
 import { clearProjectRunRecords } from './specDrivenRunRecords';
 import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
-import { QUOTA_LIMIT_BYTES, checkLocalStorageQuota, getLocalStorageUsageBytes } from './localStorageQuota';
+import {
+  LOCAL_STORAGE_WARNING_CHARS,
+  checkLocalStorageQuota,
+  getLocalStorageUsageChars,
+  isQuotaExceededError,
+} from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
 import { deleteProjectTrace } from '../../traceability/traceStore';
 import { removeAgentChanges } from './agentChangeMarks';
@@ -119,38 +126,44 @@ export class ProjectStorageRepository {
     }
 
     ProjectStorageRepository.isWriting = true;
-    const write = () => {
-      const projectKey = `${localStorageProjectPrefix}${project.id}`;
-      localStorage.setItem(projectKey, JSON.stringify(project));
-
-      // Update latest project pointer
-      localStorage.setItem(localStorageLatestProject, project.id);
-
-      // Update projects list
-      this.updateProjectsList(project.id);
-    };
-    const isQuotaError = (error: unknown) => error instanceof DOMException && error.name === 'QuotaExceededError';
     try {
+      const write = () => {
+        const projectKey = `${localStorageProjectPrefix}${project.id}`;
+        localStorage.setItem(projectKey, JSON.stringify(project));
+
+        // Update latest project pointer
+        localStorage.setItem(localStorageLatestProject, project.id);
+
+        // Update projects list
+        this.updateProjectsList(project.id);
+      };
       try {
         write();
       } catch (error) {
-        if (!isQuotaError(error)) throw error;
-        // Pre-migration backups go first (they must never cost the user a save).
-        this.evictV3Backups();
-        // The assistant conversations kept in this browser are the one thing
-        // safe to drop: each project's text copy still restores its chat.
-        clearStoredConversations();
-        write();
+        if (!isQuotaExceededError(error)) throw error;
+        // Rollback copies must never cost the user their current work; next,
+        // the assistant conversations kept in this browser are safe to drop:
+        // each project's text copy still restores its chat.
+        if (!this.evictV3Backups()) clearStoredConversations();
+        try {
+          write();
+        } catch (retryError) {
+          if (!isQuotaExceededError(retryError)) throw retryError;
+          clearStoredConversations();
+          write();
+        }
       }
     } catch (error) {
       console.error('Error saving project:', error);
       // Say what actually went wrong: a full browser store is the one failure
       // the user can fix themselves, and a bare "Failed to save project" hides it.
-      if (isQuotaError(error)) {
-        throw new Error(
-          'Browser storage is full, so the project could not be saved. ' +
-          'Export it and delete unused projects to free space.',
+      if (isQuotaExceededError(error)) {
+        const message = i18n.t(
+          'shared.storage.saveFailedFull',
+          'Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.',
         );
+        reportError(message, { toastId: 'localStorage-save-failed-full' });
+        throw new Error(message);
       }
       throw new Error('Failed to save project');
     } finally {
@@ -229,7 +242,7 @@ export class ProjectStorageRepository {
       (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3UMLModel(d.model)),
     );
     if (!hasV3Model) return;
-    if (getLocalStorageUsageBytes() + (key.length + raw.length) * 2 > QUOTA_LIMIT_BYTES * 0.8) {
+    if (getLocalStorageUsageChars() + key.length + raw.length > LOCAL_STORAGE_WARNING_CHARS) {
       console.warn(`[ProjectStorageRepository] Storage is nearly full; skipping the pre-migration backup of ${projectId}.`);
       return;
     }
@@ -240,8 +253,8 @@ export class ProjectStorageRepository {
     }
   }
 
-  /** Remove every pre-migration backup. */
-  private static evictV3Backups(): void {
+  /** Remove every pre-migration backup; true when there was one to remove. */
+  private static evictV3Backups(): boolean {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -249,6 +262,7 @@ export class ProjectStorageRepository {
     }
     keys.forEach((key) => localStorage.removeItem(key));
     if (keys.length > 0) console.warn(`[ProjectStorageRepository] Storage full: removed ${keys.length} pre-migration backup(s).`);
+    return keys.length > 0;
   }
 
   /** Id of the project the user last had open, or null. */

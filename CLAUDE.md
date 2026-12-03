@@ -80,6 +80,7 @@ Webapp (`packages/webapp/src/main/`):
 | `app/hooks/` | `useProject`, `useProjectBootstrap`, `useStorageSync` |
 | `features/editors/` | `EditorView.tsx` (dispatch: GUI → GrapesJS, quantum → custom, Knowledge Graph → Cytoscape, rest → BesserEditor), `uml/`, `gui/`, `quantum/`, `kg/`, `diagram-tabs/` |
 | `features/assistant/` | AI assistant: WebSocket client, `services/converters/`, `services/modifiers/`, `services/shared/v4Builders.ts` |
+| `features/inter-diagram/` | Derivations BPMN → Component → Deployment and agentic lane → Agent diagram (v4-native), the agent-diagram linker and element picker the editor calls back into, derivation warnings |
 | `features/spec-driven/` | Spec-Driven Agent: SSE client, trigger hook, `state/specDrivenSlice.ts` |
 | `features/{generation,deploy,github,import,export,project,agent-config,agent-components,agent-simulation,kg-settings}/` | One feature module each |
 | `features/knowledge-graph/` | KG workflow: `refine/` (Refine dialog, preflight, AI suggestions), `convert/` (KG → class diagram, consistency gate), `useKgFlows` (OWL import stays in `import/`) |
@@ -90,6 +91,7 @@ Webapp (`packages/webapp/src/main/`):
 | `shared/constants/constant.ts` | Env vars, endpoint builders, every storage key |
 | `shared/services/storage/` | The only code that touches Web Storage: projects, GitHub, assistant, preferences, tab values, migrations; `migrate-uml-v3-to-v4.ts` lifts stored v3 diagram models to v4 on load and on import |
 | `shared/types/project.ts` | `SupportedDiagramType`, `ALL_DIAGRAM_TYPES`, `BesserProject`, `PROJECT_SCHEMA_VERSION`, `ensureProjectMigrated` |
+| `shared/utils/lineageHash.ts` | Source-model hash on `derivedFrom`; a mismatch shows the "source changed" banner |
 | `shared/components/byok/LlmKeyDialog.tsx`, `shared/services/llmKeyStorage.ts` | The one BYOK dialog and key store; its providers and models come from the backend's model catalog (`/spec-driven/config` → `providers`) |
 
 Library (`packages/library/lib/`):
@@ -160,11 +162,14 @@ First-class part of the app, with two independent backends.
 - Incoming payloads are filtered by `KNOWN_ACTIONS`. `SIDE_EFFECT_ACTIONS` are honoured **only** as the whole
   structured reply, never scraped out of prose (prompt-injection guard; see
   `services/__tests__/AssistantClient.injection.test.ts`).
-- Converters (agent JSON → editor model) and modifiers (incremental edits) cover 8 types: Class, Object,
-  StateMachine, Agent, QuantumCircuit, GUINoCode, User, BPMN. **`NNDiagram` is deliberately absent**, and
-  `KnowledgeGraphDiagram` is not supported (its model is not a UML model; injection refuses to write one). A new type
-  needs a converter **and** a modifier — a converter without a modifier silently falls back to the ClassDiagram one.
-- Assistant edges carry no route points (`points: []`); the editor routes them.
+- Converters (agent JSON → editor model) and modifiers (incremental edits) cover 10 types: Class, Object,
+  StateMachine, Agent, QuantumCircuit, GUINoCode, User, BPMN, Component, Deployment. **`NNDiagram` is deliberately
+  absent**, and `KnowledgeGraphDiagram` is not supported (its model is not a UML model; injection refuses to write
+  one). A new type needs a converter **and** a modifier — a converter without a modifier silently falls back to the
+  ClassDiagram one.
+- Assistant edges carry no route points (`points: []`); the editor routes them. Agentic BPMN keys are written only
+  on elements the agent marks agentic, and a gateway `governanceDsl` that is a policy keyword (`consensus`,
+  `majority`, …) is expanded with the library's `generateGovernanceDsl`.
 - `services/undoStack.ts` keeps assistant edits reversible; `RateLimiterService.ts` throttles per tab.
 - What the assistant changed is marked on the canvas (`components/AgentChangeLayer.tsx`): `updateDiagramModelThunk`
   diffs each `traceSource: 'assistant'` write of a UML diagram, node by node, row by row (attributes, methods,
@@ -384,6 +389,8 @@ Walkthrough: `docs/source/contributing/new-diagram-guide/`.
 - **Project types (12)**, max 5 of each per project: `ClassDiagram`, `ObjectDiagram`, `StateMachineDiagram`,
   `AgentDiagram`, `UserDiagram`, `GUINoCodeDiagram`, `QuantumCircuitDiagram`, `NNDiagram`, `BPMN`,
   `ComponentDiagram`, `DeploymentDiagram`, `KnowledgeGraphDiagram` (`BPMN` maps to the wire value `'BPMNDiagram'`).
+- The agentic perspective (BPMN, Agent, Component, Deployment all visible) turns on the editor's agentic BPMN
+  controls (`agenticEnabled`); `shared/perspectives.ts`.
 - Project schema: `PROJECT_SCHEMA_VERSION` is 7. 5 lifted stored v3 models to v4 (`migrateProjectToV5`, which also
   restamps lineage hashes); 6 made Component and Deployment project types; 7 made Knowledge Graph a project type
   (the KG build stamped that step 6, so it runs on every project below 7). Imports are migrated before they are

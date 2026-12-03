@@ -610,6 +610,7 @@
       "guiDiagramEmpty": "Cannot generate web application: GUI diagram is empty.",
       "openQuantumEditor": "Open the Quantum editor before generating Qiskit code.",
       "openNnEditor": "Open the NN Diagram editor before generating neural network code.",
+      "openBpmnEditor": "Open a BPMN diagram before exporting BPMN 2.0 XML.",
       "switchToUmlDiagram": "Switch to a UML diagram to use this generator.",
       "noUmlEditor": "No UML editor instance available. Open a UML diagram first.",
       "switchToObjectOrUserDiagram": "Switch to an Object Diagram or User Diagram to use the JSON Object generator.",
@@ -626,6 +627,7 @@
       "springPackageNameInvalid": "Package name must be a valid Java package, e.g. com.example.",
       "openUmlBeforeDeploy": "Open a UML diagram before deploying.",
       "noValidPersonalizationMappings": "No valid personalization mappings found. Create mappings and save personalized variants first.",
+      "qualityCheckUnavailable": "Quality check is not available for this editor yet.",
       "traceNotRecorded": "The code was generated, but its trace was not recorded: the backend could not trace this generation."
     },
     "context": {
@@ -852,7 +854,9 @@
         "title": "Display",
         "description": "Configure how diagrams are rendered",
         "showInstancedObjects": "Show Instanced Objects",
-        "showInstancedObjectsDesc": "Toggle object instance visibility",
+        "showInstancedObjectsDesc": "Show one draggable instance per class in the Object Diagram palette",
+        "iconView": "Icon View",
+        "iconViewDesc": "Render objects with their class icon instead of the attribute table",
         "showAssociationNames": "Show Association Names",
         "showAssociationNamesDesc": "Toggle association name visibility",
         "propertiesPanel": "Properties Panel",
@@ -909,7 +913,7 @@
           "ObjectDiagram": "Instances of a class diagram, used for tests and OCL validation.",
           "StateMachineDiagram": "State-based behavior modeling.",
           "AgentDiagram": "Conversational / AI agent model.",
-          "UserDiagram": "Actors and their interactions.",
+          "UserDiagram": "User profiles (demographics, accessibility, skills, culture) used for personalization.",
           "GUINoCodeDiagram": "Graphical user interface design (IFML-inspired).",
           "QuantumCircuitDiagram": "Quantum program model.",
           "BPMN": "Business Process Model and Notation.",
@@ -948,6 +952,7 @@
         "Behavioral": "Behavioral",
         "Agent Diagram": "Agent Diagram",
         "State Machine Diagram": "State Machine Diagram",
+        "BPMN Diagram": "BPMN Diagram",
         "Quantum Circuit": "Quantum Circuit",
         "Neural Network": "Neural Network",
         "Full Project": "Full Project",
@@ -1677,6 +1682,31 @@
         "footer": "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass."
       }
     },
+    "modelOverview": {
+      "title": "Your model",
+      "close": "Close model overview",
+      "empty": "Nothing modeled yet — ask the assistant to create a system and the blueprint will appear here.",
+      "dataModel": "Data model",
+      "relationships": "Relationships",
+      "screens": "Screens",
+      "constraints": "Constraints",
+      "unnamed": "Unnamed",
+      "page": "Page",
+      "kinds": {
+        "class": "class",
+        "enum": "enum",
+        "interface": "interface",
+        "abstract": "abstract"
+      },
+      "relationKinds": {
+        "association": "association",
+        "inheritance": "inheritance",
+        "composition": "composition",
+        "aggregation": "aggregation",
+        "realization": "realization",
+        "dependency": "dependency"
+      }
+    },
     "openingGitHubSave": "Opening Save to GitHub.",
     "generationKey": {
       "own": "{{provider}} · {{model}}",
@@ -2284,6 +2314,10 @@
       "backOnline": "Back online.",
       "dismiss": "Dismiss offline warning"
     },
+    "storage": {
+      "saveFailedFull": "Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.",
+      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes."
+    },
     "byok": {
       "toast": {
         "keySaved": "Key saved. Generations will use {{provider}} with {{model}}.",
@@ -2370,6 +2404,10 @@
       "deleteConfirmDescription": "“{{title}}” and everything in it will be removed from the project. This cannot be undone.",
       "deleteConfirmAction": "Delete diagram",
       "addNewDiagram": "Add a new diagram tab",
+      "profileFormOpen": "Edit as Form",
+      "profileFormClose": "Close Form",
+      "profileFormOpenTitle": "Edit this profile with a guided form",
+      "profileFormCloseTitle": "Close the user profile form",
       "expandLinkedDiagrams": "Expand linked diagrams",
       "collapseLinkedDiagrams": "Collapse linked diagrams",
       "showLinkedDiagrams": "Show linked diagrams",
@@ -3480,7 +3518,8 @@
       },
       "palette": {
         "heading": "Node types",
-        "hint": "Drag a node type onto the canvas to create a new node. To create a relation between existing nodes, click <action>{{addRelation}}</action> in the canvas toolbar, then click the source node followed by the target node."
+        "hint": "Drag a node type onto the canvas to create a new node. To create a relation between existing nodes, click <action>{{addRelation}}</action> in the canvas toolbar, then click the source node followed by the target node.",
+        "canvasHint": "Drag on empty canvas to box-select multiple. Hold Space to pan."
       },
       "toolbar": {
         "addRelation": "Add relation",
@@ -3506,7 +3545,8 @@
         "autoLayout": "Auto layout",
         "fitToView": "Fit to view",
         "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out"
+        "zoomOut": "Zoom out",
+        "resetZoom": "Reset zoom to 100%"
       },
       "nodeList": {
         "heading": "Nodes ({{count}})",
@@ -3810,20 +3850,28 @@
     "success": {
       "diagram": "{{diagramType}} diagram imported successfully and added to project \"{{projectName}}\". This diagram has been converted from {{fileType}} format to the new project format.",
       "kg": "{{diagramType}} diagram imported successfully from Knowledge Graph and added to project \"{{projectName}}\".",
-      "image": "{{diagramType}} diagram imported successfully from image and added to project \"{{projectName}}\"."
+      "image": "{{diagramType}} diagram imported successfully from image and added to project \"{{projectName}}\".",
+      "diagramImported": "{{diagramType}} diagram imported into project \"{{projectName}}\"."
     },
     "descriptions": {
       "imported": "Imported {{diagramType}} diagram",
       "importedFromKg": "Imported {{diagramType}} diagram from Knowledge Graph",
-      "importedFromImage": "Imported {{diagramType}} diagram from image"
+      "importedFromImage": "Imported {{diagramType}} diagram from image",
+      "importedFromBpmnXml": "Imported from BPMN 2.0 XML"
     },
     "toasts": {
       "migratedFromV3": "Diagram migrated from v3 schema to v4 on import.",
       "migratedFromV3Many": "Diagrams migrated from v3 schema to v4 on import."
     },
+    "bpmn": {
+      "defaultTitle": "Imported BPMN",
+      "warningsSummary": "BPMN imported with {{count}} validation warning(s):",
+      "moreWarnings": "…and {{count}} more"
+    },
     "errors": {
       "title": "Import failed",
       "unsupportedFileType": "Unsupported file type. Please select a .json or .py file.",
+      "unsupportedFileTypeBpmn": "Unsupported file type. Please select a .json, .py, or .bpmn file.",
       "invalidMissingType": "Invalid diagram: missing model or type information",
       "invalidFormat": "Invalid diagram format: missing model or type",
       "noProjectOpen": "No project is currently open. Please create or open a project first.",
@@ -3835,7 +3883,12 @@
       "couldNotImportFromKg": "Could not import diagram from Knowledge Graph: {{message}}",
       "couldNotImportFromImage": "Could not import diagram from image: {{message}}",
       "readFileFailed": "Failed to read file",
-      "invalidFromBackend": "Invalid diagram returned from backend"
+      "invalidFromBackend": "Invalid diagram returned from backend",
+      "couldNotParseError": "Could not parse error response",
+      "invalidJson": "The file is not valid JSON.",
+      "unsupportedProjectFile": "The file is not a BESSER project or diagram export.",
+      "projectUnreadable": "The project in this file could not be read.",
+      "projectInvalid": "The file is not a valid BESSER project."
     },
     "warnings": {
       "danglingAgentRef": "Element '{{name}}' links an agent behavior that is not in this project. Use 'Define agent behavior' on it to create a new one.",
@@ -4166,7 +4219,10 @@
       "embeddingBaseUrl": "Embedding base URL",
       "embeddingBaseUrlPlaceholder": "http://localhost:11434",
       "embeddingModel": "Embedding model",
-      "embeddingModelPlaceholder": "e.g. nomic-embed-text"
+      "embeddingModelPlaceholder": "e.g. nomic-embed-text",
+      "hybridRag": "Hybrid RAG (BM25)",
+      "bm25Weight": "BM25 weight",
+      "bm25WeightDescription": "Share of the keyword (BM25) score in the hybrid ranking, between 0 and 1."
     },
     "guis": {
       "title": "GUIs",

@@ -29,11 +29,16 @@ export interface ModificationTarget {
   targetClass?: string;
   stateId?: string;
   stateName?: string;
-  intentId?: string;
-  intentName?: string;
-  // AgentDiagram add_transition / remove_transition endpoints
+  // add_transition (agent): the backend's AgentModificationTarget emits these
+  // instead of the generic sourceClass/targetClass/stateName above.
   sourceStateName?: string;
   targetStateName?: string;
+  // StateMachineDiagram add/modify/remove transition endpoints.
+  sourceState?: string;
+  targetState?: string;
+  intentId?: string;
+  intentName?: string;
+  // AgentDiagram remove_transition by id
   transitionId?: string;
   objectId?: string;
   objectName?: string;
@@ -116,6 +121,10 @@ export interface ModificationChanges {
   entryAction?: string;
   exitAction?: string;
   doActivity?: string;
+  // StateMachineDiagram transition fields
+  trigger?: string;
+  guard?: string;
+  effect?: string;
   // BPMN add_task / add_gateway / add_event / modify_node fields
   // (source / target / label / name reused from above for add_flow)
   taskType?: string;
@@ -142,6 +151,8 @@ export interface ModificationChanges {
   // add_state (agent) / add_intent fields
   replies?: Array<{ text: string; replyType?: string; ragDatabaseName?: string }>;
   trainingPhrases?: string[];
+  // add_intent_training_phrase: a single phrase to append (vs. the array above).
+  trainingPhrase?: string;
   intentName?: string;
   objectName?: string;
   ragDatabaseName?: string;
@@ -166,6 +177,7 @@ export interface ModelModification {
     | 'modify_state'
     | 'modify_intent'
     | 'add_transition'
+    | 'modify_transition'
     | 'remove_transition'
     | 'add_state_body'
     | 'modify_object'
@@ -376,17 +388,13 @@ export class ModifierHelpers {
     return undefined;
   }
 
-  /** Canvas position of a node (children store theirs relative to their parent). */
-  static absolutePosition(model: BESSERModel, node: BesserNode): { x: number; y: number } {
-    let x = node.position?.x || 0;
-    let y = node.position?.y || 0;
-    let parent = node.parentId ? ModifierHelpers.findNodeById(model, node.parentId) : undefined;
-    for (let depth = 0; parent && depth < 64; depth++) {
-      x += parent.position?.x || 0;
-      y += parent.position?.y || 0;
-      parent = parent.parentId ? ModifierHelpers.findNodeById(model, parent.parentId) : undefined;
-    }
-    return { x, y };
+  /** Grow a child's parent node so the child, plus `padding`, stays inside it. */
+  static growParentToFit(model: BESSERModel, child: BesserNode, padding: number): void {
+    const parent = child.parentId ? ModifierHelpers.findNodeById(model, child.parentId) : undefined;
+    if (!parent) return;
+    parent.width = Math.max(parent.width || 0, child.position.x + (child.width || 0) + padding);
+    parent.height = Math.max(parent.height || 0, child.position.y + (child.height || 0) + padding);
+    parent.measured = { width: parent.width, height: parent.height };
   }
 
   /** Find all nodes whose `type` matches. */

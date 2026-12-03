@@ -12,8 +12,8 @@ import {
 import { MODEL_GENERATORS } from '../../shared/traceability/traceStore';
 import type { DiagramLineage } from '../../shared/types/project';
 import { componentModelToDeploymentModel } from './component-to-deployment';
-import { hashUmlModel } from '../../shared/utils/lineageHash';
 import type { DeploymentDerivationResult } from './types';
+import { hashUmlModel } from '../../shared/utils/lineageHash';
 
 /**
  * Generate a Deployment diagram from the active Component diagram.

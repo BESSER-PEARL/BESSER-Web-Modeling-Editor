@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { SketchPicker } from 'react-color';
 import styled from '@emotion/styled';
 import { DividerLine } from '@/components/ui/DividerLine';
 import { translate as translateIn, useTranslation } from '@/i18n';
@@ -320,8 +319,8 @@ const optionLabel = (translate: Translate, value: string): string =>
 
 /**
  * Text-color picker for the canvas popup: preset swatches inline plus a "custom"
- * chip that toggles a modern `SketchPicker` (rendered inline, not in a floating
- * layer, so it can't be clipped by the editor's own popup).
+ * chip that toggles the browser's color input (rendered inline, so the
+ * editor's own popup can't clip it).
  */
 const ColorField = ({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) => {
   const translate = useTranslate();
@@ -389,11 +388,12 @@ const ColorField = ({ value, onChange }: { value?: string; onChange: (v: string 
       </div>
       {open && (
         <div style={{ marginTop: 8 }}>
-          <SketchPicker
-            color={custom}
-            disableAlpha
-            presetColors={PRESET_VALUES}
-            onChange={(c) => onChange(c.hex)}
+          <input
+            type="color"
+            aria-label={translate('personalizationEditor.color.custom')}
+            value={custom}
+            onChange={(e) => onChange(e.target.value)}
+            style={{ width: 48, height: 28, padding: 0, border: 'none', background: 'none', cursor: 'pointer' }}
           />
         </div>
       )}

@@ -8,7 +8,8 @@
  * `UserModelLink` edges. Attribute rows are matching criteria carrying a
  * comparison operator (rendered "age >= 18"): each row keeps its bare
  * `name` plus a structured `attributeOperator` / `value` pair. The
- * metamodel class icon is a plain `data.icon` SVG string on the node.
+ * metamodel class icon is a plain `data.icon` SVG string on the node (User
+ * diagrams render in icon view; without it the box shows as a bare box).
  *
  * Reuses the ObjectDiagram action vocabulary so no new ModelModification
  * action strings are required.
@@ -66,17 +67,27 @@ export class UserDiagramModifier implements DiagramModifier {
 
   // ─── Helpers ────────────────────────────────────────────────────────────
 
-  /** Resolve a `UserModelName` node by profile name (its `data.name`) or className. */
+  /**
+   * Resolve a `UserModelName` node by profile name (its `data.name`) or by
+   * the linked class name (`data.className`) — the backend references
+   * singleton profiles by their metamodel class. A node id is accepted too.
+   */
   private findProfile(model: BESSERModel, ...candidates: Array<string | undefined>): BesserNode | undefined {
-    const names = candidates.filter((c): c is string => typeof c === 'string' && c.trim() !== '')
-      .map((c) => c.trim().toLowerCase());
-    if (names.length === 0) return undefined;
-    for (const n of ModifierHelpers.nodes(model)) {
-      if (n.type !== USER_NODE_TYPE) continue;
+    const raw = candidates.filter((c): c is string => typeof c === 'string' && c.trim() !== '').map((c) => c.trim());
+    if (raw.length === 0) return undefined;
+
+    const profiles = ModifierHelpers.nodes(model).filter((n) => n.type === USER_NODE_TYPE);
+    for (const cand of raw) {
+      const byId = profiles.find((n) => n.id === cand);
+      if (byId) return byId;
+    }
+
+    const names = raw.map((c) => c.toLowerCase());
+    for (const n of profiles) {
       const data = (n.data as any) || {};
       const nm = (typeof data.name === 'string' ? data.name : '').trim().toLowerCase();
       const cls = (typeof data.className === 'string' ? data.className : '').trim().toLowerCase();
-      if (names.includes(nm) || names.includes(cls)) return n;
+      if ((nm && names.includes(nm)) || (cls && names.includes(cls))) return n;
     }
     return undefined;
   }
@@ -116,6 +127,7 @@ export class UserDiagramModifier implements DiagramModifier {
       name: profileName,
       attributes,
       methods: [],
+      view: 'icon',
     };
     if (className) data.className = className;
     if (changes.classId) data.classId = changes.classId;
@@ -140,7 +152,7 @@ export class UserDiagramModifier implements DiagramModifier {
 
   private modifyProfile(model: BESSERModel, modification: ModelModification): BESSERModel {
     const target = modification.target || {};
-    const node = this.findProfile(model, target.profileName, target.className, target.name);
+    const node = this.findProfile(model, target.objectId, target.profileName, target.className, target.name);
     if (node) {
       const newName = modification.changes?.profileName || modification.changes?.name;
       if (newName) (node.data as any).name = newName;
@@ -160,31 +172,30 @@ export class UserDiagramModifier implements DiagramModifier {
       );
     }
 
-    const node = this.findProfile(model, target.profileName, target.className);
+    const node = this.findProfile(model, target.objectId, target.profileName, target.className, target.objectName);
     if (!node) {
-      throw new Error(`Profile '${target.profileName || target.className}' not found in the model.`);
+      throw new Error(`Profile '${target.profileName || target.className || target.objectName}' not found in the model.`);
     }
 
     const data = node.data as any;
     const rows: UserAttributeRow[] = Array.isArray(data.attributes) ? data.attributes : [];
-    const row = rows.find((r) => rowAttributeName(r) === attributeName);
+    const wanted = attributeName.trim().toLowerCase();
+    const row = rows.find((r) => rowAttributeName(r).toLowerCase() === wanted);
     if (!row) {
       throw new Error(`Attribute '${attributeName}' not found on the target profile.`);
     }
 
-    // A legacy fused name ("age >= 18") keeps its value; the row is stored structured.
-    const fusedValue = (row.name || '').replace(/^[^<>=]*[<>=]+\s*/, '').trim();
+    // Normalise legacy fused names ("age >= 18") to the structured shape.
+    row.name = rowAttributeName(row) || attributeName;
+    row.attributeOperator = normalizeUserModelOperator(newOperator ?? row.attributeOperator);
     if (newValue !== undefined) row.value = newValue;
-    else if (row.value === undefined && fusedValue && fusedValue !== row.name) row.value = fusedValue;
-    row.name = attributeName;
-    row.attributeOperator = normalizeUserModelOperator(newOperator || row.attributeOperator);
     return model;
   }
 
   private addLink(model: BESSERModel, modification: ModelModification): BESSERModel {
     const changes = modification.changes || {};
     const target = modification.target || {};
-    const sourceNode = this.findProfile(model, changes.source, target.sourceProfile, target.profileName);
+    const sourceNode = this.findProfile(model, changes.source, target.sourceProfile, target.objectId, target.profileName);
     const targetNode = this.findProfile(model, changes.target, target.targetProfile);
 
     if (!sourceNode || !targetNode) {
@@ -213,7 +224,7 @@ export class UserDiagramModifier implements DiagramModifier {
   private removeElement(model: BESSERModel, modification: ModelModification): BESSERModel {
     const target = modification.target || {};
     const candidates: string[] = [];
-    for (const key of ['profileName', 'name', 'className', 'objectName', 'targetName', 'elementName']) {
+    for (const key of ['objectId', 'profileName', 'name', 'className', 'objectName', 'targetName', 'elementName']) {
       const v = (target as any)[key];
       if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
     }
