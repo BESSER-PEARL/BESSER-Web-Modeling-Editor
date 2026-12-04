@@ -987,7 +987,9 @@
         "pitch": "Behalten Sie Ihre Projekte in Ihren eigenen GitHub-Repositorys",
         "connectedAs": "Verbunden als {{username}}",
         "connected": "Mit GitHub verbunden",
-        "connect": "GitHub verbinden"
+        "connect": "GitHub verbinden",
+        "fromCode": "Schon Code vorhanden? Öffnen Sie ein GitHub-Repository, und BESSER schlägt aus seinen Datenklassen ein Klassendiagramm vor.",
+        "openRepository": "Repository öffnen"
       }
     },
     "storageCleanup": {
@@ -1676,6 +1678,12 @@
       "none": "Kein API-Schlüssel",
       "title": "Nächste Generierung: {{label}}. Zum Ändern klicken."
     },
+    "changeTarget": {
+      "app": "Änderungen gehen an: die App",
+      "model": "Änderungen gehen an: das Modell",
+      "appTitle": "Ihre nächste Änderung geht an die generierte App (ihren Code). Klicken, um stattdessen die Diagramme zu ändern.",
+      "modelTitle": "Ihre nächste Änderung geht an das Modell (die Diagramme). Klicken, um stattdessen die generierte App zu ändern."
+    },
     "runCard": {
       "notifyMe": "Benachrichtigen, wenn fertig",
       "notifyOn": "Sie werden benachrichtigt, wenn es fertig ist",
@@ -1686,6 +1694,8 @@
       "lifetimeHours_one": "{{count}} Stunde",
       "lifetimeHours_other": "{{count}} Stunden",
       "generateAgain": "Erneut generieren",
+      "resume": "Fortsetzen",
+      "resumeHint": "Der Server hat den Fortschritt dieses Laufs gespeichert: Er kann beim zuletzt gespeicherten Schritt weitergehen.",
       "introModify": "Ihre gewünschten Änderungen werden auf Ihre Anwendung angewendet…",
       "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…",
       "rebuildAfterExpiry": "Der vorherige Lauf kann nicht mehr direkt bearbeitet werden. Die Anwendung wird daher aus dem Modell und der ursprünglichen Anfrage neu erstellt.",
@@ -1693,7 +1703,38 @@
       "lostEvents": "Einige Fortschrittsmeldungen konnten nicht angezeigt werden. Das Endergebnis und der Download sind nicht betroffen; öffne den Lauf erneut, um das aufgezeichnete Ergebnis zu sehen.",
       "downloadUntil": "Download verfügbar bis {{time}}.",
       "downloadAndGithubUntil": "Download verfügbar bis {{download}}; auf GitHub speichern bis {{github}}.",
-      "expiredNoLifetime": "Dieses Ergebnis ist auf dem Server nicht mehr verfügbar. Generieren Sie erneut, um eine neue Kopie zu erhalten."
+      "expiredNoLifetime": "Dieses Ergebnis ist auf dem Server nicht mehr verfügbar. Generieren Sie erneut, um eine neue Kopie zu erhalten.",
+      "checklist": "Checkliste: {{done}} von {{total}} erledigt",
+      "checklistBlocked": "{{count}} blockiert",
+      "checklistState": {
+        "open": "Offen",
+        "done": "Erledigt",
+        "blocked": "Blockiert",
+        "dropped": "Gestrichen, nicht verlangt"
+      },
+      "stoppedTitle": "Gestoppt — Dateien behalten",
+      "stoppedBeforeChecks": "Sie haben diesen Lauf vor seinen abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, aber nichts wurde gebaut, gestartet oder geprüft. Eine weitere Änderung baut auf ihnen auf.",
+      "stoppedDuringChecks": "Sie haben diesen Lauf während seiner abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, und nur die abgeschlossenen Prüfungen werden aufgeführt. Eine weitere Änderung baut auf ihnen auf.",
+      "finishNow": "Jetzt abschließen",
+      "finishing": "Wird abgeschlossen…",
+      "finishNowHint": "Die Arbeit beenden und die abschließenden Prüfungen auf dem bisher Erstellten ausführen, damit Sie ein geprüftes Ergebnis erhalten.",
+      "finishNowChecksBegun": "Die abschließenden Prüfungen haben bereits begonnen.",
+      "finishingNote": "Der Agent hört beim nächsten Schritt auf und führt die abschließenden Prüfungen auf dem Erstellten aus.",
+      "finishNowFailed": "Der Lauf war nicht erreichbar; er arbeitet weiter. Versuchen Sie es erneut oder stoppen Sie ihn.",
+      "finishedEarly": "Sie haben diesen Lauf vorzeitig abschließen lassen: Er hat die Arbeit beendet und die abschließenden Prüfungen auf dem Erstellten ausgeführt. Offene Punkte der Checkliste wurden nicht erledigt.",
+      "modelOffer": {
+        "title": "Der Lauf hat das Modell ergänzt",
+        "intro": "Ihr Diagramm zeigt das noch nicht.",
+        "editedWarning": "Ihr Diagramm hat sich nach dem Start dieses Laufs geändert, oder der Editor kann es nicht feststellen. Beim Ersetzen tritt das Klassendiagramm des Laufs an die Stelle Ihres eigenen: Änderungen, die Sie seit dem Start des Laufs daran vorgenommen haben, gehen verloren.",
+        "update": "Mein Diagramm aktualisieren",
+        "replace": "Mein Diagramm ersetzen",
+        "notNow": "Nicht jetzt",
+        "show": "Zeigen, was der Lauf dem Modell hinzugefügt hat",
+        "updated": "Ihr Diagramm enthält jetzt, was der Lauf dem Modell hinzugefügt hat.",
+        "expired": "Das Modell des Laufs ist nicht mehr auf dem Server. Generieren Sie erneut, um es zu erhalten.",
+        "failed": "Das Modell des Laufs konnte nicht geladen werden.",
+        "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -2195,7 +2236,22 @@
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",
       "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie, die Anwendung neu zu laden.",
-      "reload": "Anwendung neu laden"
+      "reload": "Anwendung neu laden",
+      "downloadBackup": "Sicherung meiner Projekte herunterladen",
+      "backupFailed": "Die Sicherung konnte nicht erstellt werden: Dieser Browser erlaubt dem Editor nicht, seinen Speicher zu lesen.",
+      "resetLink": "Lokale Daten zurücksetzen…",
+      "confirmTitle": "Alles löschen, was der Editor in diesem Browser speichert?",
+      "confirmBody": "Dadurch werden alle in diesem Browser gespeicherten Projekte gelöscht, mit ihren Assistenten-Unterhaltungen, GitHub-Verknüpfungen, Agentenkonfigurationen und Benutzerprofilen. Der Editor behält eine Sicherheitskopie in diesem Browser und bietet beim nächsten Laden an, sie wiederherzustellen; sobald diese Kopie gelöscht ist oder die Websitedaten des Browsers gelöscht werden, kann das Löschen nicht rückgängig gemacht werden. Laden Sie zuerst eine Sicherung herunter, wenn Sie sie vielleicht zurückhaben möchten.",
+      "confirmReset": "Lokale Daten löschen und neu laden",
+      "cancel": "Abbrechen",
+      "noRoomForCopy": "Der Editor konnte in diesem Browser keine Sicherheitskopie anlegen (der Speicher ist vermutlich voll), daher könnte dieses Löschen nicht rückgängig gemacht werden. Laden Sie die Sicherung herunter, bevor Sie fortfahren.",
+      "recoveryNotice": "Ihre lokalen Daten wurden zurückgesetzt. Der Editor hat in diesem Browser eine Sicherheitskopie des Gelöschten behalten.",
+      "restore": "Meine Daten wiederherstellen",
+      "restoreFailed": "Die Sicherheitskopie konnte nicht wiederhergestellt werden: Der Speicher dieses Browsers ist voll. Geben Sie etwas Speicherplatz frei und versuchen Sie es erneut.",
+      "discard": "Sicherheitskopie löschen",
+      "discardConfirm": "Sicherheitskopie endgültig löschen? Die darin enthaltenen Projekte können danach nicht wiederhergestellt werden.",
+      "discardConfirmButton": "Kopie endgültig löschen",
+      "openWithoutLastProject": "Öffnen, ohne das letzte Projekt zu laden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivieren",

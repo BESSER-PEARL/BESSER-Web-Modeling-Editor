@@ -27,6 +27,7 @@
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
 import { CHECKS_OFF_FIELD } from '../types';
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
   SpecDrivenEvent,
   SpecDrivenMessageState,
@@ -248,6 +249,21 @@ export function unresolvedBlockerCount(run: {
   return Math.max(0, (run.blockerCount ?? 0) - run.notConfirmedCount);
 }
 
+const CHECKLIST_STATES: ReadonlySet<string> = new Set(['open', 'done', 'blocked', 'dropped']);
+
+/** The well-formed items of a `checklist` event. */
+const readChecklist = (raw: unknown): SpecDrivenChecklistItem[] =>
+  Array.isArray(raw)
+    ? raw.filter(
+        (item): item is SpecDrivenChecklistItem =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof item.id === 'number' &&
+          typeof item.text === 'string' &&
+          CHECKLIST_STATES.has(item.state),
+      )
+    : [];
+
 /** A phase event's run totals at its start, or undefined from an older backend. */
 const readRunTotals = (event: {
   usd?: number | null;
@@ -375,6 +391,9 @@ export function applySpecDrivenEvent(
         },
       };
     }
+    case 'checklist': {
+      return { ...card, checklist: readChecklist(event.items) };
+    }
     case 'tool_finished':
     case 'tool_call': {
       if (event.callId) {
@@ -496,6 +515,7 @@ export function applySpecDrivenEvent(
             event.unverifiedReason.trim() && { unverifiedReason: event.unverifiedReason.trim() }),
         }),
         ...(checksOff && { checksOff }),
+        ...(event.finishedEarly === true && { finishedEarly: true }),
         generatorUsed:
           typeof event.recipe?.generator_used === 'string'
             ? event.recipe.generator_used
@@ -542,6 +562,9 @@ export function applySpecDrivenEvent(
         changedFiles: Array.isArray(event.changedFiles) ? event.changedFiles : undefined,
         changedFileCount: typeof event.changedFileCount === 'number' ? event.changedFileCount : undefined,
         modelChanges: Array.isArray(event.modelChanges) ? event.modelChanges : undefined,
+        ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
+          updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
+        }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card
@@ -571,6 +594,8 @@ export function applySpecDrivenEvent(
         ...card,
         status: 'error',
         step: undefined,
+        // Only a run the server lost (restart) or gave up on (disconnect) carries it.
+        ...(event.resumeAvailable === true ? { resumable: true } : {}),
         warnings: [
           ...card.warnings,
           { code: event.code, message: event.message, severity: 'error' as const },

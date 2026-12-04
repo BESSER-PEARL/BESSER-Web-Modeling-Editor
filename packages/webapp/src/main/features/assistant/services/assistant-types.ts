@@ -47,6 +47,8 @@ export interface AssistantWorkspaceContext {
   generationKey?: GenerationKey;
   /** The project's last Spec-Driven run known to this browser. */
   lastGeneration?: LastGeneration;
+  /** Where the next change goes, the generated app or the model; only while the project has a generated app. */
+  changeTarget?: 'app' | 'model';
 }
 
 export interface AssistantGitHubRepo {
