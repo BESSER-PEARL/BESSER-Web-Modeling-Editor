@@ -48,7 +48,7 @@ import {
   modelContentFingerprint,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { readRunSeed, readRunSeedModel, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
+import { readRunSeed, readRunSeedModel, recordRunResultModel, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import {
   clearSpecDrivenPushIntent,
@@ -258,6 +258,7 @@ export async function pushRunToRepo(
       if (takeRunModel) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
         const updated = storeRepoModelAsProject(res.project_export, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
         markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
         await loadProject(project.id);
       } else {
@@ -273,6 +274,7 @@ export async function pushRunToRepo(
       // that model, and start the next run from that code.
       const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
       const updated = storeRepoModelAsProject(merged.project, project.id);
+      recordRunResultModel(id, modelContentFingerprint(updated));
       markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
       if (res.base_run_id) {
         const at = Date.now();
@@ -297,7 +299,8 @@ export async function pushRunToRepo(
       if (takeRunModel) {
         // The run's code has the model it changed: show that model, unsaved
         // against the branch until its pull request is merged.
-        storeRepoModelAsProject(res.project_export, project.id);
+        const updated = storeRepoModelAsProject(res.project_export, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
         await loadProject(project.id);
       }
     }

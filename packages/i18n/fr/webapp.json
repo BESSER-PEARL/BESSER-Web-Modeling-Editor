@@ -1678,6 +1678,12 @@
       "none": "Aucune clé API",
       "title": "Prochaine génération : {{label}}. Cliquez pour modifier."
     },
+    "changeTarget": {
+      "app": "Les modifications portent sur : l'application",
+      "model": "Les modifications portent sur : le modèle",
+      "appTitle": "Votre prochaine modification porte sur l'application générée (son code). Cliquez pour modifier plutôt les diagrammes.",
+      "modelTitle": "Votre prochaine modification porte sur le modèle (les diagrammes). Cliquez pour modifier plutôt l'application générée."
+    },
     "runCard": {
       "notifyMe": "Me prévenir à la fin",
       "notifyOn": "Vous serez prévenu à la fin",

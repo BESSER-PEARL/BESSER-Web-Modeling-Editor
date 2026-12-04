@@ -1686,6 +1686,12 @@
       "none": "No API key",
       "title": "Next generation: {{label}}. Click to change."
     },
+    "changeTarget": {
+      "app": "Changes go to: the app",
+      "model": "Changes go to: the model",
+      "appTitle": "Your next change goes to the generated app (its code). Click to change the diagrams instead.",
+      "modelTitle": "Your next change goes to the model (the diagrams). Click to change the generated app instead."
+    },
     "runCard": {
       "notifyMe": "Notify me when it is done",
       "notifyOn": "You will be notified when it is done",

@@ -97,6 +97,7 @@ import type { GenerationResult } from '../../generation';
 
 import { readShowTrace } from './suggestedActionRouting';
 import { buildAssistantTraceDigest } from '../services/traceDigestContext';
+import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
@@ -931,6 +932,7 @@ export function useAssistantLogic({
       githubRepo: githubRepoContext(project?.id),
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...readGenerationContext(project?.id),
+      changeTarget: readChangeTarget(project)?.target,
     };
   }
 

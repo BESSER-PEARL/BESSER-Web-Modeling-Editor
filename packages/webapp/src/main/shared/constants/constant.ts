@@ -171,6 +171,11 @@ export const sessionStorageAssistantDrawerOpen = localStoragePrefix + 'assistant
 // never replays on a re-render or navigation. Value: '1' when already hinted.
 export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assistant_handle_hinted';
 
+// Where the user said the assistant's next change goes ("Changes go to: the
+// app / the model"), for the project's last Spec-Driven run, scoped to the tab.
+// Value: JSON `{ runId, target }`. Suffix: `<projectId>`.
+export const sessionStorageAssistantChangeTargetPrefix = localStoragePrefix + 'assistant_change_target_';
+
 // Spec-Driven Agent — per-project last successful run id (incremental modify).
 // When a spec-driven run finishes, its run_id is stashed here keyed by
 // project so a follow-up "add feature X" can send `mode:'modify'` +

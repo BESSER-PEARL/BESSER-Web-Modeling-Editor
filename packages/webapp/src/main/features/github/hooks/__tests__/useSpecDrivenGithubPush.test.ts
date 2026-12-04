@@ -8,7 +8,8 @@ import {
   modelFingerprint,
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
-import { recordRunSeedModel } from '../../../../shared/services/storage/specDrivenRunRecords';
+import { recordRunSeedModel, writeProjectLastRun } from '../../../../shared/services/storage/specDrivenRunRecords';
+import { readChangeTarget } from '../../../assistant';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
 import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
@@ -35,9 +36,10 @@ const stable = vi.hoisted(() => ({
   dispatch: (() => {}) as (action: unknown) => void,
 }));
 const post = vi.hoisted(() => vi.fn());
+const get = vi.hoisted(() => vi.fn());
 vi.mock('../../../../shared/api/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../shared/api/api-client')>();
-  return { ...actual, apiClient: { post } };
+  return { ...actual, apiClient: { post, get } };
 });
 const storeRepoModelAsProject = vi.hoisted(() =>
   vi.fn((data: { name: string }, id: string) => ({ id, name: data.name, diagrams: { ClassDiagram: [{ model: { v: 2 } }] } })),
@@ -326,6 +328,57 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 
     expect(confirm.fn).toHaveBeenCalledTimes(1);
     expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+  });
+
+  // The run's model replaces the seed with no edit by the user: the assistant's
+  // "Changes go to" must stay on the app, not read the run's own classes as an edit.
+  describe("the assistant's change target once the editor took the run's model", () => {
+    const takenModel = { id: 'p1', name: 'Library with User', diagrams: { ClassDiagram: [{ model: { v: 2 } }] } } as never;
+
+    beforeEach(() => {
+      writeProjectLastRun('p1', RUN_ID, Date.now());
+      recordRunSeedModel(RUN_ID, modelFingerprint(project), { content: modelContentFingerprint(project) });
+    });
+
+    it('stays on the app after a push', async () => {
+      post.mockResolvedValue(response({ name: 'Library with User' }));
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalled();
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('stays on the app after a push GitHub merged with newer commits', async () => {
+      post.mockResolvedValue({ ...response({ name: 'Library with User' }), status: 'merged' });
+      get.mockResolvedValue({ project: { name: 'Library with User' } });
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('stays on the app after a pull-request push', async () => {
+      post.mockResolvedValue({
+        ...response({ name: 'Library with User' }), status: 'pull_request', pull_request_branch: 'besser/update-1',
+      });
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalled();
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('goes to the model when the user keeps their own, edited model', async () => {
+      recordRunSeedModel(RUN_ID, 'another model', { content: 'the content before the edit' });
+      post.mockResolvedValue(response({ name: 'Library with User' }));
+
+      await push();
+
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(readChangeTarget(project)?.target).toBe('model');
+    });
   });
 
   it('asks when it cannot tell which model the run started from', async () => {

@@ -24,6 +24,7 @@ import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRout
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
+import { ChangeTargetChip } from './ChangeTargetChip';
 import { QuickActions } from './QuickActions';
 import { ModelOverviewPanel } from './ModelOverviewPanel';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
@@ -1053,6 +1054,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                       <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
                       <GenerationKeyChip onClick={() => setByokOpen(true)} />
+                      <ChangeTargetChip />
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Button

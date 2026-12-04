@@ -1678,6 +1678,12 @@
       "none": "Sense clau API",
       "title": "Propera generació: {{label}}. Fes clic per canviar-ho."
     },
+    "changeTarget": {
+      "app": "Els canvis van a: l'aplicació",
+      "model": "Els canvis van a: el model",
+      "appTitle": "El teu proper canvi va a l'aplicació generada (el seu codi). Fes clic per canviar els diagrames.",
+      "modelTitle": "El teu proper canvi va al model (els diagrames). Fes clic per canviar l'aplicació generada."
+    },
     "runCard": {
       "notifyMe": "Avisa'm quan acabi",
       "notifyOn": "T'avisarem quan acabi",
