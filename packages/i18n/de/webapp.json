@@ -2187,7 +2187,22 @@
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",
       "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie, die Anwendung neu zu laden.",
-      "reload": "Anwendung neu laden"
+      "reload": "Anwendung neu laden",
+      "downloadBackup": "Sicherung meiner Projekte herunterladen",
+      "backupFailed": "Die Sicherung konnte nicht erstellt werden: Dieser Browser erlaubt dem Editor nicht, seinen Speicher zu lesen.",
+      "resetLink": "Lokale Daten zurücksetzen…",
+      "confirmTitle": "Alles löschen, was der Editor in diesem Browser speichert?",
+      "confirmBody": "Dadurch werden alle in diesem Browser gespeicherten Projekte gelöscht, mit ihren Assistenten-Unterhaltungen, GitHub-Verknüpfungen, Agentenkonfigurationen und Benutzerprofilen. Der Editor behält eine Sicherheitskopie in diesem Browser und bietet beim nächsten Laden an, sie wiederherzustellen; sobald diese Kopie gelöscht ist oder die Websitedaten des Browsers gelöscht werden, kann das Löschen nicht rückgängig gemacht werden. Laden Sie zuerst eine Sicherung herunter, wenn Sie sie vielleicht zurückhaben möchten.",
+      "confirmReset": "Lokale Daten löschen und neu laden",
+      "cancel": "Abbrechen",
+      "noRoomForCopy": "Der Editor konnte in diesem Browser keine Sicherheitskopie anlegen (der Speicher ist vermutlich voll), daher könnte dieses Löschen nicht rückgängig gemacht werden. Laden Sie die Sicherung herunter, bevor Sie fortfahren.",
+      "recoveryNotice": "Ihre lokalen Daten wurden zurückgesetzt. Der Editor hat in diesem Browser eine Sicherheitskopie des Gelöschten behalten.",
+      "restore": "Meine Daten wiederherstellen",
+      "restoreFailed": "Die Sicherheitskopie konnte nicht wiederhergestellt werden: Der Speicher dieses Browsers ist voll. Geben Sie etwas Speicherplatz frei und versuchen Sie es erneut.",
+      "discard": "Sicherheitskopie löschen",
+      "discardConfirm": "Sicherheitskopie endgültig löschen? Die darin enthaltenen Projekte können danach nicht wiederhergestellt werden.",
+      "discardConfirmButton": "Kopie endgültig löschen",
+      "openWithoutLastProject": "Öffnen, ohne das letzte Projekt zu laden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivieren",

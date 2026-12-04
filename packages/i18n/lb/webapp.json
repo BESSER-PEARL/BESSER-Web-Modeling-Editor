@@ -2187,7 +2187,22 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen.",
+      "resetLink": "Lokal Donnéeën zrécksetzen…",
+      "confirmTitle": "Alles läschen, wat den Editor an dësem Browser späichert?",
+      "confirmBody": "Dëst läscht all Projeten, déi an dësem Browser gespäichert sinn, mat hire Gespréicher mam Assistent, GitHub-Linken, Agentkonfiguratiounen a Benotzerprofiller. Den Editor behält eng Sécherheetskopie an dësem Browser a proposéiert se beim nächste Lueden ze restauréieren; soubal dës Kopie geläscht ass, oder d'Websäitendonnéeë vum Browser geläscht ginn, kann dat net méi réckgängeg gemaach ginn. Lued fir d'éischt eng Sécherung erof, wann Dir se vläicht nach braucht.",
+      "confirmReset": "Lokal Donnéeën läschen an nei lueden",
+      "cancel": "Ofbriechen",
+      "noRoomForCopy": "Den Editor konnt keng Sécherheetskopie an dësem Browser behalen (säi Späicher ass wahrscheinlech voll), dofir kéint dëst Läschen net réckgängeg gemaach ginn. Lued d'Sécherung erof, ier Dir weidermaacht.",
+      "recoveryNotice": "Är lokal Donnéeën goufen zréckgesat. Den Editor huet an dësem Browser eng Sécherheetskopie vun deem behalen, wat e geläscht huet.",
+      "restore": "Meng Donnéeë restauréieren",
+      "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
+      "discard": "Sécherheetskopie läschen",
+      "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",
