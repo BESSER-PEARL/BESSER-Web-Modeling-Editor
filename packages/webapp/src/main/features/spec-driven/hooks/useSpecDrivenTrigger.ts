@@ -242,6 +242,26 @@ export interface SpecDrivenRunResult {
   };
 }
 
+/**
+ * The backend's own sentence from a rejected run start (FastAPI `{"detail": "..."}`,
+ * e.g. the 422 for an Idempotency-Key reused with a different request), or
+ * undefined when the error is not an HTTP answer or carries no readable detail.
+ */
+function httpErrorDetail(err: unknown): string | undefined {
+  if (!(err instanceof SseHttpError)) return undefined;
+  try {
+    const detail = (JSON.parse(err.body) as { detail?: unknown }).detail;
+    if (typeof detail === 'string' && detail.trim()) return detail.trim();
+    if (Array.isArray(detail)) {
+      const msgs = detail.map((d) => (d as { msg?: unknown })?.msg).filter((m): m is string => typeof m === 'string');
+      if (msgs.length) return msgs.join('; ');
+    }
+  } catch {
+    /* not JSON: fall back to the generic message */
+  }
+  return undefined;
+}
+
 export interface UseSpecDrivenTriggerOptions {
   currentProjectRef: React.MutableRefObject<BesserProject | null | undefined>;
   setMessages: React.Dispatch<React.SetStateAction<ChatKitMessage[]>>;
@@ -635,6 +655,7 @@ export function useSpecDrivenTrigger(
         case 'phase_update':
         case 'step':
         case 'tool_call':
+        case 'tool_finished':
         case 'findings':
         case 'text':
         case 'model_update': {
@@ -1571,7 +1592,7 @@ export function useSpecDrivenTrigger(
             ? `the live progress stream went quiet (no events for ${Math.round((err as SseStallError).silentMs / 1000)}s) and was closed. ` +
               `The run may still be finishing on the server — retry in a minute, or start the run again.` +
               (stallRunId ? ` (run ${stallRunId.slice(0, 8)})` : '')
-            : err instanceof Error ? err.message : String(err);
+            : httpErrorDetail(err) ?? (err instanceof Error ? err.message : String(err));
           if (isStall) {
             console.error('[useSpecDrivenTrigger] SSE stream stalled — closing the run card', {
               runId: currentRunIdRef.current,

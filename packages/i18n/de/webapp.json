@@ -1689,6 +1689,8 @@
       "introModify": "Ihre gewünschten Änderungen werden auf Ihre Anwendung angewendet…",
       "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…",
       "rebuildAfterExpiry": "Der vorherige Lauf kann nicht mehr direkt bearbeitet werden. Die Anwendung wird daher aus dem Modell und der ursprünglichen Anfrage neu erstellt.",
+      "droppedEvents": "Einige Live-Textaktualisierungen wurden übersprungen. Das Endergebnis ist nicht betroffen.",
+      "lostEvents": "Einige Fortschrittsmeldungen konnten nicht angezeigt werden. Das Endergebnis und der Download sind nicht betroffen; öffne den Lauf erneut, um das aufgezeichnete Ergebnis zu sehen.",
       "downloadUntil": "Download verfügbar bis {{time}}.",
       "downloadAndGithubUntil": "Download verfügbar bis {{download}}; auf GitHub speichern bis {{github}}.",
       "expiredNoLifetime": "Dieses Ergebnis ist auf dem Server nicht mehr verfügbar. Generieren Sie erneut, um eine neue Kopie zu erhalten."
@@ -1721,6 +1723,12 @@
       "unknownKey": "den für Generierungen eingerichteten Schlüssel oder die kostenlose Stufe"
     },
     "runTrace": {
+      "toolStatus": {
+        "executing": "Gestartet",
+        "done": "Fertig",
+        "error": "Fehlgeschlagen",
+        "skipped": "Übersprungen"
+      },
       "firstCheck": "Erste Prüfung",
       "recheck": "Erneute Prüfung nach Korrekturversuch {{attempt}}",
       "restored": "Die beste frühere Version wurde ausgeliefert",

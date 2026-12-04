@@ -131,6 +131,34 @@ describe('mode B — the run start must be retried', () => {
   });
 });
 
+describe('HTTP 422 on the run start (Idempotency-Key reused for a different request)', () => {
+  const rejected = (): AsyncGenerator<never, void, void> =>
+    (async function* () {
+      throw new sse.SseHttpError(422, JSON.stringify({ detail: 'This Idempotency-Key was already used for a different request.' }));
+    })();
+
+  it('is surfaced with its body, not retried, and the next run uses a new key', async () => {
+    const spy = vi.spyOn(sse, 'streamSse');
+    spy.mockImplementationOnce(() => rejected() as any);
+    let caught: unknown;
+    try {
+      for await (const _ of startSpecDrivenRun(startParams() as any).events) void _;
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(sse.SseHttpError);
+    expect((caught as InstanceType<typeof sse.SseHttpError>).status).toBe(422);
+    expect((caught as InstanceType<typeof sse.SseHttpError>).body).toContain('different request');
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    spy.mockImplementation(() => streamOf([{ event: 'done', sequence: 1 }]) as any);
+    await drain(startSpecDrivenRun(startParams() as any).events);
+    const keys = spy.mock.calls.map((call) => (call[2]?.headers ?? {})['Idempotency-Key']);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+});
+
 describe('structural cure — fall back to polling', () => {
   it('stops streaming and polls JSON after repeated stream failures', async () => {
     vi.useFakeTimers();

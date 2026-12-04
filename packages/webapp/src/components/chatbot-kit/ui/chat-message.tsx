@@ -671,18 +671,24 @@ function PhaseStats({ stats, showCost }: { stats: SpecDrivenRunTotals; showCost:
 }
 
 function ToolCallList({ calls }: { calls: SpecDrivenToolCallView[] }) {
+  const { t } = useTranslation()
   return (
     <ul className="flex flex-col font-mono text-[11px] leading-[1.75]">
       {calls.map((tc, j) => {
         const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
         return (
           <li
-            key={`${tc.turn}-${tc.tool}-${j}`}
+            key={tc.callId || `${tc.turn}-${tc.tool}-${j}`}
             title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
             className="flex min-w-0 gap-2.5"
           >
             <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
             <span className="truncate text-muted-foreground">{target}</span>
+            {tc.status && (
+              <span className="ml-auto shrink-0">
+                {t(`assistant.runTrace.toolStatus.${tc.status}`)}
+              </span>
+            )}
           </li>
         )
       })}
@@ -1686,6 +1692,8 @@ function SpecDrivenCard({
     unverified,
     unverifiedReason,
     checksOff,
+    droppedEvents,
+    lostEvents,
     verification,
     costUsd,
     elapsedSeconds,
@@ -2088,6 +2096,20 @@ function SpecDrivenCard({
           </p>
         ) : null}
 
+        {droppedEvents && droppedEvents > 0 ? (
+          <p className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+            {t("assistant.runCard.droppedEvents", {
+              defaultValue: "Some live text updates were skipped. The final result is not affected.",
+            })}
+          </p>
+        ) : null}
+        {lostEvents && lostEvents > 0 ? (
+          <p className="border-t border-border/40 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-400">
+            {t("assistant.runCard.lostEvents", {
+              defaultValue: "Some progress updates could not be shown. The final result and the download are not affected; reopen the run to see its recorded outcome.",
+            })}
+          </p>
+        ) : null}
         {isIncomplete && incompleteReason && !warnings.some((warning) => warning.code === "INCOMPLETE") ? (
           <p className="border-t border-border/40 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {incompleteReason}

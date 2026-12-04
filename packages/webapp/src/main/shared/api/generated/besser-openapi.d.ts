@@ -1340,13 +1340,17 @@ export interface paths {
          *     ``phase`` / ``tool_call`` / ``text`` / ``cost`` / ``model_update``
          *     (mid-run outage-fallback model switch) → optional
          *     ``error(COST_CAP|TIMEOUT)`` warning → terminal ``done`` (carrying a
-         *     one-time ``downloadUrl``) or terminal ``error``.
+         *     ``downloadUrl``) or terminal ``error``.
          *
          *     The ``api_key`` field in the request body is a ``SecretStr`` and is
          *     never logged, never echoed in events, and never stored. The download
-         *     URL returned in the ``done`` event is single-use — the first GET
-         *     against ``/spec-driven/download/{runId}`` serves the file; subsequent GETs
-         *     return 404.
+         *     URL returned in the ``done`` event can be fetched repeatedly until the
+         *     archive TTL sweep removes the output (``BESSER_LLM_ARCHIVE_TTL_SECONDS``);
+         *     after that ``/spec-driven/download/{runId}`` returns 404.
+         *
+         *     A retry carrying the same ``Idempotency-Key`` replays the run the key
+         *     started, but only for the same request body and API key; the key reused
+         *     for a different request is refused with 422.
          */
         post: operations["smart_generate_besser_api_spec_driven_generate_post"];
         delete?: never;
@@ -1529,6 +1533,10 @@ export interface paths {
          *     Returns 404 when the run_id has no recoverable workspace (either
          *     never existed, was swept, or completed cleanly — in which case its
          *     checkpoint was intentionally deleted on success).
+         *
+         *     A resume refused after the stream opened (changed project or
+         *     instructions, unreadable checkpoint, rejected key) streams its error to
+         *     this caller only: the stored run keeps its status, events and outcome.
          *
          *     The run_id path pattern matches hex[32] to keep malformed IDs out
          *     of the filesystem scan performed by ``_locate_run_temp_dir``.

@@ -125,6 +125,7 @@ export interface ModelUpdateEvent {
 
 export interface ToolCallEvent {
   event: 'tool_call';
+  callId?: string | null;
   turn: number;
   tool: string;
   status: SpecDrivenToolCallStatus;
@@ -133,11 +134,25 @@ export interface ToolCallEvent {
   detail?: string | null;
 }
 
+export interface ToolFinishedEvent {
+  event: 'tool_finished';
+  callId: string;
+  turn: number;
+  tool: string;
+  status: 'done' | 'error' | 'skipped';
+}
+
 export interface CostEvent {
   event: 'cost';
   usd: number;
   turns: number;
   elapsedSeconds: number;
+  /** Text deltas / cost ticks this stream left out because its reader fell
+   * behind (a running total). Absent from older backends and when none. */
+  droppedEvents?: number | null;
+  /** Progress events (tool/phase/findings) that could not be queued in time, a running total: the
+   * progress view may be incomplete. Absent from older backends and when none. */
+  lostEvents?: number | null;
 }
 
 /**
@@ -248,6 +263,11 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** How the run ended (`completed`, `completed_with_blockers`, `completed_unverified`, `cancelled`,
+   * `budget_stop`, `failed`). A run stopped because the request does not fit the model's context window
+   * arrives as `incomplete` with the backend's sentence in `incompleteReason`, not as its own value;
+   * `context_window` is listed so a backend that reports it is not read as success. Absent from older backends. */
+  outcome?: 'completed' | 'completed_with_blockers' | 'completed_unverified' | 'cancelled' | 'budget_stop' | 'failed' | 'context_window' | (string & {});
   /** Number of unresolved blocker-severity issues left by a run whose
    * loop COMPLETED (0 for runs that were genuinely cut short). Drives
    * "finished with N unresolved issues" framing instead of the
@@ -303,6 +323,7 @@ export type SpecDrivenEvent = (
   | TextDeltaEvent
   | ModelUpdateEvent
   | ToolCallEvent
+  | ToolFinishedEvent
   | CostEvent
   | FindingsEvent
   | DoneEvent
@@ -367,6 +388,8 @@ export interface TriggerSpecDrivenPayload {
 /* Run-card state rendered by the chat message card (chatbot-kit/ui/chat-message). */
 
 export interface SpecDrivenToolCallView {
+  callId?: string | null;
+  status?: SpecDrivenToolCallStatus | 'skipped';
   turn: number;
   tool: string;
   summary?: string | null;
@@ -512,6 +535,10 @@ export interface SpecDrivenMessageState {
    * back to the blocker-count summary.
    */
   verification?: SpecDrivenVerificationView;
+  /** Live text updates the backend skipped under backpressure (cost event `droppedEvents`); the final result is unaffected. */
+  droppedEvents?: number;
+  /** Must-deliver progress events the backend could not queue (cost event `lostEvents`); the progress view may be incomplete. */
+  lostEvents?: number;
   /** Live spend so far in USD (from the backend's 2s cost events). */
   costUsd?: number;
   /** Elapsed run time in seconds (from the backend's 2s cost events). */
