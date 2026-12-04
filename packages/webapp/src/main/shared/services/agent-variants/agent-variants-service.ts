@@ -1,4 +1,4 @@
-import { UMLDiagramType, type UMLModel } from '@besser/wme';
+import { UMLDiagramType, normalizeAgentComponents, type UMLModel } from '@besser/wme';
 import type { ProjectDiagram } from '../../types/project';
 import { isUMLModel } from '../../types/project';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
@@ -54,6 +54,61 @@ export const getActiveAgentVariantId = (
 ): string | null => {
   const raw = (diagram?.config as Record<string, unknown> | undefined)?.[ACTIVE_VARIANT_ID_FIELD];
   return typeof raw === 'string' && raw ? raw : null;
+};
+
+/**
+ * Agent components that are not personalized: they are the same in the base agent and in every variant.
+ * Intents (and their training sentences) are personalized (e.g. translated), so each model keeps its own.
+ */
+const SHARED_AGENT_COMPONENT_TYPES = new Set<string>([
+  'AgentLLM', 'AgentRagElement', 'AgentTool', 'AgentSkill', 'AgentWorkspace', 'AgentGUI',
+]);
+
+/**
+ * `target` with the shared agent components (LLMs, RAG databases, tools, skills, workspaces, GUIs) of
+ * `source`, keeping `target`'s own intents. A variant is a snapshot taken when it was personalized, so a
+ * component added afterwards (e.g. an LLM in the Agent Components page) only exists in the live model.
+ */
+export const withSharedAgentComponents = (target: UMLModel, source: UMLModel): UMLModel => {
+  const normalizedTarget = normalizeAgentComponents(structuredClone(target)) as UMLModel & { components?: Record<string, any> };
+  const normalizedSource = normalizeAgentComponents(structuredClone(source)) as UMLModel & { components?: Record<string, any> };
+  const isShared = (component: any) => SHARED_AGENT_COMPONENT_TYPES.has(String(component?.type));
+  const own = Object.entries(normalizedTarget.components ?? {}).filter(([, component]) => !isShared(component));
+  const shared = Object.entries(normalizedSource.components ?? {}).filter(([, component]) => isShared(component));
+  return { ...normalizedTarget, components: Object.fromEntries([...own, ...shared]) } as UMLModel;
+};
+
+export interface AgentModelsForGeneration {
+  /** The un-personalized agent. */
+  base: UMLModel;
+  /** The personalized agent of each profile that was personalized, by profile name. */
+  variantModelByProfileName: Map<string, UMLModel>;
+}
+
+/**
+ * The agent models to generate or personalize from, as they are now in the editor.
+ *
+ * The diagram's live model is the open version: the base, or the active variant. Edits made there reach
+ * the stored base or variant snapshot only when the user switches versions, so the open version is read
+ * from the live model, the others from their snapshots. Every model gets the live shared components.
+ */
+export const resolveAgentModelsForGeneration = (
+  diagram: ProjectDiagram | null | undefined,
+): AgentModelsForGeneration | null => {
+  if (!diagram || !isUMLModel(diagram.model) || diagram.model.type !== UMLDiagramType.AgentDiagram) return null;
+  const live = diagram.model as UMLModel;
+  const activeVariantId = getActiveAgentVariantId(diagram);
+  const stored = LocalStorageRepository.getAgentBaseModel(diagram.id);
+  const storedBase = stored && isUMLModel(stored) && stored.type === UMLDiagramType.AgentDiagram ? (stored as UMLModel) : null;
+  const base = withSharedAgentComponents(activeVariantId ? storedBase ?? live : live, live);
+  const variantModelByProfileName = new Map<string, UMLModel>();
+  for (const variant of readAgentVariants(diagram)) {
+    variantModelByProfileName.set(
+      variant.profileName,
+      variant.id === activeVariantId ? structuredClone(live) : withSharedAgentComponents(variant.model, live),
+    );
+  }
+  return { base, variantModelByProfileName };
 };
 
 /**
