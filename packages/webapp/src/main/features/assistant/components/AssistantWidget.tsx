@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -149,6 +149,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
@@ -231,13 +232,15 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
     const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain };
+    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
+    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume };
     return {
       onPushToGithub: handlePushToGithub,
       onGenerateAgain,
+      onResume,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId]);
+  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0

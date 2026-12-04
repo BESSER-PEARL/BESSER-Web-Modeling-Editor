@@ -987,7 +987,9 @@
         "pitch": "Guarda els teus projectes als teus propis repositoris de GitHub",
         "connectedAs": "Connectat com a {{username}}",
         "connected": "Connectat a GitHub",
-        "connect": "Connecta GitHub"
+        "connect": "Connecta GitHub",
+        "fromCode": "Ja tens codi? Obre un repositori de GitHub i BESSER proposa un diagrama de classes a partir de les seves classes de dades.",
+        "openRepository": "Obre un repositori"
       }
     },
     "storageCleanup": {
@@ -1686,6 +1688,8 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} hores",
       "generateAgain": "Torna a generar",
+      "resume": "Reprèn",
+      "resumeHint": "El servidor ha conservat el progrés d'aquesta execució: pot continuar des de l'últim pas desat.",
       "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
       "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",

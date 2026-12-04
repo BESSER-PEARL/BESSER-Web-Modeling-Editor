@@ -987,7 +987,9 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
       }
     },
     "storageCleanup": {
@@ -1686,6 +1688,8 @@
       "lifetimeHours_one": "{{count}} Stonn",
       "lifetimeHours_other": "{{count}} Stonnen",
       "generateAgain": "Nach eng Kéier generéieren",
+      "resume": "Weidermaachen",
+      "resumeHint": "De Server huet de Fortschrëtt vun dësem Laf gespäichert: E kann um leschte gespäicherte Schrëtt weidergoen.",
       "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
       "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
       "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",

@@ -492,6 +492,8 @@ export interface SpecDrivenMessageState {
   warnings: SpecDrivenWarningView[];
   text: string;
   status: 'running' | 'done' | 'error';
+  /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
+  resumable?: boolean;
   /** Finished transport/artifact does not imply the generated app passed validation. */
   incomplete?: boolean;
   incompleteReason?: string;

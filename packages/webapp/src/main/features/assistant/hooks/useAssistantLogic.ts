@@ -245,6 +245,8 @@ export interface UseAssistantLogicReturn {
   generateAgain: () => void;
   /** Run id of the conversation's latest run card. */
   latestRunId: string | undefined;
+  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -2116,6 +2118,7 @@ export function useAssistantLogic({
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun: specDriven.resumeRun,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,

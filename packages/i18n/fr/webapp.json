@@ -987,7 +987,9 @@
         "pitch": "Gardez vos projets dans vos propres dépôts GitHub",
         "connectedAs": "Connecté en tant que {{username}}",
         "connected": "Connecté à GitHub",
-        "connect": "Connecter GitHub"
+        "connect": "Connecter GitHub",
+        "fromCode": "Vous avez déjà du code ? Ouvrez un dépôt GitHub et BESSER propose un diagramme de classes à partir de ses classes de données.",
+        "openRepository": "Ouvrir un dépôt"
       }
     },
     "storageCleanup": {
@@ -1686,6 +1688,8 @@
       "lifetimeHours_one": "{{count}} heure",
       "lifetimeHours_other": "{{count}} heures",
       "generateAgain": "Générer à nouveau",
+      "resume": "Reprendre",
+      "resumeHint": "Le serveur a conservé la progression de cette exécution : elle peut reprendre à la dernière étape enregistrée.",
       "introModify": "Application des modifications demandées à votre application…",
       "introGenerate": "Génération de votre application à partir de vos spécifications…",
       "rebuildAfterExpiry": "L'exécution précédente ne peut plus être modifiée sur place : l'application est donc reconstruite à partir du modèle et de la demande d'origine.",

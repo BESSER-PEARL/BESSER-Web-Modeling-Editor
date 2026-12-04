@@ -995,7 +995,9 @@
         "pitch": "Keep your projects in your own GitHub repositories",
         "connectedAs": "Connected as {{username}}",
         "connected": "Connected to GitHub",
-        "connect": "Connect GitHub"
+        "connect": "Connect GitHub",
+        "fromCode": "Already have code? Open a GitHub repository and BESSER proposes a class diagram from its data classes.",
+        "openRepository": "Open a repository"
       }
     },
     "storageCleanup": {
@@ -1694,6 +1696,8 @@
       "lifetimeHours_one": "{{count}} hour",
       "lifetimeHours_other": "{{count}} hours",
       "generateAgain": "Generate again",
+      "resume": "Resume",
+      "resumeHint": "The server kept this run's progress: it can continue from its last saved step.",
       "introModify": "Applying your requested changes to your application…",
       "introGenerate": "Generating your application from your specs…",
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
