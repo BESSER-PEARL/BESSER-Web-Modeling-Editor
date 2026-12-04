@@ -3,6 +3,7 @@ import type { UMLModel } from '@besser/wme';
 import type { BesserProject } from '../../../shared/types/project';
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
+import { resolveAgentModelsForGeneration } from '../../../shared/services/agent-variants/agent-variants-service';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import {
   splitUserDiagramIntoProfiles,
@@ -42,34 +43,13 @@ export const buildPersonalizationMapping = (
   if (!project) return [];
 
   const agentDiagram = getActiveDiagram(project, 'AgentDiagram');
-  const baseAgentModel =
-    agentDiagram && isUMLModel(agentDiagram.model) && agentDiagram.model.type === UMLDiagramType.AgentDiagram
-      ? (LocalStorageRepository.getAgentBaseModel(agentDiagram.id) as UMLModel | null) ??
-        (agentDiagram.model as UMLModel)
-      : null;
-  if (!baseAgentModel) return [];
-
-  // Build a map from profileName → stored personalized variant model, mirroring
-  // useGeneratorExecution. The Personalize button saves these into
-  // diagram.config.personalizedVariants. Using them means each profile ships its
-  // already-personalized model (no LLM add_user_context calls needed at runtime).
-  const rawStoredVariants = (agentDiagram?.config as Record<string, unknown> | undefined)?.personalizedVariants;
-  const variantModelByProfileName = new Map<string, UMLModel>();
-  if (Array.isArray(rawStoredVariants)) {
-    for (const v of rawStoredVariants) {
-      if (
-        v && typeof v === 'object' &&
-        typeof (v as Record<string, unknown>).profileName === 'string' &&
-        isUMLModel((v as Record<string, unknown>).model) &&
-        ((v as Record<string, unknown>).model as UMLModel).type === UMLDiagramType.AgentDiagram
-      ) {
-        variantModelByProfileName.set(
-          (v as Record<string, unknown>).profileName as string,
-          (v as Record<string, unknown>).model as UMLModel,
-        );
-      }
-    }
-  }
+  // The base and each profile's stored personalized variant (the Personalize button saves them in
+  // diagram.config.personalizedVariants), as they are now: the open version comes from the live model,
+  // and every model gets the live agent components. Mirrors useGeneratorExecution.
+  const resolvedModels = resolveAgentModelsForGeneration(agentDiagram);
+  if (!resolvedModels) return [];
+  const baseAgentModel = resolvedModels.base;
+  const variantModelByProfileName = resolvedModels.variantModelByProfileName;
 
   // Collect every UserDiagram model (stored profile snapshots + project tabs),
   // then split each into its constituent profiles (a UserDiagram tab may now
