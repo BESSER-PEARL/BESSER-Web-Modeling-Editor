@@ -1709,7 +1709,38 @@
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
       "downloadUntil": "Download available until {{time}}.",
       "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
-      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy."
+      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
+      "checklist": "Checklist: {{done}} of {{total}} done",
+      "checklistBlocked": "{{count}} blocked",
+      "checklistState": {
+        "open": "Open",
+        "done": "Done",
+        "blocked": "Blocked",
+        "dropped": "Dropped, not asked for"
+      },
+      "stoppedTitle": "Stopped — files kept",
+      "stoppedBeforeChecks": "You stopped this run before its final checks: the files it wrote are kept, but nothing was built, started or checked. A follow-up edit builds on them.",
+      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them.",
+      "finishNow": "Finish now",
+      "finishing": "Finishing…",
+      "finishNowHint": "Stop working and run the final checks on what the agent has made, so you get a checked result.",
+      "finishNowChecksBegun": "The final checks have already begun.",
+      "finishingNote": "The agent stops at its next step and runs its final checks on what it has.",
+      "finishNowFailed": "Could not reach the run; it keeps working. Try again or Stop.",
+      "finishedEarly": "You asked this run to finish early: it stopped working and ran its final checks on what it had. Checklist items left open were not done.",
+      "modelOffer": {
+        "title": "The run added to the model",
+        "intro": "Your diagram does not show these yet.",
+        "editedWarning": "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+        "update": "Update my diagram",
+        "replace": "Replace my diagram",
+        "notNow": "Not now",
+        "show": "Show what the run added to the model",
+        "updated": "Your diagram now includes what the run added to the model.",
+        "expired": "The run's model is no longer on the server. Generate again to get it.",
+        "failed": "Could not load the run's model.",
+        "diagramGone": "The class diagram this run changed is no longer in the project."
+      }
     },
     "runFinished": {
       "titleMarker": {

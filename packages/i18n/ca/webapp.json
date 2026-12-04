@@ -1701,7 +1701,38 @@
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",
       "downloadUntil": "Baixada disponible fins a les {{time}}.",
       "downloadAndGithubUntil": "Baixada disponible fins a les {{download}}; desar a GitHub fins a les {{github}}.",
-      "expiredNoLifetime": "Aquest resultat ja no està disponible al servidor. Torna a generar per obtenir-ne una còpia nova."
+      "expiredNoLifetime": "Aquest resultat ja no està disponible al servidor. Torna a generar per obtenir-ne una còpia nova.",
+      "checklist": "Llista de tasques: {{done}} de {{total}} fetes",
+      "checklistBlocked": "{{count}} bloquejades",
+      "checklistState": {
+        "open": "Pendent",
+        "done": "Feta",
+        "blocked": "Bloquejada",
+        "dropped": "Descartada, no es va demanar"
+      },
+      "stoppedTitle": "Aturat — fitxers conservats",
+      "stoppedBeforeChecks": "Has aturat aquesta execució abans de les comprovacions finals: els fitxers que va escriure es conserven, però no s'ha compilat, iniciat ni comprovat res. Una edició posterior parteix d'ells.",
+      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells.",
+      "finishNow": "Acabar ara",
+      "finishing": "Acabant…",
+      "finishNowHint": "Deixar de treballar i executar les comprovacions finals sobre el que ha fet l'agent, per obtenir un resultat comprovat.",
+      "finishNowChecksBegun": "Les comprovacions finals ja han començat.",
+      "finishingNote": "L'agent s'atura al pas següent i executa les comprovacions finals sobre el que té.",
+      "finishNowFailed": "No s'ha pogut contactar amb l'execució; continua treballant. Torna-ho a provar o atura-la.",
+      "finishedEarly": "Has demanat que aquesta execució acabés abans: ha deixat de treballar i ha executat les comprovacions finals sobre el que tenia. Els punts de la llista que han quedat pendents no s'han fet.",
+      "modelOffer": {
+        "title": "L'execució ha afegit al model",
+        "intro": "El teu diagrama encara no ho mostra.",
+        "editedWarning": "El teu diagrama ha canviat després que comencés aquesta execució, o l'editor no ho pot saber. Reemplaçar-lo posa el diagrama de classes de l'execució en lloc del teu: es perden els canvis que hi has fet des que va començar l'execució.",
+        "update": "Actualitza el meu diagrama",
+        "replace": "Reemplaça el meu diagrama",
+        "notNow": "Ara no",
+        "show": "Mostra el que l'execució ha afegit al model",
+        "updated": "El teu diagrama ara inclou el que l'execució ha afegit al model.",
+        "expired": "El model de l'execució ja no és al servidor. Torna a generar per obtenir-lo.",
+        "failed": "No s'ha pogut carregar el model de l'execució.",
+        "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte."
+      }
     },
     "runFinished": {
       "titleMarker": {

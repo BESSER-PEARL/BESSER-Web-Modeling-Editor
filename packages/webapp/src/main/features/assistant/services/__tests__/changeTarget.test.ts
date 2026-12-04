@@ -90,6 +90,17 @@ describe('readChangeTarget', () => {
     expect(readChangeTarget(project(['Product', 'Order', 'Customer', 'Payment']))?.target).toBe('model');
   });
 
+  // The run's card loads the run's model too (runModelOffer), and the outcome outlives the
+  // run's seed, which is one of the last 20 runs across all projects.
+  it("still defaults to the app once the run's seed is gone, while the project holds the run's model", () => {
+    const fromRun = project(['Product', 'Order', 'Customer']);
+    runFrom(AT_RUN);
+    recordRunResultModel(RUN, modelContentFingerprint(fromRun));
+    for (let i = 0; i < 20; i++) recordRunSeedModel(i.toString(16).padStart(32, 'c'), 'other');
+    expect(readChangeTarget(fromRun)?.target).toBe('app');
+    expect(readChangeTarget(project(['Product', 'Order', 'Customer', 'Payment']))?.target).toBe('model');
+  });
+
   it('defaults to the app when it is not known what the run started from', () => {
     runFrom(null);
     expect(readChangeTarget(EDITED)?.target).toBe('app');

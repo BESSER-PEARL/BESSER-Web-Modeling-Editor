@@ -9,8 +9,10 @@ import {
   BellRing,
   CheckCircle2,
   ChevronRight,
+  Circle,
   Code2,
   Download,
+  FastForward,
   FileSearch,
   FolderOpen,
   Github,
@@ -43,6 +45,7 @@ import {
 } from "@/main/features/spec-driven/runFinishNotice"
 import type { AssistantTurnUsage } from "@/main/shared/types/project"
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenMessageState,
   SpecDrivenPhaseView,
   SpecDrivenRunTotals,
@@ -51,7 +54,7 @@ import type {
   SpecDrivenVerificationView,
   SpecDrivenWarningView,
 } from "@/main/features/spec-driven/types"
-import { cancelSpecDrivenRun } from "@/main/shared/api/specDriven"
+import { cancelSpecDrivenRun, finishSpecDrivenRun } from "@/main/shared/api/specDriven"
 import {
   fetchAndSaveSpecDrivenArtifact,
   fetchSpecDrivenArtifactBlob,
@@ -72,6 +75,8 @@ import {
 import { FilePreview } from "@/components/chatbot-kit/ui/file-preview"
 import { useObjectUrl } from "@/components/chatbot-kit/hooks/use-object-url"
 import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
+import { useFinishNowOffered } from "@/components/chatbot-kit/hooks/use-finish-now-offered"
+import { useRunModelOffer } from "@/main/features/spec-driven/runModelOffer"
 import { useSpecDrivenRunExpired } from "@/main/shared/utils/specDrivenExpiry"
 import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
 import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
@@ -1150,6 +1155,61 @@ function VerificationSection({
   )
 }
 
+const CHECKLIST_ICONS = {
+  done: <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+  open: <Circle className="mt-px h-3.5 w-3.5 shrink-0 text-muted-foreground" />,
+  blocked: <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-amber-600" />,
+  dropped: <XCircle className="mt-px h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />,
+} as const
+
+/** The agent's checklist: a count ("3 of 8 done") that expands to the items and their state. */
+function SpecDrivenChecklist({ items }: { items: SpecDrivenChecklistItem[] }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  if (items.length === 0) return null
+  // A dropped item was not asked for: it is listed, not counted.
+  const counted = items.filter((item) => item.state !== "dropped")
+  const done = counted.filter((item) => item.state === "done").length
+  const blocked = counted.filter((item) => item.state === "blocked").length
+  return (
+    <div className="border-t border-border/40 px-3 py-1.5 text-xs">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <ChevronRight className={`h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`} />
+        <span>{t("assistant.runCard.checklist", { done, total: counted.length })}</span>
+        {blocked > 0 ? (
+          <span className="text-amber-700 dark:text-amber-400">
+            · {t("assistant.runCard.checklistBlocked", { count: blocked })}
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <ul className="mt-1 flex flex-col gap-1 pl-1">
+          {items.map((item) => (
+            <li key={item.id} className="flex min-w-0 items-start gap-1.5">
+              {CHECKLIST_ICONS[item.state]}
+              <span className="sr-only">{t(`assistant.runCard.checklistState.${item.state}`)}: </span>
+              <span
+                className={cn(
+                  "min-w-0 break-words",
+                  item.state === "done" || item.state === "dropped" ? "text-muted-foreground" : "text-foreground",
+                  item.state === "dropped" && "line-through",
+                )}
+              >
+                {item.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
 /** Paths shown before "Show all", so a large edit does not swamp the card. */
 const CHANGED_FILES_PREVIEW = 4
 
@@ -1236,6 +1296,70 @@ function RunChangesSummary({
             </p>
           ) : null}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** The model the run's model sync changed, offered rather than loaded (features/spec-driven/runModelOffer). */
+function RunModelOfferPanel({
+  runId,
+  changes,
+  wholeResult,
+}: {
+  runId: string
+  changes: string[]
+  wholeResult: boolean
+}) {
+  const { t } = useTranslation()
+  const offer = useRunModelOffer(runId, wholeResult)
+  if (offer.state === "none") return null
+  if (offer.state === "closed") {
+    return (
+      <div className="border-t border-border/60 px-3 py-1.5 text-[11px]">
+        <Button type="button" size="xs" variant="ghost" onClick={offer.reopen}>
+          {t("assistant.runCard.modelOffer.show", { defaultValue: "Show what the run added to the model" })}
+        </Button>
+      </div>
+    )
+  }
+  const edited = offer.state === "edited"
+  const title = t("assistant.runCard.modelOffer.title", { defaultValue: "The run added to the model" })
+
+  return (
+    <section aria-label={title} className="space-y-1.5 border-t border-border/60 px-3 py-2 text-[11px]">
+      <p className="font-medium text-foreground">{title}</p>
+      {changes.length ? (
+        <ul className="space-y-0.5 text-muted-foreground">
+          {changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className={edited ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>
+        {edited
+          ? t("assistant.runCard.modelOffer.editedWarning", {
+              defaultValue:
+                "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+            })
+          : t("assistant.runCard.modelOffer.intro", { defaultValue: "Your diagram does not show these yet." })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="xs"
+          variant={edited ? "outline" : "default"}
+          disabled={offer.busy}
+          onClick={() => void offer.take(edited)}
+        >
+          {offer.busy ? <Loader2 className="animate-spin" /> : null}
+          {edited
+            ? t("assistant.runCard.modelOffer.replace", { defaultValue: "Replace my diagram" })
+            : t("assistant.runCard.modelOffer.update", { defaultValue: "Update my diagram" })}
+        </Button>
+        <Button type="button" size="xs" variant="ghost" disabled={offer.busy} onClick={offer.close}>
+          {t("assistant.runCard.modelOffer.notNow", { defaultValue: "Not now" })}
+        </Button>
       </div>
     </section>
   )
@@ -1690,6 +1814,7 @@ function SpecDrivenCard({
     model,
     phases,
     step,
+    checklist,
     warnings,
     text,
     status,
@@ -1716,15 +1841,21 @@ function SpecDrivenCard({
     changedFiles,
     changedFileCount,
     modelChanges,
+    updatedModel,
     detPct,
     aiPct,
     modPct,
     tokenUsage,
     deterministic,
     deterministicBlob,
+    stoppedByUser,
+    finishedEarly,
   } = specDriven
 
   const [stopRequested, setStopRequested] = useState(false)
+  const [finishRequested, setFinishRequested] = useState(false)
+  const [finishFailed, setFinishFailed] = useState(false)
+  const finishNowOffered = useFinishNowOffered()
   const [redownloadState, setRedownloadState] = useState<
     "idle" | "busy" | "failed"
   >("idle")
@@ -1758,6 +1889,19 @@ function SpecDrivenCard({
     // If the cancel request fails the run keeps streaming; re-enable Stop so the user can retry.
     void cancelSpecDrivenRun(runId).then((accepted) => {
       if (!accepted) setStopRequested(false)
+    })
+  }
+
+  // "Finish now": the run stops working at its next step and runs its final checks on what it has.
+  const handleFinish = () => {
+    if (!runId || finishRequested) return
+    setFinishRequested(true)
+    setFinishFailed(false)
+    // A lost request leaves the run working: offer the button again and say so.
+    void finishSpecDrivenRun(runId).then((accepted) => {
+      if (accepted) return
+      setFinishRequested(false)
+      setFinishFailed(true)
     })
   }
 
@@ -1825,6 +1969,8 @@ function SpecDrivenCard({
     (status === "running" || status === "done") &&
     typeof elapsedSeconds === "number"
   const showStop = status === "running" && typeof runId === "string"
+  // Once the final checks have begun there is nothing left to cut short.
+  const checksBegun = phases.some((phase) => phase.phase === "validate")
   // The action in flight, named in the running card's activity strip. One made
   // before the current step started is over: the step is what runs now.
   const lastCall = phases[phases.length - 1]?.toolCalls.slice(-1)[0]
@@ -1896,10 +2042,14 @@ function SpecDrivenCard({
     // Only a backend that sends the real count: an older one's stays "Application ready".
     const hasBlockers =
       !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
+    // A stopped run's checks ran only if it had reached them.
+    const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
-          {unenforcedCount > 0 ? (
+          {stoppedByUser ? (
+            <Square className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          ) : unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
           ) : isIncomplete || isUnverified || hasBlockers ? (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
@@ -1907,21 +2057,23 @@ function SpecDrivenCard({
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="text-sm font-medium text-foreground">
-            {unenforcedCount > 0
-              ? "Delivered — rules not enforced"
-              : isIncomplete
-                ? "Generated — incomplete"
-                : isUnverified
-                  ? runMode === "modify"
-                    ? "Updated — not verified"
-                    : "Generated — not verified"
-                  : hasBlockers
+            {stoppedByUser
+              ? t("assistant.runCard.stoppedTitle")
+              : unenforcedCount > 0
+                ? "Delivered — rules not enforced"
+                : isIncomplete
+                  ? "Generated — incomplete"
+                  : isUnverified
                     ? runMode === "modify"
-                      ? "Updated — blockers remain"
-                      : "Generated — blockers remain"
-                    : deterministic
-                      ? "Generated deterministically"
-                      : "Application ready"}
+                      ? "Updated — not verified"
+                      : "Generated — not verified"
+                    : hasBlockers
+                      ? runMode === "modify"
+                        ? "Updated — blockers remain"
+                        : "Generated — blockers remain"
+                      : deterministic
+                        ? "Generated deterministically"
+                        : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
@@ -2081,11 +2233,29 @@ function SpecDrivenCard({
             ) : null}
           </span>
         </div>
+        {stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t(stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+          </p>
+        ) : null}
+        {finishedEarly && !stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t("assistant.runCard.finishedEarly")}
+          </p>
+        ) : null}
+        {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
         {runMode === "modify" ? (
           <RunChangesSummary
             modelChanges={modelChanges ?? []}
             changedFiles={changedFiles ?? []}
             changedFileCount={changedFileCount ?? changedFiles?.length ?? 0}
+          />
+        ) : null}
+        {updatedModel && runId && !resultExpired ? (
+          <RunModelOfferPanel
+            runId={runId}
+            changes={updatedModel.changes}
+            wholeResult={!isIncomplete && stoppedByUser !== true}
           />
         ) : null}
         {/* What the app actually enforces. Absent on older / interrupted
@@ -2336,6 +2506,8 @@ function SpecDrivenCard({
         </div>
       ) : null}
 
+      {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
+
       {/* Warnings / notices, styled by severity */}
       <SpecDrivenNoticeList warnings={warnings} />
 
@@ -2422,6 +2594,19 @@ function SpecDrivenCard({
                 Save to GitHub
               </Button>
             ) : null}
+            {showStop && finishNowOffered ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={handleFinish}
+                disabled={finishRequested || stopRequested || checksBegun}
+                title={t(checksBegun ? "assistant.runCard.finishNowChecksBegun" : "assistant.runCard.finishNowHint")}
+              >
+                <FastForward />
+                {finishRequested ? t("assistant.runCard.finishing") : t("assistant.runCard.finishNow")}
+              </Button>
+            ) : null}
             {showStop ? (
               <Button
                 type="button"
@@ -2436,6 +2621,12 @@ function SpecDrivenCard({
               </Button>
             ) : null}
           </span>
+          {showStop && finishRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-muted-foreground">{t("assistant.runCard.finishingNote")}</p>
+          ) : null}
+          {showStop && finishFailed && !finishRequested && !stopRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-red-600 dark:text-red-400">{t("assistant.runCard.finishNowFailed")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

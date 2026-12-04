@@ -224,6 +224,7 @@ export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
 export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
 export const localStorageGitHubUsername = 'github_username';
 export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
+export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
 // Pre-unified GitHub metadata; read for migration and removed with the project.
 export const localStorageLegacyGitHubLinkedRepos = localStoragePrefix + 'github_linked_repos';
 export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_auto_commit';
@@ -271,6 +272,8 @@ export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
 export const cancelSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const finishSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/finish/${runId}`;
 export const resumeSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/resume/${encodeURIComponent(runId)}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>

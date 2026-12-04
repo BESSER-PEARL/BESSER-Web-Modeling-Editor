@@ -20,7 +20,11 @@ import {
   type AssistantChangeTarget,
 } from '../../../shared/services/storage/assistantStorage';
 import { getProjectGitHubLink, modelContentFingerprint } from '../../../shared/services/storage/projectGitHubLink';
-import { readProjectLastRun, readRunSeed } from '../../../shared/services/storage/specDrivenRunRecords';
+import {
+  readProjectLastRun,
+  readRunModelOutcome,
+  readRunSeed,
+} from '../../../shared/services/storage/specDrivenRunRecords';
 import type { BesserProject } from '../../../shared/types/project';
 import { readLastGeneration } from '../../spec-driven';
 
@@ -39,8 +43,7 @@ export function readChangeTarget(project: BesserProject | null | undefined): Cha
   if (readLastGeneration(project.id)?.expired && !getProjectGitHubLink(project.id)?.hasCode) return undefined;
   const choice = readChangeTargetChoice(project.id);
   if (choice?.runId === last.runId) return { target: choice.target, chosen: true, runId: last.runId };
-  const seed = readRunSeed(last.runId);
-  const unedited = seed.resultContent ?? seed.content;
+  const unedited = readRunModelOutcome(last.runId).resultContent ?? readRunSeed(last.runId).content;
   const edited = unedited !== undefined && unedited !== modelContentFingerprint(project);
   return { target: edited ? 'model' : 'app', chosen: false, runId: last.runId };
 }
