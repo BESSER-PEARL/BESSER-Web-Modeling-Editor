@@ -987,7 +987,9 @@
         "pitch": "Guarda els teus projectes als teus propis repositoris de GitHub",
         "connectedAs": "Connectat com a {{username}}",
         "connected": "Connectat a GitHub",
-        "connect": "Connecta GitHub"
+        "connect": "Connecta GitHub",
+        "fromCode": "Ja tens codi? Obre un repositori de GitHub i BESSER proposa un diagrama de classes a partir de les seves classes de dades.",
+        "openRepository": "Obre un repositori"
       }
     },
     "storageCleanup": {
@@ -1676,6 +1678,12 @@
       "none": "Sense clau API",
       "title": "Propera generació: {{label}}. Fes clic per canviar-ho."
     },
+    "changeTarget": {
+      "app": "Els canvis van a: l'aplicació",
+      "model": "Els canvis van a: el model",
+      "appTitle": "El teu proper canvi va a l'aplicació generada (el seu codi). Fes clic per canviar els diagrames.",
+      "modelTitle": "El teu proper canvi va al model (els diagrames). Fes clic per canviar l'aplicació generada."
+    },
     "runCard": {
       "notifyMe": "Avisa'm quan acabi",
       "notifyOn": "T'avisarem quan acabi",
@@ -1686,6 +1694,8 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} hores",
       "generateAgain": "Torna a generar",
+      "resume": "Reprèn",
+      "resumeHint": "El servidor ha conservat el progrés d'aquesta execució: pot continuar des de l'últim pas desat.",
       "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
       "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",
@@ -2218,7 +2228,22 @@
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
       "description": "Ha ocorregut un error inesperat. Si us plau, intenta recarregar l'aplicació.",
-      "reload": "Recarrega l'aplicació"
+      "reload": "Recarrega l'aplicació",
+      "downloadBackup": "Baixa una còpia de seguretat dels meus projectes",
+      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge.",
+      "resetLink": "Restableix les dades locals…",
+      "confirmTitle": "Vols eliminar tot el que l'editor desa en aquest navegador?",
+      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. L'editor desa una còpia de seguretat en aquest navegador i ofereix restaurar-la en la propera càrrega; un cop eliminada aquesta còpia, o si s'esborren les dades del lloc del navegador, no es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
+      "confirmReset": "Elimina les dades locals i recarrega",
+      "cancel": "Cancel·la",
+      "noRoomForCopy": "L'editor no ha pogut desar una còpia de seguretat interna en aquest navegador (probablement l'emmagatzematge és ple), així que aquesta eliminació no es podria desfer. Baixa la còpia de seguretat abans de continuar.",
+      "recoveryNotice": "Les teves dades locals s'han restablert. L'editor ha desat en aquest navegador una còpia de seguretat del que va eliminar.",
+      "restore": "Restaura les meves dades",
+      "restoreFailed": "No s'ha pogut restaurar la còpia de seguretat: l'emmagatzematge d'aquest navegador és ple. Allibera espai i torna-ho a provar.",
+      "discard": "Elimina la còpia de seguretat",
+      "discardConfirm": "Vols eliminar definitivament la còpia de seguretat? Els projectes que conté no es podran recuperar després.",
+      "discardConfirmButton": "Elimina la còpia definitivament",
+      "openWithoutLastProject": "Obre sense carregar l'últim projecte"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

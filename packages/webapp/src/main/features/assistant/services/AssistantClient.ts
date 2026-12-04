@@ -223,6 +223,7 @@ const mergeContexts = (
     traceabilityEnabled: override?.traceabilityEnabled ?? base?.traceabilityEnabled,
     generationKey: override?.generationKey || base?.generationKey,
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
+    changeTarget: override?.changeTarget || base?.changeTarget,
   };
 };
 

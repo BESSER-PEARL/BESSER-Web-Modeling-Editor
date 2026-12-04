@@ -97,6 +97,7 @@ import type { GenerationResult } from '../../generation';
 
 import { readShowTrace } from './suggestedActionRouting';
 import { buildAssistantTraceDigest } from '../services/traceDigestContext';
+import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
@@ -245,6 +246,8 @@ export interface UseAssistantLogicReturn {
   generateAgain: () => void;
   /** Run id of the conversation's latest run card. */
   latestRunId: string | undefined;
+  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -929,6 +932,7 @@ export function useAssistantLogic({
       githubRepo: githubRepoContext(project?.id),
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...readGenerationContext(project?.id),
+      changeTarget: readChangeTarget(project)?.target,
     };
   }
 
@@ -2116,6 +2120,7 @@ export function useAssistantLogic({
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun: specDriven.resumeRun,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,

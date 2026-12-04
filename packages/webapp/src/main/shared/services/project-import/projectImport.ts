@@ -13,6 +13,7 @@ import {
 } from '../../types/project';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
+import { PROJECTS_BACKUP_KIND } from '../storage/resetStorage';
 import {
   StoredAgentConfiguration,
   StoredAgentProfileConfigurationMapping,
@@ -462,6 +463,19 @@ function alignDiagramsById(incoming: BesserProject, local: BesserProject): Besse
   return { ...local, diagrams } as BesserProject;
 }
 
+/** Store a V2 export under a new id, so it cannot overwrite a project already here. */
+function storeV2Export(data: V2ExportData): BesserProject {
+  const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const importedProject: BesserProject = fillMissingDiagrams({
+    ...data.project,
+    id: newProjectId,
+    name: `${data.project.name}`,
+    createdAt: new Date().toISOString(),
+  });
+  storeImportedProjectWithTrace(importedProject, data.trace, false, extractPersonalization(data));
+  return importedProject;
+}
+
 // Import from JSON file
 export async function importProjectFromJson(file: File): Promise<BesserProject> {
   return new Promise((resolve, reject) => {
@@ -479,23 +493,14 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
           console.log(`Project "${importedProject.name}" imported successfully (old webapp format migrated)`);
           resolve(importedProject);
         } else if (validateV2ExportData(jsonData)) {
-          // V2 format - project already contains diagrams
-          const project = jsonData.project;
-
-          // Generate new ID for the project to avoid conflicts
-          const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const importedProject: BesserProject = fillMissingDiagrams({
-            ...project,
-            id: newProjectId,
-            name: `${project.name}`,
-            createdAt: new Date().toISOString(),
-          });
-
-          // Store using project storage
-          storeImportedProjectWithTrace(importedProject, jsonData.trace, false, extractPersonalization(jsonData));
-
+          const importedProject = storeV2Export(jsonData);
           console.log(`Project "${importedProject.name}" imported successfully (V2 format)`);
           resolve(importedProject);
+        } else if (jsonData?.kind === PROJECTS_BACKUP_KIND && Array.isArray(jsonData.projects)) {
+          // The crash screen's backup: one V2 envelope per project; the first one opens.
+          const imported = jsonData.projects.filter(validateV2ExportData).map(storeV2Export);
+          if (!imported.length) throw new Error('this backup holds no project that can be imported');
+          resolve(imported[0]);
         } else if (validateLegacyImportData(jsonData)) {
           // Legacy V1 format - convert to new format and store
           const convertedProject = fillMissingDiagrams(convertLegacyToProject(jsonData));
