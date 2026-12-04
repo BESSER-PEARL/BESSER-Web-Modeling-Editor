@@ -704,7 +704,8 @@ export function useAssistantLogic({
   // request back to the agent — the '[auto-fix]' marker routes it
   // deterministically to the modify flow — then re-validate the repaired
   // model. One attempt per user message (never a loop); any failure in the
-  // check itself fails open and leaves the model exactly as applied.
+  // check itself (including a `failure` result) fails open, sends nothing and
+  // leaves the model exactly as applied.
   // Function declaration (hoisted) so the injection hook above can reference it.
   function handleModelApplied(info: { action: string; diagramType: string; model: any }) {
     void (async () => {
@@ -716,6 +717,17 @@ export function useAssistantLogic({
           ...info.model,
           _suppressToasts: true,
         });
+        // The check itself could not run (timed out, request failed): its
+        // 'errors' are not model defects, so never spend a paid repair on them.
+        // A repair in flight is settled with its original issues, unverified.
+        if (result?.failure) {
+          console.warn('[auto-fix] validation could not run; no repair sent:', result.failure);
+          if (autoFixRef.current.fixInFlight) {
+            autoFixRef.current.fixInFlight = false;
+            settleAutoFixProgress(autoFixInterruptedMessage(autoFixRef.current.issues));
+          }
+          return;
+        }
         const errors: string[] = Array.isArray(result?.errors) ? result.errors : [];
         const wasRepair = autoFixRef.current.fixInFlight;
         if (errors.length === 0) {

@@ -86,24 +86,6 @@
         "operationId": "get_auth_status_besser_api_github_auth_status_get",
         "parameters": [
           {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "title": "Session Id"
-            },
-            "deprecated": true
-          },
-          {
             "name": "X-GitHub-Session",
             "in": "header",
             "required": false,
@@ -150,44 +132,17 @@
           "GitHub OAuth"
         ],
         "summary": "Github Logout",
-        "description": "End the BESSER session and revoke its GitHub token.\n\nThe session comes in the JSON body; for one release the deprecated\n``session_id`` query parameter is read too, with a warning.",
+        "description": "End the BESSER session (sent in the JSON body) and revoke its GitHub token.",
         "operationId": "github_logout_besser_api_github_auth_logout_post",
-        "parameters": [
-          {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "title": "Session Id"
-            },
-            "deprecated": true
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/LogoutRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
+                "$ref": "#/components/schemas/LogoutRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -220,24 +175,6 @@
         "description": "Check if the authenticated user has starred the BESSER repository.",
         "operationId": "get_star_status_besser_api_github_star_status_get",
         "parameters": [
-          {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "title": "Session Id"
-            },
-            "deprecated": true
-          },
           {
             "name": "X-GitHub-Session",
             "in": "header",
@@ -287,24 +224,6 @@
         "operationId": "star_besser_repo_besser_api_github_star_put",
         "parameters": [
           {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "title": "Session Id"
-            },
-            "deprecated": true
-          },
-          {
             "name": "X-GitHub-Session",
             "in": "header",
             "required": false,
@@ -350,24 +269,6 @@
         "description": "Unstar the BESSER repository on behalf of the authenticated user.",
         "operationId": "unstar_besser_repo_besser_api_github_star_delete",
         "parameters": [
-          {
-            "name": "session_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "title": "Session Id"
-            },
-            "deprecated": true
-          },
           {
             "name": "X-GitHub-Session",
             "in": "header",

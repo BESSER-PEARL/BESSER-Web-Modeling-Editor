@@ -85,10 +85,7 @@ export interface paths {
         put?: never;
         /**
          * Github Logout
-         * @description End the BESSER session and revoke its GitHub token.
-         *
-         *     The session comes in the JSON body; for one release the deprecated
-         *     ``session_id`` query parameter is read too, with a warning.
+         * @description End the BESSER session (sent in the JSON body) and revoke its GitHub token.
          */
         post: operations["github_logout_besser_api_github_auth_logout_post"];
         delete?: never;
@@ -4072,10 +4069,7 @@ export interface operations {
     };
     get_auth_status_besser_api_github_auth_status_get: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -4106,17 +4100,14 @@ export interface operations {
     };
     github_logout_besser_api_github_auth_logout_post: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["LogoutRequest"] | null;
+                "application/json": components["schemas"]["LogoutRequest"];
             };
         };
         responses: {
@@ -4142,10 +4133,7 @@ export interface operations {
     };
     get_star_status_besser_api_github_star_status_get: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -4176,10 +4164,7 @@ export interface operations {
     };
     star_besser_repo_besser_api_github_star_put: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -4210,10 +4195,7 @@ export interface operations {
     };
     unstar_besser_repo_besser_api_github_star_delete: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
