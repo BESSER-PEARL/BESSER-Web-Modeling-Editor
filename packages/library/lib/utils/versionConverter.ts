@@ -73,6 +73,41 @@ const AGENT_ROW_PASSTHROUGH_FIELDS = [
   "guiId",
 ] as const
 
+/**
+ * The remaining `AgentStateMember` fields a body row carries verbatim (the
+ * reply-type extras). Together with `AGENT_ROW_PASSTHROUGH_FIELDS` this is the
+ * full v4 row field set; `v3RowToV4` and `normalizeAgentBodies` both use it
+ * so a row survives either path with the same fields.
+ */
+const AGENT_ROW_EXTRA_FIELDS = [
+  "llm_name",
+  "ragDatabaseName",
+  "dbSelectionType",
+  "dbCustomName",
+  "dbQueryMode",
+  "dbOperation",
+  "dbSqlQuery",
+  "code",
+  "prompt",
+  "system_message",
+  "system_message_prefix",
+  "initial_url",
+  "max_depth",
+  "max_pages",
+  "crawl_format",
+  "base_url_prefix",
+  "run_crawl",
+  "no_crawl_error_message",
+  "ws_message",
+  "ws_audio_speed",
+  "ws_options",
+  "ws_options_label",
+  "ws_latitude",
+  "ws_longitude",
+  "fillColor",
+  "textColor",
+] as const
+
 const pickAgentRowPassthrough = (
   row: Record<string, unknown>
 ): Record<string, unknown> => {
@@ -931,6 +966,148 @@ function collectV3ClassifierChildren(
   return out
 }
 
+function v3RowToV4(row: V3UMLElement) {
+  const r = row as V3UMLElement & {
+    replyType?: string
+    llm_name?: string
+    ragDatabaseName?: string
+    dbSelectionType?: string
+    dbCustomName?: string
+    dbQueryMode?: string
+    dbOperation?: string
+    dbSqlQuery?: string
+    code?: string
+    // Remaining `AgentStateMember` reply-type extras.
+    prompt?: string
+    system_message?: string
+    initial_url?: string
+    max_depth?: number
+    max_pages?: number
+    crawl_format?: string
+    base_url_prefix?: string
+    run_crawl?: boolean
+    no_crawl_error_message?: string
+    system_message_prefix?: string
+    ws_message?: string
+    ws_audio_speed?: number | null
+    ws_options?: string
+    ws_options_label?: string
+    ws_latitude?: number
+    ws_longitude?: number
+  }
+  return {
+    id: r.id,
+    name: r.name,
+    // smart-gen rows may carry only the canonical `actionType`
+    // (metamodel class name); derive the editor `replyType` from it.
+    ...((r.replyType !== undefined ||
+      (r as { actionType?: string }).actionType !== undefined) && {
+      replyType: resolveReplyType(r as Record<string, unknown>),
+    }),
+    ...pickAgentRowPassthrough(r as unknown as Record<string, unknown>),
+    // v3 `AgentStateMember` always persists `llm_name` (default
+    // ''). Pass it through verbatim; empty = "(use default)".
+    ...(r.llm_name !== undefined && { llm_name: r.llm_name }),
+    ...(r.ragDatabaseName !== undefined && {
+      ragDatabaseName: r.ragDatabaseName,
+    }),
+    ...(r.dbSelectionType !== undefined && {
+      dbSelectionType: r.dbSelectionType,
+    }),
+    ...(r.dbCustomName !== undefined && {
+      dbCustomName: r.dbCustomName,
+    }),
+    ...(r.dbQueryMode !== undefined && { dbQueryMode: r.dbQueryMode }),
+    ...(r.dbOperation !== undefined && { dbOperation: r.dbOperation }),
+    ...(r.dbSqlQuery !== undefined && { dbSqlQuery: r.dbSqlQuery }),
+    ...(r.code !== undefined && { code: r.code }),
+    // Remaining `AgentStateMember` extras (develop
+    // `agent-state-member.ts`). Same spread-if-defined idiom.
+    ...(r.prompt !== undefined && { prompt: r.prompt }),
+    ...(r.system_message !== undefined && {
+      system_message: r.system_message,
+    }),
+    ...(r.initial_url !== undefined && { initial_url: r.initial_url }),
+    ...(r.max_depth !== undefined && { max_depth: r.max_depth }),
+    ...(r.max_pages !== undefined && { max_pages: r.max_pages }),
+    ...(r.crawl_format !== undefined && {
+      crawl_format: r.crawl_format,
+    }),
+    ...(r.base_url_prefix !== undefined && {
+      base_url_prefix: r.base_url_prefix,
+    }),
+    ...(r.run_crawl !== undefined && { run_crawl: r.run_crawl }),
+    ...(r.no_crawl_error_message !== undefined && {
+      no_crawl_error_message: r.no_crawl_error_message,
+    }),
+    ...(r.system_message_prefix !== undefined && {
+      system_message_prefix: r.system_message_prefix,
+    }),
+    ...(r.ws_message !== undefined && { ws_message: r.ws_message }),
+    ...(r.ws_audio_speed !== undefined && {
+      ws_audio_speed: r.ws_audio_speed,
+    }),
+    ...(r.ws_options !== undefined && { ws_options: r.ws_options }),
+    ...(r.ws_options_label !== undefined && {
+      ws_options_label: r.ws_options_label,
+    }),
+    ...(r.ws_latitude !== undefined && { ws_latitude: r.ws_latitude }),
+    ...(r.ws_longitude !== undefined && {
+      ws_longitude: r.ws_longitude,
+    }),
+    ...((r.fillColor as string | undefined) && {
+      fillColor: r.fillColor,
+    }),
+    ...((r.textColor as string | undefined) && {
+      textColor: r.textColor,
+    }),
+  }
+}
+
+/**
+ * Fold the `AgentStateBody` / `AgentStateFallbackBody` children of an agent
+ * state (plain `AgentState` or a legacy `AgentReasoningState`) into v4 rows.
+ * The parent's `bodies` / `fallbackBodies` id lists give the order when
+ * present; otherwise the owner-linked children are used.
+ */
+function foldV3AgentBodies(
+  element: V3UMLElement,
+  allElements: Record<string, V3UMLElement>,
+  e: { bodies?: string[]; fallbackBodies?: string[] }
+): {
+  mainRows: ReturnType<typeof v3RowToV4>[]
+  fallbackRows: ReturnType<typeof v3RowToV4>[]
+} {
+  const ownedByType = (
+    type: "AgentStateBody" | "AgentStateFallbackBody"
+  ): V3UMLElement[] =>
+    v3ChildrenOf(element.id, allElements).filter((c) => c.type === type)
+  const orderedBodies: V3UMLElement[] =
+    Array.isArray(e.bodies) && e.bodies.length > 0
+      ? (e.bodies
+          .map((bid) => allElements[bid])
+          .filter(
+            (b): b is V3UMLElement =>
+              !!b && b.type === "AgentStateBody"
+          ) as V3UMLElement[])
+      : ownedByType("AgentStateBody")
+  const orderedFallbacks: V3UMLElement[] =
+    Array.isArray(e.fallbackBodies) && e.fallbackBodies.length > 0
+      ? (e.fallbackBodies
+          .map((bid) => allElements[bid])
+          .filter(
+            (b): b is V3UMLElement =>
+              !!b && b.type === "AgentStateFallbackBody"
+          ) as V3UMLElement[])
+      : ownedByType("AgentStateFallbackBody")
+  // v3 parity: main + fallback bodies live in separate arrays on the
+  // parent. Replaces the prior `kind: 'fallback'` discriminator on each
+  // body row — the row's container array IS the discriminator.
+  const mainRows = orderedBodies.map(v3RowToV4)
+  const fallbackRows = orderedFallbacks.map(v3RowToV4)
+  return { mainRows, fallbackRows }
+}
+
 /**
  * Convert V3 node data to V4 node data format
  */
@@ -1488,130 +1665,11 @@ function convertV3NodeDataToV4(
         fallback_message?: string
         description?: string
       }
-      const v3RowToV4 = (row: V3UMLElement) => {
-        const r = row as V3UMLElement & {
-          replyType?: string
-          llm_name?: string
-          ragDatabaseName?: string
-          dbSelectionType?: string
-          dbCustomName?: string
-          dbQueryMode?: string
-          dbOperation?: string
-          dbSqlQuery?: string
-          code?: string
-          // Remaining `AgentStateMember` reply-type extras.
-          prompt?: string
-          system_message?: string
-          initial_url?: string
-          max_depth?: number
-          max_pages?: number
-          crawl_format?: string
-          base_url_prefix?: string
-          run_crawl?: boolean
-          no_crawl_error_message?: string
-          system_message_prefix?: string
-          ws_message?: string
-          ws_audio_speed?: number | null
-          ws_options?: string
-          ws_options_label?: string
-          ws_latitude?: number
-          ws_longitude?: number
-        }
-        return {
-          id: r.id,
-          name: r.name,
-          // smart-gen rows may carry only the canonical `actionType`
-          // (metamodel class name); derive the editor `replyType` from it.
-          ...((r.replyType !== undefined ||
-            (r as { actionType?: string }).actionType !== undefined) && {
-            replyType: resolveReplyType(r as Record<string, unknown>),
-          }),
-          ...pickAgentRowPassthrough(r as unknown as Record<string, unknown>),
-          // v3 `AgentStateMember` always persists `llm_name` (default
-          // ''). Pass it through verbatim; empty = "(use default)".
-          ...(r.llm_name !== undefined && { llm_name: r.llm_name }),
-          ...(r.ragDatabaseName !== undefined && {
-            ragDatabaseName: r.ragDatabaseName,
-          }),
-          ...(r.dbSelectionType !== undefined && {
-            dbSelectionType: r.dbSelectionType,
-          }),
-          ...(r.dbCustomName !== undefined && {
-            dbCustomName: r.dbCustomName,
-          }),
-          ...(r.dbQueryMode !== undefined && { dbQueryMode: r.dbQueryMode }),
-          ...(r.dbOperation !== undefined && { dbOperation: r.dbOperation }),
-          ...(r.dbSqlQuery !== undefined && { dbSqlQuery: r.dbSqlQuery }),
-          ...(r.code !== undefined && { code: r.code }),
-          // Remaining `AgentStateMember` extras (develop
-          // `agent-state-member.ts`). Same spread-if-defined idiom.
-          ...(r.prompt !== undefined && { prompt: r.prompt }),
-          ...(r.system_message !== undefined && {
-            system_message: r.system_message,
-          }),
-          ...(r.initial_url !== undefined && { initial_url: r.initial_url }),
-          ...(r.max_depth !== undefined && { max_depth: r.max_depth }),
-          ...(r.max_pages !== undefined && { max_pages: r.max_pages }),
-          ...(r.crawl_format !== undefined && {
-            crawl_format: r.crawl_format,
-          }),
-          ...(r.base_url_prefix !== undefined && {
-            base_url_prefix: r.base_url_prefix,
-          }),
-          ...(r.run_crawl !== undefined && { run_crawl: r.run_crawl }),
-          ...(r.no_crawl_error_message !== undefined && {
-            no_crawl_error_message: r.no_crawl_error_message,
-          }),
-          ...(r.system_message_prefix !== undefined && {
-            system_message_prefix: r.system_message_prefix,
-          }),
-          ...(r.ws_message !== undefined && { ws_message: r.ws_message }),
-          ...(r.ws_audio_speed !== undefined && {
-            ws_audio_speed: r.ws_audio_speed,
-          }),
-          ...(r.ws_options !== undefined && { ws_options: r.ws_options }),
-          ...(r.ws_options_label !== undefined && {
-            ws_options_label: r.ws_options_label,
-          }),
-          ...(r.ws_latitude !== undefined && { ws_latitude: r.ws_latitude }),
-          ...(r.ws_longitude !== undefined && {
-            ws_longitude: r.ws_longitude,
-          }),
-          ...((r.fillColor as string | undefined) && {
-            fillColor: r.fillColor,
-          }),
-          ...((r.textColor as string | undefined) && {
-            textColor: r.textColor,
-          }),
-        }
-      }
-      const ownedByType = (
-        type: "AgentStateBody" | "AgentStateFallbackBody"
-      ): V3UMLElement[] =>
-        v3ChildrenOf(element.id, allElements).filter((c) => c.type === type)
-      const orderedBodies: V3UMLElement[] =
-        Array.isArray(e.bodies) && e.bodies.length > 0
-          ? (e.bodies
-              .map((bid) => allElements[bid])
-              .filter(
-                (b): b is V3UMLElement =>
-                  !!b && b.type === "AgentStateBody"
-              ) as V3UMLElement[])
-          : ownedByType("AgentStateBody")
-      const orderedFallbacks: V3UMLElement[] =
-        Array.isArray(e.fallbackBodies) && e.fallbackBodies.length > 0
-          ? (e.fallbackBodies
-              .map((bid) => allElements[bid])
-              .filter(
-                (b): b is V3UMLElement =>
-                  !!b && b.type === "AgentStateFallbackBody"
-              ) as V3UMLElement[])
-          : ownedByType("AgentStateFallbackBody")
-      // v3 parity: main + fallback bodies live in separate arrays on the
-      // parent. Replaces the prior `kind: 'fallback'` discriminator on each
-      // body row — the row's container array IS the discriminator.
-      const mainRows = orderedBodies.map(v3RowToV4)
-      const fallbackRows = orderedFallbacks.map(v3RowToV4)
+      const { mainRows, fallbackRows } = foldV3AgentBodies(
+        element,
+        allElements,
+        e
+      )
       return {
         ...baseData,
         replyType: e.replyType ?? "text",
@@ -1788,6 +1846,8 @@ function convertV3NodeDataToV4(
       // '', max_steps 8, planning + streaming true, empty prompt /
       // fallback message) so old saves keep working.
       const e = element as {
+        bodies?: string[]
+        fallbackBodies?: string[]
         llm_name?: string
         max_steps?: number
         enable_task_planning?: boolean
@@ -1795,6 +1855,13 @@ function convertV3NodeDataToV4(
         system_prompt?: string | null
         fallback_message?: string | null
       }
+      // Body rows owned by a reasoning state are collapsed by the node
+      // filter (they have no node of their own), so carry them here.
+      const { mainRows, fallbackRows } = foldV3AgentBodies(
+        element,
+        allElements,
+        e
+      )
       return {
         ...baseData,
         stateType: "reasoning",
@@ -1807,6 +1874,8 @@ function convertV3NodeDataToV4(
         stream_steps: e.stream_steps !== undefined ? !!e.stream_steps : true,
         system_prompt: e.system_prompt || "",
         fallback_message: e.fallback_message || "",
+        ...(mainRows.length > 0 && { bodies: mainRows }),
+        ...(fallbackRows.length > 0 && { fallbackBodies: fallbackRows }),
       }
     }
 
@@ -1956,6 +2025,9 @@ function convertV3NodeDataToV4(
         attributeType?: string
         defaultValue?: unknown
         attributeOperator?: "<" | "<=" | "==" | ">=" | ">"
+        attributeId?: string
+        value?: unknown
+        personalization?: unknown
       }
       // (also applies to unowned rows): synthesize the
       // comparator from `name` when not stored explicitly.
@@ -1971,6 +2043,12 @@ function convertV3NodeDataToV4(
         }),
         ...(synthesized !== undefined && {
           attributeOperator: synthesized,
+        }),
+        // Same fields as the owned path (collapsed onto the parent).
+        ...(e.attributeId !== undefined && { attributeId: e.attributeId }),
+        ...(e.value !== undefined && { value: e.value }),
+        ...(e.personalization !== undefined && {
+          personalization: e.personalization,
         }),
       }
     }
@@ -2864,6 +2942,23 @@ export function convertV3ToV4(
   const id = (v3Data as V3DiagramFormat).id || "converted-diagram-" + Date.now()
   const title = (v3Data as V3DiagramFormat).title || ""
 
+  // v3 CommunicationDiagram objects are saved as `ObjectName` (the old
+  // communication palette reused `UMLObjectName` + `UMLObjectAttribute`;
+  // there was never a `CommunicationObject` element type). Retag them so
+  // they become the v4 `communicationObjectName` node (free-text rows)
+  // instead of an object-diagram node with class/attribute pickers.
+  if (model.type === "CommunicationDiagram") {
+    for (const [key, element] of Object.entries(model.elements)) {
+      if (element.type === "ObjectName") {
+        // copy: never mutate the caller's input
+        model.elements[key] = {
+          ...element,
+          type: "CommunicationObject",
+        } as unknown as V3UMLElement
+      }
+    }
+  }
+
   // AgentDiagram: off-canvas agent components (intents + intent bodies, LLMs,
   // RAG databases, tools, skills, workspaces, GUIs) are carried verbatim into
   // the v4 `components` map (smart-gen v3 flat shape, geometry stripped)
@@ -2938,7 +3033,9 @@ export function convertV3ToV4(
         (element.type === "AgentStateBody" ||
           element.type === "AgentStateFallbackBody") &&
         element.owner &&
-        model.elements[element.owner]?.type === "AgentState"
+        (model.elements[element.owner]?.type === "AgentState" ||
+          // legacy reasoning state (folded into AgentState, rows included)
+          model.elements[element.owner]?.type === "AgentReasoningState")
       ) {
         return false
       }
@@ -2973,9 +3070,19 @@ export function convertV3ToV4(
       ) {
         return false
       }
+      // `AgentSectionTitle` / `AgentSectionSeparator` (and the NN
+      // equivalents) are palette-only helpers: v3 `render()` returned `[]`
+      // so they were never placed on a canvas. `CommunicationLinkMessage`
+      // lives only inside `CommunicationLink.messages` (carried onto the
+      // edge as `data.messages`), never as a top-level element. Should a
+      // stray one appear, drop it rather than emit a node of an
+      // unregistered type.
       if (
         element.type === "NNSectionTitle" ||
-        element.type === "NNSectionSeparator"
+        element.type === "NNSectionSeparator" ||
+        element.type === "AgentSectionTitle" ||
+        element.type === "AgentSectionSeparator" ||
+        element.type === "CommunicationLinkMessage"
       ) {
         return false
       }
@@ -2984,18 +3091,36 @@ export function convertV3ToV4(
     .map((element) => convertV3ElementToV4Node(element, model.elements))
   if (model.type === "ObjectDiagram") liftObjectClassNamesFromReference(model, nodes)
 
-  const edges: BesserEdge[] = Object.values(model.relationships)
-    .filter(
-      (relationship) =>
-        !movedComponentIds.has(
-          (relationship as { source?: { element?: string } }).source
-            ?.element ?? ""
-        ) &&
-        !movedComponentIds.has(
-          (relationship as { target?: { element?: string } }).target
-            ?.element ?? ""
-        )
+  // Relationships touching an element that moved to `components` have no v4
+  // representation (components are off-canvas, not nodes), so they are not
+  // migrated. Say so instead of dropping them silently.
+  const touchesMovedComponent = (relationship: unknown): boolean => {
+    const r = relationship as {
+      source?: { element?: string }
+      target?: { element?: string }
+    }
+    return (
+      movedComponentIds.has(r.source?.element ?? "") ||
+      movedComponentIds.has(r.target?.element ?? "")
     )
+  }
+  for (const relationship of Object.values(model.relationships)) {
+    if (!touchesMovedComponent(relationship)) continue
+    const r = relationship as {
+      id?: string
+      type?: string
+      source?: { element?: string }
+      target?: { element?: string }
+    }
+    const message =
+      `Dropped relationship "${r.id}" (${r.type}) between ` +
+      `"${r.source?.element}" and "${r.target?.element}": it touches an ` +
+      `agent component that moved to the model's components.`
+    if (options.warnings) options.warnings.push(message)
+    else log.warn(`[convertV3ToV4] ${message}`)
+  }
+  const edges: BesserEdge[] = Object.values(model.relationships)
+    .filter((relationship) => !touchesMovedComponent(relationship))
     .map((relationship) => convertV3RelationshipToV4Edge(relationship))
 
   const assessments: Record<string, Assessment> = {}
@@ -3152,16 +3277,14 @@ export function migrateObjectDiagramV3ToV4(
 /**
  * StateMachineDiagram v3 → v4 migrator.
  *
- * Wraps `convertV3ToV4` with the per-diagram type guard. Per the
- * brief, this migrator does **not** collapse `StateBody` /
- * `StateFallbackBody` onto the parent state — those remain separate
- * React-Flow child nodes whose `parentId` points at the containing
- * `State`. That diverges from `uml-v4-shape.md`'s "collapse into
- * `data.bodies`" recommendation; the brief's React-Flow `parentId`
- * pattern wins because the State container resizes to accommodate
- * children dragged in from the palette in the v3 fork (see
- * `uml-state.ts::reorderChildren` / `uml-state.ts::render`), which
- * `parentId` reproduces directly without re-implementing reorder/auto-grow.
+ * Wraps `convertV3ToV4` with the per-diagram type guard. Like
+ * `AgentStateBody`, `StateBody` / `StateFallbackBody` rows owned by a
+ * `State` are folded onto the parent's inline `data.bodies` /
+ * `data.fallbackBodies` (original v3 ids preserved on each row, see the
+ * `State` case of `convertV3NodeDataToV4` and the collapse filter in
+ * `convertV3ToV4`), as `uml-v4-shape.md` recommends. They are not kept
+ * as separate React-Flow child nodes; only a body without an owning
+ * `State` survives as a node.
  */
 export function migrateStateMachineDiagramV3ToV4(
   data: V3DiagramFormat | V3UMLModel,
@@ -4980,17 +5103,37 @@ export function normalizeAgentBodies(model: UMLModel): UMLModel {
 
   const distSq = (a: { x: number; y: number }, b: { x: number; y: number }) =>
     (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)
-  const findHostState = (body: BesserNode) => {
+  // Host choice (a floating body must never silently move to another state):
+  //  1. an explicit `parentId` that names an AgentState always wins;
+  //  2. an ownerless row is attached to the state whose bounds contain its
+  //     position (nearest such state);
+  //  3. with a single AgentState there is no other state it could be moved
+  //     to, so the row attaches to it even when it floats outside;
+  //  4. otherwise (several states, none containing the row) the row is
+  //     dropped with a warning rather than guessed onto the nearest one.
+  const containsPoint = (s: BesserNode, pt: { x: number; y: number }) => {
+    const w = s.width ?? s.measured?.width ?? 0
+    const h = s.height ?? s.measured?.height ?? 0
+    return (
+      pt.x >= s.position.x &&
+      pt.x <= s.position.x + w &&
+      pt.y >= s.position.y &&
+      pt.y <= s.position.y + h
+    )
+  }
+  const findHostState = (body: BesserNode): BesserNode | undefined => {
     if (body.parentId) {
       const p = agentStates.find((s) => s.id === body.parentId)
       if (p) return p
     }
-    let best = agentStates[0]
-    let bestD = distSq(best.position, body.position)
-    for (let i = 1; i < agentStates.length; i++) {
-      const d = distSq(agentStates[i].position, body.position)
+    if (agentStates.length === 1) return agentStates[0]
+    let best: BesserNode | undefined
+    let bestD = Infinity
+    for (const s of agentStates) {
+      if (!containsPoint(s, body.position)) continue
+      const d = distSq(s.position, body.position)
       if (d < bestD) {
-        best = agentStates[i]
+        best = s
         bestD = d
       }
     }
@@ -5004,39 +5147,27 @@ export function normalizeAgentBodies(model: UMLModel): UMLModel {
     fallbackBodies: Array<Record<string, unknown>>
   }
   const newRowsByHost: Record<string, RowBuckets> = {}
+  const droppedBodies: string[] = []
+  let foldedCount = 0
   for (const body of floatingBodies) {
     const host = findHostState(body)
-    const d = (body.data ?? {}) as {
-      name?: string
-      replyType?: string
-      ragDatabaseName?: string
-      dbSelectionType?: string
-      dbCustomName?: string
-      dbQueryMode?: string
-      dbOperation?: string
-      dbSqlQuery?: string
-      code?: string
-      fillColor?: string
-      textColor?: string
+    if (!host) {
+      droppedBodies.push(body.id)
+      continue
     }
+    foldedCount++
+    const d = (body.data ?? {}) as Record<string, unknown>
     const isFallback = isFallbackType(body.type as string)
-    const row: Record<string, unknown> = {
-      id: body.id,
-      ...(d.name !== undefined && { name: d.name }),
-      ...(d.replyType !== undefined && { replyType: d.replyType }),
-      ...(d.ragDatabaseName !== undefined && {
-        ragDatabaseName: d.ragDatabaseName,
-      }),
-      ...(d.dbSelectionType !== undefined && {
-        dbSelectionType: d.dbSelectionType,
-      }),
-      ...(d.dbCustomName !== undefined && { dbCustomName: d.dbCustomName }),
-      ...(d.dbQueryMode !== undefined && { dbQueryMode: d.dbQueryMode }),
-      ...(d.dbOperation !== undefined && { dbOperation: d.dbOperation }),
-      ...(d.dbSqlQuery !== undefined && { dbSqlQuery: d.dbSqlQuery }),
-      ...(d.code !== undefined && { code: d.code }),
-      ...(d.fillColor !== undefined && { fillColor: d.fillColor }),
-      ...(d.textColor !== undefined && { textColor: d.textColor }),
+    // Same field set as the v3 fold (`v3RowToV4`): name + replyType, the
+    // session / GUI passthrough fields and the reply-type extras.
+    const row: Record<string, unknown> = { id: body.id }
+    for (const key of [
+      "name",
+      "replyType",
+      ...AGENT_ROW_PASSTHROUGH_FIELDS,
+      ...AGENT_ROW_EXTRA_FIELDS,
+    ]) {
+      if (d[key] !== undefined) row[key] = d[key]
     }
     if (!newRowsByHost[host.id])
       newRowsByHost[host.id] = { bodies: [], fallbackBodies: [] }
@@ -5066,8 +5197,15 @@ export function normalizeAgentBodies(model: UMLModel): UMLModel {
       } as BesserNode
     })
 
+  if (droppedBodies.length > 0) {
+    log.warn(
+      `normalizeAgentBodies: dropped ${droppedBodies.length} ownerless ` +
+        `floating body row(s) outside every AgentState: ` +
+        `${droppedBodies.join(", ")}.`
+    )
+  }
   log.warn(
-    `normalizeAgentBodies: folded ${floatingBodies.length} floating ` +
+    `normalizeAgentBodies: folded ${foldedCount} floating ` +
       `AgentStateBody node(s) onto their parent AgentState's data.bodies.`
   )
   return { ...model, nodes }

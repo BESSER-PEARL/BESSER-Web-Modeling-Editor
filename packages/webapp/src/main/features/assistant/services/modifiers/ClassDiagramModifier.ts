@@ -20,6 +20,7 @@
  */
 
 import type { BesserEdge, BesserNode } from '@besser/wme';
+import { VISIBILITY_SYMBOLS } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
@@ -282,8 +283,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       const methodId = ModifierHelpers.generateUniqueId('method');
       const paramStr = methodSpec.parameters?.map((p: any) => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
       const returnType = normalizeType(methodSpec.returnType || 'any');
-      const visSymbol = methodSpec.visibility === 'private' ? '-' :
-                        methodSpec.visibility === 'protected' ? '#' : '+';
+      const visSymbol = this.visibilityToSymbol(methodSpec.visibility) || '+';
       methodRows.push({
         id: methodId,
         // Return type belongs in the name — the backend parses it from there
@@ -411,8 +411,7 @@ export class ClassDiagramModifier implements DiagramModifier {
     const name = modification.changes.name || 'newMethod';
     const returnType = normalizeType(modification.changes.returnType || 'any');
     const paramStr = modification.changes.parameters?.map(p => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
-    const visibilitySymbol = modification.changes.visibility === 'private' ? '-' :
-                             modification.changes.visibility === 'protected' ? '#' : '+';
+    const visibilitySymbol = this.visibilityToSymbol(modification.changes.visibility) || '+';
 
     // The method's return type MUST live in the name string, not just in
     // attributeType: the backend converter parses return type from the name
@@ -571,7 +570,11 @@ export class ClassDiagramModifier implements DiagramModifier {
     const relType = changes.relationshipType || (changes as any).type || 'Association';
     const sourceMultiplicity = changes.sourceMultiplicity || '1';
     const targetMultiplicity = changes.targetMultiplicity || '*';
+    // `name` is the relationship label, `roleName` the target end. The agent's
+    // add_relationship prompt calls `name` the target end's role, so with no
+    // roleName it still serves as the target role.
     const relationshipName = changes.name || changes.roleName || target.relationshipName || '';
+    const targetRole = changes.roleName || relationshipName;
 
     const edge: BesserEdge = {
       id: relationshipId,
@@ -585,7 +588,7 @@ export class ClassDiagramModifier implements DiagramModifier {
         sourceMultiplicity,
         targetMultiplicity,
         sourceRole: '',
-        targetRole: relationshipName,
+        targetRole,
         isManuallyLayouted: false,
         points: [],
       },
@@ -990,8 +993,7 @@ export class ClassDiagramModifier implements DiagramModifier {
         (node.data as any).methods = spec.methods.map((m) => {
           const paramStr = m.parameters?.map((p: any) => p.type ? `${p.name}: ${normalizeType(p.type)}` : p.name).join(', ') || '';
           const returnType = normalizeType(m.returnType || 'any');
-          const visSymbol = m.visibility === 'private' ? '-' :
-                            m.visibility === 'protected' ? '#' : '+';
+          const visSymbol = this.visibilityToSymbol(m.visibility) || '+';
           return {
             id: ModifierHelpers.generateUniqueId('method'),
             // Return type belongs in the name (backend parses it from there).
@@ -1329,20 +1331,21 @@ export class ClassDiagramModifier implements DiagramModifier {
 
   private normalizeAttributeName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#-])\s*/, '').split(':')[0].trim();
+    return label.replace(/^([+#~-])\s*/, '').split(':')[0].trim();
   }
 
   private normalizeMethodName(label: string): string {
     if (!label) return '';
-    return label.replace(/^([+#-])\s*/, '').split('(')[0].trim();
+    return label.replace(/^([+#~-])\s*/, '').split('(')[0].trim();
   }
 
   private parseAttributeLabel(label: string) {
     const trimmed = label || '';
     const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
       trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' : '+';
-    const withoutVisibility = trimmed.replace(/^([+#-])\s*/, '');
+      trimmed.trim().startsWith('#') ? '#' :
+      trimmed.trim().startsWith('~') ? '~' : '+';
+    const withoutVisibility = trimmed.replace(/^([+#~-])\s*/, '');
     const [namePart, typePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
     return { visibilitySymbol, name: namePart || '', type: typePart || '' };
   }
@@ -1351,8 +1354,9 @@ export class ClassDiagramModifier implements DiagramModifier {
     const trimmed = label || '';
     const visibilitySymbol = trimmed.trim().startsWith('+') ? '+' :
       trimmed.trim().startsWith('-') ? '-' :
-      trimmed.trim().startsWith('#') ? '#' : '+';
-    const withoutVisibility = trimmed.replace(/^([+#-])\s*/, '');
+      trimmed.trim().startsWith('#') ? '#' :
+      trimmed.trim().startsWith('~') ? '~' : '+';
+    const withoutVisibility = trimmed.replace(/^([+#~-])\s*/, '');
     const [signature, returnTypePart] = withoutVisibility.split(':').map(part => part?.trim() || '');
     const [namePart, paramsPart] = signature.split('(');
     const params = paramsPart?.replace(')', '').trim() || '';
@@ -1365,12 +1369,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     };
   }
 
-  private visibilityToSymbol(visibility?: 'public' | 'private' | 'protected'): string {
-    switch (visibility) {
-      case 'public': return '+';
-      case 'private': return '-';
-      case 'protected': return '#';
-      default: return '';
-    }
+  private visibilityToSymbol(visibility?: string): string {
+    // Same symbols as the library's member rows ('~' for package).
+    return (visibility && (VISIBILITY_SYMBOLS as Record<string, string>)[visibility]) || '';
   }
 }

@@ -274,13 +274,24 @@ export class ComponentDiagramModifier implements DiagramModifier {
     }
     const srcId = ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES)?.id;
     const tgtId = ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES)?.id;
-    const { dependencyStereotype, interfaceBinding } = m.changes;
+    const { interfaceBinding } = m.changes;
+    const requestedStereotype = m.changes.dependencyStereotype;
+    // Normalise retired tokens exactly as add_dependency does, so a dependency
+    // added with one can be removed with the same one.
+    const dependencyStereotype = agentDependencyStereotype(
+      requestedStereotype,
+      ModifierHelpers.resolveNodeRef(model, m.changes.source, COMPONENT_TYPES)?.data?.stereotype as string | undefined,
+      ModifierHelpers.resolveNodeRef(model, m.changes.target, COMPONENT_TYPES)?.data?.stereotype as string | undefined,
+      srcId !== tgtId,
+    );
     const matches = ModifierHelpers.edges(model).filter((edge) => {
       if (edge.type !== 'ComponentDependency' || !srcId || !tgtId) return false;
       const stereotype = edge.data?.stereotype as string | undefined;
       const binding = edge.data?.interfaceBinding as InterfaceBinding | undefined;
       const kind = getComponentEdgeKind(stereotype);
       if (dependencyStereotype && (kind ?? stereotype) !== dependencyStereotype) return false;
+      // A retired token with no successor is stored as a plain dependency.
+      if (requestedStereotype && !dependencyStereotype && kind) return false;
       if (
         interfaceBinding &&
         (binding?.required !== interfaceBinding.required || binding?.provided !== interfaceBinding.provided)

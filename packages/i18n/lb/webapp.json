@@ -1001,7 +1001,9 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
       }
     },
     "storageCleanup": {
@@ -1715,6 +1717,12 @@
       "none": "Keen API-Schlëssel",
       "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren."
     },
+    "changeTarget": {
+      "app": "Ännerunge ginn un: d'App",
+      "model": "Ännerunge ginn un: d'Modell",
+      "appTitle": "Är nächst Ännerung geet un déi generéiert App (hire Code). Klickt fir amplaz d'Diagrammer z'änneren.",
+      "modelTitle": "Är nächst Ännerung geet un d'Modell (d'Diagrammer). Klickt fir amplaz déi generéiert App z'änneren."
+    },
     "runCard": {
       "notifyMe": "Mech informéieren, wann et fäerdeg ass",
       "notifyOn": "Dir gitt informéiert, wann et fäerdeg ass",
@@ -1725,12 +1733,46 @@
       "lifetimeHours_one": "{{count}} Stonn",
       "lifetimeHours_other": "{{count}} Stonnen",
       "generateAgain": "Nach eng Kéier generéieren",
+      "resume": "Weidermaachen",
+      "resumeHint": "De Server huet de Fortschrëtt vun dësem Laf gespäichert: E kann um leschte gespäicherte Schrëtt weidergoen.",
       "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
       "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
       "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",
       "downloadUntil": "Download disponibel bis {{time}}.",
       "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
-      "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie."
+      "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie.",
+      "checklist": "Checklëscht: {{done}} vun {{total}} gemaach",
+      "checklistBlocked": "{{count}} blockéiert",
+      "checklistState": {
+        "open": "Op",
+        "done": "Gemaach",
+        "blocked": "Blockéiert",
+        "dropped": "Gestrach, net gefrot"
+      },
+      "stoppedTitle": "Gestoppt — Fichieren behalen",
+      "stoppedBeforeChecks": "Dir hutt dëse Laf virun senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, mä näischt gouf gebaut, gestart oder kontrolléiert. Eng nächst Ännerung baut op hinnen op.",
+      "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op.",
+      "finishNow": "Elo ofschléissen",
+      "finishing": "Gëtt ofgeschloss…",
+      "finishNowHint": "Opheieren ze schaffen an déi lescht Kontrollen op dat lafen, wat den Agent gemaach huet, fir e kontrolléiert Resultat ze kréien.",
+      "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
+      "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",
+      "finishNowFailed": "De Laf war net z'erreechen; e schafft weider. Probéiert nach eng Kéier oder stoppt en.",
+      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach.",
+      "modelOffer": {
+        "title": "De Laf huet de Modell ergänzt",
+        "intro": "Ären Diagramm weist dat nach net.",
+        "editedWarning": "Ären Diagramm huet sech nom Start vun dësem Laf geännert, oder den Editor kann et net feststellen. Beim Ersetzen kënnt d'Klassendiagramm vum Laf un d'Plaz vun Ärem: Ännerungen, déi Dir zanter dem Start vum Laf dru gemaach hutt, gi verluer.",
+        "update": "Mäin Diagramm aktualiséieren",
+        "replace": "Mäin Diagramm ersetzen",
+        "notNow": "Net elo",
+        "show": "Weisen, wat de Laf dem Modell bäigesat huet",
+        "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
+        "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
+        "failed": "De Modell vum Laf konnt net geluede ginn.",
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet.",
+        "invalidModel": "De Modell vum Laf konnt net gelies ginn."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -2226,7 +2268,22 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen.",
+      "resetLink": "Lokal Donnéeën zrécksetzen…",
+      "confirmTitle": "Alles läschen, wat den Editor an dësem Browser späichert?",
+      "confirmBody": "Dëst läscht all Projeten, déi an dësem Browser gespäichert sinn, mat hire Gespréicher mam Assistent, GitHub-Linken, Agentkonfiguratiounen a Benotzerprofiller. Den Editor behält eng Sécherheetskopie an dësem Browser a proposéiert se beim nächste Lueden ze restauréieren; soubal dës Kopie geläscht ass, oder d'Websäitendonnéeë vum Browser geläscht ginn, kann dat net méi réckgängeg gemaach ginn. Lued fir d'éischt eng Sécherung erof, wann Dir se vläicht nach braucht.",
+      "confirmReset": "Lokal Donnéeën läschen an nei lueden",
+      "cancel": "Ofbriechen",
+      "noRoomForCopy": "Den Editor konnt keng Sécherheetskopie an dësem Browser behalen (säi Späicher ass wahrscheinlech voll), dofir kéint dëst Läschen net réckgängeg gemaach ginn. Lued d'Sécherung erof, ier Dir weidermaacht.",
+      "recoveryNotice": "Är lokal Donnéeën goufen zréckgesat. Den Editor huet an dësem Browser eng Sécherheetskopie vun deem behalen, wat e geläscht huet.",
+      "restore": "Meng Donnéeë restauréieren",
+      "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
+      "discard": "Sécherheetskopie läschen",
+      "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",

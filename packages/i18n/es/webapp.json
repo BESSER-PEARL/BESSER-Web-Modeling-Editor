@@ -1001,7 +1001,9 @@
         "pitch": "Guarda tus proyectos en tus propios repositorios de GitHub",
         "connectedAs": "Conectado como {{username}}",
         "connected": "Conectado a GitHub",
-        "connect": "Conectar GitHub"
+        "connect": "Conectar GitHub",
+        "fromCode": "¿Ya tienes código? Abre un repositorio de GitHub y BESSER propone un diagrama de clases a partir de sus clases de datos.",
+        "openRepository": "Abrir un repositorio"
       }
     },
     "storageCleanup": {
@@ -1715,6 +1717,12 @@
       "none": "Sin clave API",
       "title": "Próxima generación: {{label}}. Haz clic para cambiar."
     },
+    "changeTarget": {
+      "app": "Los cambios van a: la aplicación",
+      "model": "Los cambios van a: el modelo",
+      "appTitle": "Tu próximo cambio va a la aplicación generada (su código). Haz clic para cambiar los diagramas en su lugar.",
+      "modelTitle": "Tu próximo cambio va al modelo (los diagramas). Haz clic para cambiar la aplicación generada en su lugar."
+    },
     "runCard": {
       "notifyMe": "Avisarme cuando termine",
       "notifyOn": "Te avisaremos cuando termine",
@@ -1725,12 +1733,46 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} horas",
       "generateAgain": "Generar de nuevo",
+      "resume": "Reanudar",
+      "resumeHint": "El servidor ha conservado el progreso de esta ejecución: puede continuar desde el último paso guardado.",
       "introModify": "Aplicando los cambios solicitados a tu aplicación…",
       "introGenerate": "Generando tu aplicación a partir de tus especificaciones…",
       "rebuildAfterExpiry": "La ejecución anterior ya no se puede editar sobre sí misma, así que la aplicación se reconstruye a partir del modelo y de la petición original.",
       "downloadUntil": "Descarga disponible hasta las {{time}}.",
       "downloadAndGithubUntil": "Descarga disponible hasta las {{download}}; guardar en GitHub hasta las {{github}}.",
-      "expiredNoLifetime": "Este resultado ya no está disponible en el servidor. Vuelve a generar para obtener una nueva copia."
+      "expiredNoLifetime": "Este resultado ya no está disponible en el servidor. Vuelve a generar para obtener una nueva copia.",
+      "checklist": "Lista de tareas: {{done}} de {{total}} hechas",
+      "checklistBlocked": "{{count}} bloqueadas",
+      "checklistState": {
+        "open": "Pendiente",
+        "done": "Hecha",
+        "blocked": "Bloqueada",
+        "dropped": "Descartada, no se pidió"
+      },
+      "stoppedTitle": "Detenido — archivos conservados",
+      "stoppedBeforeChecks": "Detuviste esta ejecución antes de sus comprobaciones finales: los archivos que escribió se conservan, pero no se compiló, arrancó ni comprobó nada. Una edición posterior parte de ellos.",
+      "stoppedDuringChecks": "Detuviste esta ejecución durante sus comprobaciones finales: los archivos que escribió se conservan y solo se listan las comprobaciones que terminaron. Una edición posterior parte de ellos.",
+      "finishNow": "Terminar ahora",
+      "finishing": "Terminando…",
+      "finishNowHint": "Dejar de trabajar y ejecutar las comprobaciones finales sobre lo que ha hecho el agente, para obtener un resultado comprobado.",
+      "finishNowChecksBegun": "Las comprobaciones finales ya han empezado.",
+      "finishingNote": "El agente se detiene en su próximo paso y ejecuta las comprobaciones finales sobre lo que tiene.",
+      "finishNowFailed": "No se pudo contactar con la ejecución; sigue trabajando. Vuelve a intentarlo o detenla.",
+      "finishedEarly": "Pediste que esta ejecución terminara antes: dejó de trabajar y ejecutó sus comprobaciones finales sobre lo que tenía. Los puntos de la lista que quedaron pendientes no se hicieron.",
+      "modelOffer": {
+        "title": "La ejecución añadió al modelo",
+        "intro": "Tu diagrama aún no lo muestra.",
+        "editedWarning": "Tu diagrama cambió después de que empezara esta ejecución, o el editor no puede saberlo. Reemplazarlo pone el diagrama de clases de la ejecución en lugar del tuyo: se pierden los cambios que le hiciste desde que empezó la ejecución.",
+        "update": "Actualizar mi diagrama",
+        "replace": "Reemplazar mi diagrama",
+        "notNow": "Ahora no",
+        "show": "Mostrar lo que la ejecución añadió al modelo",
+        "updated": "Tu diagrama ahora incluye lo que la ejecución añadió al modelo.",
+        "expired": "El modelo de la ejecución ya no está en el servidor. Genera de nuevo para obtenerlo.",
+        "failed": "No se pudo cargar el modelo de la ejecución.",
+        "diagramGone": "El diagrama de clases que cambió esta ejecución ya no está en el proyecto.",
+        "invalidModel": "No se pudo leer el modelo de la ejecución."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -2226,7 +2268,22 @@
     "appErrorBoundary": {
       "title": "Algo salió mal",
       "description": "Ha ocurrido un error inesperado. Por favor, intenta recargar la aplicación.",
-      "reload": "Recargar aplicación"
+      "reload": "Recargar aplicación",
+      "downloadBackup": "Descargar una copia de seguridad de mis proyectos",
+      "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento.",
+      "resetLink": "Restablecer los datos locales…",
+      "confirmTitle": "¿Eliminar todo lo que el editor guarda en este navegador?",
+      "confirmBody": "Esto elimina todos los proyectos guardados en este navegador, con sus conversaciones con el asistente, enlaces de GitHub, configuraciones de agentes y perfiles de usuario. El editor guarda una copia de seguridad en este navegador y ofrece restaurarla en la próxima carga; una vez eliminada esa copia, o si se borran los datos del sitio del navegador, no se puede deshacer. Descarga primero una copia de seguridad si quizá quieras recuperarlos.",
+      "confirmReset": "Eliminar los datos locales y recargar",
+      "cancel": "Cancelar",
+      "noRoomForCopy": "El editor no pudo guardar una copia de seguridad interna en este navegador (probablemente su almacenamiento está lleno), así que esta eliminación no se podría deshacer. Descarga la copia de seguridad antes de continuar.",
+      "recoveryNotice": "Tus datos locales se han restablecido. El editor guardó en este navegador una copia de seguridad de lo que eliminó.",
+      "restore": "Restaurar mis datos",
+      "restoreFailed": "No se pudo restaurar la copia de seguridad: el almacenamiento de este navegador está lleno. Libera espacio y vuelve a intentarlo.",
+      "discard": "Eliminar la copia de seguridad",
+      "discardConfirm": "¿Eliminar definitivamente la copia de seguridad? Los proyectos que contiene no se podrán recuperar después.",
+      "discardConfirmButton": "Eliminar la copia definitivamente",
+      "openWithoutLastProject": "Abrir sin cargar el último proyecto"
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",

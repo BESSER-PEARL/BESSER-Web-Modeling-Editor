@@ -1577,6 +1577,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/spec-driven/finish/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Smart Gen
+         * @description Ask a live spec-driven run to stop working and run its final checks on what it has.
+         *
+         *     At its next turn boundary the run's work phase hands off to validation, which checks and
+         *     packages the result as usual; the run ends with a ``done`` event carrying
+         *     ``finishedEarly: true``. Once validation has started the request changes nothing.
+         *
+         *     Returns ``{"status": "finishing"}`` when a live run was found and asked,
+         *     ``{"status": "not_found"}`` when none is live under that ID.
+         */
+        post: operations["finish_smart_gen_besser_api_spec_driven_finish__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/spec-driven/download/{run_id}": {
         parameters: {
             query?: never;
@@ -1596,6 +1623,29 @@ export interface paths {
          *     longer deletes anything.
          */
         get: operations["download_smart_besser_api_spec_driven_download__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/spec-driven/download/{run_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Smart Model
+         * @description The project model a modify run's model sync changed, for the editor to offer.
+         *
+         *     The same export the GitHub push writes for the run, kept as long as its
+         *     download. 404 when the run is unknown or expired, or changed no model.
+         */
+        get: operations["download_smart_model_besser_api_spec_driven_download__run_id__model_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3283,6 +3333,13 @@ export interface components {
              * @default []
              */
             model_paths: string[];
+            /**
+             * Legacy Format
+             * @default false
+             */
+            legacy_format: boolean;
+            /** Message */
+            message: string | null;
         };
         /**
          * RequirementInput
@@ -3310,6 +3367,18 @@ export interface components {
          * @enum {string}
          */
         RequirementKind: "data" | "uniqueness" | "validation" | "rule" | "computed" | "transition" | "action" | "ui" | "integration" | "quality" | "technical";
+        /**
+         * RunModelResponse
+         * @description Body of ``GET /besser_api/spec-driven/download/{run_id}/model``.
+         */
+        RunModelResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Project Export */
+            project_export: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * SaveProjectRequest
          * @description Request to save project to GitHub.
@@ -3821,6 +3890,11 @@ export interface components {
             cancel_abandoned_runs: boolean;
             /** Disconnected Grace Seconds */
             disconnected_grace_seconds: number;
+            /**
+             * Finish Now Enabled
+             * @description POST /spec-driven/finish/{run_id} is served: a run can be told to finish now.
+             */
+            finish_now_enabled: boolean;
         };
         /**
          * SyncStatusResponse
@@ -6177,6 +6251,40 @@ export interface operations {
             };
         };
     };
+    finish_smart_gen_besser_api_spec_driven_finish__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID returned in the `start` SSE event */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_smart_besser_api_spec_driven_download__run_id__get: {
         parameters: {
             query?: never;
@@ -6195,6 +6303,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_smart_model_besser_api_spec_driven_download__run_id__model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID of a `done` SSE event that carried `updatedModel` */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunModelResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
