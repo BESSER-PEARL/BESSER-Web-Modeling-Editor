@@ -107,10 +107,10 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
 
   it('names the defaults that leak into the app and offers the chat choice (G41, G48)', () => {
     // quizapplication@53f029a: New_Project, and Class_Diagram_3 in main_api.py, database.py, docker-compose.yml.
-    const classDiagram = { id: 'c3', title: 'Class Diagram 3', model: { type: 'ClassDiagram', version: '3.0.0', elements: { e: { id: 'e', type: 'Class', name: 'Quiz' } }, relationships: {} } };
+    const classDiagram = { id: 'c3', title: 'Class Diagram 3', model: { type: 'ClassDiagram', version: '4.0.0', nodes: [{ id: 'e', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Quiz' } }], edges: [] } };
     const project = {
       id: 'p1', name: 'New_Project', settings: {}, currentDiagramIndices: { ClassDiagram: 1 },
-      diagrams: { ClassDiagram: [{ id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', elements: {}, relationships: {} } }, classDiagram] },
+      diagrams: { ClassDiagram: [{ id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', version: '4.0.0', nodes: [], edges: [] } }, classDiagram] },
       assistantConversation: { turns: [{ role: 'user', content: 'A quiz' }, { role: 'assistant', content: 'Done' }], updatedAt: '' },
     } as never;
     const dispatch = vi.fn();
@@ -231,18 +231,19 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
       id: 'p1', name: 'Library', schemaVersion: 3, elementLineage: { cd1: { 'cls-book': ['req-1'] } },
       diagrams: {
         ClassDiagram: [{ id: 'cd1', title: 'Classes', description: 'What the library lends',
-          model: { elements: { 'cls-book': { id: 'cls-book', name: 'Book', fillColor: '#ffcc00' } }, relationships: {} } }],
-        AgentDiagram: [{ id: 'ad1', title: 'Agent', agentConfigForm: { llm: { provider: 'openai' } }, model: { elements: {} } }],
+          model: { version: '4.0.0', nodes: [{ id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book', fillColor: '#ffcc00' } }], edges: [] } }],
+        AgentDiagram: [{ id: 'ad1', title: 'Agent', agentConfigForm: { llm: { provider: 'openai' } }, model: { version: '4.0.0', nodes: [], edges: [] } }],
       },
     } as never;
     const runExport = { project: {
       id: 'p1', name: 'Library', attribution: { 'cls-loan': { addedBy: 'me', addedAt: '2026-12-01T00:00:00Z' } },
       currentDiagramIndices: { ClassDiagram: 0 },
       diagrams: {
-        ClassDiagram: [{ id: 'cd1', title: 'Classes', model: { elements: {
-          'cls-book': { id: 'cls-book', name: 'Book' }, 'cls-loan': { id: 'cls-loan', name: 'Loan' },
-        }, relationships: {} } }],
-        AgentDiagram: [{ id: 'ad1', title: 'Agent', model: { elements: {} } }],
+        ClassDiagram: [{ id: 'cd1', title: 'Classes', model: { version: '4.0.0', nodes: [
+          { id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } },
+          { id: 'cls-loan', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Loan' } },
+        ], edges: [] } }],
+        AgentDiagram: [{ id: 'ad1', title: 'Agent', model: { version: '4.0.0', nodes: [], edges: [] } }],
       },
     } };
     recordRunSeedModel(RUN_ID, modelFingerprint(local));
@@ -254,8 +255,10 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
     });
 
     const taken = storeRepoModelAsProject.mock.calls[0][0] as unknown as Record<string, any>;
-    expect(Object.keys(taken.diagrams.ClassDiagram[0].model.elements)).toEqual(['cls-book', 'cls-loan']);
-    expect(taken.diagrams.ClassDiagram[0].model.elements['cls-book'].fillColor).toBe('#ffcc00');
+    expect(taken.diagrams.ClassDiagram[0].model.nodes.map((n: { id: string }) => n.id)).toEqual(['cls-book', 'cls-loan']);
+    expect(taken.diagrams.ClassDiagram[0].model.nodes[0].data.fillColor).toBe('#ffcc00');
+    expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('elements');
+    expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('relationships');
     expect(taken.diagrams.ClassDiagram[0].description).toBe('What the library lends');
     expect(taken.diagrams.AgentDiagram[0].agentConfigForm).toEqual({ llm: { provider: 'openai' } });
     expect(taken).toMatchObject({ schemaVersion: 3, elementLineage: { cd1: { 'cls-book': ['req-1'] } } });

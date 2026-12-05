@@ -32,22 +32,34 @@ vi.mock('../../../shared/api/api-client', async (importOriginal) => {
 });
 
 const RUN_ID = 'b'.repeat(32);
-const BOOK_BOUNDS = { x: 300, y: 120, width: 160, height: 100 };
+const BOOK_POS = { x: 300, y: 120 };
 
-const classModel = (elements: Record<string, unknown>) => ({
-  version: '3.0.0', type: 'ClassDiagram', size: { width: 800, height: 600 }, elements, relationships: {},
-  interactive: { elements: {}, relationships: {} }, assessments: {},
+const classModel = (nodes: unknown[]) => ({
+  version: '4.0.0', type: 'ClassDiagram', nodes, edges: [], assessments: {},
 });
 
-const book = {
-  id: 'cls-book', name: 'Book', type: 'Class', owner: null, bounds: BOOK_BOUNDS,
-  attributes: ['attr-title'], methods: [], fillColor: '#ffcc00',
-};
-const title = { id: 'attr-title', name: 'title', type: 'ClassAttribute', owner: 'cls-book', bounds: { ...BOOK_BOUNDS, height: 30 } };
+const classNode = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+  id, type: 'class', position: { x: BOOK_POS.x, y: BOOK_POS.y }, width: 160, height: 100,
+  data: { name, attributes: [], methods: [], ...extra },
+});
+const book = classNode('cls-book', 'Book', { fillColor: '#ffcc00' });
+
+/** The same two classes as a v3 export, which a run served by an older server still returns. */
+const v3Export = (project: BesserProject, withPayment: boolean) => ({
+  id: project.id, type: 'Project', name: project.name, currentDiagramIndices: { ClassDiagram: 0 },
+  diagrams: { ClassDiagram: [{ id: 'cd1', title: 'Class Diagram', model: {
+    version: '3.0.0', type: 'ClassDiagram', size: { width: 800, height: 600 },
+    elements: {
+      'cls-book': { id: 'cls-book', name: 'Book', type: 'Class', owner: null, bounds: { ...BOOK_POS, width: 160, height: 100 }, attributes: [], methods: [] },
+      ...(withPayment ? { 'cls-payment': { id: 'cls-payment', name: 'Payment', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] } } : {}),
+    },
+    relationships: {}, interactive: { elements: {}, relationships: {} }, assessments: {},
+  } }] },
+});
 
 function libraryProject(): BesserProject {
   const project = createDefaultProject('Library', '', 'me');
-  project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], id: 'cd1', model: classModel({ 'cls-book': book, 'attr-title': title }) as never };
+  project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], id: 'cd1', model: classModel([book]) as never };
   project.assistantConversation = { turns: [{ role: 'user', content: 'add payments' }], updatedAt: '' } as never;
   ProjectStorageRepository.saveProject(project);
   return project;
@@ -56,25 +68,21 @@ function libraryProject(): BesserProject {
 /** What the server returns: the generation request's project, with the synced class diagram. */
 const runExport = (project: BesserProject) => {
   // The server's round trip drops the colour and adds Payment next to Book.
-  const { fillColor: _dropped, ...bookFromServer } = book;
   return {
     id: project.id, type: 'Project', name: project.name, createdAt: project.createdAt,
     currentDiagramIndices: { ClassDiagram: 0 },
     diagrams: {
       ClassDiagram: [{
         id: 'cd1', title: 'Class Diagram',
-        model: classModel({
-          'cls-book': { ...bookFromServer, stereotype: null },
-          'attr-title': title,
-          'cls-payment': { id: 'cls-payment', name: 'Payment', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] },
-        }),
+        model: classModel([classNode('cls-book', 'Book'), classNode('cls-payment', 'Payment')]),
       }],
     },
   };
 };
 
-const classIds = (project: BesserProject) =>
-  Object.keys((project.diagrams.ClassDiagram[0].model as { elements: object }).elements).sort();
+const nodesOf = (project: BesserProject) =>
+  (project.diagrams.ClassDiagram[0].model as unknown as { nodes: Array<{ id: string; data: Record<string, unknown> }> }).nodes;
+const classIds = (project: BesserProject) => nodesOf(project).map((node) => node.id).sort();
 
 beforeEach(() => {
   localStorage.clear();
@@ -165,9 +173,9 @@ describe('takeRunModel', () => {
 
     expect(get).toHaveBeenCalledWith(`/spec-driven/download/${RUN_ID}/model`, expect.anything());
     const stored = ProjectStorageRepository.loadProject(project.id)!;
-    expect(classIds(stored)).toEqual(['attr-title', 'cls-book', 'cls-payment']);
-    const storedBook = (stored.diagrams.ClassDiagram[0].model as unknown as { elements: Record<string, typeof book> }).elements['cls-book'];
-    expect(storedBook).toMatchObject({ id: 'cls-book', bounds: BOOK_BOUNDS, fillColor: '#ffcc00', attributes: ['attr-title'] });
+    expect(classIds(stored)).toEqual(['cls-book', 'cls-payment']);
+    const storedBook = nodesOf(stored).find((node) => node.id === 'cls-book');
+    expect(storedBook).toMatchObject({ id: 'cls-book', position: BOOK_POS, data: { name: 'Book', fillColor: '#ffcc00' } });
     // The rest of the project is the editor's, not the generation request's.
     expect(stored.assistantConversation?.turns).toHaveLength(1);
     expect(stored.diagrams.GUINoCodeDiagram[0].id).toBe(project.diagrams.GUINoCodeDiagram[0].id);
@@ -183,7 +191,7 @@ describe('takeRunModel', () => {
 
     expect(await takeRunModel(RUN_ID, project, { replaceEdits: false })).toBeNull();
     expect(get).not.toHaveBeenCalled();
-    expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toEqual(['attr-title', 'cls-book']);
+    expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toEqual(['cls-book']);
 
     await takeRunModel(RUN_ID, project, { replaceEdits: true });
     expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toContain('cls-payment');
@@ -195,15 +203,52 @@ describe('takeRunModel', () => {
     get.mockRejectedValue(new ApiError(404, 'This run changed no model, or it has expired'));
 
     await expect(takeRunModel(RUN_ID, project, { replaceEdits: false })).rejects.toMatchObject({ status: 404 });
-    expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toEqual(['attr-title', 'cls-book']);
+    expect(classIds(ProjectStorageRepository.loadProject(project.id)!)).toEqual(['cls-book']);
   });
 });
 
 describe('withRunClassDiagram', () => {
+  const keysOf = (project: BesserProject) => Object.keys(project.diagrams.ClassDiagram[0].model as object);
+
   it('refuses a run whose class diagram is no longer in the project', () => {
     const project = libraryProject();
     const other = runExport(project);
     other.diagrams.ClassDiagram[0].id = 'deleted-diagram';
     expect(() => withRunClassDiagram(project, other)).toThrow(/no longer in the project/);
+  });
+
+  it("merges a v4 run's nodes into a v4 diagram, keeping the colour the server leaves out", () => {
+    const project = libraryProject();
+    const merged = withRunClassDiagram(project, runExport(project));
+
+    expect(classIds(merged)).toEqual(['cls-book', 'cls-payment']);
+    expect(nodesOf(merged).find((node) => node.id === 'cls-book')?.data.fillColor).toBe('#ffcc00');
+    expect(nodesOf(merged).find((node) => node.id === 'cls-payment')?.data.name).toBe('Payment');
+  });
+
+  it("brings a v3 run's new class into a v4 diagram as a node, keeping the local colour", () => {
+    const project = libraryProject();
+    const merged = withRunClassDiagram(project, v3Export(project, true));
+
+    expect(classIds(merged)).toEqual(['cls-book', 'cls-payment']);
+    expect(nodesOf(merged).find((node) => node.id === 'cls-book')?.data.fillColor).toBe('#ffcc00');
+    expect(nodesOf(merged).find((node) => node.id === 'cls-payment')).toMatchObject({ type: 'class', data: { name: 'Payment' } });
+  });
+
+  it('leaves no v3 tables on the v4 model it returns', () => {
+    const project = libraryProject();
+    for (const exported of [runExport(project), v3Export(project, true)]) {
+      const keys = keysOf(withRunClassDiagram(project, exported));
+      expect(keys).toEqual(expect.arrayContaining(['nodes', 'edges']));
+      expect(keys).not.toContain('elements');
+      expect(keys).not.toContain('relationships');
+    }
+  });
+
+  it('takes a model the run dropped a class from as the run has it', () => {
+    const project = libraryProject();
+    const withoutBook = runExport(project);
+    withoutBook.diagrams.ClassDiagram[0].model = classModel([classNode('cls-payment', 'Payment')]);
+    expect(classIds(withRunClassDiagram(project, withoutBook))).toEqual(['cls-payment']);
   });
 });

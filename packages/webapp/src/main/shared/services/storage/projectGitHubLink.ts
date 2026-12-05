@@ -34,7 +34,8 @@ import { localStorageGitHubLinkPrefix, localStorageLegacyGitHubLinkedRepos } fro
 import { bareMemberName, classModelIds } from '../github/modelAttribution';
 import { LocalStorageRepository } from './local-storage-repository';
 import type { RepoRecap } from '../../api/github';
-import type { BesserProject } from '../../types/project';
+import { isV3UMLModel, type BesserProject, type SupportedDiagramType } from '../../types/project';
+import { migrateUMLModelV3ToV4 } from './migrate-uml-v3-to-v4';
 
 /** What BESSER read in the code of a repo it did not create (backend CodeAnalysis). */
 export interface RepoCodeAnalysis {
@@ -281,6 +282,15 @@ export function modelFingerprint(project: BesserProject): string {
 }
 
 /** Whether the project's model changed since the commit its link records. */
+function asV4Model(model: Record<string, unknown> | undefined, type: string): Record<string, unknown> | undefined {
+  if (!model || !isV3UMLModel(model)) return model;
+  try {
+    return migrateUMLModelV3ToV4(model, type as SupportedDiagramType) as unknown as Record<string, unknown>;
+  } catch {
+    return model;
+  }
+}
+
 /**
  * What the project's models say, leaving out where things are drawn and how the
  * editor formats them: it rewrites a model it loads (`+ title: str` becomes
@@ -290,7 +300,8 @@ export function modelContentFingerprint(project: BesserProject): string {
   const lines: string[] = [];
   for (const [type, diagrams] of Object.entries(project.diagrams ?? {})) {
     for (const diagram of Array.isArray(diagrams) ? diagrams : [diagrams]) {
-      const model = (diagram as { model?: Record<string, unknown> } | undefined)?.model;
+      // Compared as v4: a seed taken from a project before it was migrated reads the same.
+      const model = asV4Model((diagram as { model?: Record<string, unknown> } | undefined)?.model, type);
       const parts = model ? [model.elements, model.relationships, model.nodes, model.edges] : [];
       const items = parts.flatMap((part) => (part && typeof part === 'object' ? Object.values(part) : [])) as Array<Record<string, unknown> | null>;
       if (items.length) {
