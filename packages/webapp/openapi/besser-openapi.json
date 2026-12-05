@@ -7430,6 +7430,22 @@
             "type": "array",
             "title": "Model Paths",
             "default": []
+          },
+          "legacy_format": {
+            "type": "boolean",
+            "title": "Legacy Format",
+            "default": false
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
           }
         },
         "type": "object",
@@ -7444,7 +7460,9 @@
           "class_names",
           "last_commit",
           "model_path",
-          "model_paths"
+          "model_paths",
+          "legacy_format",
+          "message"
         ],
         "title": "RepoSummaryResponse",
         "description": "What the repo browser shows on a repo card."

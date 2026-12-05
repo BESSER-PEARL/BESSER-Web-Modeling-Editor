@@ -3333,6 +3333,13 @@ export interface components {
              * @default []
              */
             model_paths: string[];
+            /**
+             * Legacy Format
+             * @default false
+             */
+            legacy_format: boolean;
+            /** Message */
+            message: string | null;
         };
         /**
          * RequirementInput
