@@ -8,6 +8,7 @@
 
 import {
   SMART_GEN_ENDPOINT,
+  resumeSpecDrivenUrl,
   specDrivenRunEventsUrl,
 } from '../../../shared/constants/constant';
 import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
@@ -138,6 +139,12 @@ export interface StartSpecDrivenRunParams {
   followupStatesNothingNew?: boolean;
   /** Called as soon as the backend accepts the run, before body event #1. */
   onRunAccepted?: (runId: string) => void;
+  /**
+   * Resume this interrupted run instead of starting one: the same request goes
+   * to `/spec-driven/resume/<id>`, which refuses it unless the instructions and
+   * the model's classes match the run's checkpoint.
+   */
+  resumeRunId?: string;
 }
 
 export interface SpecDrivenRunHandle {
@@ -610,7 +617,7 @@ export function startSpecDrivenRun(
   const idempotencyKey = newIdempotencyKey();
 
   const attempt = () =>
-    streamSse<SpecDrivenEvent>(SMART_GEN_ENDPOINT, body, {
+    streamSse<SpecDrivenEvent>(params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT, body, {
       signal: controller.signal,
       headers: { 'Idempotency-Key': idempotencyKey },
       onResponse: (response) => {

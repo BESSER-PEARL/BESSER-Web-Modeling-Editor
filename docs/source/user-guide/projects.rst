@@ -31,6 +31,12 @@ parameter: ``?agentic`` or ``?mode=agent`` opens the assistant workspace,
 the choice only decides which surface opens first, and you can switch at any
 time.
 
+To start from code you already have, choose **Open a repository** under the
+GitHub row of the same screen. It opens **Continue from GitHub** (signing in to
+GitHub first when needed): a repository BESSER did not make gets a class
+diagram proposed from its data classes (see `Continuing from a GitHub
+repository`_).
+
 Choosing **More options** opens the project hub, which offers four ways to
 start:
 

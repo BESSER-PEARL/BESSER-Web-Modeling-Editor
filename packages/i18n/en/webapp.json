@@ -1001,7 +1001,9 @@
         "pitch": "Keep your projects in your own GitHub repositories",
         "connectedAs": "Connected as {{username}}",
         "connected": "Connected to GitHub",
-        "connect": "Connect GitHub"
+        "connect": "Connect GitHub",
+        "fromCode": "Already have code? Open a GitHub repository and BESSER proposes a class diagram from its data classes.",
+        "openRepository": "Open a repository"
       }
     },
     "storageCleanup": {
@@ -1715,6 +1717,12 @@
       "none": "No API key",
       "title": "Next generation: {{label}}. Click to change."
     },
+    "changeTarget": {
+      "app": "Changes go to: the app",
+      "model": "Changes go to: the model",
+      "appTitle": "Your next change goes to the generated app (its code). Click to change the diagrams instead.",
+      "modelTitle": "Your next change goes to the model (the diagrams). Click to change the generated app instead."
+    },
     "runCard": {
       "notifyMe": "Notify me when it is done",
       "notifyOn": "You will be notified when it is done",
@@ -1725,12 +1733,45 @@
       "lifetimeHours_one": "{{count}} hour",
       "lifetimeHours_other": "{{count}} hours",
       "generateAgain": "Generate again",
+      "resume": "Resume",
+      "resumeHint": "The server kept this run's progress: it can continue from its last saved step.",
       "introModify": "Applying your requested changes to your application…",
       "introGenerate": "Generating your application from your specs…",
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
       "downloadUntil": "Download available until {{time}}.",
       "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
-      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy."
+      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
+      "checklist": "Checklist: {{done}} of {{total}} done",
+      "checklistBlocked": "{{count}} blocked",
+      "checklistState": {
+        "open": "Open",
+        "done": "Done",
+        "blocked": "Blocked",
+        "dropped": "Dropped, not asked for"
+      },
+      "stoppedTitle": "Stopped — files kept",
+      "stoppedBeforeChecks": "You stopped this run before its final checks: the files it wrote are kept, but nothing was built, started or checked. A follow-up edit builds on them.",
+      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them.",
+      "finishNow": "Finish now",
+      "finishing": "Finishing…",
+      "finishNowHint": "Stop working and run the final checks on what the agent has made, so you get a checked result.",
+      "finishNowChecksBegun": "The final checks have already begun.",
+      "finishingNote": "The agent stops at its next step and runs its final checks on what it has.",
+      "finishNowFailed": "Could not reach the run; it keeps working. Try again or Stop.",
+      "finishedEarly": "You asked this run to finish early: it stopped working and ran its final checks on what it had. Checklist items left open were not done.",
+      "modelOffer": {
+        "title": "The run added to the model",
+        "intro": "Your diagram does not show these yet.",
+        "editedWarning": "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+        "update": "Update my diagram",
+        "replace": "Replace my diagram",
+        "notNow": "Not now",
+        "show": "Show what the run added to the model",
+        "updated": "Your diagram now includes what the run added to the model.",
+        "expired": "The run's model is no longer on the server. Generate again to get it.",
+        "failed": "Could not load the run's model.",
+        "diagramGone": "The class diagram this run changed is no longer in the project."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -2226,7 +2267,22 @@
     "appErrorBoundary": {
       "title": "Something went wrong",
       "description": "An unexpected error has occurred. Please try reloading the application.",
-      "reload": "Reload Application"
+      "reload": "Reload Application",
+      "downloadBackup": "Download a backup of my projects",
+      "backupFailed": "The backup could not be made: this browser does not let the editor read its storage.",
+      "resetLink": "Reset local data…",
+      "confirmTitle": "Delete everything the editor stores in this browser?",
+      "confirmBody": "This deletes every project stored in this browser, with their assistant conversations, GitHub links, agent configurations and user profiles. The editor keeps one safety copy in this browser and offers to restore it on the next load; once that copy is deleted, or the browser's site data is cleared, the deletion cannot be undone. Download a backup first if you may want them back.",
+      "confirmReset": "Delete local data and reload",
+      "cancel": "Cancel",
+      "noRoomForCopy": "The editor could not keep a safety copy in this browser (its storage is probably full), so this deletion could not be undone. Download the backup before you continue.",
+      "recoveryNotice": "Your local data was reset. The editor kept a safety copy of what it deleted in this browser.",
+      "restore": "Restore my data",
+      "restoreFailed": "The safety copy could not be restored: this browser's storage is full. Free some space and try again.",
+      "discard": "Delete the safety copy",
+      "discardConfirm": "Delete the safety copy for good? The projects it holds cannot be recovered afterwards.",
+      "discardConfirmButton": "Delete the copy for good",
+      "openWithoutLastProject": "Open without loading the last project"
     },
     "cookie": {
       "toggleEnable": "Enable analytics",

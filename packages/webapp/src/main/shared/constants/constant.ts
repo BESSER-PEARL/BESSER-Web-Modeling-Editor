@@ -173,6 +173,11 @@ export const sessionStorageAssistantDrawerOpen = localStoragePrefix + 'assistant
 // never replays on a re-render or navigation. Value: '1' when already hinted.
 export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assistant_handle_hinted';
 
+// Where the user said the assistant's next change goes ("Changes go to: the
+// app / the model"), for the project's last Spec-Driven run, scoped to the tab.
+// Value: JSON `{ runId, target }`. Suffix: `<projectId>`.
+export const sessionStorageAssistantChangeTargetPrefix = localStoragePrefix + 'assistant_change_target_';
+
 // Spec-Driven Agent — per-project last successful run id (incremental modify).
 // When a spec-driven run finishes, its run_id is stashed here keyed by
 // project so a follow-up "add feature X" can send `mode:'modify'` +
@@ -221,6 +226,7 @@ export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
 export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
 export const localStorageGitHubUsername = 'github_username';
 export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
+export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
 // Pre-unified GitHub metadata; read for migration and removed with the project.
 export const localStorageLegacyGitHubLinkedRepos = localStoragePrefix + 'github_linked_repos';
 export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_auto_commit';
@@ -228,6 +234,8 @@ export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_a
 export const localStorageLegacyAgentConfig = 'agentConfig';
 // Project traces before IndexedDB, one per project id; moved over when first read, removed with the project.
 export const localStorageLegacyTracePrefix = localStoragePrefix + 'traces_';
+// What the crash screen's reset removed, kept outside `besser_` so the reset itself does not clear it.
+export const localStorageResetRecoveryCopy = 'besser-reset-recovery-copy';
 // Unprefixed keys of the pre-v7 webapp, removed by the v2 storage migration and by "Reset and reload".
 // Literals on purpose: the keys of a past version must not follow a rename of a live constant.
 // 'github_username' and 'umlAgentRateLimiterState' are still live: clearing them is intended (Reset
@@ -266,6 +274,10 @@ export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
 export const cancelSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const finishSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/finish/${runId}`;
+export const resumeSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/resume/${encodeURIComponent(runId)}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/runs/${encodeURIComponent(runId)}`;
 export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string =>
