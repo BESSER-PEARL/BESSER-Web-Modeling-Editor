@@ -1351,6 +1351,9 @@ export interface paths {
          *     A retry carrying the same ``Idempotency-Key`` replays the run the key
          *     started, but only for the same request body and API key; the key reused
          *     for a different request is refused with 422.
+         *
+         *     The run belongs to the ``X-BESSER-Principal`` of this request; a modify
+         *     run's ``base_run_id`` must belong to it too (``BESSER_RUN_ACCESS_MODE``).
          */
         post: operations["smart_generate_besser_api_spec_driven_generate_post"];
         delete?: never;
@@ -1503,6 +1506,7 @@ export interface paths {
          *         }
          *
          *     Errors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).
+         *     A modify's ``base_run_id`` must belong to the request's ``X-BESSER-Principal``.
          */
         post: operations["smart_preview_besser_api_spec_driven_preview_post"];
         delete?: never;
@@ -1656,6 +1660,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/run-principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint Run Principal
+         * @description Mint the principal a client sends as ``X-BESSER-Principal`` on its spec-driven requests.
+         *
+         *     Signed in to GitHub (``X-GitHub-Session``): the GitHub user's principal,
+         *     the same for every session of that user. Otherwise a new random one, which
+         *     the client keeps. A run belongs to the principal that started or imported
+         *     it. Outside ``/spec-driven/`` on purpose: the backend serves it, since it
+         *     holds the GitHub sessions and the key; the worker only compares hashes.
+         */
+        post: operations["mint_run_principal_besser_api_run_principal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/spec-driven/push-to-github": {
         parameters: {
             query?: never;
@@ -1687,6 +1717,9 @@ export interface paths {
          *       6. Commit what the run changed relative to the commit it started from:
          *          files the run never held (build output, ``*.db``, symlinks, secret
          *          files) stay as they are in the repo.
+         *
+         *     The run must belong to the request's ``X-BESSER-Principal``; a run the
+         *     push creates for merged commits (``base_run_id``) belongs to it too.
          */
         post: operations["push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post"];
         delete?: never;
@@ -1713,7 +1746,7 @@ export interface paths {
          *     ``/spec-driven/push-to-github`` to push. The editor uploads the file it
          *     received; the returned ``run_id`` is then pushed like any other run.
          *     Only a session signed in to GitHub, the one thing the run is for, may
-         *     store one.
+         *     store one. The run belongs to the request's ``X-BESSER-Principal``.
          */
         post: operations["import_generated_code_run_besser_api_spec_driven_import_generated_code_post"];
         delete?: never;
@@ -1749,7 +1782,8 @@ export interface paths {
          *       4. Register that code tree as a run in the run registry under a
          *          fresh ``run_id``. A later ``/spec-driven/generate`` with
          *          ``mode="modify"`` and ``base_run_id=run_id`` seeds its workspace from
-         *          exactly this tree, in whichever container runs it.
+         *          exactly this tree, in whichever container runs it. The run belongs
+         *          to the request's ``X-BESSER-Principal``.
          *       5. Read ``buml/diagrams.json`` (the re-importable model) if present.
          *
          *     Returns ``{ run_id, project, has_model, owner, repo, branch, commit_sha,
@@ -3384,6 +3418,19 @@ export interface components {
             project_export: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * RunPrincipalResponse
+         * @description Response of ``POST /besser_api/run-principal``.
+         */
+        RunPrincipalResponse: {
+            /** Principal */
+            principal: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "github" | "anonymous";
         };
         /**
          * SaveProjectRequest
@@ -5999,6 +6046,8 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6030,7 +6079,10 @@ export interface operations {
     get_smart_run_status_besser_api_spec_driven_runs__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -6066,7 +6118,10 @@ export interface operations {
                 after?: number;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -6103,6 +6158,8 @@ export interface operations {
             };
             header?: {
                 "Last-Event-ID"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path: {
                 run_id: string;
@@ -6152,7 +6209,10 @@ export interface operations {
     smart_preview_besser_api_spec_driven_preview_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6185,7 +6245,10 @@ export interface operations {
     resume_smart_gen_besser_api_spec_driven_resume__run_id__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -6218,7 +6281,10 @@ export interface operations {
     cancel_smart_gen_besser_api_spec_driven_cancel__run_id__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 /** @description Hex run ID returned in the `start` SSE event */
                 run_id: string;
@@ -6252,7 +6318,10 @@ export interface operations {
     finish_smart_gen_besser_api_spec_driven_finish__run_id__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 /** @description Hex run ID returned in the `start` SSE event */
                 run_id: string;
@@ -6286,7 +6355,10 @@ export interface operations {
     download_smart_besser_api_spec_driven_download__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 /** @description Hex run ID returned in the `done` SSE event */
                 run_id: string;
@@ -6316,7 +6388,10 @@ export interface operations {
     download_smart_model_besser_api_spec_driven_download__run_id__model_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 /** @description Hex run ID of a `done` SSE event that carried `updatedModel` */
                 run_id: string;
@@ -6345,11 +6420,44 @@ export interface operations {
             };
         };
     };
+    mint_run_principal_besser_api_run_principal_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPrincipalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post: {
         parameters: {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6385,6 +6493,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -6420,6 +6530,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;

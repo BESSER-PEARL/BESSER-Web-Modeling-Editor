@@ -2983,7 +2983,7 @@
           "spec-driven"
         ],
         "summary": "Smart Generate",
-        "description": "Stream an LLM-orchestrated code generation run as SSE events.\n\nEmits events in order: ``start`` → zero or more of\n``phase`` / ``tool_call`` / ``text`` / ``cost`` / ``model_update``\n(mid-run outage-fallback model switch) → optional\n``error(COST_CAP|TIMEOUT)`` warning → terminal ``done`` (carrying a\n``downloadUrl``) or terminal ``error``.\n\nThe ``api_key`` field in the request body is a ``SecretStr`` and is\nnever logged, never echoed in events, and never stored. The download\nURL returned in the ``done`` event can be fetched repeatedly until the\narchive TTL sweep removes the output (``BESSER_LLM_ARCHIVE_TTL_SECONDS``);\nafter that ``/spec-driven/download/{runId}`` returns 404.\n\nA retry carrying the same ``Idempotency-Key`` replays the run the key\nstarted, but only for the same request body and API key; the key reused\nfor a different request is refused with 422.",
+        "description": "Stream an LLM-orchestrated code generation run as SSE events.\n\nEmits events in order: ``start`` → zero or more of\n``phase`` / ``tool_call`` / ``text`` / ``cost`` / ``model_update``\n(mid-run outage-fallback model switch) → optional\n``error(COST_CAP|TIMEOUT)`` warning → terminal ``done`` (carrying a\n``downloadUrl``) or terminal ``error``.\n\nThe ``api_key`` field in the request body is a ``SecretStr`` and is\nnever logged, never echoed in events, and never stored. The download\nURL returned in the ``done`` event can be fetched repeatedly until the\narchive TTL sweep removes the output (``BESSER_LLM_ARCHIVE_TTL_SECONDS``);\nafter that ``/spec-driven/download/{runId}`` returns 404.\n\nA retry carrying the same ``Idempotency-Key`` replays the run the key\nstarted, but only for the same request body and API key; the key reused\nfor a different request is refused with 422.\n\nThe run belongs to the ``X-BESSER-Principal`` of this request; a modify\nrun's ``base_run_id`` must belong to it too (``BESSER_RUN_ACCESS_MODE``).",
         "operationId": "smart_generate_besser_api_spec_driven_generate_post",
         "parameters": [
           {
@@ -3001,6 +3001,24 @@
               ],
               "title": "Idempotency-Key"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "requestBody": {
@@ -3048,6 +3066,24 @@
               "pattern": "^[a-f0-9]{32}$",
               "title": "Run Id"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3118,6 +3154,24 @@
               "default": 250,
               "title": "Limit"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3192,6 +3246,24 @@
               ],
               "title": "Last-Event-Id"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3239,17 +3311,37 @@
           "spec-driven"
         ],
         "summary": "Smart Preview",
-        "description": "Return the plan spec-driven generate would run, without executing it.\n\nThe response lets the UI show a confirmation screen before the user\ncommits their API key and budget. Preview never calls an LLM — the\nclassifier is pure heuristics plus the project's model presence —\nso no api_key is required and the response is instant.\n\nReturns (simplified)::\n\n    {\n      \"primary_kind\": \"class\",\n      \"auxiliary_kinds\": [\"gui\", \"agent\"],\n      \"target_generator\": \"generate_web_app\",\n      \"target_generator_confidence\": 0.8,\n      \"summary\": \"Generate full-stack web app from Class Diagram; \"\n                 \"also using GUI Model, Agent Model\",\n      \"estimated_turns\": 18,\n      \"estimated_cost_usd\": 0.59,\n      \"estimated_duration_seconds\": 195,\n      \"notes\": [...],\n      \"model_summary\": {\"primary\": \"class\", \"present\": [...]},\n      \"model_change\": {\"verdict\": \"large\", \"gone\": 0.54, ...},  # modify only\n      \"base_available\": true  # modify only; false: the run builds from scratch\n    }\n\nErrors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).",
+        "description": "Return the plan spec-driven generate would run, without executing it.\n\nThe response lets the UI show a confirmation screen before the user\ncommits their API key and budget. Preview never calls an LLM — the\nclassifier is pure heuristics plus the project's model presence —\nso no api_key is required and the response is instant.\n\nReturns (simplified)::\n\n    {\n      \"primary_kind\": \"class\",\n      \"auxiliary_kinds\": [\"gui\", \"agent\"],\n      \"target_generator\": \"generate_web_app\",\n      \"target_generator_confidence\": 0.8,\n      \"summary\": \"Generate full-stack web app from Class Diagram; \"\n                 \"also using GUI Model, Agent Model\",\n      \"estimated_turns\": 18,\n      \"estimated_cost_usd\": 0.59,\n      \"estimated_duration_seconds\": 195,\n      \"notes\": [...],\n      \"model_summary\": {\"primary\": \"class\", \"present\": [...]},\n      \"model_change\": {\"verdict\": \"large\", \"gone\": 0.54, ...},  # modify only\n      \"base_available\": true  # modify only; false: the run builds from scratch\n    }\n\nErrors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).\nA modify's ``base_run_id`` must belong to the request's ``X-BESSER-Principal``.",
         "operationId": "smart_preview_besser_api_spec_driven_preview_post",
+        "parameters": [
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SmartPreviewRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -3292,6 +3384,24 @@
               "type": "string",
               "title": "Run Id"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "requestBody": {
@@ -3341,6 +3451,24 @@
               "title": "Run Id"
             },
             "description": "Hex run ID returned in the `start` SSE event"
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3389,6 +3517,24 @@
               "title": "Run Id"
             },
             "description": "Hex run ID returned in the `start` SSE event"
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3437,6 +3583,24 @@
               "title": "Run Id"
             },
             "description": "Hex run ID returned in the `done` SSE event"
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3476,6 +3640,24 @@
               "title": "Run Id"
             },
             "description": "Hex run ID of a `done` SSE event that carried `updatedModel`"
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "responses": {
@@ -3502,13 +3684,63 @@
         }
       }
     },
+    "/besser_api/run-principal": {
+      "post": {
+        "tags": [
+          "spec-driven"
+        ],
+        "summary": "Mint Run Principal",
+        "description": "Mint the principal a client sends as ``X-BESSER-Principal`` on its spec-driven requests.\n\nSigned in to GitHub (``X-GitHub-Session``): the GitHub user's principal,\nthe same for every session of that user. Otherwise a new random one, which\nthe client keeps. A run belongs to the principal that started or imported\nit. Outside ``/spec-driven/`` on purpose: the backend serves it, since it\nholds the GitHub sessions and the key; the worker only compares hashes.",
+        "operationId": "mint_run_principal_besser_api_run_principal_post",
+        "parameters": [
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPrincipalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/spec-driven/push-to-github": {
       "post": {
         "tags": [
           "spec-driven"
         ],
         "summary": "Push Spec Driven To Github",
-        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when it\n     has been swept past its TTL — the user must re-generate).\n  3. Copy the stored file tree into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.",
+        "description": "Push a finished spec-driven generation run to a GitHub repository.\n\nUnlike ``/deploy-webapp`` (which regenerates deterministically and\nwould discard the LLM's customizations), this pushes the *stored*\nartifact for ``run_id`` — the exact code the user saw and paid for —\nplus the re-importable model source under ``buml/``.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the stored run from the run registry (404 when it\n     has been swept past its TTL — the user must re-generate).\n  3. Copy the stored file tree into a fresh temp dir, skipping build/\n     dependency dirs, ``.besser_*`` internals, and any ``.env`` that\n     carries a real secret.\n  4. Inject ``buml/`` model files + ``buml/diagrams.json``.\n  5. Create (default private) or reuse the repo, resolve the branch.\n  6. Commit what the run changed relative to the commit it started from:\n     files the run never held (build output, ``*.db``, symlinks, secret\n     files) stay as they are in the repo.\n\nThe run must belong to the request's ``X-BESSER-Principal``; a run the\npush creates for merged commits (``base_run_id``) belongs to it too.",
         "operationId": "push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post",
         "parameters": [
           {
@@ -3526,6 +3758,24 @@
               ],
               "title": "X-Github-Session"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "requestBody": {
@@ -3568,7 +3818,7 @@
           "spec-driven"
         ],
         "summary": "Import Generated Code Run",
-        "description": "Store the output of a deterministic generator as a run, to push it to GitHub.\n\n``/generate-output`` keeps nothing on the server, so its output (a ZIP or\na single file, such as the SQL generator's ``.sql``) has no run for\n``/spec-driven/push-to-github`` to push. The editor uploads the file it\nreceived; the returned ``run_id`` is then pushed like any other run.\nOnly a session signed in to GitHub, the one thing the run is for, may\nstore one.",
+        "description": "Store the output of a deterministic generator as a run, to push it to GitHub.\n\n``/generate-output`` keeps nothing on the server, so its output (a ZIP or\na single file, such as the SQL generator's ``.sql``) has no run for\n``/spec-driven/push-to-github`` to push. The editor uploads the file it\nreceived; the returned ``run_id`` is then pushed like any other run.\nOnly a session signed in to GitHub, the one thing the run is for, may\nstore one. The run belongs to the request's ``X-BESSER-Principal``.",
         "operationId": "import_generated_code_run_besser_api_spec_driven_import_generated_code_post",
         "parameters": [
           {
@@ -3586,6 +3836,24 @@
               ],
               "title": "X-Github-Session"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "requestBody": {
@@ -3628,7 +3896,7 @@
           "spec-driven"
         ],
         "summary": "Import Github Run",
-        "description": "Import an existing BESSER-created GitHub repo as a modify seed.\n\nThe counterpart to ``/spec-driven/push-to-github``: instead of *writing* a\nfinished run to GitHub, this *reads* a repo we previously created (so\nit carries the generated code plus a re-importable ``buml/diagrams.json``)\nback into the editor so the user can continue from it.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the target branch (repo default when none is requested).\n  3. Pin the branch head, then download + extract the repo at that\n     commit into the shared run workspace.\n  4. Register that code tree as a run in the run registry under a\n     fresh ``run_id``. A later ``/spec-driven/generate`` with\n     ``mode=\"modify\"`` and ``base_run_id=run_id`` seeds its workspace from\n     exactly this tree, in whichever container runs it.\n  5. Read ``buml/diagrams.json`` (the re-importable model) if present.\n\nReturns ``{ run_id, project, has_model, owner, repo, branch, commit_sha,\nmessage }``.\n``project`` is the parsed ``diagrams.json`` (or ``null`` when the repo\nhas no BESSER model — the frontend must then tell the user to open the\nrepo in the editor first before it can be smart-modified).",
+        "description": "Import an existing BESSER-created GitHub repo as a modify seed.\n\nThe counterpart to ``/spec-driven/push-to-github``: instead of *writing* a\nfinished run to GitHub, this *reads* a repo we previously created (so\nit carries the generated code plus a re-importable ``buml/diagrams.json``)\nback into the editor so the user can continue from it.\n\nFlow:\n  1. Gate on the ``X-GitHub-Session`` header (same helper the other\n     GitHub endpoints use — the real token never reaches the client).\n  2. Resolve the target branch (repo default when none is requested).\n  3. Pin the branch head, then download + extract the repo at that\n     commit into the shared run workspace.\n  4. Register that code tree as a run in the run registry under a\n     fresh ``run_id``. A later ``/spec-driven/generate`` with\n     ``mode=\"modify\"`` and ``base_run_id=run_id`` seeds its workspace from\n     exactly this tree, in whichever container runs it. The run belongs\n     to the request's ``X-BESSER-Principal``.\n  5. Read ``buml/diagrams.json`` (the re-importable model) if present.\n\nReturns ``{ run_id, project, has_model, owner, repo, branch, commit_sha,\nmessage }``.\n``project`` is the parsed ``diagrams.json`` (or ``null`` when the repo\nhas no BESSER model — the frontend must then tell the user to open the\nrepo in the editor first before it can be smart-modified).",
         "operationId": "import_github_run_besser_api_spec_driven_import_github_run_post",
         "parameters": [
           {
@@ -3646,6 +3914,24 @@
               ],
               "title": "X-Github-Session"
             }
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
           }
         ],
         "requestBody": {
@@ -7450,6 +7736,29 @@
         ],
         "title": "RunModelResponse",
         "description": "Body of ``GET /besser_api/spec-driven/download/{run_id}/model``."
+      },
+      "RunPrincipalResponse": {
+        "properties": {
+          "principal": {
+            "type": "string",
+            "title": "Principal"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "github",
+              "anonymous"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "principal",
+          "kind"
+        ],
+        "title": "RunPrincipalResponse",
+        "description": "Response of ``POST /besser_api/run-principal``."
       },
       "SaveProjectRequest": {
         "properties": {
