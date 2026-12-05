@@ -1,0 +1,182 @@
+{
+  "version": "3.0.0",
+  "type": "UseCaseDiagram",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "u1": {
+      "id": "u1",
+      "name": "Customer",
+      "type": "UseCaseActor",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 100,
+        "width": 60,
+        "height": 120
+      }
+    },
+    "u2": {
+      "id": "u2",
+      "name": "Shop",
+      "type": "UseCaseSystem",
+      "owner": null,
+      "bounds": {
+        "x": 150,
+        "y": 0,
+        "width": 400,
+        "height": 300
+      }
+    },
+    "u3": {
+      "id": "u3",
+      "name": "Place order",
+      "type": "UseCase",
+      "owner": "u2",
+      "bounds": {
+        "x": 200,
+        "y": 60,
+        "width": 140,
+        "height": 60
+      }
+    },
+    "u4": {
+      "id": "u4",
+      "name": "Pay",
+      "type": "UseCase",
+      "owner": "u2",
+      "bounds": {
+        "x": 200,
+        "y": 180,
+        "width": 140,
+        "height": 60
+      }
+    },
+    "u5": {
+      "id": "u5",
+      "name": "Apply coupon",
+      "type": "UseCase",
+      "owner": "u2",
+      "bounds": {
+        "x": 400,
+        "y": 180,
+        "width": 140,
+        "height": 60
+      }
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "",
+      "type": "UseCaseAssociation",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "u1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "u3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r2": {
+      "id": "r2",
+      "name": "",
+      "type": "UseCaseInclude",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "u3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "u4",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r3": {
+      "id": "r3",
+      "name": "",
+      "type": "UseCaseExtend",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Left",
+        "element": "u5",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Right",
+        "element": "u4",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}

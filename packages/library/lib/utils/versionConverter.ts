@@ -2864,6 +2864,23 @@ export function convertV3ToV4(
   const id = (v3Data as V3DiagramFormat).id || "converted-diagram-" + Date.now()
   const title = (v3Data as V3DiagramFormat).title || ""
 
+  // v3 CommunicationDiagram objects are saved as `ObjectName` (the old
+  // communication palette reused `UMLObjectName` + `UMLObjectAttribute`;
+  // there was never a `CommunicationObject` element type). Retag them so
+  // they become the v4 `communicationObjectName` node (free-text rows)
+  // instead of an object-diagram node with class/attribute pickers.
+  if (model.type === "CommunicationDiagram") {
+    for (const [key, element] of Object.entries(model.elements)) {
+      if (element.type === "ObjectName") {
+        // copy: never mutate the caller's input
+        model.elements[key] = {
+          ...element,
+          type: "CommunicationObject",
+        } as unknown as V3UMLElement
+      }
+    }
+  }
+
   // AgentDiagram: off-canvas agent components (intents + intent bodies, LLMs,
   // RAG databases, tools, skills, workspaces, GUIs) are carried verbatim into
   // the v4 `components` map (smart-gen v3 flat shape, geometry stripped)
@@ -2973,9 +2990,19 @@ export function convertV3ToV4(
       ) {
         return false
       }
+      // `AgentSectionTitle` / `AgentSectionSeparator` (and the NN
+      // equivalents) are palette-only helpers: v3 `render()` returned `[]`
+      // so they were never placed on a canvas. `CommunicationLinkMessage`
+      // lives only inside `CommunicationLink.messages` (carried onto the
+      // edge as `data.messages`), never as a top-level element. Should a
+      // stray one appear, drop it rather than emit a node of an
+      // unregistered type.
       if (
         element.type === "NNSectionTitle" ||
-        element.type === "NNSectionSeparator"
+        element.type === "NNSectionSeparator" ||
+        element.type === "AgentSectionTitle" ||
+        element.type === "AgentSectionSeparator" ||
+        element.type === "CommunicationLinkMessage"
       ) {
         return false
       }

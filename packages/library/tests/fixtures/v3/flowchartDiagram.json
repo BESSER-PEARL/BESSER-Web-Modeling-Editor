@@ -1,0 +1,264 @@
+{
+  "version": "3.0.0",
+  "type": "Flowchart",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "f0": {
+      "id": "f0",
+      "name": "Start",
+      "type": "FlowchartTerminal",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "f1": {
+      "id": "f1",
+      "name": "Read x",
+      "type": "FlowchartInputOutput",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 80,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "f2": {
+      "id": "f2",
+      "name": "x > 0?",
+      "type": "FlowchartDecision",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 160,
+        "width": 120,
+        "height": 80
+      }
+    },
+    "f3": {
+      "id": "f3",
+      "name": "x = x - 1",
+      "type": "FlowchartProcess",
+      "owner": null,
+      "bounds": {
+        "x": 200,
+        "y": 170,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "f4": {
+      "id": "f4",
+      "name": "print(x)",
+      "type": "FlowchartFunctionCall",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 280,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "f5": {
+      "id": "f5",
+      "name": "End",
+      "type": "FlowchartTerminal",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 370,
+        "width": 120,
+        "height": 50
+      }
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "",
+      "type": "FlowchartFlowline",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "f0",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "f1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r2": {
+      "id": "r2",
+      "name": "",
+      "type": "FlowchartFlowline",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "f1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "f2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r3": {
+      "id": "r3",
+      "name": "yes",
+      "type": "FlowchartFlowline",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "f2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "f3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r4": {
+      "id": "r4",
+      "name": "no",
+      "type": "FlowchartFlowline",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "f2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "f4",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r5": {
+      "id": "r5",
+      "name": "",
+      "type": "FlowchartFlowline",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "f4",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "f5",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}
