@@ -1,0 +1,225 @@
+{
+  "version": "3.0.0",
+  "type": "ComponentDiagram",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "c1": {
+      "id": "c1",
+      "name": "WebShop",
+      "type": "Component",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "stereotype": "component",
+      "displayStereotype": true
+    },
+    "c2": {
+      "id": "c2",
+      "name": "PaymentService",
+      "type": "Component",
+      "owner": null,
+      "bounds": {
+        "x": 400,
+        "y": 0,
+        "width": 200,
+        "height": 100
+      },
+      "stereotype": "component",
+      "displayStereotype": false
+    },
+    "s1": {
+      "id": "s1",
+      "name": "Backend",
+      "type": "Subsystem",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 200,
+        "width": 300,
+        "height": 180
+      },
+      "stereotype": "subsystem",
+      "displayStereotype": true
+    },
+    "c3": {
+      "id": "c3",
+      "name": "Inventory",
+      "type": "Component",
+      "owner": "s1",
+      "bounds": {
+        "x": 20,
+        "y": 250,
+        "width": 160,
+        "height": 80
+      },
+      "stereotype": "component",
+      "displayStereotype": true
+    },
+    "i1": {
+      "id": "i1",
+      "name": "IPayment",
+      "type": "ComponentInterface",
+      "owner": null,
+      "bounds": {
+        "x": 250,
+        "y": 10,
+        "width": 20,
+        "height": 20
+      }
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "uses",
+      "type": "ComponentDependency",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "c1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "c2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r2": {
+      "id": "r2",
+      "name": "",
+      "type": "ComponentInterfaceProvided",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Left",
+        "element": "c2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Right",
+        "element": "i1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r3": {
+      "id": "r3",
+      "name": "",
+      "type": "ComponentInterfaceRequired",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "c1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "i1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r4": {
+      "id": "r4",
+      "name": "",
+      "type": "ComponentDependency",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "c1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "c3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}

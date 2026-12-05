@@ -1,0 +1,78 @@
+{
+  "version": "3.0.0",
+  "type": "ReachabilityGraph",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "m1": {
+      "id": "m1",
+      "name": "(3,0)",
+      "type": "ReachabilityGraphMarking",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 50
+      },
+      "isInitialMarking": true
+    },
+    "m2": {
+      "id": "m2",
+      "name": "(2,1)",
+      "type": "ReachabilityGraphMarking",
+      "owner": null,
+      "bounds": {
+        "x": 200,
+        "y": 0,
+        "width": 100,
+        "height": 50
+      },
+      "isInitialMarking": false
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "fire",
+      "type": "ReachabilityGraphArc",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "m1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "m2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}
