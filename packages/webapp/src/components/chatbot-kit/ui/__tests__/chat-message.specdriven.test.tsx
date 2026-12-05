@@ -208,10 +208,16 @@ describe('SpecDrivenCard — current step in the activity strip', () => {
 
   it('stops the typing cursor on prose written before the step', () => {
     const { container } = renderCard(validating());
-    expect(container.querySelector('.animate-pulse')).toBeNull();
+    expect(container.querySelector('[data-testid="streaming-cursor"]')).toBeNull();
     cleanup();
     const writing = validating({ text: 'The order list now shows the totals. Next' });
-    expect(renderCard(writing).container.querySelector('.animate-pulse')).not.toBeNull();
+    expect(renderCard(writing).container.querySelector('[data-testid="streaming-cursor"]')).not.toBeNull();
+  });
+
+  it('shows a single spinner while running', () => {
+    // The status pill and the active phase row used to spin too: three loaders for one run.
+    const { container } = renderCard(validating());
+    expect(container.querySelectorAll('.animate-spin')).toHaveLength(1);
   });
 });
 
