@@ -333,6 +333,9 @@ export interface SpecDrivenErrorEvent {
   reason?: 'user' | 'abandoned';
   /** True only when the backend verified a checkpoint exists on disk. */
   resumeAvailable?: boolean;
+  /** Why the server process stopped the run (`INTERNAL` only): a SIGTERM ended it (`shutdown`), or the
+   *  next start found it without a terminal frame (`worker_lost`). Absent from older backends. */
+  cause?: 'shutdown' | 'worker_lost' | null;
 }
 
 export type SpecDrivenEvent = (

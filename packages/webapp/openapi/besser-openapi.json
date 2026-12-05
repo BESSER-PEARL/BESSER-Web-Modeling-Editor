@@ -2747,7 +2747,7 @@
           "validation"
         ],
         "summary": "Validate Diagram",
-        "description": "Validate diagram by converting to BUML and running metamodel validation.\n\nThis is the unified validation endpoint that:\n1. Converts JSON to BUML (construction validation)\n2. Calls .validate() method on the model for structured metamodel validation\n3. For ClassDiagram/ObjectDiagram/UserDiagram: runs OCL constraint checks if conversion succeeded\n4. Returns unified validation results with errors, warnings, and OCL results",
+        "description": "Validate diagram by converting to BUML and running metamodel validation.\n\nThis is the unified validation endpoint that:\n1. Converts JSON to BUML (construction validation)\n2. Calls .validate() method on the model for structured metamodel validation\n3. For ClassDiagram/ObjectDiagram/UserDiagram: runs OCL constraint checks if conversion succeeded\n4. Returns unified validation results with errors, warnings, and OCL results\n\n``contract_warnings`` repeats, with a code, the warnings the Spec-Driven Agent turns\ninto blockers. ``failure`` is set when a check could not run to the end.",
         "operationId": "validate_diagram_besser_api_validate_diagram_post",
         "requestBody": {
           "content": {
@@ -4535,6 +4535,30 @@
         ],
         "title": "CodeAnalysisResponse",
         "description": "What a repo's code holds: ``CodeAnalysis.to_dict()`` (reverse_engineering)."
+      },
+      "ContractWarning": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "mandatory_creation_cycle",
+              "class_names_differ_in_case",
+              "attribute_names_differ_in_case"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ContractWarning",
+        "description": "A warning the Spec-Driven Agent turns into a blocker that no code edit can repair."
       },
       "CreateGistRequest": {
         "properties": {
@@ -9066,6 +9090,31 @@
             "type": "array",
             "title": "Missing User Name Fields",
             "default": []
+          },
+          "contract_warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ContractWarning"
+            },
+            "type": "array",
+            "title": "Contract Warnings",
+            "default": []
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "timeout",
+                  "busy",
+                  "unavailable",
+                  "internal_error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure"
           }
         },
         "type": "object",
@@ -9077,7 +9126,9 @@
           "valid_constraints",
           "invalid_constraints",
           "ocl_message",
-          "missing_user_name_fields"
+          "missing_user_name_fields",
+          "contract_warnings",
+          "failure"
         ],
         "title": "ValidationResponse",
         "description": "Response for validation endpoints."

@@ -120,6 +120,20 @@ const TIMED_OUT = {
   failure: new DOMException('signal timed out', 'TimeoutError'),
 };
 const REQUEST_FAILED = { isValid: false, errors: ['Validation failed'], failure: new Error('HTTP 502') };
+// The backend's own failure code (BESSER `ValidationResponse.failure`): it could not check to the end.
+const BACKEND_INTERNAL_ERROR = {
+  isValid: false,
+  errors: ['An unexpected error occurred during validation.'],
+  failure: 'internal_error',
+};
+// A warning the Spec-Driven Agent turns into a blocker no code edit can repair (BESSER `contract_warnings`).
+const CYCLE_WARNING = 'Mandatory creation cycle: Booking -> Room -> Booking. Relax one of the association ends.';
+const CYCLE = {
+  isValid: true,
+  errors: [],
+  warnings: [CYCLE_WARNING, 'Class "Room" has no attributes'],
+  contract_warnings: [{ code: 'mandatory_creation_cycle', message: CYCLE_WARNING }],
+};
 
 function Surface({ apiRef }: { apiRef: { current: ((text: string) => Promise<void>) | null } }) {
   const hook = useAssistantLogic({ isActive: true, switchDiagram: async () => true, surface: 'workspace' });
@@ -182,6 +196,7 @@ describe('auto-fix after a validation that could not run', () => {
   it.each([
     ['timed out', TIMED_OUT],
     ['request failed', REQUEST_FAILED],
+    ['failed on the server', BACKEND_INTERNAL_ERROR],
   ])('sends no [auto-fix] repair when validation %s', async (_label, result) => {
     validateDiagramMock.mockResolvedValue(result);
     const submit = renderSurface();
@@ -203,6 +218,17 @@ describe('auto-fix after a validation that could not run', () => {
 
     await waitFor(() => expect(repairRequests()).toHaveLength(1));
     expect(repairRequests()[0]).toContain(MODEL_ERROR);
+  });
+
+  it('sends the warnings code generation would block on to the [auto-fix] repair, and only those', async () => {
+    validateDiagramMock.mockResolvedValue(CYCLE);
+    const submit = renderSurface();
+
+    await applyAgentModel(submit);
+
+    await waitFor(() => expect(repairRequests()).toHaveLength(1));
+    expect(repairRequests()[0]).toContain(`- ${CYCLE_WARNING}`);
+    expect(repairRequests()[0]).not.toContain('has no attributes');
   });
 
   it('settles an in-flight repair when the re-validation of its model cannot run', async () => {

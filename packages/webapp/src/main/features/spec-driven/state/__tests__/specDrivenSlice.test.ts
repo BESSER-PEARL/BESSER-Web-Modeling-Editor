@@ -373,6 +373,18 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     expect(late.warnings[0].severity).toBe('warning');
   });
 
+  it('a run the server stopped ends resumable whatever its cause (frames as the backend stores them)', () => {
+    // Additive `cause` (S23): the card a shutdown or a lost worker leaves is the one a restart left before.
+    const restart = { event: 'error', code: 'INTERNAL', message: 'stopped', resumeAvailable: true, sequence: 7 };
+    const before = applySpecDrivenEvent(CARD, restart as SpecDrivenEvent);
+    for (const cause of ['shutdown', 'worker_lost'] as const) {
+      const next = applySpecDrivenEvent(CARD, { ...restart, cause } as SpecDrivenEvent);
+      expect(next).toEqual(before);
+      expect(next.status).toBe('error');
+      expect(next.resumable).toBe(true);
+    }
+  });
+
   it('COST_CAP is silent (no notice, status unchanged)', () => {
     const next = applySpecDrivenEvent(CARD, {
       event: 'error',

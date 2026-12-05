@@ -703,7 +703,7 @@ export function useAssistantLogic({
   /* ---- post-injection validate-and-repair loop ---- */
 
   // After an agent-applied ClassDiagram update lands on the canvas, run the
-  // backend validator silently. On errors, send ONE machine-tagged repair
+  // backend validator silently. On errors or contract warnings, send ONE machine-tagged repair
   // request back to the agent — the '[auto-fix]' marker routes it
   // deterministically to the modify flow — then re-validate the repaired
   // model. One attempt per user message (never a loop); any failure in the
@@ -731,7 +731,13 @@ export function useAssistantLogic({
           }
           return;
         }
-        const errors: string[] = Array.isArray(result?.errors) ? result.errors : [];
+        // Errors, and the warnings code generation blocks on (a mandatory creation
+        // cycle, names that differ only in case): legal UML, so only warnings here,
+        // but no edit of the generated code can repair them later.
+        const contractWarnings: string[] = Array.isArray(result?.contract_warnings)
+          ? result.contract_warnings.map((warning: { message: string }) => warning.message)
+          : [];
+        const errors: string[] = [...(Array.isArray(result?.errors) ? result.errors : []), ...contractWarnings];
         const wasRepair = autoFixRef.current.fixInFlight;
         if (errors.length === 0) {
           if (wasRepair) {

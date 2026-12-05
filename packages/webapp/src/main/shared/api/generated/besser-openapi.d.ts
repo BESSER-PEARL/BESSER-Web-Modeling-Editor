@@ -1180,6 +1180,9 @@ export interface paths {
          *     2. Calls .validate() method on the model for structured metamodel validation
          *     3. For ClassDiagram/ObjectDiagram/UserDiagram: runs OCL constraint checks if conversion succeeded
          *     4. Returns unified validation results with errors, warnings, and OCL results
+         *
+         *     ``contract_warnings`` repeats, with a code, the warnings the Spec-Driven Agent turns
+         *     into blockers. ``failure`` is set when a check could not run to the end.
          */
         post: operations["validate_diagram_besser_api_validate_diagram_post"];
         delete?: never;
@@ -2131,6 +2134,19 @@ export interface components {
             ai: boolean;
             /** Skipped Relationships */
             skipped_relationships: string[];
+        };
+        /**
+         * ContractWarning
+         * @description A warning the Spec-Driven Agent turns into a blocker that no code edit can repair.
+         */
+        ContractWarning: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "mandatory_creation_cycle" | "class_names_differ_in_case" | "attribute_names_differ_in_case";
+            /** Message */
+            message: string;
         };
         /**
          * CreateGistRequest
@@ -4072,6 +4088,13 @@ export interface components {
              * @default []
              */
             missing_user_name_fields: string[];
+            /**
+             * Contract Warnings
+             * @default []
+             */
+            contract_warnings: components["schemas"]["ContractWarning"][];
+            /** Failure */
+            failure: ("timeout" | "busy" | "unavailable" | "internal_error") | null;
         };
     };
     responses: never;
