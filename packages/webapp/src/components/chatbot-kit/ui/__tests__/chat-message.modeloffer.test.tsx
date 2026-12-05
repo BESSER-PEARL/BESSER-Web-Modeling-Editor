@@ -28,12 +28,12 @@ vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), error: vi.fn(), succe
 const RUN_ID = 'c'.repeat(32);
 const CHANGE = 'class Payment added from the request';
 
-const classModel = (elements: Record<string, unknown>) => ({
-  version: '3.0.0', type: 'ClassDiagram', size: { width: 800, height: 600 }, elements, relationships: {},
-  interactive: { elements: {}, relationships: {} }, assessments: {},
+const classModel = (nodes: unknown[]) => ({ version: '4.0.0', type: 'ClassDiagram', nodes, edges: [], assessments: {} });
+const classNode = (id: string, name: string) => ({
+  id, type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name, attributes: [], methods: [] },
 });
-const book = { id: 'cls-book', name: 'Book', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] };
-const payment = { ...book, id: 'cls-payment', name: 'Payment' };
+const book = classNode('cls-book', 'Book');
+const payment = classNode('cls-payment', 'Payment');
 
 let project: BesserProject;
 
@@ -53,19 +53,19 @@ async function renderCard() {
 }
 
 const storedClasses = () =>
-  Object.keys((ProjectStorageRepository.loadProject(project.id)!.diagrams.ClassDiagram[0].model as { elements: object }).elements);
+  (ProjectStorageRepository.loadProject(project.id)!.diagrams.ClassDiagram[0].model as unknown as { nodes: Array<{ id: string }> }).nodes.map((node) => node.id);
 
 beforeEach(() => {
   localStorage.clear();
   get.mockReset();
   project = createDefaultProject('Library', '', 'me');
-  project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], id: 'cd1', model: classModel({ 'cls-book': book }) as never };
+  project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], id: 'cd1', model: classModel([book]) as never };
   ProjectStorageRepository.saveProject(project);
   get.mockResolvedValue({
     run_id: RUN_ID,
     project_export: {
       ...project, currentDiagramIndices: { ClassDiagram: 0 },
-      diagrams: { ClassDiagram: [{ id: 'cd1', title: 'Class Diagram', model: classModel({ 'cls-book': book, 'cls-payment': payment }) }] },
+      diagrams: { ClassDiagram: [{ id: 'cd1', title: 'Class Diagram', model: classModel([book, payment]) }] },
     },
   });
 });
@@ -83,8 +83,8 @@ describe('the run card offers the model the run changed', () => {
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'The run added to the model' })).toBeNull());
     expect(storedClasses()).toContain('cls-payment');
-    const shown = store.getState().workspace.project!.diagrams.ClassDiagram[0].model as { elements: object };
-    expect(Object.keys(shown.elements)).toContain('cls-payment');
+    const shown = store.getState().workspace.project!.diagrams.ClassDiagram[0].model as unknown as { nodes: Array<{ id: string }> };
+    expect(shown.nodes.map((node) => node.id)).toContain('cls-payment');
   });
 
   it('folds the offer on "Not now", leaves the diagram as it is, and keeps it reachable after a reload', async () => {
