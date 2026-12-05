@@ -130,14 +130,14 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             type="button"
             onClick={() => onOpenProjectHub()}
             aria-label={t('topbar.openProjectHub')}
-            className="group flex shrink-0 items-center rounded-md p-0 text-left transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2"
+            className="group flex min-w-0 shrink items-center rounded-md p-0 text-left transition-opacity duration-150 hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2"
           >
             <img
               src="/images/logo.png"
               alt="BESSER"
               width={151}
               height={40}
-              className={`h-8 w-auto sm:h-10 ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
+              className={`h-8 w-auto max-w-full object-contain object-left sm:h-10 ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
             />
           </button>
           <div className="hidden min-w-0 items-center gap-1.5 lg:flex">
