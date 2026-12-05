@@ -299,7 +299,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
 
 function StreamingCursor() {
   return (
-    <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none" />
+    <span data-testid="streaming-cursor" className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none" />
   )
 }
 
@@ -627,8 +627,9 @@ const GeneratedFilesDialog = React.lazy(
 function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["status"] }) {
   if (status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
-        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
+        {/* A dot, not a spinner: the activity strip below is the card's one spinner. */}
+        <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
         Running
       </span>
     )
@@ -822,20 +823,23 @@ function SpecDrivenPhaseRow({
 
   return (
     <li className="border-b border-border/40 last:border-b-0">
-      <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex min-w-0 items-baseline gap-2 px-3 py-1.5">
+        {/* The active phase is marked by colour; the activity strip below carries the spinner. */}
+        <span
+          className={cn(
+            "shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider",
+            isActivePhase ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground",
+          )}
+        >
           {phase.phase}
         </span>
-        <span className="text-xs font-medium text-foreground">
+        <span className="min-w-0 truncate text-xs font-medium text-foreground">
           {phase.label}
         </span>
         {phase.message && phase.message !== phase.label ? (
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="min-w-0 truncate text-xs text-muted-foreground">
             — {phase.message}
           </span>
-        ) : null}
-        {isActivePhase ? (
-          <Loader2 className="ml-1 h-3 w-3 shrink-0 animate-spin text-muted-foreground" />
         ) : null}
         {stats || isExpandable ? (
           <span className="ml-auto flex shrink-0 items-baseline gap-2">
@@ -2247,23 +2251,30 @@ function SpecDrivenCard({
   return (
     <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-muted/60 px-3 py-2 text-xs">
-        <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="font-medium text-foreground">Spec-Driven Agent</span>
-        {runId ? (
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {runId.slice(0, 8)}…
+      <div className="border-b border-border/60 bg-muted/60 px-3 py-2 text-xs">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate font-medium text-foreground">Spec-Driven Agent</span>
+          <span className="ml-auto">
+            <SpecDrivenStatusPill status={status} />
           </span>
+        </div>
+        {provider || runId ? (
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[22px] text-[11px] text-muted-foreground">
+            {provider ? (
+              <span className="min-w-0 truncate">
+                {provider}
+                {model ? ` / ${model}` : ""}
+              </span>
+            ) : null}
+            {provider && runId ? <span aria-hidden>·</span> : null}
+            {runId ? (
+              <span className="shrink-0 font-mono" title={runId}>
+                {runId.slice(0, 8)}…
+              </span>
+            ) : null}
+          </div>
         ) : null}
-        {provider ? (
-          <span className="text-muted-foreground">
-            • {provider}
-            {model ? ` / ${model}` : ""}
-          </span>
-        ) : null}
-        <span className="ml-auto">
-          <SpecDrivenStatusPill status={status} />
-        </span>
       </div>
 
       {/* Phases timeline */}
@@ -2306,7 +2317,7 @@ function SpecDrivenCard({
             </span>
           ) : null}
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="w-full pl-[22px] text-[11px] text-muted-foreground">
               Big steps can take a few minutes — the timer keeps moving while
               it's running.
             </span>
