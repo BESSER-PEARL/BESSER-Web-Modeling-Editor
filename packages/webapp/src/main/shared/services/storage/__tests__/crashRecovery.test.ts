@@ -33,6 +33,17 @@ describe('buildProjectsBackup (the crash screen download)', () => {
     expect(backup.unreadable).toEqual({ besser_project_broken: '{"name": "Half written' });
   });
 
+  it('leaves out the pre-migration copies, so a restore does not list a project twice', () => {
+    const shop = createDefaultProject('Shop', '', 'me');
+    ProjectStorageRepository.saveProject(shop);
+    localStorage.setItem(`besser_project_${shop.id}_v3backup`, localStorage.getItem(`besser_project_${shop.id}`)!);
+
+    const backup = buildProjectsBackup();
+
+    expect(backup.projects).toHaveLength(1);
+    expect(backup.unreadable).toEqual({});
+  });
+
   it('imports back into the editor with the same projects after the storage is emptied', async () => {
     const shop = createDefaultProject('Shop', 'a shop', 'me');
     shop.diagrams.ClassDiagram[0].title = 'Orders';

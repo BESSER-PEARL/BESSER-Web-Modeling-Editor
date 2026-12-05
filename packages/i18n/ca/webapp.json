@@ -1770,7 +1770,8 @@
         "updated": "El teu diagrama ara inclou el que l'execució ha afegit al model.",
         "expired": "El model de l'execució ja no és al servidor. Torna a generar per obtenir-lo.",
         "failed": "No s'ha pogut carregar el model de l'execució.",
-        "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte."
+        "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte.",
+        "invalidModel": "No s'ha pogut llegir el model de l'execució."
       }
     },
     "runFinished": {

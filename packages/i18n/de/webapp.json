@@ -1770,7 +1770,8 @@
         "updated": "Ihr Diagramm enthält jetzt, was der Lauf dem Modell hinzugefügt hat.",
         "expired": "Das Modell des Laufs ist nicht mehr auf dem Server. Generieren Sie erneut, um es zu erhalten.",
         "failed": "Das Modell des Laufs konnte nicht geladen werden.",
-        "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt."
+        "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt.",
+        "invalidModel": "Das Modell des Laufs konnte nicht gelesen werden."
       }
     },
     "runFinished": {

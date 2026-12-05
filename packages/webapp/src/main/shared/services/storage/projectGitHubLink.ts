@@ -281,7 +281,6 @@ export function modelFingerprint(project: BesserProject): string {
   return `${text.length}:${(hash >>> 0).toString(16)}`;
 }
 
-/** Whether the project's model changed since the commit its link records. */
 function asV4Model(model: Record<string, unknown> | undefined, type: string): Record<string, unknown> | undefined {
   if (!model || !isV3UMLModel(model)) return model;
   try {
@@ -308,6 +307,16 @@ export function modelContentFingerprint(project: BesserProject): string {
         for (const item of items) {
           const data = (item?.data ?? {}) as Record<string, unknown>;
           lines.push(`${type}|${String(item?.id)}|${String(item?.type)}|${bareMemberName(String(item?.name ?? data.name ?? ''))}`);
+          // Members live inside a v4 node (attributes, methods, literals, state bodies, ...):
+          // each row counts by its id and name, as v3's separate member elements did.
+          for (const [key, rows] of Object.entries(data)) {
+            if (!Array.isArray(rows)) continue;
+            for (const row of rows) {
+              if (!row || typeof row !== 'object' || typeof (row as { id?: unknown }).id !== 'string') continue;
+              const { id, name } = row as { id: string; name?: unknown };
+              lines.push(`${type}|${id}|${key}|${bareMemberName(String(name ?? ''))}`);
+            }
+          }
         }
       } else if (model && !parts.some(Boolean)) {
         // Not a diagram of elements (a GUI, a circuit): nothing rewrites these on load.
@@ -318,6 +327,7 @@ export function modelContentFingerprint(project: BesserProject): string {
   return lines.sort().join('\n');
 }
 
+/** Whether the project's model changed since the commit its link records. */
 export function hasUnsyncedModelChanges(project: BesserProject, link: ProjectGitHubLink): boolean {
   if (link.baselinePending) return false;
   return !link.syncedModel || modelFingerprint(project) !== link.syncedModel;
