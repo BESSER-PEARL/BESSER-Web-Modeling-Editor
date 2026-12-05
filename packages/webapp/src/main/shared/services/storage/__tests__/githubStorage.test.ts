@@ -18,11 +18,11 @@ import {
   writeSpecDrivenPushIntent,
 } from '../githubStorage';
 import {
+  localStorageGitHubSession,
+  localStorageGitHubSessionExpired,
+  localStorageGitHubSessionTimestamp,
   localStorageGitHubUsername,
   sessionStorageContinueFromGithubIntent,
-  sessionStorageGitHubSession,
-  sessionStorageGitHubSessionExpired,
-  sessionStorageGitHubSessionTimestamp,
   sessionStorageSpecDrivenPushIntent,
 } from '../../../constants/constant';
 
@@ -37,15 +37,15 @@ afterEach(() => {
 });
 
 describe('sign-in', () => {
-  it('stores a session with its timestamp and clears an earlier expiry', () => {
+  it('stores a session for the browser, not the tab, with its timestamp and clears an earlier expiry', () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_700_000_000_000);
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
 
     writeGitHubSession('session-abcdef');
 
-    expect(sessionStorage.getItem(sessionStorageGitHubSession)).toBe('session-abcdef');
-    expect(sessionStorage.getItem(sessionStorageGitHubSessionTimestamp)).toBe('1700000000000');
+    expect(localStorage.getItem(localStorageGitHubSession)).toBe('session-abcdef');
+    expect(localStorage.getItem(localStorageGitHubSessionTimestamp)).toBe('1700000000000');
     expect(isGitHubSessionExpired()).toBe(false);
     expect(readGitHubSession()).toBe('session-abcdef');
     expect(readGitHubSessionTimestamp()).toBe(1_700_000_000_000);
@@ -62,7 +62,7 @@ describe('sign-in', () => {
     expireGitHubSession();
 
     expect(readGitHubSession()).toBeNull();
-    expect(sessionStorage.getItem(sessionStorageGitHubSessionTimestamp)).toBeNull();
+    expect(localStorage.getItem(localStorageGitHubSessionTimestamp)).toBeNull();
     expect(isGitHubSessionExpired()).toBe(true);
     expect(localStorage.getItem(localStorageGitHubUsername)).toBe('octocat');
     expect(readGitHubUsername()).toBe('octocat');
@@ -71,7 +71,7 @@ describe('sign-in', () => {
   it('clearGitHubSession leaves the expiry mark alone', () => {
     expireGitHubSession();
     writeGitHubSession('session-abcdef');
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
     clearGitHubSession();
     expect(readGitHubSession()).toBeNull();
     expect(isGitHubSessionExpired()).toBe(true);
@@ -80,7 +80,7 @@ describe('sign-in', () => {
   it('forgets everything on sign-out', () => {
     writeGitHubSession('session-abcdef');
     writeGitHubUsername('octocat');
-    sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+    localStorage.setItem(localStorageGitHubSessionExpired, '1');
 
     forgetGitHubSignIn();
 
