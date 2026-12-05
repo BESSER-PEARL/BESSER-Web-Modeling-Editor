@@ -301,7 +301,9 @@ export interface DoneEvent {
    * on the delivered app; `unverifiedReason` is the sentence to show. */
   unverified?: boolean;
   unverifiedReason?: string | null;
-  /** Classes of checks switched off on the server (e.g. "build"); never makes a run unverified. */
+  /** Classes of checks switched off on the server (e.g. "build"; also "build" when the server has no
+   * compiler for a language the app uses, such as Dart, whose finding counts in `notConfirmedCount`);
+   * never makes a run unverified. */
   [CHECKS_OFF_FIELD]?: string[];
   /** The three states `blockerCount` collapses into one number: what the run
    * verified, what it could not check, and what it delivered UNENFORCED.
