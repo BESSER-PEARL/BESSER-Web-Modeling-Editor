@@ -263,6 +263,8 @@ export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
 export const sessionStorageGitHubSession = 'github_session';
 export const sessionStorageGitHubSessionTimestamp = 'github_session_timestamp';
 export const sessionStorageGitHubSessionExpired = 'github_session_expired';
+// The tab's run principal (`X-BESSER-Principal`): it owns the Spec-Driven runs the tab starts or imports.
+export const sessionStorageRunPrincipal = localStoragePrefix + 'run_principal';
 
 // Semantic check backend endpoints (derived from BACKEND_URL), streamed as SSE.
 export const SEMANTIC_CHECK_ENDPOINT = `${BACKEND_URL}/semantic-consistency-check`;

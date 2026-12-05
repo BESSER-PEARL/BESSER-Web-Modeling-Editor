@@ -17,7 +17,7 @@
  *   3. after two consecutive stream failures the client stops streaming and
  *      polls plain JSON, which a buffering proxy passes through.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   SPEC_DRIVEN_POLL_REQUEST_TIMEOUT_MS,
@@ -26,6 +26,7 @@ import {
   followSpecDrivenRun,
 } from '../specDrivenSseClient';
 import * as sse from '../../../../shared/api/sseClient';
+import { sessionStorageRunPrincipal } from '../../../../shared/constants/constant';
 
 const RUN_ID = 'b'.repeat(32);
 
@@ -59,6 +60,9 @@ async function drain(events: AsyncGenerator<any, void, void>) {
   }
   return seen;
 }
+
+// The tab already holds its run principal, so the run starts at once.
+beforeEach(() => sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43)));
 
 afterEach(() => {
   vi.useRealTimers();

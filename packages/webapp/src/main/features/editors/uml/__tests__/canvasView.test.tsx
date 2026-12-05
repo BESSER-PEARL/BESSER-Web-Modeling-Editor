@@ -78,6 +78,9 @@ function setup() {
 
 async function zoomAndScroll(editor: ApollonEditor, container: HTMLElement) {
   await act(async () => {
+    // The component hands the editor over before the rebuild its model load started has mounted;
+    // a zoom sent to the store being replaced is lost, so wait for the new one.
+    await editor.nextRender;
     (editor as any).store.dispatch(EditorRepository.setZoomFactor(2));
   });
   scroller(container).scrollTop = 300;

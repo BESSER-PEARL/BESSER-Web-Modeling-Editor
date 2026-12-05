@@ -252,7 +252,7 @@ selector that also catches `window.localStorage`, casts, aliases and `document.d
 `umlAgentRateLimiterState`, ...) keep their old spelling so users keep their data. **Secrets and
 tab-scoped state go in `sessionStorage`, never `localStorage`**: the unified BYOK key
 (`besser_llm_api_key` / `_provider` / `_model` / `_base_url`), free-tier opt-in, run budget, the GitHub
-session id, and assistant UI state. `localStorage` holds projects (`besser_projects`, `besser_latest_project`,
+session id, the Spec-Driven run principal (`besser_run_principal`, `shared/api/runPrincipal.ts`), and assistant UI state. `localStorage` holds projects (`besser_projects`, `besser_latest_project`,
 `besser_project_<id>`), preferences, `besser_assistant_user_id`, agent configs, and the spec-driven crash-recovery pointer (no key, prompt
 or content). Project traces are in **IndexedDB** (database `besser_traces`, one record per project id), not
 `localStorage`: they outgrow its ~5 MB. `shared/traceability/traceStore.ts` loads a trace once per session, keeps it in

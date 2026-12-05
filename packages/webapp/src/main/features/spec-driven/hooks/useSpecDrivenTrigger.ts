@@ -493,14 +493,14 @@ export function useSpecDrivenTrigger(
    * best-effort: cancellation must never throw into a teardown path.
    *
    * Only ever called with THIS session's own runId (`currentRunIdRef`), so a
-   * run owned by another tab / user is never cancelled. `beacon` uses
-   * `navigator.sendBeacon` for the page-unload path (a normal fetch is killed
-   * when the document is torn down); every other path uses a keepalive fetch.
+   * run owned by another tab / user is never cancelled. A keepalive fetch,
+   * which outlives the page on unload and, unlike `navigator.sendBeacon`,
+   * carries the run principal header.
    */
   const cancelRunOnServer = useCallback(
-    (runId: string | undefined, opts: { beacon?: boolean } = {}) => {
+    (runId: string | undefined) => {
       if (!runId) return;
-      cancelSpecDrivenRun(runId, opts);
+      cancelSpecDrivenRun(runId);
     },
     [],
   );
@@ -508,9 +508,9 @@ export function useSpecDrivenTrigger(
   // Page unload (tab close, refresh, navigating away from the editor) would
   // otherwise ORPHAN a running Spec-Driven generation on the server — it keeps
   // running and billing the user's key with no one watching. Signal the backend
-  // to cancel via sendBeacon (a normal fetch is aborted when the document tears
-  // down). Guarded on THIS session's own active run, so another run is never
-  // touched.
+  // to cancel with a keepalive fetch (a normal fetch is aborted when the
+  // document tears down). Guarded on THIS session's own active run, so another
+  // run is never touched.
   // IMPORTANT: we deliberately do NOT auto-cancel a running generation on
   // pagehide/beforeunload. Those events fire on a plain REFRESH — which is
   // exactly what a user does after a transient "network error" — and cannot
