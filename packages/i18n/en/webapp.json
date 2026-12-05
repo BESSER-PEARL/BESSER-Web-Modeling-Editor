@@ -1770,7 +1770,8 @@
         "updated": "Your diagram now includes what the run added to the model.",
         "expired": "The run's model is no longer on the server. Generate again to get it.",
         "failed": "Could not load the run's model.",
-        "diagramGone": "The class diagram this run changed is no longer in the project."
+        "diagramGone": "The class diagram this run changed is no longer in the project.",
+        "invalidModel": "The run's model could not be read."
       }
     },
     "runFinished": {

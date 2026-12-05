@@ -11,13 +11,23 @@ import { migrateUMLModelV3ToV4 } from '../storage/migrate-uml-v3-to-v4';
 /** The class diagram the run changed is not in the project any more. */
 export class RunDiagramGoneError extends Error {}
 
+/** The run's exported model is malformed. A kind of "gone": callers that cannot take the run's diagram handle both alike. */
+export class RunDiagramInvalidError extends RunDiagramGoneError {}
+
 type V4Item = Record<string, unknown> & { id?: string; data?: Record<string, unknown> };
 type ClassModel = Record<string, unknown> & { nodes?: V4Item[]; edges?: V4Item[] };
 
 /** A diagram model as v4 (a v3 export, or a project not migrated yet, is migrated first). */
 const asV4 = (model: unknown): ClassModel => {
   if (!model || typeof model !== 'object') return {};
-  return (isV3UMLModel(model) ? migrateUMLModelV3ToV4(model, 'ClassDiagram') : model) as ClassModel;
+  if (!isV3UMLModel(model)) return model as ClassModel;
+  try {
+    return migrateUMLModelV3ToV4(model, 'ClassDiagram') as unknown as ClassModel;
+  } catch {
+    throw new RunDiagramInvalidError(i18n.t('assistant.runCard.modelOffer.invalidModel', {
+      defaultValue: "The run's model could not be read.",
+    }));
+  }
 };
 
 /**
