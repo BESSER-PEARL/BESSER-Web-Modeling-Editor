@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
-import { FlaskConical, Star } from 'lucide-react';
+import { FlaskConical, Star, Users } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
@@ -241,7 +241,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
         <nav aria-label={t('nav.editors')} className="-m-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain p-1">
         {visibleUmlItems.map((item) => {
           const active = locationPath === '/' && !isNonUmlActive && activeUmlType === item.type;
-          return withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (
+          const button = withSubItems(toSupportedDiagramType(item.type), active, (expanded) => (
             <DiagramNavButton
               key={item.type}
               label={t(item.labelKey)}
@@ -253,6 +253,14 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
               {...subItemProps}
             />
           ));
+          return <React.Fragment key={item.type}>
+            {button}
+            {item.type === UMLDiagramType.UserDiagram && <DiagramNavButton
+              label="Team Card" count={0} icon={<Users className="size-4" />}
+              active={locationPath === '/team-card'} onClick={() => onNavigate('/team-card')}
+              {...subItemProps}
+            />}
+          </React.Fragment>;
         })}
 
         {visibleNonUmlItems.map((item) => {
@@ -275,7 +283,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
 
         {ROUTE_ITEMS.map((item) => {
           const active = locationPath === item.path;
-          const routeLabel = t(item.labelKey);
+          const routeLabel = t(item.labelKey, { defaultValue: item.label });
           return (
             <SidebarTooltip key={item.path} label={routeLabel} collapsed={isCollapsed}>
               <button

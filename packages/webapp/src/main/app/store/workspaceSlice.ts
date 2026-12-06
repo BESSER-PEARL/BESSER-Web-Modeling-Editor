@@ -765,6 +765,20 @@ const workspaceSlice = createSlice({
     clearError(state) {
       state.error = null;
     },
+    updateTeamCardModel(state, action: PayloadAction<{ projectId: string; model: UMLModel }>) {
+      if (!state.project || state.project.id !== action.payload.projectId) return;
+      state.project.teamCardModel = action.payload.model;
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
+    updateTeamCard(state, action: PayloadAction<NonNullable<BesserProject['teamCard']>>) {
+      if (!state.project) return;
+      state.project.teamCard = action.payload;
+      ProjectStorageRepository.withoutNotify(() => {
+        ProjectStorageRepository.saveProject(state.project!);
+      });
+    },
     updateProjectInfo(
       state,
       action: PayloadAction<Partial<Pick<BesserProject, 'name' | 'description' | 'owner'>>>,
@@ -1064,6 +1078,8 @@ export const {
   setPublishAssistantConversation,
   clearError,
   updateProjectInfo,
+  updateTeamCard,
+  updateTeamCardModel,
   changeEditorMode,
   changeReadonlyMode,
   syncProjectFromStorage,

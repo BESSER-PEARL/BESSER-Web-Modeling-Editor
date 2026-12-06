@@ -320,7 +320,42 @@ export interface ElementAttribution {
 }
 
 // New centralized project structure
+export interface TeamCharacteristic {
+  id: string;
+  position?: { x: number; y: number };
+  dimension: string;
+  aggregation: string;
+  values: string;
+  populationNote: string;
+}
+export interface TeamParticipation {
+  details?: Record<string, string>;
+  id: string;
+  position?: { x: number; y: number };
+  label: string;
+  roles: string;
+  startDate: string;
+  endDate: string;
+}
+export interface TeamGroup {
+  organizationIds?: string[];
+  details?: Record<string, string>;
+  id: string;
+  position?: { x: number; y: number };
+  name: string;
+  description: string;
+  kind: string;
+  size: string;
+  startDate: string;
+  endDate: string;
+  characteristics: TeamCharacteristic[];
+  participants: TeamParticipation[];
+}
+export interface TeamCard { groups: TeamGroup[]; participants?: TeamParticipation[] }
+
 export interface BesserProject {
+  teamCard?: TeamCard;
+  teamCardModel?: UMLModel;
   id: string;
   type: 'Project';
   schemaVersion: number;

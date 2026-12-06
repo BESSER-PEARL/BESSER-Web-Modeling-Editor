@@ -78,7 +78,7 @@ const composeIconView = (layer: ILayer): UMLElement[] => {
   // are hidden from the canvas — skip them in the palette too.
   const availableClasses = diagramBridge
     .getAvailableClasses()
-    .filter((classInfo) => !isHiddenUserModelContainer(classInfo.name));
+    .filter((classInfo) => !isHiddenUserModelContainer(classInfo.name) && !['Group_Characteristic', 'Organization'].includes(classInfo.name));
   const width = computeDimension(1.0, 100);
   const height = computeDimension(1.0, 25);
   let currentX = 0;
@@ -163,7 +163,7 @@ const composeNormalView = (layer: ILayer): UMLElement[] => {
 
   const availableClasses = diagramBridge
     .getAvailableClasses()
-    .filter((classInfo) => !isHiddenUserModelContainer(classInfo.name));
+    .filter((classInfo) => !isHiddenUserModelContainer(classInfo.name) && !['Group_Characteristic', 'Organization'].includes(classInfo.name));
   let currentX = userModel.bounds.x + userModel.bounds.width + 50;
 
   availableClasses.forEach((classInfo) => {

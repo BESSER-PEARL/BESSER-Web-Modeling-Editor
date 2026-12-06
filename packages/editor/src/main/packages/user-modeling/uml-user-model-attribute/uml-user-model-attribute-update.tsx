@@ -215,9 +215,9 @@ const UMLUserModelAttributeUpdate = ({ id, onRefChange, value, onChange, onSubmi
             )}
             {isEnumerationType ? (
               <Dropdown value={attributeValue} onChange={handleValueChange} placeholder="" size="sm">
-                {enumValues.map((enumValue) => (
+                {['', ...(attributeValue && !enumValues.includes(attributeValue) ? [attributeValue] : []), ...enumValues].map((enumValue) => (
                   <Dropdown.Item key={enumValue} value={enumValue}>
-                    {enumValue}
+                    {enumValue || '?'}
                   </Dropdown.Item>
                 ))}
               </Dropdown>

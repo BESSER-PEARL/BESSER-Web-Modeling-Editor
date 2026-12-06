@@ -7,6 +7,7 @@ import { ApollonEditor } from '@besser/wme';
 import { getActiveDiagram } from '../shared/types/project';
 import { ApollonEditorProvider } from '../features/editors/uml/apollon-editor-context';
 import { EditorView } from '../features/editors/EditorView';
+import { TeamCardPage } from '../features/team-card/TeamCardPage';
 import { ErrorPanel } from './shell/error-handling/error-panel';
 import { CookieConsentBanner } from '../shared/components/cookie-consent/CookieConsentBanner';
 import { ApplicationStore } from './store/application-store';
@@ -225,6 +226,7 @@ function AppContentInner() {
             <Route path="/" element={<EditorView />} />
             <Route path="/agent-config" element={<AgentConfigurationPanel />} />
             <Route path="/agent-components" element={<AgentComponentsPanel />} />
+            <Route path="/team-card" element={<TeamCardPage />} />
             <Route path="/project-settings" element={<ProjectSettingsPanel />} />
             <Route path="/kg-settings" element={<KnowledgeGraphSettingsPanel />} />
             <Route path="/traceability" element={<TraceabilityPage />} />

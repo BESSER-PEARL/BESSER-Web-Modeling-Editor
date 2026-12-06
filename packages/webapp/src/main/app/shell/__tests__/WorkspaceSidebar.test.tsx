@@ -62,6 +62,16 @@ describe('WorkspaceSidebar', () => {
     expect(screen.getByText('Settings')).toBeInTheDocument();
   });
 
+  it('places Team Card directly after User Profile and opens its editor', () => {
+    const onNavigate = vi.fn();
+    render(<WorkspaceSidebar {...defaultProps({ onNavigate })} />);
+    const buttons = screen.getAllByRole('button');
+    const userIndex = buttons.findIndex((button) => button.getAttribute('aria-label') === 'User Profile');
+    expect(buttons[userIndex + 1]).toHaveAccessibleName('Team Card');
+    fireEvent.click(buttons[userIndex + 1]);
+    expect(onNavigate).toHaveBeenCalledWith('/team-card');
+  });
+
   it('shows the "Editors" title when sidebar is expanded', () => {
     render(<WorkspaceSidebar {...defaultProps({ isSidebarExpanded: true })} />);
     expect(screen.getByText('Editors')).toBeInTheDocument();

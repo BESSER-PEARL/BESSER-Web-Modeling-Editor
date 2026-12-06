@@ -28,6 +28,17 @@ export const HIDDEN_USER_MODEL_ATTRIBUTES: ReadonlySet<string> = new Set<string>
   // defaults (goal_N / 2100) when the model is sent to the backend.
   'Goal.name',
   'Goal.deadline',
+  // Earlier Team Card prototypes stored characteristics as lists on the root.
+  // Keep old values in saved models/exports, but use connected elements for editing.
+  ...['Group', 'Organization'].flatMap((name) => [
+    'startingAgeRange', 'endingAgeRange', 'locations', 'workplaceType', 'ethnicities',
+    'genders', 'disabilities', 'sexualOrientations', 'religiousBeliefs', 'countries',
+    'educationalLevels', 'socioeconomicStatuses', 'skillLevels', 'languages', 'averageTenure',
+  ].map((attribute) => `${name}.${attribute}`)),
+  ...['age', 'location', 'workplaceType', 'ethnicity', 'gender', 'disabilities',
+    'sexualOrientation', 'religion', 'countries', 'educationalLevels',
+    'socioeconomicStatus', 'skillLevels', 'languages', 'tenure',
+  ].map((attribute) => `Participant.${attribute}`),
 ]);
 
 /** True when an attribute should be hidden from the modeling environment. */

@@ -11,6 +11,7 @@ import { Container, ResizeHandle } from './sidebar-styles';
 import { SelectableState } from '../../services/uml-element/selectable/selectable-types';
 import { settingsService } from '../../services/settings/settings-service';
 import { LayouterRepository } from '../../services/layouter/layouter-repository';
+import { PreviewElement } from '../../packages/compose-preview';
 
 declare global {
   interface Window {
@@ -26,6 +27,7 @@ type StateProps = {
   view: ApollonView;
   selected: SelectableState;
   diagramType: string;
+  palette: PreviewElement[];
 };
 
 type DispatchProps = {
@@ -45,6 +47,7 @@ const enhance = compose<ComponentClass<OwnProps>>(
         view: state.editor.view,
         selected: state.selected,
         diagramType: state.diagram.type,
+        palette: state.palette,
       };
     },
     {
@@ -63,7 +66,15 @@ interface SidebarComponentState {
   showIcon: boolean;
 }
 
-class SidebarComponent extends Component<Props, SidebarComponentState> {
+/** Width for the widest top-level palette item, including room for the focus ring. */
+export const userPaletteWidth = (palette: PreviewElement[]): number | undefined => {
+  const widths = palette.filter(item => !item.owner && Number.isFinite(item.bounds?.width) && item.bounds.width > 0)
+    .map(item => item.bounds.width);
+  return widths.length ? Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, Math.ceil(Math.max(...widths) + 24))) : undefined;
+};
+
+export class SidebarComponent extends Component<Props, SidebarComponentState> {
+  private userResized = false;
   constructor(props: Props) {
     super(props);
     this.state = {
@@ -74,12 +85,23 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
 
   componentDidMount() {
     this.enforceUserDiagramIconView();
+    this.sizeUserPalette();
   }
 
   componentDidUpdate(prevProps: Props) {
     if (prevProps.diagramType !== this.props.diagramType) {
+      this.userResized = false;
       this.enforceUserDiagramIconView();
     }
+    if (prevProps.palette !== this.props.palette || prevProps.diagramType !== this.props.diagramType) {
+      this.sizeUserPalette();
+    }
+  }
+
+  private sizeUserPalette() {
+    if (this.userResized || !this.props.diagramType.includes('User')) return;
+    const width = userPaletteWidth(this.props.palette);
+    if (width !== undefined && width !== this.state.sidebarWidth) this.setState({ sidebarWidth: width });
   }
 
   /**
@@ -155,7 +177,7 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
               </label>
             )}
             {/* Force CreatePane to rerender when showIcon changes by using key */}
-            <CreatePane key={shouldUseIconMode ? 'icon' : 'default'} />
+            <CreatePane key={isUserDiagram ? (showIcon ? 'user-icon' : 'user-initial') : (shouldUseIconMode ? 'icon' : 'default')} />
           </>
         ) : (
           <label htmlFor="toggleInteractiveElementsMode">
@@ -195,7 +217,7 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
   }
 
   handleSidebarRef = (el: HTMLDivElement | null) => {
-    if (el && this.state.sidebarWidth === 250) {
+    if (el && !this.props.diagramType.includes('User') && this.state.sidebarWidth === 250) {
       // Only set initial width once
       const rect = el.getBoundingClientRect();
       if (rect.width > 150) {
@@ -203,7 +225,6 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
         const autoWidth = el.getBoundingClientRect().width;
         el.style.width = '';
         this.setState({ sidebarWidth: autoWidth });
-        el.style.maxWidth = `${Math.min(autoWidth)}px`;
       }
     }
   };
@@ -213,6 +234,7 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
     e.preventDefault();
     // Arrow keys would otherwise also move the selected canvas elements.
     e.stopPropagation();
+    this.userResized = true;
     const delta = e.key === 'ArrowRight' ? RESIZE_STEP : -RESIZE_STEP;
     this.setState(({ sidebarWidth }) => ({
       sidebarWidth: Math.min(Math.max(sidebarWidth + delta, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH),
@@ -220,6 +242,7 @@ class SidebarComponent extends Component<Props, SidebarComponentState> {
   };
 
   handleResizeMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    this.userResized = true;
     document.body.style.cursor = 'col-resize';
     const startX = e.clientX;
     const startWidth = this.state.sidebarWidth;
