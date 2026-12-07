@@ -90,6 +90,10 @@ export const localStorageGitHubLinkPrefix = localStoragePrefix + 'github_link_';
 export const localStorageGitHubPushedExportPrefix = localStoragePrefix + 'github_pushed_export_';
 // what the assistant changed, marked on the canvas (suffix: `<projectId>`); see agentChangeMarks.ts
 export const localStorageAgentChangesPrefix = localStoragePrefix + 'agent_changes_';
+// the project's test app on the app host (suffix: `<projectId>`); see testAppStorage.ts
+export const localStorageTestAppPrefix = localStoragePrefix + 'test_app_';
+// the width of the test-app panel the user chose, for this tab; see testAppStorage.ts
+export const sessionStorageAppPreviewWidth = localStoragePrefix + 'app_preview_width';
 
 // external service URLs
 export const RENDER_DEPLOY_URL_BASE = 'https://render.com/deploy';
@@ -211,6 +215,13 @@ export const sessionStorageSpecDrivenPushIntent = localStoragePrefix + 'smart_ge
 // redirect back, the Project Hub bootstrap keeps the hub open and the hub jumps
 // straight to the GitHub repo picker (consuming-and-clearing this flag once).
 export const sessionStorageContinueFromGithubIntent = localStoragePrefix + 'continue_from_github_intent';
+
+// `?buml=` import connect-first intent.
+// When a `?buml=` link points to a file only the user's GitHub sign-in can
+// read and this tab has none, we stash the link here and kick off the GitHub
+// OAuth redirect. After the redirect back, the project bootstrap consumes it
+// (clearing it first, so the import cannot loop) and imports the file.
+export const sessionStorageBumlImportIntent = localStoragePrefix + 'buml_import_intent';
 
 // Every other Web Storage key. Read and written only through the modules in
 // shared/services/storage/ (ESLint forbids storage access anywhere else). Some
