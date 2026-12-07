@@ -407,10 +407,11 @@ export function applySpecDrivenEvent(
           { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
         ],
       };
-      return { ...card, phases };
+      return { ...card, phases, noteBreak: true };
     }
     case 'text': {
-      return { ...card, text: card.text + event.delta };
+      const noteStart = card.noteBreak ? card.text.length : card.noteStart;
+      return { ...card, text: card.text + event.delta, noteStart, noteBreak: false };
     }
     case 'model_update': {
       const note = event.reason === 'quota_exhausted'

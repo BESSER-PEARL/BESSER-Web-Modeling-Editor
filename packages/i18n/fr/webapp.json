@@ -1715,6 +1715,8 @@
       "stoppedDuringChecks": "Vous avez arrêté cette exécution pendant ses vérifications finales : les fichiers écrits sont conservés, et seules les vérifications terminées sont listées. Une modification suivante part de ces fichiers.",
       "finishNow": "Terminer maintenant",
       "finishing": "Finalisation…",
+      "showEarlierNotes": "Afficher les notes précédentes",
+      "hideEarlierNotes": "Masquer les notes précédentes",
       "finishNowHint": "Arrêter le travail et lancer les vérifications finales sur ce que l'agent a fait, pour obtenir un résultat vérifié.",
       "finishNowChecksBegun": "Les vérifications finales ont déjà commencé.",
       "finishingNote": "L'agent s'arrête à sa prochaine étape et lance ses vérifications finales sur ce qu'il a fait.",

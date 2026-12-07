@@ -1723,6 +1723,8 @@
       "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them.",
       "finishNow": "Finish now",
       "finishing": "Finishing…",
+      "showEarlierNotes": "Show earlier notes",
+      "hideEarlierNotes": "Hide earlier notes",
       "finishNowHint": "Stop working and run the final checks on what the agent has made, so you get a checked result.",
       "finishNowChecksBegun": "The final checks have already begun.",
       "finishingNote": "The agent stops at its next step and runs its final checks on what it has.",

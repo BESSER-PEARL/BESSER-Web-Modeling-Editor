@@ -1821,6 +1821,7 @@ function SpecDrivenCard({
     checklist,
     warnings,
     text,
+    noteStart,
     status,
     resumable,
     incomplete,
@@ -1874,6 +1875,7 @@ function SpecDrivenCard({
   // discoverable): clicking it toggles an inline breakdown of the
   // deterministic / AI-refined / AI-authored split plus the raw token count.
   const [showSplit, setShowSplit] = useState(false)
+  const [showEarlierNotes, setShowEarlierNotes] = useState(false)
   // "View files": mounted on first open, then kept so the unpacked project
   // survives closing and reopening the dialog.
   const [viewFiles, setViewFiles] = useState(false)
@@ -1990,6 +1992,9 @@ function SpecDrivenCard({
       : undefined
   // Prose written before the current step is finished: no typing cursor on it.
   const proseIsLive = !step || text.length > step.textBefore
+  // Cards saved before notes were tracked have no start: all their text is one note.
+  const earlierNotes = text.slice(0, noteStart ?? 0).trim()
+  const latestNote = earlierNotes ? text.slice(noteStart) : text
   const serverResult =
     status === "done" &&
     typeof runId === "string" &&
@@ -2532,10 +2537,22 @@ function SpecDrivenCard({
         </div>
       ) : null}
 
-      {/* LLM prose */}
+      {/* LLM prose: the latest note; what the agent wrote before its last action is folded. */}
       {text ? (
         <div className="border-t border-border/60 bg-background/40 px-3 py-2">
-          <MarkdownRenderer>{text}</MarkdownRenderer>
+          {earlierNotes ? (
+            <button
+              type="button"
+              className="mb-1 flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+              aria-expanded={showEarlierNotes}
+              onClick={() => setShowEarlierNotes((shown) => !shown)}
+            >
+              <ChevronRight className={cn("h-3 w-3 transition-transform", showEarlierNotes && "rotate-90")} />
+              {t(showEarlierNotes ? "assistant.runCard.hideEarlierNotes" : "assistant.runCard.showEarlierNotes")}
+            </button>
+          ) : null}
+          {earlierNotes && showEarlierNotes ? <MarkdownRenderer>{earlierNotes}</MarkdownRenderer> : null}
+          <MarkdownRenderer>{latestNote}</MarkdownRenderer>
           {isStreaming && proseIsLive ? <StreamingCursor /> : null}
         </div>
       ) : null}
