@@ -58,8 +58,15 @@ async function importLink(link = LINK, options?: { resumed?: boolean }) {
   return outcome;
 }
 
-// jsdom's File has no text(): read it through a Response.
-const importedText = async () => new Response(mocks.importProjectFromBUML.mock.calls[0][0] as File).text();
+// jsdom's File has no text(), and Node's Response does not see it as a Blob
+// (it reads "[object File]"): read it with jsdom's own FileReader.
+const importedText = () =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(mocks.importProjectFromBUML.mock.calls[0][0] as File);
+  });
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => typeof mock === 'function' && (mock as ReturnType<typeof vi.fn>).mockClear());
