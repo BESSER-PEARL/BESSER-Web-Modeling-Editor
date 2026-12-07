@@ -223,6 +223,10 @@ export const localStorageAssistantUserId = localStoragePrefix + 'assistant_user_
 export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
 export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
 export const localStorageGitHubUsername = 'github_username';
+// GitHub sign-in, shared by the browser's tabs; until 8.11 it was tab-scoped (sessionStorage 'github_session').
+export const localStorageGitHubSession = localStoragePrefix + 'github_session';
+export const localStorageGitHubSessionTimestamp = localStoragePrefix + 'github_session_timestamp';
+export const localStorageGitHubSessionExpired = localStoragePrefix + 'github_session_expired';
 export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
 export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
 // Pre-unified GitHub metadata; read for migration and removed with the project.
@@ -259,10 +263,6 @@ export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
 export const sessionStorageDemoToken = 'besser-demo-token';
 // Set when a stale lazy chunk forced one reload this tab (no reload loop).
 export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
-// GitHub sign-in: the session id is tab-scoped; the username lives in localStorage.
-export const sessionStorageGitHubSession = 'github_session';
-export const sessionStorageGitHubSessionTimestamp = 'github_session_timestamp';
-export const sessionStorageGitHubSessionExpired = 'github_session_expired';
 
 // Semantic check backend endpoints (derived from BACKEND_URL), streamed as SSE.
 export const SEMANTIC_CHECK_ENDPOINT = `${BACKEND_URL}/semantic-consistency-check`;
