@@ -62,6 +62,14 @@ describe('Run card — test app', () => {
     expect(updateButton()).not.toBeNull();
   });
 
+  it('offers nothing for a run whose only findings are not confirmed: it updates the app by itself', () => {
+    renderCard(finishedRun({ blockerCount: 2, notConfirmedCount: 2, unresolvedBlockerCount: 0 }), {
+      hasApp: true,
+      onDeploy: vi.fn(),
+    });
+    expect(updateButton()).toBeNull();
+  });
+
   it('offers nothing while test links are off, for a running run, or for a deterministic one', () => {
     renderCard(finishedRun());
     expect(tryButton()).toBeNull();

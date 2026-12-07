@@ -748,7 +748,12 @@ export function useSpecDrivenTrigger(
                 runId: doneRunId,
                 projectId: run.projectId,
                 automatic: true,
-                clean: !incomplete && blockerCount === 0,
+                // The run card's own count where the backend tells them apart: `blockerCount` also holds
+                // findings that are only not confirmed.
+                clean:
+                  !incomplete &&
+                  (unresolvedBlockerCount({ blockerCount, notConfirmedCount, unresolvedBlockerCount: realBlockerCount, unverified }) ??
+                    blockerCount) === 0,
               }),
             );
           }

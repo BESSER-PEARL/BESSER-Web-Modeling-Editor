@@ -1773,6 +1773,10 @@ describe('useSpecDrivenTrigger — test app', () => {
 
   it('marks a run with blockers or an incomplete run as not clean, so it updates nothing by itself', async () => {
     expect(await finishWith({ incomplete: false, blockerCount: 2 })).toMatchObject({ automatic: true, clean: false });
+    // Findings that are only not confirmed are not blockers: the card says the app is ready.
+    expect(
+      await finishWith({ incomplete: false, blockerCount: 2, notConfirmedCount: 2, unresolvedBlockerCount: 0 }),
+    ).toMatchObject({ automatic: true, clean: true });
     expect(await finishWith({ incomplete: true })).toMatchObject({ automatic: true, clean: false });
   });
 });

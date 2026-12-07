@@ -2069,11 +2069,20 @@ function SpecDrivenCard({
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`); the first test app,
     // a public link, only ever comes from this click.
+    // As the automatic update decides: the real blockers where the backend tells them apart.
+    const testAppBlockers =
+      unresolvedBlockerCount({
+        incomplete: isIncomplete,
+        blockerCount,
+        notConfirmedCount,
+        unresolvedBlockerCount: specDriven.unresolvedBlockerCount,
+        unverified: isUnverified,
+      }) ?? blockerCount ?? 0
     const testAppAction =
       testApp && canRedownload && runId && !deterministic
         ? !testApp.hasApp
           ? "try"
-          : isIncomplete || (blockerCount ?? 0) > 0
+          : isIncomplete || testAppBlockers > 0
             ? "update"
             : null
         : null
