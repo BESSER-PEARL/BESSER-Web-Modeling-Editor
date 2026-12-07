@@ -1,47 +1,53 @@
 /**
- * What the browser keeps for GitHub: the tab's sign-in (session id in
- * sessionStorage, username in localStorage) and the intents that survive the
+ * What the browser keeps for GitHub: the sign-in (session id and username in
+ * localStorage, shared by the browser's tabs) and the intents that survive the
  * OAuth redirect. The sign-in functions throw like `Storage` does (githubAuth
  * decides); the intent functions are best effort and never throw.
  */
 import {
   localStorageGitHubPushedExportPrefix,
+  localStorageGitHubSession,
+  localStorageGitHubSessionExpired,
+  localStorageGitHubSessionTimestamp,
   localStorageGitHubUsername,
   sessionStorageContinueFromGithubIntent,
-  sessionStorageGitHubSession,
-  sessionStorageGitHubSessionExpired,
-  sessionStorageGitHubSessionTimestamp,
   sessionStorageSpecDrivenPushIntent,
 } from '../../constants/constant';
 import { forgetRunPrincipal } from './runPrincipalStorage';
 
 /* ---- Sign-in ---- */
 
-export const readGitHubSession = (): string | null => sessionStorage.getItem(sessionStorageGitHubSession);
+const SIGN_IN_KEYS: readonly string[] = [localStorageGitHubSession, localStorageGitHubSessionExpired, localStorageGitHubUsername];
+
+/** A `storage` event (another tab's write) that changes the sign-in; a null key is a `clear()`. */
+export const isGitHubSignInChange = (event: StorageEvent): boolean =>
+  event.storageArea === localStorage && (event.key === null || SIGN_IN_KEYS.includes(event.key));
+
+export const readGitHubSession = (): string | null => localStorage.getItem(localStorageGitHubSession);
 
 /** Epoch ms the stored session was received, 0 when unknown. */
 export const readGitHubSessionTimestamp = (): number =>
-  parseInt(sessionStorage.getItem(sessionStorageGitHubSessionTimestamp) || '0', 10);
+  parseInt(localStorage.getItem(localStorageGitHubSessionTimestamp) || '0', 10);
 
-/** Store a new session for this tab; it is no longer "expired". */
+/** Store a new session for the browser; it is no longer "expired". */
 export function writeGitHubSession(session: string): void {
-  sessionStorage.setItem(sessionStorageGitHubSession, session);
-  sessionStorage.setItem(sessionStorageGitHubSessionTimestamp, String(Date.now()));
-  sessionStorage.removeItem(sessionStorageGitHubSessionExpired);
+  localStorage.setItem(localStorageGitHubSession, session);
+  localStorage.setItem(localStorageGitHubSessionTimestamp, String(Date.now()));
+  localStorage.removeItem(localStorageGitHubSessionExpired);
 }
 
 export function clearGitHubSession(): void {
-  sessionStorage.removeItem(sessionStorageGitHubSession);
-  sessionStorage.removeItem(sessionStorageGitHubSessionTimestamp);
+  localStorage.removeItem(localStorageGitHubSession);
+  localStorage.removeItem(localStorageGitHubSessionTimestamp);
 }
 
-/** Drop the session and remember, for this tab, that it expired. */
+/** Drop the session and remember that it expired. */
 export function expireGitHubSession(): void {
   clearGitHubSession();
-  sessionStorage.setItem(sessionStorageGitHubSessionExpired, '1');
+  localStorage.setItem(localStorageGitHubSessionExpired, '1');
 }
 
-export const isGitHubSessionExpired = (): boolean => !!sessionStorage.getItem(sessionStorageGitHubSessionExpired);
+export const isGitHubSessionExpired = (): boolean => !!localStorage.getItem(localStorageGitHubSessionExpired);
 
 export const readGitHubUsername = (): string | null => localStorage.getItem(localStorageGitHubUsername);
 
@@ -55,7 +61,7 @@ export const writeGitHubUsername = (username: string): void =>
  */
 export function forgetGitHubSignIn(): void {
   clearGitHubSession();
-  sessionStorage.removeItem(sessionStorageGitHubSessionExpired);
+  localStorage.removeItem(localStorageGitHubSessionExpired);
   localStorage.removeItem(localStorageGitHubUsername);
   forgetRunPrincipal();
 }
