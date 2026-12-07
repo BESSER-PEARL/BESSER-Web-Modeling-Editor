@@ -75,6 +75,8 @@ export const localStorageGitHubStarPrompted = localStoragePrefix + 'github_star_
  * panel on; entries from later versions show as new.
  */
 export const localStorageWhatsNewSeen = localStoragePrefix + 'whats_new_seen';
+/** BESSER Lab build: the width in px the user dragged the docked conversation to. */
+export const localStorageLabChatWidth = 'besser_lab_chat_width';
 /**
  * @deprecated since v7.3.0 — kept for the cleanup migration only. Agent
  * runtime config (platform, intent-recognition technology, LLM

@@ -5171,6 +5171,8 @@
       "tabsLabel": "Modell, Ännerungen a Virschau",
       "tryAgain": "Nach eng Kéier probéieren",
       "tryThisChange": "Dës Ännerung ausprobéieren",
+      "resizeChat": "Gréisst vun der Konversatioun änneren",
+      "resizeChatHint": "Zéien, fir d'Gréisst vun der Konversatioun z'änneren",
       "leadConversation": "An der Konversatioun schaffen",
       "leadCanvas": "Op der Modellfläch schaffen",
       "unknownRepo": "Onbekannte Repository: {{repo}}",
@@ -5208,6 +5210,7 @@
       "stopped": "BESSER-Lab-Laf vum Benotzer gestoppt.",
       "streamClosed": "De Stream vum Lab-Laf gouf zougemaach, ier e Resultat koum.",
       "streamError": "Streamfeeler vu BESSER Bootstrapped: {{error}}",
+      "streamCut": "D'Verbindung mam Laf gouf ënnerbrach ({{error}}). Si gëtt nees opgebaut, wann e nach leeft.",
       "threadFailed": "D’Gespréich vun dëser Ännerung konnt net gelies ginn: {{reason}}",
       "splitFailed": "D'Ännerung konnt net opgedeelt ginn: {{reason}}",
       "voiceUnavailable": "BESSER Bootstrapped hëlt keng Sproochmessagen: tipp d’Ännerung amplaz."

@@ -5171,6 +5171,8 @@
       "tabsLabel": "Modell, Änderungen und Vorschau",
       "tryAgain": "Erneut versuchen",
       "tryThisChange": "Diese Änderung ausprobieren",
+      "resizeChat": "Größe der Unterhaltung ändern",
+      "resizeChatHint": "Ziehen, um die Unterhaltung zu vergrößern oder zu verkleinern",
       "leadConversation": "In der Unterhaltung arbeiten",
       "leadCanvas": "Auf der Modellfläche arbeiten",
       "unknownRepo": "Unbekanntes Repository: {{repo}}",
@@ -5208,6 +5210,7 @@
       "stopped": "BESSER-Lab-Lauf vom Nutzer gestoppt.",
       "streamClosed": "Der Stream des Lab-Laufs wurde geschlossen, bevor ein Ergebnis kam.",
       "streamError": "Stream-Fehler von BESSER Bootstrapped: {{error}}",
+      "streamCut": "Die Verbindung zum Lauf wurde getrennt ({{error}}). Sie wird wiederhergestellt, falls er noch läuft.",
       "threadFailed": "Die Unterhaltung dieser Änderung konnte nicht gelesen werden: {{reason}}",
       "splitFailed": "Die Änderung konnte nicht aufgeteilt werden: {{reason}}",
       "voiceUnavailable": "BESSER Bootstrapped nimmt keine Sprachnachrichten an: Tippe die Änderung stattdessen ein."

@@ -5171,6 +5171,8 @@
       "tabsLabel": "Model, changes and preview",
       "tryAgain": "Try again",
       "tryThisChange": "Try this change",
+      "resizeChat": "Resize the conversation",
+      "resizeChatHint": "Drag to resize the conversation",
       "leadConversation": "Work in the conversation",
       "leadCanvas": "Work on the model canvas",
       "unknownRepo": "Unknown repository: {{repo}}",
@@ -5208,6 +5210,7 @@
       "stopped": "BESSER Bootstrapped run stopped by user.",
       "streamClosed": "The lab run stream closed before reporting a result.",
       "streamError": "BESSER Bootstrapped stream error: {{error}}",
+      "streamCut": "The connection to the run was cut ({{error}}). Reconnecting to it if it is still running.",
       "threadFailed": "This change's conversation could not be read: {{reason}}",
       "splitFailed": "The change could not be split: {{reason}}",
       "voiceUnavailable": "BESSER Bootstrapped does not take voice messages: type the change instead."

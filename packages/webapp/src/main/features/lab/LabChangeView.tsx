@@ -58,6 +58,7 @@ import { ApollonEditorProvider, EditorView } from '../editors';
 import { useLabShell } from './LabAuthGate';
 import { LabKeyChip, MonthMeter } from './LabHeader';
 import { LabAvatar, PHASE_TONE, Pill, usePhaseLabel } from './LabChangeList';
+import { readLabChatWidth, writeLabChatWidth } from '../../shared/services/storage/preferencesStorage';
 import { LabChangesTab } from './LabChangesTab';
 import { LabChatPane } from './LabChatPane';
 import { hasLabChangeModel, openLabChangeProject } from './labDone';
@@ -70,6 +71,15 @@ import { useLabChange } from './useLabChange';
 export type LabChangeTab = 'model' | 'changes' | 'try';
 /** Where each view of a change is, under the change's own address (`/c/<id>` is the editor's `/`). */
 const TAB_PATH: Record<LabChangeTab, string> = { model: '/', changes: '/changes', try: '/try' };
+/** The docked conversation's width: its default, and the bounds of a resize (the canvas keeps at least its own). */
+const CHAT_WIDTH = 420;
+const CHAT_MIN_WIDTH = 320;
+const CHAT_MAX_WIDTH = 960;
+const CANVAS_MIN_WIDTH = 420;
+const CHAT_RESIZE_STEP = 24;
+const clampChatWidth = (width: number): number =>
+  Math.max(CHAT_MIN_WIDTH, Math.min(width, CHAT_MAX_WIDTH, Math.max(CHAT_MIN_WIDTH, window.innerWidth - CANVAS_MIN_WIDTH)));
+
 /** Width from which chat and tabs sit side by side (Tailwind `lg`); below it one segmented control switches. */
 const WIDE_QUERY = '(min-width: 1024px)';
 
@@ -135,6 +145,35 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   const [diff, setDiff] = useState<{ open: boolean; file?: LabDiffFileRef }>({ open: false });
   const [busy, setBusy] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(wide);
+  const [chatWidth, setChatWidth] = useState(() => clampChatWidth(readLabChatWidth() ?? CHAT_WIDTH));
+  // Dragging the docked conversation's left edge: the handle is left of the pane, so moving left widens it.
+  const startChatResize = useCallback((event: React.PointerEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = chatWidth;
+    let width = startWidth;
+    const move = (moved: PointerEvent) => {
+      width = clampChatWidth(startWidth + startX - moved.clientX);
+      setChatWidth(width);
+    };
+    const end = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.body.classList.remove('cursor-col-resize', 'select-none');
+      writeLabChatWidth(width);
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.body.classList.add('cursor-col-resize', 'select-none');
+  }, [chatWidth]);
+  const resizeChatByKey = (event: React.KeyboardEvent) => {
+    const delta = event.key === 'ArrowLeft' ? CHAT_RESIZE_STEP : event.key === 'ArrowRight' ? -CHAT_RESIZE_STEP : 0;
+    if (!delta) return;
+    event.preventDefault();
+    const width = clampChatWidth(chatWidth + delta);
+    setChatWidth(width);
+    writeLabChatWidth(width);
+  };
 
   const hasModel = projectHasModel || (change ? latestThreadModel(change.thread) !== null : false);
   // What leads on the change's first page: the canvas once the change has a model (a metamodel or diagram-type
@@ -514,9 +553,33 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   );
   // Docked beside the editor from 1024 px; below it, over the page while open. While the conversation leads it is
   // the page itself, so there is no second copy here.
-  const conversation = conversationLeads
-    ? null
-    : chatPane(cn(wide ? 'w-[420px] shrink-0 border-l' : 'absolute inset-0 z-30', !chatOpen && 'hidden'));
+  const conversation = conversationLeads ? null : wide ? (
+    <>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t('lab.change.resizeChat', { defaultValue: 'Resize the conversation' })}
+        aria-valuenow={chatWidth}
+        aria-valuemin={CHAT_MIN_WIDTH}
+        aria-valuemax={CHAT_MAX_WIDTH}
+        tabIndex={0}
+        title={t('lab.change.resizeChatHint', { defaultValue: 'Drag to resize the conversation' })}
+        data-testid="lab-chat-resize"
+        className={cn(
+          'w-1.5 shrink-0 cursor-col-resize bg-border/40 transition-colors hover:bg-primary/40 focus-visible:bg-primary/40 focus-visible:outline-none active:bg-primary/60',
+          !chatOpen && 'hidden',
+        )}
+        onPointerDown={startChatResize}
+        onKeyDown={resizeChatByKey}
+      />
+      {/* The one dynamic size of the page: the user's own width for the pane. */}
+      <div style={{ width: chatWidth }} className={cn('flex min-h-0 shrink-0', !chatOpen && 'hidden')}>
+        {chatPane('w-full')}
+      </div>
+    </>
+  ) : (
+    chatPane(cn('absolute inset-0 z-30', !chatOpen && 'hidden'))
+  );
 
   const page = (content: React.ReactNode) => (
     <div className="flex h-full min-h-0 flex-col">

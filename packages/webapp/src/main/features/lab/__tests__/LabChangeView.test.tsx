@@ -458,10 +458,29 @@ describe('LabChangeView in the editor', () => {
     expect(within(actions).getByTestId('lab-meter')).toBeTruthy();
     // Hidden, not unmounted: the conversation keeps its scroll position and its draft.
     const chat = within(shell).getByRole('region', { name: 'Conversation' });
+    // Its resizable column is what hides, with its handle.
+    const column = chat.parentElement!;
     fireEvent.click(within(actions).getByRole('button', { name: 'Hide the conversation' }));
-    expect(chat.className.split(' ')).toContain('hidden');
+    expect(column.className.split(' ')).toContain('hidden');
+    expect(within(shell).getByTestId('lab-chat-resize').className.split(' ')).toContain('hidden');
+    expect(within(shell).getByRole('region', { name: 'Conversation' })).toBe(chat);
     fireEvent.click(within(actions).getByRole('button', { name: 'Show the conversation' }));
-    expect(chat.className.split(' ')).not.toContain('hidden');
+    expect(column.className.split(' ')).not.toContain('hidden');
+  });
+
+  it('lets the docked conversation be resized with its handle, and remembers the width', async () => {
+    await renderView(change());
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More actions' }), { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Work on the model canvas/ }));
+    const handle = await screen.findByRole('separator', { name: 'Resize the conversation' });
+    const pane = screen.getByRole('region', { name: 'Conversation' }).parentElement!;
+    expect(pane.style.width).toBe('420px');
+    // The handle is left of the pane: ArrowLeft widens it, ArrowRight narrows it, within its bounds.
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(pane.style.width).toBe('444px');
+    expect(localStorage.getItem('besser_lab_chat_width')).toBe('444');
+    for (let press = 0; press < 12; press += 1) fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(pane.style.width).toBe('320px');
   });
 
   it("leaves for the lab's screens from the editor's logo and the change's menu", async () => {

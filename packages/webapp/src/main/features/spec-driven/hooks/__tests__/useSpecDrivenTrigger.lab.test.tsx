@@ -660,22 +660,53 @@ describe('a lab run', () => {
       expectLeftForTheReload();
     });
 
-    it('still reports a network error when the page is not unloading', async () => {
+    /** A stream that starts, then is cut the way a proxy cuts it while the page stays open. */
+    const cutStream = () => ({
+      controller: new AbortController(),
+      abort: () => undefined,
+      events: (async function* () {
+        yield { ...start, sequence: 1 } as SpecDrivenEvent;
+        throw new TypeError('network error');
+      })(),
+    });
+    const inProgress = { run: { runId: RUN, changeId: CHANGE, login: 'ana', step: 'build', startedAt: 1_763_500_000 } } as never;
+
+    // A real run (jcabot, 7 Dec): the stream was cut after 17 minutes on the office network while the build went
+    // on for five more; the chat showed "stream error: network error" and the next message was refused.
+    it('follows the run again when the stream is cut while the server still runs it', async () => {
       window.dispatchEvent(new Event('pageshow'));
-      vi.mocked(startLabRun).mockReturnValue({
-        controller: new AbortController(),
-        abort: () => undefined,
-        events: (async function* () {
-          yield { ...start, sequence: 1 } as SpecDrivenEvent;
-          throw new TypeError('network error');
-        })(),
-      });
+      vi.mocked(startLabRun).mockReturnValue(cutStream());
+      // Cut a second time while following, then followed to its end.
+      vi.mocked(getLabChange).mockResolvedValueOnce(inProgress).mockResolvedValueOnce(inProgress);
+      vi.mocked(sseClient.followSpecDrivenRun)
+        .mockReturnValueOnce(cutStream())
+        .mockReturnValueOnce(scriptedHandle([start, labDoneEvent()]));
       const api = mount();
       await act(async () => {
         await api.current!.handleLabMessage({ message: 'Build it', githubSession: SESSION, changeId: CHANGE });
       });
-      expect(contents()).toContain('BESSER Bootstrapped stream error: network error');
+      expect(sseClient.followSpecDrivenRun).toHaveBeenCalledTimes(2);
+      expect(sseClient.followSpecDrivenRun).toHaveBeenLastCalledWith(RUN, 0, SESSION);
+      const text = contents().join('\n');
+      expect(text).toMatch(/The connection to the run was cut \(network error\)\. Reconnecting/);
+      expect(text).not.toMatch(/stream error/);
+      const cards = conversationStore.getMessages().filter((m) => m.specDriven).map((m) => m.specDriven!);
+      expect(cards[cards.length - 1].status).toBe('done');
+      expect(store.getState().specDriven.runStatus).toBe('idle');
+    });
+
+    it('says the stream was cut and stops there when the run is over on the server', async () => {
+      window.dispatchEvent(new Event('pageshow'));
+      vi.mocked(startLabRun).mockReturnValue(cutStream());
+      vi.mocked(getLabChange).mockResolvedValueOnce({ run: null } as never);
+      const api = mount();
+      await act(async () => {
+        await api.current!.handleLabMessage({ message: 'Build it', githubSession: SESSION, changeId: CHANGE });
+      });
+      expect(contents().join('\n')).toMatch(/The connection to the run was cut/);
+      expect(sseClient.followSpecDrivenRun).not.toHaveBeenCalled();
       expect(card()?.status).toBe('error');
+      expect(store.getState().specDriven.runStatus).toBe('idle');
     });
   });
 

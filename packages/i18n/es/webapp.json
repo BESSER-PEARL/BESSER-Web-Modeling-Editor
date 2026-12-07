@@ -5171,6 +5171,8 @@
       "tabsLabel": "Modelo, cambios y vista previa",
       "tryAgain": "Reintentar",
       "tryThisChange": "Probar este cambio",
+      "resizeChat": "Cambiar el tamaño de la conversación",
+      "resizeChatHint": "Arrastra para cambiar el tamaño de la conversación",
       "leadConversation": "Trabajar en la conversación",
       "leadCanvas": "Trabajar en el lienzo del modelo",
       "unknownRepo": "Repositorio desconocido: {{repo}}",
@@ -5208,6 +5210,7 @@
       "stopped": "Ejecución de BESSER Bootstrapped detenida por el usuario.",
       "streamClosed": "El flujo de la ejecución del lab se cerró antes de dar un resultado.",
       "streamError": "Error del flujo de BESSER Bootstrapped: {{error}}",
+      "streamCut": "Se cortó la conexión con la ejecución ({{error}}). Se vuelve a conectar si sigue en curso.",
       "threadFailed": "No se pudo leer la conversación de este cambio: {{reason}}",
       "splitFailed": "No se pudo dividir el cambio: {{reason}}",
       "voiceUnavailable": "BESSER Bootstrapped no acepta mensajes de voz: escribe el cambio en su lugar."

@@ -8,6 +8,7 @@ import {
   localStorageGitHubStarPrompted,
   localStorageLatestProject,
   localStoragePreferredInterface,
+  localStorageLabChatWidth,
   localStorageWhatsNewSeen,
 } from '../../constants/constant';
 import type { InterfaceMode } from '../../types/project';
@@ -110,5 +111,24 @@ export function writeWhatsNewSeen(version: string, storage?: Storage): void {
     (storage ?? localStorage).setItem(localStorageWhatsNewSeen, version);
   } catch {
     // storage unavailable
+  }
+}
+
+/** BESSER Lab build: the width (px) the user gave the docked conversation, or null. */
+export function readLabChatWidth(): number | null {
+  try {
+    const value = Number(localStorage.getItem(localStorageLabChatWidth));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remember the docked conversation's width (px). */
+export function writeLabChatWidth(width: number): void {
+  try {
+    localStorage.setItem(localStorageLabChatWidth, String(Math.round(width)));
+  } catch {
+    // private mode or quota: non-fatal
   }
 }

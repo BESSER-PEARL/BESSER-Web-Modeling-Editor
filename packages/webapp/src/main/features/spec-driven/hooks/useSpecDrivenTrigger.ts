@@ -173,6 +173,10 @@ const loadLabApi = () => (labApi ??= import('../../../shared/api/lab'));
  * Why the lab refused a run before it started: a lab refusal (`{detail: {code, message}}`, e.g. `change_busy`
  * naming who runs the change) in the server's words; otherwise the status, with the server's text where it says more.
  */
+/** How many times one lab message follows its run again after the stream was cut (a 40-minute run behind a
+ * proxy that cuts streams every few minutes needs several). */
+const LAB_REFOLLOW_LIMIT = 8;
+
 async function labRefusalLine(error: SseHttpError): Promise<string> {
   const refusal = (await loadLabApi()).labRefusal(error);
   if (refusal.code !== 'unknown') return refusal.message;
@@ -449,6 +453,9 @@ export function useSpecDrivenTrigger(
   const runTraceRef = useRef<RunTraceState>(newRunTraceState());
   const activeRunStartedAtRef = useRef<number>(0);
   const lastSequenceRef = useRef<number>(0);
+  // A lab stream that was cut (a proxy, the network) while its run may still go on the server: the lab message
+  // path then follows the run again instead of leaving an error card.
+  const labStreamCutRef = useRef(false);
   // The active run's live key + card message id, so `abortActive` can
   // finalize the card immediately (a hung stream may never surface the
   // AbortError that would otherwise drive the finalize path).
@@ -1220,7 +1227,12 @@ export function useSpecDrivenTrigger(
             }),
           );
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
-          if (isLab) {
+          if (isLab && !(error instanceof SseHttpError)) {
+            labStreamCutRef.current = true;
+            appendAssistantMessage(
+              labLine('streamCut', 'The connection to the run was cut ({{error}}). Reconnecting to it if it is still running.', { error: message }),
+            );
+          } else if (isLab) {
             const line = labLine('streamError', 'BESSER Bootstrapped stream error: {{error}}', { error: message });
             appendErrorToChat(line);
             reportError(line, { error });
@@ -1466,10 +1478,14 @@ export function useSpecDrivenTrigger(
             }),
           );
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
-          if (isLab) {
-            const line = refusal ?? labLine('streamError', 'BESSER Bootstrapped stream error: {{error}}', { error: msg });
-            appendErrorToChat(line);
-            reportError(line, { error: err });
+          if (isLab && !refusal) {
+            labStreamCutRef.current = true;
+            appendAssistantMessage(
+              labLine('streamCut', 'The connection to the run was cut ({{error}}). Reconnecting to it if it is still running.', { error: msg }),
+            );
+          } else if (isLab) {
+            appendErrorToChat(refusal as string);
+            reportError(refusal as string, { error: err });
           } else {
             appendErrorToChat(`Spec-Driven Agent stream error: ${msg}`);
             reportError(
@@ -1894,6 +1910,7 @@ export function useSpecDrivenTrigger(
         githubSession,
       };
       let busy = false;
+      labStreamCutRef.current = false;
       await driveRun(
         run,
         () => {
@@ -1919,16 +1936,22 @@ export function useSpecDrivenTrigger(
           void ownership.claim?.then((release) => release?.());
         },
       );
-      if (!busy) return;
       // Refused because the change has a run in progress (a teammate's, or one this tab lost on a reload
-      // elsewhere): follow it here, so its result and its Stop are in this chat.
-      let inProgress: Awaited<ReturnType<typeof labApi.getLabChange>>['run'] = null;
-      try {
-        inProgress = (await labApi.getLabChange(githubSession, changeId)).run;
-      } catch (error) {
-        console.warn(`[useSpecDrivenTrigger] the run in progress on change ${changeId} could not be read`, error);
-      }
-      if (inProgress) {
+      // elsewhere), or the stream was cut while the run went on: follow it here, so its result and its Stop are
+      // in this chat. A stream cut again is followed again while the server still runs it, a bounded number of
+      // times (a proxy that cuts long streams cuts each one).
+      await ownership.claim?.catch(() => null);
+      for (let attempt = 0; attempt < LAB_REFOLLOW_LIMIT && (busy || labStreamCutRef.current); attempt += 1) {
+        busy = false;
+        labStreamCutRef.current = false;
+        if (detachedRef.current || abortRequestedRef.current) return;
+        let inProgress: Awaited<ReturnType<typeof labApi.getLabChange>>['run'] = null;
+        try {
+          inProgress = (await labApi.getLabChange(githubSession, changeId)).run;
+        } catch (error) {
+          console.warn(`[useSpecDrivenTrigger] the run in progress on change ${changeId} could not be read`, error);
+        }
+        if (!inProgress) return;
         await followRun({
           runId: inProgress.runId,
           projectId,
