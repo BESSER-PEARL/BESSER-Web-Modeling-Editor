@@ -71,14 +71,22 @@ export const LabChatPane: React.FC<LabChatPaneProps> = ({ change, viewer, logic,
   const title = change.title || t('lab.change.newChange', { defaultValue: 'New change' });
 
   const latestPlanId = useMemo(() => latestPlanCard(messages), [messages]);
+  // Only the latest run card is open: five plan versions in full bury the conversation.
+  const latestLabId = useMemo(() => {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      if (messages[index].specDriven?.lab) return messages[index].id;
+    }
+    return null;
+  }, [messages]);
   const messageOptions = useCallback(
     (message: ChatKitMessage) => ({
       onOpenPullRequest: openPullRequest,
       onBuildPlan: message.id === latestPlanId ? buildLabPlan : undefined,
       onSplitPlan: message.id === latestPlanId ? splitLabPlan : undefined,
+      labCollapsed: message.id !== latestLabId,
       onLabReviewAction: handleLabReviewAction,
     }),
-    [openPullRequest, buildLabPlan, splitLabPlan, handleLabReviewAction, latestPlanId],
+    [openPullRequest, buildLabPlan, splitLabPlan, handleLabReviewAction, latestPlanId, latestLabId],
   );
 
   const stop = async () => {

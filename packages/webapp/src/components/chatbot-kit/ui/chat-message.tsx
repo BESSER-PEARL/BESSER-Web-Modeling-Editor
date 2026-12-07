@@ -281,6 +281,8 @@ export interface ChatMessageProps extends Message {
   onBuildPlan?: LabChangeAction
   /** A lab plan card\'s "Split into issues"; hidden when omitted. */
   onSplitPlan?: LabChangeAction
+  /** A lab run card that is not the conversation's latest: shown folded, with a button to open it. */
+  labCollapsed?: boolean
   /** A BESSER Lab review card's actions; without it the card only shows the status. */
   onLabReviewAction?: LabReviewActionHandler
 }
@@ -407,6 +409,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     onOpenPullRequest,
     onBuildPlan,
     onSplitPlan,
+    labCollapsed,
     onLabReviewAction,
   } = props
   const files = useMemo(() => {
@@ -613,6 +616,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onOpenPullRequest={onOpenPullRequest}
             onBuildPlan={onBuildPlan}
             onSplitPlan={onSplitPlan}
+            labCollapsed={labCollapsed}
           />
         ) : (
           <SpecDrivenCard
@@ -624,6 +628,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onOpenPullRequest={onOpenPullRequest}
             onBuildPlan={onBuildPlan}
             onSplitPlan={onSplitPlan}
+            labCollapsed={labCollapsed}
           />
         )}
         {showTimeStamp && createdAt ? (
@@ -1651,6 +1656,7 @@ function LiveSpecDrivenCard({
   onOpenPullRequest,
   onBuildPlan,
   onSplitPlan,
+  labCollapsed,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
@@ -1662,6 +1668,8 @@ function LiveSpecDrivenCard({
   onBuildPlan?: LabChangeAction
   /** A lab plan card\'s "Split into issues"; hidden when omitted. */
   onSplitPlan?: LabChangeAction
+  /** A lab run card that is not the conversation's latest: shown folded, with a button to open it. */
+  labCollapsed?: boolean
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
   const specDriven = live ?? fallback
@@ -1675,6 +1683,7 @@ function LiveSpecDrivenCard({
       onOpenPullRequest={onOpenPullRequest}
       onBuildPlan={onBuildPlan}
       onSplitPlan={onSplitPlan}
+      labCollapsed={labCollapsed}
     />
   )
 }
@@ -1689,6 +1698,7 @@ function SpecDrivenCard({
   onOpenPullRequest,
   onBuildPlan,
   onSplitPlan,
+  labCollapsed,
 }: {
   specDriven: SpecDrivenMessageState
   isStreaming: boolean
@@ -1718,6 +1728,8 @@ function SpecDrivenCard({
   onBuildPlan?: LabChangeAction
   /** A lab plan card\'s "Split into issues"; hidden when omitted. */
   onSplitPlan?: LabChangeAction
+  /** A lab run card that is not the conversation's latest: shown folded, with a button to open it. */
+  labCollapsed?: boolean
 }) {
   const { t } = useTranslation()
   // costUsd is rendered in the finished-run summary only and explicitly marked
@@ -2103,7 +2115,7 @@ function SpecDrivenCard({
         </div>
         {lab ? (
           <Suspense fallback={null}>
-            <LabRunResult lab={lab} details={labRun} onOpenPullRequest={onOpenPullRequest} onBuildPlan={onBuildPlan} onSplitPlan={onSplitPlan} />
+            <LabRunResult lab={lab} details={labRun} onOpenPullRequest={onOpenPullRequest} onBuildPlan={onBuildPlan} onSplitPlan={onSplitPlan} collapsed={labCollapsed} />
           </Suspense>
         ) : null}
         {runMode === "modify" && !lab ? (

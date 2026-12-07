@@ -153,6 +153,31 @@ describe('lab run card: plan', () => {
     expect(screen.queryByRole('button', { name: /Open pull request/ })).toBeNull();
   });
 
+  it('shows each step on one line until the reader opens them, and folds an earlier card', () => {
+    const lab = extractLabRun(PLAN_PAYLOAD) as SpecDrivenLabView;
+    const { rerender } = render(
+      <Provider store={store}>
+        <LabRunResult lab={lab} />
+      </Provider>,
+    );
+    const steps = screen.getByTestId('lab-plan-steps');
+    expect(steps.querySelectorAll('.line-clamp-1')).toHaveLength(lab.plan!.steps.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Show the full steps' }));
+    expect(steps.querySelectorAll('.line-clamp-1')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Show one line each' })).toBeTruthy();
+
+    // An earlier card of the conversation is folded to its heading, and opens on demand.
+    rerender(
+      <Provider store={store}>
+        <LabRunResult lab={lab} collapsed />
+      </Provider>,
+    );
+    expect(screen.getByTestId('lab-card-folded')).toHaveTextContent(`An earlier plan, ${lab.plan!.steps.length} steps`);
+    expect(screen.queryByTestId('lab-plan-steps')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(screen.getByTestId('lab-plan-steps')).toBeTruthy();
+  });
+
   it('renders the plan summary, steps and questions as Markdown (E2E A-5)', () => {
     const plan = {
       ...PLAN_PAYLOAD.plan,

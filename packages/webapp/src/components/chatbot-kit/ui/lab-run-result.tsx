@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from "react"
+import React, { Suspense, useEffect, useState } from "react"
 import type { TFunction } from "i18next"
 import {
   CheckCircle2,
@@ -270,6 +270,8 @@ function ChangeRow({ lab, planVersion }: { lab: SpecDrivenLabView; planVersion: 
 
 function PlanView({ lab, onBuildPlan, onSplitPlan }: { lab: SpecDrivenLabView; onBuildPlan?: LabChangeAction; onSplitPlan?: LabChangeAction }) {
   const { t } = useTranslation()
+  // A step names its files in a paragraph: one line each until the reader asks for more.
+  const [stepsOpen, setStepsOpen] = useState(false)
   const title = t("lab.runCard.planRegion", { defaultValue: "Plan" })
   const plan = lab.plan
   return (
@@ -281,11 +283,28 @@ function PlanView({ lab, onBuildPlan, onSplitPlan }: { lab: SpecDrivenLabView; o
       ) : null}
       {plan && plan.steps.length > 0 ? (
         <div>
-          <p className="font-medium text-foreground">{t("lab.runCard.steps", { defaultValue: "Steps" })}</p>
-          <ol className="mt-0.5 list-decimal space-y-0.5 pl-4 text-muted-foreground">
+          <p className="flex items-center justify-between gap-2">
+            <span className="font-medium text-foreground">
+              {t("lab.runCard.steps", { defaultValue: "Steps" })}{" "}
+              <span className="font-normal tabular-nums text-muted-foreground">{plan.steps.length}</span>
+            </span>
+            <button
+              type="button"
+              aria-expanded={stepsOpen}
+              onClick={() => setStepsOpen((open) => !open)}
+              className="rounded text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+            >
+              {stepsOpen
+                ? t("lab.runCard.stepsLess", { defaultValue: "Show one line each" })
+                : t("lab.runCard.stepsMore", { defaultValue: "Show the full steps" })}
+            </button>
+          </p>
+          <ol data-testid="lab-plan-steps" className="mt-0.5 list-decimal space-y-0.5 pl-4 text-muted-foreground">
             {plan.steps.map((step, i) => (
               <li key={i}>
-                <MarkdownRenderer>{step}</MarkdownRenderer>
+                <div className={stepsOpen ? undefined : "line-clamp-1 [&_*]:inline"}>
+                  <MarkdownRenderer>{step}</MarkdownRenderer>
+                </div>
               </li>
             ))}
           </ol>
@@ -408,7 +427,7 @@ function CheckRow({ check }: { check: SpecDrivenLabView["checks"][number] }) {
             · {formatCheckDuration(seconds)}
           </span>
         ) : null}
-        {check.summary ? (
+        {check.summary && check.summary !== check.title ? (
           <p className={cn("whitespace-pre-line break-words", check.passed || check.skipped ? "text-muted-foreground" : tone)}>
             {check.summary}
           </p>
@@ -649,6 +668,7 @@ export function LabRunResult({
   onOpenPullRequest,
   onBuildPlan,
   onSplitPlan,
+  collapsed,
 }: {
   lab: SpecDrivenLabView
   /** Absent on a card saved before the server sent them. */
@@ -657,8 +677,37 @@ export function LabRunResult({
   onBuildPlan?: LabChangeAction
   /** "Split into N issues" on a plan that proposes a split; hidden when omitted. */
   onSplitPlan?: LabChangeAction
+  /** An earlier card of the conversation: folded to its heading until opened. */
+  collapsed?: boolean
 }) {
   const { t } = useTranslation()
+  const [open, setOpen] = useState(!collapsed)
+  // The latest card becomes an earlier one when a new run ends: it folds then, unless the reader opened it.
+  useEffect(() => {
+    setOpen(!collapsed)
+  }, [collapsed])
+  if (!open) {
+    const files = fileCount(lab)
+    return (
+      <>
+        <ChangeRow lab={lab} planVersion={details?.planVersion ?? null} />
+        <p data-testid="lab-card-folded" className="flex items-center justify-between gap-2 border-t border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <span>
+            {lab.step === "plan"
+              ? t("lab.runCard.foldedPlan", { defaultValue: "An earlier plan, {{steps}} steps", steps: lab.plan?.steps.length ?? 0 })
+              : t("lab.runCard.foldedBuild", { defaultValue: "An earlier build, {{files}} changed files", files })}
+          </span>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="rounded text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+          >
+            {t("lab.runCard.unfold", { defaultValue: "Show" })}
+          </button>
+        </p>
+      </>
+    )
+  }
   return (
     <>
       <ChangeRow lab={lab} planVersion={details?.planVersion ?? null} />
