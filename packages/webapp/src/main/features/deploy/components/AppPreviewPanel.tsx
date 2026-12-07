@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppWindow, ExternalLink, Link2, Loader2, RotateCw, X } from 'lucide-react';
+import { AppWindow, ExternalLink, Link2, Loader2, RotateCw, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { readAppPreviewWidth, writeAppPreviewWidth } from '../../../shared/services/storage/testAppStorage';
@@ -34,6 +34,8 @@ interface AppPreviewPanelProps {
   onDeploy: () => void;
   /** Tries the failed deploy again. */
   onRetry: () => void;
+  /** Removes the app from the app host: the link stops working. */
+  onRemove: () => void;
   onClose: () => void;
 }
 
@@ -80,6 +82,7 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
   canDeploy,
   onDeploy,
   onRetry,
+  onRemove,
   onClose,
 }) => {
   const { t } = useTranslation();
@@ -295,6 +298,17 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
                 >
                   <ExternalLink className="size-4" />
                 </a>
+              </Button>
+            </IconButton>
+            <IconButton label={t('deploy.appPreview.remove')}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-destructive"
+                onClick={onRemove}
+                aria-label={t('deploy.appPreview.remove')}
+              >
+                <Trash2 className="size-4" />
               </Button>
             </IconButton>
           </>

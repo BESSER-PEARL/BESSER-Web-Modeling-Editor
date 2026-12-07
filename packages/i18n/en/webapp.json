@@ -1934,6 +1934,9 @@
       "updating": "Updating the test app…",
       "updatingHint": "The current version stays online until the new one is ready.",
       "updateFailed": "The update failed. The previous version is still running.",
+      "remove": "Remove the test app",
+      "removeTitle": "Remove the test app?",
+      "removeDescription": "The link stops working and the app's data is deleted. You can deploy the app again later.",
       "dismissWarning": "Dismiss the warning"
     }
   },

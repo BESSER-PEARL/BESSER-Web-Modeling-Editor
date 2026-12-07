@@ -1926,6 +1926,9 @@
       "updating": "S'està actualitzant l'aplicació de prova…",
       "updatingHint": "La versió actual continua en línia fins que la nova és a punt.",
       "updateFailed": "L'actualització ha fallat. La versió anterior continua funcionant.",
+      "remove": "Elimina l'aplicació de prova",
+      "removeTitle": "Voleu eliminar l'aplicació de prova?",
+      "removeDescription": "L'enllaç deixa de funcionar i les dades de l'aplicació s'eliminen. La podeu tornar a desplegar més tard.",
       "dismissWarning": "Descarta l'avís"
     }
   },

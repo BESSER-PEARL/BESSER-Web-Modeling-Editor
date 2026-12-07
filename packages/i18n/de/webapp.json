@@ -1926,6 +1926,9 @@
       "updating": "Test-App wird aktualisiert…",
       "updatingHint": "Die aktuelle Version bleibt online, bis die neue bereit ist.",
       "updateFailed": "Die Aktualisierung ist fehlgeschlagen. Die vorherige Version läuft weiter.",
+      "remove": "Test-App entfernen",
+      "removeTitle": "Test-App entfernen?",
+      "removeDescription": "Der Link funktioniert nicht mehr und die Daten der App werden gelöscht. Sie können die App später erneut bereitstellen.",
       "dismissWarning": "Warnung schließen"
     }
   },

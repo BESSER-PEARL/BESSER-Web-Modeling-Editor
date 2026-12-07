@@ -1926,6 +1926,9 @@
       "updating": "Mise à jour de l'application de test…",
       "updatingHint": "La version actuelle reste en ligne jusqu'à ce que la nouvelle soit prête.",
       "updateFailed": "La mise à jour a échoué. La version précédente fonctionne toujours.",
+      "remove": "Supprimer l'application de test",
+      "removeTitle": "Supprimer l'application de test ?",
+      "removeDescription": "Le lien cesse de fonctionner et les données de l'application sont supprimées. Vous pourrez la déployer à nouveau plus tard.",
       "dismissWarning": "Ignorer l'avertissement"
     }
   },

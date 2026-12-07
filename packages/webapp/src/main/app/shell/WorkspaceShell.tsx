@@ -1161,6 +1161,18 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     }
     await testLink.deploy();
   });
+  // The panel's icon is one click from the app: removing a public link and its data asks first.
+  const removeTestApp = useStableCallback(async () => {
+    if (
+      await globalConfirm({
+        title: t('deploy.appPreview.removeTitle'),
+        description: t('deploy.appPreview.removeDescription'),
+        confirmLabel: t('deploy.testLink.remove'),
+      })
+    ) {
+      await testLink.remove();
+    }
+  });
   const retryTestLink = useStableCallback(() => {
     const failedRun = testLink.view.kind === 'failed' ? testLink.view.runId : undefined;
     void (failedRun ? testLink.deployRun(failedRun) : deployGeneratorApp());
@@ -1434,6 +1446,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               canDeploy={testLink.canDeploy}
               onDeploy={() => void deployGeneratorApp()}
               onRetry={retryTestLink}
+              onRemove={() => void removeTestApp()}
               onClose={() => setIsAppPreviewOpen(false)}
             />
           </Suspense>

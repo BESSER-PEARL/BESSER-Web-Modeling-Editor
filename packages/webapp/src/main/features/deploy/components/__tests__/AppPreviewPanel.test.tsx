@@ -44,6 +44,7 @@ const NO_WARNINGS: string[] = [];
 const renderPanel = (view: TestLinkView, canDeploy = true, warnings = NO_WARNINGS) => {
   const onDeploy = vi.fn();
   const onRetry = vi.fn();
+  const onRemove = vi.fn();
   const onClose = vi.fn();
   const panel = (next: TestLinkView, nextWarnings: string[]) => (
     <TooltipProvider>
@@ -53,6 +54,7 @@ const renderPanel = (view: TestLinkView, canDeploy = true, warnings = NO_WARNING
         canDeploy={canDeploy}
         onDeploy={onDeploy}
         onRetry={onRetry}
+        onRemove={onRemove}
         onClose={onClose}
       />
     </TooltipProvider>
@@ -61,6 +63,7 @@ const renderPanel = (view: TestLinkView, canDeploy = true, warnings = NO_WARNING
   return {
     onDeploy,
     onRetry,
+    onRemove,
     onClose,
     rerender: (next: TestLinkView, nextWarnings = warnings) => rerender(panel(next, nextWarnings)),
     unmount,
@@ -139,6 +142,16 @@ describe('AppPreviewPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload the app' }));
     expect(screen.getByRole('status')).toHaveTextContent('Loading the app…');
+  });
+
+  it('removes the app from its button, and offers none while there is no app', () => {
+    const { onRemove, unmount } = renderPanel(ready());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the test app' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderPanel({ kind: 'intro' });
+    expect(screen.queryByRole('button', { name: 'Remove the test app' })).toBeNull();
   });
 
   it('reloads the app from its button', () => {
@@ -302,6 +315,7 @@ describe('AppPreviewPanel width', () => {
           canDeploy
           onDeploy={vi.fn()}
           onRetry={vi.fn()}
+          onRemove={vi.fn()}
           onClose={vi.fn()}
         />
       </TooltipProvider>,
@@ -364,6 +378,7 @@ describe('AppPreviewPanel and TestLinkDialog', () => {
           canDeploy
           onDeploy={() => void testLink.deploy()}
           onRetry={() => {}}
+          onRemove={() => {}}
           onClose={() => {}}
         />
         <TestLinkDialog

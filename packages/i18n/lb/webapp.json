@@ -1926,6 +1926,9 @@
       "updating": "D'Test-App gëtt aktualiséiert…",
       "updatingHint": "Déi aktuell Versioun bleift online, bis déi nei prett ass.",
       "updateFailed": "D'Aktualiséierung ass feelgeschloen. Déi vireg Versioun leeft weider.",
+      "remove": "Test-App ewechhuelen",
+      "removeTitle": "Test-App ewechhuelen?",
+      "removeDescription": "De Link funktionéiert net méi an d'Date vun der App gi geläscht. Dir kënnt d'App méi spéit nees deployéieren.",
       "dismissWarning": "Warnung ofweisen"
     }
   },

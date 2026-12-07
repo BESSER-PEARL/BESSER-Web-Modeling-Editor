@@ -1926,6 +1926,9 @@
       "updating": "Actualizando la aplicación de prueba…",
       "updatingHint": "La versión actual sigue en línea hasta que la nueva esté lista.",
       "updateFailed": "La actualización ha fallado. La versión anterior sigue funcionando.",
+      "remove": "Eliminar la aplicación de prueba",
+      "removeTitle": "¿Eliminar la aplicación de prueba?",
+      "removeDescription": "El enlace deja de funcionar y los datos de la aplicación se eliminan. Puede volver a desplegarla más tarde.",
       "dismissWarning": "Descartar el aviso"
     }
   },
