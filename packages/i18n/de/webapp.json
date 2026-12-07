@@ -5537,6 +5537,9 @@
         "refreshManual": "Von Hand und beim Start einer Änderung",
         "runs": "Gleichzeitige Läufe",
         "slots": "Vorschau-Slots",
+        "testSuites": "Testsuiten",
+        "testSuitesCi": "In der CI des Pull Requests (das Lab führt die Tests aus, die eine Änderung geschrieben hat)",
+        "testSuitesLab": "Im Lab, vor dem Push",
         "title": "Grenzen (auf dem Server festgelegt)"
       },
       "notes": {

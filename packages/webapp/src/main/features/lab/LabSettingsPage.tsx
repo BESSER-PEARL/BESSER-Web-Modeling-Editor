@@ -244,6 +244,12 @@ const UsageCard: React.FC<{ settings: LabSettingsResponse; audit: LabAuditRespon
     [t('lab.settings.limits.runs', { defaultValue: 'Runs at once' }), String(limits.maxConcurrentRuns)],
     [t('lab.settings.limits.slots', { defaultValue: 'Preview slots' }), String(limits.previewSlots)],
     [
+      t('lab.settings.limits.testSuites', { defaultValue: 'Test suites' }),
+      limits.testSuites === 'ci'
+        ? t('lab.settings.limits.testSuitesCi', { defaultValue: "On the pull request's CI (the lab runs the tests a change wrote)" })
+        : t('lab.settings.limits.testSuitesLab', { defaultValue: 'In the lab, before a push' }),
+    ],
+    [
       t('lab.settings.limits.refresh', { defaultValue: 'Base refresh' }),
       limits.baseRefreshMinutes > 0
         ? t('lab.settings.limits.refreshEvery', {

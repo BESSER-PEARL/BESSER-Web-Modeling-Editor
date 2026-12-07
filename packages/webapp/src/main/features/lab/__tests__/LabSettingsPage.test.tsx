@@ -58,6 +58,7 @@ const SETTINGS: LabSettingsResponse = {
     instanceMonthlyUsd: 300,
     maxConcurrentRuns: 2,
     previewSlots: 2,
+    testSuites: 'ci',
     baseRefreshMinutes: 60,
   },
   admins: ['jordi'],
@@ -164,6 +165,7 @@ describe('LabSettingsPage', () => {
     expect(spenders.map((row) => row.textContent)).toEqual(['@jordi$30', '@ana$12.40']);
     expect(usage).toHaveTextContent('Per run$5');
     expect(usage).toHaveTextContent('Runs at once2');
+    expect(usage).toHaveTextContent("Test suitesOn the pull request's CI");
     expect(usage).toHaveTextContent('Base refreshEvery 60 min');
     expect(usage).toHaveTextContent('@jordi');
 

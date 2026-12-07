@@ -5537,6 +5537,9 @@
         "refreshManual": "A mà i quan comença un canvi",
         "runs": "Execucions simultànies",
         "slots": "Espais de previsualització",
+        "testSuites": "Suites de proves",
+        "testSuitesCi": "A la CI de la pull request (el lab executa les proves que ha escrit el canvi)",
+        "testSuitesLab": "Al lab, abans d'un push",
         "title": "Límits (definits al servidor)"
       },
       "notes": {

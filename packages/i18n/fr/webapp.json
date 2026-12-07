@@ -5537,6 +5537,9 @@
         "refreshManual": "À la main et au début d’une modification",
         "runs": "Exécutions simultanées",
         "slots": "Emplacements d’aperçu",
+        "testSuites": "Suites de tests",
+        "testSuitesCi": "Dans la CI de la pull request (le lab exécute les tests écrits par la modification)",
+        "testSuitesLab": "Dans le lab, avant un push",
         "title": "Limites (définies sur le serveur)"
       },
       "notes": {

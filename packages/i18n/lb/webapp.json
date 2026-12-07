@@ -5537,6 +5537,9 @@
         "refreshManual": "Vun Hand a beim Start vun enger Ännerung",
         "runs": "Leef gläichzäiteg",
         "slots": "Virschau-Slots",
+        "testSuites": "Testsuiten",
+        "testSuitesCi": "An der CI vum Pull Request (de Lab féiert d'Tester aus, déi eng Ännerung geschriwwen huet)",
+        "testSuitesLab": "Am Lab, virum Push",
         "title": "Limitten (um Server festgeluecht)"
       },
       "notes": {

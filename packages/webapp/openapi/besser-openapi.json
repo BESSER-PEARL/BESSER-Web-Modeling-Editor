@@ -9861,6 +9861,14 @@
             "type": "integer",
             "title": "Maxconcurrentruns"
           },
+          "testSuites": {
+            "type": "string",
+            "enum": [
+              "lab",
+              "ci"
+            ],
+            "title": "Testsuites"
+          },
           "previewSlots": {
             "type": "integer",
             "title": "Previewslots"
@@ -9876,6 +9884,7 @@
           "userMonthlyUsd",
           "instanceMonthlyUsd",
           "maxConcurrentRuns",
+          "testSuites",
           "previewSlots",
           "baseRefreshMinutes"
         ],

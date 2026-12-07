@@ -5537,6 +5537,9 @@
         "refreshManual": "By hand and when a change starts",
         "runs": "Runs at once",
         "slots": "Preview slots",
+        "testSuites": "Test suites",
+        "testSuitesCi": "On the pull request's CI (the lab runs the tests a change wrote)",
+        "testSuitesLab": "In the lab, before a push",
         "title": "Limits (set on the server)"
       },
       "notes": {

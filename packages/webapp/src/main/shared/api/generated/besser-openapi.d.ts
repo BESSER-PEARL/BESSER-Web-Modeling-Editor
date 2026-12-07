@@ -3898,6 +3898,11 @@ export interface components {
             instanceMonthlyUsd: number;
             /** Maxconcurrentruns */
             maxConcurrentRuns: number;
+            /**
+             * Testsuites
+             * @enum {string}
+             */
+            testSuites: "lab" | "ci";
             /** Previewslots */
             previewSlots: number;
             /** Baserefreshminutes */
