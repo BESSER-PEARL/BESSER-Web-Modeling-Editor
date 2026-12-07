@@ -216,6 +216,13 @@ export const sessionStorageSpecDrivenPushIntent = localStoragePrefix + 'smart_ge
 // straight to the GitHub repo picker (consuming-and-clearing this flag once).
 export const sessionStorageContinueFromGithubIntent = localStoragePrefix + 'continue_from_github_intent';
 
+// `?buml=` import connect-first intent.
+// When a `?buml=` link points to a file only the user's GitHub sign-in can
+// read and this tab has none, we stash the link here and kick off the GitHub
+// OAuth redirect. After the redirect back, the project bootstrap consumes it
+// (clearing it first, so the import cannot loop) and imports the file.
+export const sessionStorageBumlImportIntent = localStoragePrefix + 'buml_import_intent';
+
 // Every other Web Storage key. Read and written only through the modules in
 // shared/services/storage/ (ESLint forbids storage access anywhere else). Some
 // predate the `besser_` prefix; the spellings are kept so users keep their data.
