@@ -1,19 +1,26 @@
-import React, { useMemo, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
+import type { TFunction } from "i18next"
 import { cva, type VariantProps } from "class-variance-authority"
 import { motion } from "framer-motion"
 import {
   AlertTriangle,
   AppWindow,
   Ban,
+  Bell,
+  BellRing,
   CheckCircle2,
   ChevronRight,
+  Circle,
   Code2,
   Download,
+  FastForward,
+  FileSearch,
   FolderOpen,
   Github,
   HelpCircle,
   Info,
   Loader2,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -27,15 +34,28 @@ import { cn } from "@/lib/utils"
 import { badgeVariants } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppSelector } from "@/main/app/store/hooks"
-import { selectLiveSpecDrivenRun } from "@/main/features/spec-driven/state/specDrivenSlice"
+import {
+  phaseStats,
+  selectLiveSpecDrivenRun,
+  unresolvedBlockerCount,
+} from "@/main/features/spec-driven/state/specDrivenSlice"
+import {
+  canOfferRunNotification,
+  isRunNotificationOn,
+  turnOnRunNotification,
+} from "@/main/features/spec-driven/runFinishNotice"
+import type { AssistantTurnUsage } from "@/main/shared/types/project"
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenMessageState,
   SpecDrivenPhaseView,
+  SpecDrivenRunTotals,
+  SpecDrivenToolCallView,
   SpecDrivenVerificationItemView,
   SpecDrivenVerificationView,
   SpecDrivenWarningView,
 } from "@/main/features/spec-driven/types"
-import { cancelSpecDrivenRun } from "@/main/shared/api/specDriven"
+import { cancelSpecDrivenRun, finishSpecDrivenRun } from "@/main/shared/api/specDriven"
 import {
   fetchAndSaveSpecDrivenArtifact,
   fetchSpecDrivenArtifactBlob,
@@ -55,9 +75,17 @@ import {
 } from "@/components/ui/dialog"
 import { FilePreview } from "@/components/chatbot-kit/ui/file-preview"
 import { useObjectUrl } from "@/components/chatbot-kit/hooks/use-object-url"
-import { useDownloadTtlMinutes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
+import { useRunLifetimes } from "@/components/chatbot-kit/hooks/use-download-ttl-minutes"
+import { useFinishNowOffered } from "@/components/chatbot-kit/hooks/use-finish-now-offered"
+import { useRunModelOffer } from "@/main/features/spec-driven/runModelOffer"
+import { useSpecDrivenRunExpired } from "@/main/shared/utils/specDrivenExpiry"
 import { MarkdownRenderer } from "@/components/chatbot-kit/ui/markdown-renderer"
 import { describeToolCall } from "@/components/chatbot-kit/ui/spec-driven-actions"
+import {
+  fixAttemptCount,
+  repairTimeline,
+  type FindingsSegment,
+} from "@/components/chatbot-kit/ui/run-repairs"
 import { track } from "@/main/shared/services/analytics/events"
 
 const chatBubbleVariants = cva(
@@ -190,6 +218,8 @@ export interface Message {
   injectionType?: string
   /** Structured spec-driven run state, rendered as a card. */
   specDriven?: SpecDrivenMessageState
+  /** LLM usage of the exchange this message opens (or, restored from a project, closes), per agent turn. */
+  turnUsage?: Record<string, AssistantTurnUsage>
 }
 
 export interface ChatMessageProps extends Message {
@@ -205,6 +235,16 @@ export interface ChatMessageProps extends Message {
    * hidden (e.g. contexts without a project).
    */
   onPushToGithub?: (runId: string) => void
+  /**
+   * Starts a new run for the project once a card's result has expired.
+   * When omitted, the expired card only explains what happened.
+   */
+  onGenerateAgain?: () => void
+  /**
+   * Resumes an interrupted run the server kept (`specDriven.resumable`).
+   * Supplied only when this page can send the run's request again.
+   */
+  onResume?: (runId: string) => void
   /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test links are off. */
   testApp?: SpecDrivenTestApp
 }
@@ -279,7 +319,7 @@ function MessageBadge({ message }: { message: ChatMessageProps }) {
 
 function StreamingCursor() {
   return (
-    <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none" />
+    <span data-testid="streaming-cursor" className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none" />
   )
 }
 
@@ -330,6 +370,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     injectionType,
     specDriven,
     onPushToGithub,
+    onGenerateAgain,
+    onResume,
     testApp,
   } = props
   const files = useMemo(() => {
@@ -487,6 +529,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             fallback={specDriven}
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
+            onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
             testApp={testApp}
           />
         ) : (
@@ -494,6 +538,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             specDriven={specDriven}
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
+            onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
             testApp={testApp}
           />
         )}
@@ -607,8 +653,9 @@ const GeneratedFilesDialog = React.lazy(
 function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["status"] }) {
   if (status === "running") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
-        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
+        {/* A dot, not a spinner: the activity strip below is the card's one spinner. */}
+        <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
         Running
       </span>
     )
@@ -629,55 +676,215 @@ function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState["stat
   )
 }
 
+/** A phase's duration, LLM turns and (once the run has ended) estimated cost. */
+function PhaseStats({ stats, showCost }: { stats: SpecDrivenRunTotals; showCost: boolean }) {
+  const { t } = useTranslation()
+  const parts = [stats.elapsedSeconds < 1 ? "<1s" : formatDuration(stats.elapsedSeconds)]
+  if (stats.turns > 0) parts.push(t("assistant.runTrace.turns", { count: stats.turns }))
+  // Sub-cent phases are common; two decimals would show them as "$0.00".
+  const cost = showCost && stats.usd > 0
+    ? `~$${stats.usd < 0.01 ? stats.usd.toFixed(4) : stats.usd.toFixed(2)}`
+    : null
+  return (
+    <span
+      data-testid="phase-stats"
+      title={t("assistant.runTrace.stats")}
+      className="shrink-0 font-mono text-[10.5px] tabular-nums text-muted-foreground/80"
+    >
+      {parts.join(" · ")}
+      {cost ? <span title={t("assistant.runTrace.costEstimate")}> · {cost}</span> : null}
+    </span>
+  )
+}
+
+function ToolCallList({ calls }: { calls: SpecDrivenToolCallView[] }) {
+  return (
+    <ul className="flex flex-col font-mono text-[11px] leading-[1.75]">
+      {calls.map((tc, j) => {
+        const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
+        return (
+          <li
+            key={`${tc.turn}-${tc.tool}-${j}`}
+            title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
+            className="flex min-w-0 gap-2.5"
+          >
+            <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
+            <span className="truncate text-muted-foreground">{target}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+const FINDINGS_SHOWN = 5
+/** A step shorter than this needs no timer; past it, a user starts to wonder. */
+const STEP_SECONDS_SHOWN_FROM = 20
+
+/** One validation round: what failed, and against the round before, what got fixed. */
+function FindingsRound({ segment }: { segment: FindingsSegment }) {
+  const { t } = useTranslation()
+  const { round, diff } = segment
+  const [showAll, setShowAll] = useState(false)
+  const title = round.restored
+    ? t("assistant.runTrace.restored")
+    : round.attempt === 0
+      ? t("assistant.runTrace.firstCheck")
+      : t("assistant.runTrace.recheck", { attempt: round.attempt })
+  const summary =
+    round.blockerCount === 0
+      ? t("assistant.runTrace.noBlockers")
+      : [
+          t("assistant.runTrace.blockers", { count: round.blockerCount }),
+          round.issueCount > round.blockerCount
+            ? t("assistant.runTrace.ofFindings", { count: round.issueCount })
+            : null,
+        ].filter(Boolean).join(" ")
+  const items: { message: string; state: "fixed" | "remaining" | "added" | "open" }[] = diff
+    ? [
+        ...diff.fixed.map((message) => ({ message, state: "fixed" as const })),
+        ...diff.remaining.map((message) => ({ message, state: "remaining" as const })),
+        ...diff.added.map((message) => ({ message, state: "added" as const })),
+      ]
+    : round.blockers.map((message) => ({ message, state: "open" as const }))
+  const shown = showAll ? items : items.slice(0, FINDINGS_SHOWN)
+  const unshown = items.length - shown.length
+  // The backend lists a capped number of blockers; the rest are only counted.
+  const unlisted = round.blockerCount - round.blockers.length
+  const stateLabel = {
+    fixed: t("assistant.runTrace.fixed"),
+    remaining: t("assistant.runTrace.stillFailing"),
+    added: t("assistant.runTrace.new"),
+    open: "",
+  }
+  const stateClass = {
+    fixed: "text-emerald-600 dark:text-emerald-400",
+    remaining: "text-red-600 dark:text-red-400",
+    added: "text-amber-600 dark:text-amber-400",
+    open: "",
+  }
+  return (
+    <li data-testid="findings-round" className="py-1">
+      <div className="flex items-center gap-1.5">
+        {round.blockerCount === 0 ? (
+          <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        ) : (
+          <ShieldAlert className="h-3 w-3 shrink-0 text-red-600 dark:text-red-400" />
+        )}
+        <span className="font-medium text-foreground">{title}</span>
+        <span className="text-muted-foreground">· {summary}</span>
+      </div>
+      {shown.length > 0 ? (
+        <ul className="mt-0.5 flex flex-col gap-0.5 pl-[18px] font-mono text-[10.5px] leading-[1.6]">
+          {shown.map((item, i) => (
+            <li key={`${item.state}-${i}`} className="flex min-w-0 gap-2">
+              {diff ? (
+                <span className={cn("w-[84px] shrink-0 font-sans text-[10px] font-medium", stateClass[item.state])}>
+                  {stateLabel[item.state]}
+                </span>
+              ) : (
+                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-red-500/70" />
+              )}
+              <span
+                className={cn(
+                  "min-w-0 [overflow-wrap:anywhere]",
+                  item.state === "fixed" ? "text-muted-foreground/70 line-through" : "text-muted-foreground",
+                )}
+              >
+                {item.message}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {unshown > 0 ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="ml-[18px] mt-0.5 rounded px-1 text-[10.5px] text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          + {t("assistant.runTrace.more", { count: unshown })}
+        </button>
+      ) : unlisted > 0 && (showAll || items.length <= FINDINGS_SHOWN) ? (
+        <span className="ml-[18px] text-[10.5px] text-muted-foreground">
+          + {t("assistant.runTrace.more", { count: unlisted })}
+        </span>
+      ) : null}
+    </li>
+  )
+}
+
 function SpecDrivenPhaseRow({
   phase,
   isActivePhase,
+  stats,
+  showCost,
 }: {
   phase: SpecDrivenPhaseView
   isActivePhase: boolean
+  /** What this phase took; absent for rows an older backend did not stamp. */
+  stats?: SpecDrivenRunTotals
+  showCost: boolean
 }) {
+  const { t } = useTranslation()
   const hasTools = phase.toolCalls.length > 0
   const hasDetails = typeof phase.details === "string" && phase.details.length > 0
-  const isExpandable = hasTools || hasDetails
+  const segments = useMemo(() => repairTimeline(phase), [phase])
+  const attempts = fixAttemptCount(segments)
+  // Findings are worth opening when a check failed; a clean check is the row's own message.
+  const hasFindings = (phase.findings ?? []).some((r) => r.blockerCount > 0 || r.restored)
+  const isExpandable = hasTools || hasDetails || hasFindings
   const [expanded, setExpanded] = useState(false)
 
-  // Toggle label: prefer the action count (familiar metric); otherwise
-  // a generic "details" link for phases that only carry prose (e.g.
-  // gap analyser surfacing its task list).
-  const toggleLabel = hasTools
-    ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? "action" : "actions"}`
-    : "details"
+  // Toggle label: fix attempts on a validate row that repaired; otherwise the
+  // action count (familiar metric); otherwise a generic "details" link for
+  // phases that only carry prose (e.g. the gap analyser's task list).
+  const toggleLabel = hasFindings
+    ? attempts > 0
+      ? t("assistant.runTrace.fixAttempts", { count: attempts })
+      : t("assistant.runTrace.findings")
+    : hasTools
+      ? `${phase.toolCalls.length} ${phase.toolCalls.length === 1 ? "action" : "actions"}`
+      : "details"
 
   return (
     <li className="border-b border-border/40 last:border-b-0">
-      <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex min-w-0 items-baseline gap-2 px-3 py-1.5">
+        {/* The active phase is marked by colour; the activity strip below carries the spinner. */}
+        <span
+          className={cn(
+            "shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wider",
+            isActivePhase ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground",
+          )}
+        >
           {phase.phase}
         </span>
-        <span className="text-xs font-medium text-foreground">
+        <span className="min-w-0 truncate text-xs font-medium text-foreground">
           {phase.label}
         </span>
         {phase.message && phase.message !== phase.label ? (
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="min-w-0 truncate text-xs text-muted-foreground">
             — {phase.message}
           </span>
         ) : null}
-        {isActivePhase ? (
-          <Loader2 className="ml-1 h-3 w-3 animate-spin text-muted-foreground" />
-        ) : null}
-        {isExpandable ? (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-            aria-label={expanded ? "Hide details" : "Show details"}
-            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <span>{toggleLabel}</span>
-            <ChevronRight
-              className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
-            />
-          </button>
+        {stats || isExpandable ? (
+          <span className="ml-auto flex shrink-0 items-baseline gap-2">
+            {stats ? <PhaseStats stats={stats} showCost={showCost} /> : null}
+            {isExpandable ? (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                aria-expanded={expanded}
+                aria-label={expanded ? "Hide details" : "Show details"}
+                className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <span>{toggleLabel}</span>
+                <ChevronRight
+                  className={`h-3 w-3 transition-transform ${expanded ? "rotate-90" : ""}`}
+                />
+              </button>
+            ) : null}
+          </span>
         ) : null}
       </div>
       {expanded && hasDetails ? (
@@ -685,22 +892,33 @@ function SpecDrivenPhaseRow({
           <MarkdownRenderer>{phase.details!}</MarkdownRenderer>
         </div>
       ) : null}
-      {expanded && hasTools ? (
-        <ul className="flex flex-col px-3 pb-2 pl-6 font-mono text-[11px] leading-[1.75]">
-          {phase.toolCalls.map((tc, j) => {
-            const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary)
-            return (
-              <li
-                key={`${tc.turn}-${tc.tool}-${j}`}
-                title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ""}`}
-                className="flex min-w-0 gap-2.5"
-              >
-                <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
-                <span className="truncate text-muted-foreground">{target}</span>
+      {expanded && hasFindings ? (
+        <ol data-testid="repair-timeline" className="flex flex-col px-3 pb-2 pl-6 text-[11px]">
+          {segments.map((segment, i) =>
+            segment.kind === "findings" ? (
+              <FindingsRound key={`f-${i}`} segment={segment} />
+            ) : (
+              <li key={`c-${i}`} className="py-1">
+                {segment.attempt !== undefined ? (
+                  <div className="font-medium text-foreground">
+                    {segment.calls.length > 0
+                      ? t("assistant.runTrace.attempt", { attempt: segment.attempt })
+                      : t("assistant.runTrace.attemptNoCalls", { attempt: segment.attempt })}
+                  </div>
+                ) : null}
+                {segment.calls.length > 0 ? (
+                  <div className="pl-[18px]">
+                    <ToolCallList calls={segment.calls} />
+                  </div>
+                ) : null}
               </li>
             )
-          })}
-        </ul>
+          )}
+        </ol>
+      ) : expanded && hasTools ? (
+        <div className="px-3 pb-2 pl-6">
+          <ToolCallList calls={phase.toolCalls} />
+        </div>
       ) : null}
     </li>
   )
@@ -765,7 +983,7 @@ const VERIFICATION_KIND_LABELS: Record<
   check: "Check",
 }
 
-type VerificationTone = "unenforced" | "unchecked" | "verified"
+type VerificationTone = "unenforced" | "failed" | "unchecked" | "found" | "verified"
 
 const VERIFICATION_TONES: Record<
   VerificationTone,
@@ -776,10 +994,20 @@ const VERIFICATION_TONES: Record<
     chip: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200",
     rule: "border-red-200 dark:border-red-900/50",
   },
+  failed: {
+    body: "bg-orange-50/70 text-orange-900 dark:bg-orange-950/20 dark:text-orange-100",
+    chip: "bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200",
+    rule: "border-orange-200 dark:border-orange-900/40",
+  },
   unchecked: {
     body: "bg-amber-50/70 text-amber-900 dark:bg-amber-950/20 dark:text-amber-100",
     chip: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
     rule: "border-amber-200 dark:border-amber-900/40",
+  },
+  found: {
+    body: "bg-sky-50/70 text-sky-900 dark:bg-sky-950/20 dark:text-sky-100",
+    chip: "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200",
+    rule: "border-sky-200 dark:border-sky-900/40",
   },
   verified: {
     body: "bg-emerald-50/70 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-100",
@@ -855,7 +1083,7 @@ function VerificationCapNote({
 }
 
 /**
- * A ledger row for the two NON-headline states. Collapsed by default, but
+ * A ledger row for the four NON-headline states. Collapsed by default, but
  * the count is always on the row: the number is never hidden, only the
  * detail behind it.
  */
@@ -939,6 +1167,61 @@ function VerificationSection({
         <p className="border-t border-border/40 px-3 py-2 text-[11px] text-muted-foreground">
           The run counted {count} of these but sent no detail for them.
         </p>
+      ) : null}
+    </div>
+  )
+}
+
+const CHECKLIST_ICONS = {
+  done: <CheckCircle2 className="mt-px h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+  open: <Circle className="mt-px h-3.5 w-3.5 shrink-0 text-muted-foreground" />,
+  blocked: <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-amber-600" />,
+  dropped: <XCircle className="mt-px h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />,
+} as const
+
+/** The agent's checklist: a count ("3 of 8 done") that expands to the items and their state. */
+function SpecDrivenChecklist({ items }: { items: SpecDrivenChecklistItem[] }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  if (items.length === 0) return null
+  // A dropped item was not asked for: it is listed, not counted.
+  const counted = items.filter((item) => item.state !== "dropped")
+  const done = counted.filter((item) => item.state === "done").length
+  const blocked = counted.filter((item) => item.state === "blocked").length
+  return (
+    <div className="border-t border-border/40 px-3 py-1.5 text-xs">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+      >
+        <ChevronRight className={`h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`} />
+        <span>{t("assistant.runCard.checklist", { done, total: counted.length })}</span>
+        {blocked > 0 ? (
+          <span className="text-amber-700 dark:text-amber-400">
+            · {t("assistant.runCard.checklistBlocked", { count: blocked })}
+          </span>
+        ) : null}
+      </button>
+      {open ? (
+        <ul className="mt-1 flex flex-col gap-1 pl-1">
+          {items.map((item) => (
+            <li key={item.id} className="flex min-w-0 items-start gap-1.5">
+              {CHECKLIST_ICONS[item.state]}
+              <span className="sr-only">{t(`assistant.runCard.checklistState.${item.state}`)}: </span>
+              <span
+                className={cn(
+                  "min-w-0 break-words",
+                  item.state === "done" || item.state === "dropped" ? "text-muted-foreground" : "text-foreground",
+                  item.state === "dropped" && "line-through",
+                )}
+              >
+                {item.text}
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   )
@@ -1035,8 +1318,72 @@ function RunChangesSummary({
   )
 }
 
+/** The model the run's model sync changed, offered rather than loaded (features/spec-driven/runModelOffer). */
+function RunModelOfferPanel({
+  runId,
+  changes,
+  wholeResult,
+}: {
+  runId: string
+  changes: string[]
+  wholeResult: boolean
+}) {
+  const { t } = useTranslation()
+  const offer = useRunModelOffer(runId, wholeResult)
+  if (offer.state === "none") return null
+  if (offer.state === "closed") {
+    return (
+      <div className="border-t border-border/60 px-3 py-1.5 text-[11px]">
+        <Button type="button" size="xs" variant="ghost" onClick={offer.reopen}>
+          {t("assistant.runCard.modelOffer.show", { defaultValue: "Show what the run added to the model" })}
+        </Button>
+      </div>
+    )
+  }
+  const edited = offer.state === "edited"
+  const title = t("assistant.runCard.modelOffer.title", { defaultValue: "The run added to the model" })
+
+  return (
+    <section aria-label={title} className="space-y-1.5 border-t border-border/60 px-3 py-2 text-[11px]">
+      <p className="font-medium text-foreground">{title}</p>
+      {changes.length ? (
+        <ul className="space-y-0.5 text-muted-foreground">
+          {changes.map((change) => (
+            <li key={change}>{change}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className={edited ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}>
+        {edited
+          ? t("assistant.runCard.modelOffer.editedWarning", {
+              defaultValue:
+                "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+            })
+          : t("assistant.runCard.modelOffer.intro", { defaultValue: "Your diagram does not show these yet." })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="xs"
+          variant={edited ? "outline" : "default"}
+          disabled={offer.busy}
+          onClick={() => void offer.take(edited)}
+        >
+          {offer.busy ? <Loader2 className="animate-spin" /> : null}
+          {edited
+            ? t("assistant.runCard.modelOffer.replace", { defaultValue: "Replace my diagram" })
+            : t("assistant.runCard.modelOffer.update", { defaultValue: "Update my diagram" })}
+        </Button>
+        <Button type="button" size="xs" variant="ghost" disabled={offer.busy} onClick={offer.close}>
+          {t("assistant.runCard.modelOffer.notNow", { defaultValue: "Not now" })}
+        </Button>
+      </div>
+    </section>
+  )
+}
+
 /**
- * The verification report: three visually distinct states, each labelled
+ * The verification report: five visually distinct states, each labelled
  * with the TRUE total from `counts` rather than the capped list length.
  *
  * `shippedUnenforced` is the headline and is never collapsed: rules the user
@@ -1048,9 +1395,16 @@ function SpecDrivenVerificationPanel({
 }: {
   verification: SpecDrivenVerificationView
 }) {
-  const { verified, notVerified, shippedUnenforced, counts } = verification
+  const { t } = useTranslation()
+  const { verified, foundInCode, notVerified, shippedUnenforced, failed, counts } =
+    verification
   const unenforced = counts.shippedUnenforced
   const alarm = VERIFICATION_TONES.unenforced
+  // Cards saved before this state existed counted source citations as verified.
+  const splitsFoundInCode = foundInCode !== undefined
+  const foundInCodeCount = counts.foundInCode ?? foundInCode?.length ?? 0
+  // Older backends listed a failed test workflow under Could not verify.
+  const failedCount = counts.failed ?? failed?.length ?? 0
 
   // Three always-open sections cost ~10 lines of card to say "0 / 1 / 1". They
   // collapse to one summary row the user can open.
@@ -1072,9 +1426,33 @@ function SpecDrivenVerificationPanel({
             Verification
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            {failedCount > 0 ? (
+              <>
+                <span className="text-foreground">
+                  {t("assistant.chatKit.verification.summaryFailed", {
+                    defaultValue: "{{count}} ran and failed",
+                    count: failedCount,
+                  })}
+                </span>
+                <span aria-hidden>·</span>
+              </>
+            ) : null}
             <span className={counts.verified > 0 ? "text-foreground" : undefined}>
               {counts.verified} verified
             </span>
+            {splitsFoundInCode ? (
+              <>
+                <span aria-hidden>·</span>
+                <span
+                  className={foundInCodeCount > 0 ? "text-foreground" : undefined}
+                >
+                  {t("assistant.chatKit.verification.summaryFoundInCode", {
+                    defaultValue: "{{count}} found in code",
+                    count: foundInCodeCount,
+                  })}
+                </span>
+              </>
+            ) : null}
             <span aria-hidden>·</span>
             <span className={counts.notVerified > 0 ? "text-foreground" : undefined}>
               {counts.notVerified} unverified
@@ -1149,6 +1527,25 @@ function SpecDrivenVerificationPanel({
         />
       )}
 
+      {failed !== undefined ? (
+        <VerificationSection
+          label={t("assistant.chatKit.verification.failed.label", {
+            defaultValue: "Ran and failed",
+          })}
+          count={failedCount}
+          items={failed}
+          tone="failed"
+          icon={XCircle}
+          blurb={t("assistant.chatKit.verification.failed.blurb", {
+            defaultValue:
+              "A test the agent wrote ran against the app and failed; the test or the app may be wrong.",
+          })}
+          emptyNote={t("assistant.chatKit.verification.failed.empty", {
+            defaultValue: "No test that ran against the app failed.",
+          })}
+        />
+      ) : null}
+
       <VerificationSection
         label="Could not verify"
         count={counts.notVerified}
@@ -1159,20 +1556,49 @@ function SpecDrivenVerificationPanel({
         emptyNote="Everything in scope reached a verdict."
       />
 
+      {splitsFoundInCode ? (
+        <VerificationSection
+          label={t("assistant.chatKit.verification.foundInCode.label", {
+            defaultValue: "Found in the code, not run",
+          })}
+          count={foundInCodeCount}
+          items={foundInCode}
+          tone="found"
+          icon={FileSearch}
+          blurb={t("assistant.chatKit.verification.foundInCode.blurb", {
+            defaultValue:
+              "Its source is cited, but no call to the running app reached it.",
+          })}
+          emptyNote={t("assistant.chatKit.verification.foundInCode.empty", {
+            defaultValue: "Nothing rests on a source citation alone.",
+          })}
+        />
+      ) : null}
+
       <VerificationSection
         label="Verified"
         count={counts.verified}
         items={verified}
         tone="verified"
         icon={ShieldCheck}
-        blurb="Checked against the delivered code, with the evidence."
+        blurb={
+          splitsFoundInCode
+            ? t("assistant.chatKit.verification.verifiedBlurb", {
+                defaultValue:
+                  "Exercised by a call to the running app, with the evidence.",
+              })
+            : "Checked against the delivered code, with the evidence."
+        }
         emptyNote="Nothing was confirmed working in this run."
       />
 
       <p className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
-        Verified means we ran or re-checked it against the delivered code.
-        Could not verify means there is no evidence either way — it is not a
-        pass.
+        {splitsFoundInCode
+          ? t("assistant.chatKit.verification.footer", {
+              defaultValue:
+                "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass.",
+            })
+          : "Verified means we ran or re-checked it against the delivered code. Could not verify means there is no evidence either way — it is not a pass."}
       </p>
     </div>
   )
@@ -1229,17 +1655,97 @@ function renderRunCost(costUsd?: number) {
   )
 }
 
-/** The artifact stays on the server for its (server-owned) TTL after a failed save. */
-function DownloadFailedNote() {
-  const minutes = useDownloadTtlMinutes()
-  return (
-    <div className="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/30 dark:bg-amber-950/20 dark:text-amber-200">
-      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-      <span>
-        The download failed, but the generated file is still available on the
-        server for about {minutes} minutes. Use &ldquo;Download again&rdquo; to
-        retry.
+/**
+ * "Notify me when it is done" on a running card: asks the browser's permission
+ * on click; hidden where notifications are unsupported or refused.
+ */
+function RunNotifyControl() {
+  const { t } = useTranslation()
+  const [on, setOn] = useState(isRunNotificationOn)
+  const [offered, setOffered] = useState(canOfferRunNotification)
+  if (on) {
+    return (
+      <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+        <BellRing className="h-3 w-3" />
+        {t("assistant.runCard.notifyOn")}
       </span>
+    )
+  }
+  if (!offered) return null
+  return (
+    <Button
+      type="button"
+      size="xs"
+      variant="ghost"
+      className="ml-auto text-[11px] text-muted-foreground"
+      onClick={() => {
+        void turnOnRunNotification().then((granted) => {
+          setOn(granted)
+          setOffered(canOfferRunNotification())
+        })
+      }}
+    >
+      <Bell />
+      {t("assistant.runCard.notifyMe")}
+    </Button>
+  )
+}
+
+/** The configured download lifetime in words: whole hours when it is a multiple of an hour, else minutes. */
+function lifetimeText(t: TFunction, ttlSeconds: number): string {
+  return ttlSeconds >= 3600 && ttlSeconds % 3600 === 0
+    ? t("assistant.runCard.lifetimeHours", { count: ttlSeconds / 3600 })
+    : t("assistant.runCard.lifetimeMinutes", { count: Math.max(1, Math.round(ttlSeconds / 60)) })
+}
+
+/** "14:30", or "12 Nov, 14:30" when the time is not today. */
+function formatExpiry(at: number): string {
+  const when = new Date(at)
+  const sameDay = when.toDateString() === new Date().toDateString()
+  return when.toLocaleString(undefined, {
+    ...(sameDay ? {} : { day: "numeric", month: "short" }),
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+/** True once `expiresAt` has passed; re-renders at that moment. */
+function useExpired(expiresAt: number | undefined): boolean {
+  const [expired, setExpired] = useState(() => expiresAt !== undefined && Date.now() >= expiresAt)
+  useEffect(() => {
+    if (expiresAt === undefined) {
+      setExpired(false)
+      return
+    }
+    const left = expiresAt - Date.now()
+    setExpired(left <= 0)
+    if (left <= 0) return
+    const timer = setTimeout(() => setExpired(true), Math.min(left, 2_147_483_647))
+    return () => clearTimeout(timer)
+  }, [expiresAt])
+  return expired
+}
+
+/** The server no longer holds the run's output: say so and offer a new run. */
+function ResultExpiredNote({ ttlSeconds, onGenerateAgain }: { ttlSeconds?: number; onGenerateAgain?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/30 dark:bg-amber-950/20 dark:text-amber-200"
+    >
+      <AlertTriangle className="h-3 w-3 shrink-0" />
+      <span className="min-w-0 flex-1">
+        {ttlSeconds === undefined
+          ? t("assistant.runCard.expiredNoLifetime")
+          : t("assistant.runCard.expired", { lifetime: lifetimeText(t, ttlSeconds) })}
+      </span>
+      {onGenerateAgain ? (
+        <Button type="button" size="xs" onClick={onGenerateAgain}>
+          <RotateCcw />
+          {t("assistant.runCard.generateAgain")}
+        </Button>
+      ) : null}
     </div>
   )
 }
@@ -1262,12 +1768,16 @@ function LiveSpecDrivenCard({
   fallback,
   isStreaming,
   onPushToGithub,
+  onGenerateAgain,
+  onResume,
   testApp,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
   isStreaming: boolean
   onPushToGithub?: (runId: string) => void
+  onGenerateAgain?: () => void
+  onResume?: (runId: string) => void
   testApp?: SpecDrivenTestApp
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
@@ -1277,6 +1787,8 @@ function LiveSpecDrivenCard({
       specDriven={specDriven}
       isStreaming={isStreaming || specDriven.status === "running"}
       onPushToGithub={onPushToGithub}
+      onGenerateAgain={onGenerateAgain}
+      onResume={onResume}
       testApp={testApp}
     />
   )
@@ -1287,6 +1799,8 @@ function SpecDrivenCard({
   isStreaming,
   onStop,
   onPushToGithub,
+  onGenerateAgain,
+  onResume,
   testApp,
 }: {
   specDriven: SpecDrivenMessageState
@@ -1307,6 +1821,10 @@ function SpecDrivenCard({
    * the same `canRedownload` condition (a finished run with a run id + file).
    */
   onPushToGithub?: (runId: string) => void
+  /** Offered on a card whose result has expired. */
+  onGenerateAgain?: () => void
+  /** Offered on an interrupted run the server kept (`resumable`). */
+  onResume?: (runId: string) => void
   /** Offers the run's app as the test app: "Try the app" without one, "Update the test app anyway" for a run with problems. */
   testApp?: SpecDrivenTestApp
 }) {
@@ -1318,19 +1836,27 @@ function SpecDrivenCard({
     provider,
     model,
     phases,
+    step,
+    checklist,
     warnings,
     text,
     status,
+    resumable,
     incomplete,
     incompleteReason,
     blockerCount,
+    notConfirmedCount,
+    unverified,
+    unverifiedReason,
+    checksOff,
     verification,
     costUsd,
     elapsedSeconds,
+    turns,
     maxRuntime,
     fileName,
     isZip,
-    downloadFailed,
+    finishedAt,
     needsDownload,
     generatorUsed,
     fileCount,
@@ -1338,15 +1864,21 @@ function SpecDrivenCard({
     changedFiles,
     changedFileCount,
     modelChanges,
+    updatedModel,
     detPct,
     aiPct,
     modPct,
     tokenUsage,
     deterministic,
     deterministicBlob,
+    stoppedByUser,
+    finishedEarly,
   } = specDriven
 
   const [stopRequested, setStopRequested] = useState(false)
+  const [finishRequested, setFinishRequested] = useState(false)
+  const [finishFailed, setFinishFailed] = useState(false)
+  const finishNowOffered = useFinishNowOffered()
   const [redownloadState, setRedownloadState] = useState<
     "idle" | "busy" | "failed"
   >("idle")
@@ -1380,6 +1912,19 @@ function SpecDrivenCard({
     // If the cancel request fails the run keeps streaming; re-enable Stop so the user can retry.
     void cancelSpecDrivenRun(runId).then((accepted) => {
       if (!accepted) setStopRequested(false)
+    })
+  }
+
+  // "Finish now": the run stops working at its next step and runs its final checks on what it has.
+  const handleFinish = () => {
+    if (!runId || finishRequested) return
+    setFinishRequested(true)
+    setFinishFailed(false)
+    // A lost request leaves the run working: offer the button again and say so.
+    void finishSpecDrivenRun(runId).then((accepted) => {
+      if (accepted) return
+      setFinishRequested(false)
+      setFinishFailed(true)
     })
   }
 
@@ -1447,15 +1992,41 @@ function SpecDrivenCard({
     (status === "running" || status === "done") &&
     typeof elapsedSeconds === "number"
   const showStop = status === "running" && typeof runId === "string"
-  // The action in flight, named in the running card's activity strip.
+  // Once the final checks have begun there is nothing left to cut short.
+  const checksBegun = phases.some((phase) => phase.phase === "validate")
+  // The action in flight, named in the running card's activity strip. One made
+  // before the current step started is over: the step is what runs now.
   const lastCall = phases[phases.length - 1]?.toolCalls.slice(-1)[0]
-  const lastAction = lastCall
+  const toolCallCount = phases.reduce((n, p) => n + p.toolCalls.length, 0)
+  const lastAction = lastCall && (!step || toolCallCount > step.toolCallsBefore)
     ? describeToolCall(lastCall.tool, lastCall.detail, lastCall.summary)
     : null
-  const canRedownload =
+  // How long the current step has run, from the server's cost heartbeat (so it
+  // freezes if the stream dies). Shown once a step is long enough to wonder about.
+  const stepSeconds =
+    step && typeof step.startedAt === "number" && typeof elapsedSeconds === "number"
+      ? Math.max(0, elapsedSeconds - step.startedAt)
+      : undefined
+  // Prose written before the current step is finished: no typing cursor on it.
+  const proseIsLive = !step || text.length > step.textBefore
+  const serverResult =
     status === "done" &&
     typeof runId === "string" &&
     typeof fileName === "string"
+  // From the run's end the server serves its download for the archive
+  // lifetime, and can push it to GitHub for the (shorter or equal) workspace
+  // lifetime. Past those, or once a fetch says it is gone, they cannot work.
+  // Unknown lifetimes (config not loaded) expire nothing by the clock: only a fetch that finds the run gone does.
+  const lifetimes = useRunLifetimes()
+  const finished = serverResult && typeof finishedAt === "number" ? finishedAt : undefined
+  const expiresAt = finished !== undefined && lifetimes ? finished + lifetimes.archiveSeconds * 1000 : undefined
+  const pushEndsAt = finished !== undefined && lifetimes ? finished + lifetimes.workspaceSeconds * 1000 : undefined
+  const expiredByClock = useExpired(expiresAt)
+  const pushExpired = useExpired(pushEndsAt)
+  const expiredOnServer = useSpecDrivenRunExpired(serverResult ? runId : undefined)
+  const resultExpired = serverResult && (expiredByClock || expiredOnServer)
+  const canRedownload = serverResult && !resultExpired
+  const canPush = canRedownload && !pushExpired
   const showFooter = showMeter || showStop || canRedownload
   const canViewFiles = canRedownload || canDetDownload
 
@@ -1479,6 +2050,23 @@ function SpecDrivenCard({
     // blockers and still ship an app that does not enforce what was asked
     // for. Never let such a run render as "Application ready".
     const unenforcedCount = verification?.counts.shippedUnenforced ?? 0
+    // A whole class of checks left no evidence: never "Application ready".
+    const isUnverified = unverified === true && !isIncomplete
+    // An older backend's blockerCount mixes blockers with findings not confirmed.
+    const splitsNotConfirmed = typeof notConfirmedCount === "number"
+    const unresolved =
+      unresolvedBlockerCount({
+        incomplete: isIncomplete,
+        blockerCount,
+        notConfirmedCount,
+        unresolvedBlockerCount: specDriven.unresolvedBlockerCount,
+        unverified: isUnverified,
+      }) ?? 0
+    // Only a backend that sends the real count: an older one's stays "Application ready".
+    const hasBlockers =
+      !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
+    // A stopped run's checks ran only if it had reached them.
+    const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`); the first test app,
     // a public link, only ever comes from this click.
     const testAppAction =
@@ -1492,21 +2080,33 @@ function SpecDrivenCard({
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
-          {unenforcedCount > 0 ? (
+          {stoppedByUser ? (
+            <Square className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          ) : unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
-          ) : isIncomplete ? (
+          ) : isIncomplete || isUnverified || hasBlockers ? (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           ) : (
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="text-sm font-medium text-foreground">
-            {unenforcedCount > 0
-              ? "Delivered — rules not enforced"
-              : isIncomplete
-                ? "Generated — incomplete"
-                : deterministic
-                  ? "Generated deterministically"
-                  : "Application ready"}
+            {stoppedByUser
+              ? t("assistant.runCard.stoppedTitle")
+              : unenforcedCount > 0
+                ? "Delivered — rules not enforced"
+                : isIncomplete
+                  ? "Generated — incomplete"
+                  : isUnverified
+                    ? runMode === "modify"
+                      ? "Updated — not verified"
+                      : "Generated — not verified"
+                    : hasBlockers
+                      ? runMode === "modify"
+                        ? "Updated — blockers remain"
+                        : "Generated — blockers remain"
+                      : deterministic
+                        ? "Generated deterministically"
+                        : "Application ready"}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
@@ -1514,14 +2114,19 @@ function SpecDrivenCard({
               enforced
             </span>
           ) : null}
-          {isIncomplete && (blockerCount ?? 0) > 0 ? (
+          {unresolved > 0 ? (
             <span className="text-[11px] text-amber-700 dark:text-amber-400">
-              · {blockerCount} unresolved blocker{blockerCount === 1 ? "" : "s"}
+              · {unresolved} unresolved blocker{unresolved === 1 ? "" : "s"}
             </span>
           ) : null}
-          {!isIncomplete && (blockerCount ?? 0) > 0 ? (
+          {!splitsNotConfirmed && !isIncomplete && (blockerCount ?? 0) > 0 ? (
             <span className="text-[11px] text-muted-foreground">
               · {blockerCount} could not be verified
+            </span>
+          ) : null}
+          {splitsNotConfirmed && !isUnverified && (notConfirmedCount ?? 0) > 0 ? (
+            <span className="text-[11px] text-muted-foreground">
+              · {notConfirmedCount} could not be confirmed
             </span>
           ) : null}
           {generatorUsed ? (
@@ -1586,8 +2191,20 @@ function SpecDrivenCard({
               />
             </button>
           ) : null}
+          {canRedownload && expiresAt !== undefined && pushEndsAt !== undefined ? (
+            <span className="text-[11px] text-muted-foreground">
+              {!onPushToGithub || pushExpired
+                ? t("assistant.runCard.downloadUntil", { time: formatExpiry(expiresAt) })
+                : pushEndsAt >= expiresAt
+                  ? t("assistant.runCard.availableUntil", { time: formatExpiry(expiresAt) })
+                  : t("assistant.runCard.downloadAndGithubUntil", {
+                      download: formatExpiry(expiresAt),
+                      github: formatExpiry(pushEndsAt),
+                    })}
+            </span>
+          ) : null}
           <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            {redownloadState === "failed" ? (
+            {redownloadState === "failed" && !resultExpired ? (
               <span className="text-[11px] text-red-600 dark:text-red-400">
                 Retry failed
               </span>
@@ -1625,7 +2242,7 @@ function SpecDrivenCard({
                 {isFirstSave ? "Download" : "Download again"}
               </Button>
             ) : null}
-            {canRedownload && onPushToGithub && runId ? (
+            {canPush && onPushToGithub && runId ? (
               <Button
                 type="button"
                 size="xs"
@@ -1661,6 +2278,17 @@ function SpecDrivenCard({
             ) : null}
           </span>
         </div>
+        {stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t(stoppedDuringChecks ? "assistant.runCard.stoppedDuringChecks" : "assistant.runCard.stoppedBeforeChecks")}
+          </p>
+        ) : null}
+        {finishedEarly && !stoppedByUser ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-foreground">
+            {t("assistant.runCard.finishedEarly")}
+          </p>
+        ) : null}
+        {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
         {runMode === "modify" ? (
           <RunChangesSummary
             modelChanges={modelChanges ?? []}
@@ -1668,15 +2296,36 @@ function SpecDrivenCard({
             changedFileCount={changedFileCount ?? changedFiles?.length ?? 0}
           />
         ) : null}
+        {updatedModel && runId && !resultExpired ? (
+          <RunModelOfferPanel
+            runId={runId}
+            changes={updatedModel.changes}
+            wholeResult={!isIncomplete && stoppedByUser !== true}
+          />
+        ) : null}
         {/* What the app actually enforces. Absent on older / interrupted
             runs — the compact summary above then stands on its own. */}
         {verification ? (
           <SpecDrivenVerificationPanel verification={verification} />
         ) : null}
+        {/* Switched off by the server's configuration: a fact, not a finding of this run. */}
+        {checksOff && checksOff.length > 0 ? (
+          <p className="border-t border-border/40 px-3 py-1.5 text-[11px] text-muted-foreground">
+            {t("assistant.chatKit.verification.checksOff", {
+              defaultValue: "Not checked on this server: {{checks}}",
+              checks: checksOff.join(", "),
+            })}
+          </p>
+        ) : null}
 
         {isIncomplete && incompleteReason && !warnings.some((warning) => warning.code === "INCOMPLETE") ? (
           <p className="border-t border-border/40 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {incompleteReason}
+          </p>
+        ) : null}
+        {isUnverified && unverifiedReason ? (
+          <p className="border-t border-border/40 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+            {unverifiedReason}
           </p>
         ) : null}
 
@@ -1777,6 +2426,8 @@ function SpecDrivenCard({
                 key={`${phase.phase}-${i}`}
                 phase={phase}
                 isActivePhase={false}
+                stats={phaseStats(phases, i, { costUsd, turns, elapsedSeconds })}
+                showCost
               />
             ))}
           </ol>
@@ -1794,8 +2445,9 @@ function SpecDrivenCard({
         {/* Warnings (incomplete / timeout) stay visible on the compact card */}
         <SpecDrivenNoticeList warnings={warnings} />
 
-        {/* Download failed — artifact still retrievable from the server */}
-        {downloadFailed ? <DownloadFailedNote /> : null}
+        {resultExpired ? (
+          <ResultExpiredNote ttlSeconds={lifetimes?.archiveSeconds} onGenerateAgain={onGenerateAgain} />
+        ) : null}
 
         {viewerUsed && canViewFiles ? (
           <React.Suspense fallback={null}>
@@ -1809,6 +2461,7 @@ function SpecDrivenCard({
               }
               fileName={fileName || "generated_code.zip"}
               meta={generatorUsed}
+              runId={runId}
               onDownload={
                 canDetDownload
                   ? handleDeterministicDownload
@@ -1824,23 +2477,30 @@ function SpecDrivenCard({
   return (
     <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-muted/60 px-3 py-2 text-xs">
-        <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="font-medium text-foreground">Spec-Driven Agent</span>
-        {runId ? (
-          <span className="font-mono text-[11px] text-muted-foreground">
-            {runId.slice(0, 8)}…
+      <div className="border-b border-border/60 bg-muted/60 px-3 py-2 text-xs">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate font-medium text-foreground">Spec-Driven Agent</span>
+          <span className="ml-auto">
+            <SpecDrivenStatusPill status={status} />
           </span>
+        </div>
+        {provider || runId ? (
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[22px] text-[11px] text-muted-foreground">
+            {provider ? (
+              <span className="min-w-0 truncate">
+                {provider}
+                {model ? ` / ${model}` : ""}
+              </span>
+            ) : null}
+            {provider && runId ? <span aria-hidden>·</span> : null}
+            {runId ? (
+              <span className="shrink-0 font-mono" title={runId}>
+                {runId.slice(0, 8)}…
+              </span>
+            ) : null}
+          </div>
         ) : null}
-        {provider ? (
-          <span className="text-muted-foreground">
-            • {provider}
-            {model ? ` / ${model}` : ""}
-          </span>
-        ) : null}
-        <span className="ml-auto">
-          <SpecDrivenStatusPill status={status} />
-        </span>
       </div>
 
       {/* Phases timeline */}
@@ -1854,6 +2514,8 @@ function SpecDrivenCard({
                 key={`${phase.phase}-${i}`}
                 phase={phase}
                 isActivePhase={isActivePhase}
+                stats={phaseStats(phases, i, { costUsd, turns, elapsedSeconds })}
+                showCost={status !== "running"}
               />
             )
           })}
@@ -1874,13 +2536,19 @@ function SpecDrivenCard({
       {status === "running" ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/40 bg-background/40 px-3 py-2 text-xs">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
-          <span className="font-medium text-foreground">Working…</span>
+          <span className="min-w-0 font-medium text-foreground">{step ? step.message : "Working…"}</span>
+          {stepSeconds !== undefined && stepSeconds >= STEP_SECONDS_SHOWN_FROM ? (
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              · {t("assistant.runTrace.stepElapsed", { duration: formatDuration(stepSeconds) })}
+            </span>
+          ) : null}
           {typeof elapsedSeconds === "number" && elapsedSeconds >= 45 ? (
-            <span className="text-[11px] text-muted-foreground">
+            <span className="w-full pl-[22px] text-[11px] text-muted-foreground">
               Big steps can take a few minutes — the timer keeps moving while
               it's running.
             </span>
           ) : null}
+          <RunNotifyControl />
           {lastAction ? (
             <span className="flex w-full min-w-0 gap-2 font-mono text-[11px] text-muted-foreground">
               <span className="shrink-0 font-medium text-brand">{lastAction.verb}</span>
@@ -1890,19 +2558,28 @@ function SpecDrivenCard({
         </div>
       ) : null}
 
+      {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
+
       {/* Warnings / notices, styled by severity */}
       <SpecDrivenNoticeList warnings={warnings} />
+
+      {status === "error" && resumable && onResume && runId ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/60 px-3 py-1.5 text-xs">
+          <span className="min-w-0 flex-1 text-muted-foreground">{t("assistant.runCard.resumeHint")}</span>
+          <Button type="button" size="xs" onClick={() => onResume(runId)}>
+            <RotateCcw />
+            {t("assistant.runCard.resume")}
+          </Button>
+        </div>
+      ) : null}
 
       {/* LLM prose */}
       {text ? (
         <div className="border-t border-border/60 bg-background/40 px-3 py-2">
           <MarkdownRenderer>{text}</MarkdownRenderer>
-          {isStreaming ? <StreamingCursor /> : null}
+          {isStreaming && proseIsLive ? <StreamingCursor /> : null}
         </div>
       ) : null}
-
-      {/* Download failed — artifact still retrievable from the server */}
-      {downloadFailed ? <DownloadFailedNote /> : null}
 
       {/* Footer: live cost/runtime meter + run controls */}
       {showFooter ? (
@@ -1958,7 +2635,7 @@ function SpecDrivenCard({
                 )
               })()
             ) : null}
-            {canRedownload && onPushToGithub && runId ? (
+            {canPush && onPushToGithub && runId ? (
               <Button
                 type="button"
                 size="xs"
@@ -1967,6 +2644,19 @@ function SpecDrivenCard({
               >
                 <Github />
                 Save to GitHub
+              </Button>
+            ) : null}
+            {showStop && finishNowOffered ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={handleFinish}
+                disabled={finishRequested || stopRequested || checksBegun}
+                title={t(checksBegun ? "assistant.runCard.finishNowChecksBegun" : "assistant.runCard.finishNowHint")}
+              >
+                <FastForward />
+                {finishRequested ? t("assistant.runCard.finishing") : t("assistant.runCard.finishNow")}
               </Button>
             ) : null}
             {showStop ? (
@@ -1983,6 +2673,12 @@ function SpecDrivenCard({
               </Button>
             ) : null}
           </span>
+          {showStop && finishRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-muted-foreground">{t("assistant.runCard.finishingNote")}</p>
+          ) : null}
+          {showStop && finishFailed && !finishRequested && !stopRequested && !checksBegun ? (
+            <p className="w-full text-[11px] text-red-600 dark:text-red-400">{t("assistant.runCard.finishNowFailed")}</p>
+          ) : null}
         </div>
       ) : null}
     </div>

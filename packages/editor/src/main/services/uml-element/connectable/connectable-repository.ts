@@ -18,6 +18,9 @@ import { BPMNRelationshipType, isCollapsibleBpmnContainer } from '../../../packa
 import { BPMNFlow } from '../../../packages/bpmn/bpmn-flow/bpmn-flow';
 import { getAllowedBpmnFlowTypes, getDefaultBpmnFlowType } from '../../../packages/bpmn/bpmn-flow/bpmn-flow-semantics';
 import { AgentElementType, AgentRelationshipType } from '../../../packages/agent-state-diagram';
+import {
+  createComponentConnection, isComponentRelationshipEdit, isComponentSocket,
+} from '../../../packages/uml-component-diagram/component-connections';
 
 export const Connectable = {
   startConnecting:
@@ -122,7 +125,8 @@ export const Connectable = {
           // 3. Don't allow connecting to/from center port of relationships that aren't allowed to have it
           if (port.direction === Direction.Center &&
             sourceElement && UMLRelationship.isUMLRelationship(sourceElement) &&
-            !canHaveCenterPort(sourceElement)) {
+            !canHaveCenterPort(sourceElement) &&
+            !isComponentSocket(getState().diagram, sourceElement, port)) {
             // console.debug('[Connection] Skipped: center port not allowed on source relationship');
             continue;
           }
@@ -170,6 +174,8 @@ export const Connectable = {
 
         const relationships = connections.map((connection) => {
           const { sourceElement, targetElement } = connection;
+          const componentConnection = createComponentConnection(getState(), connection);
+          if (componentConnection !== undefined) return componentConnection;
 
           let relationshipType: UMLRelationshipType;
 
@@ -268,7 +274,15 @@ export const Connectable = {
         });
 
         // Filter out null relationships
-        const validRelationships = relationships.filter(Boolean);
+        const validRelationships = relationships.filter((relationship): relationship is UMLRelationship => !!relationship);
+        const componentEdit = isComponentRelationshipEdit(getState(), validRelationships);
+        const end = () => dispatch<ConnectEndAction>({
+          type: ConnectableActionTypes.END,
+          payload: { ports: sources },
+          undoable: false,
+        });
+        // Capture the state before the semantic edit, with the connection gesture already closed.
+        if (!source && componentEdit) end();
 
         // console.debug('[Connection] Result', {
         //   attempted: relationships.length,
@@ -277,8 +291,7 @@ export const Connectable = {
         // });
 
         if (validRelationships.length) {
-          // Use type assertion to satisfy TypeScript
-          dispatch(UMLElementCommonRepository.create(validRelationships as IUMLElement[]));
+          dispatch(UMLElementCommonRepository.create(validRelationships));
 
           // Auto-fill context class name for OCL constraints when a ClassOCLLink is created
           for (const rel of validRelationships) {
@@ -311,13 +324,7 @@ export const Connectable = {
           }
         }
 
-        if (!source) {
-          dispatch<ConnectEndAction>({
-            type: ConnectableActionTypes.END,
-            payload: { ports: sources },
-            undoable: false,
-          });
-        }
+        if (!source && !componentEdit) end();
       },
 
   endConnecting:

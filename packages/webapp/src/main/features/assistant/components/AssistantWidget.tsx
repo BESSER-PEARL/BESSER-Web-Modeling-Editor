@@ -22,15 +22,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus, type MessageMeta } from '../hooks/useAssistantLogic';
 import { isAssistantApplicableTo } from '../services/assistantSupport';
-import { shouldOpenGuiTab, isReviewSpecAction, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useOpenTraceability } from '../../traceability';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { AssistantByokDialog } from './AssistantByokDialog';
+import { GenerationKeyChip } from './GenerationKeyChip';
+import { ChangeTargetChip } from './ChangeTargetChip';
 import { QuickActions } from './QuickActions';
 import { Z_INDEX } from '../../../shared/constants/z-index';
 import { readAssistantDrawerOpen } from '../../../shared/services/storage/assistantStorage';
@@ -138,7 +141,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     setInputValue,
     isGenerating,
     connectionStatus,
-    rateLimitStatus,
     messageMeta,
     progressSteps,
     lastSentMessage,
@@ -146,6 +148,9 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     showScrollToBottom,
     scrollMessagesToBottom,
     handleSubmit,
+    generateAgain,
+    latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
@@ -154,6 +159,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     isActive: isVisible,
     switchDiagram,
     onGenerate: onAssistantGenerate,
+    surface: 'widget',
   });
 
   /* ---- Quick action handler: submit a prompt directly ---- */
@@ -162,7 +168,14 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
   }, [handleSubmit]);
 
   /* ---- Suggested-action chip handler: route "modify the GUI" to the GUI tab ---- */
+  const openTraceability = useOpenTraceability();
   const handleSuggestedAction = useCallback((action: GuiActionRouteInput) => {
+    // The agent's answer about the trace: open the Traceability page on that view (the user clicked it).
+    const traceTarget = traceTargetOf(action);
+    if (traceTarget) {
+      openTraceability(traceTarget);
+      return;
+    }
     // "Review the spec" hides the widget so the diagram on the canvas is
     // visible — it's a UI-only action, never relayed to the agent.
     if (isReviewSpecAction(action)) {
@@ -174,7 +187,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       return;
     }
     handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit]);
+  }, [handleSubmit, openTraceability]);
 
   /* ---- Keyboard shortcuts on input ---- */
   // Escape is handled by the composer (blur, keeping the draft) and the
@@ -220,13 +233,17 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // the status badge is added only when the message has one.
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, testApp };
+    const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
+    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
+    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume, testApp };
     return {
       onPushToGithub: handlePushToGithub,
+      onGenerateAgain,
+      onResume,
       testApp,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, testApp]);
+  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun, testApp]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0
@@ -273,13 +290,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   if (!isOnEditorPage || !isAssistantApplicable || drawerOpen) return null;
 
-  const rateLimitColor =
-    rateLimitStatus.cooldownRemaining > 0 || rateLimitStatus.requestsLastMinute >= 8
-      ? 'text-red-500'
-      : rateLimitStatus.requestsLastMinute >= 6
-        ? 'text-amber-500'
-        : 'text-muted-foreground';
-
   return (
     <>
       {/* ── Floating widget container ── */}
@@ -307,7 +317,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <p className="mt-1 text-[11px] font-medium text-muted-foreground">{t('assistant.byBesser')}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <GenerationKeyChip onClick={() => setByokOpen(true)} className="max-w-[10rem]" />
               <Button
                 type="button"
                 variant="ghost"
@@ -356,7 +367,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
+          {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+          <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
             {messages.length === 0 && !isGenerating ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
@@ -453,12 +465,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                 <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
               </div>
-              <span
-                className={cn('font-mono text-[11px] tracking-wide', rateLimitColor)}
-                title={t('assistant.rateLimitTooltip', { limit: 8 })}
-              >
-                {rateLimitStatus.requestsLastMinute}/8
-              </span>
+              <ChangeTargetChip />
             </div>
             <ChatForm className="w-full" isPending={isGenerating} handleSubmit={handleSubmit}>
               {({ files, setFiles }) => (

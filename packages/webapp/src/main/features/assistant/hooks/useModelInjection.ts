@@ -15,7 +15,7 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import type { AppDispatch } from '../../../app/store/store';
-import type { InjectionCommand, UMLModelingService, ClassSpec, ModelModification } from '../services';
+import type { InjectionCommand, UMLModelingService, ClassSpec, ModelModification, ModelUpdate } from '../services';
 import {
   updateDiagramModelThunk,
   switchDiagramIndexThunk,
@@ -317,6 +317,7 @@ export function useModelInjection({
           const tabResult = await dispatch(
             addDiagramThunk({
               diagramType: targetDiagramType as SupportedDiagramType,
+              traceSource: 'assistant',
             }),
           ).unwrap();
           if (tabResult?.index !== undefined) {
@@ -334,11 +335,11 @@ export function useModelInjection({
             // This tab bypasses the GUI editor's load path, so mark agent text
             // editable here too (no-op for UML models). See markTextEditable.
             if (targetDiagramType === 'GUINoCodeDiagram') markTextEditable(convertedModel);
-            await dispatch(updateDiagramModelThunk({ model: convertedModel }));
+            await dispatch(updateDiagramModelThunk({ model: convertedModel, traceSource: 'assistant' }));
             appliedModel = convertedModel;
           } else if (command.model) {
             if (targetDiagramType === 'GUINoCodeDiagram') markTextEditable(command.model as any);
-            await dispatch(updateDiagramModelThunk({ model: command.model as any }));
+            await dispatch(updateDiagramModelThunk({ model: command.model as any, traceSource: 'assistant' }));
             appliedModel = command.model;
           }
           // Freshly generated class diagram in a new tab -> let ELK arrange it
@@ -369,6 +370,7 @@ export function useModelInjection({
         }
 
         let newModel: any = null;
+        let snapshotUpdate: ModelUpdate | undefined;
 
         // A rebuild of the open diagram keeps its element ids;
         // replaceExisting=false keeps its content as well.
@@ -413,6 +415,10 @@ export function useModelInjection({
               throw new Error(
                 'inject_complete_system payload is missing a valid classes/states/objects/intents/nodes array',
               );
+            } else if (targetDiagramType === 'ComponentDiagram' && command.model) {
+              const { prepareComponentSnapshot } = await import('../services/converters/ComponentDiagramConverter');
+              snapshotUpdate = prepareComponentSnapshot(command.model, command.message);
+              newModel = snapshotUpdate?.data;
             }
             break;
 
@@ -553,17 +559,19 @@ export function useModelInjection({
           // being destroyed and re-created. The editor-reinit path
           // (bumpEditorRevision) is only used as a fallback when the service
           // isn't available yet.
-          if (command.action === 'modify_model' && modelingServiceRef.current) {
-            await modelingServiceRef.current.injectToEditor({
-              type: 'modification',
-              data: newModel,
-              message:
-                typeof command.message === 'string' && command.message.trim()
-                  ? command.message
-                  : 'Applied model modification',
-            });
+          if ((command.action === 'modify_model' || snapshotUpdate) && modelingServiceRef.current) {
+            await modelingServiceRef.current.injectToEditor(
+              snapshotUpdate ?? {
+                type: 'modification',
+                data: newModel,
+                message:
+                  typeof command.message === 'string' && command.message.trim()
+                    ? command.message
+                    : 'Applied model modification',
+              },
+            );
           } else {
-            await dispatch(updateDiagramModelThunk({ model: newModel }));
+            await dispatch(updateDiagramModelThunk({ model: newModel, traceSource: 'assistant' }));
             // A freshly generated complete class diagram should be ELK-arranged
             // on the recreated editor. Incremental edits and merges keep their positions.
             if (command.action === 'inject_complete_system' && targetDiagramType === 'ClassDiagram' && !mergeIntoCurrent) {
@@ -609,7 +617,7 @@ export function useModelInjection({
           // bypasses the GUI editor's load path, so mark agent text editable
           // before persisting so the reloaded GUI is double-click editable.
           if (targetDiagramIsGui) markTextEditable(command.model as any);
-          const result = await dispatch(updateDiagramModelThunk({ model: command.model as any }));
+          const result = await dispatch(updateDiagramModelThunk({ model: command.model as any, traceSource: 'assistant' }));
           if (updateDiagramModelThunk.rejected.match(result)) {
             throw new Error(result.error.message || 'Failed to persist assistant model update');
           }
@@ -701,7 +709,9 @@ export function useModelInjection({
       if (editor) {
         editor.model = snapshot.model;
       }
-      dispatch(updateDiagramModelThunk({ model: snapshot.model }));
+      // The user undoes the assistant's edit: the reverting changes are the user's, not the assistant's, and they
+      // answer no request.
+      dispatch(updateDiagramModelThunk({ model: snapshot.model, traceSource: 'user', undoesAssistantEdit: true }));
 
       setMessages((prev) => [...prev, toKitMessage('assistant', `Undone: ${snapshot.description}`)]);
     } catch (error) {

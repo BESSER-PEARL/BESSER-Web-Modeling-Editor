@@ -31,6 +31,12 @@ parameter: ``?agentic`` or ``?mode=agent`` opens the assistant workspace,
 the choice only decides which surface opens first, and you can switch at any
 time.
 
+To start from code you already have, choose **Open a repository** under the
+GitHub row of the same screen. It opens **Continue from GitHub** (signing in to
+GitHub first when needed): a repository BESSER did not make gets a class
+diagram proposed from its data classes (see `Continuing from a GitHub
+repository`_).
+
 Choosing **More options** opens the project hub, which offers four ways to
 start:
 
@@ -203,20 +209,19 @@ Connecting to GitHub
 
 The editor never sees your GitHub access token: the BESSER backend performs the
 OAuth exchange, keeps the token server-side, and hands the browser only an
-opaque session id. That session id is held in this browser tab
-(``sessionStorage``) and expires after **24 hours**; your username is kept in
-``localStorage`` for convenience.
+opaque session id. That session id and your username are kept in this
+browser (``localStorage`` of the editor's site), so closing the tab or the
+browser does not sign you out; the session expires after **24 hours**.
 
 The whole editor shares one sign-in: signing out in the GitHub menu signs out
-the chat, the push dialog and the repository browser at once. When you reload,
+the chat, the push dialog and the repository browser at once, in every open
+tab. On a shared computer, sign out when you leave. When you reload,
 the editor checks the stored session with the backend before offering
 **Connect GitHub** again, so a GitHub action clicked during that check waits for
 it instead of sending you to GitHub. If the backend no longer accepts the
 session, or it is over 24 hours old, every GitHub control switches to
 **Reconnect GitHub**, and a linked project keeps its repository and your unsaved
-changes. A new tab starts without a session even when you are signed in
-elsewhere: it shows a plain **Connect GitHub** ("not connected in this tab"),
-not an expired session.
+changes.
 
 The GitHub menu
 ~~~~~~~~~~~~~~~
@@ -309,6 +314,25 @@ so they always show the same state.
 - **Get latest** loads the repository's model, and its code as the starting
   point of the next Spec-Driven Agent run. It asks first when you have unsaved
   model changes.
+- **Autosave to GitHub**, in the GitHub menu and in the project's **Settings**
+  once it is linked and you are signed in to GitHub, saves for you. It is off by default and kept in
+  this browser only, so turning it on never changes a teammate's editor. When on,
+  it commits the model a few seconds after you stop editing, at most once a
+  minute, and only when the model changed. Before each commit it checks the
+  branch: if someone pushed, it commits nothing and waits until you take their
+  work in with **Get latest** or **Save and merge** on the teammate card. It also
+  waits while a save waits for a pull request, or until you reconnect an expired
+  session; when GitHub cannot be reached it tries again later, waiting longer
+  each time. The GitHub menu and the setting show when it last saved, or why it
+  waits. The browser's own autosave of the project is not affected.
+- **Push generated code to GitHub**, next to it, pushes the code of a
+  Spec-Driven Agent run to the linked repository and branch as soon as the run
+  finishes, so the result is kept after its download expires. It pushes as the
+  run card's **Push to GitHub** does: merged with newer commits, and on a conflict
+  to its own branch. It is off by default and kept in this browser only. It
+  pushes only a run of the open project that finished with its whole output (not
+  one you stopped or one cut short), and only with a GitHub session in the tab;
+  the run card can still push any run by hand.
 - **Know when a teammate pushed.** While the project is open, a card appears
   within a minute of someone else's push, or when you come back to the window. It
   says who pushed and what they wrote, with **Get latest**, or **Save and merge** if

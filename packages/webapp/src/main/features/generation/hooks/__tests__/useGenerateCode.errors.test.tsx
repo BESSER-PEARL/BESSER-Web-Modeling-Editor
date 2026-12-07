@@ -10,6 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGenerateCode } from '../useGenerateCode';
 import { ProjectStorageRepository } from '../../../../shared/services/storage/ProjectStorageRepository';
 import { createDefaultProject } from '../../../../shared/types/project';
+import type { BesserProject } from '../../../../shared/types/project';
+
+/** These tests are about the plain endpoints: the project does not record traces (see the traceability test). */
+const untraced = (project: BesserProject): BesserProject => ({ ...project, settings: { ...project.settings, traceabilityEnabled: false } });
 import type { GenerationResult } from '../../types';
 import { ApiError } from '../../../../shared/api/api-client';
 
@@ -38,7 +42,7 @@ const errorResponse = (status: number, body: unknown) =>
 describe('useGenerateCode failures', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockReturnValue(createDefaultProject('P', '', ''));
+    vi.spyOn(ProjectStorageRepository, 'getCurrentProject').mockReturnValue(untraced(createDefaultProject('P', '', '')));
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
@@ -60,6 +64,18 @@ describe('useGenerateCode failures', () => {
     vi.stubGlobal('fetch', errorResponse(422, { detail: [{ loc: ['body', 'settings'], msg: 'Field required' }] }));
     const outcome = await generate();
     expect(outcome).toEqual({ ok: false, error: 'settings: Field required', cause: expect.any(ApiError) });
+  });
+
+  it('reports unavailable read-aloud audio (409) without a toast, so the caller can offer to go on without it', async () => {
+    vi.stubGlobal('fetch', errorResponse(409, { detail: 'No OpenAI API key is configured' }));
+    const outcome = await generate();
+    expect(outcome).toEqual({
+      ok: false,
+      error: 'No OpenAI API key is configured',
+      reason: 'read_aloud_audio_unavailable',
+      cause: expect.any(ApiError),
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('shows the status when another status fails', async () => {

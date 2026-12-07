@@ -13,11 +13,13 @@ import {
 } from '../../types/project';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
+import { PROJECTS_BACKUP_KIND } from '../storage/resetStorage';
 import {
   StoredAgentConfiguration,
   StoredAgentProfileConfigurationMapping,
   StoredUserProfile,
 } from '../storage/local-storage-types';
+import { isTraceabilityEnabled, mergeRepoTrace, readImportedTrace, replaceProjectTrace } from '../../traceability/traceStore';
 import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
@@ -34,6 +36,8 @@ interface V2ExportData {
   agentProfileMappings?: StoredAgentProfileConfigurationMapping[];
   activeAgentConfigurationId?: string | null;
   agentBaseModels?: Record<string, UMLModel>;
+  /** The project trace, when it was exported with the project (validated on import). */
+  trace?: unknown;
 }
 
 // Interface for legacy import validation (V1 format)
@@ -309,6 +313,20 @@ interface ImportedPersonalization {
   agentBaseModels?: Record<string, UMLModel>;
 }
 
+/**
+ * Store an imported project with the trace its file carried, under the project's new id. The trace is checked
+ * first and stored only once the project itself is (a project that fails to import leaves no orphan trace). A
+ * B-UML file has no project settings, so a project imported from one with a trace goes on recording traces.
+ */
+function storeImportedProjectWithTrace(
+  project: BesserProject, imported: unknown, fromBuml: boolean, personalization?: ImportedPersonalization,
+): void {
+  const trace = imported == null ? undefined : readImportedTrace(imported);
+  if (trace && fromBuml) project.settings = { ...project.settings, traceabilityEnabled: true };
+  storeImportedProject(project, personalization);
+  if (trace) void replaceProjectTrace(project.id, { ...trace, projectId: project.id });
+}
+
 // Store imported project using the project storage system
 function storeImportedProject(project: BesserProject, personalization?: ImportedPersonalization): void {
   // Loading runs this check too: without it here, a project is stored that can never be opened,
@@ -387,7 +405,7 @@ export async function importProjectFromBUML(file: File): Promise<BesserProject> 
       name: `${jsonData.project.name}`,
       createdAt: new Date().toISOString(),
     });
-    storeImportedProject(project, extractPersonalization(jsonData));
+    storeImportedProjectWithTrace(project, jsonData.trace, true, extractPersonalization(jsonData));
     return project;
   } else if (validateLegacyImportData(jsonData)) {
     const convertedProject = fillMissingDiagrams(convertLegacyToProject(jsonData));
@@ -408,8 +426,15 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const { project: base, personalization } = readRepoModel(data);
   const filled = fillMissingDiagrams({ ...base, id: projectId });
   const local = ProjectStorageRepository.loadProject(projectId);
-  const project = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  const restored = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
+  // This copy's usage is newest here; the repo's copy of it may predate the last turns.
+  const ownUsage = local?.assistantUsage?.[projectId];
+  const project = ownUsage ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } } : restored;
   storeImportedProject(project, personalization);
+  // A later push bundles the local trace: without the repo's operations, the three-way merge would delete them.
+  // A project that records no trace takes none, or a pull would bring back a cleared one.
+  const trace = (data as { trace?: unknown }).trace;
+  if (trace !== undefined && isTraceabilityEnabled(project)) mergeRepoTrace(projectId, trace);
   return project;
 }
 
@@ -438,6 +463,19 @@ function alignDiagramsById(incoming: BesserProject, local: BesserProject): Besse
   return { ...local, diagrams } as BesserProject;
 }
 
+/** Store a V2 export under a new id, so it cannot overwrite a project already here. */
+function storeV2Export(data: V2ExportData): BesserProject {
+  const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const importedProject: BesserProject = fillMissingDiagrams({
+    ...data.project,
+    id: newProjectId,
+    name: `${data.project.name}`,
+    createdAt: new Date().toISOString(),
+  });
+  storeImportedProjectWithTrace(importedProject, data.trace, false, extractPersonalization(data));
+  return importedProject;
+}
+
 // Import from JSON file
 export async function importProjectFromJson(file: File): Promise<BesserProject> {
   return new Promise((resolve, reject) => {
@@ -455,23 +493,14 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
           console.log(`Project "${importedProject.name}" imported successfully (old webapp format migrated)`);
           resolve(importedProject);
         } else if (validateV2ExportData(jsonData)) {
-          // V2 format - project already contains diagrams
-          const project = jsonData.project;
-
-          // Generate new ID for the project to avoid conflicts
-          const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const importedProject: BesserProject = fillMissingDiagrams({
-            ...project,
-            id: newProjectId,
-            name: `${project.name}`,
-            createdAt: new Date().toISOString(),
-          });
-
-          // Store using project storage
-          storeImportedProject(importedProject, extractPersonalization(jsonData));
-
+          const importedProject = storeV2Export(jsonData);
           console.log(`Project "${importedProject.name}" imported successfully (V2 format)`);
           resolve(importedProject);
+        } else if (jsonData?.kind === PROJECTS_BACKUP_KIND && Array.isArray(jsonData.projects)) {
+          // The crash screen's backup: one V2 envelope per project; the first one opens.
+          const imported = jsonData.projects.filter(validateV2ExportData).map(storeV2Export);
+          if (!imported.length) throw new Error('this backup holds no project that can be imported');
+          resolve(imported[0]);
         } else if (validateLegacyImportData(jsonData)) {
           // Legacy V1 format - convert to new format and store
           const convertedProject = fillMissingDiagrams(convertLegacyToProject(jsonData));

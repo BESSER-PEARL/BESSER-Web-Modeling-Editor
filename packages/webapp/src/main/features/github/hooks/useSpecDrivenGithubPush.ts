@@ -27,7 +27,7 @@
  * ``dialog`` bag to spread into that component.
  *
  * Reuses ``useGitHubAuth`` for the OAuth session (same instance pattern as
- * ``useDeployment``) and the shared ``buildProjectExportEnvelope``.
+ * ``useDeployment``) and the shared ``buildGitHubExportEnvelope``.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -37,18 +37,24 @@ import { errorProperties, track } from '../../../shared/services/analytics/event
 import i18n from '../../../shared/i18n';
 
 import { ApiError } from '../../../shared/api/api-client';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
-  modelFingerprint,
+  modelContentFingerprint,
   setPendingGitHubChange,
   setProjectGitHubLink,
   type ProjectGitHubLink,
-  modelContentFingerprint,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { readRunSeed, readRunSeedModel, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
+import { RunDiagramGoneError, withRunClassDiagram } from '../../../shared/services/project-import/runClassDiagram';
+import {
+  closeRunModelOffer,
+  projectHoldsRunResult,
+  projectHoldsRunSeed,
+  recordRunResultModel,
+  writeProjectLastRun,
+} from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import {
   clearSpecDrivenPushIntent,
@@ -56,8 +62,14 @@ import {
   writeSpecDrivenPushIntent,
 } from '../../../shared/services/storage/githubStorage';
 import { emitDeliveryEvent } from '../../../shared/services/telemetry/pilotTelemetry';
+import { isTraceabilityEnabled, useProjectTrace } from '../../../shared/traceability/traceStore';
+import { diagramHasContent, getActiveDiagram, publishesAssistantConversation } from '../../../shared/types/project';
 import type { BesserProject } from '../../../shared/types/project';
+import { isDefaultDiagramTitle } from '../../../shared/utils/diagramTitles';
+import { isDefaultProjectName } from '../../../shared/utils/projectName';
+import { setPublishAssistantConversation } from '../../../app/store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
+import type { AppDispatch } from '../../../app/store/store';
 import { useProject } from '../../../app/hooks/useProject';
 import {
   closePushDialog,
@@ -145,25 +157,11 @@ export function describePushError(error: unknown): { code: SpecDrivenPushErrorCo
 
 /**
  * Whether the run's model may replace the project's: yes while the project still
- * holds the model run `runId` started from. The editor rewrites a pulled model,
- * so the exact fingerprint can differ with nothing edited; that also counts when
- * the link has settled on this model, no save moved it since the run started and
- * its content is the same. Otherwise only if the user says so.
+ * holds the model run `runId` started from (`projectHoldsRunSeed`). Otherwise only
+ * if the user says so.
  */
 export async function mayReplaceWithRunModel(runId: string, project: BesserProject): Promise<boolean> {
-  const seed = readRunSeedModel(runId);
-  if (seed && seed === modelFingerprint(project)) return true;
-  const link = getProjectGitHubLink(project.id);
-  const started = readRunSeed(runId);
-  if (
-    link?.syncedModel
-    && !link.baselinePending
-    && link.syncedModel === modelFingerprint(project)
-    && started.baseCommitSha === link.baseCommitSha
-    && started.content === modelContentFingerprint(project)
-  ) {
-    return true;
-  }
+  if (projectHoldsRunSeed(runId, project)) return true;
   return globalConfirm({
     title: i18n.t('github.push.modelChoice.title', { defaultValue: "Keep your model or take the run's?" }),
     description: i18n.t('github.push.modelChoice.description', {
@@ -176,10 +174,182 @@ export async function mayReplaceWithRunModel(runId: string, project: BesserProje
 }
 
 /** The link at `sha` with the project's model counted as not saved there. */
+/** `project` with the class diagram the push wrote for the run; null when that diagram is no longer in it. */
+function withPushedRunModel(project: BesserProject, runExport: Record<string, unknown>): BesserProject | null {
+  try {
+    return withRunClassDiagram(project, runExport);
+  } catch (error) {
+    if (error instanceof RunDiagramGoneError) return null;
+    throw error;
+  }
+}
+
 const linkedWithUnsavedModel = (link: ProjectGitHubLink, sha: string): ProjectGitHubLink => {
   const { syncedModel: _synced, baselinePending: _pending, ...rest } = link;
   return { ...rest, baseCommitSha: sha, lastSyncedAt: new Date().toISOString() };
 };
+
+/** What a push needs besides its configuration: the run, the project it updates and how to reload it. */
+export interface PushRunContext {
+  project: BesserProject;
+  runId: string;
+  githubSession: string;
+  /** The project's link; the push merges with it when it targets that repository. */
+  linkedRepo: ProjectGitHubLink | null;
+  loadProject: (projectId: string) => Promise<unknown>;
+  dispatch: AppDispatch;
+  /** Started by "Push generated code to GitHub", not from the dialog: only marks the analytics. */
+  automatic?: boolean;
+}
+
+/**
+ * Push run `runId` with `config` and bring the project's link (and, when the run
+ * changed it, its model) up to date: the one push behind the dialog and the
+ * automatic push of a finished run.
+ */
+export async function pushRunToRepo(
+  { project, runId: id, githubSession, linkedRepo, loadProject, dispatch, automatic }: PushRunContext,
+  config: SpecDrivenPushConfig,
+): Promise<SpecDrivenPushOutcome> {
+  const pushesToLink =
+    !!linkedRepo && config.useExisting && linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase()
+    && (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
+  try {
+    const projectExport = await buildGitHubExportEnvelope(project);
+
+    const response = await pushRunToGitHub(githubSession, {
+      run_id: id,
+      projectExport,
+      deploy_config: {
+        repo_name: config.repoName,
+        ...(config.useExisting && config.owner ? { owner: config.owner } : {}),
+        ...(config.description ? { description: config.description } : {}),
+        is_private: config.isPrivate,
+        use_existing: config.useExisting,
+        ...(config.branch ? { branch: config.branch } : {}),
+        ...(config.commitMessage ? { commit_message: config.commitMessage } : {}),
+        // Only the linked repo has a known base; any other repo is new to this project.
+        ...(pushesToLink && linkedRepo?.baseCommitSha ? { base_commit_sha: linkedRepo.baseCommitSha } : {}),
+        push_mode: config.pushMode ?? 'commit',
+      },
+    });
+
+    const res: SpecDrivenPushResult = response;
+
+    if (!res.success) {
+      const message = t('failed', 'Save to GitHub failed.');
+      track('github_push_failed', { code: 'other', new_repo: !config.useExisting, ...(automatic ? { automatic } : {}) });
+      reportError(message);
+      return { ok: false, code: 'other', message };
+    }
+
+    const link: ProjectGitHubLink = {
+      ...(pushesToLink && linkedRepo ? linkedRepo : {}),
+      owner: res.owner,
+      repo: res.repo_name,
+      branch: res.branch || config.branch || linkedRepo?.branch || DEFAULT_BRANCH,
+      // A pull request or a conflict leaves the branch as it was.
+      ...(res.status === 'pushed' || res.status === 'merged'
+        ? { hasCode: true, recap: res.recap ?? undefined }
+        : {}),
+    };
+    // The run changed the model; it replaces the canvas only if the canvas
+    // still holds the model the run started from, or the user agrees. A canvas
+    // that took it from the run's card already holds it: nothing to take or ask.
+    const holdsRunModel = !!res.project_export && projectHoldsRunResult(id, project);
+    // Only the class diagram the run changed is taken: the rest of its export is the generation request's.
+    const runProject = res.project_export && !holdsRunModel ? withPushedRunModel(project, res.project_export) : null;
+    const takeRunModel = !!runProject && (await mayReplaceWithRunModel(id, project));
+    // The user kept their model: the run's card folds its offer of the run's.
+    if (res.project_export && !holdsRunModel && !takeRunModel) closeRunModelOffer(id);
+    if (res.status === 'pushed' && res.project_export && !holdsRunModel) {
+      if (takeRunModel && runProject) {
+        // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
+        const updated = storeRepoModelAsProject(runProject, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
+        markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
+        await loadProject(project.id);
+      } else {
+        // The user's model stays, unsaved against the run's commit until they save it.
+        setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
+      }
+    } else if (res.status === 'pushed') {
+      markProjectGitHubSynced(link, project, res.commit_sha);
+    } else if (res.status === 'merged' && githubSession && res.project_export && !holdsRunModel && !takeRunModel) {
+      setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
+    } else if (res.status === 'merged' && githubSession) {
+      // The branch now holds this run and the commits made since: load
+      // that model, and start the next run from that code.
+      const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
+      const updated = storeRepoModelAsProject(merged.project, project.id);
+      recordRunResultModel(id, modelContentFingerprint(updated));
+      markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
+      if (res.base_run_id) {
+        const at = Date.now();
+        writeProjectLastRun(project.id, res.base_run_id, at);
+        dispatch(setLastRunForProject({ projectId: project.id, runId: res.base_run_id, at }));
+      }
+      await loadProject(project.id);
+    } else {
+      // A pull request or a conflict leaves the branch as it was, so the
+      // link keeps its base; the change waits on its own branch.
+      setProjectGitHubLink(project.id, link);
+      const branch = res.status === 'conflict' ? res.conflict_branch : res.pull_request_branch;
+      if (branch) {
+        setPendingGitHubChange(project.id, {
+          kind: res.status === 'conflict' ? 'conflict' : 'pull_request',
+          branch,
+          ...(config.commitMessage ? { title: config.commitMessage } : {}),
+          ...(res.pull_request_url ? { pullRequestUrl: res.pull_request_url } : {}),
+          createdAt: new Date().toISOString(),
+        });
+      }
+      if (takeRunModel && runProject) {
+        // The run's code has the model it changed: show that model, unsaved
+        // against the branch until its pull request is merged.
+        const updated = storeRepoModelAsProject(runProject, project.id);
+        recordRunResultModel(id, modelContentFingerprint(updated));
+        await loadProject(project.id);
+      }
+    }
+    // Opt-in research telemetry: a completed push is a delivery action.
+    // Fire-and-forget; no-op unless the tab was opened with `?pilot=<label>`.
+    emitDeliveryEvent('push_github', id);
+    if (res.status === 'conflict') {
+      toast.warn(i18n.t('github.push.toasts.conflict', { defaultValue: 'GitHub could not merge this push automatically.' }));
+    } else {
+      const repo = `${res.owner}/${res.repo_name}`;
+      toast.success(
+        res.is_first_push
+          ? i18n.t('github.push.toasts.created', { defaultValue: 'Pushed to {{repo}}', repo })
+          : res.status === 'pull_request'
+            ? i18n.t('github.push.toasts.pullRequest', { defaultValue: 'Opened a pull request on {{repo}}', repo })
+            : i18n.t('github.push.toasts.updated', { defaultValue: 'Updated {{repo}}', repo }),
+      );
+    }
+    if (takeRunModel) {
+      toast.info(i18n.t('github.push.toasts.modelUpdated', { defaultValue: 'The model now includes the classes the agent added.' }));
+    }
+    track('github_push_completed', {
+      status: res.status,
+      new_repo: !config.useExisting,
+      to_linked_repo: pushesToLink,
+      is_private: config.useExisting ? undefined : config.isPrivate,
+      push_mode: config.pushMode ?? 'commit',
+      is_first_push: res.is_first_push,
+      files_uploaded: res.files_uploaded,
+      warnings_count: res.warnings?.length ?? 0,
+      took_run_model: takeRunModel,
+      ...(automatic ? { automatic } : {}),
+    });
+    return { ok: true, result: res };
+  } catch (error) {
+    const { code, message } = describePushError(error);
+    track('github_push_failed', { code, new_repo: !config.useExisting, ...(automatic ? { automatic } : {}), ...errorProperties(error) });
+    reportError(message, { error });
+    return { ok: false, code, message };
+  }
+}
 
 export interface UseSpecDrivenGithubPushOptions {
   currentProject: BesserProject | null | undefined;
@@ -198,6 +368,22 @@ export interface SpecDrivenPushDialogState {
   push: (config: SpecDrivenPushConfig) => Promise<SpecDrivenPushOutcome>;
   /** Open a pull request for a push GitHub could not merge; returns its URL. */
   openConflictPullRequest: () => Promise<string | null>;
+  conversationTurns: number;
+  traceOperations: number;
+  publishConversation: boolean;
+  onPublishConversationChange: (publish: boolean) => void;
+  defaultNames: { projectName?: string; diagramTitle?: string };
+}
+
+/** The project name and the class diagram title (the generated app's name) still at the editor's default. */
+function defaultNamesOf(project: BesserProject): SpecDrivenPushDialogState['defaultNames'] {
+  const classDiagram = project.diagrams && project.currentDiagramIndices ? getActiveDiagram(project, 'ClassDiagram') : undefined;
+  return {
+    ...(isDefaultProjectName(project.name) ? { projectName: project.name } : {}),
+    ...(classDiagram && diagramHasContent(classDiagram) && isDefaultDiagramTitle('ClassDiagram', classDiagram.title)
+      ? { diagramTitle: classDiagram.title }
+      : {}),
+  };
 }
 
 export interface UseSpecDrivenGithubPushReturn {
@@ -220,6 +406,11 @@ export function useSpecDrivenGithubPush(
   // stale project without forcing every callback to re-create on each edit.
   const projectRef = useRef(currentProject);
   projectRef.current = currentProject;
+  const traced = isTraceabilityEnabled(currentProject);
+  const trace = useProjectTrace(traced ? currentProject?.id : undefined);
+  const conversationTurns = currentProject?.assistantConversation?.turns?.length ?? 0;
+  const traceOperations = traced ? trace?.operations.length ?? 0 : 0;
+  const chatChoiceShown = conversationTurns > 0 || traceOperations > 0;
 
   const [linkedRepo, setLinkedRepo] = useState<ProjectGitHubLink | null>(null);
   const [isPushing, setIsPushing] = useState(false);
@@ -294,7 +485,12 @@ export function useSpecDrivenGithubPush(
 
   const push = useCallback(
     async (config: SpecDrivenPushConfig): Promise<SpecDrivenPushOutcome> => {
-      const project = projectRef.current;
+      let project = projectRef.current;
+      // The dialog shows an unset chat choice as checked: pushing accepts it, and only that yes bundles the trace.
+      if (project && chatChoiceShown && project.settings?.publishAssistantConversation === undefined) {
+        dispatch(setPublishAssistantConversation({ projectId: project.id, publish: true }));
+        project = { ...project, settings: { ...project.settings, publishAssistantConversation: true } };
+      }
       const id = runId;
       if (!project || !id) {
         const message = i18n.t('github.push.toasts.nothingToPush', { defaultValue: 'Nothing to push.' });
@@ -308,146 +504,20 @@ export function useSpecDrivenGithubPush(
         reportError(message);
         return { ok: false, code: 'auth', message };
       }
-
-      const pushesToLink =
-        !!linkedRepo && config.useExisting && linkedRepo.repo.toLowerCase() === config.repoName.toLowerCase()
-        && (!config.owner || linkedRepo.owner.toLowerCase() === config.owner.toLowerCase());
       setIsPushing(true);
       setResult(null);
       try {
-        // Personalization is user-local state — never publish it into a repo.
-        const projectExport = buildProjectExportEnvelope(project, undefined, {
-          includePersonalization: false,
-        });
-
-        const response = await pushRunToGitHub(githubSession, {
-          run_id: id,
-          projectExport,
-          deploy_config: {
-            repo_name: config.repoName,
-            ...(config.useExisting && config.owner ? { owner: config.owner } : {}),
-            ...(config.description ? { description: config.description } : {}),
-            is_private: config.isPrivate,
-            use_existing: config.useExisting,
-            ...(config.branch ? { branch: config.branch } : {}),
-            ...(config.commitMessage ? { commit_message: config.commitMessage } : {}),
-            // Only the linked repo has a known base; any other repo is new to this project.
-            ...(pushesToLink && linkedRepo?.baseCommitSha ? { base_commit_sha: linkedRepo.baseCommitSha } : {}),
-            push_mode: config.pushMode ?? 'commit',
-          },
-        });
-
-        const res: SpecDrivenPushResult = response;
-
-        if (!res.success) {
-          const message = t('failed', 'Save to GitHub failed.');
-          track('github_push_failed', { code: 'other', new_repo: !config.useExisting });
-          reportError(message);
-          return { ok: false, code: 'other', message };
+        const outcome = await pushRunToRepo({ project, runId: id, githubSession, linkedRepo, loadProject, dispatch }, config);
+        if (outcome.ok) {
+          setLinkedRepo(getProjectGitHubLink(project.id));
+          setResult(outcome.result);
         }
-
-        const link: ProjectGitHubLink = {
-          ...(pushesToLink && linkedRepo ? linkedRepo : {}),
-          owner: res.owner,
-          repo: res.repo_name,
-          branch: res.branch || config.branch || linkedRepo?.branch || DEFAULT_BRANCH,
-          // A pull request or a conflict leaves the branch as it was.
-          ...(res.status === 'pushed' || res.status === 'merged'
-            ? { hasCode: true, recap: res.recap ?? undefined }
-            : {}),
-        };
-        // The run changed the model; it replaces the canvas only if the canvas
-        // still holds the model the run started from, or the user agrees.
-        const takeRunModel = !!res.project_export && (await mayReplaceWithRunModel(id, project));
-        if (res.status === 'pushed' && res.project_export) {
-          if (takeRunModel) {
-            // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
-            const updated = storeRepoModelAsProject(res.project_export, project.id);
-            markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
-            await loadProject(project.id);
-          } else {
-            // The user's model stays, unsaved against the run's commit until they save it.
-            setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
-          }
-        } else if (res.status === 'pushed') {
-          markProjectGitHubSynced(link, project, res.commit_sha);
-        } else if (res.status === 'merged' && githubSession && res.project_export && !takeRunModel) {
-          setProjectGitHubLink(project.id, linkedWithUnsavedModel(link, res.commit_sha));
-        } else if (res.status === 'merged' && githubSession) {
-          // The branch now holds this run and the commits made since: load
-          // that model, and start the next run from that code.
-          const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
-          const updated = storeRepoModelAsProject(merged.project, project.id);
-          markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
-          if (res.base_run_id) {
-            const at = Date.now();
-            writeProjectLastRun(project.id, res.base_run_id, at);
-            dispatch(setLastRunForProject({ projectId: project.id, runId: res.base_run_id, at }));
-          }
-          await loadProject(project.id);
-        } else {
-          // A pull request or a conflict leaves the branch as it was, so the
-          // link keeps its base; the change waits on its own branch.
-          setProjectGitHubLink(project.id, link);
-          const branch = res.status === 'conflict' ? res.conflict_branch : res.pull_request_branch;
-          if (branch) {
-            setPendingGitHubChange(project.id, {
-              kind: res.status === 'conflict' ? 'conflict' : 'pull_request',
-              branch,
-              ...(config.commitMessage ? { title: config.commitMessage } : {}),
-              ...(res.pull_request_url ? { pullRequestUrl: res.pull_request_url } : {}),
-              createdAt: new Date().toISOString(),
-            });
-          }
-          if (takeRunModel) {
-            // The run's code has the model it changed: show that model, unsaved
-            // against the branch until its pull request is merged.
-            storeRepoModelAsProject(res.project_export, project.id);
-            await loadProject(project.id);
-          }
-        }
-        setLinkedRepo(getProjectGitHubLink(project.id));
-        setResult(res);
-        // Opt-in research telemetry: a completed push is a delivery action.
-        // Fire-and-forget; no-op unless the tab was opened with `?pilot=<label>`.
-        emitDeliveryEvent('push_github', id);
-        if (res.status === 'conflict') {
-          toast.warn(i18n.t('github.push.toasts.conflict', { defaultValue: 'GitHub could not merge this push automatically.' }));
-        } else {
-          const repo = `${res.owner}/${res.repo_name}`;
-          toast.success(
-            res.is_first_push
-              ? i18n.t('github.push.toasts.created', { defaultValue: 'Pushed to {{repo}}', repo })
-              : res.status === 'pull_request'
-                ? i18n.t('github.push.toasts.pullRequest', { defaultValue: 'Opened a pull request on {{repo}}', repo })
-                : i18n.t('github.push.toasts.updated', { defaultValue: 'Updated {{repo}}', repo }),
-          );
-        }
-        if (takeRunModel) {
-          toast.info(i18n.t('github.push.toasts.modelUpdated', { defaultValue: 'The model now includes the classes the agent added.' }));
-        }
-        track('github_push_completed', {
-          status: res.status,
-          new_repo: !config.useExisting,
-          to_linked_repo: pushesToLink,
-          is_private: config.useExisting ? undefined : config.isPrivate,
-          push_mode: config.pushMode ?? 'commit',
-          is_first_push: res.is_first_push,
-          files_uploaded: res.files_uploaded,
-          warnings_count: res.warnings?.length ?? 0,
-          took_run_model: takeRunModel,
-        });
-        return { ok: true, result: res };
-      } catch (error) {
-        const { code, message } = describePushError(error);
-        track('github_push_failed', { code, new_repo: !config.useExisting, ...errorProperties(error) });
-        reportError(message, { error });
-        return { ok: false, code, message };
+        return outcome;
       } finally {
         setIsPushing(false);
       }
     },
-    [runId, githubSession, linkedRepo, dispatch, loadProject],
+    [runId, githubSession, linkedRepo, dispatch, loadProject, chatChoiceShown],
   );
 
   const openConflictPullRequest = useCallback(async (): Promise<string | null> => {
@@ -478,6 +548,14 @@ export function useSpecDrivenGithubPush(
     }
   }, [result, githubSession]);
 
+  const onPublishConversationChange = useCallback(
+    (publish: boolean) => {
+      const project = projectRef.current;
+      if (project) dispatch(setPublishAssistantConversation({ projectId: project.id, publish }));
+    },
+    [dispatch],
+  );
+
   // The dialog only renders once a run is targeted AND we're authenticated —
   // the connect-first effect handles (and closes) the unauthenticated case.
   const open = pushDialogRunId !== null && isAuthenticated;
@@ -495,6 +573,11 @@ export function useSpecDrivenGithubPush(
       onChangeRepo,
       push,
       openConflictPullRequest,
+      conversationTurns,
+      traceOperations,
+      publishConversation: !currentProject || publishesAssistantConversation(currentProject),
+      onPublishConversationChange,
+      defaultNames: currentProject ? defaultNamesOf(currentProject) : {},
     },
   };
 }

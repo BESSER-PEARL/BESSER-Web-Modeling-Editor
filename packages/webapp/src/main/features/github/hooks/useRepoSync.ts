@@ -24,7 +24,7 @@ import {
   type ProjectGitHubLink,
 } from '../../../shared/services/storage/projectGitHubLink';
 import { storeRepoModelAsProject } from '../../../shared/services/project-import/projectImport';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import type { BesserProject } from '../../../shared/types/project';
 import { parseRecords } from '../../../shared/services/github/modelAttribution';
 import { pullRepoIntoProject } from '../../../shared/services/github/pullRepoIntoProject';
@@ -94,9 +94,6 @@ export function deriveRepoSyncState(input: {
   if (behind) return 'behind';
   return hasLocalChanges ? 'local-changes' : 'in-sync';
 }
-
-const projectExport = (project: BesserProject) =>
-  buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
 
 /** Forget the legacy model file once a save removed it from the repo. */
 const forgetLegacyFile = (projectId: string) => {
@@ -194,9 +191,12 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
     await refresh();
   }, [link, projectId, pullInto, refresh]);
 
-  /** Commit the project's model to the linked repo; newer commits are merged, never reverted. */
+  /**
+   * Commit the project's model to the linked repo; newer commits are merged, never reverted.
+   * `flushEditor` writes the open editor's latest edits to the project before a merge is loaded.
+   */
   const save = useCallback(
-    async (commitMessage: string): Promise<SaveModelResult> => trackGitHubAction('save_model', async () => {
+    async (commitMessage: string, flushEditor?: () => void): Promise<SaveModelResult> => trackGitHubAction('save_model', async () => {
       if (!link || !projectId || !githubSession) throw new Error('No linked repository.');
       const project = ProjectStorageRepository.loadProject(projectId);
       if (!project) throw new Error('Could not read the project.');
@@ -206,17 +206,29 @@ export function useRepoSync({ checkRemote = true }: { checkRemote?: boolean } = 
         branch: link.branch,
         commit_message: commitMessage,
         project_data: project,
-        project_export: projectExport(project),
+        project_export: await buildGitHubExportEnvelope(project),
         base_commit_sha: link.baseCommitSha,
         // The old sidebar's model file: this save commit deletes it.
         ...(link.legacyFilePath ? { legacy_file_path: link.legacyFilePath } : {}),
       });
+      // An autosave runs in the background: the user may have unlinked or
+      // relinked meanwhile, and writing `link` back would undo that.
+      const current = getProjectGitHubLink(projectId);
+      if (!current || current.owner !== link.owner || current.repo !== link.repo || current.branch !== link.branch) {
+        await refresh();
+        return result;
+      }
       if (result.status === 'merged') {
-        // The branch now holds both sides: load it so the editor shows the merge.
-        await pullInto(link, projectId);
+        // The branch now holds both sides: load it so the editor shows the merge,
+        // unless the model was edited while the save ran (an autosave). Loading
+        // would drop those edits; the branch stays ahead instead, and Get latest
+        // or Save and merge brings both together.
+        flushEditor?.();
+        const latest = ProjectStorageRepository.loadProject(projectId);
+        if (!latest || modelFingerprint(latest) === modelFingerprint(project)) await pullInto(current, projectId);
         forgetLegacyFile(projectId);
       } else if (result.status === 'pushed') {
-        markSynced(link, project, result.commit_sha);
+        markSynced(current, project, result.commit_sha);
         forgetLegacyFile(projectId);
         const attribution = Object.fromEntries(parseRecords(result.attribution));
         if (Object.keys(attribution).length) {

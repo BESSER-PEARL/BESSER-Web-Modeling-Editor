@@ -32,6 +32,7 @@ import { UMLInterfaceComponent } from './common/uml-interface/uml-interface-comp
 import { UMLInterfaceProvidedComponent } from './common/uml-interface-provided/uml-interface-provided-component';
 import { UMLInterfaceRequiredComponent } from './common/uml-interface-required/uml-interface-required-component';
 import { UMLDependencyComponent } from './common/uml-dependency/uml-dependency-component';
+import { ComponentDependencyView, ComponentInterfaceView, ComponentRequiredView } from './uml-component-diagram/component-relationship-components';
 import { ConnectedComponent } from 'react-redux';
 import { UMLPetriNetPlaceComponent } from './uml-petri-net/uml-petri-net-place/uml-petri-net-place-component';
 import { UMLPetriNetTransitionComponent } from './uml-petri-net/uml-petri-net-transition/uml-petri-net-transition-component';
@@ -39,6 +40,7 @@ import { UMLPetriNetArcComponent } from './uml-petri-net/uml-petri-net-arc/uml-p
 import { UMLReachabilityGraphArcComponent } from './uml-reachability-graph/uml-reachability-graph-arc/uml-reachability-graph-arc-component';
 import { UMLReachabilityGraphMarkingComponent } from './uml-reachability-graph/uml-reachability-graph-marking/uml-reachability-graph-marking-component';
 import { UMLComponentComponent } from './common/uml-component/uml-component-component';
+import { ComponentView } from './uml-component-diagram/uml-component/uml-component-view';
 import { UMLComponentSubsystem } from './uml-component-diagram/uml-component-subsystem/uml-component-subsystem-component';
 import { SyntaxTreeTerminalComponent } from './syntax-tree/syntax-tree-terminal/syntax-tree-terminal-component';
 import { SyntaxTreeNonterminalComponent } from './syntax-tree/syntax-tree-nonterminal/syntax-tree-nonterminal-component';
@@ -134,9 +136,9 @@ export const Components: {
   [UMLElementType.UseCase]: UMLUseCaseComponent,
   [UMLElementType.UseCaseActor]: UMLUseCaseActorComponent,
   [UMLElementType.UseCaseSystem]: UMLUseCaseSystemComponent,
-  [UMLElementType.Component]: UMLComponentComponent,
+  [UMLElementType.Component]: ComponentView,
   [UMLElementType.Subsystem]: UMLComponentSubsystem,
-  [UMLElementType.ComponentInterface]: UMLInterfaceComponent,
+  [UMLElementType.ComponentInterface]: ComponentInterfaceView,
   [UMLElementType.DeploymentNode]: UMLDeploymentNodeComponent,
   [UMLElementType.DeploymentComponent]: UMLComponentComponent,
   [UMLElementType.DeploymentArtifact]: UMLDeploymentArtifactComponent,
@@ -188,8 +190,8 @@ export const Components: {
   [UMLRelationshipType.UseCaseInclude]: UMLUseCaseIncludeComponent,
   [UMLRelationshipType.CommunicationLink]: UMLCommunicationLinkComponent,
   [UMLRelationshipType.ComponentInterfaceProvided]: UMLInterfaceProvidedComponent,
-  [UMLRelationshipType.ComponentInterfaceRequired]: UMLInterfaceRequiredComponent,
-  [UMLRelationshipType.ComponentDependency]: UMLDependencyComponent,
+  [UMLRelationshipType.ComponentInterfaceRequired]: ComponentRequiredView,
+  [UMLRelationshipType.ComponentDependency]: ComponentDependencyView,
   [UMLRelationshipType.DeploymentAssociation]: UMLDeploymentAssociationComponent,
   [UMLRelationshipType.DeploymentDependency]: UMLDependencyComponent,
   [UMLRelationshipType.DeploymentInterfaceProvided]: UMLInterfaceProvidedComponent,

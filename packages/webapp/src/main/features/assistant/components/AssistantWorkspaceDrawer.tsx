@@ -5,27 +5,33 @@
  * Owns only the drag-to-open/close gesture, layout animation, and rendering.
  */
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check, MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
 import { ChatForm } from '@/components/chatbot-kit/ui/chat';
 import { MessageInput } from '@/components/chatbot-kit/ui/message-input';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
+import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Kbd } from '@/components/ui/kbd';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
 import type { GenerationResult } from '../../generation';
 import { useAssistantLogic, type ConnectionStatus } from '../hooks/useAssistantLogic';
-import { shouldOpenGuiTab, isReviewSpecAction, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
+import { useOpenTraceability } from '../../traceability';
+import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { resolveDrawerSnap } from '../hooks/drawerGesture';
 import { AssistantByokDialog } from './AssistantByokDialog';
+import { GenerationKeyChip } from './GenerationKeyChip';
+import { ChangeTargetChip } from './ChangeTargetChip';
 import { QuickActions } from './QuickActions';
 import { ModelOverviewPanel } from './ModelOverviewPanel';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
+import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
+import { ApollonEditorContext } from '../../editors';
+import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
   clearPendingAssistantPrompt,
@@ -250,14 +256,18 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     setInputValue,
     isGenerating,
     connectionStatus,
-    rateLimitStatus,
     messageMeta,
     progressSteps,
     lastSentMessage,
     messageListContainerRef,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
+    generateAgain,
+    latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     requestNewChat,
@@ -267,6 +277,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     isActive: open,
     switchDiagram,
     onGenerate: onTriggerGenerator,
+    surface: 'workspace',
   });
 
   /* ---- "Describe your app" hand-off ----
@@ -348,25 +359,56 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // on the canvas (it's already rendered) — never relayed to the agent. A
   // "view/modify the GUI" chip switches to the GUI tab instead of relaying a
   // prompt the agent can't act on; every other chip relays its prompt as chat.
+  const openTraceability = useOpenTraceability();
   const handleQuickAction = useCallback((action: GuiActionRouteInput) => {
+    // The agent's answer about the trace: open the Traceability page on that view (the user clicked it).
+    const traceTarget = traceTargetOf(action);
+    if (traceTarget) {
+      openTraceability(traceTarget);
+      return;
+    }
     if (isReviewSpecAction(action)) {
       onOpenChange(false);
       return;
     }
     if (shouldOpenGuiTab(action)) {
+      // The open drawer covers the editor: close it or the switch is invisible.
+      onOpenChange(false);
       void switchDiagram('GUINoCodeDiagram');
       return;
     }
     handleSubmit(undefined, { overrideText: action.prompt ?? '' });
-  }, [handleSubmit, onOpenChange]);
+  }, [handleSubmit, onOpenChange, openTraceability]);
 
   // Stable so memoised chat messages skip re-rendering. Opening the push
   // dialog is a pure dispatch — the dialog is mounted app-level
   // (SpecDrivenPushDialogHost) and driven by Redux.
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
   const testApp = useRunTestApp();
-  const messageOptions = useMemo(() => ({ onPushToGithub: handlePushToGithub, testApp }), [handlePushToGithub, testApp]);
+  const messageOptions = useCallback(
+    (message: ChatKitMessage) => ({
+      onPushToGithub: handlePushToGithub,
+      onGenerateAgain: message.specDriven?.runId === latestRunId ? generateAgain : undefined,
+      onResume: canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined,
+      testApp,
+    }),
+    [handlePushToGithub, generateAgain, latestRunId, resumeRun, testApp],
+  );
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
+
+  // A "Your model" row: close the sheet and select the element on the class
+  // diagram, switching to it first when another diagram (or page) is open.
+  const { editor } = useContext(ApollonEditorContext);
+  const activeDiagramType = useAppSelector(selectActiveDiagramType);
+  const focusModelElement = useCallback(async (elementId: string) => {
+    onOpenChange(false);
+    if (editor && activeDiagramType === 'ClassDiagram') {
+      focusElementOnCanvas(editor, elementId);
+      return;
+    }
+    requestElementFocusOnNextSetup(elementId);
+    if (!(await switchDiagram('ClassDiagram'))) clearElementFocusRequest();
+  }, [editor, activeDiagramType, onOpenChange]);
 
   /* ---- Last assistant message meta (for QuickActions) ---- */
 
@@ -601,15 +643,6 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     };
   }, [isDragging]);
 
-  /* ---- Computed values ---- */
-
-  const rateLimitColor =
-    rateLimitStatus.cooldownRemaining > 0 || rateLimitStatus.requestsLastMinute >= 8
-      ? 'text-red-500'
-      : rateLimitStatus.requestsLastMinute >= 6
-        ? 'text-amber-500'
-        : 'text-muted-foreground';
-
   /* ---- Render helpers ---- */
 
   // Composer for both the welcome screen and the chat view. Mirrors the
@@ -715,7 +748,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
           <div
             aria-hidden="true"
             onPointerDown={handlePointerDown}
-            className="absolute inset-x-0 top-0 z-20 flex h-8 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
+            className="absolute inset-x-0 top-0 z-20 flex h-8 cursor-grab touch-none items-center justify-center bg-gradient-to-b from-background via-background/80 to-transparent active:cursor-grabbing"
           >
             <span className="h-1 w-10 rounded-full bg-muted-foreground/25" />
           </div>
@@ -960,7 +993,8 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             <>
               {/* Messages — kept at max-w-4xl (896px) for readability */}
               <div className="relative min-h-0 flex-1">
-                <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8">
+                {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+                <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 px-4 py-6 sm:px-8">
                   <div className="mx-auto w-full max-w-4xl">
                     {/* Study-mode notice (regular sessions render nothing) */}
                     <PilotSessionNotice className="mb-4" />
@@ -998,7 +1032,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                 {/* "Your model" blueprint — Mentor-style recap of the data
                     model, relationships and screens, derived live from the
                     project store. */}
-                {overviewOpen && <ModelOverviewPanel onClose={closeOverview} />}
+                {overviewOpen && <ModelOverviewPanel onClose={closeOverview} onFocusElement={focusModelElement} />}
 
                 {/* Scroll-to-bottom — shown while the user has scrolled up;
                     streaming no longer force-follows their position */}
@@ -1017,62 +1051,90 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               {/* Bottom bar — kept at max-w-4xl (896px) to match messages */}
               <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 pb-14 pt-3 backdrop-blur-md sm:px-8">
                 <div className="mx-auto w-full max-w-4xl">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                      <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
-                      <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
+                  {/* Wraps instead of overlapping on a phone; below sm the buttons show icons only. */}
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                    <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
+                      <span className={cn('size-1.5 shrink-0 rounded-full', getConnectionDotClass(connectionStatus))} />
+                      <span className="shrink-0 font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
+                      <GenerationKeyChip onClick={() => setByokOpen(true)} className="min-w-0" />
+                      <ChangeTargetChip />
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={cn('mr-1 font-mono text-[11px] tracking-wide', rateLimitColor)}>{rateLimitStatus.requestsLastMinute}/8</span>
+                    <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={cn(
+                          'size-7 rounded-lg text-muted-foreground hover:text-foreground',
+                          autoScroll && 'bg-brand/[0.06] text-brand hover:text-brand',
+                        )}
+                        aria-pressed={autoScroll}
+                        aria-label={t('assistant.chat.autoScroll', 'Auto-scroll')}
+                        title={autoScroll
+                          ? t('assistant.chat.autoScrollOn', 'Auto-scroll is on: new messages scroll into view')
+                          : t('assistant.chat.autoScrollOff', 'Auto-scroll is off: the chat stays where you are')}
+                        onClick={toggleAutoScroll}
+                      >
+                        <ArrowDownToLine className="size-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          'h-7 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground',
+                          overviewOpen && 'bg-brand/[0.06] text-brand hover:text-brand',
+                        )}
+                        aria-pressed={overviewOpen}
+                        aria-label={t('assistant.chat.yourModel', 'Your model')}
+                        title={t('assistant.chat.yourModel', 'Your model')}
+                        onClick={() => setOverviewOpen((v) => !v)}
+                      >
+                        <Boxes className="size-3.5" />
+                        <span className="hidden sm:inline">{t('assistant.chat.yourModel', 'Your model')}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          'h-7 gap-1.5 rounded-lg px-2.5 text-xs text-muted-foreground hover:text-foreground',
+                          savedApiKey && 'text-brand hover:text-brand',
+                        )}
+                        aria-label={savedApiKey
+                          ? t('assistant.chat.apiKeySet', 'API key set')
+                          : t('assistant.chat.useOwnApiKey', 'Use your own API key')}
+                        title={savedApiKey
+                          ? t('assistant.chat.apiKeySet', 'API key set')
+                          : t('assistant.chat.useOwnApiKey', 'Use your own API key')}
+                        onClick={() => setByokOpen(true)}
+                      >
+                        <KeyRound className="size-3.5" />
+                        <span className="hidden sm:inline">
+                          {savedApiKey
+                            ? t('assistant.chat.apiKeySet', 'API key set')
+                            : t('assistant.chat.useOwnApiKey', 'Use your own API key')}
+                        </span>
+                        {savedApiKey ? <Check className="size-3" /> : null}
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         className="h-7 gap-1.5 rounded-lg border-border/50 px-2.5 text-xs"
                         onClick={requestNewChat}
+                        aria-label={t('assistant.chat.newChat')}
                         title={t('assistant.chat.newConversationTitle')}
                       >
                         <MessageSquarePlus className="size-3.5" />
-                        {t('assistant.chat.newChat')}
+                        <span className="hidden sm:inline">{t('assistant.chat.newChat')}</span>
                       </Button>
-                      {/* Secondary actions live behind one quiet trigger so the
-                          composer is not crowned by a row of equal buttons.
-                          Non-modal: an item can open a dialog without Radix
-                          leaving pointer-events locked on <body>. */}
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={cn(
-                              'size-7 rounded-lg text-muted-foreground hover:text-foreground',
-                              overviewOpen && 'bg-brand/[0.06] text-brand hover:text-brand',
-                            )}
-                            aria-label={t('assistant.chat.moreActions', 'More actions')}
-                            title={t('assistant.chat.moreActions', 'More actions')}
-                          >
-                            <MoreHorizontal className="size-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" side="top" className="w-56">
-                          <DropdownMenuItem className="gap-2 text-xs" onSelect={() => setOverviewOpen((v) => !v)}>
-                            <Boxes className="size-3.5 text-muted-foreground" />
-                            {overviewOpen
-                              ? t('assistant.chat.hideYourModel', 'Hide your model')
-                              : t('assistant.chat.yourModel', 'Your model')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2 text-xs" onSelect={() => setByokOpen(true)}>
-                            <KeyRound className={cn('size-3.5', savedApiKey ? 'text-brand' : 'text-muted-foreground')} />
-                            {savedApiKey
-                              ? t('assistant.chat.apiKeySet', 'API key set')
-                              : t('assistant.chat.useOwnApiKey', 'Use your own API key')}
-                            {savedApiKey ? <Check className="ml-auto size-3 text-brand" /> : null}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2 text-xs" onSelect={() => void reportIssue()}>
-                            <Flag className="size-3.5 text-muted-foreground" />
-                            {t('assistant.chat.reportIssue', 'Report issue')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+                        aria-label={t('assistant.chat.reportIssue', 'Report issue')}
+                        title={t('assistant.chat.reportIssue', 'Report issue')}
+                        onClick={() => void reportIssue()}
+                      >
+                        <Flag className="size-3.5" />
+                      </Button>
                     </div>
                   </div>
                   {renderComposer('w-full')}

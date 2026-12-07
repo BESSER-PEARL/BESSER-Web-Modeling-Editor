@@ -12,6 +12,7 @@ import { HeaderTooltip } from './HeaderTooltip';
 
 interface DeployMenuProps {
   outlineButtonClass: string;
+  showXlLabels?: boolean;
   isAuthenticated: boolean;
   githubLoading: boolean;
   isDeploymentAvailable: boolean;
@@ -56,6 +57,7 @@ export const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOp
 
 export const DeployMenu: React.FC<DeployMenuProps> = ({
   outlineButtonClass,
+  showXlLabels,
   isAuthenticated,
   githubLoading,
   isDeploymentAvailable,

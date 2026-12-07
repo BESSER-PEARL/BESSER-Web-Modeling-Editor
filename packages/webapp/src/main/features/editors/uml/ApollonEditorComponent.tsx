@@ -1,5 +1,5 @@
-import { AgentComponentType, ApollonEditor, LineageProvider, UMLModel, diagramBridge } from '@besser/wme';
-import React, { useEffect, useRef, useContext, useCallback, useMemo } from 'react';
+import { AgentComponentType, ApollonEditor, CanvasView, LineageProvider, UMLModel, diagramBridge } from '@besser/wme';
+import React, { useEffect, useLayoutEffect, useRef, useContext, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { toEditorLocale } from '../../../shared/i18n/languages';
@@ -7,6 +7,7 @@ import { ApollonEditorContext } from './apollon-editor-context';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { isUMLModel } from '../../../shared/types/project';
 import { consumeAutoLayoutRequest } from '../../../shared/utils/autoLayoutSignal';
+import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../shared/utils/elementFocusSignal';
 import { getAgentComponents } from '../../../shared/utils/projectExportUtils';
 import {
   updateDiagramModelThunk,
@@ -23,6 +24,10 @@ import {
 import { notifyError, reportError } from '../../../shared/services/errors/reportError';
 import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
+import { useTraceabilityProvider } from '../../traceability';
+
+// Zoom and scroll per diagram id, kept for the session so a rebuilt editor reopens where the user left it.
+const canvasViews = new Map<string, CanvasView>();
 
 export const ApollonEditorComponent: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,6 +36,8 @@ export const ApollonEditorComponent: React.FC = () => {
   const debouncedSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setupRunRef = useRef(0);
   const lastHandledRevisionRef = useRef(0);
+  // The diagram the mounted editor shows (the active one in Redux may already be the next).
+  const shownDiagramIdRef = useRef<string | null>(null);
   const dispatch = useAppDispatch();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
   const options = useAppSelector(selectEditorOptions);
@@ -70,6 +77,11 @@ export const ApollonEditorComponent: React.FC = () => {
   const elementPicker = useElementPickerProvider();
   const elementPickerRef = useRef(elementPicker);
   elementPickerRef.current = elementPicker;
+
+  // Host-side traceability provider: "Show traceability" in the popups of traced elements.
+  const traceability = useTraceabilityProvider(project);
+  const traceabilityRef = useRef(traceability);
+  traceabilityRef.current = traceability;
 
   // Lineage provider for derived diagrams: resolves a derived element to its
   // source element and opens the source diagram with that element selected.
@@ -138,8 +150,21 @@ export const ApollonEditorComponent: React.FC = () => {
     return run;
   }, []);
 
+  const rememberView = useCallback(() => {
+    const editor = editorRef.current;
+    const diagramId = shownDiagramIdRef.current;
+    // A detached canvas reads scroll 0, so only an attached one is remembered.
+    if (!editor || !diagramId || !containerRef.current?.isConnected) return;
+    const view = editor.view;
+    if (view) canvasViews.set(diagramId, view);
+  }, []);
+
+  // Unmounting for another editor (GUI, quantum, KG): a layout cleanup still sees the canvas attached.
+  useLayoutEffect(() => () => rememberView(), [rememberView]);
+
   // Cleanup function
   const cleanupEditor = useCallback(async () => {
+    rememberView();
     // Clear any pending debounced save
     if (debouncedSaveRef.current) {
       clearTimeout(debouncedSaveRef.current);
@@ -157,7 +182,7 @@ export const ApollonEditorComponent: React.FC = () => {
       modelSubscriptionRef.current = null;
     }
     await destroyEditorDeferred(editor);
-  }, [destroyEditorDeferred]);
+  }, [destroyEditorDeferred, rememberView]);
 
   // Keep the diagramBridge's agentPlatform in sync with the active diagram's config.
   // This ensures editor popups read the correct platform even when the user hasn't
@@ -258,13 +283,16 @@ export const ApollonEditorComponent: React.FC = () => {
 
       const currentOptions = optionsRef.current;
       const currentDiagram = reduxDiagramRef.current;
+      const savedView = currentDiagram ? canvasViews.get(currentDiagram.id) : undefined;
 
       const nextEditor = new ApollonEditor(containerRef.current, {
         ...currentOptions,
+        ...(savedView && { scale: savedView.zoom }),
         locale: localeRef.current,
         agenticEnabled: agenticEnabledRef.current,
       });
       editorRef.current = nextEditor;
+      shownDiagramIdRef.current = currentDiagram?.id ?? null;
       await nextEditor.nextRender;
       if (runId !== setupRunRef.current || editorRef.current !== nextEditor) {
         await destroyEditorDeferred(nextEditor);
@@ -279,6 +307,19 @@ export const ApollonEditorComponent: React.FC = () => {
       // If a lineage click-through requested a source-element
       // selection, apply it now that the new editor is mounted and the
       // model is loaded.
+      // A "Your model" click raises the same kind of request from outside.
+      const focusId = consumeElementFocusRequest();
+      // A requested element focus or selection scrolls the canvas itself and wins over the saved view.
+      const restoreView = savedView && !focusId && !pendingSelectionRef.current;
+      if (focusId) {
+        setTimeout(() => {
+          try {
+            focusElementOnCanvas(nextEditor, focusId);
+          } catch (error) {
+            console.warn('[model overview] focusing the element failed:', error);
+          }
+        }, 50);
+      }
       if (pendingSelectionRef.current) {
         const elementId = pendingSelectionRef.current;
         pendingSelectionRef.current = null;
@@ -307,6 +348,7 @@ export const ApollonEditorComponent: React.FC = () => {
       nextEditor.setAgentDiagramLinker(linkerRef.current);
       nextEditor.setLineageProvider(lineageProviderRef.current);
       nextEditor.setElementPickerProvider(elementPickerRef.current);
+      nextEditor.setTraceabilityProvider(traceabilityRef.current);
 
       setEditor!(nextEditor);
 
@@ -325,6 +367,12 @@ export const ApollonEditorComponent: React.FC = () => {
           }
         } catch (error) {
           console.warn('[ApollonEditorComponent] auto-layout failed:', error);
+        }
+      } else if (restoreView) {
+        // Setting `model` above rebuilt the canvas DOM; scroll the new one.
+        await nextEditor.nextRender;
+        if (runId === setupRunRef.current && editorRef.current === nextEditor) {
+          nextEditor.restoreView(savedView);
         }
       }
     };
@@ -352,6 +400,10 @@ export const ApollonEditorComponent: React.FC = () => {
   useEffect(() => {
     editorRef.current?.setElementPickerProvider(elementPicker);
   }, [elementPicker]);
+
+  useEffect(() => {
+    editorRef.current?.setTraceabilityProvider(traceability);
+  }, [traceability]);
 
   useEffect(() => {
     editorRef.current?.setAgentDiagramLinker(linker);

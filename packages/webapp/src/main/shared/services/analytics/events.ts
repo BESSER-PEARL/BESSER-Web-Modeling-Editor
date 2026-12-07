@@ -110,14 +110,22 @@ export interface AnalyticsEvents {
   /** Output is available; `outcome` says whether it is fully verified. */
   spec_run_completed: SpecRunProperties &
     SpecRunOutcome & {
-      outcome: 'success' | 'incomplete' | 'unenforced';
+      outcome: 'success' | 'incomplete' | 'unenforced' | 'unverified' | 'unresolved';
       generator_used?: string;
       file_count?: number;
       changed_file_count?: number;
       tokens_used?: number;
       is_zip?: boolean;
+      /** The server's padded count, kept for continuity: use `unresolved_blocker_count`. */
       blocker_count: number;
+      unverified: boolean;
+      not_confirmed_count?: number;
+      /** Undefined when an older backend sends too little to tell. */
+      unresolved_blocker_count?: number;
+      /** Exercised by a call to the running app (before `found_in_code` existed, also source citations). */
       verified?: number;
+      /** Implemented with a cited source that nothing ran. */
+      found_in_code?: number;
       not_verified?: number;
       shipped_unenforced?: number;
     };
@@ -160,7 +168,7 @@ export interface AnalyticsEvents {
   /** The client gave up on a reply: malformed payload or the hard timeout. */
   assistant_client_error: { kind: 'protocol' | 'timeout' };
   /** WebSocket state changes; `attempt` counts reconnects. */
-  assistant_connection: { state: 'connected' | 'reconnected' | 'disconnected' | 'reconnect_failed' | 'gave_up'; attempt: number };
+  assistant_connection: { state: 'connected' | 'reconnected' | 'disconnected' | 'reconnect_failed'; attempt: number };
   assistant_new_chat: { had_spec_run: boolean; message_count: number };
   assistant_issue_reported: { logs_truncated: boolean };
   assistant_issue_report_failed: { reason: 'popup_blocked' | 'exception' } & Partial<ErrorProperties>;
@@ -254,6 +262,8 @@ export interface AnalyticsEvents {
   diagram_created: { type: string };
   diagram_deleted: { type: string; remaining: number };
   object_diagram_generated_from_class: { created: number; skipped: number; links: number };
+  /** Semantic generation replaced an object diagram with an instance of its class diagram's constraints. */
+  object_diagram_generated_from_constraints: { elements: number; relationships: number };
   template_used: { diagram_type?: string; mode: 'project' | 'replace' | 'new_tab'; had_model: boolean };
   template_failed: { diagram_type?: string } & ErrorProperties;
   diagram_imported: { format: string; diagram_type?: string; source?: string };
@@ -282,11 +292,14 @@ export interface AnalyticsEvents {
     files_uploaded?: number;
     warnings_count: number;
     took_run_model: boolean;
+    /** Pushed on its own when the run finished ("Push generated code to GitHub"). */
+    automatic?: boolean;
   };
   github_push_failed: {
     /** `upload_failed`: a deterministic generator's output could not be stored as a run to push. */
     code: 'expired' | 'repo_missing' | 'auth' | 'forbidden' | 'conflict' | 'branch_moved' | 'other' | 'nothing_to_push' | 'no_session' | 'no_project' | 'upload_failed';
     new_repo?: boolean;
+    automatic?: boolean;
   } & Partial<ErrorProperties>;
   /** "Continue from a GitHub repo": a project now tracks the repository. */
   github_repo_opened: {
@@ -350,6 +363,15 @@ export interface AnalyticsEvents {
     nodes_count?: number;
     edges_count?: number;
     issue_count?: number;
+    ai_profile_adaptation?: boolean;
+    apply_gui_rules?: boolean;
+    language?: string;
+    simple_text?: boolean;
+    sentence_length?: string;
+    adapt_content?: boolean;
+    summarize_content?: boolean;
+    read_aloud?: boolean;
+    visual_fallback?: boolean;
     kind?: string;
   };
   editor_action_failed: { editor: EditorKind; action: string; kind?: string; reason?: string } & Partial<ErrorProperties>;
@@ -383,7 +405,7 @@ export interface AnalyticsEvents {
 
   // ── Settings ──
   /** A setting changed; `value` only when it is an enum, boolean or number. */
-  settings_changed: { area: 'project' | 'display' | 'perspective' | 'kg'; setting: string; value?: string | boolean | number };
+  settings_changed: { area: 'project' | 'display' | 'perspective' | 'kg' | 'github'; setting: string; value?: string | boolean | number };
   settings_change_failed: { area: 'project' | 'display' | 'perspective' | 'kg'; setting: string } & Partial<ErrorProperties>;
 }
 

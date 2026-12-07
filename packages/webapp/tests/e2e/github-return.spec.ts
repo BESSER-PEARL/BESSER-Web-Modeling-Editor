@@ -45,13 +45,13 @@ async function openLinkedProject(page: Page, link: Record<string, unknown>, rela
   await page.addInitScript(() => {
     localStorage.setItem(
       'besser_analytics_consent',
-      JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() }),
+      JSON.stringify({ status: 'declined', version: '1.3', timestamp: new Date().toISOString() }),
     );
     // Pinned as applied: the v2 storage migration clears the GitHub username.
     localStorage.setItem('besser_storage_version', '2');
     localStorage.setItem('github_username', 'e2e-user');
-    sessionStorage.setItem('github_session', 'e2e-session-token-1234');
-    sessionStorage.setItem('github_session_timestamp', String(Date.now()));
+    localStorage.setItem('besser_github_session', 'e2e-session-token-1234');
+    localStorage.setItem('besser_github_session_timestamp', String(Date.now()));
     sessionStorage.setItem('besser_llm_api_key', 'sk-ant-e2e');
     sessionStorage.setItem('besser_llm_provider', 'anthropic');
   });

@@ -34,7 +34,25 @@ Data model
    all. Opening a project that has no conversation in this browser (below)
    restores it; a field that is not
    a list of turns restores nothing. Generation requests and gists leave it
-   out.
+   out, and so does a GitHub save or push of a project whose
+   ``settings.publishAssistantConversation`` is ``false`` (the push dialog's
+   "Save the assistant chat in the repository"). Each turn has its time (``at``); the last reply of an exchange has the
+   ``model`` and the ``llmUsage`` the modeling agent reported for it (``model``,
+   ``provider``, ``inputTokens``, ``outputTokens``, ``cachedTokens``, and
+   ``costUsd`` when every call had a price).
+
+``BesserProject.assistantUsage``
+   Optional. The running total of what the assistant chat used in this project
+   (turns, tokens, cost of the priced turns, ``unpricedTurns``), overall and per
+   model in ``byModel``, one total per copy of the project, keyed by the local
+   project id that recorded it: copies that push to one repository each change
+   only their own entry, so their pushes merge without a conflict, and a pull
+   keeps this copy's entry. The project's total is the sum of the entries. A
+   turn the agent reports several times counts once. When several models served
+   a turn (``llmUsage.models``), each model's own tokens and cost go to its
+   ``byModel`` total; otherwise the whole turn goes to its main model. It is kept
+   when the chat is cleared or cut to its latest 50 turns, and still written to
+   ``buml/diagrams.json`` when the chat is left out of the repository.
 
 ``SupportedDiagramType`` / ``toUMLDiagramType``
    Guard the subset of diagram types available through the project UI.
@@ -49,6 +67,23 @@ handles read/write operations:
   the ``besser_project_`` prefix.
 * ``besser_latest_project`` points to the most recently opened project.
 * ``besser_projects`` lists all known project IDs to populate the home modal.
+* The project's trace, when the project records traces (``settings.traceabilityEnabled``),
+  is kept apart from the project in the browser's IndexedDB (database ``besser_traces``,
+  one record per project id), which holds far more than ``localStorage``. It is written by
+  ``shared/traceability/traceStore.ts`` (loaded once per session, kept in memory, saved in
+  the background and when the page is hidden) and deleted with the project. Each stored record carries a
+  revision (``storeRevision``, storage bookkeeping, not part of the trace format): a save names the revision
+  it was made from and, when another tab saved in between, re-reads the stored trace and applies its own
+  unsaved changes on top of it; every save is announced on the ``besser_traces`` ``BroadcastChannel`` so the
+  other tabs read the trace again. When the storage is full, the stored content of older generated files is
+  dropped (one per path is kept) and the save tried again; other write errors drop nothing. A trace an
+  earlier version kept in ``localStorage`` (``besser_traces_<projectId>``) is moved over
+  when first read. Each generator keeps the trace links of its newest 5 runs, the operation and
+  file hashes of up to 20, and no older ones. The *Export Project* dialog can bundle it into a project export
+  (``trace`` of the JSON envelope, or a ``TRACEABILITY`` section of the B-UML file; an export of some diagram
+  types bundles only their part of the trace); importing that file stores it under the new project id once
+  the project itself is stored. Its format mirrors the backend traceability metamodel
+  (``shared/types/traceability.ts``). What is recorded: :doc:`traceability-recording`.
 * ``besser_github_link_<projectId>`` is the project's one GitHub repository
   (``shared/services/storage/projectGitHubLink.ts``): owner, repo and branch,
   the commit last synced (``baseCommitSha``) with a fingerprint of the model at
@@ -80,6 +115,15 @@ handles read/write operations:
   is absent; otherwise it is dropped.
 * Helper methods exist to save projects, switch active diagram types, retrieve
   metadata lists, and delete projects safely.
+* After each save, ``checkLocalStorageQuota`` (``localStorageQuota.ts``) fires the
+  ``besser:storage-quota-warning`` event once ``localStorage`` passes 4 MB of its
+  ~5 MB. ``app/shell/StorageQuotaWarning.tsx`` turns it into a warning that says
+  how to free space and opens the *Free up browser storage* dialog
+  (``features/project/StorageCleanupDialog.tsx``). The dialog lists the saved
+  projects, least recently edited first, with their size, offers to export each
+  one, and deletes the selected ones after a confirm through
+  ``storageCleanup.ts``, which never deletes the open project (nor the one the
+  next load opens) and deletes through ``ProjectStorageRepository.deleteProject``.
 
 Redux slice
 -----------

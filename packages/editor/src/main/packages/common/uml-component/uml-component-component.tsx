@@ -3,9 +3,14 @@ import { Text } from '../../../components/controls/text/text';
 import { UMLComponent } from './uml-component';
 import { ThemedPath, ThemedRect } from '../../../components/theme/themedComponents';
 import { AgenticBotIcon } from '../agentic/agentic-bot-icon';
-import { isAgentStereotype } from '../agentic/agentic-tokens';
+import { hasAgentRolePreset } from '../agentic/agentic-tokens';
 
-export const UMLComponentComponent: FunctionComponent<Props> = ({ element, children, fillColor }) => (
+export const UMLComponentComponent: FunctionComponent<Props> = ({
+  element,
+  children,
+  fillColor,
+  showAgentIcon = hasAgentRolePreset(element.stereotype),
+}) => (
   <g data-cy="uml-component">
     <ThemedRect
       width="100%"
@@ -29,7 +34,7 @@ export const UMLComponentComponent: FunctionComponent<Props> = ({ element, child
         strokeMiterlimit="10"
       />
     </g>
-    {isAgentStereotype(element.stereotype) && <AgenticBotIcon x={7} y={7} strokeColor={element.strokeColor} />}
+    {showAgentIcon && <AgenticBotIcon x={7} y={7} strokeColor={element.strokeColor} />}
     <Text fill={element.textColor}>
       {element.stereotype && element.displayStereotype && (
         <tspan x="50%" dy={-8} textAnchor="middle" fontSize="85%">
@@ -48,4 +53,5 @@ interface Props {
   element: UMLComponent;
   fillColor?: string;
   children?: React.ReactNode;
+  showAgentIcon?: boolean;
 }

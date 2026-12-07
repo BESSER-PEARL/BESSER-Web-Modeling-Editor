@@ -174,6 +174,61 @@ describe('reviveStoredConversation drops what the renderers would crash on', () 
     expect(revived!.messages[1].specDriven!.changedFiles).toBeUndefined();
   });
 
+  it('keeps a saved report without the found-in-code list, and drops one whose list is malformed', () => {
+    const older = { verified: [], notVerified: [], shippedUnenforced: [], counts: { verified: 2 } };
+    const card = (id: string, verification: unknown) => ({
+      id,
+      role: 'assistant',
+      content: 'Done',
+      specDriven: { status: 'done', text: '', phases: [], warnings: [], verification },
+    });
+    const revived = reviveStoredConversation(
+      stored([card('older', older), card('malformed', { ...older, foundInCode: 'not a list' })]),
+    );
+    expect(revived!.messages[0].specDriven!.verification).toEqual(older);
+    expect(revived!.messages[1].specDriven!.verification).toBeUndefined();
+  });
+
+  it("keeps a run's model offer, and drops one whose changes are malformed", () => {
+    const card = (id: string, updatedModel: unknown) => ({
+      id,
+      role: 'assistant',
+      content: 'Done',
+      specDriven: { status: 'done', text: '', phases: [], warnings: [], updatedModel },
+    });
+    const revived = reviveStoredConversation(
+      stored([card('offer', { changes: ['class Payment added from the request'] }), card('malformed', { changes: 'x' })]),
+    );
+    expect(revived!.messages[0].specDriven!.updatedModel).toEqual({ changes: ['class Payment added from the request'] });
+    expect(revived!.messages[1].specDriven!.updatedModel).toBeUndefined();
+  });
+
+  it('keeps only the validation rounds of the right shape', () => {
+    const round = { attempt: 0, blockers: ['Login fails'], blockerCount: 1, issueCount: 2, restored: false, afterToolCalls: 3 };
+    const phase = (findings: unknown) => ({ phase: 'validate', label: 'Validate', message: '', toolCalls: [], findings });
+    const revived = reviveStoredConversation(
+      stored([{
+        id: 'card',
+        role: 'assistant',
+        content: '',
+        specDriven: {
+          status: 'done',
+          text: '',
+          warnings: [],
+          phases: [
+            phase([round, { ...round, blockers: 'Login fails' }, null, { ...round, attempt: '1' }]),
+            phase('not a list'),
+            { phase: 'generate', label: 'Generate', message: '', toolCalls: [] },
+          ],
+        },
+      }]),
+    );
+    const phases = revived!.messages[0].specDriven!.phases;
+    expect(phases[0].findings).toEqual([round]);
+    expect(phases[1].findings).toEqual([]);
+    expect(phases[2]).not.toHaveProperty('findings');
+  });
+
   it('keeps only message details of the right type', () => {
     const revived = reviveStoredConversation(
       stored([{ id: 'a', role: 'assistant', content: 'hi' }], {

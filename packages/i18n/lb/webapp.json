@@ -65,7 +65,9 @@
       "validated": "Validéiert",
       "issues": "Problemer",
       "needsRecheck": "Muss nei gepréift ginn",
-      "notValidated": "Net validéiert"
+      "notValidated": "Net validéiert",
+      "syntacticCheck": "Syntaktesch Prüfung",
+      "semanticCheck": "Semantesch Prüfung"
     },
     "more": "Méi",
     "linkToGithub": "Mat GitHub verbannen",
@@ -97,7 +99,7 @@
       "bpmn": "BPMN",
       "component": "Komponent",
       "deployment": "Deployment",
-      "user": "Benotzer",
+      "user": "Benotzerprofil",
       "neuralNet": "Neuronaalt Netz",
       "gui": "GUI",
       "quantum": "Quanten",
@@ -105,11 +107,12 @@
     },
     "route": {
       "settings": "Astellungen",
-      "agentCustomization": "Agent-Personnalisatioun",
+      "agentCustomization": "Agentekonfiguratioun",
       "agentPersonalization": "Erweidert Agent-Personnalisatioun",
       "agentMappings": "Agent-Zuelongen",
       "agentComponents": "Komponenten",
-      "kgSettings": "KG-Astellungen"
+      "kgSettings": "KG-Astellungen",
+      "traceability": "Réckverfolgbarkeet"
     }
   },
   "menu": {
@@ -145,7 +148,8 @@
         "oop": "OOP",
         "schema": "Schema",
         "data": "Daten",
-        "kgConvert": "An B-UML ëmwandelen"
+        "kgConvert": "An B-UML ëmwandelen",
+        "formalMethods": "Formal Methoden"
       },
       "actions": {
         "djangoProject": "Django-Projet",
@@ -160,7 +164,8 @@
         "userProfileJson": "Benotzerprofil-JSON",
         "qiskitCode": "Qiskit-Code",
         "forecaster": "Zäitreien-Prognos",
-        "kgToClassDiagram": "Klassendiagramm"
+        "kgToClassDiagram": "Klassendiagramm",
+        "alloySpecification": "Alloy-Spezifikatioun"
       },
       "notices": {
         "statemachine": "Zoustandsautomate ginn als Method-Implementatiounen an Klassendiagrammer benotzt. Generéiert de Code aus dem Klassendiagramm.",
@@ -196,60 +201,14 @@
   },
   "agentConfig": {
     "loadingTitle": "Mir schaffen drun…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Är Konfiguratioun gëtt virbereet…",
       "rules": "Virdefinéiert literaturbaséiert Zouuerdnung gëtt ugewannt fir eng passend Konfiguratioun ze recommandéieren.",
-      "llm": "Dat kann e Moment daueren, fir déi bescht LLM-baséiert Konfiguratioun fir Äert ausgewielt Benotzerprofil ze erstellen.",
-      "transform": "Dat kann e Moment daueren, fir den transforméierten Agent-Setup ze erstellen an op Ären Diagramm unzewenden."
+      "llm": "Dat kann e Moment daueren, fir déi bescht LLM-baséiert Konfiguratioun fir Äert ausgewielt Benotzerprofil ze erstellen."
     },
-    "title": "Agent-Personaliséierung",
-    "subtitle": "Passt Ären Agent un e spezifescht Benotzerprofil aus dem User-Diagramm un. Adaptéiert, wéi hie schwätzt, ausgesäit a sech verhält, fir dem Zilpublikum ze entspriechen. Späichert d'Resultat duerno als benannt Konfiguratioun. Dir kënnt spéider tëscht verschiddene Konfiguratioune wiesselen.",
-    "tabsAriaLabel": "Sektioune vun der Agent-Konfiguratioun",
-    "tab": {
-      "runtime": "Agent-Runtime",
-      "personalization": "Personaliséierung"
-    },
-    "loadSavedLabel": "Eng gespäichert Personaliséierung lueden",
-    "activeBadgeTitleFallback": "Onbenannt Personaliséierung",
-    "activeLabel": "Aktiv: {{name}}",
-    "unnamedShort": "Onbenannt",
-    "selectAriaLabel": "Eng gespäichert Personaliséierung lueden",
-    "noSavedYet": "Nach keng gespäichert Personaliséierungen",
-    "selectSaved": "Eng gespäichert Personaliséierung auswielen",
-    "load": "Lueden",
-    "section": {
-      "show": "Weisen",
-      "hide": "Verstoppen"
-    },
-    "profileMapping": {
-      "title": "Benotzerprofil-Zouuerdnung",
-      "description": "Wielt d'Benotzerprofil aus, dat d'Personaliséierung an déi automatesch Konfiguratiounsvirschléi soll féieren.",
-      "label": "Benotzerprofil-Zouuerdnung",
-      "noTabs": "Nach keng User-Diagram-Tabs mat Modeller verfügbar",
-      "selectProfile": "E Benotzerprofil auswielen",
-      "createFirst": "Erstellt oder luedt fir d'éischt en User-Diagram.",
-      "statusLine": "Status vum User Diagram am aktuelle Projet: {{status}}.",
-      "statusAvailable": "verfügbar",
-      "statusMissing": "feelt"
-    },
-    "propose": {
-      "rules": "Konfiguratioun automatesch mat virdefinéierte Reegele virschloen",
-      "llm": "Konfiguratioun automatesch mat LLMs virschloen",
-      "rag": "Konfiguratioun automatesch RAG-baséiert virschloen"
-    },
-    "recommendation": {
-      "title": "Lescht Recommandatioun no virdefinéierte Reegelen",
-      "matched_one": "{{count}} literaturbaséiert Reegel passt.",
-      "matched_other": "{{count}} literaturbaséiert Reegele passen.",
-      "none": "Keng spezifesch Literaturreegel passt. D'Standardwäerter goufe behalen.",
-      "signals": "Erkannte Signaler: Alter {{age}}, Sproochen {{languages}}, méisproocheg {{multilingual}}.",
-      "na": "n/a",
-      "matchedRuleFallback": "Passend Reegel"
-    },
+    "title": "Agentekonfiguratioun",
+    "subtitle": "Konfiguréiert d’Lafzäit, d’Plattformen an d’Verbindunge vum Agent.",
     "runtime": {
       "title": "Agent-Runtime",
-      "description": "Runtime-Astellunge fir dat aktivt Agent-Diagramm (Plattform, Intent-Erkennung, LLM-Provider/Modell). Dës Wäerter leien um Agent-Diagramm selwer, net am globale Späicher.",
       "platform": "Plattform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -259,8 +218,7 @@
       "intentLlmBased": "LLM-baséiert",
       "llm": "LLM",
       "useDefault": "(Standard benotzen)",
-      "defineLlmHint": "Definéiert en LLM an der LLMs-Sektioun hei drënner fir en hei ze benotzen.",
-      "defineLlmsHint": "Definéier LLMen op der Säit <strong>Agent-Komponenten</strong>.",
+      "defineLlmsHint": "Definéier LLMen op der Säit <components>Agent-Komponenten</components>.",
       "enabled": "Aktivéiert",
       "boolTrue": "Wouer",
       "boolFalse": "Falsch",
@@ -369,199 +327,9 @@
       },
       "enablePlatform": "{{platform}} aktivéieren"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs déi dem Agent zur Verfügung stinn.",
-      "empty": "Nach keng LLMs definéiert. Klickt op \"LLM dobäisetzen\" fir een ze erstellen.",
-      "add": "LLM dobäisetzen"
-    },
     "row": {
       "default": "Standard",
-      "name": "Numm",
-      "namePlaceholder": "z. B. gpt-4o-mini",
-      "provider": "Provider",
-      "numPrevMessages": "Zuel vu viregte Messagen",
-      "ollamaBaseUrl": "Basis-URL",
-      "ollamaModel": "Modell",
-      "ollamaModelPlaceholder": "z.B. llama3, mistral, qwen2.5",
-      "parameters": "Parameteren (JSON)",
-      "globalContext": "Globale Kontext (optional)",
-      "globalContextPlaceholder": "Systemkontext dee bei all Prompt ugehaange gëtt",
-      "setDefault": "Als Standard setzen",
-      "remove": "Ewechhuelen",
-      "unnamedLlm": "(onbenannten LLM)",
-      "errors": {
-        "notObject": "D'Parametere musse e JSON-Objet sinn",
-        "invalidJson": "Ongëltege JSON"
-      }
-    },
-    "overview": {
-      "title": "Personaliséierungs-Iwwersiicht",
-      "description": "Maacht eng Sektioun no der anerer op fir deeselwechte fokusséierten Editiounsfloss wéi an der viregter Versioun ze behalen."
-    },
-    "presentation": {
-      "title": "Presentatioun",
-      "subtitle": "Sprooch, Stil, Liesbarkeet, Stëmm an Avatar."
-    },
-    "field": {
-      "language": "Sprooch",
-      "style": "Stil",
-      "languageComplexity": "Sproochkomplexitéit",
-      "sentenceLength": "Sazlängt"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Englesch",
-      "spanish": "Spuenesch",
-      "french": "Franséisch",
-      "german": "Däitsch",
-      "portuguese": "Portugisesch",
-      "luxembourgish": "Lëtzebuergesch",
-      "italian": "Italienesch"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formell",
-      "informal": "Informell",
-      "friendly": "Frëndlech",
-      "technical": "Technesch"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Einfach",
-      "medium": "Mëttel",
-      "complex": "Komplex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Kuerz",
-      "verbose": "Ausféierlech"
-    },
-    "useAbbreviations": "Ofkierzunge benotzen",
-    "interface": {
-      "heading": "Textstil am Interface",
-      "size": "Gréisst",
-      "font": "Schrëftaart",
-      "lineSpacing": "Zeilenofstand",
-      "alignment": "Ausriichtung",
-      "contrast": "Kontrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesk",
-      "condensed": "Schmuel"
-    },
-    "alignment": {
-      "left": "Lénks",
-      "center": "Mëtt",
-      "justify": "Blocksaz"
-    },
-    "contrast": {
-      "low": "Niddereg",
-      "medium": "Mëttel",
-      "high": "Héich"
-    },
-    "color": {
-      "label": "Faarf",
-      "help": "Wielt eng Virastellung déi op verschidde Barrièrefräiheetsbedürfnisser ofgestëmmt ass. D'Faarffeld weist déi tatsächlech ugewise Faarf.",
-      "radiogroupAria": "Textfaarf-Virastellung",
-      "customPrefix": "Aktuelle Wäert:",
-      "customSuffix": "(personaliséiert — wielt eng Virastellung uewen fir en z'ersetzen).",
-      "options": {
-        "default": {
-          "label": "Standard (Theema)",
-          "description": "Follegt dem aktiven Theema — passt sech un den helle oder donkele Modus un."
-        },
-        "black": {
-          "label": "Schwaarz — héije Kontrast",
-          "description": "Maximal Liesbarkeet op hellen Hannergrënn (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Donkele Schiefer — duussen héije Kontrast",
-          "description": "Héije Kontrast mat reduzéierter visueller Middegkeet fir laangt Liesen."
-        },
-        "slate": {
-          "label": "Schiefer — mëttlere Kontrast",
-          "description": "Méi nidderege Kontrast, méi mëll fir Benotzer mat Sehschwäch op hellen Ecranen."
-        },
-        "blue": {
-          "label": "Blo — faarfblann-sécher",
-          "description": "Ënnerscheedbar bei Protan- an Deutan-Faarfgesiicht."
-        },
-        "teal": {
-          "label": "Tierkis — faarfblann-sécher",
-          "description": "Liest sech als kloer Faarftéin bei all gängege Faarfgesiichtsaarten."
-        },
-        "white": {
-          "label": "Wäiss — fir donkel Hannergrënn",
-          "description": "Maximale Kontrast wann den Agent op enger donkeler Fläch ugewise gëtt."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Stëmmgeschlecht",
-      "male": "Männlech",
-      "female": "Weiblech",
-      "ambiguous": "Onbestëmmt",
-      "speed": "Stëmmgeschwindegkeet"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Avatar ewechhuelen"
-    },
-    "modality": {
-      "title": "Modalitéit",
-      "subtitle": "Text plus optional Sprooch-Input/Output konfiguréieren.",
-      "input": "Input-Modalitéiten",
-      "inputAlways": "Text-Input ass ëmmer aktivéiert.",
-      "enableSpeechInput": "Sprooch-Input aktivéieren",
-      "output": "Output-Modalitéiten",
-      "outputAlways": "Text-Output ass ëmmer aktivéiert.",
-      "enableSpeechOutput": "Sprooch-Output aktivéieren"
-    },
-    "content": {
-      "title": "Inhalt",
-      "subtitle": "Passt d'Äntwerten un de Benotzerprofil aus der gewielter Zouuerdnung un.",
-      "adapt": "Inhalt un de Benotzerprofil upassen",
-      "profileNote": "De Profil, dee fir d'Upassung benotzt gëtt, gëtt an der Benotzerprofil-Zouuerdnung ausgewielt.",
-      "enableNote": "Aktivéiert dës Optioun, fir generéiert Äntwerten un de gewielte Profil a seng Attributer unzepassen."
-    },
-    "behavior": {
-      "title": "Verhalen",
-      "subtitle": "Definéiert d'Äntwertzäit an de Liwwerstil.",
-      "responseTiming": "Äntwertzäit"
-    },
-    "timing": {
-      "instant": "Direkt",
-      "delayed": "Simuléiert Nodenken"
-    },
-    "save": {
-      "title": "Dës Personaliséierung späicheren",
-      "defaultName": "Standard-Agentekonfiguratioun",
-      "description": "Wann Dir d'Formulaire hei uewe fäerdeg ausgefëllt hutt, gitt Ärer Personaliséierung een Numm a späichert se hei. Gespäichert Personaliséierunge weisen am \"Eng gespäichert Personaliséierung lueden\"-Auswieler uewen op der Säit, sou datt Dir spéider tëscht hinne wiessele kënnt.",
-      "nameLabel": "Numm vun der Personaliséierung",
-      "namePlaceholder": "Gitt dësem Setup en Numm",
-      "activeBadge": "Aktiv",
-      "unnamed": "Onbenannt Personaliséierung",
-      "notLinked": "Nach mat kenger gespäicherter Personaliséierung verbannen.",
-      "savedLabel": "Gespäichert Personaliséierungen",
-      "selectCustomization": "Eng Personaliséierung auswielen",
-      "lastUpdated": "Lescht aktualiséiert {{date}}",
-      "loadSelected": "Ausgewielt lueden",
-      "applying": "Gëtt ugewannt…",
-      "saveAndApply": "Konfiguratioun späicheren & uwenden",
-      "resetDefaults": "Op Standard zerécksetzen",
-      "errors": {
-        "generic": "D'Konfiguratioun konnt net gespäichert ginn."
-      }
-    },
-    "yaml": {
-      "title": "Agentekonfiguratiounsdatei (config.yaml)",
-      "description": "D'config.yaml-Datei änneren, déi beim Generiere vum Agent abegraff gëtt.",
-      "linkText": "Konfiguratiounseegenschaften-Referenz ↗"
+      "unnamedLlm": "(onbenannten LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -649,72 +417,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Konfiguratiounsdateie eroflueden oder eroplueden.",
-      "downloadJson": "JSON eroflueden",
-      "uploadJson": "JSON eroplueden",
-      "uploadNote": "D'Eroplueden ersetzt déi aktuell Formulairwäerter, späichert awer net automatesch."
-    },
-    "confirm": {
-      "replace": "Ersetzen",
-      "deleteConfig": "Konfiguratioun \"{{name}}\" läschen?",
-      "overwrite": {
-        "title": "Bestoend Konfiguratioun ersetzen?",
-        "description": "Eng Konfiguratioun mam Numm \"{{name}}\" existéiert schon. D'Späichere wäert se ersetzen."
-      },
-      "profile": {
-        "title": "Bestoend Benotzerprofil-Zouuerdnung ersetzen?",
-        "description": "De Benotzerprofil \"{{profile}}\" ass scho mat der Konfiguratioun \"{{existing}}\" zougeuerdent. D'Späichere wäert déi Zouuerdnung mat \"{{next}}\" ersetzen."
-      },
-      "removeLlm": {
-        "title": "Dësen LLM ewechhuelen?",
-        "description": "„{{name}}“ gëtt ewechgeholl. Alles, wat en notzt, benotzt dann de Standard-LLM."
-      },
-      "reset": {
-        "title": "Op Standardwäerter zrécksetzen?",
-        "description": "All net gespäichert Ännerungen an dësem Formulaire ginn duerch d’Standardwäerter ersat."
-      },
-      "upload": {
-        "title": "Aktuell Konfiguratioun ersetzen?",
-        "description": "Wann „{{name}}“ gelueden gëtt, ginn déi aktuell Wäerter am Formulaire iwwerschriwwen."
-      }
-    },
     "noActiveDiagram": "Et ass keen Agent-Diagramm aktiv. Öffne fir d'éischt en Agent-Diagramm.",
     "toasts": {
-      "persistFailed": "Den Agent-Diagramm konnt net aktualiséiert ginn.",
-      "noActiveDiagram": "Et ass keen Agent-Diagramm aktiv.",
-      "nameBeforeDefault": "Gitt dem LLM en Numm, éier Dir en als Standard markéiert.",
-      "selectToLoad": "Wielt w.e.g. eng Konfiguratioun aus, fir se ze lueden.",
-      "notFound": "Déi ausgewielte Konfiguratioun konnt net fonnt ginn.",
-      "loaded": "Konfiguratioun \"{{name}}\" gelueden.",
-      "selectToDelete": "Wielt w.e.g. eng Konfiguratioun aus, fir se ze läschen.",
-      "deleted": "Konfiguratioun geläscht.",
-      "selectProfileFirst": "Wielt w.e.g. fir d'éischt eng Benotzerprofil-Zouuerdnung aus.",
-      "profileUnavailable": "De gewielte Benotzerprofil ass net verfügbar. Wielt w.e.g. e gëltege Benotzerprofil aus, dee gespäichert ass.",
       "signInGitHub": "Mellt Iech bei GitHub un, fir Recommandatiounen ze benotzen.",
-      "invalidMappingResponse": "De Backend huet eng ongëlteg Äntwert op d'Zouuerdnungsrecommandatioun zeréckginn.",
-      "ruleRecApplied_one": "Eng reegelbaséiert Recommandatioun gouf ugewannt ({{count}} Reegel trëfft zou).",
-      "ruleRecApplied_other": "Eng reegelbaséiert Recommandatioun gouf ugewannt ({{count}} Reegele treffen zou).",
-      "ruleRecAppliedNone": "Eng reegelbaséiert Recommandatioun gouf ugewannt. Keng spezifesch Reegel trëfft zou, dofir goufen d'Standardwäerter bäibehalen.",
-      "mappingRecFailed": "Déi zouuerdnungsbaséiert Recommandatioun konnt net ofgeruff ginn: {{message}}",
-      "mappingRecUnexpected": "En onerwaarte Feeler ass bei der Ufro vun enger zouuerdnungsbaséierter Recommandatioun opgetrueden.",
-      "ragSoon": "En automatesche RAG-baséierte Konfiguratiounsvirschlag ass geschwënn verfügbar.",
-      "invalidRecResponse": "De Backend huet eng ongëlteg Recommandatiounsäntwert zeréckginn.",
-      "llmRecApplied": "Eng LLM-baséiert Recommandatioun gouf op déi aktuell Konfiguratioun ugewannt.",
-      "llmRecFailed": "D'LLM-Recommandatioun konnt net ofgeruff ginn: {{message}}",
-      "llmRecUnexpected": "En onerwaarte Feeler ass bei der Ufro vun enger LLM-baséierter Recommandatioun opgetrueden.",
-      "resetToDefaults": "D'Konfiguratioun gouf op d'Standardwäerter zréckgesat.",
-      "nameBeforeSave": "Gitt w.e.g. e Konfiguratiounsnumm un, éier Dir späichert.",
-      "openDiagramFirst": "Maacht w.e.g. en Agent-Diagramm op, éier Dir späichert an uwennt.",
-      "selectProfileBeforeApply": "Wielt w.e.g. e Benotzerprofil fir d'Zouuerdnung aus, éier Dir späichert an uwennt.",
-      "transformFailed": "Den Agent-Modell konnt net transforméiert ginn: {{message}}",
-      "transformTimeout": "D'Personaliséierung dauert méi laang wéi erwaart. Probéiert et nach eng Kéier mat engem méi kuerzen Agent oder mat manner Transformatiounen.",
-      "transformApplied": "D'Konfiguratioun gouf transforméiert, gespäichert an erfollegräich ugewannt.",
-      "saveLocalFailed": "D'Konfiguratioun konnt net lokal gespäichert ginn.",
-      "transformUnexpected": "En onerwaarte Feeler ass beim Transforméiere vum Agent-Modell opgetrueden.",
-      "uploadLoaded": "D'Konfiguratioun gouf aus der Datei gelueden. Vergiesst net, se ze späicheren, wann Dir se an Ärer Bibliothéik wëllt behalen.",
-      "invalidFile": "Ongëlteg Konfiguratiounsdatei."
+      "ragSoon": "En automatesche RAG-baséierte Konfiguratiounsvirschlag ass geschwënn verfügbar."
     }
   },
   "generation": {
@@ -770,8 +476,9 @@
       "regular": "Reguläre JSON Schema"
     },
     "agent": {
-      "title": "Agent-Sprooche wielen",
-      "description": "Konfiguréiert Quell- an Zilsproochen fir d'Agent-Iwwersetzung.",
+      "title": "Agent generéieren",
+      "description": "Kontrolléiert d’Agentekonfiguratioun a wielt déi personaliséiert Varianten, déi generéiert solle ginn.",
+      "usingDefaultConfig": "Dësen Agent benotzt d'Standardkonfiguratioun. Dir kënnt se an der Agentekonfiguratioun änneren.",
       "noSavedConfig": "Keng gespäichert Konfiguratioun fonnt. Den Agent gëtt mat der Standardkonfiguratioun generéiert.",
       "configureTechnologies": "Agent-Technologien konfiguréieren",
       "sourceLanguage": "Quellsprooch (optional)",
@@ -781,8 +488,8 @@
       "translatedToAll": "Den Agent gëtt an all ausgewielte geschwate Sproochen iwwersat.",
       "warningAriaLabel": "Warnung",
       "moreLanguagesWarning": "Méi Sproochen dobäisetzen erhéicht d'Generéierungszäit.",
-      "systemConfiguration": "Systemkonfiguratioun",
-      "editInAgentConfig": "An Agent Config änneren",
+      "systemConfiguration": "Agentekonfiguratioun",
+      "editInAgentConfig": "Konfiguratioun änneren",
       "platform": "Plattform",
       "platformStreamlit": "WebSocket mat Streamlit-Interface",
       "platformWebSocket": "WebSocket",
@@ -791,7 +498,7 @@
       "intentRecognition": "Intent-Erkennung",
       "classical": "Klassesch",
       "llmBased": "LLM-baséiert",
-      "systemConfigHint": "Dës Wäerter kommen aus dem Tab Systemkonfiguratioun an Agent Config a ginn fir all Generéierung benotzt.",
+      "systemConfigHint": "Dës Astellunge kommen aus der Agentekonfiguratioun.",
       "personalizationStrategy": "Personaliséierungsstrategie",
       "none": "Keng",
       "personalizationAll": "Personaliséierung (all)",
@@ -894,6 +601,7 @@
       "unknownDeploymentError": "Onbekannte Feeler beim Deployment opgetrueden",
       "noProjectAvailable": "Kee Projet fir d'Code-Generéierung verfügbar",
       "codeGenerationCompleted": "Code-Generéierung erfollegräich ofgeschloss",
+      "traceNotRecorded": "De Code gouf generéiert, awer säin Trace gouf net opgeholl: De Backend konnt dës Generéierung net nospueren.",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
       "unknownError": "Onbekannte Feeler opgetrueden",
       "createOrLoadProject": "Erstellt oder lued e Projet ier Dir Code generéiert.",
@@ -972,6 +680,7 @@
           "toasts": {
             "failed": "Däi Projet gouf erstallt, awer d’Späicheren op GitHub ass feelgeschloen: {{error}}",
             "saved": "Op GitHub als {{repo}} gespäichert.",
+            "linkedElsewhere": "{{name}} ass mam Repository verbonnen, deen Dir gewielt hutt, a gouf dofir net an engem neie gespäichert.",
             "saving": "{{name}} gëtt op GitHub gespäichert…"
           },
           "privateRepo": "E private Repository mam Numm <repo>{{repo}}</repo> hält däi Modell an däi Code."
@@ -1085,7 +794,7 @@
       "github": {
         "connectHint": "Verbann däi GitHub-Kont, fir ee vun denge Repositoryen ze wielen. No der Umeldung kënns du hei zréck.",
         "continue": "Weider",
-        "description": "Wiel all Repository. E BESSER-Repository geet mat sengem Modell op; bei all anerem liest BESSER de Code a proposéiert e Modell. De nächste Laf vum Spec-Driven Agent ännert säi Code. Wann BESSER d’Dateklassen net direkt liese kann, freet et dech, ier et e kuerzen Auszuch vum Code, ouni geheim Fichieren a Schlësselen, un en KI-Modell schéckt, dat ee Modell virschléit.",
+        "description": "Wiel e Repository fir ze importéieren. E BESSER-Repository geet mat sengem Modell op; bei all anerem liest BESSER de Code a proposéiert e Modell. De Projet bleift mam Repository verbonnen. Wann BESSER d’Dateklassen net direkt liese kann, freet et dech, ier et e kuerzen Auszuch vum Code, ouni geheim Fichieren a Schlësselen, un en KI-Modell schéckt, dat ee Modell virschléit.",
         "errors": {
           "generic": "Vun dësem Repository konnt net weidergemaach ginn.",
           "noModel": "Dëse Repository huet kee BESSER-Modell – en ass net vu BESSER erstallt ginn, dofir gëtt et nach näischt fir weiderzemaachen.",
@@ -1282,7 +991,36 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
+      }
+    },
+    "storageCleanup": {
+      "title": "Browserspäicher fräimaachen",
+      "description": "Projeten ginn am lokale Späicher vun dësem Browser ofgeluecht, deen ongeféier 5 MB faasst. Wielt eeler Projeten aus, fir se ze läschen. Exportéiert virdrun all Projet, deen Dir behale wëllt.",
+      "usage": "{{used}} vun ongeféier {{limit}} benotzt",
+      "empty": "Keng gespäichert Projete fonnt.",
+      "openBadge": "Op",
+      "lastModified": "Lescht Ännerung {{date}}",
+      "selectAria": "Projet {{name}} fir ze läschen auswielen",
+      "export": "Exportéieren",
+      "exportAria": "Projet {{name}} als JSON exportéieren",
+      "hint": "De Projet, deen elo op ass, kann hei net geläscht ginn. Dir kënnt Projeten och eenzel ënner Datei › Projet opmaachen… läschen (Dreckskëscht-Ikon op all Kaart).",
+      "deleteNone": "Auswiel läschen",
+      "deleteSelected_one": "{{count}} Projet läschen ({{size}})",
+      "deleteSelected_other": "{{count}} Projeten läschen ({{size}})",
+      "confirm": {
+        "title_one": "{{count}} Projet läschen?",
+        "title_other": "{{count}} Projeten läschen?",
+        "description_one": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert e virdrun, wann Dir eng Kopie behale wëllt.",
+        "description_other": "{{names}} aus dësem Browser läschen? Dat mécht ongeféier {{size}} fräi a kann net réckgängeg gemaach ginn. Exportéiert se virdrun, wann Dir eng Kopie behale wëllt."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} Projet geläscht, {{size}} fräigemaach.",
+        "deleted_other": "{{count}} Projete geläscht, {{size}} fräigemaach.",
+        "deleteFailed": "Déi ausgewielte Projete konnten net geläscht ginn.",
+        "exportFailed": "De Projet „{{name}}“ konnt net exportéiert ginn."
       }
     }
   },
@@ -1376,6 +1114,17 @@
       "noRepositories": "Keng Repositorye gelueden. D’Ufro ass méiglecherweis feelgeschloen.",
       "privateRepoOption": "{{name}} (privat)",
       "publicWarning": "Dëse Repository gëtt ëffentlech. Jiddereen kann de generéierte Code an de Modell gesinn.",
+      "chatInRepo": "De Chat mam Assistent am Repository späicheren",
+      "chatInRepoHint_one": "De Chat ({{count}} Message) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, e liese kann. Ofhaken, fir e beim Späichere vun dësem Projet ewechzeloossen; seng Trace, déi d'Ufroe vum Chat enthält, gëtt dann och ewechgelooss. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "chatInRepoHint_other": "De Chat ({{count}} Messagen) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, e liese kann. Ofhaken, fir e beim Späichere vun dësem Projet ewechzeloossen; seng Trace, déi d'Ufroe vum Chat enthält, gëtt dann och ewechgelooss. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "chatAndTraceInRepo": "De Chat mam Assistent an d'Trace vum Projet am Repository späicheren",
+      "traceInRepo": "D'Trace vum Projet am Repository späicheren",
+      "traceInRepoHint_one": "D'Trace vum Projet ({{count}} opgeholle Schrëtt) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, se liese kann. Si enthält all Ufro un den Assistent, och aus fréiere Chats. Ofhaken, fir se beim Späichere vun dësem Projet ewechzeloossen. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "traceInRepoHint_other": "D'Trace vum Projet ({{count}} opgeholl Schrëtter) gëtt mam Modell an buml/diagrams.json gespäichert, wou jiddereen, deen de Repository gesäit, se liese kann. Si enthält all Ufro un den Assistent, och aus fréiere Chats. Ofhaken, fir se beim Späichere vun dësem Projet ewechzeloossen. D'Gesamtzuele vum Verbrauch (Modeller, Tokens a Käschten) ginn trotzdem gespäichert.",
+      "traceAlsoHint_one": "D'Trace vum Projet ({{count}} opgeholle Schrëtt) gëtt do och gespäichert. Si enthält all Ufro un den Assistent, och aus fréiere Chats.",
+      "traceAlsoHint_other": "D'Trace vum Projet ({{count}} opgeholl Schrëtter) gëtt do och gespäichert. Si enthält all Ufro un den Assistent, och aus fréiere Chats.",
+      "defaultProjectName": "De Projet huet nach de Standardnumm „{{name}}“, deen de Repository behält. Benennt de Projet ëm, fir him en eegenen Numm ze ginn.",
+      "defaultDiagramTitle": "De Klassendiagramm huet nach de Standardtitel „{{title}}“, no deem déi generéiert App hir Datebankdatei benennt. Benennt den Diagramm ëm a generéiert nach eng Kéier.",
       "pushUpdate": "Update pushen",
       "repushHint": "Nees pushen aktualiséiert dëse Repository.",
       "selectRepository": "Repository wielen…",
@@ -1634,6 +1383,35 @@
       "linkPlaceholder": "Link afügen: github.com/owner/repo",
       "open": "Opmaachen",
       "title": "Mat engem GitHub-Repository ufänken"
+    },
+    "autosave": {
+      "title": "GitHub",
+      "description": "Dëse Projet ass mat {{repo}} op {{branch}} verlinkt.",
+      "label": "Automatesch op GitHub späicheren",
+      "hint": "Commit däi Modell e puer Sekonnen nodeems du ophals ze änneren, héchstens eemol pro Minutt. Huet een anere gepusht, gëtt et pauséiert, fir datt seng Aarbecht ni iwwerschriwwe gëtt.",
+      "signInHint": "Verbann GitHub an dësem Tab, fir automatesch am Repository ze späicheren.",
+      "commitMessage": "Modell aus dem BESSER-Editor automatesch späicheren",
+      "status": {
+        "saving": "Gëtt automatesch op GitHub gespäichert…",
+        "saved": "Um {{time}} automatesch op GitHub gespäichert",
+        "on": "Automatescht Späicheren op GitHub ass aktiv",
+        "pausedRemote": "Automatescht Späicheren pauséiert: Et gëtt nei Commits op GitHub. „Neist Versioun huelen“ oder „Späicheren a fusionéieren“, fir weiderzemaachen.",
+        "pausedConflict": "Automatescht Späicheren pauséiert: E Späicheren konnt net fusionéiert ginn. Léis säi Pull Request op oder verfolleg en net méi, fir weiderzemaachen.",
+        "pausedAuth": "Automatescht Späicheren pauséiert: Verbann GitHub nei, fir weiderzemaachen.",
+        "pausedMissing": "Automatescht Späicheren pauséiert: De Repository oder de Branch gouf op GitHub net fonnt.",
+        "error": "Automatescht Späicheren konnt GitHub net erreechen. Neie Versuch um {{time}}."
+      }
+    },
+    "pushRuns": {
+      "label": "Generéierte Code op GitHub pushen",
+      "hint": "Wann e Laf vum Spec-Driven Agent fäerdeg ass, gëtt säi Code an dëse Repository an dës Branch commit, mat méi neie Commits zesummegefouert, sou datt e bleift, och wann den Download ofleeft.",
+      "signInHint": "Verbannt GitHub an dësem Tab, fir generéierte Code an de Repository ze pushen.",
+      "connectFirst": "Verbannt GitHub an dësem Tab, fir de generéierte Code ze pushen; d'Laf-Kaart kann e méi spéit pushen.",
+      "commitMessage": "Code bäifügen, deen de BESSER Spec-Driven Agent generéiert huet"
+    },
+    "generatedCode": {
+      "offer": "Dëse Code och op GitHub halen?",
+      "save": "Op GitHub späicheren"
     }
   },
   "assistant": {
@@ -1647,7 +1425,28 @@
       "fileMeta": "{{lines}} Zeilen · {{size}} · {{language}}",
       "plainText": "Text",
       "tooLarge": "Dëse Fichier ass ze grouss fir eng Virschau. Lued de Projet erof, fir en opzemaachen.",
-      "binary": "Binäre Fichier, keng Virschau méiglech."
+      "binary": "Binäre Fichier, keng Virschau méiglech.",
+      "aiTag": "KI",
+      "aiTagTitle": "D’KI huet Zeilen an dësem Fichier geschriwwen",
+      "aiShare": "D’KI huet {{pct}} % vun den Zeilen geschriwwen",
+      "authorship": "Wien dës Zeilen geschriwwen huet",
+      "authorshipStale": "Geännert, nodeems den Auteur opgeholl gouf",
+      "author": {
+        "ai": "KI",
+        "generator": "Generator",
+        "human": "Persoun",
+        "unknown": "Ouni Zouuerdnung"
+      },
+      "authorLines": {
+        "ai_one": "{{count}} Zeil vun der KI geschriwwen",
+        "ai_other": "{{count}} Zeilen vun der KI geschriwwen",
+        "generator_one": "{{count}} Zeil vun engem BESSER-Generator",
+        "generator_other": "{{count}} Zeilen vun engem BESSER-Generator",
+        "human_one": "{{count}} Zeil tëscht zwee Leef vun enger Persoun geännert",
+        "human_other": "{{count}} Zeilen tëscht zwee Leef vun enger Persoun geännert",
+        "unknown_one": "{{count}} Zeil ouni Informatioun, wien se geschriwwen huet",
+        "unknown_other": "{{count}} Zeilen ouni Informatioun, wien se geschriwwen huet"
+      }
     },
     "rateLimitTooltip": "Ufroen an der leschter Minutt (Limit {{limit}})",
     "import": {
@@ -1754,11 +1553,15 @@
       "newConversationTitle": "En neit Gespréich ufänken",
       "moreActions": "Méi Aktiounen",
       "yourModel": "Däi Modell",
+      "autoScroll": "Automatesch scrollen",
+      "autoScrollOn": "Automatescht Scrollen ass un: nei Messagen ginn ugewisen",
+      "autoScrollOff": "Automatescht Scrollen ass aus: de Chat bleift, wou Dir sidd",
       "hideYourModel": "Däi Modell verstoppen",
       "apiKeySet": "API-Schlëssel gesat",
       "useOwnApiKey": "Däin eegene API-Schlëssel benotzen",
       "reportIssue": "Problem mellen",
       "addApiKey": "Däin API-Schlëssel derbäisetzen",
+      "openTrace": "Trace opmaachen",
       "newChatConfirm": "Neie Chat ufänken? Deng aktuell Konversatioun gëtt geläscht.",
       "newChatConfirmWithRun": "Neie Chat ufänken? Deng aktuell Konversatioun gëtt geläscht an déi lafend Generatioun gestoppt.",
       "explainModel": "Dëse Modell erklären",
@@ -1775,6 +1578,7 @@
     "generationCompleted": "Generéierung erfollegräich ofgeschloss.",
     "exportingProject": "Projet gëtt als {{format}} exportéiert…",
     "startingDeployment": "Deployment gëtt gestart…",
+    "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "generatingGui": "GUI gëtt aus Ärem Klassendiagramm generéiert…",
     "guiGenerated": "✓ GUI erfollegräich aus Ärem Klassendiagramm generéiert!",
     "convertThisFile": "Dës Datei ëmwandelen",
@@ -1852,6 +1656,149 @@
         "filesChanged_other": "{{count}} Fichieren geännert",
         "showAll": "All {{count}} weisen",
         "more": "an {{count}} aner"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} am Code fonnt",
+        "foundInCode": {
+          "label": "Am Code fonnt, net ausgefouert",
+          "blurb": "Seng Quell ass uginn, mä keen Opruff vun der lafender App huet et erreecht.",
+          "empty": "Näischt baut eleng op enger Quellenugab op."
+        },
+        "summaryFailed": "{{count}} ausgefouert an net gelongen",
+        "failed": {
+          "label": "Ausgefouert an net gelongen",
+          "blurb": "En Test, deen den Agent geschriwwen huet, ass géint d’App gelaf an huet net geklappt; den Test oder d’App kann falsch sinn.",
+          "empty": "Keen Test, deen géint d’App gelaf ass, huet net geklappt."
+        },
+        "checksOff": "Op dësem Server net gepréift: {{checks}}",
+        "verifiedBlurb": "Duerch en Opruff vun der lafender App ausgefouert, mam Beweis.",
+        "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen."
+      }
+    },
+    "generationKey": {
+      "own": "{{provider}} · {{model}}",
+      "defaultModel": "Standardmodell",
+      "free": "Gratis Modell",
+      "none": "Keen API-Schlëssel",
+      "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren."
+    },
+    "changeTarget": {
+      "app": "Ännerunge ginn un: d'App",
+      "model": "Ännerunge ginn un: d'Modell",
+      "appTitle": "Är nächst Ännerung geet un déi generéiert App (hire Code). Klickt fir amplaz d'Diagrammer z'änneren.",
+      "modelTitle": "Är nächst Ännerung geet un d'Modell (d'Diagrammer). Klickt fir amplaz déi generéiert App z'änneren."
+    },
+    "runCard": {
+      "notifyMe": "Mech informéieren, wann et fäerdeg ass",
+      "notifyOn": "Dir gitt informéiert, wann et fäerdeg ass",
+      "availableUntil": "Disponibel bis {{time}}: virdrun eroflueden oder op GitHub späicheren.",
+      "expired": "Dëst Resultat ass net méi disponibel: generéiert Fichiere ginn {{lifetime}} gehalen. Generéiert nach eng Kéier fir eng nei Kopie.",
+      "lifetimeMinutes_one": "{{count}} Minutt",
+      "lifetimeMinutes_other": "{{count}} Minutten",
+      "lifetimeHours_one": "{{count}} Stonn",
+      "lifetimeHours_other": "{{count}} Stonnen",
+      "generateAgain": "Nach eng Kéier generéieren",
+      "resume": "Weidermaachen",
+      "resumeHint": "De Server huet de Fortschrëtt vun dësem Laf gespäichert: E kann um leschte gespäicherte Schrëtt weidergoen.",
+      "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
+      "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
+      "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",
+      "downloadUntil": "Download disponibel bis {{time}}.",
+      "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
+      "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie.",
+      "checklist": "Checklëscht: {{done}} vun {{total}} gemaach",
+      "checklistBlocked": "{{count}} blockéiert",
+      "checklistState": {
+        "open": "Op",
+        "done": "Gemaach",
+        "blocked": "Blockéiert",
+        "dropped": "Gestrach, net gefrot"
+      },
+      "stoppedTitle": "Gestoppt — Fichieren behalen",
+      "stoppedBeforeChecks": "Dir hutt dëse Laf virun senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, mä näischt gouf gebaut, gestart oder kontrolléiert. Eng nächst Ännerung baut op hinnen op.",
+      "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op.",
+      "finishNow": "Elo ofschléissen",
+      "finishing": "Gëtt ofgeschloss…",
+      "finishNowHint": "Opheieren ze schaffen an déi lescht Kontrollen op dat lafen, wat den Agent gemaach huet, fir e kontrolléiert Resultat ze kréien.",
+      "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
+      "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",
+      "finishNowFailed": "De Laf war net z'erreechen; e schafft weider. Probéiert nach eng Kéier oder stoppt en.",
+      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach.",
+      "modelOffer": {
+        "title": "De Laf huet de Modell ergänzt",
+        "intro": "Ären Diagramm weist dat nach net.",
+        "editedWarning": "Ären Diagramm huet sech nom Start vun dësem Laf geännert, oder den Editor kann et net feststellen. Beim Ersetzen kënnt d'Klassendiagramm vum Laf un d'Plaz vun Ärem: Ännerungen, déi Dir zanter dem Start vum Laf dru gemaach hutt, gi verluer.",
+        "update": "Mäin Diagramm aktualiséieren",
+        "replace": "Mäin Diagramm ersetzen",
+        "notNow": "Net elo",
+        "show": "Weisen, wat de Laf dem Modell bäigesat huet",
+        "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
+        "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
+        "failed": "De Modell vum Laf konnt net geluede ginn.",
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet."
+      }
+    },
+    "runFinished": {
+      "titleMarker": {
+        "success": "(Fäerdeg)",
+        "incomplete": "(Onvollstänneg)",
+        "unresolved": "(Blocker bleiwen)",
+        "failed": "(Feeler)"
+      },
+      "notificationTitle": {
+        "success": "Generatioun fäerdeg",
+        "incomplete": "Generatioun onvollstänneg",
+        "unresolved": "Generatioun mat oppene Blockeren ofgeschloss",
+        "failed": "Generatioun feelgeschloen"
+      },
+      "notificationBody": {
+        "success": "{{project}}: d'Applikatioun ass prett fir erofzelueden.",
+        "incomplete": "{{project}}: de Laf ass ze fréi gestoppt. D'Resultat kann iwwerpréift ginn.",
+        "unresolved": "{{project}}: de Laf ass mat oppene Blockeren eriwwer. D'Resultat kann iwwerpréift ginn.",
+        "failed": "{{project}}: de Laf ass feelgeschloen. Maacht den Tab op fir d'Detailer."
+      },
+      "untitledProject": "Äre Projet"
+    },
+    "generateAgain": {
+      "title": "Applikatioun nach eng Kéier generéieren?",
+      "fromRequest": "Si gëtt aus dem Modell an der ursprénglecher Ufro nei gebaut. De Laf benotzt: {{key}}.",
+      "askAssistant": "Den Assistent gëtt gefrot, se nach eng Kéier ze generéieren. De Laf benotzt: {{key}}.",
+      "unknownKey": "de Schlëssel oder déi gratis Stuf, déi fir Generatiounen agestallt ass"
+    },
+    "runTrace": {
+      "firstCheck": "Éischt Kontroll",
+      "recheck": "Nei Kontroll nom Korrekturversuch {{attempt}}",
+      "restored": "Déi bescht fréier Versioun gouf geliwwert",
+      "noBlockers": "keng Blocker",
+      "blockers_one": "{{count}} Blocker",
+      "blockers_other": "{{count}} Blocker",
+      "ofFindings": "vun {{count}} Befunden",
+      "fixed": "behuewen",
+      "stillFailing": "nach ëmmer feelerhaft",
+      "new": "nei",
+      "attempt": "Korrekturversuch {{attempt}}",
+      "attemptNoCalls": "De Korrekturversuch {{attempt}} huet keng Tools opgeruff",
+      "more": "{{count}} weider",
+      "fixAttempts_one": "{{count}} Korrekturversuch",
+      "fixAttempts_other": "{{count}} Korrekturversich",
+      "findings": "Befunden",
+      "turns_one": "{{count}} Ronn",
+      "turns_other": "{{count}} Ronnen",
+      "stats": "Dauer, LLM-Ronnen a geschate Käschte vun dësem Schrëtt",
+      "costEstimate": "Aus Tokenzuelen zu Lëschtepräisser geschat. Ongeféier, keng Rechnung.",
+      "stepElapsed": "{{duration}} an dësem Schrëtt"
+    },
+    "changes": {
+      "title": "Vum Assistent geännert",
+      "added": "Derbäigesat: {{items}}",
+      "modified": "Geännert: {{items}}",
+      "deleted": "Ewechgeholl: {{items}}",
+      "earlier": "Méi fréi Ännerunge vum Assistent si méi blass markéiert.",
+      "clear": "Markéierunge läschen",
+      "chip": {
+        "added": "Nei",
+        "modified": "Geännert",
+        "deleted": "Ewechgeholl"
       }
     }
   },
@@ -1908,6 +1855,7 @@
       "manualSyncBody": ". Dat setzt all Service am Blueprint (Backend, Frontend, Agenten) aus dem leschte Commit mat engem Klick nei an. Den Auto-Deploy vu Render ka Pushen verpassen wann dem GitHub App den Accès op d'Repo net erlaabt ass, dofir ass Manual Sync dee verlässleche Wee.",
       "manualSyncBodyAgent": ". Dat setzt all Service am Blueprint aus dem leschte Commit mat engem Klick nei an. Den Auto-Deploy vu Render ka Pushen verpassen wann dem GitHub App den Accès op d'Repo net erlaabt ass, dofir ass Manual Sync dee verlässleche Wee.",
       "openLiveAgent": "Live-Agent opmaachen",
+      "liveAfterApply": "Si ass e puer Minutten nodeems Dir op Render op Apply klickt online.",
       "openLiveApp": "Live-App opmaachen",
       "openRenderDeployment": "Render-Deployment opmaachen",
       "openBlueprint": "Render-Blueprint opmaachen",
@@ -1922,7 +1870,8 @@
       "noProjectAvailable": "Kee Projet fir d'Deployment verfügbar.",
       "githubSessionNotFound": "GitHub-Sitzung net fonnt. Verbann dech w.e.g. nach eng Kéier.",
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
-      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert."
+      "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert.",
+      "personalizationInvalid": "D'Personaliséierung konnt net fir den Deployment preparéiert ginn. Iwwerpréift d'Benotzerprofiller op widderspréchlech Astellungen a probéiert et nach eng Kéier."
     },
     "testLink": {
       "title": "Testlink",
@@ -2338,7 +2287,22 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen.",
+      "resetLink": "Lokal Donnéeën zrécksetzen…",
+      "confirmTitle": "Alles läschen, wat den Editor an dësem Browser späichert?",
+      "confirmBody": "Dëst läscht all Projeten, déi an dësem Browser gespäichert sinn, mat hire Gespréicher mam Assistent, GitHub-Linken, Agentkonfiguratiounen a Benotzerprofiller. Den Editor behält eng Sécherheetskopie an dësem Browser a proposéiert se beim nächste Lueden ze restauréieren; soubal dës Kopie geläscht ass, oder d'Websäitendonnéeë vum Browser geläscht ginn, kann dat net méi réckgängeg gemaach ginn. Lued fir d'éischt eng Sécherung erof, wann Dir se vläicht nach braucht.",
+      "confirmReset": "Lokal Donnéeën läschen an nei lueden",
+      "cancel": "Ofbriechen",
+      "noRoomForCopy": "Den Editor konnt keng Sécherheetskopie an dësem Browser behalen (säi Späicher ass wahrscheinlech voll), dofir kéint dëst Läschen net réckgängeg gemaach ginn. Lued d'Sécherung erof, ier Dir weidermaacht.",
+      "recoveryNotice": "Är lokal Donnéeën goufen zréckgesat. Den Editor huet an dësem Browser eng Sécherheetskopie vun deem behalen, wat e geläscht huet.",
+      "restore": "Meng Donnéeë restauréieren",
+      "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
+      "discard": "Sécherheetskopie läschen",
+      "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",
@@ -2425,6 +2389,21 @@
       "offlineMessage": "Dir sidd offline. E puer Funktioune fonctionnéieren eventuell net.",
       "backOnline": "Erëm online.",
       "dismiss": "Offline-Warnung ofweisen"
+    },
+    "byok": {
+      "toast": {
+        "keySaved": "Schlëssel gespäichert. Generatioune benotzen {{provider}} mat {{model}}.",
+        "keySavedReconnect": "Schlëssel gespäichert. Generatioune benotzen {{provider}} mat {{model}}. Den Assistent ass grad net verbonnen a benotzt de Schlëssel, soubal e sech nees verbënnt.",
+        "defaultModel": "dem Standardmodell",
+        "freeSelected": "Gratis Stuf gewielt. Generatioune benotzen {{model}}.",
+        "freeDefaultModel": "dat abegraffent gratis Modell",
+        "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl."
+      }
+    },
+    "storageQuota": {
+      "title": "De Browserspäicher ass bal voll ({{used}} MB vun {{limit}} MB).",
+      "instructions": "Är Projeten ginn an dësem Browser gespäichert. Läscht Projeten, déi Dir net méi braucht, fir Plaz fräi ze maachen, soss ginn nei Ännerunge vläicht net gespäichert. Klickt op „Plaz fräimaachen“, fir d'Gréisst vun all Projet ze gesinn an eeler Projeten ze läschen, oder maacht Datei › Projet opmaachen… op a benotzt d'Dreckskëscht-Ikon op enger Projetskaart. Exportéiert e Projet virdrun (Datei › Projet exportéieren…), fir eng Kopie ze behalen.",
+      "action": "Plaz fräimaachen"
     }
   },
   "shell": {
@@ -2509,6 +2488,14 @@
       "referenceEmpty": "De referenzéierten Klassendiagramm ass eidel (keng Klassen oder Bezéiungen).",
       "generateObjectsTooltip": "Erstellt eng Objet-Instanz pro Klass am referenzéierten Diagramm, mat Standardwäerter fir all Attribut.",
       "generate": "Generéieren",
+      "generateFromConstraints": "Semantesch Generatioun",
+      "generateFromConstraintsTooltip": "Ersetzt dësen Objetdiagramm duerch eng Instanz vum referenzéierte Klassendiagramm, déi seng OCL-Constrainten erfëllt.",
+      "searchingInstance": "Sich no enger Instanz, déi d'Constrainten erfëllt…",
+      "replaceConfirmTitle": "Objetdiagramm ersetzen?",
+      "replaceConfirmDescription": "Déi generéiert Instanz ersetzt d'Objeten an d'Linke vun dësem Diagramm.",
+      "replaceConfirmAction": "Ersetzen",
+      "payloadMissing": "Eng Instanz gouf fonnt, mee de Server huet hiren Objetdiagramm net geschéckt.",
+      "generationDiscarded": "Semantesch Generatioun gestoppt: Dir hutt den Diagramm gewiesselt.",
       "noClassDiagramsAvailable": "Keng Klassendiagrammer verfügbar",
       "tablistLabel": "Diagrammer",
       "editAsForm": "Als Formulaire beaarbechten",
@@ -2897,9 +2884,11 @@
         "defaultHome": "Haaptsäit",
         "defaultAbout": "Iwwer",
         "defaultContact": "Kontakt",
-        "switchVariant": "Variant wiesselen",
+        "enableReadAloud": "Virliesen aktivéieren",
+        "disableReadAloud": "Virliesen desaktivéieren",
+        "toggleReadAloud": "Virliesen un-/ausschalten",
+        "readAloudEnabledHint": "Virliesen aktivéiert · „Play“ am Canvas benotzen",
         "addPersonalizedVariant": "Personaliséiert Variant dobäisetzen",
-        "base": "Basis",
         "createVariantTitle": "Säitevariant erstellen",
         "createVariantDescription": "Wielt e Benotzerprofil, fir eng personaliséiert Variant vu \"{{name}}\" ze erstellen.",
         "createVariant": "Variant erstellen",
@@ -3809,7 +3798,10 @@
       "untitledDiagram": "Diagramm ouni Titel",
       "exportPngWhite": "PNG exportéieren (wäiss)",
       "currentDescription": "Exportéiert dat aktuellt UML-Diagramm als Biller.",
-      "diagramCount": "{{count}} Diagrammer: {{titles}}"
+      "diagramCount": "{{count}} Diagrammer: {{titles}}",
+      "traceability": "Réckverfolgbarkeet",
+      "traceabilityDescription_one": "De Projet-Trace ({{count}} opgeholl Operatioun)",
+      "traceabilityDescription_other": "De Projet-Trace ({{count}} opgeholl Operatiounen)"
     },
     "toasts": {
       "unknownError": "Onbekannte Feeler",
@@ -4067,7 +4059,8 @@
       "invalidConstraintsLabel": "Ongülteg Contrainten:",
       "diagramValid": "Den Diagramm ass gülteg",
       "validationErrorGeneric": "Validéierungsfeeler: {{error}}",
-      "unknownError": "Onbekannte Feeler"
+      "unknownError": "Onbekannte Feeler",
+      "unnamedUserProfile": "Een oder méi Benotzerprofil-Elementer hunn kee Numm. Gitt w.e.g. all Benotzer e Numm — dësen gëtt benotzt fir de Profil am Personaliséierungsdialog z'identifizéieren."
     },
     "warningsConfirm": {
       "title_one": "De Modell huet eng Validatiounswarnung",
@@ -4077,6 +4070,15 @@
       "more_other": "…an {{count}} weider.",
       "confirm": "Trotzdeem generéieren",
       "cancel": "Fir d'éischt de Modell verbesseren"
+    },
+    "semantic": {
+      "searching": "Sich no enger Instanz vum Klassendiagramm…",
+      "connectionLost": "D'Verbindung mam Server ass wärend der semantescher Prüfung verluer gaangen.",
+      "noResult": "D'semantesch Prüfung ass ouni Resultat eriwwer gaangen.",
+      "alreadyRunning": "Eng semantesch Prüfung leeft schonn.",
+      "failed": "Semantesch Prüfung feelgeschloen: {{error}}",
+      "errorsLabel": "Feeler:",
+      "warningsLabel": "Warnungen:"
     }
   },
   "quantum": {
@@ -4417,5 +4419,562 @@
       "mergeNoProducers": "De gesteierte Fusiouns-Gateway „{{gateway}}“ huet keen erakommende Floss, dofir huet säin Decisiounszoustand keen erakommenden Iwwergang. Setzt en mat der Hand derbäi.",
       "mergeNoSuccessors": "De gesteierte Fusiouns-Gateway „{{gateway}}“ féiert op keng Aufgab vun dëser Bunn, dofir huet säin Decisiounszoustand keen erausgoenden Iwwergang. Setzt en mat der Hand derbäi."
     }
+  },
+  "traceability": {
+    "title": "Réckverfolgbarkeet",
+    "description": "Wat modelléiert gouf, vu wiem a mat wéi engem Tool, an de Code, deen aus all Element generéiert gouf.",
+    "loading": "D'Traces vum Projet ginn gelueden…",
+    "noProject": "Maach e Projet op, fir seng Traces ze gesinn.",
+    "emptyEnabled": "Nach näischt opgeholl. Änner e Klassendiagramm oder generéier SQLAlchemy-Code, an d'Traces erschéngen hei.",
+    "emptyDisabled": "D'Opnam vun Traces ass fir dëse Projet ausgeschalt. Schalt se hei ënnen un, oder maach uewen en Haken bei „{{label}}“, fir Modelléierungsännerungen an d'Codegeneréierung opzehuelen.",
+    "redactedCodeNote": "Geheimnisser sinn an der gespäicherter Kopie vun dësem Code ewechgeholl.",
+    "toggle": {
+      "label": "Traces fir dëse Projet opuehmen",
+      "on": "Un",
+      "off": "Aus"
+    },
+    "clear": {
+      "button": "Läschen",
+      "confirmTitle": "All Traces läschen?",
+      "confirmDescription": "Alles, wat fir dëse Projet opgeholl gouf, gëtt geläscht. Fir eng Kopie ze behalen, exportéier de Projet fir d'éischt mat sengem Trace (Projet exportéieren, dann Réckverfolgbarkeet ukräizen).",
+      "confirm": "Traces läschen"
+    },
+    "tabs": {
+      "timeline": "Zäitlinn",
+      "elements": "Diagrammer",
+      "coverage": "Ofdeckung",
+      "lineage": "Hierkonft",
+      "requirements": "Ufuerderungen",
+      "label": "Usiichte vun der Réckverfolgbarkeet"
+    },
+    "timeline": {
+      "filters": {
+        "all": "Alles",
+        "modeling": "Modelléierung",
+        "generation": "Codegeneréierung",
+        "extraction": "Ufuerderungen",
+        "conversation": "Gespréicher"
+      },
+      "search": "Ännerungen, Messagen, Ufuerderungen, Dateien sichen…",
+      "empty": "Keng Operatioun passt.",
+      "changeCount_one": "{{count}} Ännerung",
+      "changeCount_other": "{{count}} Ännerungen",
+      "linkCount_one": "{{count}} Trace-Verbindung",
+      "linkCount_other": "{{count}} Trace-Verbindungen",
+      "requirementCount_one": "{{count}} Ufuerderung",
+      "requirementCount_other": "{{count}} Ufuerderungen",
+      "derivedBy": "Ofgeleet aus {{models}} duerch {{generator}}, deterministesch: All Ännerung ënnendrënner an hir Trace-Verbindunge stamen aus engem eenzege Laf vum Generator.",
+      "showMore": "{{count}} méi weisen ({{total}} eeler)",
+      "messageCount_one": "{{count}} Message",
+      "messageCount_other": "{{count}} Messagen",
+      "logTypes": {
+        "INPUT_REQUEST": "Benotzer",
+        "OUTPUT_RESPONSE": "Assistent",
+        "INTERMEDIATE_MESSAGE": "Assistent",
+        "TOOL_CALL": "Tool-Opruff",
+        "TOOL_RESULT": "Tool-Resultat",
+        "ERROR": "Feeler",
+        "INFO": "Info"
+      },
+      "files": "Dateien",
+      "tracedElements": "Nogespuert Elementer",
+      "compacted": "En eelere Laf: Nëmmen déi generéiert Dateien an hir Hashe ginn opgehalen (déi 5 neisten Läf vun all Generator behalen hir Trace-Verbindungen).",
+      "models": "Diagrammer",
+      "kindFilter": "Aart vun der Operatioun",
+      "actor": "Akteur",
+      "allActors": "All Akteuren",
+      "agent": "Assistent",
+      "from": "Vun",
+      "to": "Bis",
+      "clearFilters": "Filtere läschen",
+      "writtenBy": "All Ännerung hei drënner kënnt aus engem eenzege Laf vun {{generator}}.",
+      "matching": "{{shown}} vun {{total}} gewisen"
+    },
+    "elements": {
+      "search": "Diagrammer an Elementer sichen…",
+      "empty": "Nach keng Elementer opgeholl.",
+      "pick": "Wiel en Diagramm oder en Element aus, fir seng Geschicht an de Code ze gesinn, deen doraus generéiert gouf.",
+      "expand": "{{name}} opklappen",
+      "collapse": "{{name}} zouklappen",
+      "generatedFiles": "Generéiert Dateien",
+      "showFile_one": "Datei weisen ({{count}} Zeil)",
+      "showFile_other": "Datei weisen ({{count}} Zeilen)",
+      "deleted": "Geläscht",
+      "generatedCode": "Generéierte Code",
+      "noCode": "Aus dësem Element gouf nach kee Code generéiert.",
+      "showOlder_one": "{{count}} Fragment aus eelere Generatioune weisen",
+      "showOlder_other": "{{count}} Fragmenter aus eelere Generatioune weisen",
+      "history": "Geschicht",
+      "noHistory": "Keng Ännerunge opgeholl (d'Element huet scho virum Ufank vun der Opnam existéiert).",
+      "contentNotKept": "Nëmmen den Hash vun dëser Datei gëtt opgehalen, net hiren Inhalt: D'Datei war ze grouss, oder méi nei Generatioune hunn se ersat.",
+      "evidence": "Beleg: Virlageregel {{rule}} · Konfidenz {{confidence}}",
+      "outOfDateHelp": "Dëse Code passt vläicht net méi zum Element: Dat Element, oder eppes, vun deem et ofgeleet ass, huet sech nom Generéiere vum Code geännert. Generéier nei, fir de Code z'aktualiséieren.",
+      "noMatch": "Näischt passt zur Sich."
+    },
+    "lineage": {
+      "show": "Hierkonft weisen",
+      "startFrom": "Hierkonft vun",
+      "wholeProject": "Ganze Projet",
+      "untraced": "Keng Verbindungen: am Modell, awer näischt ass vun oder zu dësem Element nogespuert",
+      "picker": {
+        "selected": "Ausgewielt",
+        "models": "Modeller",
+        "prompts": "Prompts",
+        "requirements": "Ufuerderungen",
+        "code": "Generéierte Code",
+        "search": "Modeller, Prompts, Ufuerderungen, Dateien sichen…",
+        "noMatch": "Näischt passt zur Sich.",
+        "more_one": "{{count}} méi: Sich verfeineren",
+        "more_other": "{{count}} méi: Sich verfeineren"
+      },
+      "empty": "Nach keng Trace-Verbindungen. Generéier Code aus engem Diagramm, oder leet en Diagramm aus engem anere of, fir seng Hierkonft ze gesinn.",
+      "history": "Geschicht weisen",
+      "historyHint": "Aus: just de Projet, wéi e elo ass (dee neisten Laf vun all Generator). Un: och eeler Generatiounen a geläscht Elementer mat hire Trace-Verbindungen.",
+      "file": "Generéiert Datei",
+      "code": "Code",
+      "prompt": "Prompt",
+      "requirement": "Ufuerderung ({{kind}})",
+      "lines": "Zeilen {{start}}–{{end}}",
+      "fragmentOf": "{{name}} · Zeilen {{start}}–{{end}}",
+      "focus": "Hierkonft weisen",
+      "openInElements": "An Diagrammer opmaachen",
+      "linkTitle": "Trace-Verbindung",
+      "fragments_one": "{{count}} Fragment",
+      "fragments_other": "{{count}} Fragmenter",
+      "files_one": "{{count}} Datei",
+      "files_other": "{{count}} Dateien",
+      "elements_one": "{{count}} Element",
+      "elements_other": "{{count}} Elementer",
+      "members_one": "{{count}} Member",
+      "members_other": "{{count}} Memberen",
+      "expand": "D'Deeler vun {{name}} weisen",
+      "collapse": "D'Deeler vun {{name}} verstoppen",
+      "expandAll": "Alles opklappen",
+      "collapseAll": "Alles zouklappen",
+      "zoomIn": "Vergréisseren",
+      "zoomOut": "Verklengeren",
+      "zoomReset": "Zoom zrécksetzen",
+      "fullScreen": "Vollbild",
+      "exitFullScreen": "Vollbild verloossen",
+      "overviewTitle": "Hierkonft",
+      "cardCounts": {
+        "diagrams_one": "{{count}} Diagramm",
+        "diagrams_other": "{{count}} Diagrammer",
+        "prompts_one": "{{count}} Prompt",
+        "prompts_other": "{{count}} Prompts",
+        "requirements_one": "{{count}} Ufuerderung",
+        "requirements_other": "{{count}} Ufuerderungen",
+        "runs_one": "{{count}} Generéierungslaf",
+        "runs_other": "{{count}} Generéierungsläf",
+        "files_one": "{{count}} generéiert Datei",
+        "files_other": "{{count}} generéiert Dateien"
+      },
+      "overviewSummary_one": "{{cards}}, verbonne mat {{count}} Trace-Verbindung.",
+      "overviewSummary_other": "{{cards}}, verbonne mat {{count}} Trace-Verbindungen.",
+      "overviewOutOfDate_one": "{{count}} Verbindung ass vläicht net méi aktuell (giel).",
+      "overviewOutOfDate_other": "{{count}} Verbindunge si vläicht net méi aktuell (giel).",
+      "hint": "Klick op en Diagramm oder e Generéierungslaf, fir seng Deeler ze gesinn, an op en Deel, fir seng Verbindungen ze gesinn. Eng Pill mat ×N steet fir N Verbindungen: Klick drop, fir se eenzel ze weisen. Klick op eng Linn, fir ze gesinn, wéi hir Verbindung entstanen ass.",
+      "links": "Verbindungen ({{count}})",
+      "noLinks": "Keng Verbindungen.",
+      "moreLinks": "an {{count}} méi",
+      "historyCapped": "Déi lescht {{shown}} vun {{total}} Ännerungen. An Diagrammer opmaachen weist se all.",
+      "expandBundle": "{{count}} Verbindungen: klick, fir se eenzel ze weisen",
+      "pillOutOfDate_one": "{{count}} net méi aktuell",
+      "pillOutOfDate_other": "{{count}} net méi aktuell",
+      "confidence": "Konfidenz",
+      "confidenceNotAssessedNote": "Net bewäert: D'Operatioun, déi dës Verbindung erstallt huet, huet keng Konfidenz gemellt.",
+      "evidence": "Beleg",
+      "noEvidence": "Kee Beleg opgeholl.",
+      "madeBy": "Erstallt vun",
+      "evidenceKinds": {
+        "rule": "Deterministesch Regel: {{rule}}",
+        "ai_one": "KI ({{algorithm}}), baséiert op {{count}} Logandrog",
+        "ai_other": "KI ({{algorithm}}), baséiert op {{count}} Logandréi",
+        "logs_one": "(baséiert op {{count}} Logandrog)",
+        "logs_other": "(baséiert op {{count}} Logandréi)",
+        "aiAlone": "KI ({{algorithm}})"
+      },
+      "outOfDate": {
+        "upToDate": "Aktuell: Weder dat eent nach dat anert Enn huet sech geännert, zënter d'Verbindung erstallt gouf, an och näischt, vun deem d'Quell ofgeleet ass.",
+        "SOURCE_CHANGED": "Net méi aktuell, Quell geännert: D'Quell huet sech geännert, nodeems d'Verbindung erstallt gouf, dofir passt d'Zil vläicht net méi dozou. Ännerungen zënterhier:",
+        "TARGET_CHANGED": "Net méi aktuell, Zil geännert: D'Zil gouf geännert, nodeems d'Verbindung erstallt gouf, dofir ass et vläicht net méi dat, wat ofgeleet gouf. Ännerungen zënterhier:",
+        "UPSTREAM_CHANGED": "Virgelagert geännert: Keent vun de Enner huet sech geännert, awer eppes, vun deem d'Quell ofgeleet ass. D'Quell muss dofir vläicht aktualiséiert ginn, an dës Verbindung mat hir."
+      },
+      "legend": {
+        "rule": "Regel",
+        "ai": "KI",
+        "outOfDate": "Net méi aktuell",
+        "upstreamChanged": "Virgelagert geännert",
+        "aiLabelled": "KI-Entscheedung (hir Pill huet „KI“)",
+        "width": "Décker: méi Konfidenz"
+      },
+      "legendHints": {
+        "rule": "Vun enger deterministescher Regel aus der Virlag vun engem Generator gemaach: Datselwecht Modell gëtt ëmmer dës Verbindung.",
+        "aiLabelled": "Vun enger KI-Entscheedung gemaach (dem Assistent oder engem KI-baséierte Generator). Hir Pill huet „KI“ a weist hir Konfidenz.",
+        "outOfDate": "En Enn vun der Verbindung huet sech geännert, nodeems se gemaach gouf, dofir passt de Code oder d'Modell, op dat se weist, vläicht net méi.",
+        "upstreamChanged": "Keent vun den Enner huet sech geännert, mee eppes, aus deem d'Quell ofgeleet gouf (zum Beispill d'Diagramm, aus deem se generéiert gouf). D'Quell muss vläicht nei generéiert ginn, an dës Verbindung mat hir.",
+        "width": "Wat d'Linn méi déck ass, wat d'Verbindung méi sécher ass. Eng Verbindung ënner voller Konfidenz weist se op hirer Pill."
+      },
+      "connectors": "Connectoren ({{count}})",
+      "derivedTo": "Ofgeleet an",
+      "derivedFrom": "Ofgeleet aus"
+    },
+    "coverage": {
+      "element": "Diagramm / Element",
+      "noGenerations": "Nach kee Code generéiert. Generéier SQLAlchemy-Code aus dem Klassendiagramm, fir dës Matrix ze fëllen.",
+      "legend": {
+        "generated": "Generéiert, zënterhier onverännert",
+        "outOfDate": "Net méi aktuell (no der Generéierung geännert)",
+        "none": "Net an dëser Generéierung"
+      },
+      "search": "Diagrammer an Elementer sichen…",
+      "noMatch": "Kee Diagramm an kee Element passt zur Sich."
+    },
+    "status": {
+      "outOfDate": "Net méi aktuell",
+      "upToDate": "Aktuell"
+    },
+    "operations": {
+      "modeling": "Modelléierungssessioun",
+      "assistant": "Modelléierungssessioun mam Assistent",
+      "generation": "{{generator}} generéiert",
+      "extraction": "Ufuerderungen, déi den Assistent extrahéiert huet",
+      "conversation": "Gespréich mam Assistent",
+      "generationUnknown": "Codegeneréierung",
+      "modelGenerator": "Geschriwwe vun {{generator}}"
+    },
+    "changes": {
+      "created": "{{type}} {{name}} erstallt",
+      "deleted": "{{type}} {{name}} geläscht",
+      "renamed": "{{type}} {{from}} ëmbenannt an {{to}}",
+      "updated": "{{feature}} vun {{type}} {{name}} geännert: {{from}} → {{to}}"
+    },
+    "elementTypes": {
+      "DomainModel": "Klassendiagramm",
+      "ObjectModel": "Objektdiagramm",
+      "StateMachine": "Zoustandsdiagramm",
+      "Agent": "Agentendiagramm",
+      "GUIModel": "GUI-Diagramm",
+      "BPMNModel": "BPMN-Diagramm",
+      "NN": "Neuronaalt-Netz-Diagramm",
+      "QuantumCircuit": "Quantenschaltkrees",
+      "ComponentModel": "Komponentendiagramm",
+      "DeploymentModel": "Deploymentdiagramm",
+      "KnowledgeGraph": "Wëssensgraf",
+      "Class": "Klass",
+      "AssociationClass": "Associatiounsklass",
+      "Enumeration": "Enumeratioun",
+      "EnumerationLiteral": "Literal",
+      "Property": "Attribut",
+      "Method": "Method",
+      "Constraint": "Constraint",
+      "OCLConstraint": "Constraint",
+      "BinaryAssociation": "Associatioun",
+      "Generalization": "Generaliséierung",
+      "Screen": "Säit",
+      "Table": "Tabell",
+      "FieldColumn": "Kolonn",
+      "LookupColumn": "Nokuck-Kolonn",
+      "ExpressionColumn": "Ausdrocks-Kolonn",
+      "LineChart": "Linnendiagramm",
+      "BarChart": "Balkendiagramm",
+      "PieChart": "Tortendiagramm",
+      "RadarChart": "Radardiagramm",
+      "RadialBarChart": "Radialbalkendiagramm",
+      "MetricCard": "Kennzuelekaart",
+      "Map": "Kaart",
+      "AgentComponent": "Agentekomponent",
+      "Form": "Formulaire",
+      "InputField": "Agabefeld",
+      "Button": "Knäppchen",
+      "Menu": "Menü",
+      "Object": "Objekt",
+      "AttributeLink": "Attributwäert",
+      "Link": "Link",
+      "State": "Zoustand",
+      "Body": "Codeblock",
+      "Transition": "Iwwergang",
+      "ForkNode": "Fork-Knuet",
+      "MergeNode": "Merge-Knuet",
+      "ActionNode": "Aktiounsknuet",
+      "ObjectNode": "Objektknuet",
+      "AgentState": "Agentezoustand",
+      "ReasoningState": "Reasoning-Zoustand",
+      "Intent": "Intent",
+      "RAG": "RAG",
+      "Tool": "Tool",
+      "Skill": "Skill",
+      "Workspace": "Aarbechtsraum",
+      "LLMWrapper": "LLM",
+      "Task": "Aufgab",
+      "AgenticTask": "Agentesch Aufgab",
+      "SubProcess": "Ënnerprozess",
+      "Transaction": "Transaktioun",
+      "CallActivity": "Opruff-Aktivitéit",
+      "TextAnnotation": "Annotatioun",
+      "StartEvent": "Startevenement",
+      "IntermediateEvent": "Zwëschenevenement",
+      "EndEvent": "Endevenement",
+      "Gateway": "Gateway",
+      "AgenticGateway": "Agentescht Gateway",
+      "DataObject": "Dateobjekt",
+      "DataStore": "Datespäicher",
+      "Participant": "Pool",
+      "Lane": "Lane",
+      "AgenticLane": "Agentesch Lane",
+      "Group": "Grupp",
+      "SequenceFlow": "Sequenzfloss",
+      "MessageFlow": "Noriichtefloss",
+      "Association": "Associatioun",
+      "DataAssociation": "Dateassociatioun",
+      "LinearLayer": "Linear Schicht",
+      "FlattenLayer": "Flatten-Schicht",
+      "EmbeddingLayer": "Embedding-Schicht",
+      "DropoutLayer": "Dropout-Schicht",
+      "LayerNormLayer": "Layer-Normaliséierung",
+      "BatchNormLayer": "Batch-Normaliséierung",
+      "SimpleRNNLayer": "RNN-Schicht",
+      "LSTMLayer": "LSTM-Schicht",
+      "GRULayer": "GRU-Schicht",
+      "PoolingLayer": "Pooling-Schicht",
+      "Conv1D": "1D-Konvolutioun",
+      "Conv2D": "2D-Konvolutioun",
+      "Conv3D": "3D-Konvolutioun",
+      "TensorOp": "Tensoroperatioun",
+      "Dataset": "Dataset",
+      "Configuration": "Konfiguratioun",
+      "NNReference": "Netzwierkreferenz",
+      "LayerOrder": "Schichtreiefolleg",
+      "NNComposition": "Kompositioun",
+      "NNAssociation": "Associatioun",
+      "Component": "Komponent",
+      "AgenticComponent": "Agentesch Komponent",
+      "Subsystem": "Subsystem",
+      "Interface": "Interface",
+      "LLM": "LLM",
+      "Database": "Datebank",
+      "InterfaceProvided": "Bereetgestallt Interface",
+      "InterfaceRequired": "Erfuerdert Interface",
+      "AgenticEdge": "Agentesch Kante",
+      "ComponentDependency": "Ofhängegkeet",
+      "Node": "Knuet",
+      "DeploymentComponent": "Komponent",
+      "Artifact": "Artefakt",
+      "CommunicationPath": "Kommunikatiounswee",
+      "DeploymentRelation": "Deployment",
+      "DeploymentDependency": "Ofhängegkeet",
+      "Qubit": "Qubit",
+      "HadamardGate": "Hadamard-Gatter",
+      "PauliXGate": "Pauli-X-Gatter",
+      "PauliYGate": "Pauli-Y-Gatter",
+      "PauliZGate": "Pauli-Z-Gatter",
+      "SGate": "S-Gatter",
+      "TGate": "T-Gatter",
+      "PhaseGate": "Phasegatter",
+      "ParametricGate": "Parametrescht Gatter",
+      "RXGate": "RX-Gatter",
+      "RYGate": "RY-Gatter",
+      "RZGate": "RZ-Gatter",
+      "RXXGate": "RXX-Gatter",
+      "RYYGate": "RYY-Gatter",
+      "RZZGate": "RZZ-Gatter",
+      "RZXGate": "RZX-Gatter",
+      "SwapGate": "Swap-Gatter",
+      "iSwapGate": "iSwap-Gatter",
+      "SqrtSwapGate": "√swap-Gatter",
+      "BellGate": "Bell-Gatter",
+      "TimeDependentGate": "Zäitofhängegt Gatter",
+      "OrderGate": "Reiefolleg-Gatter",
+      "InputGate": "Input-Gatter",
+      "QFTGate": "QFT-Gatter",
+      "PhaseGradientGate": "Phasegradient-Gatter",
+      "ArithmeticGate": "Arithmetik-Gatter",
+      "ModularArithmeticGate": "Modulart Arithmetik-Gatter",
+      "ComparisonGate": "Vergläichs-Gatter",
+      "ScalarGate": "Skalar-Gatter",
+      "SpacerGate": "Spacer",
+      "FunctionGate": "Funktiouns-Gatter",
+      "CustomGate": "Benotzerdefinéiert Gatter",
+      "Measurement": "Miessung",
+      "KGClass": "Klass",
+      "KGIndividual": "Individuum",
+      "KGProperty": "Eigenschaft",
+      "KGLiteral": "Literal",
+      "KGBlank": "Blank Node",
+      "KGNodeConstraint": "Knuet-Constraint",
+      "KGPropertyConstraint": "Eigenschafts-Constraint",
+      "KGNode": "Knuet",
+      "KGEdge": "Kante"
+    },
+    "features": {
+      "name": "Numm",
+      "bindings": "gebonnen un",
+      "type": "Typ",
+      "visibility": "Sichtbarkeet",
+      "isOptional": "optional",
+      "isDerived": "ofgeleet",
+      "isId": "ID",
+      "isExternalId": "extern ID",
+      "defaultValue": "Standardwäert",
+      "code": "Code",
+      "constraint": "Ausdrock",
+      "isAbstract": "abstrakt",
+      "owner": "Besëtzer",
+      "associationKind": "Aart",
+      "source": "Quell",
+      "target": "Zil",
+      "sourceRole": "Quellrolle",
+      "sourceMultiplicity": "Quellmultiplizitéit",
+      "sourceNavigable": "Quellnavigéierbarkeet",
+      "targetRole": "Zilrolle",
+      "targetMultiplicity": "Zilmultiplizitéit",
+      "targetNavigable": "Zilnavigéierbarkeet",
+      "specific": "Ënnerklass",
+      "general": "Superklass"
+    },
+    "errors": {
+      "notATrace": "Dëst ass keng BESSER-Trace-Datei.",
+      "schemaVersion": "Net ënnerstëtzt Versioun {{found}} vun der Trace-Datei (erwaart: {{expected}}).",
+      "otherProject": "Dës Trace-Datei gehéiert zu engem anere Projet.",
+      "newerSchemaVersion": "Dësen Trace gouf vun enger méi neier BESSER-Versioun geschriwwen (Trace-Datei-Versioun {{found}}; dësen Editor liest bis {{expected}}). Aktualiséier den Editor, fir en ze benotzen.",
+      "tooLarge": "Dësen Trace ass ze grouss fir ze lueden: en huet {{count}} {{list}} (héchstens {{max}})."
+    },
+    "toasts": {
+      "storedTraceUnusable": "De gespäichterten Trace vun dësem Projet konnt net gelies ginn; en bleift, wéi en ass, an an dëser Sessioun gëtt fir dëse Projet näischt opgeholl.",
+      "storagePruned_one": "De Trace-Späicher war voll: den Inhalt vun {{count}} eeler generéierter Datei gouf verworf (hir Trace-Verbindunge bleiwen erhalen).",
+      "storagePruned_other": "De Trace-Späicher war voll: den Inhalt vun {{count}} eeler generéierte Dateien gouf verworf (hir Trace-Verbindunge bleiwen erhalen).",
+      "storageFull": "De Trace-Späicher ass voll an déi lescht Ännerung gouf net opgeholl. Exportéier de Projet mat sengem Trace, an läsch dann den Trace, fir weiderzemaachen.",
+      "importedTraceUnusable": "De Projet gouf ouni säin Trace importéiert: {{problem}}",
+      "generationTraceUnusable": "De Code gouf generéiert, awer säin Trace konnt net opgeholl ginn: {{problem}}",
+      "exportedTraceDroppedByBackend": "De Backend huet de Projet-Trace net behalen (et ass eng eeler BESSER-Versioun): D'B-UML-Datei gouf ouni en exportéiert.",
+      "exportedTraceLeftOut": "Warnung beim B-UML-Export: {{reason}}",
+      "storageUnavailable": "De Browser-Späicher fir Traces konnt net opgemaach ginn: Traces ginn nëmme fir dës Sessioun behalen.",
+      "saveFailed": "De Projet-Trace konnt net gespäichert ginn: déi lescht Ännerunge bleiwen an dësem Tab a ginn mat der nächster Ännerung nach eng Kéier gespäichert.",
+      "recordFailed": "Eng Ännerung konnt net am Projet-Trace opgeholl ginn; si gouf ausgelooss."
+    },
+    "unknownActor": "Onbekannt",
+    "dismiss": "Zoumaachen",
+    "unknownTarget": "D'Verbindung huet op eppes gewisen, wat den Trace vun dësem Projet net enthält (et gouf vläicht geläscht oder gehéiert zu engem anere Projet), dofir gëtt d'Standardusiicht gewisen.",
+    "executionStatus": {
+      "PENDING": "Waart",
+      "RUNNING": "Leeft",
+      "SUCCEEDED": "Erfollegräich",
+      "FAILED": "Feelgeschloen",
+      "CANCELLED": "Ofgebrach",
+      "TIMED_OUT": "Zäitiwwerschreidung"
+    },
+    "requirementKinds": {
+      "data": "Daten",
+      "uniqueness": "Eenzegaartegkeet",
+      "validation": "Validatioun",
+      "rule": "Geschäftsregel",
+      "computed": "berechente Wäert",
+      "transition": "Zoustandsiwwergang",
+      "action": "Aktioun",
+      "ui": "Benotzerinterface",
+      "integration": "Integratioun",
+      "quality": "Qualitéit",
+      "technical": "technesch"
+    },
+    "summary": {
+      "label": "Zesummefaassung vum Trace",
+      "operations_one": "Operatioun opgeholl",
+      "operations_other": "Operatiounen opgeholl",
+      "operationsHint": "Alles, wat fir dëse Projet opgeholl gouf: Modelléierungssessiounen, Gespréicher mam Assistent, Extraktioune vun Ufuerderungen a Codegeneréierungen.",
+      "artifacts_one": "Artefakt",
+      "artifacts_other": "Artefakter",
+      "artifactsHint": "Wat d'Trace kennt: Diagrammer an hir Elementer, Prompts, Ufuerderungen a generéiert Fichieren.",
+      "links_one": "artefaktiwwergräifend Trace-Verbindung",
+      "links_other": "artefaktiwwergräifend Trace-Verbindungen",
+      "linksHint": "Verbindungen tëscht zwee verschiddenen Artefakter, wéi eng Klass an de Code, deen draus generéiert gouf; Ännerungen bannent engem Diagramm si keng Verbindungen. Gezielt fir de Projet, wéi e elo ass: dee neisten Laf vun all Generator, ouni geläscht Elementer.",
+      "outOfDate_one": "Verbindung vläicht net méi aktuell",
+      "outOfDate_other": "Verbindunge vläicht net méi aktuell",
+      "outOfDateHint": "Artefaktiwwergräifend Trace-Verbindungen, bei deenen d'Quell, d'Zil oder eppes, aus deem d'Quell ofgeleet gouf, sech geännert huet, nodeems d'Verbindung gemaach gouf. Generéier de Code nei, fir se ze aktualiséieren. D'Zeilen drënner schlësselen d'Zuel op: eng pro Generator an eng fir d'Linken, déi net zum Code féieren.",
+      "staleFiles_one": "{{generator}}: {{count}} Datei net méi aktuell",
+      "staleFiles_other": "{{generator}}: {{count}} Dateien net méi aktuell",
+      "regenerate": "nei generéieren, fir de Code, deen den {{time}} generéiert gouf, ze aktualiséieren",
+      "unknownGenerator": "E Generator",
+      "showCoverage": "Ofdeckung kucken",
+      "staleLinks_one": "{{count}} veraalte Link",
+      "staleLinks_other": "{{count}} veraalt Linken",
+      "otherStale_one": "{{count}} veraalte Link läit tëscht Ufuerderungen a Modeller, net zum Code",
+      "otherStale_other": "{{count}} veraalt Linke leien tëscht Ufuerderungen a Modeller, net zum Code",
+      "showLineage": "Hierkonft kucken"
+    },
+    "recordingOff": {
+      "title": "D'Opnam vun Traces ass ausgeschalt",
+      "description": "Wat gewise gëtt, gouf fréier opgeholl. Nei Ännerungen, Gespréicher a Generatioune vun dësem Projet ginn net opgeholl, bis d'Opnam erëm ugeschalt gëtt.",
+      "turnOn": "Opnam uschalten"
+    },
+    "loadError": {
+      "title": "De gespäichterten Trace konnt net gelueden ginn",
+      "storageUnavailable": "De Browser-Späicher fir Traces konnt net opgemaach ginn. Wat gewise gëtt, gouf nëmmen an dëser Sessioun opgeholl a gëtt duerno net behalen.",
+      "unusable": "De gespäichterten Trace vun dësem Projet konnt net gelies ginn (en ass vläicht beschiedegt oder vun enger méi neier Versioun geschriwwen). En bleift, wéi en ass, an an dëser Sessioun gëtt fir dëse Projet näischt opgeholl; läsch den Trace, fir en neien unzefänken."
+    },
+    "requirements": {
+      "empty": "Nach keng Ufuerderungen opgeholl. Beschreif dem Assistent eng Applikatioun: En hëlt d'Ufuerderungen op, déi deng Beschreiwung nennt, zum Beispill „Gäscht buchen Zëmmeren“ oder „all Zëmmer huet eng eendeiteg Nummer“, mat de Modellelementer an dem Code, déi se ëmsetzen. Eng Ufro, déi nëmmen d'App nennt, wéi „eng Hotel-App“, nennt keng.",
+      "statusFilter": "Ofdeckung",
+      "filters": {
+        "all": "Alleguer ({{count}})",
+        "uncovered": "Net ofgedeckt ({{count}})",
+        "modeled": "Nëmme modelléiert ({{count}})",
+        "generated": "Generéiert ({{count}})"
+      },
+      "search": "Ufuerderungen, Elementer, Dateien sichen…",
+      "noMatch": "Keng Ufuerderung passt.",
+      "extractedAt": "Ufuerderungen extrahéiert {{time}}",
+      "current": "Aktuell",
+      "earlier": "Fréier Ufro",
+      "columns": {
+        "requirement": "Ufuerderung",
+        "elements": "Ëmgesat duerch",
+        "code": "Generéierte Code",
+        "verdict": "Uerteel"
+      },
+      "status": {
+        "generated": "Ëmgesat a generéiert",
+        "modeled": "Modelléiert, nach kee Code",
+        "uncovered": "Net ofgedeckt"
+      },
+      "noElements": "Kee Modellelement",
+      "noCode": "Kee generéierte Code",
+      "noVerdict": "Kee Uerteel",
+      "showLineage": "D'Hierkonft vun {{name}} weisen"
+    },
+    "entry": {
+      "showTraceability": "Réckverfolgbarkeet weisen",
+      "viewTrace": "Trace kucken"
+    }
+  },
+  "personalize": {
+    "noProfilesTitle": "Keng Benotzerprofile fonnt",
+    "noProfilesGuide": "Fir dës Funktioun ze notzen, modelléiert éischt Är Endbenotzer an der Benotzermodellierungs-Perspektiv. Füügt en User Diagram bäi, definéiert do Är Benotzerprofile an kommt dann hei zréck, fir Äre Agenten ze personaliséieren.",
+    "applyingLabel": "Äert Agent-Modell gëtt personaliséiert…",
+    "applyingHint": "Dat kann bis zu enger Minutt daueren. Wannechgelift waarden."
+  },
+  "recommendPersonalization": {
+    "title": "Personaliséierung recommandéieren",
+    "description": "Empfuelene Personaliséierungsastellunge baséiert op dem Benotzerprofil-Modell kréien.",
+    "reviewDescription": "Iwwerpréift d'Recommandatioune hei ënnen. Deselectéiert déi, déi Dir net wëllt applizéieren.",
+    "chooseMethod": "Recommandatiounsmethode wielen",
+    "methodRules": "Virdefiniéiert Regelen",
+    "methodLlm": "LLM (KI)",
+    "selectProfilesHint": "Wielt d'Benotzerprofile, fir déi Dir Recommandatioune wëllt kréien.",
+    "noProfiles": "Keng Benotzerprofile an dësem Diagramm fonnt.",
+    "noProfilesSelected": "Wannechgelift mindestens ee Benotzerprofil auswälen.",
+    "invalidResponse": "Onvälteg Äntwert vum Backend kritt.",
+    "noChanges": "Keng Ännerunge fir dëst Profil recommandéiert.",
+    "next": "Weider",
+    "back": "Zréck",
+    "getRecommendations": "Recommandatioune kréien",
+    "fetching": "Gëtt gelueden…",
+    "selectAll": "Alles auswälen",
+    "deselectAll": "Alles deselectéieren",
+    "apply": "Recommandatioune applizéieren",
+    "applySelected_other": "Applizéieren ({{count}} Ännerung(en))",
+    "applied": "Personaliséierungsrecommandatioune erfollegräich applizéiert.",
+    "failed": "Recommandatioun konnt net geholl ginn: {{message}}",
+    "validating": "Validéierung...",
+    "validationFailed": "D'Diagramm huet Validéierungsfehler. Wannechgelift korrigéiert se ier Dir d'Recommandatioune applizéiert."
   }
 }

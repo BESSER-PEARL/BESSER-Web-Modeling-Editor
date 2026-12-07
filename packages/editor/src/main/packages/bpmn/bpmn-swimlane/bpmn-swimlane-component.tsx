@@ -6,7 +6,7 @@ import { AgenticBotIcon } from '../../common/agentic/agentic-bot-icon';
 import { BPMNAgentProfile } from '../common/types';
 
 const ROLE_BADGE: Record<BPMNAgentProfile, string> = {
-  solution: 'S',
+  solution: 'So',
   supervision: 'Sv',
 };
 

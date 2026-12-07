@@ -7,6 +7,7 @@
 import {
   localStorageSpecDrivenActiveRunV1,
   localStorageSpecDrivenActiveRunV2Prefix,
+  localStorageSpecDrivenNotifyOnFinish,
 } from '../../shared/constants/constant';
 import { isValidRunId } from './runModeDecision';
 
@@ -30,6 +31,26 @@ function _hasLocalStorage(): boolean {
 
 // The last successful run lives in shared/ so the GitHub feature can record one too.
 export { readProjectLastRun, writeProjectLastRun } from '../../shared/services/storage/specDrivenRunRecords';
+
+/** Whether the user asked, in this browser, to be notified when a run finishes. */
+export function readNotifyOnFinish(): boolean {
+  if (!_hasLocalStorage()) return false;
+  try {
+    return window.localStorage.getItem(localStorageSpecDrivenNotifyOnFinish) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeNotifyOnFinish(enabled: boolean): void {
+  if (!_hasLocalStorage()) return;
+  try {
+    if (enabled) window.localStorage.setItem(localStorageSpecDrivenNotifyOnFinish, '1');
+    else window.localStorage.removeItem(localStorageSpecDrivenNotifyOnFinish);
+  } catch {
+    /* ignore */
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Active durable run pointer (reload/reattach)                       */
@@ -210,6 +231,24 @@ export function claimSpecDrivenRunOwnership(
   runId: string,
   opts: { ifAvailable?: boolean } = {},
 ): Promise<(() => void) | null> {
+  return _claimLock(_runLockName(runId), opts.ifAvailable ?? false);
+}
+
+// One run per project across the origin's tabs: two runs on the same base would both
+// succeed, and whichever finished last would become the base for the next edit.
+const _projectLockName = (projectId: string) => `besser_spec_driven_project_${projectId}`;
+
+/**
+ * Claim this project's run for this tab, without waiting. Resolves to a release
+ * function, or `null` while another tab holds it. The browser drops the lock
+ * when the holding tab closes, reloads or crashes. Without Web Locks support
+ * every tab may start a run (the pre-lock behaviour).
+ */
+export function claimSpecDrivenProjectRun(projectId: string): Promise<(() => void) | null> {
+  return _claimLock(_projectLockName(projectId), true);
+}
+
+function _claimLock(name: string, ifAvailable: boolean): Promise<(() => void) | null> {
   const locks = _lockManager();
   const noop = () => {};
   if (!locks) return Promise.resolve(noop);
@@ -219,7 +258,7 @@ export function claimSpecDrivenRunOwnership(
       release = done;
     });
     locks
-      .request(_runLockName(runId), { ifAvailable: opts.ifAvailable ?? false }, (lock) => {
+      .request(name, { ifAvailable }, (lock) => {
         if (!lock) {
           resolve(null);
           return;

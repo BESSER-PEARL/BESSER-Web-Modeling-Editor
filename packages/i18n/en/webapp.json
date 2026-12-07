@@ -65,7 +65,9 @@
       "validated": "Validated",
       "issues": "Issues",
       "needsRecheck": "Needs recheck",
-      "notValidated": "Not validated"
+      "notValidated": "Not validated",
+      "syntacticCheck": "Syntactic check",
+      "semanticCheck": "Semantic check"
     },
     "more": "More",
     "repoState": {
@@ -82,7 +84,9 @@
       "missing": "{{repo}}: branch or repository not found on GitHub",
       "not-in-tab": "{{repo}}: GitHub is not connected in this tab"
     },
-    "linkToGithub": "Link to GitHub"
+    "linkToGithub": "Link to GitHub",
+    "baseGuiPage": "Base page",
+    "selectGuiVariant": "Select page variant"
   },
   "nav": {
     "editors": "Editors",
@@ -97,7 +101,7 @@
       "bpmn": "BPMN",
       "component": "Component",
       "deployment": "Deployment",
-      "user": "User",
+      "user": "User Profile",
       "neuralNet": "Neural Net",
       "gui": "GUI",
       "quantum": "Quantum",
@@ -105,11 +109,12 @@
     },
     "route": {
       "settings": "Settings",
-      "agentCustomization": "Agent Customization",
+      "agentCustomization": "Agent Configuration",
       "agentPersonalization": "Agent Personalization",
       "agentMappings": "Agent Mappings",
       "agentComponents": "Components",
-      "kgSettings": "KG Settings"
+      "kgSettings": "KG Settings",
+      "traceability": "Traceability"
     }
   },
   "menu": {
@@ -145,7 +150,8 @@
         "oop": "OOP",
         "schema": "Schema",
         "data": "Data",
-        "kgConvert": "Convert to B-UML"
+        "kgConvert": "Convert to B-UML",
+        "formalMethods": "Formal Methods"
       },
       "actions": {
         "djangoProject": "Django Project",
@@ -160,7 +166,8 @@
         "userProfileJson": "User Profile JSON",
         "qiskitCode": "Qiskit Code",
         "forecaster": "Time-Series Forecaster",
-        "kgToClassDiagram": "Class Diagram"
+        "kgToClassDiagram": "Class Diagram",
+        "alloySpecification": "Alloy Specification"
       },
       "notices": {
         "statemachine": "State machines are used as method implementations in Class Diagrams. Generate code from the Class Diagram.",
@@ -191,65 +198,20 @@
       "howItWorks": "How does this editor work?",
       "startTutorial": "Start Tutorial",
       "keyboardShortcuts": "Keyboard Shortcuts",
-      "aboutBesser": "About BESSER"
+      "aboutBesser": "About BESSER",
+      "tutorials": "Tutorials"
     }
   },
   "agentConfig": {
     "loadingTitle": "Working on it…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Preparing your configuration…",
       "rules": "Applying predefined literature-based mapping to recommend a fitting configuration.",
-      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile.",
-      "transform": "This might take a while to cook up the best transformed agent setup and apply it to your diagram."
+      "llm": "This might take a while to cook up the best LLM-based configuration for your selected user profile."
     },
-    "title": "Agent Customization",
-    "subtitle": "Tailor your agent to a specific user profile from the User Diagram. Adjust how it talks, looks, and behaves to match that audience, then save the result as a named configuration you can switch between later.",
-    "tabsAriaLabel": "Agent configuration sections",
-    "tab": {
-      "runtime": "Agent Runtime",
-      "personalization": "Personalization"
-    },
-    "loadSavedLabel": "Load a saved customization",
-    "activeBadgeTitleFallback": "Unnamed customization",
-    "activeLabel": "Active: {{name}}",
-    "unnamedShort": "Unnamed",
-    "selectAriaLabel": "Load a saved customization",
-    "noSavedYet": "No saved customizations yet",
-    "selectSaved": "Select a saved customization",
-    "load": "Load",
-    "section": {
-      "show": "Show",
-      "hide": "Hide"
-    },
-    "profileMapping": {
-      "title": "User Profile Mapping",
-      "description": "Select the user profile that should guide personalization and automatic configuration proposals.",
-      "label": "User Profile Mapping",
-      "noTabs": "No User Diagram tabs with models available yet",
-      "selectProfile": "Select a user profile",
-      "createFirst": "Create or load a User Diagram tab first.",
-      "statusLine": "Current project User Diagram status: {{status}}.",
-      "statusAvailable": "available",
-      "statusMissing": "missing"
-    },
-    "propose": {
-      "rules": "Automatically propose configuration using predefined rules",
-      "llm": "Automatically propose configuration using LLMs",
-      "rag": "Automatically propose configuration using RAG based"
-    },
-    "recommendation": {
-      "title": "Latest predefined-rule recommendation",
-      "matched_one": "{{count}} literature-based rule matched.",
-      "matched_other": "{{count}} literature-based rules matched.",
-      "none": "No specific literature rule matched. Baseline defaults were preserved.",
-      "signals": "Detected signals: age {{age}}, languages {{languages}}, multilingual {{multilingual}}.",
-      "na": "n/a",
-      "matchedRuleFallback": "Matched rule"
-    },
+    "title": "Agent Configuration",
+    "subtitle": "Configure the agent runtime, platforms, and connection settings.",
     "runtime": {
       "title": "Agent Runtime",
-      "description": "Runtime settings for the active agent diagram (platform, intent recognition, LLM provider/model). These values live on the agent diagram itself, not in global storage.",
       "platform": "Platform",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -259,8 +221,7 @@
       "intentLlmBased": "LLM-based",
       "llm": "LLM",
       "useDefault": "(use default)",
-      "defineLlmHint": "Define an LLM in the LLMs section below to use it here.",
-      "defineLlmsHint": "Define LLMs in the <strong>Agent Components</strong> page.",
+      "defineLlmsHint": "Define LLMs in the <components>Agent Components</components> page.",
       "enabled": "Enabled",
       "boolTrue": "True",
       "boolFalse": "False",
@@ -369,199 +330,9 @@
       },
       "enablePlatform": "Enable {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs available to the agent.",
-      "empty": "No LLMs defined yet. Click \"Add LLM\" to create one.",
-      "add": "Add LLM"
-    },
     "row": {
       "default": "Default",
-      "name": "Name",
-      "namePlaceholder": "e.g. gpt-4o-mini",
-      "provider": "Provider",
-      "numPrevMessages": "Number of previous messages",
-      "ollamaBaseUrl": "Base URL",
-      "ollamaModel": "Model",
-      "ollamaModelPlaceholder": "e.g. llama3, mistral, qwen2.5",
-      "parameters": "Parameters (JSON)",
-      "globalContext": "Global context (optional)",
-      "globalContextPlaceholder": "System-level context appended to every prompt",
-      "setDefault": "Set as default",
-      "remove": "Remove",
-      "unnamedLlm": "(unnamed LLM)",
-      "errors": {
-        "notObject": "Parameters must be a JSON object",
-        "invalidJson": "Invalid JSON"
-      }
-    },
-    "overview": {
-      "title": "Personalization Overview",
-      "description": "Open one section at a time to keep the same focused editing flow as in the previous version."
-    },
-    "presentation": {
-      "title": "Presentation",
-      "subtitle": "Language, style, readability, voice, and avatar."
-    },
-    "field": {
-      "language": "Language",
-      "style": "Style",
-      "languageComplexity": "Language Complexity",
-      "sentenceLength": "Sentence Length"
-    },
-    "language": {
-      "original": "Original",
-      "english": "English",
-      "spanish": "Spanish",
-      "french": "French",
-      "german": "German",
-      "portuguese": "Portuguese",
-      "luxembourgish": "Luxembourgish",
-      "italian": "Italian"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Friendly",
-      "technical": "Technical"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Medium",
-      "complex": "Complex"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Concise",
-      "verbose": "Verbose"
-    },
-    "useAbbreviations": "Use abbreviations",
-    "interface": {
-      "heading": "Style of text in interface",
-      "size": "Size",
-      "font": "Font",
-      "lineSpacing": "Line Spacing",
-      "alignment": "Alignment",
-      "contrast": "Contrast"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutral",
-      "grotesque": "Grotesque",
-      "condensed": "Condensed"
-    },
-    "alignment": {
-      "left": "Left",
-      "center": "Center",
-      "justify": "Justify"
-    },
-    "contrast": {
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Pick a preset suited to different accessibility needs. The swatch shows the actual rendered color.",
-      "radiogroupAria": "Text color preset",
-      "customPrefix": "Current value:",
-      "customSuffix": "(custom — pick a preset above to replace it).",
-      "options": {
-        "default": {
-          "label": "Default (theme)",
-          "description": "Follows the active theme — adapts to light or dark mode."
-        },
-        "black": {
-          "label": "Black — high contrast",
-          "description": "Maximum readability on light backgrounds (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Dark slate — soft high contrast",
-          "description": "High contrast with reduced visual fatigue for long reading."
-        },
-        "slate": {
-          "label": "Slate — medium contrast",
-          "description": "Lower contrast, gentler for low-vision users on bright screens."
-        },
-        "blue": {
-          "label": "Blue — color-blind safe",
-          "description": "Distinguishable across protan and deutan color vision."
-        },
-        "teal": {
-          "label": "Teal — color-blind safe",
-          "description": "Reads as a clear hue across all common color-vision types."
-        },
-        "white": {
-          "label": "White — for dark backgrounds",
-          "description": "Maximum contrast when the agent renders on a dark surface."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Voice Gender",
-      "male": "Male",
-      "female": "Female",
-      "ambiguous": "Ambiguous",
-      "speed": "Voice Speed"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Remove avatar"
-    },
-    "modality": {
-      "title": "Modality",
-      "subtitle": "Configure text plus optional speech input/output.",
-      "input": "Input Modalities",
-      "inputAlways": "Text input is always enabled.",
-      "enableSpeechInput": "Enable speech input",
-      "output": "Output Modalities",
-      "outputAlways": "Text output is always enabled.",
-      "enableSpeechOutput": "Enable speech output"
-    },
-    "content": {
-      "title": "Content",
-      "subtitle": "Adapt responses using the selected user profile mapping.",
-      "adapt": "Adapt content to user profile",
-      "profileNote": "The profile used for adaptation is selected in User Profile Mapping.",
-      "enableNote": "Enable this option to tailor generated responses to the selected profile and its attributes."
-    },
-    "behavior": {
-      "title": "Behavior",
-      "subtitle": "Define response timing and delivery style.",
-      "responseTiming": "Response Timing"
-    },
-    "timing": {
-      "instant": "Instant",
-      "delayed": "Simulated Thinking"
-    },
-    "save": {
-      "title": "Save this customization",
-      "defaultName": "Default Agent Configuration",
-      "description": "When you're done filling in the form above, name your customization and save it here. Saved customizations show up in the \"Load a saved customization\" picker at the top of the page so you can switch between them later.",
-      "nameLabel": "Customization Name",
-      "namePlaceholder": "Give this setup a name",
-      "activeBadge": "Active",
-      "unnamed": "Unnamed customization",
-      "notLinked": "Not linked to a saved customization yet.",
-      "savedLabel": "Saved Customizations",
-      "selectCustomization": "Select a customization",
-      "lastUpdated": "Last updated {{date}}",
-      "loadSelected": "Load Selected",
-      "applying": "Applying…",
-      "saveAndApply": "Save & Apply Configuration",
-      "resetDefaults": "Reset to Defaults",
-      "errors": {
-        "generic": "Failed to save configuration."
-      }
-    },
-    "yaml": {
-      "title": "Agent Configuration File (config.yaml)",
-      "description": "Edit the config.yaml file that will be included when generating the agent.",
-      "linkText": "Configuration properties reference ↗"
+      "unnamedLlm": "(unnamed LLM)"
     },
     "yamlEditor": {
       "tab": {
@@ -649,75 +420,18 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Import / Export",
-      "description": "Download or upload configuration files.",
-      "downloadJson": "Download JSON",
-      "uploadJson": "Upload JSON",
-      "uploadNote": "Uploading replaces the current form values but does not auto-save."
-    },
-    "confirm": {
-      "replace": "Replace",
-      "deleteConfig": "Delete configuration \"{{name}}\"?",
-      "overwrite": {
-        "title": "Replace existing configuration?",
-        "description": "A configuration named \"{{name}}\" already exists. Saving will replace it."
-      },
-      "profile": {
-        "title": "Replace existing user profile mapping?",
-        "description": "User profile \"{{profile}}\" is already mapped to configuration \"{{existing}}\". Saving will replace that mapping with \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "Remove this LLM?",
-        "description": "“{{name}}” will be removed. Anything that uses it will fall back to the default LLM."
-      },
-      "reset": {
-        "title": "Reset to defaults?",
-        "description": "All unsaved changes in this form will be replaced with the default values."
-      },
-      "upload": {
-        "title": "Replace the current configuration?",
-        "description": "Loading “{{name}}” will overwrite the values currently in the form."
-      }
-    },
     "noActiveDiagram": "No active agent diagram. Open an agent diagram first.",
     "toasts": {
-      "persistFailed": "Failed to update agent diagram.",
-      "noActiveDiagram": "No active agent diagram.",
-      "nameBeforeDefault": "Give the LLM a name before marking it as default.",
-      "selectToLoad": "Please select a configuration to load.",
-      "notFound": "The selected configuration could not be found.",
-      "loaded": "Configuration \"{{name}}\" loaded.",
-      "selectToDelete": "Please select a configuration to delete.",
-      "deleted": "Configuration deleted.",
-      "selectProfileFirst": "Please select a user profile mapping first.",
-      "profileUnavailable": "The selected user profile is not available. Please select a valid saved user profile.",
       "signInGitHub": "Sign in to GitHub to use recommendations.",
-      "invalidMappingResponse": "Invalid mapping recommendation response received from backend.",
-      "ruleRecApplied_one": "Predefined-rule recommendation applied ({{count}} rule matched).",
-      "ruleRecApplied_other": "Predefined-rule recommendation applied ({{count}} rules matched).",
-      "ruleRecAppliedNone": "Predefined-rule recommendation applied. No specific rule matched, so defaults were preserved.",
-      "mappingRecFailed": "Failed to get mapping-based recommendation: {{message}}",
-      "mappingRecUnexpected": "An unexpected error occurred while requesting a predefined-rule recommendation.",
-      "ragSoon": "RAG-based automatic configuration proposal will be available soon.",
-      "invalidRecResponse": "Invalid recommendation response received from backend.",
-      "llmRecApplied": "LLM-based recommendation applied to the current configuration.",
-      "llmRecFailed": "Failed to get LLM recommendation: {{message}}",
-      "llmRecUnexpected": "An unexpected error occurred while requesting an LLM-based recommendation.",
-      "resetToDefaults": "Configuration reset to default values.",
-      "nameBeforeSave": "Please provide a configuration name before saving.",
-      "openDiagramFirst": "Please open an Agent diagram before saving and applying.",
-      "selectProfileBeforeApply": "Please select a user profile to map before saving and applying.",
-      "transformFailed": "Failed to transform agent model: {{message}}",
-      "transformTimeout": "Personalization is taking longer than expected. Try again with a shorter agent or fewer transformations.",
-      "transformApplied": "Configuration transformed, saved, and applied successfully.",
-      "saveLocalFailed": "Failed to save configuration locally.",
-      "transformUnexpected": "An unexpected error occurred while transforming the agent model.",
-      "uploadLoaded": "Configuration loaded from file. Remember to save it if you want it in your library.",
-      "invalidFile": "Invalid configuration file."
+      "ragSoon": "RAG-based automatic configuration proposal will be available soon."
     }
   },
   "generation": {
+    "readAloudAudio": {
+      "title": "Generate without audio?",
+      "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
+      "confirm": "Generate without audio"
+    },
     "generate": "Generate",
     "deploy": "Deploy",
     "defaultDiagramTitle": "Diagram",
@@ -770,8 +484,9 @@
       "regular": "Regular JSON Schema"
     },
     "agent": {
-      "title": "Select Agent Languages",
-      "description": "Configure source and target languages for agent translation.",
+      "title": "Generate Agent",
+      "description": "Review the agent configuration and choose which personalized variants to generate.",
+      "usingDefaultConfig": "This agent is using the default configuration. You can change it in Agent Configuration.",
       "noSavedConfig": "No saved configuration found. The agent will be generated with the default configuration.",
       "configureTechnologies": "Configure agent technologies",
       "sourceLanguage": "Source language (optional)",
@@ -781,8 +496,8 @@
       "translatedToAll": "The agent will be translated to all selected spoken languages.",
       "warningAriaLabel": "warning",
       "moreLanguagesWarning": "Adding more languages will increase the generation time.",
-      "systemConfiguration": "System configuration",
-      "editInAgentConfig": "Edit in Agent Config",
+      "systemConfiguration": "Agent configuration",
+      "editInAgentConfig": "Edit configuration",
       "platform": "Platform",
       "platformStreamlit": "WebSocket with Streamlit UI (legacy)",
       "platformWebSocket": "WebSocket",
@@ -791,7 +506,7 @@
       "intentRecognition": "Intent Recognition",
       "classical": "Classical",
       "llmBased": "LLM-based",
-      "systemConfigHint": "These values come from the System Configuration tab in Agent Config and are used for every generation.",
+      "systemConfigHint": "These settings come from Agent Configuration.",
       "personalizationStrategy": "Personalization Strategy",
       "none": "None",
       "personalizationAll": "Personalization (all)",
@@ -894,6 +609,7 @@
       "unknownDeploymentError": "Unknown error occurred during deployment",
       "noProjectAvailable": "No project available for code generation",
       "codeGenerationCompleted": "Code generation completed successfully",
+      "traceNotRecorded": "The code was generated, but its trace was not recorded: the backend could not trace this generation.",
       "requestTimedOut": "Request timed out. Please try again.",
       "unknownError": "Unknown error occurred",
       "createOrLoadProject": "Create or load a project before generating code.",
@@ -969,6 +685,7 @@
           "toasts": {
             "saving": "Saving {{name}} on GitHub…",
             "saved": "Saved on GitHub as {{repo}}.",
+            "linkedElsewhere": "{{name}} is linked to the repository you chose, so it was not saved to a new one.",
             "failed": "Your project was created, but saving it on GitHub failed: {{error}}"
           },
           "label": "Save it on GitHub",
@@ -1085,7 +802,7 @@
       "github": {
         "connectHint": "Connect your GitHub account to pick one of your repositories. You'll come back here once you've signed in.",
         "continue": "Continue",
-        "description": "Pick any repository. A BESSER one opens with its model; for any other, BESSER reads the code and proposes a model. The next Spec-Driven Agent run edits its code. If BESSER cannot read its data classes directly, it asks you before sending a short excerpt of the code, with secret files and keys removed, to an AI model to propose one.",
+        "description": "Pick a repository to import. A BESSER one opens with its model; for any other, BESSER reads the code and proposes a model. The project stays linked to the repository. If BESSER cannot read its data classes directly, it asks you before sending a short excerpt of the code, with secret files and keys removed, to an AI model to propose one.",
         "errors": {
           "generic": "Could not continue from this repository.",
           "noModel": "This repo has no BESSER model — it wasn't created by BESSER, so there's nothing to continue from yet.",
@@ -1282,7 +999,36 @@
         "pitch": "Keep your projects in your own GitHub repositories",
         "connectedAs": "Connected as {{username}}",
         "connected": "Connected to GitHub",
-        "connect": "Connect GitHub"
+        "connect": "Connect GitHub",
+        "fromCode": "Already have code? Open a GitHub repository and BESSER proposes a class diagram from its data classes.",
+        "openRepository": "Open a repository"
+      }
+    },
+    "storageCleanup": {
+      "title": "Free up browser storage",
+      "description": "Projects are saved in this browser's local storage, which holds about 5 MB. Select older projects to delete them. Export any project you want to keep first.",
+      "usage": "{{used}} of about {{limit}} used",
+      "empty": "No saved projects found.",
+      "openBadge": "Open now",
+      "lastModified": "Last edited {{date}}",
+      "selectAria": "Select project {{name}} for deletion",
+      "export": "Export",
+      "exportAria": "Export project {{name}} as JSON",
+      "hint": "The project that is open now cannot be deleted here. You can also delete projects one by one from File › Open Project… (trash icon on each card).",
+      "deleteNone": "Delete selected",
+      "deleteSelected_one": "Delete {{count}} project ({{size}})",
+      "deleteSelected_other": "Delete {{count}} projects ({{size}})",
+      "confirm": {
+        "title_one": "Delete {{count}} project?",
+        "title_other": "Delete {{count}} projects?",
+        "description_one": "Delete {{names}} from this browser? This frees about {{size}} and cannot be undone. Export it first if you want to keep a copy.",
+        "description_other": "Delete {{names}} from this browser? This frees about {{size}} and cannot be undone. Export them first if you want to keep a copy."
+      },
+      "toasts": {
+        "deleted_one": "Deleted {{count}} project and freed {{size}}.",
+        "deleted_other": "Deleted {{count}} projects and freed {{size}}.",
+        "deleteFailed": "Could not delete the selected projects.",
+        "exportFailed": "Could not export project \"{{name}}\"."
       }
     }
   },
@@ -1376,6 +1122,17 @@
       "noRepositories": "No repositories loaded. The request may have failed.",
       "privateRepoOption": "{{name}} (private)",
       "publicWarning": "This repository will be public. Anyone can see the generated code and model.",
+      "chatInRepo": "Save the assistant chat in the repository",
+      "chatInRepoHint_one": "The chat ({{count}} message) is saved with the model in buml/diagrams.json, where anyone who can see the repository can read it. Untick to leave it out of this project's saves; its trace, which holds the chat's requests, is then left out too. The usage totals (models, tokens and cost) are still saved.",
+      "chatInRepoHint_other": "The chat ({{count}} messages) is saved with the model in buml/diagrams.json, where anyone who can see the repository can read it. Untick to leave it out of this project's saves; its trace, which holds the chat's requests, is then left out too. The usage totals (models, tokens and cost) are still saved.",
+      "chatAndTraceInRepo": "Save the assistant chat and the project trace in the repository",
+      "traceInRepo": "Save the project trace in the repository",
+      "traceInRepoHint_one": "The project trace ({{count}} recorded step) is saved with the model in buml/diagrams.json, where anyone who can see the repository can read it. It holds every request sent to the assistant, earlier chats included. Untick to leave it out of this project's saves. The usage totals (models, tokens and cost) are still saved.",
+      "traceInRepoHint_other": "The project trace ({{count}} recorded steps) is saved with the model in buml/diagrams.json, where anyone who can see the repository can read it. It holds every request sent to the assistant, earlier chats included. Untick to leave it out of this project's saves. The usage totals (models, tokens and cost) are still saved.",
+      "traceAlsoHint_one": "The project trace ({{count}} recorded step) is saved there too. It holds every request sent to the assistant, earlier chats included.",
+      "traceAlsoHint_other": "The project trace ({{count}} recorded steps) is saved there too. It holds every request sent to the assistant, earlier chats included.",
+      "defaultProjectName": "The project still has the default name \"{{name}}\", which the repository keeps. Rename the project to give it a name of its own.",
+      "defaultDiagramTitle": "The class diagram still has the default title \"{{title}}\", which the generated app uses to name its database file. Rename the diagram and generate again.",
       "pushUpdate": "Save to GitHub",
       "repushHint": "Re-pushing updates this repository.",
       "selectRepository": "Select a repository…",
@@ -1634,6 +1391,35 @@
       "linkPlaceholder": "Paste a link: github.com/owner/repo",
       "linkLabel": "Repository link",
       "open": "Open"
+    },
+    "autosave": {
+      "title": "GitHub",
+      "description": "This project is linked to {{repo}} on {{branch}}.",
+      "label": "Autosave to GitHub",
+      "hint": "Commits your model a few seconds after you stop editing, at most once a minute. It pauses when someone else pushed, so their work is never overwritten.",
+      "signInHint": "Connect GitHub in this tab to autosave to the repository.",
+      "commitMessage": "Autosave the model from the BESSER editor",
+      "status": {
+        "saving": "Autosaving to GitHub…",
+        "saved": "Autosaved to GitHub at {{time}}",
+        "on": "Autosave to GitHub is on",
+        "pausedRemote": "Autosave paused: there are new commits on GitHub. Get latest or Save and merge to resume.",
+        "pausedConflict": "Autosave paused: a save could not be merged. Resolve its pull request, or stop tracking it, to resume.",
+        "pausedAuth": "Autosave paused: reconnect GitHub to resume.",
+        "pausedMissing": "Autosave paused: the repository or branch was not found on GitHub.",
+        "error": "Autosave could not reach GitHub. It tries again at {{time}}."
+      }
+    },
+    "pushRuns": {
+      "label": "Push generated code to GitHub",
+      "hint": "When a Spec-Driven Agent run finishes, its code is committed to this repository and branch, merged with newer commits, so it is kept after the download expires.",
+      "signInHint": "Connect GitHub in this tab to push generated code to the repository.",
+      "connectFirst": "Connect GitHub in this tab to push the generated code; the run card can push it later.",
+      "commitMessage": "Add the code generated by the BESSER Spec-Driven Agent"
+    },
+    "generatedCode": {
+      "offer": "Keep this code on GitHub too?",
+      "save": "Save to GitHub"
     }
   },
   "assistant": {
@@ -1745,11 +1531,15 @@
       "explainModelTitle": "Get a plain-language overview of your model — the main things it tracks and how they relate",
       "moreActions": "More actions",
       "yourModel": "Your model",
+      "autoScroll": "Auto-scroll",
+      "autoScrollOn": "Auto-scroll is on: new messages scroll into view",
+      "autoScrollOff": "Auto-scroll is off: the chat stays where you are",
       "hideYourModel": "Hide your model",
       "apiKeySet": "API key set",
       "useOwnApiKey": "Use your own API key",
       "reportIssue": "Report issue",
-      "addApiKey": "Add your API key"
+      "addApiKey": "Add your API key",
+      "openTrace": "Open the trace"
     },
     "rateLimitTooltip": "Requests sent in the last minute (limit {{limit}})",
     "generatedFiles": {
@@ -1762,7 +1552,28 @@
       "fileMeta": "{{lines}} lines · {{size}} · {{language}}",
       "plainText": "text",
       "tooLarge": "This file is too large to preview. Download the project to open it.",
-      "binary": "Binary file, not previewable."
+      "binary": "Binary file, not previewable.",
+      "aiTag": "AI",
+      "aiTagTitle": "The AI wrote lines in this file",
+      "aiShare": "AI wrote {{pct}}% of the lines",
+      "authorship": "Who wrote these lines",
+      "authorshipStale": "Changed after the run recorded who wrote it",
+      "author": {
+        "ai": "AI",
+        "generator": "Generator",
+        "human": "Person",
+        "unknown": "Unattributed"
+      },
+      "authorLines": {
+        "ai_one": "{{count}} line written by the AI",
+        "ai_other": "{{count}} lines written by the AI",
+        "generator_one": "{{count}} line from a BESSER generator",
+        "generator_other": "{{count}} lines from a BESSER generator",
+        "human_one": "{{count}} line edited by a person between runs",
+        "human_other": "{{count}} lines edited by a person between runs",
+        "unknown_one": "{{count}} line with no record of who wrote it",
+        "unknown_other": "{{count}} lines with no record of who wrote them"
+      }
     },
     "drawer": {
       "labelClosed": "Describe your app",
@@ -1775,6 +1586,7 @@
     "generationCompleted": "Generation completed successfully.",
     "exportingProject": "Exporting project as {{format}}…",
     "startingDeployment": "Starting deployment…",
+    "openingGitHubSave": "Opening Save to GitHub.",
     "generatingGui": "Generating GUI from your Class Diagram…",
     "guiGenerated": "✓ GUI generated successfully from your Class Diagram!",
     "convertThisFile": "Convert this file",
@@ -1852,6 +1664,149 @@
         "filesChanged_other": "{{count}} files changed",
         "showAll": "Show all {{count}}",
         "more": "and {{count}} more"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} found in code",
+        "foundInCode": {
+          "label": "Found in the code, not run",
+          "blurb": "Its source is cited, but no call to the running app reached it.",
+          "empty": "Nothing rests on a source citation alone."
+        },
+        "summaryFailed": "{{count}} ran and failed",
+        "failed": {
+          "label": "Ran and failed",
+          "blurb": "A test the agent wrote ran against the app and failed; the test or the app may be wrong.",
+          "empty": "No test that ran against the app failed."
+        },
+        "checksOff": "Not checked on this server: {{checks}}",
+        "verifiedBlurb": "Exercised by a call to the running app, with the evidence.",
+        "footer": "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass."
+      }
+    },
+    "generationKey": {
+      "own": "{{provider}} · {{model}}",
+      "defaultModel": "default model",
+      "free": "Free model",
+      "none": "No API key",
+      "title": "Next generation: {{label}}. Click to change."
+    },
+    "changeTarget": {
+      "app": "Changes go to: the app",
+      "model": "Changes go to: the model",
+      "appTitle": "Your next change goes to the generated app (its code). Click to change the diagrams instead.",
+      "modelTitle": "Your next change goes to the model (the diagrams). Click to change the generated app instead."
+    },
+    "runCard": {
+      "notifyMe": "Notify me when it is done",
+      "notifyOn": "You will be notified when it is done",
+      "availableUntil": "Available until {{time}}: download or save to GitHub before then.",
+      "expired": "This result is no longer available: generated files are kept for {{lifetime}}. Generate again to get a new copy.",
+      "lifetimeMinutes_one": "{{count}} minute",
+      "lifetimeMinutes_other": "{{count}} minutes",
+      "lifetimeHours_one": "{{count}} hour",
+      "lifetimeHours_other": "{{count}} hours",
+      "generateAgain": "Generate again",
+      "resume": "Resume",
+      "resumeHint": "The server kept this run's progress: it can continue from its last saved step.",
+      "introModify": "Applying your requested changes to your application…",
+      "introGenerate": "Generating your application from your specs…",
+      "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
+      "downloadUntil": "Download available until {{time}}.",
+      "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
+      "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
+      "checklist": "Checklist: {{done}} of {{total}} done",
+      "checklistBlocked": "{{count}} blocked",
+      "checklistState": {
+        "open": "Open",
+        "done": "Done",
+        "blocked": "Blocked",
+        "dropped": "Dropped, not asked for"
+      },
+      "stoppedTitle": "Stopped — files kept",
+      "stoppedBeforeChecks": "You stopped this run before its final checks: the files it wrote are kept, but nothing was built, started or checked. A follow-up edit builds on them.",
+      "stoppedDuringChecks": "You stopped this run during its final checks: the files it wrote are kept, and only the checks that finished are listed. A follow-up edit builds on them.",
+      "finishNow": "Finish now",
+      "finishing": "Finishing…",
+      "finishNowHint": "Stop working and run the final checks on what the agent has made, so you get a checked result.",
+      "finishNowChecksBegun": "The final checks have already begun.",
+      "finishingNote": "The agent stops at its next step and runs its final checks on what it has.",
+      "finishNowFailed": "Could not reach the run; it keeps working. Try again or Stop.",
+      "finishedEarly": "You asked this run to finish early: it stopped working and ran its final checks on what it had. Checklist items left open were not done.",
+      "modelOffer": {
+        "title": "The run added to the model",
+        "intro": "Your diagram does not show these yet.",
+        "editedWarning": "Your diagram changed after this run started, or the editor cannot tell. Replacing it puts the run's class diagram in place of yours: changes you made to it since the run started are lost.",
+        "update": "Update my diagram",
+        "replace": "Replace my diagram",
+        "notNow": "Not now",
+        "show": "Show what the run added to the model",
+        "updated": "Your diagram now includes what the run added to the model.",
+        "expired": "The run's model is no longer on the server. Generate again to get it.",
+        "failed": "Could not load the run's model.",
+        "diagramGone": "The class diagram this run changed is no longer in the project."
+      }
+    },
+    "runFinished": {
+      "titleMarker": {
+        "success": "(Done)",
+        "incomplete": "(Incomplete)",
+        "unresolved": "(Blockers remain)",
+        "failed": "(Failed)"
+      },
+      "notificationTitle": {
+        "success": "Generation finished",
+        "incomplete": "Generation incomplete",
+        "unresolved": "Generation finished with blockers",
+        "failed": "Generation failed"
+      },
+      "notificationBody": {
+        "success": "{{project}}: the application is ready to download.",
+        "incomplete": "{{project}}: the run stopped early. Its output is ready to inspect.",
+        "unresolved": "{{project}}: the run finished with unresolved blockers. Its output is ready to inspect.",
+        "failed": "{{project}}: the run failed. Open the tab for details."
+      },
+      "untitledProject": "Your project"
+    },
+    "generateAgain": {
+      "title": "Generate the application again?",
+      "fromRequest": "It is built again from the model and the original request. The run uses: {{key}}.",
+      "askAssistant": "The assistant is asked to generate it again. The run uses: {{key}}.",
+      "unknownKey": "the key or free tier set up for generations"
+    },
+    "runTrace": {
+      "firstCheck": "First check",
+      "recheck": "Re-check after fix attempt {{attempt}}",
+      "restored": "Delivered the best earlier version",
+      "noBlockers": "no blockers",
+      "blockers_one": "{{count}} blocker",
+      "blockers_other": "{{count}} blockers",
+      "ofFindings": "of {{count}} findings",
+      "fixed": "fixed",
+      "stillFailing": "still failing",
+      "new": "new",
+      "attempt": "Fix attempt {{attempt}}",
+      "attemptNoCalls": "Fix attempt {{attempt}} made no tool calls",
+      "more": "{{count}} more",
+      "fixAttempts_one": "{{count}} fix attempt",
+      "fixAttempts_other": "{{count}} fix attempts",
+      "findings": "findings",
+      "turns_one": "{{count}} turn",
+      "turns_other": "{{count}} turns",
+      "stats": "Duration, LLM turns and estimated cost of this step",
+      "costEstimate": "Estimated from token counts at list prices. Approximate, not a bill.",
+      "stepElapsed": "{{duration}} on this step"
+    },
+    "changes": {
+      "title": "Changed by the assistant",
+      "added": "Added: {{items}}",
+      "modified": "Changed: {{items}}",
+      "deleted": "Removed: {{items}}",
+      "earlier": "Earlier assistant edits are marked fainter.",
+      "clear": "Clear marks",
+      "chip": {
+        "added": "New",
+        "modified": "Changed",
+        "deleted": "Removed"
       }
     }
   },
@@ -1908,6 +1863,7 @@
       "manualSyncBody": ". That redeploys every service in the blueprint (backend, frontend, agents) from the latest commit in one click. Render's auto-deploy can miss pushes when the GitHub App isn't granted access to the repo, so Manual Sync is the reliable path.",
       "manualSyncBodyAgent": ". That redeploys every service in the blueprint from the latest commit in one click. Render's auto-deploy can miss pushes when the GitHub App isn't granted access to the repo, so Manual Sync is the reliable path.",
       "openLiveAgent": "Open Live Agent",
+      "liveAfterApply": "It goes live a few minutes after you click Apply on Render.",
       "openLiveApp": "Open Live App",
       "openRenderDeployment": "Open Render Deployment",
       "openBlueprint": "Open Render Blueprint",
@@ -1922,7 +1878,8 @@
       "noProjectAvailable": "No project available for deployment.",
       "githubSessionNotFound": "GitHub session not found. Please reconnect.",
       "repoNameRequired": "Repository name is required.",
-      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option."
+      "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option.",
+      "personalizationInvalid": "Personalization could not be prepared for deployment. Check the user profiles for conflicting settings, then try again."
     },
     "testLink": {
       "title": "Test link",
@@ -2177,7 +2134,7 @@
           "alt": "Define agent intents"
         },
         "customization": {
-          "title": "Agent Customization",
+          "title": "Agent Configuration",
           "body": "<p>Open Agent Config from the sidebar to configure model and runtime settings for generated agents.</p><ul><li>Classical intent recognition: train a local model from defined intents.</li><li>LLM-based intent recognition: delegate intent classification to an LLM.</li></ul>",
           "alt": "Agent configuration"
         }
@@ -2338,7 +2295,22 @@
     "appErrorBoundary": {
       "title": "Something went wrong",
       "description": "An unexpected error has occurred. Please try reloading the application.",
-      "reload": "Reload Application"
+      "reload": "Reload Application",
+      "downloadBackup": "Download a backup of my projects",
+      "backupFailed": "The backup could not be made: this browser does not let the editor read its storage.",
+      "resetLink": "Reset local data…",
+      "confirmTitle": "Delete everything the editor stores in this browser?",
+      "confirmBody": "This deletes every project stored in this browser, with their assistant conversations, GitHub links, agent configurations and user profiles. The editor keeps one safety copy in this browser and offers to restore it on the next load; once that copy is deleted, or the browser's site data is cleared, the deletion cannot be undone. Download a backup first if you may want them back.",
+      "confirmReset": "Delete local data and reload",
+      "cancel": "Cancel",
+      "noRoomForCopy": "The editor could not keep a safety copy in this browser (its storage is probably full), so this deletion could not be undone. Download the backup before you continue.",
+      "recoveryNotice": "Your local data was reset. The editor kept a safety copy of what it deleted in this browser.",
+      "restore": "Restore my data",
+      "restoreFailed": "The safety copy could not be restored: this browser's storage is full. Free some space and try again.",
+      "discard": "Delete the safety copy",
+      "discardConfirm": "Delete the safety copy for good? The projects it holds cannot be recovered afterwards.",
+      "discardConfirmButton": "Delete the copy for good",
+      "openWithoutLastProject": "Open without loading the last project"
     },
     "cookie": {
       "toggleEnable": "Enable analytics",
@@ -2425,6 +2397,21 @@
       "offlineMessage": "You are offline. Some features may not work.",
       "backOnline": "Back online.",
       "dismiss": "Dismiss offline warning"
+    },
+    "byok": {
+      "toast": {
+        "keySaved": "Key saved. Generations will use {{provider}} with {{model}}.",
+        "keySavedReconnect": "Key saved. Generations will use {{provider}} with {{model}}. The assistant is not connected right now and will use the key once it reconnects.",
+        "defaultModel": "the default model",
+        "freeSelected": "Free tier selected. Generations will use {{model}}.",
+        "freeDefaultModel": "the included free model",
+        "keyRemoved": "API key removed from this tab."
+      }
+    },
+    "storageQuota": {
+      "title": "Browser storage is nearly full ({{used}} MB of {{limit}} MB).",
+      "instructions": "Your projects are saved in this browser, so you need to delete projects you no longer use to free space, or new changes may not be saved. Click \"Free up space\" to see each project's size and delete older ones, or open File › Open Project… and use the trash icon on a project card. Export a project first (File › Export Project…) to keep a copy.",
+      "action": "Free up space"
     }
   },
   "shell": {
@@ -2509,6 +2496,14 @@
       "referenceEmpty": "The referenced Class Diagram is empty (no classes or relationships).",
       "generateObjectsTooltip": "Create one Object instance per Class in the referenced diagram, with default values for each attribute.",
       "generate": "Generate",
+      "generateFromConstraints": "Semantic generation",
+      "generateFromConstraintsTooltip": "Replace this object diagram with an instance of the referenced class diagram that satisfies its OCL constraints.",
+      "searchingInstance": "Searching for an instance that satisfies the constraints…",
+      "replaceConfirmTitle": "Replace the object diagram?",
+      "replaceConfirmDescription": "The generated instance replaces the objects and links of this diagram.",
+      "replaceConfirmAction": "Replace",
+      "payloadMissing": "An instance was found, but the server did not send its object diagram.",
+      "generationDiscarded": "Semantic generation stopped: you switched diagrams.",
       "noClassDiagramsAvailable": "No Class Diagrams available",
       "tablistLabel": "Diagrams",
       "editAsForm": "Edit as form",
@@ -2690,6 +2685,30 @@
       "armedHint": "Click a circuit cell to place {{gate}}. Press Esc to cancel."
     },
     "gui": {
+      "readAloud": {
+        "play": "Play",
+        "playSummary": "Play summary",
+        "listenText": "Listen to this text",
+        "listenSummary": "Listen to summary",
+        "summaryAudio": "Summary audio",
+        "textAudio": "Text audio",
+        "stop": "Stop",
+        "pause": "Pause",
+        "generating": "Generating…",
+        "generatingAudio": "Generating audio…",
+        "aiVoice": "AI-generated voice",
+        "previewFailed": "Audio preview failed. Press Play to try again.",
+        "playbackFailed": "Audio could not be played. Press Play to generate it again.",
+        "errors": {
+          "unexpectedResponse": "The audio service returned an unexpected response. Try again later.",
+          "noReadableText": "This element has no readable text to preview.",
+          "oneBlockAtATime": "Preview one text block at a time.",
+          "invalidClip": "The audio service returned an invalid clip. Try again.",
+          "unavailable": "Audio preview is not available on this server.",
+          "timeout": "Audio generation timed out. Try again with a shorter text block.",
+          "canceled": "Preview canceled"
+        }
+      },
       "traits": {
         "agent": "Agent",
         "agentTitle": "Agent Title",
@@ -2887,7 +2906,30 @@
         "noProfiles": "No user profiles are available. Create a user profile in the User Diagram first, then try again.",
         "autoPersonalize": "Auto-personalize with AI",
         "autoPersonalizeDescription": "Use an LLM to adapt the page's content and style to this profile. Leave unchecked to copy the page as-is.",
-        "userProfile": "User profile",
+        "definedGuiRules": "Defined GUI personalization rules",
+      "definedGuiRulesDescription": "The page is adapted with this profile's GUI content, text and styling rules. Content adaptation and text changes use an LLM.",
+      "pagesLabel": "Pages",
+      "allPages": "All pages",
+      "guiSettings_one": "{{count}} GUI setting defined for this profile.",
+      "guiSettings_other": "{{count}} GUI settings defined for this profile.",
+      "readAloudHint": " Read aloud adds Play controls below text blocks.",
+      "noGuiRules": "No GUI rules defined for this profile. Add them under GUI ? Presentation, Content, or Modality in the user profile first.",
+      "translatePage": "Translating page text",
+      "personalizePageText": "Personalizing page text",
+      "requestTimedOut": "The request timed out.",
+      "visualFallbackText": "Continue with visual rules only? Text personalization failed, so the original wording will be kept.",
+      "visualFallbackRules": "Continue by applying the defined GUI rules to the Base page?",
+      "visualFallbackCopy": "Do you still want to create a copy to manually personalize?",
+      "applyVisualRules": "Apply visual rules",
+      "applyRules": "Apply rules",
+      "createCopy": "Create copy",
+      "variantExistsRulesDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page and apply its defined GUI rules. Continue?",
+      "regenerateAi": "Regenerate with AI",
+      "replaceWithBase": "Replace with Base",
+      "createVariantsTitle": "Create page variants",
+      "createVariantsDescription": "Choose a user profile and the pages to personalize.",
+      "createVariants": "Create variants",
+      "userProfile": "User profile",
         "active": "active",
         "deleteVariantDescription": "\"{{name}}\" has personalized variants. Choose what to delete.",
         "basePage": "Base page",
@@ -2897,9 +2939,11 @@
         "defaultHome": "Home",
         "defaultAbout": "About",
         "defaultContact": "Contact",
-        "switchVariant": "Switch variant",
+        "enableReadAloud": "Enable read aloud",
+        "disableReadAloud": "Disable read aloud",
+        "toggleReadAloud": "Toggle read aloud",
+        "readAloudEnabledHint": "Read aloud enabled · Use Play in the canvas",
         "addPersonalizedVariant": "Add personalized variant",
-        "base": "Base",
         "createVariantTitle": "Create page variant",
         "createVariantDescription": "Choose a user profile to create a personalized variant of \"{{name}}\".",
         "createVariant": "Create variant",
@@ -3809,7 +3853,10 @@
       "untitledDiagram": "Untitled diagram",
       "exportPngWhite": "Export PNG (White)",
       "currentDescription": "Export the current UML diagram as image assets.",
-      "diagramCount": "{{count}} diagrams: {{titles}}"
+      "diagramCount": "{{count}} diagrams: {{titles}}",
+      "traceability": "Traceability",
+      "traceabilityDescription_one": "The project trace ({{count}} recorded operation)",
+      "traceabilityDescription_other": "The project trace ({{count}} recorded operations)"
     },
     "toasts": {
       "unknownError": "Unknown error",
@@ -4055,6 +4102,12 @@
     }
   },
   "validation": {
+    "personalization": {
+      "profileLevel": "User (profile level)",
+      "element": "element",
+      "unnamedProfile": "unnamed profile",
+      "conflict": "Personalization conflict in profile {{profile}}: field \"{{field}}\" has incompatible values: {{details}}."
+    },
     "toasts": {
       "noDiagramToValidate": "No diagram to validate",
       "diagramEmpty": "The diagram is empty. Add elements before running the quality check.",
@@ -4067,7 +4120,8 @@
       "invalidConstraintsLabel": "Invalid Constraints:",
       "diagramValid": "Diagram is valid",
       "validationErrorGeneric": "Validation error: {{error}}",
-      "unknownError": "Unknown error"
+      "unknownError": "Unknown error",
+      "unnamedUserProfile": "One or more User profile elements have no name. Please give each User a name — it is used to identify the profile in the personalization dialog."
     },
     "warningsConfirm": {
       "title_one": "The model has a validation warning",
@@ -4077,6 +4131,15 @@
       "more_other": "…and {{count}} more.",
       "confirm": "Generate anyway",
       "cancel": "Fix the model first"
+    },
+    "semantic": {
+      "searching": "Searching for an instance of the class diagram…",
+      "connectionLost": "The connection to the server was lost during the semantic check.",
+      "noResult": "The semantic check ended without a result.",
+      "alreadyRunning": "A semantic check is already running.",
+      "failed": "Semantic check failed: {{error}}",
+      "errorsLabel": "Errors:",
+      "warningsLabel": "Warnings:"
     }
   },
   "quantum": {
@@ -4416,6 +4479,698 @@
       "ioUnresolvedOut": "The flow to “{{peer}}” does not start at a task in this lane, so no state sends it.",
       "mergeNoProducers": "The governed merge gateway “{{gateway}}” has no incoming flow, so its decision state has no inbound transition. Add one by hand.",
       "mergeNoSuccessors": "The governed merge gateway “{{gateway}}” leads to no task in this lane, so its decision state has no outgoing transition. Add one by hand."
+    }
+  },
+  "traceability": {
+    "title": "Traceability",
+    "description": "What was modeled, by whom and with which tool, and the code generated from each element.",
+    "loading": "Loading the project's traces…",
+    "noProject": "Open a project to see its traces.",
+    "emptyEnabled": "Nothing recorded yet. Edit a class diagram or generate SQLAlchemy code and the traces appear here.",
+    "emptyDisabled": "Trace recording is off for this project. Turn it on below, or tick “{{label}}” above, to record modeling edits and code generation.",
+    "redactedCodeNote": "Secrets are redacted in the stored copy of this code.",
+    "toggle": {
+      "label": "Record traces for this project",
+      "on": "On",
+      "off": "Off"
+    },
+    "clear": {
+      "button": "Clear",
+      "confirmTitle": "Clear all traces?",
+      "confirmDescription": "Everything recorded for this project is deleted. To keep a copy, first export the project with its trace (Export Project, then tick Traceability).",
+      "confirm": "Clear traces"
+    },
+    "tabs": {
+      "timeline": "Timeline",
+      "elements": "Diagrams",
+      "coverage": "Coverage",
+      "lineage": "Lineage",
+      "requirements": "Requirements",
+      "label": "Traceability views"
+    },
+    "timeline": {
+      "filters": {
+        "all": "All",
+        "modeling": "Modeling",
+        "generation": "Code generation",
+        "extraction": "Requirements",
+        "conversation": "Conversations"
+      },
+      "search": "Search changes, messages, requirements, files…",
+      "empty": "No operations match.",
+      "changeCount_one": "{{count}} change",
+      "changeCount_other": "{{count}} changes",
+      "linkCount_one": "{{count}} trace link",
+      "linkCount_other": "{{count}} trace links",
+      "requirementCount_one": "{{count}} requirement",
+      "requirementCount_other": "{{count}} requirements",
+      "derivedBy": "Derived from {{models}} by {{generator}}, deterministically: every change below, and its trace links, come from one run of the generator.",
+      "showMore": "Show {{count}} more ({{total}} older)",
+      "messageCount_one": "{{count}} message",
+      "messageCount_other": "{{count}} messages",
+      "logTypes": {
+        "INPUT_REQUEST": "User",
+        "OUTPUT_RESPONSE": "Assistant",
+        "INTERMEDIATE_MESSAGE": "Assistant",
+        "TOOL_CALL": "Tool call",
+        "TOOL_RESULT": "Tool result",
+        "ERROR": "Error",
+        "INFO": "Info"
+      },
+      "files": "Files",
+      "tracedElements": "Traced elements",
+      "compacted": "An older run: only the files it generated and their hashes are kept (the newest 5 runs of each generator keep their trace links).",
+      "models": "Diagrams",
+      "kindFilter": "Kind of operation",
+      "actor": "Actor",
+      "allActors": "All actors",
+      "agent": "assistant",
+      "from": "From",
+      "to": "To",
+      "clearFilters": "Clear filters",
+      "writtenBy": "Every change below comes from one run of {{generator}}.",
+      "matching": "{{shown}} of {{total}} shown"
+    },
+    "elements": {
+      "search": "Search diagrams and elements…",
+      "empty": "No elements recorded yet.",
+      "pick": "Pick a diagram or an element to see its history and the code generated from it.",
+      "expand": "Expand {{name}}",
+      "collapse": "Collapse {{name}}",
+      "generatedFiles": "Generated files",
+      "showFile_one": "Show the file ({{count}} line)",
+      "showFile_other": "Show the file ({{count}} lines)",
+      "deleted": "Deleted",
+      "generatedCode": "Generated code",
+      "noCode": "No code has been generated from this element yet.",
+      "showOlder_one": "Show {{count}} fragment from older generations",
+      "showOlder_other": "Show {{count}} fragments from older generations",
+      "history": "History",
+      "noHistory": "No edits recorded (the element existed before recording started).",
+      "contentNotKept": "Only this file's hash is kept, not its content: the file was over the size limit, or newer generations replaced it.",
+      "evidence": "Evidence: template rule {{rule}} · confidence {{confidence}}",
+      "outOfDateHelp": "This code may no longer match the element: it, or something it was derived from, changed after the code was generated. Regenerate to bring the code up to date.",
+      "noMatch": "Nothing matches the search."
+    },
+    "lineage": {
+      "show": "Show lineage",
+      "startFrom": "Lineage of",
+      "wholeProject": "Whole project",
+      "untraced": "No links: in the model, but nothing is traced to or from it",
+      "picker": {
+        "selected": "Selected",
+        "models": "Models",
+        "prompts": "Prompts",
+        "requirements": "Requirements",
+        "code": "Generated code",
+        "search": "Search models, prompts, requirements, files…",
+        "noMatch": "Nothing matches the search.",
+        "more_one": "{{count}} more: refine the search",
+        "more_other": "{{count}} more: refine the search"
+      },
+      "empty": "No trace links yet. Generate code from a diagram, or derive one diagram from another, to see its lineage.",
+      "history": "Show history",
+      "historyHint": "Off: only the project as it is now (the newest run of each generator). On: also older generations and deleted elements, with their trace links.",
+      "file": "Generated file",
+      "code": "code",
+      "prompt": "prompt",
+      "requirement": "{{kind}} requirement",
+      "lines": "Lines {{start}}–{{end}}",
+      "fragmentOf": "{{name}} · lines {{start}}–{{end}}",
+      "focus": "Show its lineage",
+      "openInElements": "Open in Diagrams",
+      "linkTitle": "Trace link",
+      "fragments_one": "{{count}} fragment",
+      "fragments_other": "{{count}} fragments",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "elements_one": "{{count}} element",
+      "elements_other": "{{count}} elements",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "expand": "Show the parts of {{name}}",
+      "collapse": "Hide the parts of {{name}}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset zoom",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "overviewTitle": "Lineage",
+      "cardCounts": {
+        "diagrams_one": "{{count}} diagram",
+        "diagrams_other": "{{count}} diagrams",
+        "prompts_one": "{{count}} prompt",
+        "prompts_other": "{{count}} prompts",
+        "requirements_one": "{{count}} requirement",
+        "requirements_other": "{{count}} requirements",
+        "runs_one": "{{count}} generation run",
+        "runs_other": "{{count}} generation runs",
+        "files_one": "{{count}} generated file",
+        "files_other": "{{count}} generated files"
+      },
+      "overviewSummary_one": "{{cards}}, joined by {{count}} trace link.",
+      "overviewSummary_other": "{{cards}}, joined by {{count}} trace links.",
+      "overviewOutOfDate_one": "{{count}} link may be out of date (amber).",
+      "overviewOutOfDate_other": "{{count}} links may be out of date (amber).",
+      "hint": "Click a diagram or generation run to see its parts, and a part to see its links. A pill with ×N stands for N links: click it to show them one by one. Click a line to see how its link was made.",
+      "links": "Links ({{count}})",
+      "noLinks": "No links.",
+      "moreLinks": "and {{count}} more",
+      "historyCapped": "The latest {{shown}} of {{total}} edits. Open in Diagrams for all of them.",
+      "expandBundle": "{{count}} links: click to show them one by one",
+      "pillOutOfDate_one": "{{count}} out of date",
+      "pillOutOfDate_other": "{{count}} out of date",
+      "confidence": "Confidence",
+      "confidenceNotAssessedNote": "Not assessed: the operation that made this link reported no confidence.",
+      "evidence": "Evidence",
+      "noEvidence": "No evidence recorded.",
+      "madeBy": "Made by",
+      "evidenceKinds": {
+        "rule": "Deterministic rule: {{rule}}",
+        "ai_one": "AI ({{algorithm}}), based on {{count}} log record",
+        "ai_other": "AI ({{algorithm}}), based on {{count}} log records",
+        "logs_one": "(based on {{count}} log record)",
+        "logs_other": "(based on {{count}} log records)",
+        "aiAlone": "AI ({{algorithm}})"
+      },
+      "outOfDate": {
+        "upToDate": "Up to date: neither end changed since the link was made, nor anything its source was derived from.",
+        "SOURCE_CHANGED": "Out of date, source changed: the source changed after the link was made, so the target may no longer match it. Changes since:",
+        "TARGET_CHANGED": "Out of date, target changed: the target was edited after the link was made, so it may no longer be what was derived. Edits since:",
+        "UPSTREAM_CHANGED": "Upstream changed: neither end changed, but something the source was derived from did, so the source may need updating, and this link with it."
+      },
+      "legend": {
+        "rule": "Rule",
+        "ai": "AI",
+        "outOfDate": "Out of date",
+        "upstreamChanged": "Upstream changed",
+        "aiLabelled": "AI decision (its pill says “AI”)",
+        "width": "Thicker: more confident"
+      },
+      "legendHints": {
+        "rule": "Made by a deterministic rule of a generator's template: the same model always gives this link.",
+        "aiLabelled": "Made by an AI decision (the assistant or an AI-based generator). Its pill says “AI” and shows its confidence.",
+        "outOfDate": "One end of the link changed after the link was made, so the code or model it points to may no longer match.",
+        "upstreamChanged": "Neither end changed, but something the source was derived from did (for example, the diagram it was generated from). The source may need regenerating, and this link with it.",
+        "width": "The thicker the line, the more confident the link. A link below full confidence shows its confidence on its pill."
+      },
+      "connectors": "Connectors ({{count}})",
+      "derivedTo": "Derived into",
+      "derivedFrom": "Derived from"
+    },
+    "coverage": {
+      "element": "Diagram / element",
+      "noGenerations": "No code generated yet. Generate SQLAlchemy code from the class diagram to fill this matrix.",
+      "legend": {
+        "generated": "Generated, unchanged since",
+        "outOfDate": "Out of date (changed after generation)",
+        "none": "Not in this generation"
+      },
+      "search": "Search diagrams and elements…",
+      "noMatch": "No diagram or element matches the search."
+    },
+    "status": {
+      "outOfDate": "Out of date",
+      "upToDate": "Up to date"
+    },
+    "operations": {
+      "modeling": "Modeling session",
+      "assistant": "Modeling session with the assistant",
+      "generation": "Generated {{generator}}",
+      "extraction": "Requirements extracted by the assistant",
+      "conversation": "Conversation with the assistant",
+      "generationUnknown": "Code generation",
+      "modelGenerator": "Written by {{generator}}"
+    },
+    "changes": {
+      "created": "Created {{type}} {{name}}",
+      "deleted": "Deleted {{type}} {{name}}",
+      "renamed": "Renamed {{type}} {{from}} to {{to}}",
+      "updated": "Changed {{feature}} of {{type}} {{name}}: {{from}} → {{to}}"
+    },
+    "elementTypes": {
+      "DomainModel": "class diagram",
+      "ObjectModel": "object diagram",
+      "StateMachine": "state machine diagram",
+      "Agent": "agent diagram",
+      "GUIModel": "GUI diagram",
+      "BPMNModel": "BPMN diagram",
+      "NN": "neural network diagram",
+      "QuantumCircuit": "quantum circuit",
+      "ComponentModel": "component diagram",
+      "DeploymentModel": "deployment diagram",
+      "KnowledgeGraph": "knowledge graph",
+      "Class": "class",
+      "AssociationClass": "association class",
+      "Enumeration": "enumeration",
+      "EnumerationLiteral": "literal",
+      "Property": "attribute",
+      "Method": "method",
+      "Constraint": "constraint",
+      "OCLConstraint": "constraint",
+      "BinaryAssociation": "association",
+      "Generalization": "generalization",
+      "Screen": "page",
+      "Table": "table",
+      "FieldColumn": "column",
+      "LookupColumn": "lookup column",
+      "ExpressionColumn": "expression column",
+      "LineChart": "line chart",
+      "BarChart": "bar chart",
+      "PieChart": "pie chart",
+      "RadarChart": "radar chart",
+      "RadialBarChart": "radial bar chart",
+      "MetricCard": "metric card",
+      "Map": "map",
+      "AgentComponent": "agent component",
+      "Form": "form",
+      "InputField": "input field",
+      "Button": "button",
+      "Menu": "menu",
+      "Object": "object",
+      "AttributeLink": "attribute value",
+      "Link": "link",
+      "State": "state",
+      "Body": "code block",
+      "Transition": "transition",
+      "ForkNode": "fork node",
+      "MergeNode": "merge node",
+      "ActionNode": "action node",
+      "ObjectNode": "object node",
+      "AgentState": "agent state",
+      "ReasoningState": "reasoning state",
+      "Intent": "intent",
+      "RAG": "RAG",
+      "Tool": "tool",
+      "Skill": "skill",
+      "Workspace": "workspace",
+      "LLMWrapper": "LLM",
+      "Task": "task",
+      "AgenticTask": "agentic task",
+      "SubProcess": "subprocess",
+      "Transaction": "transaction",
+      "CallActivity": "call activity",
+      "TextAnnotation": "annotation",
+      "StartEvent": "start event",
+      "IntermediateEvent": "intermediate event",
+      "EndEvent": "end event",
+      "Gateway": "gateway",
+      "AgenticGateway": "agentic gateway",
+      "DataObject": "data object",
+      "DataStore": "data store",
+      "Participant": "pool",
+      "Lane": "lane",
+      "AgenticLane": "agentic lane",
+      "Group": "group",
+      "SequenceFlow": "sequence flow",
+      "MessageFlow": "message flow",
+      "Association": "association",
+      "DataAssociation": "data association",
+      "LinearLayer": "linear layer",
+      "FlattenLayer": "flatten layer",
+      "EmbeddingLayer": "embedding layer",
+      "DropoutLayer": "dropout layer",
+      "LayerNormLayer": "layer normalization",
+      "BatchNormLayer": "batch normalization",
+      "SimpleRNNLayer": "RNN layer",
+      "LSTMLayer": "LSTM layer",
+      "GRULayer": "GRU layer",
+      "PoolingLayer": "pooling layer",
+      "Conv1D": "1D convolution",
+      "Conv2D": "2D convolution",
+      "Conv3D": "3D convolution",
+      "TensorOp": "tensor operation",
+      "Dataset": "dataset",
+      "Configuration": "configuration",
+      "NNReference": "network reference",
+      "LayerOrder": "layer order",
+      "NNComposition": "composition",
+      "NNAssociation": "association",
+      "Component": "component",
+      "AgenticComponent": "agentic component",
+      "Subsystem": "subsystem",
+      "Interface": "interface",
+      "LLM": "LLM",
+      "Database": "database",
+      "InterfaceProvided": "provided interface",
+      "InterfaceRequired": "required interface",
+      "AgenticEdge": "agentic edge",
+      "ComponentDependency": "dependency",
+      "Node": "node",
+      "DeploymentComponent": "component",
+      "Artifact": "artifact",
+      "CommunicationPath": "communication path",
+      "DeploymentRelation": "deployment",
+      "DeploymentDependency": "dependency",
+      "Qubit": "qubit",
+      "HadamardGate": "Hadamard gate",
+      "PauliXGate": "Pauli-X gate",
+      "PauliYGate": "Pauli-Y gate",
+      "PauliZGate": "Pauli-Z gate",
+      "SGate": "S gate",
+      "TGate": "T gate",
+      "PhaseGate": "phase gate",
+      "ParametricGate": "parametric gate",
+      "RXGate": "RX gate",
+      "RYGate": "RY gate",
+      "RZGate": "RZ gate",
+      "RXXGate": "RXX gate",
+      "RYYGate": "RYY gate",
+      "RZZGate": "RZZ gate",
+      "RZXGate": "RZX gate",
+      "SwapGate": "swap gate",
+      "iSwapGate": "iSwap gate",
+      "SqrtSwapGate": "√swap gate",
+      "BellGate": "Bell gate",
+      "TimeDependentGate": "time-dependent gate",
+      "OrderGate": "order gate",
+      "InputGate": "input gate",
+      "QFTGate": "QFT gate",
+      "PhaseGradientGate": "phase gradient gate",
+      "ArithmeticGate": "arithmetic gate",
+      "ModularArithmeticGate": "modular arithmetic gate",
+      "ComparisonGate": "comparison gate",
+      "ScalarGate": "scalar gate",
+      "SpacerGate": "spacer",
+      "FunctionGate": "function gate",
+      "CustomGate": "custom gate",
+      "Measurement": "measurement",
+      "KGClass": "class",
+      "KGIndividual": "individual",
+      "KGProperty": "property",
+      "KGLiteral": "literal",
+      "KGBlank": "blank node",
+      "KGNodeConstraint": "node constraint",
+      "KGPropertyConstraint": "property constraint",
+      "KGNode": "node",
+      "KGEdge": "edge"
+    },
+    "features": {
+      "name": "name",
+      "bindings": "bound to",
+      "type": "type",
+      "visibility": "visibility",
+      "isOptional": "optional",
+      "isDerived": "derived",
+      "isId": "id",
+      "isExternalId": "external id",
+      "defaultValue": "default value",
+      "code": "code",
+      "constraint": "expression",
+      "isAbstract": "abstract",
+      "owner": "owner",
+      "associationKind": "kind",
+      "source": "source",
+      "target": "target",
+      "sourceRole": "source role",
+      "sourceMultiplicity": "source multiplicity",
+      "sourceNavigable": "source navigability",
+      "targetRole": "target role",
+      "targetMultiplicity": "target multiplicity",
+      "targetNavigable": "target navigability",
+      "specific": "subclass",
+      "general": "superclass"
+    },
+    "errors": {
+      "notATrace": "This is not a BESSER trace file.",
+      "schemaVersion": "Unsupported trace file version {{found}} (expected {{expected}}).",
+      "otherProject": "This trace file belongs to another project.",
+      "newerSchemaVersion": "This trace was written by a newer version of BESSER (trace file version {{found}}; this editor reads up to {{expected}}). Update the editor to use it.",
+      "tooLarge": "This trace is too large to load: it has {{count}} {{list}} (at most {{max}})."
+    },
+    "toasts": {
+      "storedTraceUnusable": "The stored trace of this project could not be read; it is kept as it is, and nothing is recorded for this project in this session.",
+      "storagePruned_one": "Trace storage was full: the content of {{count}} older generated file was dropped (its trace links are kept).",
+      "storagePruned_other": "Trace storage was full: the content of {{count}} older generated files was dropped (their trace links are kept).",
+      "storageFull": "Trace storage is full and the latest change was not recorded. Export the project with its trace, then clear the trace to continue.",
+      "importedTraceUnusable": "The project was imported without its trace: {{problem}}",
+      "generationTraceUnusable": "The code was generated, but its trace could not be recorded: {{problem}}",
+      "exportedTraceDroppedByBackend": "The backend did not keep the project trace (it is an older BESSER version): the B-UML file was exported without it.",
+      "exportedTraceLeftOut": "B-UML export warning: {{reason}}",
+      "storageUnavailable": "The browser's storage for traces could not be opened: traces are kept for this session only.",
+      "saveFailed": "The project trace could not be saved: the latest changes are kept in this tab and saved again with the next change.",
+      "recordFailed": "A change could not be recorded in the project trace; it was left out."
+    },
+    "unknownActor": "Unknown",
+    "dismiss": "Dismiss",
+    "unknownTarget": "The link pointed to something this project's trace does not hold (it may have been cleared, or belong to another project), so the default view is shown.",
+    "executionStatus": {
+      "PENDING": "Pending",
+      "RUNNING": "Running",
+      "SUCCEEDED": "Succeeded",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled",
+      "TIMED_OUT": "Timed out"
+    },
+    "requirementKinds": {
+      "data": "data",
+      "uniqueness": "uniqueness",
+      "validation": "validation",
+      "rule": "business rule",
+      "computed": "computed value",
+      "transition": "state transition",
+      "action": "action",
+      "ui": "user interface",
+      "integration": "integration",
+      "quality": "quality",
+      "technical": "technical"
+    },
+    "summary": {
+      "label": "Trace summary",
+      "operations_one": "operation recorded",
+      "operations_other": "operations recorded",
+      "operationsHint": "Everything recorded for this project: modeling sessions, conversations with the assistant, requirement extractions and code generations.",
+      "artifacts_one": "artifact",
+      "artifacts_other": "artifacts",
+      "artifactsHint": "What the trace knows about: diagrams and their elements, prompts, requirements and generated files.",
+      "links_one": "cross-artefact trace link",
+      "links_other": "cross-artefact trace links",
+      "linksHint": "Links between two different artefacts, such as a class and the code generated from it; edits within one diagram are not links. Counted for the project as it is now: the newest run of each generator, without deleted elements.",
+      "outOfDate_one": "link may be out of date",
+      "outOfDate_other": "links may be out of date",
+      "outOfDateHint": "Cross-artefact trace links whose source, target, or something the source was derived from changed after the link was made. Regenerate the code to bring them up to date. The rows below break the number down: one per generator, and one for the links that are not to code.",
+      "staleFiles_one": "{{generator}}: {{count}} file out of date",
+      "staleFiles_other": "{{generator}}: {{count}} files out of date",
+      "regenerate": "regenerate to bring the code generated on {{time}} up to date",
+      "unknownGenerator": "A generator",
+      "showCoverage": "View coverage",
+      "staleLinks_one": "{{count}} out-of-date link",
+      "staleLinks_other": "{{count}} out-of-date links",
+      "otherStale_one": "{{count}} out-of-date link is between requirements and models, not to code",
+      "otherStale_other": "{{count}} out-of-date links are between requirements and models, not to code",
+      "showLineage": "View lineage"
+    },
+    "recordingOff": {
+      "title": "Trace recording is off",
+      "description": "What is shown was recorded earlier. New edits, conversations and generations of this project are not recorded until recording is turned back on.",
+      "turnOn": "Turn recording on"
+    },
+    "loadError": {
+      "title": "The stored trace could not be loaded",
+      "storageUnavailable": "The browser's storage for traces could not be opened. What is shown was recorded in this session only, and will not be kept after it.",
+      "unusable": "The stored trace of this project could not be read (it may be damaged, or written by a newer version). It is kept as it is, and nothing is recorded for this project in this session; clear the trace to start a new one."
+    },
+    "requirements": {
+      "empty": "No requirements recorded yet. Describe an application to the assistant: it records the requirements your description states, such as “guests book rooms” or “each room has a unique number”, with the model elements and the code that realize them. A request that only names the app, like “a hotel app”, states none.",
+      "statusFilter": "Coverage",
+      "filters": {
+        "all": "All ({{count}})",
+        "uncovered": "Not covered ({{count}})",
+        "modeled": "Modeled only ({{count}})",
+        "generated": "Generated ({{count}})"
+      },
+      "search": "Search requirements, elements, files…",
+      "noMatch": "No requirement matches.",
+      "extractedAt": "Requirements extracted {{time}}",
+      "current": "Current",
+      "earlier": "Earlier request",
+      "columns": {
+        "requirement": "Requirement",
+        "elements": "Realized by",
+        "code": "Generated code",
+        "verdict": "Verdict"
+      },
+      "status": {
+        "generated": "Realized and generated",
+        "modeled": "Modeled, no code yet",
+        "uncovered": "Not covered"
+      },
+      "noElements": "No model element",
+      "noCode": "No generated code",
+      "noVerdict": "No verdict",
+      "showLineage": "Show the lineage of {{name}}"
+    },
+    "entry": {
+      "showTraceability": "Show traceability",
+      "viewTrace": "View trace"
+    }
+  },
+  "personalize": {
+    "title": "Personalize",
+    "description": "Create a personalized variant of the agent model using a user profile",
+    "selectProfile": "Select a User Profile",
+    "selectProfilePlaceholder": "Choose a profile...",
+    "noProfiles": "No user profiles available",
+    "noProfilesTitle": "No user profiles found",
+    "noProfilesGuide": "To use this feature, first model your end-users in the User Modeling perspective. Add a User Diagram, define your user profiles there, and then come back here to personalise your agent.",
+    "noAgentDiagram": "No agent diagram is currently active",
+    "notAgentDiagram": "Active diagram is not an agent diagram",
+    "profileNotFound": "Selected profile not found",
+    "noValidBase": "Could not resolve base agent model",
+    "noValidProfiles": "No valid profiles found in selected diagram",
+    "applying": "Applying personalization...",
+    "applyingLabel": "Personalizing your agent model…",
+    "applyingHint": "This may take up to a minute. Please wait.",
+    "apply": "Apply Personalization",
+    "success": "Personalization applied successfully",
+    "transformFailed": "Personalization failed: {{message}}",
+    "transformTimeout": "Personalization request timed out (>10 minutes)",
+    "error": "Failed to apply personalization",
+    "unnamedUser": "Unnamed user"
+  },
+  "personalizationOverview": {
+    "title": "Personalization overview",
+    "description": "See your user models, your default agents and web UIs, and which personalizations have been applied.",
+    "step1": "1. User models",
+    "step2": "2. Default products and applied personalization",
+    "noProfiles": "No user profile found. Add a User element to a user diagram first.",
+    "settings_one": "{{count}} setting defined",
+    "settings_other": "{{count}} settings defined",
+    "noSettings": "Missing: no personalization rules",
+    "noSettingsHint": "Missing personalization rules: a user model is defined, but no rules say how to adapt agents and web UIs for it. Double-click a profile element or attribute to add rules, or use Recommend Personalization.",
+    "noTargets": "No agent or web UI in this project yet. Create one to personalize it.",
+    "defaultAgent": "Default agent",
+    "defaultWebUi": "Default web UI",
+    "open": "Open",
+    "applied": "personalized",
+    "notApplied": "not personalized yet",
+    "personalize": "Personalize",
+    "reapply": "Re-apply",
+    "howTo": "Clicking a button opens the agent or web UI editor; use its Personalize button to apply the selected profile.",
+    "close": "Close"
+  },
+  "userProfileForm": {
+    "title": "User Profile Form",
+    "closeAria": "Close user profile form",
+    "metamodelUnavailable": "The user metamodel isn't available yet. Open this on a User Profile diagram once the editor has finished loading.",
+    "addProfile": "Add profile",
+    "footerHint": "Each profile is a User plus its connected elements. Changes sync live with the diagram; fill a value to turn a field into a matching criterion.",
+    "profile": "Profile",
+    "profileName": "Profile name",
+    "profileNamePlaceholder": "Name this profile…",
+    "removeProfile": "Remove profile",
+    "removeNamed": "Remove {{name}}",
+    "profilePersonalization": "Profile personalization",
+    "attributes": "Attributes",
+    "noParts": "No parts are defined in the metamodel.",
+    "include": "Include",
+    "add": "Add",
+    "addNamed": "Add {{name}}",
+    "notIncluded": "Not included.",
+    "noneAdded": "No {{name}} added yet.",
+    "comparisonOperatorAria": "{{name}} comparison operator",
+    "valueAria": "{{name}} value",
+    "valuePlaceholder": "value"
+  },
+  "recommendPersonalization": {
+    "title": "Recommend Personalization",
+    "description": "Get recommended personalization settings based on the user profile model.",
+    "reviewDescription": "Review the recommended changes below. Uncheck any you don't want to apply.",
+    "chooseMethod": "Choose recommendation method",
+    "methodRules": "Predefined rules",
+    "methodLlm": "LLM (AI)",
+    "methodRag": "RAG",
+    "selectProfilesHint": "Choose which user profiles to fetch recommendations for.",
+    "noProfiles": "No user profiles found in this diagram.",
+    "noProfilesSelected": "Please select at least one user profile.",
+    "invalidResponse": "Invalid response received from the backend.",
+    "noChanges": "No changes recommended for this profile.",
+    "next": "Next",
+    "back": "Back",
+    "getRecommendations": "Get Recommendations",
+    "fetching": "Fetching…",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "apply": "Apply Recommendations",
+    "applySelected_one": "Apply ({{count}} change)",
+    "applySelected_other": "Apply ({{count}} changes)",
+    "applied": "Personalization recommendations applied successfully.",
+    "failed": "Failed to get recommendation: {{message}}",
+    "validating": "Validating...",
+    "validationFailed": "The diagram has validation errors. Please fix them before applying recommendations.",
+    "fields": {
+      "language": "Language",
+      "conversationalTone": "Conversational tone",
+      "explanationStyle": "Explanation style",
+      "languageComplexity": "Language complexity",
+      "sentenceLength": "Sentence length",
+      "useAbbreviations": "Use abbreviations",
+      "fontSize": "Font size",
+      "fontFamily": "Font family",
+      "lineSpacing": "Line spacing",
+      "alignment": "Alignment",
+      "textColor": "Text color",
+      "contrast": "Contrast",
+      "voiceGender": "Voice gender",
+      "voiceSpeed": "Voice speed",
+      "inputModalities": "Input modalities",
+      "outputModalities": "Output modalities",
+      "adaptContent": "Adapt content"
+    }
+  },
+  "tutorials": {
+    "pageTitle": "Tutorials",
+    "pageDescription": "Practical guides to help you get the most out of the editor.",
+    "listHeading": "Tutorials",
+    "docsLink": "Open BESSER Documentation",
+    "personalization": {
+      "label": "Personalization",
+      "summary": "People differ in their needs, abilities, preferences, and expectations. The default application might not be inclusive, accessible, or user friendly enough for everyone. In BESSER, you start from a single base application and describe the groups of people who will use it. The tool then generates one adapted version per group automatically, while keeping the core behavior shared across all of them. This tutorial starts with the user model, shared by every target, then shows how to adapt an agent and how to adapt a GUI.",
+      "modelUsers": {
+        "title": "Model Your Users",
+        "body": "<p>Open the sidebar and switch to the <strong>User Diagram</strong>. This is where you describe the people your system is designed for, whether you adapt an agent or a GUI.</p><p>Drag a <strong>User</strong> element onto the canvas for each group you want to support, for example <code>YoungParaplegic</code> and <code>OlderAdult</code>. Each element represents a category of users, not a single individual. The same profiles are used for every target: the only difference is the model you personalize afterwards.</p>"
+      },
+      "defineSpecs": {
+        "title": "Describe What Makes Each Group Different",
+        "imageAlt": "User Diagram with a ParaplegicYoung user connected to a Disability element and an age attribute set to under 14, an Elderly user with an age attribute set to over 65, and the personalization properties panel open on the right",
+        "body": "<p>Click a User element to open its properties. Fill in the attributes that describe that group. For <code>YoungParaplegic</code>, you might indicate a young age range, a physical disability, and a need for exercise guidance adapted to limited lower-body mobility. For <code>OlderAdult</code>, you might indicate an older age range, a preference for simple and encouraging language, and a slower interaction pace.</p><p>The available attributes include age, skills, language, education, and accessibility needs. You do not need to fill in everything. Focus on the differences that actually matter for how your system should behave with each group.</p>"
+      },
+      "createVariants": {
+        "title": "Generate the Adapted Variants",
+        "imageAlt": "Agent Diagram showing a gym chatbot with the variant selector dropdown open, listing Base agent model, ParaplegicYoung, and Elderly as available variants",
+        "body": "<p>Once your users are described, open the model you want to adapt. Switch to your <strong>Agent Diagram</strong> and click the <strong>Personalize</strong> button in the top bar (the people icon). Select the user groups you want to target and confirm.</p><p>The editor creates one adapted variant of your agent per selected group. For the gym chatbot, you get a YoungParaplegic variant and an OlderAdult variant, each adjusted to fit that group while sharing the same conversation structure. You can switch between them using the selector in the top bar and edit each one independently before deploying.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Optional: Let the Tool Suggest Adaptations",
+        "body": "<p>If you are not sure how your agent should behave differently for each user group, BESSER can help you figure that out. While viewing your <strong>User Diagram</strong>, click the <strong>Recommend</strong> button in the top bar (the sparkle icon). The tool looks at your user descriptions and suggests what adaptations would make sense for each group.</p><p>You can review those suggestions, adjust anything that does not fit, and then apply them to generate your variants. This works well as a starting point when you have described your users but are still thinking through what the differences should mean in practice.</p>"
+      },
+      "jumpTo": "Jump to:",
+      "sections": {
+        "agent": "Adapting an agent",
+        "gui": "Adapting a GUI"
+      },
+      "gui": {
+        "base": {
+          "title": "Start from the Base Page",
+          "imageAlt": "GUI editor showing the Madrid Residence Certificate page in its original version, with normal text size and spacing",
+          "body": "<p>Design the page once in the <strong>GUI Diagram</strong>. This is the <strong>Base</strong> version, shared by all users. The example is a city council page.</p>"
+        },
+        "rules": {
+          "title": "Define the Profile's GUI Rules",
+          "body": "<p>In the <strong>User Diagram</strong>, open the personalization settings of the profile (here <code>Elderly</code>) and set the GUI rules:</p><ul><li>a <strong>larger text size</strong></li><li>a <strong>larger line spacing</strong></li><li>a <strong>simpler language complexity</strong> and shorter sentences</li></ul>"
+        },
+        "apply": {
+          "title": "Personalize the Page",
+          "body": "<p>In the <strong>GUI Diagram</strong>, click <strong>Personalize</strong> in the top bar and choose the profile (and the pages to adapt). The defined GUI rules of the profile are applied to a copy of the page. The Base page stays unchanged.</p>"
+        },
+        "result": {
+          "title": "Review the Variant",
+          "imageAlt": "GUI editor showing the Elderly variant of the same page, with larger text, more spacing and shorter, simpler sentences",
+          "body": "<p>Use the <strong>Variant</strong> dropdown in the top bar (here <code>Elderly</code>) to switch between the Base page and the variant of the selected page: bigger text, more spacing, simpler and shorter wording. You can still edit the variant by hand.</p><p>Deploy or generate the app to get one version per profile.</p>"
+        }
+      }
     }
   }
 }

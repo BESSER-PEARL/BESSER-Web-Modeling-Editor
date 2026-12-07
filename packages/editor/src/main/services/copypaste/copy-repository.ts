@@ -5,9 +5,10 @@ import { notEmpty } from '../../utils/not-empty';
 import { IUMLElement, UMLElement } from '../uml-element/uml-element';
 import { UMLElementRepository } from '../uml-element/uml-element-repository';
 import { CopyAction, CopyActionTypes, PasteAction } from './copy-types';
-import { UMLElementsForDiagram } from '../../packages/uml-element-type';
 import { IUMLRelationship, UMLRelationship } from '../uml-relationship/uml-relationship';
 import { UMLRelationshipRepository } from '../uml-relationship/uml-relationship-repository';
+import { UMLDiagramType } from '../../packages/diagram-type';
+import { remapComponentBindings } from '../../packages/uml-component-diagram/component-copy';
 
 export class CopyRepository {
   /**
@@ -42,7 +43,7 @@ export class CopyRepository {
     }
 
     dispatch<PasteAction>({ type: CopyActionTypes.PASTE, payload: {}, undoable: false });
-    const { elements } = getState();
+    const { diagram, elements } = getState();
 
     const elementsToCopy: UMLElement[] = copy
       .map((IdOfCopyElement) => UMLElementRepository.get(elements[IdOfCopyElement]))
@@ -62,12 +63,16 @@ export class CopyRepository {
           copy.includes(relationship.target.element),
       );
 
-    const { copiedElements, cloneMap } = CopyRepository.transformElementsForCopy(elementsToCopy);
+    const isComponent = diagram.type === UMLDiagramType.ComponentDiagram;
+    const { copiedElements, cloneMap } = CopyRepository.transformElementsForCopy(elementsToCopy, isComponent);
 
     dispatch(UMLElementRepository.create(copiedElements));
     dispatch(UMLElementRepository.deselect());
 
-    const copiedRelationships = CopyRepository.transformRelationshipsForCopy(relationshipsToCopy, cloneMap);
+    const relationships = CopyRepository.transformRelationshipsForCopy(relationshipsToCopy, cloneMap);
+    const copiedRelationships = isComponent
+      ? remapComponentBindings(copiedElements, relationships, cloneMap)
+      : relationships;
     dispatch(UMLElementRepository.create(copiedRelationships));
     dispatch(
       UMLElementRepository.select(
@@ -79,7 +84,7 @@ export class CopyRepository {
     );
   };
 
-  private static transformElementsForCopy(umlElements: UMLElement[]): {
+  private static transformElementsForCopy(umlElements: UMLElement[], includeDescendantIds: boolean): {
     copiedElements: IUMLElement[];
     cloneMap: { [key: string]: string };
   } {
@@ -106,7 +111,7 @@ export class CopyRepository {
         .map((el) => UMLElementRepository.get(el))
         .filter(notEmpty);
 
-      const clones = clone(updatedElement, hydratedElements);
+      const clones = clone(updatedElement, hydratedElements, includeDescendantIds ? cloneMap : undefined);
       cloneMap[element.id] = clones[0].id;
       return clonedElements.concat(...clones);
     }, []);
@@ -126,7 +131,7 @@ export class CopyRepository {
       const newPath = element.path.map((pathPoint) => ({ x: pathPoint.x + 10, y: pathPoint.y + 10 }) as IPoint);
       // Re-hydrate as a proper class instance so .cloneRelationship() is available
       // (spread syntax strips class methods — same fix as transformElementsForCopy)
-      const updatedElement = UMLRelationshipRepository.get({
+      const values: IUMLRelationship = {
         ...element,
         owner: null,
         bounds: {
@@ -137,7 +142,8 @@ export class CopyRepository {
         source: { ...element.source, element: cloneMap[element.source.element] },
         target: { ...element.target, element: cloneMap[element.target.element] },
         path: [newPath[0], newPath[1], ...newPath.slice(2)],
-      });
+      };
+      const updatedElement = UMLRelationshipRepository.get(values);
       if (!updatedElement) return clonedElements;
       const clones = [updatedElement.cloneRelationship()];
       return clonedElements.concat(...clones);

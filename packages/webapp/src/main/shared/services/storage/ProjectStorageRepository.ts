@@ -18,6 +18,7 @@ import {
 import {
   localStorageDeployLinkedRepoPrefix,
   localStorageGitHubLinkPrefix,
+  localStorageGitHubPushedExportPrefix,
   localStorageLegacyGitHubAutoCommit,
   localStorageLegacyGitHubLinkedRepos,
   localStorageProjectPrefix,
@@ -25,9 +26,12 @@ import {
   localStorageProjectsList,
 } from '../../constants/constant';
 import { clearStoredConversation, clearStoredConversations } from './assistantStorage';
+import { clearProjectRunRecords } from './specDrivenRunRecords';
 import { clearProjectTestApp } from './testAppStorage';
 import { checkLocalStorageQuota } from './localStorageQuota';
 import { nextDiagramTitle } from '../../utils/diagramTitles';
+import { deleteProjectTrace } from '../../traceability/traceStore';
+import { removeAgentChanges } from './agentChangeMarks';
 
 export class ProjectStorageRepository {
 
@@ -462,6 +466,11 @@ export class ProjectStorageRepository {
       // Clean up GitHub-related metadata for this project
       this.cleanupGitHubMetadata(projectId);
       clearStoredConversation(projectId);
+      clearProjectRunRecords(projectId);
+      removeAgentChanges(projectId);
+
+      // The project's trace is stored under its own key
+      deleteProjectTrace(projectId);
       // The test app itself expires on the app host.
       clearProjectTestApp(projectId);
 
@@ -516,6 +525,7 @@ export class ProjectStorageRepository {
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}`);
     localStorage.removeItem(`${localStorageDeployLinkedRepoPrefix}${projectId}_github`);
     localStorage.removeItem(`${localStorageGitHubLinkPrefix}${projectId}`);
+    localStorage.removeItem(`${localStorageGitHubPushedExportPrefix}${projectId}`);
   }
   
   // Helper: Update projects list

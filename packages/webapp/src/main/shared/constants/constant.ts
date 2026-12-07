@@ -66,6 +66,8 @@ export const localStoragePreferredInterface = localStoragePrefix + 'preferred_in
  * learns the user already starred the repo. Keeps the prompt to one per browser.
  */
 export const localStorageGitHubStarPrompted = localStoragePrefix + 'github_star_prompted';
+/** '0' when the user turned off following new assistant messages (BESSER#854). */
+export const localStorageAssistantAutoScroll = localStoragePrefix + 'assistant_autoscroll';
 /**
  * BESSER version of the newest "What's new" entry the user has opened the
  * panel on; entries from later versions show as new.
@@ -84,6 +86,10 @@ export const localStorageSystemConfig = localStoragePrefix + 'systemConfig';
 export const localStorageDeployLinkedRepoPrefix = localStoragePrefix + 'deploy_linked_';
 // the GitHub repo a project is linked to (suffix: `<projectId>`); see projectGitHubLink.ts
 export const localStorageGitHubLinkPrefix = localStoragePrefix + 'github_link_';
+// the last project file built for a GitHub push and its exportedAt (suffix: `<projectId>`); see githubStorage.ts
+export const localStorageGitHubPushedExportPrefix = localStoragePrefix + 'github_pushed_export_';
+// what the assistant changed, marked on the canvas (suffix: `<projectId>`); see agentChangeMarks.ts
+export const localStorageAgentChangesPrefix = localStoragePrefix + 'agent_changes_';
 // the project's test app on the app host (suffix: `<projectId>`); see testAppStorage.ts
 export const localStorageTestAppPrefix = localStoragePrefix + 'test_app_';
 // the width of the test-app panel the user chose, for this tab; see testAppStorage.ts
@@ -169,6 +175,11 @@ export const sessionStorageAssistantDrawerOpen = localStoragePrefix + 'assistant
 // never replays on a re-render or navigation. Value: '1' when already hinted.
 export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assistant_handle_hinted';
 
+// Where the user said the assistant's next change goes ("Changes go to: the
+// app / the model"), for the project's last Spec-Driven run, scoped to the tab.
+// Value: JSON `{ runId, target }`. Suffix: `<projectId>`.
+export const sessionStorageAssistantChangeTargetPrefix = localStoragePrefix + 'assistant_change_target_';
+
 // Spec-Driven Agent — per-project last successful run id (incremental modify).
 // When a spec-driven run finishes, its run_id is stashed here keyed by
 // project so a follow-up "add feature X" can send `mode:'modify'` +
@@ -176,6 +187,10 @@ export const sessionStorageAssistantHandleHinted = localStoragePrefix + 'assista
 // as long as the run is still within the backend's download TTL. Stored in
 // localStorage (not sessionStorage) so it survives a reload. Suffix: `<projectId>`.
 export const localStorageSpecDrivenLastRunPrefix = localStoragePrefix + 'smartgen_lastrun_';
+// The request (the user's own words) the project's latest run was started
+// with, so a later request that says only "try again" still has the
+// application's description. Content, never sent to analytics. Suffix: `<projectId>`.
+export const localStorageSpecDrivenRunRequestPrefix = localStoragePrefix + 'smartgen_request_';
 // Minimal pointer to a currently-running durable generation. Versioned so a
 // future schema change never misreads old recovery data. Contains no API key,
 // prompt, model payload, or generated content.
@@ -184,6 +199,8 @@ export const localStorageSpecDrivenActiveRunV1 = localStoragePrefix + 'smartgen_
 // runs in different tabs/projects from overwriting a single global record.
 export const localStorageSpecDrivenActiveRunV2Prefix =
   localStoragePrefix + 'smartgen_active:v2:';
+// '1' when the user asked for a browser notification when a run finishes.
+export const localStorageSpecDrivenNotifyOnFinish = localStoragePrefix + 'smartgen_notify_on_finish';
 
 // Spec-Driven Agent "Push to GitHub" connect-first intent.
 // When the user clicks "Push to GitHub" on a finished spec-driven run card but
@@ -210,12 +227,21 @@ export const localStorageAssistantUserId = localStoragePrefix + 'assistant_user_
 export const localStorageAssistantRateLimiterState = 'umlAgentRateLimiterState';
 export const localStorageAssistantRateLimiterProbe = '__umlAgentRateLimiter__';
 export const localStorageGitHubUsername = 'github_username';
+// GitHub sign-in, shared by the browser's tabs; until 8.11 it was tab-scoped (sessionStorage 'github_session').
+export const localStorageGitHubSession = localStoragePrefix + 'github_session';
+export const localStorageGitHubSessionTimestamp = localStoragePrefix + 'github_session_timestamp';
+export const localStorageGitHubSessionExpired = localStoragePrefix + 'github_session_expired';
 export const localStorageSpecDrivenRunSeedModels = localStoragePrefix + 'smartgen_run_seed_models';
+export const localStorageSpecDrivenRunModelOutcomes = localStoragePrefix + 'smartgen_run_model_outcomes';
 // Pre-unified GitHub metadata; read for migration and removed with the project.
 export const localStorageLegacyGitHubLinkedRepos = localStoragePrefix + 'github_linked_repos';
 export const localStorageLegacyGitHubAutoCommit = localStoragePrefix + 'github_auto_commit';
 // Pre-projects agent config; migrated once into per-project storage.
 export const localStorageLegacyAgentConfig = 'agentConfig';
+// Project traces before IndexedDB, one per project id; moved over when first read, removed with the project.
+export const localStorageLegacyTracePrefix = localStoragePrefix + 'traces_';
+// What the crash screen's reset removed, kept outside `besser_` so the reset itself does not clear it.
+export const localStorageResetRecoveryCopy = 'besser-reset-recovery-copy';
 // Unprefixed keys of the pre-v7 webapp, removed by the v2 storage migration and by "Reset and reload".
 // Literals on purpose: the keys of a past version must not follow a rename of a live constant.
 // 'github_username' and 'umlAgentRateLimiterState' are still live: clearing them is intended (Reset
@@ -241,15 +267,19 @@ export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
 export const sessionStorageDemoToken = 'besser-demo-token';
 // Set when a stale lazy chunk forced one reload this tab (no reload loop).
 export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
-// GitHub sign-in: the session id is tab-scoped; the username lives in localStorage.
-export const sessionStorageGitHubSession = 'github_session';
-export const sessionStorageGitHubSessionTimestamp = 'github_session_timestamp';
-export const sessionStorageGitHubSessionExpired = 'github_session_expired';
+
+// Semantic check backend endpoints (derived from BACKEND_URL), streamed as SSE.
+export const SEMANTIC_CHECK_ENDPOINT = `${BACKEND_URL}/semantic-consistency-check`;
+export const GENERATE_OBJECT_DIAGRAM_ENDPOINT = `${BACKEND_URL}/generate-object-diagram`;
 
 // Spec-Driven Agent backend endpoints (derived from BACKEND_URL).
 export const SMART_GEN_ENDPOINT = `${BACKEND_URL}/spec-driven/generate`;
 export const cancelSpecDrivenUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/cancel/${runId}`;
+export const finishSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/finish/${runId}`;
+export const resumeSpecDrivenUrl = (runId: string): string =>
+  `${BACKEND_URL}/spec-driven/resume/${encodeURIComponent(runId)}`;
 export const specDrivenRunStatusUrl = (runId: string): string =>
   `${BACKEND_URL}/spec-driven/runs/${encodeURIComponent(runId)}`;
 export const specDrivenRunEventsUrl = (runId: string, afterSequence = 0): string =>

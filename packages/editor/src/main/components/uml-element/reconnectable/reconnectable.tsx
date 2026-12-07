@@ -10,12 +10,14 @@ import { styled } from '../../theme/styles';
 import { UMLElementComponentProps } from '../uml-element-component-props';
 import isMobile from 'is-mobile';
 import { convertTouchEndIntoPointerUp, getClientEventCoordinates } from '../../../utils/touch-event';
+import { canReconnectComponentEndpoint } from '../../../packages/uml-component-diagram/component-connections';
 
 type StateProps = {
   path: IPath;
   reconnecting: boolean;
   disabled: boolean;
   selectionBoxActive: boolean;
+  showHandles: boolean;
 };
 
 type DispatchProps = {
@@ -38,6 +40,7 @@ const enhance = connect<StateProps, DispatchProps, UMLElementComponentProps, Mod
     reconnecting: !!state.reconnecting[props.id],
     disabled: !!Object.keys(state.reconnecting).length || !!Object.keys(state.connecting).length,
     selectionBoxActive: state.editor.selectionBoxActive,
+    showHandles: canReconnectComponentEndpoint(state.elements[props.id] as IUMLRelationship),
   }),
   {
     start: UMLRelationshipRepository.startReconnecting,
@@ -72,7 +75,8 @@ export const reconnectable = (
     }
 
     render() {
-      const { path, reconnecting, start, reconnect, disabled, selectionBoxActive, ...props } = this.props;
+      const { path, reconnecting, start, reconnect, disabled, selectionBoxActive, showHandles, ...props } = this.props;
+      if (!showHandles) return <WrappedComponent {...props} />;
       const sourceHandle: IPath = this.composePath(path);
       const targetHandle: IPath = this.composePath([...path].reverse() as IPath);
 

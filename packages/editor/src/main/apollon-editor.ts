@@ -15,7 +15,7 @@ import { UMLDiagram } from './services/uml-diagram/uml-diagram';
 import { UMLElementRepository } from './services/uml-element/uml-element-repository';
 import { AutoLayoutRepository } from './services/layouter/auto-layout-repository';
 import * as Apollon from './typings';
-import { UMLDiagramType, UMLModel } from './typings';
+import { CanvasView, UMLDiagramType, UMLModel } from './typings';
 import { Dispatch } from './utils/actions/actions';
 import { debounce } from './utils/debounce';
 import { delay } from './utils/delay';
@@ -24,6 +24,7 @@ import { replaceColorVariables } from './utils/replace-color-variables';
 import { backwardsCompatibleModel, UMLModelCompat } from './compat';
 import { normalizeAgentComponents } from './packages/agent-state-diagram/normalize-agent-model';
 import { LineageProvider, lineageContext } from './components/lineage/LineageContext';
+import { TraceabilityProvider, traceabilityContext } from './components/traceability/TraceabilityContext';
 import { ElementPickerProvider, elementPickerContext } from './components/element-picker/ElementPickerContext';
 import { AgentDiagramLinker, agentDiagramLinkerContext } from './components/agent-diagram-linker/AgentDiagramLinkerContext';
 import { HostProviderSlot } from './components/host-provider/host-provider';
@@ -153,6 +154,7 @@ export class ApollonEditor {
   // rebuilds and forwards setter calls to the mounted React provider root.
   private readonly lineageSlot = new HostProviderSlot<LineageProvider>(lineageContext);
   private readonly elementPickerSlot = new HostProviderSlot<ElementPickerProvider>(elementPickerContext);
+  private readonly traceabilitySlot = new HostProviderSlot<TraceabilityProvider>(traceabilityContext);
   private readonly agentDiagramLinkerSlot = new HostProviderSlot<AgentDiagramLinker>(agentDiagramLinkerContext);
 
   constructor(
@@ -252,6 +254,47 @@ export class ApollonEditor {
     );
   }
 
+  /**
+   * Scrolls the canvas so an element or relationship is in the middle of the view.
+   * @param id id of the element (a class, an attribute, ...) or relationship
+   */
+  scrollToElement(id: string) {
+    const node = this.container.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    node?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  }
+
+  /**
+   * The canvas zoom and scroll position, or undefined before the first render.
+   * To restore it on a new editor, pass `zoom` as the `scale` option and call `restoreView`.
+   */
+  get view(): CanvasView | undefined {
+    if (!this.store) return undefined;
+    const canvas = this.container.querySelector<HTMLElement>('[data-editor-scroll]');
+    // Above 100% the zoom container around the canvas scrolls too.
+    const outer = canvas?.parentElement;
+    return {
+      zoom: this.store.getState().editor.zoomFactor,
+      scrollLeft: canvas?.scrollLeft ?? 0,
+      scrollTop: canvas?.scrollTop ?? 0,
+      outerScrollLeft: outer?.scrollLeft ?? 0,
+      outerScrollTop: outer?.scrollTop ?? 0,
+    };
+  }
+
+  /** Scrolls the canvas back to a `view`'s position, one frame later so the canvas has its size at that zoom. */
+  restoreView(view: CanvasView): void {
+    requestAnimationFrame(() => {
+      const canvas = this.container.querySelector<HTMLElement>('[data-editor-scroll]');
+      if (!canvas) return;
+      canvas.scrollLeft = view.scrollLeft;
+      canvas.scrollTop = view.scrollTop;
+      if (canvas.parentElement) {
+        canvas.parentElement.scrollLeft = view.outerScrollLeft;
+        canvas.parentElement.scrollTop = view.outerScrollTop;
+      }
+    });
+  }
+
   _getNewSubscriptionId(subscribers: { [key: number]: any }): number {
     // largest key + 1
     if (Object.keys(subscribers).length === 0) return 0;
@@ -288,6 +331,15 @@ export class ApollonEditor {
   }
 
   /**
+   * Register a traceability provider so element popups can render a
+   * "Show traceability" link for elements the host's trace knows.
+   * Pass `null` to clear. Safe to call before or after mount.
+   */
+  setTraceabilityProvider(provider: TraceabilityProvider | null): void {
+    this.traceabilitySlot.set(provider);
+  }
+
+  /**
    * Register an element-picker provider so cross-diagram pickers
    * (`realizes`, `manifests`) can list elements from other diagrams.
    * Pass `null` to clear. Safe before or after mount.
@@ -308,7 +360,9 @@ export class ApollonEditor {
 
   /** Wraps the application element in the host-provider roots read by the popups. */
   private wrapWithHostProviders(app: ReactElement): ReactElement {
-    return this.elementPickerSlot.wrap(this.lineageSlot.wrap(this.agentDiagramLinkerSlot.wrap(app)));
+    return this.traceabilitySlot.wrap(
+      this.elementPickerSlot.wrap(this.lineageSlot.wrap(this.agentDiagramLinkerSlot.wrap(app))),
+    );
   }
 
   /**

@@ -32,6 +32,8 @@ import {
 } from '../../services/patcher';
 import { UMLModel } from '../../typings';
 import { merge } from './merge';
+import { componentHistory, mergeComponentSnapshot } from '../../packages/uml-component-diagram/component-store';
+import { UMLDiagramType } from '../../packages/diagram-type';
 
 type OwnProps = PropsWithChildren<{
   initialState?: PreloadedState<PartialModelState>;
@@ -45,13 +47,17 @@ export const createReduxStore = (
   layer: ILayer | null = null,
   patcher?: Patcher<UMLModel>,
 ): Store<ModelState, Actions> => {
-  const baseReducer: Reducer<ModelState, Actions> = undoable(combineReducers<ModelState, Actions>(reducers));
+  const combined = combineReducers<ModelState, Actions>(reducers);
+  const componentDiagram = initialState.diagram?.type === UMLDiagramType.ComponentDiagram;
+  const baseReducer = componentDiagram ? componentHistory(combined) : undoable(combined);
   const patchReducer =
     patcher &&
     createPatcherReducer<UMLModel, ModelState>(patcher, {
       transform: (model) => ModelState.fromModel(model) as ModelState,
       transformInverse: (state) => ModelState.toModel(state),
-      merge,
+      merge: componentDiagram
+        ? (current, snapshot) => mergeComponentSnapshot(merge(current, snapshot), snapshot)
+        : merge,
     });
 
   const reducer: Reducer<ModelState, Actions> = (state, action) => {

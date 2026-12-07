@@ -204,15 +204,15 @@ async function signInToGitHub(page: Page) {
     try {
       localStorage.setItem(
         'besser_analytics_consent',
-        JSON.stringify({ status: 'declined', version: '1.2', timestamp: Date.now() })
+        JSON.stringify({ status: 'declined', version: '1.3', timestamp: new Date().toISOString() })
       );
       // Pin storage migrations as already-applied so runStorageMigrations
       // doesn't strip ``github_username`` (the v2 migration clears it).
       localStorage.setItem('besser_storage_version', '2');
       // Token format must match useGitHubAuth.isValidSessionToken:
       // /^[a-zA-Z0-9_-]{10,200}$/
-      sessionStorage.setItem('github_session', 'e2e-session-token-1234');
-      sessionStorage.setItem('github_session_timestamp', String(Date.now()));
+      localStorage.setItem('besser_github_session', 'e2e-session-token-1234');
+      localStorage.setItem('besser_github_session_timestamp', String(Date.now()));
       localStorage.setItem('github_username', 'e2e-user');
     } catch {
       // Storage may not be available on the about:blank pre-navigation page;

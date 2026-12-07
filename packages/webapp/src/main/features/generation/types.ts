@@ -8,6 +8,9 @@ export interface GenerationOptions {
    * string detail). Return null to show the detail itself.
    */
   describeError?: (status: number, detail: string) => ReactNode | null;
+  /** The diagram the generated model was read from, for the project trace: set when the model is not the open
+   *  diagram's (the assistant generating from the stored class diagram). Defaults to the open diagram. */
+  traceDiagramId?: string;
 }
 
 export type GenerationResult =
@@ -34,6 +37,10 @@ export type GenerationResult =
         | 'validation'
         /** The user chose to fix the model's validation warnings first: not a failure. */
         | 'warnings_declined'
+        /** The backend could not synthesize read-aloud audio (no TTS key, or a page over the cap). */
+        | 'read_aloud_audio_unavailable'
+        /** The user would not generate the web app without that audio: not a failure. */
+        | 'read_aloud_audio_declined'
         | 'wrong_context'
         | 'no_editor'
         | 'gui_empty'

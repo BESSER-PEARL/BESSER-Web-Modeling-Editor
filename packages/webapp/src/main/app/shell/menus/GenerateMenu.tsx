@@ -25,6 +25,7 @@ import {
   type LucideIcon,
   Network,
   Server,
+  Sigma,
   TrendingUp,
   Workflow,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface GenerateMenuProps {
   mode: GeneratorMenuMode;
+  showXlLabels?: boolean;
   isGenerating: boolean;
   primaryGenerateClass: string;
   activeDiagramType?: SupportedDiagramType;
@@ -65,6 +67,7 @@ const GROUP_ICONS: Record<string, LucideIcon> = {
   Testing: FlaskConical,
   Schema: FileJson,
   Data: Braces,
+  'Formal Methods': Sigma,
   PyTorch: Brain,
   TensorFlow: Brain,
 };
@@ -91,6 +94,7 @@ const GENERATOR_ICONS: Partial<Record<GeneratorType, LucideIcon>> = {
   pytorch: Layers,
   tensorflow: Layers,
   forecaster: TrendingUp,
+  alloy: Sigma,
 };
 
 const renderGeneratorMenuEntry = (
@@ -144,6 +148,7 @@ const renderGeneratorMenuEntry = (
 
 export const GenerateMenu: React.FC<GenerateMenuProps> = ({
   mode,
+  showXlLabels,
   isGenerating,
   primaryGenerateClass,
   activeDiagramType,

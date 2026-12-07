@@ -117,6 +117,147 @@ describe('ComponentDiagramModifier', () => {
       modifier.applyModification(components(), mod('remove_dependency', {}, { source: 'Planner', target: 'Gateway' })),
     ).toThrow(/No dependency/);
   });
+
+  it('adds and removes a selected interface binding without changing its ownership links', () => {
+    const original = components();
+    original.elements.query = { id: 'query', type: 'ComponentInterface', name: 'Query', bounds: bounds() };
+    original.elements.read = { id: 'read', type: 'ComponentInterface', name: 'Read', bounds: bounds() };
+    original.relationships.required = {
+      type: 'ComponentInterfaceRequired',
+      source: { element: 'c1' },
+      target: { element: 'query' },
+    };
+    original.relationships.provided = {
+      type: 'ComponentInterfaceProvided',
+      source: { element: 'c2' },
+      target: { element: 'read' },
+    };
+    original.relationships.shorthand = {
+      id: 'shorthand',
+      type: 'ComponentDependency',
+      stereotype: 'uses',
+      source: { element: 'c1' },
+      target: { element: 'c2' },
+    };
+    const changes = {
+      source: 'Planner',
+      target: 'Gateway',
+      dependencyStereotype: 'uses',
+      interfaceBinding: { required: 'query', provided: 'read' },
+    };
+    const updated = modifier.applyModification(original, mod('add_dependency', {}, changes));
+    const dependency = Object.values(updated.relationships).find((rel) => rel.interfaceBinding);
+    expect(dependency).toMatchObject({
+      type: 'ComponentDependency',
+      source: { element: 'c1' },
+      target: { element: 'c2' },
+      interfaceBinding: { required: 'query', provided: 'read' },
+    });
+    const removed = modifier.applyModification(updated, mod('remove_dependency', {}, changes));
+    expect(removed.elements).toEqual(original.elements);
+    expect(removed.relationships).toEqual(original.relationships);
+  });
+
+  it('requires review before an assistant role edit would invalidate collaboration', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'supervision';
+    original.elements.c2.stereotype = 'supervision';
+    original.relationships.d1.stereotype = 'collaborates';
+
+    expect(() =>
+      modifier.applyModification(original, mod('modify_element', { elementId: 'c1' }, { stereotype: 'solution' })),
+    ).toThrow(/Changing the role would invalidate d1/);
+    expect(original.elements.c1.stereotype).toBe('supervision');
+    expect(original.relationships.d1.stereotype).toBe('collaborates');
+  });
+
+  it('matches a directed collaboration only in its stored direction', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'solution';
+    const forward = { source: 'c1', target: 'c2', dependencyStereotype: 'collaborates' };
+    const reverse = { ...forward, source: 'c2', target: 'c1' };
+    const directed = modifier.applyModification(
+      original,
+      mod('add_dependency', {}, { ...forward, collaborationDirection: 'directed' }),
+    );
+    expect(Object.values(directed.relationships)).toContainEqual(
+      expect.objectContaining({ stereotype: 'collaborates', collaborationDirection: 'directed' }),
+    );
+    expect(() => modifier.applyModification(directed, mod('remove_dependency', {}, reverse))).toThrow(/No dependency/);
+    expect(modifier.applyModification(directed, mod('remove_dependency', {}, forward)).relationships).toEqual(
+      original.relationships,
+    );
+
+    const reciprocal = modifier.applyModification(original, mod('add_dependency', {}, forward));
+    expect(modifier.applyModification(reciprocal, mod('remove_dependency', {}, reverse)).relationships).toEqual(
+      original.relationships,
+    );
+  });
+
+  it('refuses a dependency whose endpoint roles the agentic profile rejects', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'solution';
+    const add = (changes: Record<string, string>) => () =>
+      modifier.applyModification(original, mod('add_dependency', {}, changes));
+
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'supervises' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Planner', dependencyStereotype: 'collaborates' })).toThrow(/roles/);
+    original.elements.c2.stereotype = 'supervision';
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'collaborates' })).toThrow(/roles/);
+    expect(add({ source: 'Planner', target: 'Gateway', dependencyStereotype: 'submits' })).not.toThrow();
+  });
+
+  it('reads a retired kind from an older agent as its successor only where the roles fit', () => {
+    const original = components();
+    original.relationships = {};
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'supervision';
+    original.elements.c3 = { id: 'c3', type: 'Component', name: 'Search', stereotype: 'skill', bounds: bounds() };
+    const added = (source: string, target: string, dependencyStereotype: string) =>
+      Object.values(
+        modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype }))
+          .relationships,
+      )[0];
+
+    expect(added('Planner', 'Search', 'has')).toMatchObject({ stereotype: 'knows' });
+    expect(added('Planner', 'Gateway', 'revises')).toMatchObject({ stereotype: 'submits' });
+    expect(added('Gateway', 'Planner', 'delegates')).toMatchObject({ stereotype: 'supervises' });
+    for (const [source, target, retired] of [
+      ['Gateway', 'Planner', 'revises'],
+      ['Planner', 'Gateway', 'delegates'],
+      ['Planner', 'Gateway', 'has'],
+      ['Planner', 'Search', 'granted'],
+      ['Planner', 'Gateway', 'implements'],
+    ]) {
+      expect(added(source, target, retired)).not.toHaveProperty('stereotype');
+    }
+  });
+
+  it('names the stereotype filter the agent can send when several dependencies match', () => {
+    const original = components();
+    original.relationships.d2 = { ...original.relationships.d1, id: 'd2', stereotype: 'uses' };
+    expect(() =>
+      modifier.applyModification(original, mod('remove_dependency', {}, { source: 'Gateway', target: 'Planner' })),
+    ).toThrow(/dependencyStereotype/);
+  });
+
+  it('keeps one collaboration per pair: the reverse direction makes it reciprocal', () => {
+    const original = components();
+    original.elements.c1.stereotype = 'solution';
+    original.elements.c2.stereotype = 'solution';
+    original.relationships.d1.stereotype = 'collaborates';
+    original.relationships.d1.collaborationDirection = 'directed';
+    const add = (source: string, target: string) =>
+      modifier.applyModification(original, mod('add_dependency', {}, { source, target, dependencyStereotype: 'collaborates' }));
+
+    const reversed = add('Planner', 'Gateway');
+    expect(Object.keys(reversed.relationships)).toEqual(['d1']);
+    expect(reversed.relationships.d1).toMatchObject({ source: { element: 'c2' }, collaborationDirection: 'reciprocal' });
+    expect(() => add('Gateway', 'Planner')).toThrow(/already collaborate/);
+  });
 });
 
 describe('DeploymentDiagramModifier', () => {

@@ -23,6 +23,8 @@ import { ThemeProvider } from 'styled-components';
 import { UMLClassifierComponent } from '../packages/common/uml-classifier/uml-classifier-component';
 import { UMLClassifierMemberComponent } from '../packages/common/uml-classifier/uml-classifier-member-component';
 import { UMLObjectNameComponent } from '../packages/uml-object-diagram/uml-object-name/uml-object-name-component';
+import { projectComponentExport } from '../packages/uml-component-diagram/component-layout';
+import { ComponentRelationshipType } from '../packages/uml-component-diagram';
 
 type Props = {
   model: Apollon.UMLModel;
@@ -127,6 +129,9 @@ const getInitialState = ({ model, options }: Props): State => {
     relationship.deserialize(apollonRelationship);
     return relationship;
   });
+  if (model.type === Apollon.UMLDiagramType.ComponentDiagram) {
+    projectComponentExport(ModelState.fromModel(model).elements ?? {}, relationships);
+  }
 
   const elementState: { [id: string]: UMLElement } = Object.fromEntries(
     [...elements, ...relationships].map((element) => [element.id, element]),
@@ -277,6 +282,7 @@ export class Svg extends Component<Props, State> {
                       <svg
                         key={element.id}
                         {...svgElementDetails(element, element.bounds.x - tfact.minX, element.bounds.y - tfact.minY)}
+                        overflow={element.type === ComponentRelationshipType.ComponentInterfaceRequired ? 'visible' : undefined}
                       >
                         <ElementComponent key={index} element={element} />
                       </svg>
