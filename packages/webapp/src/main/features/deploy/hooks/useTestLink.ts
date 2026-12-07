@@ -97,9 +97,18 @@ const testAppPayload = (project: BesserProject) => ({
   name: normalizeProjectName(project.name || 'project'),
 });
 
-/** The stored key no longer proves the app (the server's token changed): forget it. */
+/** The backend's own refusal of an app key (BESSER `app_host_router._require_key`). */
+const WRONG_APP_KEY = 'Missing or wrong key for this app.';
+
+/**
+ * The stored key no longer proves the app (the server's token changed): forget it.
+ * Only on the backend's own refusal: a 403 from a proxy in front of it says nothing
+ * about the key, and forgetting then would leave an app nobody can remove.
+ */
 const forgetIfRejected = (projectId: string, error: unknown) => {
-  if (error instanceof ApiError && error.status === 403) clearProjectTestApp(projectId);
+  if (error instanceof ApiError && error.status === 403 && error.detail === WRONG_APP_KEY) {
+    clearProjectTestApp(projectId);
+  }
 };
 
 /** Analytics of one deploy (`automatic`: started by a finished agent run, without a click); never the app's name, key or link. */

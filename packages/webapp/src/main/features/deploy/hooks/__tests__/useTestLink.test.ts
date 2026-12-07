@@ -140,6 +140,21 @@ describe('useTestLink', () => {
     expect(result.current.view).toEqual({ kind: 'deploying' });
   });
 
+  it("forgets the app on the backend's own key refusal, not on any other 403", async () => {
+    setProjectTestApp(project.id, STORED);
+    const { result } = renderTestLink();
+
+    // A proxy in front of the backend: it says nothing about the key.
+    api.getTestAppStatus.mockRejectedValueOnce(new ApiError(403, 'Forbidden'));
+    await act(() => result.current.refresh());
+    expect(getProjectTestApp(project.id)).toEqual(STORED);
+
+    const refusal = 'Missing or wrong key for this app.';
+    api.getTestAppStatus.mockRejectedValueOnce(new ApiError(403, refusal, refusal));
+    await act(() => result.current.refresh());
+    expect(getProjectTestApp(project.id)).toBeNull();
+  });
+
   it('forgets an app that expired or was removed', async () => {
     setProjectTestApp(project.id, STORED);
     api.getTestAppStatus.mockResolvedValue({
