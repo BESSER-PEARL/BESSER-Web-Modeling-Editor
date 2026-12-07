@@ -25,7 +25,7 @@ import {
   tryClaimRunSlot,
 } from '../specDrivenSlice';
 import type { SpecDrivenState } from '../specDrivenSlice';
-import { CHECKS_OFF_FIELD, type SpecDrivenEvent } from '../../types';
+import { CHECKS_OFF_FIELD, type SpecDrivenEvent, type SpecDrivenMessageState } from '../../types';
 
 const INITIAL: SpecDrivenState = {
   byokDialogOpen: false,
@@ -352,6 +352,23 @@ describe('specDrivenSlice', () => {
 
 describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
   const CARD = { phases: [], warnings: [], text: '', status: 'running' as const };
+
+  it('starts a new note at the first text after an action', () => {
+    const text = (card: SpecDrivenMessageState, delta: string) => applySpecDrivenEvent(card, { event: 'text', delta });
+    const action = (card: SpecDrivenMessageState) =>
+      applySpecDrivenEvent(card, { event: 'tool_call', turn: 1, tool: 'read_file', status: 'done', summary: 'a.py' });
+
+    let card = text(text(CARD, 'Reading '), 'the code.');
+    expect(card.noteStart).toBeUndefined();
+
+    // Two actions in a row and a note in two pieces: one note, starting where the first piece does.
+    card = text(text(action(action(card)), 'Now the '), 'routes.');
+    expect(card.text.slice(card.noteStart)).toBe('Now the routes.');
+
+    card = text(action(card), 'Done.');
+    expect(card.text.slice(card.noteStart)).toBe('Done.');
+    expect(card.text).toBe('Reading the code.Now the routes.Done.');
+  });
 
   it('an INCOMPLETE before any phase is an info notice, after a phase a warning', () => {
     const early = applySpecDrivenEvent(CARD, {

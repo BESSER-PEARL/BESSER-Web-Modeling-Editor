@@ -1719,6 +1719,8 @@
       "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op.",
       "finishNow": "Elo ofschléissen",
       "finishing": "Gëtt ofgeschloss…",
+      "showEarlierNotes": "Fréier Notize weisen",
+      "hideEarlierNotes": "Fréier Notize verstoppen",
       "finishNowHint": "Opheieren ze schaffen an déi lescht Kontrollen op dat lafen, wat den Agent gemaach huet, fir e kontrolléiert Resultat ze kréien.",
       "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
       "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",

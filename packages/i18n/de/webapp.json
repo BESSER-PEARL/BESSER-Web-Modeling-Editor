@@ -1719,6 +1719,8 @@
       "stoppedDuringChecks": "Sie haben diesen Lauf während seiner abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, und nur die abgeschlossenen Prüfungen werden aufgeführt. Eine weitere Änderung baut auf ihnen auf.",
       "finishNow": "Jetzt abschließen",
       "finishing": "Wird abgeschlossen…",
+      "showEarlierNotes": "Frühere Notizen anzeigen",
+      "hideEarlierNotes": "Frühere Notizen ausblenden",
       "finishNowHint": "Die Arbeit beenden und die abschließenden Prüfungen auf dem bisher Erstellten ausführen, damit Sie ein geprüftes Ergebnis erhalten.",
       "finishNowChecksBegun": "Die abschließenden Prüfungen haben bereits begonnen.",
       "finishingNote": "Der Agent hört beim nächsten Schritt auf und führt die abschließenden Prüfungen auf dem Erstellten aus.",
