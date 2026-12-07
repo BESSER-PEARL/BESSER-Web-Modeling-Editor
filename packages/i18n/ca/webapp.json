@@ -1879,6 +1879,7 @@
       "title": "Enllaç de prova",
       "description": "L'aplicació web d'aquest projecte, en un enllaç temporal. No cal cap compte de GitHub.",
       "anyone": "Qualsevol persona que tingui l'enllaç pot obrir l'aplicació.",
+      "testDataOnly": "Feu servir només dades de prova inventades: res personal ni confidencial.",
       "noData": "L'aplicació comença sense dades.",
       "removedAfter": "S'elimina després de {{duration}}.",
       "removedLater": "S'elimina automàticament després d'un temps limitat.",

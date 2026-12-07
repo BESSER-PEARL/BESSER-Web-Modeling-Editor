@@ -1879,6 +1879,7 @@
       "title": "Testlink",
       "description": "Die Web-App dieses Projekts unter einem temporären Link. Ein GitHub-Konto ist nicht nötig.",
       "anyone": "Alle, die den Link haben, können die App öffnen.",
+      "testDataOnly": "Verwenden Sie nur erfundene Testdaten: nichts Persönliches oder Vertrauliches.",
       "noData": "Die App startet ohne Daten.",
       "removedAfter": "Sie wird nach {{duration}} entfernt.",
       "removedLater": "Sie wird nach einer begrenzten Zeit automatisch entfernt.",

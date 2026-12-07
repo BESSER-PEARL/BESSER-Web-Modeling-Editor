@@ -88,6 +88,7 @@ export const TestLinkDialog: React.FC<TestLinkDialogProps> = ({
   const facts = (
     <ul className="flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
       <li>{t('deploy.testLink.anyone')}</li>
+      <li>{t('deploy.testLink.testDataOnly')}</li>
       <li>{t('deploy.testLink.noData')}</li>
       <li>{t('deploy.testLink.dataOnUpdate')}</li>
       <li>

@@ -1887,6 +1887,7 @@
       "title": "Test link",
       "description": "This project's web app, running on a temporary link. No GitHub account is needed.",
       "anyone": "Anyone who has the link can open the app.",
+      "testDataOnly": "Use invented test data only: nothing personal or confidential.",
       "noData": "The app starts with no data.",
       "removedAfter": "It is removed after {{duration}}.",
       "removedLater": "It is removed automatically after a limited time.",

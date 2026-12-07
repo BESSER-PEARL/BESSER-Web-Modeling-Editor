@@ -1879,6 +1879,7 @@
       "title": "Enlace de prueba",
       "description": "La aplicación web de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
       "anyone": "Cualquiera que tenga el enlace puede abrir la aplicación.",
+      "testDataOnly": "Use solo datos de prueba inventados: nada personal ni confidencial.",
       "noData": "La aplicación empieza sin datos.",
       "removedAfter": "Se elimina después de {{duration}}.",
       "removedLater": "Se elimina automáticamente después de un tiempo limitado.",

@@ -1879,6 +1879,7 @@
       "title": "Lien de test",
       "description": "L'application web de ce projet, sur un lien temporaire. Aucun compte GitHub n'est nécessaire.",
       "anyone": "Toute personne disposant du lien peut ouvrir l'application.",
+      "testDataOnly": "Utilisez uniquement des données de test inventées : rien de personnel ni de confidentiel.",
       "noData": "L'application démarre sans données.",
       "removedAfter": "Elle est supprimée après {{duration}}.",
       "removedLater": "Elle est supprimée automatiquement après une durée limitée.",

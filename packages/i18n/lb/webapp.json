@@ -1879,6 +1879,7 @@
       "title": "Testlink",
       "description": "D'Web-App vun dësem Projet, op engem temporäre Link. Et brauch keen GitHub-Kont.",
       "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
+      "testDataOnly": "Benotzt nëmmen erfonnt Testdaten: näischt Perséinleches oder Vertrauleches.",
       "noData": "D'App fänkt ouni Daten un.",
       "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
       "removedLater": "Se gëtt no enger begrenzter Zäit automatesch ewechgeholl.",

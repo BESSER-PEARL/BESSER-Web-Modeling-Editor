@@ -36,6 +36,7 @@ describe('TestLinkDialog', () => {
   it('says what happens before the first deploy, with the lifetime in days', () => {
     const { onDeploy } = renderDialog({ kind: 'intro' }, 168);
     expect(screen.getByText('Anyone who has the link can open the app.')).toBeInTheDocument();
+    expect(screen.getByText('Use invented test data only: nothing personal or confidential.')).toBeInTheDocument();
     expect(screen.getByText('The app starts with no data.')).toBeInTheDocument();
     expect(
       screen.getByText(
