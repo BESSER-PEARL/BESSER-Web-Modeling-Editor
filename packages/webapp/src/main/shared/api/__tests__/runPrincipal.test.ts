@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKEND_URL } from '../../constants/constant';
 import { getRunPrincipal, RUN_PRINCIPAL_HEADER, runPrincipalHeaders } from '../runPrincipal';
-import { forgetGitHubSignIn } from '../../services/storage/githubStorage';
+import { forgetGitHubSignIn, writeGitHubSession } from '../../services/storage/githubStorage';
 import { forgetRunPrincipal } from '../../services/storage/runPrincipalStorage';
 import {
   cancelSpecDrivenRun,
@@ -29,6 +29,7 @@ const headerOf = (init: RequestInit | undefined) => new Headers(init?.headers).g
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url: string) =>
     String(url) === MINT_URL
@@ -42,6 +43,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   forgetRunPrincipal();
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 describe('the run principal', () => {
@@ -56,7 +58,7 @@ describe('the run principal', () => {
   });
 
   it("is the signed-in GitHub user's when the tab is signed in", async () => {
-    sessionStorage.setItem('github_session', 'sess');
+    writeGitHubSession('sess');
     await getRunPrincipal();
     expect(new Headers(callsTo(MINT_URL)[0][1]?.headers).get('X-GitHub-Session')).toBe('sess');
   });
@@ -71,7 +73,7 @@ describe('the run principal', () => {
   });
 
   it('is forgotten on GitHub sign-out: a signed-in principal owns all of that user\'s runs', async () => {
-    sessionStorage.setItem('github_session', 'sess');
+    writeGitHubSession('sess');
     await getRunPrincipal();
     forgetGitHubSignIn();
     expect(runPrincipalHeaders()).toBeUndefined();
