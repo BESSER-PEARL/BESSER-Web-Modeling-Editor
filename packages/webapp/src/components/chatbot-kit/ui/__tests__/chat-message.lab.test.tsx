@@ -147,7 +147,9 @@ describe('lab run card: plan', () => {
     const plan = within(screen.getByRole('region', { name: 'Plan' }));
     expect(plan.getByText(/writes the class diagram as TOML/)).toBeTruthy();
     expect(plan.getByText('Register it in registry.py')).toBeTruthy();
-    expect(plan.getByText('Should enumerations become TOML tables?')).toBeTruthy();
+    // The open questions are numbered, so an answer can name its question.
+    const question = plan.getByText('Should enumerations become TOML tables?');
+    expect(question.closest('ol')?.className).toContain('list-decimal');
     expect(screen.queryByRole('button', { name: /Open pull request/ })).toBeNull();
   });
 

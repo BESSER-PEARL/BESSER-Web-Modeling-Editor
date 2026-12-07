@@ -291,13 +291,14 @@ function PlanView({ lab, onBuildPlan, onSplitPlan }: { lab: SpecDrivenLabView; o
       {plan && plan.questions.length > 0 ? (
         <div className="rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-amber-900 dark:border-amber-800/40 dark:bg-amber-950/20 dark:text-amber-200">
           <p className="font-medium">{t("lab.runCard.questions", { defaultValue: "Open questions" })}</p>
-          <ul className="mt-0.5 list-disc space-y-0.5 pl-4">
+          {/* Numbered, so an answer can name its question ("1: yes, 2: tables too"). */}
+          <ol className="mt-0.5 list-decimal space-y-0.5 pl-4">
             {plan.questions.map((question, i) => (
               <li key={i}>
                 <MarkdownRenderer>{question}</MarkdownRenderer>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       ) : null}
       {plan && plan.parts.length > 0 && !changesNothing(lab) ? (
