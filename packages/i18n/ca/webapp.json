@@ -5449,6 +5449,7 @@
       "buildPlanMessage": "Construeix aquest pla.",
       "splitTitle": "Divisió proposada: {{parts}} canvis, en aquest ordre",
       "splitFirst": "Comença aquí",
+      "splitPart": "Part {{number}}",
       "splitHint": "En dividir s'obre una issue de GitHub per part i aquest canvi continua amb la primera. O construeix tot el pla com un sol canvi.",
       "splitPlan": "Divideix en {{parts}} issues",
       "splitMessage": "Planifica només la primera part de la divisió: issue #{{number}}, «{{title}}». Les altres parts ({{others}}) són issues separades i queden fora d'aquest canvi.",

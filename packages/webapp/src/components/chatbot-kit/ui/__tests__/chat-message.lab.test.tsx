@@ -211,6 +211,9 @@ describe('lab run card: plan', () => {
     const split = within(screen.getByTestId('lab-plan-split'));
     expect(split.getByText('Suggested split: 2 changes, in this order')).toBeTruthy();
     const items = split.getAllByRole('listitem');
+    // Labelled "Part 1", so "ok for 2" can only mean the second open question.
+    expect(items[0].textContent).toContain('Part 1');
+    expect(items[1].textContent).toContain('Part 2');
     expect(items[0].textContent).toContain('Add the generator');
     expect(items[0].textContent).toContain('Start here');
     expect(items[1].textContent).toContain('Offer it in the editor');

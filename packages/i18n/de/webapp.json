@@ -5449,6 +5449,7 @@
       "buildPlanMessage": "Baue diesen Plan.",
       "splitTitle": "Vorgeschlagene Aufteilung: {{parts}} Änderungen, in dieser Reihenfolge",
       "splitFirst": "Hier beginnen",
+      "splitPart": "Teil {{number}}",
       "splitHint": "Beim Aufteilen wird pro Teil ein GitHub-Issue angelegt, und diese Änderung geht mit dem ersten weiter. Oder baue den ganzen Plan als eine Änderung.",
       "splitPlan": "In {{parts}} Issues aufteilen",
       "splitMessage": "Plane nur den ersten Teil der Aufteilung: Issue #{{number}}, „{{title}}“. Die anderen Teile ({{others}}) sind eigene Issues und gehören nicht zu dieser Änderung.",

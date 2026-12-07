@@ -5449,6 +5449,7 @@
       "buildPlanMessage": "Bau dëse Plang.",
       "splitTitle": "Virgeschloen Opdeelung: {{parts}} Ännerungen, an dëser Reiefolleg",
       "splitFirst": "Hei ufänken",
+      "splitPart": "Deel {{number}}",
       "splitHint": "Beim Opdeele gëtt pro Deel eng GitHub-Issue opgemaach, an dës Ännerung geet mam éischte weider. Oder bau de ganze Plang als eng Ännerung.",
       "splitPlan": "A {{parts}} Issues opdeelen",
       "splitMessage": "Plang nëmmen den éischten Deel vun der Opdeelung: Issue #{{number}}, „{{title}}“. Déi aner Deeler ({{others}}) si separat Issues a bleiwen aus dëser Ännerung eraus.",

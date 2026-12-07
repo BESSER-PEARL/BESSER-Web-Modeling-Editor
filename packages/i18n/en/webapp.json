@@ -5449,6 +5449,7 @@
       "buildPlanMessage": "Build this plan.",
       "splitTitle": "Suggested split: {{parts}} changes, in this order",
       "splitFirst": "Start here",
+      "splitPart": "Part {{number}}",
       "splitHint": "Splitting opens one GitHub issue per part and continues this change with the first. Or build the whole plan as one change.",
       "splitPlan": "Split into {{parts}} issues",
       "splitMessage": "Plan only the first part of the split: issue #{{number}}, \"{{title}}\". The other parts ({{others}}) are separate issues and stay out of this change.",

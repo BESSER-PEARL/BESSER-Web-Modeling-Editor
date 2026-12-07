@@ -199,7 +199,10 @@ function PlanSplit({ lab, parts, onSplitPlan }: { lab: SpecDrivenLabView; parts:
       <ol className="mt-1 space-y-1">
         {parts.map((part, i) => (
           <li key={i} className="flex gap-2">
-            <span className="mt-px shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+            {/* "Part 1", not "1.": the open questions above are numbered, and an answer names either. */}
+            <span className="mt-px shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+              {t("lab.runCard.splitPart", { defaultValue: "Part {{number}}", number: i + 1 })}
+            </span>
             <span className="min-w-0">
               <span className="font-medium text-foreground">{part.title}</span>
               {i === 0 ? (

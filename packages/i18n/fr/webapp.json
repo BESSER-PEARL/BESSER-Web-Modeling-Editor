@@ -5449,6 +5449,7 @@
       "buildPlanMessage": "Construis ce plan.",
       "splitTitle": "Découpage proposé : {{parts}} modifications, dans cet ordre",
       "splitFirst": "Commencer ici",
+      "splitPart": "Partie {{number}}",
       "splitHint": "Le découpage ouvre une issue GitHub par partie et cette modification continue avec la première. Ou construisez tout le plan en une seule modification.",
       "splitPlan": "Découper en {{parts}} issues",
       "splitMessage": "Planifie seulement la première partie du découpage : issue #{{number}}, « {{title}} ». Les autres parties ({{others}}) sont des issues séparées et restent hors de cette modification.",
