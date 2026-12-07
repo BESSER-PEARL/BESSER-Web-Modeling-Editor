@@ -686,6 +686,68 @@
         }
       }
     },
+    "/besser_api/github/file": {
+      "get": {
+        "tags": [
+          "GitHub Deployment"
+        ],
+        "summary": "Read Github File",
+        "description": "A repository file read with the user's GitHub sign-in, so a ``?buml=`` link opens a private repo's model.\n\nA branch name may hold slashes, so the link's ``<ref>/<path>`` is split\nfrom the shortest ref on, up to ``MAX_FILE_REF_SPLITS`` tries. 404 when no\nsplit names a file the user can read.",
+        "operationId": "read_github_file_besser_api_github_file_get",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "description": "A github.com /blob/ or raw.githubusercontent.com file link",
+              "title": "Url"
+            },
+            "description": "A github.com /blob/ or raw.githubusercontent.com file link"
+          },
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubFileContentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/github/contents": {
       "get": {
         "tags": [
@@ -5383,6 +5445,33 @@
         ],
         "title": "GitHubContentsResponse",
         "description": "Response for repository contents."
+      },
+      "GitHubFileContentResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "The file's path in the repository."
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The branch, tag or commit the file was read at."
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "The file's text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "ref",
+          "content"
+        ],
+        "title": "GitHubFileContentResponse",
+        "description": "Response of ``GET /github/file``: a repository file read with the user's GitHub sign-in."
       },
       "GitHubOAuthResponse": {
         "properties": {

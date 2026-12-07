@@ -231,6 +231,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/github/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Github File
+         * @description A repository file read with the user's GitHub sign-in, so a ``?buml=`` link opens a private repo's model.
+         *
+         *     A branch name may hold slashes, so the link's ``<ref>/<path>`` is split
+         *     from the shortest ref on, up to ``MAX_FILE_REF_SPLITS`` tries. 404 when no
+         *     split names a file the user can read.
+         */
+        get: operations["read_github_file_besser_api_github_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/github/contents": {
         parameters: {
             query?: never;
@@ -2468,6 +2492,27 @@ export interface components {
             contents: components["schemas"]["GitHubContentItem"][];
         };
         /**
+         * GitHubFileContentResponse
+         * @description Response of ``GET /github/file``: a repository file read with the user's GitHub sign-in.
+         */
+        GitHubFileContentResponse: {
+            /**
+             * Path
+             * @description The file's path in the repository.
+             */
+            path: string;
+            /**
+             * Ref
+             * @description The branch, tag or commit the file was read at.
+             */
+            ref: string;
+            /**
+             * Content
+             * @description The file's text.
+             */
+            content: string;
+        };
+        /**
          * GitHubOAuthResponse
          * @description Response model for OAuth flow.
          */
@@ -4432,6 +4477,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileExistsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_github_file_besser_api_github_file_get: {
+        parameters: {
+            query: {
+                /** @description A github.com /blob/ or raw.githubusercontent.com file link */
+                url: string;
+            };
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubFileContentResponse"];
                 };
             };
             /** @description Validation Error */

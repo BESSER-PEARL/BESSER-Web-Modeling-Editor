@@ -131,6 +131,17 @@ export const loadModelAtCommit = (
     { ...session(githubSession), timeout: 60_000 },
   );
 
+/** `path`/`ref`: where in the repository the link pointed; `content`: the file's text. */
+export type GitHubFileContent = components['schemas']['GitHubFileContentResponse'];
+
+/**
+ * `GET /github/file`: a github.com `/blob/` or raw.githubusercontent.com file read
+ * with the user's sign-in, so a `?buml=` link opens a private repo's file.
+ * 404: not found, or the account has no access.
+ */
+export const fetchGitHubFile = (githubSession: string, url: string) =>
+  apiClient.get<GitHubFileContent>(`/github/file?${query({ url })}`, { ...session(githubSession), timeout: 60_000 });
+
 export const createRepoForProject = (
   githubSession: string,
   body: {

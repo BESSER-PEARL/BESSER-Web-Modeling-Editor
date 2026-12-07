@@ -40,6 +40,7 @@ describe('storage keys', () => {
       pendingPrompt: keys.sessionStoragePendingAssistantPrompt,
       continueFromGithub: keys.sessionStorageContinueFromGithubIntent,
       pushIntent: keys.sessionStorageSpecDrivenPushIntent,
+      bumlImport: keys.sessionStorageBumlImportIntent,
     }).toEqual({
       storageVersion: 'besser_storage_version',
       language: 'besser_language',
@@ -72,6 +73,7 @@ describe('storage keys', () => {
       pendingPrompt: 'besser_pending_assistant_prompt',
       continueFromGithub: 'besser_continue_from_github_intent',
       pushIntent: 'besser_smart_gen_push_intent',
+      bumlImport: 'besser_buml_import_intent',
     });
   });
 
