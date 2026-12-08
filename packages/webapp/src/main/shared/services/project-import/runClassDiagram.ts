@@ -4,9 +4,9 @@
  * (lineage, diagram descriptions, agent config forms), so only its class diagram is taken:
  * by the run card's offer and by a push that takes the run's model alike.
  */
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import i18n from '../../i18n';
-import { isV3UMLModel, type BesserProject, type ProjectDiagram } from '../../types/project';
-import { migrateUMLModelV3ToV4 } from '../storage/migrate-uml-v3-to-v4';
+import { type BesserProject, type ProjectDiagram } from '../../types/project';
 
 /** The class diagram the run changed is not in the project any more. */
 export class RunDiagramGoneError extends Error {}
@@ -20,9 +20,9 @@ type ClassModel = Record<string, unknown> & { nodes?: V4Item[]; edges?: V4Item[]
 /** A diagram model as v4 (a v3 export, or a project not migrated yet, is migrated first). */
 const asV4 = (model: unknown): ClassModel => {
   if (!model || typeof model !== 'object') return {};
-  if (!isV3UMLModel(model)) return model as ClassModel;
+  if (!isV3Format(model)) return model as ClassModel;
   try {
-    return migrateUMLModelV3ToV4(model, 'ClassDiagram') as unknown as ClassModel;
+    return liftV3ToV4(model, { expectedType: 'ClassDiagram' }) as unknown as ClassModel;
   } catch {
     throw new RunDiagramInvalidError(i18n.t('assistant.runCard.modelOffer.invalidModel', {
       defaultValue: "The run's model could not be read.",

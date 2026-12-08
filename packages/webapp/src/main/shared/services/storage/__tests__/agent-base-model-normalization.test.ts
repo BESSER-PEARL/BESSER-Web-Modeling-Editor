@@ -169,6 +169,13 @@ describe('normalizeUmlModelSnapshot', () => {
     const guiModel = { pages: [] };
     expect(normalizeUmlModelSnapshot(guiModel)).toBe(guiModel);
   });
+
+  it('keeps a v3-shaped snapshot whose diagram type the lift refuses', () => {
+    const gui = { ...agentModelV3({}), type: 'GUINoCodeDiagram' };
+    expect(normalizeUmlModelSnapshot(gui)).toBe(gui);
+    const { type: _type, ...untyped } = agentModelV3({});
+    expect(normalizeUmlModelSnapshot(untyped)).toBe(untyped);
+  });
 });
 
 describe('agent base model storage normalization', () => {

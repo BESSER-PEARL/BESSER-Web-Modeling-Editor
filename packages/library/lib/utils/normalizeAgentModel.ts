@@ -6,6 +6,7 @@ import {
   isV3Format,
   isV4Format,
   liftAgentTransitionDataToV4,
+  UnsupportedV3DiagramTypeError,
 } from "./versionConverter"
 
 /**
@@ -275,7 +276,13 @@ export function normalizeAgentModel(model: UMLModel | unknown): UMLModel {
   if (isV4Format(model)) {
     v4 = importDiagram(JSON.parse(JSON.stringify(model)))
   } else if (isV3Format(model)) {
-    v4 = importDiagram(model)
+    try {
+      v4 = importDiagram(model)
+    } catch (error) {
+      // Not a diagram type the lift knows: pass it through like any other non-UML input.
+      if (error instanceof UnsupportedV3DiagramTypeError) return model as unknown as UMLModel
+      throw error
+    }
   } else {
     return model as UMLModel
   }

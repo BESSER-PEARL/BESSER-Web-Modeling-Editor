@@ -30,12 +30,12 @@
  * `models/shop.json`); the next save sends it so the commit that writes
  * `buml/diagrams.json` deletes it, and then forgets it.
  */
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import { localStorageGitHubLinkPrefix, localStorageLegacyGitHubLinkedRepos } from '../../constants/constant';
 import { bareMemberName, classModelIds } from '../github/modelAttribution';
 import { LocalStorageRepository } from './local-storage-repository';
 import type { RepoRecap } from '../../api/github';
-import { isV3UMLModel, type BesserProject, type SupportedDiagramType } from '../../types/project';
-import { migrateUMLModelV3ToV4 } from './migrate-uml-v3-to-v4';
+import { type BesserProject, type SupportedDiagramType } from '../../types/project';
 
 /** What BESSER read in the code of a repo it did not create (backend CodeAnalysis). */
 export interface RepoCodeAnalysis {
@@ -282,9 +282,9 @@ export function modelFingerprint(project: BesserProject): string {
 }
 
 function asV4Model(model: Record<string, unknown> | undefined, type: string): Record<string, unknown> | undefined {
-  if (!model || !isV3UMLModel(model)) return model;
+  if (!model || !isV3Format(model)) return model;
   try {
-    return migrateUMLModelV3ToV4(model, type as SupportedDiagramType) as unknown as Record<string, unknown>;
+    return liftV3ToV4(model, { expectedType: type }) as unknown as Record<string, unknown>;
   } catch {
     return model;
   }

@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction, createAsyncThunk, createSelector } from '@reduxjs/toolkit';
-import { BesserMode, Locale, Styles, UMLDiagramType, UMLModel } from '@besser/wme';
+import { BesserMode, Locale, Styles, UMLDiagramType, UMLModel, isV3Format } from '@besser/wme';
 import {
   ALL_DIAGRAM_TYPES,
   BesserProject,
@@ -16,7 +16,6 @@ import {
   defaultPerspectivesAllEnabled,
   isPerspectiveVisible,
   isUMLModel,
-  isV3UMLModel,
   toSupportedDiagramType,
   toUMLDiagramType,
   getActiveDiagram,
@@ -334,7 +333,7 @@ export const updateDiagramModelThunk = createAsyncThunk(
     if (!current) return null;
     // A diagram whose v3 model could not be migrated is read-only: never
     // overwrite the only copy of the user's data.
-    if (updates.model !== undefined && isV3UMLModel(current.model)) {
+    if (updates.model !== undefined && isV3Format(current.model)) {
       throw new Error(i18n.t('editors.legacyDiagram.saveRefused', { title: current.title }));
     }
     let updatedUpdates = updates;

@@ -12,7 +12,10 @@ import {
   importDiagram,
   migrateClassDiagramV3ToV4,
   migrateObjectDiagramV3ToV4,
+  liftV3ToV4,
+  UnsupportedV3DiagramTypeError,
 } from "@/utils/versionConverter"
+import { normalizeAgentModel } from "@/utils/normalizeAgentModel"
 import { ClassType } from "@/types/nodes/enums"
 import type { V3DiagramFormat, V3UMLModel } from "@/utils/v3Typings"
 
@@ -1327,6 +1330,77 @@ describe("isV3Format", () => {
   it("returns true for version 3.1.5 (any 3.x)", () => {
     const d = makeV3Model({ version: "3.1.5" })
     expect(isV3Format(d)).toBe(true)
+  })
+
+  // The one detector: an `elements` table without a `nodes` array is v3.
+  it("returns true for an elements table without relationships or version", () => {
+    const { relationships: _r, version: _v, ...model } = makeV3Model()
+    expect(isV3Format(model)).toBe(true)
+  })
+
+  it("returns false for an elements array without a 3.x version (v2)", () => {
+    expect(isV3Format({ elements: [], relationships: [] })).toBe(false)
+  })
+
+  it("returns false for a model that already has a nodes array", () => {
+    expect(isV3Format({ ...makeV3Model(), nodes: [], edges: [] })).toBe(false)
+  })
+
+  it("returns false for Knowledge Graph, GUI and quantum models", () => {
+    expect(isV3Format({ type: "KnowledgeGraphDiagram", nodes: [], edges: [] })).toBe(false)
+    expect(isV3Format({ pages: [], styles: [] })).toBe(false)
+    expect(isV3Format({ cols: [] })).toBe(false)
+  })
+})
+
+// ===========================================================================
+// liftV3ToV4
+// ===========================================================================
+describe("liftV3ToV4", () => {
+  it("takes the diagram type from the bucket, BPMN included", () => {
+    const { type: _t, ...untyped } = makeV3Model()
+    expect(liftV3ToV4(untyped as V3UMLModel, { expectedType: "ClassDiagram" }).type).toBe("ClassDiagram")
+    expect(liftV3ToV4(makeV3Model({ type: "BPMN" }), { expectedType: "BPMN" }).type).toBe("BPMNDiagram")
+  })
+
+  it("refuses a missing or non-UML diagram type", () => {
+    const { type: _t, ...untyped } = makeV3Model()
+    expect(() => liftV3ToV4(untyped as V3UMLModel)).toThrow(UnsupportedV3DiagramTypeError)
+    expect(() => liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }))).toThrow(
+      UnsupportedV3DiagramTypeError
+    )
+  })
+
+  it("is what importDiagram runs on a v3 model", () => {
+    // An id, or each call stamps its own "converted-diagram-<now>".
+    const v3 = makeV3Model({ id: "d1", elements: { "el-1": makeV3Element() } })
+    expect(importDiagram(structuredClone(v3))).toEqual(liftV3ToV4(structuredClone(v3)))
+  })
+
+  it("puts the NN container at the composition's target on every path", () => {
+    const nn = makeV3Model({
+      id: "nn1",
+      type: "NNDiagram",
+      elements: {
+        box: makeV3Element({ id: "box", name: "Net", type: "NNContainer" }),
+        cfg: makeV3Element({ id: "cfg", name: "Config", type: "Configuration" }),
+      },
+      relationships: {
+        r1: makeV3Relationship({
+          id: "r1",
+          type: "NNComposition",
+          source: { element: "box", direction: "Right" },
+          target: { element: "cfg", direction: "Left" },
+        }),
+      },
+    })
+    const edge = importDiagram(nn).edges.find((e) => e.id === "r1")
+    expect([edge?.source, edge?.target]).toEqual(["cfg", "box"])
+  })
+
+  it("lets normalizeAgentModel pass a refused model through", () => {
+    const gui = makeV3Model({ type: "GUINoCodeDiagram" })
+    expect(normalizeAgentModel(gui)).toBe(gui)
   })
 })
 

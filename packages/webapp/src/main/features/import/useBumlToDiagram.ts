@@ -1,12 +1,12 @@
 import { useCallback } from 'react';
 import { getJsonModel } from '../../shared/api/conversion';
 import type { UMLModel } from '@besser/wme';
+import { isV3Format } from '@besser/wme';
 import { ApiError } from '../../shared/api/api-client';
 import { uuid } from '../../shared/utils/uuid';
 import {
   ProjectDiagram,
   isUMLModel,
-  isV3UMLModel,
   toSupportedDiagramType,
   toUMLDiagramType,
 } from '../../shared/types/project';
@@ -35,7 +35,7 @@ export const useBumlToDiagram = () => {
 
       // The backend answers one diagram; for a project file, its active (or first non-empty) one.
       // It may still be a v3 model, which callers migrate (see below).
-      if (!isUMLModel(data.model) && !isV3UMLModel(data.model)) {
+      if (!isUMLModel(data.model) && !isV3Format(data.model)) {
         throw new Error('Invalid diagram: missing model or type information');
       }
       const title = data.title || file.name.replace('.py', '');

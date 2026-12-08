@@ -3144,34 +3144,35 @@ export function convertV3ToV4(
 }
 
 /**
- * Check if data is in v3 format
+ * Detect a v3 model (pre-migration): the one detector the library, the webapp
+ * and the server use. v3 keeps `elements` / `relationships` id tables, v4
+ * `nodes` / `edges` arrays.
+ *
+ * A model with an `elements` table and no `nodes` array is v3, with or without
+ * `relationships`; an `elements` array counts only with a 3.x `version` (v2
+ * also used arrays). A wrapped `{ id, title, model }` is v3 when its `model`
+ * passes the same test and carries a 3.x `version`.
  */
-export function isV3Format(input: unknown): input is V3DiagramFormat {
-  type LooseV3 = { version?: unknown; elements?: unknown; relationships?: unknown }
-  const data = input as (LooseV3 & { model?: LooseV3 }) | null | undefined
-  // Accept both wrapped ({ id, title, model: V3UMLModel }) and flat V3 model
-  const wrapped =
-    data &&
-    data.model &&
-    data.model.version &&
-    typeof data.model.version === "string" &&
-    data.model.version.startsWith("3.") &&
-    data.model.elements &&
-    data.model.relationships &&
-    typeof data.model.elements === "object" &&
-    typeof data.model.relationships === "object"
-
-  const flat =
-    data &&
-    data.version &&
-    typeof data.version === "string" &&
-    data.version.startsWith("3.") &&
-    data.elements &&
-    data.relationships &&
-    typeof data.elements === "object" &&
-    typeof data.relationships === "object"
-
-  return !!(wrapped || flat)
+export function isV3Format(
+  input: unknown
+): input is V3DiagramFormat | V3UMLModel {
+  const is3x = (version: unknown) =>
+    typeof version === "string" && version.startsWith("3.")
+  const isV3Model = (candidate: unknown): boolean => {
+    if (!candidate || typeof candidate !== "object") return false
+    const model = candidate as {
+      nodes?: unknown
+      elements?: unknown
+      version?: unknown
+    }
+    if (Array.isArray(model.nodes)) return false
+    if (!model.elements || typeof model.elements !== "object") return false
+    return !Array.isArray(model.elements) || is3x(model.version)
+  }
+  if (isV3Model(input)) return true
+  const inner = (input as { model?: { version?: unknown } } | null | undefined)
+    ?.model
+  return isV3Model(inner) && is3x(inner?.version)
 }
 
 /**
@@ -3389,6 +3390,82 @@ export function migrateNNDiagramV3ToV4(
     return normalized.source === edge.source ? edge : { ...edge, ...normalized }
   })
   return v4
+}
+
+/** v3 diagram types with no BESSER-specific migrator: the generic converter lifts them. */
+const GENERIC_V3_DIAGRAM_TYPES: ReadonlySet<string> = new Set([
+  "ActivityDiagram",
+  "UseCaseDiagram",
+  "CommunicationDiagram",
+  "ComponentDiagram",
+  "DeploymentDiagram",
+  "PetriNet",
+  "ReachabilityGraph",
+  "SyntaxTree",
+  "Flowchart",
+])
+
+/** `liftV3ToV4` refused the model's diagram type (missing, or not a v3 UML type). */
+export class UnsupportedV3DiagramTypeError extends Error {
+  constructor(type: unknown) {
+    super(`[liftV3ToV4] Unsupported diagram type: ${String(type)}`)
+    this.name = "UnsupportedV3DiagramTypeError"
+  }
+}
+
+/**
+ * Lift a v3 model to canonical v4: the one v3 -> v4 entry every caller uses
+ * (project load and import, single-diagram import, templates, stored
+ * snapshots, `importDiagram`).
+ *
+ * The diagram type is `options.expectedType` (the project bucket the model
+ * lives in; `BPMN` and `BPMNDiagram` both work), else the model's own `type`.
+ * It picks the per-type migrator, which also runs that type's post-steps (BPMN
+ * containment, NN composition endpoints). A missing type, or one that is not a
+ * v3 UML diagram type (GUI, quantum, Knowledge Graph, ...), throws
+ * `UnsupportedV3DiagramTypeError`, so the caller keeps the model as it is. The result is normalized as the editor
+ * does on load (`normalizeV4Model`).
+ */
+export function liftV3ToV4(
+  data: V3DiagramFormat | V3UMLModel,
+  options: V3ConversionOptions = {}
+): UMLModel {
+  const { expectedType, ...rest } = options
+  const model = data && ((data as V3DiagramFormat).model || data)
+  const type: unknown = expectedType ?? (model as { type?: unknown })?.type
+  let v4: UMLModel
+  switch (type) {
+    case "ClassDiagram":
+      v4 = migrateClassDiagramV3ToV4(data, rest)
+      break
+    case "ObjectDiagram":
+      v4 = migrateObjectDiagramV3ToV4(data, rest)
+      break
+    case "StateMachineDiagram":
+      v4 = migrateStateMachineDiagramV3ToV4(data, rest)
+      break
+    case "AgentDiagram":
+      v4 = migrateAgentDiagramV3ToV4(data, rest)
+      break
+    case "UserDiagram":
+      v4 = migrateUserDiagramV3ToV4(data, rest)
+      break
+    case "NNDiagram":
+      v4 = migrateNNDiagramV3ToV4(data, rest)
+      break
+    // `BPMN` is the project bucket key; `BPMNDiagram` the type the old editor stored.
+    case "BPMN":
+    case "BPMNDiagram":
+      v4 = migrateBpmnDiagramV3ToV4(data, rest)
+      break
+    default:
+      if (typeof type === "string" && GENERIC_V3_DIAGRAM_TYPES.has(type)) {
+        v4 = convertV3ToV4(data, { ...rest, expectedType: type })
+        break
+      }
+      throw new UnsupportedV3DiagramTypeError(type)
+  }
+  return normalizeV4Model(v4)
 }
 
 /**
@@ -4160,11 +4237,7 @@ export function importDiagram(data: unknown): UMLModel {
   }
 
   if (isV3Format(data)) {
-    // Run the v4 normalizer over the migrator's
-    // output as well — the v3→v4 fold logic can still leave orphans
-    // and the resulting v4 model should be canonicalised before
-    // reaching the editor.
-    return normalizeV4Model(convertV3ToV4(data))
+    return liftV3ToV4(data)
   }
 
   if (isV2Format(data)) {

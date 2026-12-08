@@ -4,6 +4,7 @@
  * loads such a file must lift it to v4 `{nodes, edges}` before it is stored or sent on.
  * Only the network layer is mocked here: parsing, migration and storage are the real ones.
  */
+import { isV3Format } from '@besser/wme';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const importRepoAsRun = vi.fn();
@@ -32,7 +33,7 @@ import { readRepoProject, storeRepoModelAsProject } from '../../project-import/p
 import { ProjectStorageRepository } from '../../storage/ProjectStorageRepository';
 import { markProjectGitHubSynced } from '../../storage/projectGitHubLink';
 import { buildProjectPayloadForBackend } from '../../../utils/projectExportUtils';
-import { createDefaultProject, isUMLModel, isV3UMLModel, type BesserProject } from '../../../types/project';
+import { createDefaultProject, isUMLModel, type BesserProject } from '../../../types/project';
 
 const SHA = 'b'.repeat(40);
 const RUN = 'f'.repeat(32);
@@ -72,7 +73,7 @@ const v3DiagramsJson = (className = 'Book') => ({ project: v3Project(className),
 
 const everyUmlModelIsV4 = (project: BesserProject) => {
   const models = Object.values(project.diagrams).flatMap((list) => (list as { model?: unknown }[]).map((d) => d.model));
-  return models.filter(Boolean).every((model) => !isV3UMLModel(model));
+  return models.filter(Boolean).every((model) => !isV3Format(model));
 };
 
 const expectBookLiftedToV4 = (project: BesserProject, first = 'Book') => {
@@ -90,7 +91,7 @@ const storedProject = (id: string) => ProjectStorageRepository.loadProject(id) a
 const expectBackendPayloadIsV4 = (project: BesserProject) => {
   const payload = buildProjectPayloadForBackend(project) as { diagrams: Record<string, { model?: unknown }[]> };
   const models = Object.values(payload.diagrams).flatMap((list) => list.map((d) => d.model));
-  expect(models.some((m) => isV3UMLModel(m))).toBe(false);
+  expect(models.some((m) => isV3Format(m))).toBe(false);
   expect(payload.diagrams.ClassDiagram).toHaveLength(1);
 };
 
@@ -186,7 +187,7 @@ describe('a repo written by the v3 editor', () => {
 
     expectBookLiftedToV4(read);
     // The caller's object is not touched.
-    expect(isV3UMLModel(data.project.diagrams.ClassDiagram[0].model)).toBe(true);
+    expect(isV3Format(data.project.diagrams.ClassDiagram[0].model)).toBe(true);
   });
 
   it('previews incoming changes against a v3 base and head', async () => {
@@ -206,6 +207,6 @@ describe('a repo written by the v3 editor', () => {
     expect(preview.changes.added.map((c) => c.name)).toContain('Publisher');
     expectBookLiftedToV4(preview.head);
     // The drawing is made from the lifted model: the editor reads v4 only.
-    expect(isV3UMLModel(exportModelAsSvg.mock.calls[0][0])).toBe(false);
+    expect(isV3Format(exportModelAsSvg.mock.calls[0][0])).toBe(false);
   });
 });

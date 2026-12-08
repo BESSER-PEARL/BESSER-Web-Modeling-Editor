@@ -4,9 +4,7 @@ import {
   SoftwarePatternTemplate,
   SoftwarePatternType,
 } from './software-pattern/software-pattern-types';
-import { UMLDiagramType, isV4Format, normalizeV4Model } from '@besser/wme';
-import { migrateUMLModelV3ToV4 } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
-import { isV3UMLModel } from '../../../shared/types/project';
+import { UMLDiagramType, isV4Format, normalizeV4Model, isV3Format, liftV3ToV4 } from '@besser/wme';
 import libraryCompleteModel from '../../../templates/pattern/structural/Library_Complete.json';
 import libraryOclModel from '../../../templates/pattern/structural/Library_OCL.json';
 import teamOclModel from '../../../templates/pattern/structural/team_player_ocl.json';
@@ -60,7 +58,7 @@ export const canonicalizeTemplateModel = <T>(model: T): T => {
   const copy = structuredClone(model) as unknown;
   try {
     if (isV4Format(copy)) return normalizeV4Model(copy) as T;
-    if (isV3UMLModel(copy)) return migrateUMLModelV3ToV4(copy) as T;
+    if (isV3Format(copy)) return liftV3ToV4(copy) as T;
   } catch (error) {
     console.warn('[TemplateFactory] Could not canonicalize template model; using it as-is.', error);
   }

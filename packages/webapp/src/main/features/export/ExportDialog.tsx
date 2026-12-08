@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BesserEditor } from '@besser/wme';
+import { BesserEditor, isV3Format } from '@besser/wme';
 import { Download, FileCode2, FileImage, FileJson2, Loader2 } from 'lucide-react';
 import { reportError } from '../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../shared/services/analytics/events';
@@ -15,7 +15,6 @@ import {
   SupportedDiagramType,
   getReferencedDiagram,
   isUMLModel,
-  isV3UMLModel,
   isKnowledgeGraphData,
   diagramHasContent,
 } from '../../shared/types/project';
@@ -183,7 +182,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
   const { isKgContext: isKgDiagram } = getWorkspaceContext(currentProject?.currentDiagramType);
   const kgNodes = isKnowledgeGraphData(diagram?.model) ? diagram.model.nodes : [];
   // A v3 diagram that could not be migrated is not drawn, so it has no image or B-UML.
-  const isUnmigrated = isV3UMLModel(diagram?.model);
+  const isUnmigrated = isV3Format(diagram?.model);
 
   const handleKgExport = async (format: KgRdfFormat, vocab: KgRdfVocab) => {
     if (pendingRef.current) return;
