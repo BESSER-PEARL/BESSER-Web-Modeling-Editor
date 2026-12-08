@@ -1,13 +1,14 @@
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultProject, getActiveDiagram } from '../../../../shared/types/project';
 import { workspaceReducer, type WorkspaceState } from '../../../../app/store/workspaceSlice';
 import { BesserEditorProvider } from '../besser-editor-context';
 import { BesserEditorComponent } from '../BesserEditorComponent';
+
+vi.mock('../../../traceability', () => ({ useTraceabilityProvider: () => null }));
 
 const created: Array<{ options: Record<string, unknown>; errorListeners: Array<(e: unknown) => void> }> = [];
 
@@ -67,13 +68,11 @@ const mount = (model: unknown) => {
   };
   const store = configureStore({ reducer: { workspace: workspaceReducer }, preloadedState: { workspace } });
   render(
-    <MemoryRouter>
-      <Provider store={store}>
-        <BesserEditorProvider value={{ setEditor: () => {} }}>
-          <BesserEditorComponent />
-        </BesserEditorProvider>
-      </Provider>
-    </MemoryRouter>,
+    <Provider store={store}>
+      <BesserEditorProvider value={{ setEditor: () => {} }}>
+        <BesserEditorComponent />
+      </BesserEditorProvider>
+    </Provider>,
   );
 };
 

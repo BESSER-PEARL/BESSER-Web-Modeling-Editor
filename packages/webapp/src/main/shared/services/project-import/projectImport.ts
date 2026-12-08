@@ -18,6 +18,7 @@ import {
 import { migrateUMLModelV3ToV4 } from '../storage/migrate-uml-v3-to-v4';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
+import { PROJECTS_BACKUP_KIND } from '../storage/resetStorage';
 import {
   StoredAgentConfiguration,
   StoredAgentProfileConfigurationMapping,
@@ -535,15 +536,15 @@ export function storeRepoModelAsProject(data: unknown, projectId: string): Besse
   const restored = local ? restoreRedactedSecrets(filled, alignDiagramsById(filled, local)) : filled;
   // This copy's usage is newest here; the repo's copy of it may predate the last turns.
   const ownUsage = local?.assistantUsage?.[projectId];
-  const project = ownUsage
+  const merged = ownUsage
     ? { ...restored, assistantUsage: { ...restored.assistantUsage, [projectId]: ownUsage } }
     : restored;
-  const stored = storeImportedProject(project, personalization);
+  const project = storeImportedProject(merged, personalization);
   // A later push bundles the local trace: without the repo's operations, the three-way merge would delete them.
   // A project that records no trace takes none, or a pull would bring back a cleared one.
   const trace = (data as { trace?: unknown }).trace;
-  if (trace !== undefined && isTraceabilityEnabled(stored)) mergeRepoTrace(projectId, trace);
-  return stored;
+  if (trace !== undefined && isTraceabilityEnabled(project)) mergeRepoTrace(projectId, trace);
+  return project;
 }
 
 /** The project in a repository's model file, in whichever format an editor saved it. */
@@ -556,8 +557,12 @@ export function readRepoModel(data: unknown): { project: BesserProject; personal
   throw new Error('This file is not a BESSER model.');
 }
 
-/** A repository's model as a whole project, to read without storing it. */
-export const readRepoProject = (data: unknown): BesserProject => fillMissingDiagrams(readRepoModel(data).project);
+/**
+ * A repository's model as a whole project, to read without storing it. Lifted to v4 like a stored one (a repo
+ * written by the v3 editor holds `{elements, relationships}`); `data` itself is not changed.
+ */
+export const readRepoProject = (data: unknown): BesserProject =>
+  ensureProjectMigrated(structuredClone(fillMissingDiagrams(readRepoModel(data).project)));
 
 /** `local` with each diagram list in the order of `incoming`'s ids, so values compare diagram by diagram. */
 function alignDiagramsById(incoming: BesserProject, local: BesserProject): BesserProject {
@@ -569,6 +574,18 @@ function alignDiagramsById(incoming: BesserProject, local: BesserProject): Besse
     }),
   );
   return { ...local, diagrams } as BesserProject;
+}
+
+/** Store a V2 export under a new id, so it cannot overwrite a project already here. */
+function storeV2Export(data: V2ExportData): BesserProject {
+  const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const importedProject: BesserProject = fillMissingDiagrams({
+    ...data.project,
+    id: newProjectId,
+    name: `${data.project.name}`,
+    createdAt: new Date().toISOString(),
+  });
+  return storeImportedProjectWithTrace(importedProject, data.trace, false, extractPersonalization(data));
 }
 
 // Import from JSON file
@@ -587,25 +604,14 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
           console.log(`Project "${importedProject.name}" imported successfully (old webapp format migrated)`);
           resolve(importedProject);
         } else if (validateV2ExportData(jsonData)) {
-          // V2 format - project already contains diagrams
-          const project = jsonData.project;
-
-          // Generate new ID for the project to avoid conflicts
-          const newProjectId = `project_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-          const importedProject = storeImportedProjectWithTrace(
-            fillMissingDiagrams({
-              ...project,
-              id: newProjectId,
-              name: `${project.name}`,
-              createdAt: new Date().toISOString(),
-            }),
-            jsonData.trace,
-            false,
-            extractPersonalization(jsonData),
-          );
-
+          const importedProject = storeV2Export(jsonData);
           console.log(`Project "${importedProject.name}" imported successfully (V2 format)`);
           resolve(importedProject);
+        } else if (jsonData?.kind === PROJECTS_BACKUP_KIND && Array.isArray(jsonData.projects)) {
+          // The crash screen's backup: one V2 envelope per project; the first one opens.
+          const imported = jsonData.projects.filter(validateV2ExportData).map(storeV2Export);
+          if (!imported.length) throw new Error('this backup holds no project that can be imported');
+          resolve(imported[0]);
         } else if (validateLegacyImportData(jsonData)) {
           // Legacy V1 format - convert to new format and store
           const convertedProject = storeImportedProject(fillMissingDiagrams(convertLegacyToProject(jsonData)));

@@ -81,12 +81,18 @@ export function useWebSocketConnection({
 
     setConnectionStatus('connecting');
     // connect() is idempotent \u2014 if the other surface already opened the shared
-    // client, this resolves immediately.
-    assistantClient.connect().catch(() => {
-      setConnectionStatus('disconnected');
-      // Both surfaces (widget + drawer) connect; a fixed toastId shows the error once.
-      reportError(t('assistant.errors.backendUnreachable'), { toastId: 'assistant-backend-unreachable' });
-    });
+    // client, this resolves immediately and emits no connection event, so read
+    // the client's real state.
+    assistantClient
+      .connect()
+      .then(() => {
+        if (assistantClient.connected) setConnectionStatus('connected');
+      })
+      .catch(() => {
+        setConnectionStatus('disconnected');
+        // Both surfaces (widget + drawer) connect; a fixed toastId shows the error once.
+        reportError(t('assistant.errors.backendUnreachable'), { toastId: 'assistant-backend-unreachable' });
+      });
 
     // The client is SHARED between the widget and the drawer, so a single
     // surface unmounting must NOT clearHandlers()/disconnect() \u2014 that would

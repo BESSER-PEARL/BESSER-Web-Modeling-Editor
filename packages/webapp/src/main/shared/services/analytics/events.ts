@@ -81,6 +81,13 @@ interface SpecRunOutcome {
   cost_usd?: number;
 }
 
+/** A test-link deploy: of the generator's web app or of a Spec-Driven Agent run's, and whether a finished run started it without a click. */
+interface TestLinkDeployProperties {
+  is_redeployment: boolean;
+  source: 'generator' | 'agent_run';
+  automatic: boolean;
+}
+
 export interface AnalyticsEvents {
   // ── App ──
   $pageview: Record<string, never>;
@@ -93,7 +100,8 @@ export interface AnalyticsEvents {
 
   // ── Interface choice and projects ──
   interface_chosen: { interface: InterfaceMode; source: InterfaceChoiceSource; remembered?: boolean };
-  project_created: { interface: InterfaceMode; via: ProjectCreationSource };
+  /** `file_read`: for `url_import`, how the `?buml=` file was read (the public raw URL, or the user's GitHub sign-in). */
+  project_created: { interface: InterfaceMode; via: ProjectCreationSource; file_read?: 'raw' | 'github_session' };
 
   // ── Spec-Driven Agent ──
   /** A run was asked for but could not start. `needs_key` opens the key dialog. */
@@ -211,8 +219,9 @@ export interface AnalyticsEvents {
       | 'validation'
       | 'request'
       | 'exception'
-      // The read-aloud audio of a web app could not be made (no text-to-speech key, too much text).
-      | 'read_aloud_audio_unavailable';
+      // A personalized web app whose read-aloud audio could not be made, and the user did not go on without it.
+      | 'read_aloud_audio_unavailable'
+      | 'read_aloud_audio_declined';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
   /** The user chose not to run a generator: fix the validation warnings first, or not without read-aloud audio. Not a failure. */
@@ -263,10 +272,22 @@ export interface AnalyticsEvents {
     duration_ms?: number;
   } & Partial<ErrorProperties>;
 
+  // ── Test link (the app host) ── never the app's name, link or key
+  test_link_deploy_started: TestLinkDeployProperties;
+  test_link_deploy_succeeded: TestLinkDeployProperties & { duration_ms: number };
+  /** `request`: the backend refused the deploy; `build`: the app host could not run the app. */
+  test_link_deploy_failed: TestLinkDeployProperties & {
+    stage: 'request' | 'build';
+    duration_ms: number;
+  } & Partial<ErrorProperties>;
+  test_link_removed: Record<string, never>;
+
   // ── Projects, diagrams, import and export ──
+  /** `not_found`: a `?buml=` file neither the public URL nor the user's GitHub sign-in could read;
+   *  `needs_sign_in`: it may be private and the user was asked to connect GitHub. */
   project_creation_failed: {
     via: ProjectCreationSource;
-    reason?: 'request' | 'import' | 'invalid_input' | 'exception';
+    reason?: 'request' | 'import' | 'invalid_input' | 'exception' | 'not_found' | 'needs_sign_in';
   } & Partial<ErrorProperties>;
   project_opened: { source: 'hub' | 'startup' };
   project_open_failed: { source: 'hub' | 'startup' } & ErrorProperties;

@@ -57,6 +57,10 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   starLoading,
   onToggleStar,
   onOpenDeployDialog,
+  onOpenTestLink,
+  canGetTestLink,
+  onToggleAppPreview,
+  isAppPreviewOpen,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenFeedback,
@@ -107,14 +111,14 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             type="button"
             onClick={() => onOpenProjectHub()}
             aria-label={t('topbar.openProjectHub')}
-            className="group flex h-7 shrink-0 items-center rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
+            className="group flex h-7 min-w-0 shrink-0 items-center rounded-lg px-1.5 text-left transition-colors duration-150 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70"
           >
             <img
               src="/images/logo.png"
               alt="BESSER"
               width={151}
               height={40}
-              className={`h-6 w-auto ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
+              className={`h-6 w-auto max-w-full object-contain object-left ${isDarkTheme ? 'brightness-0 invert' : 'brightness-0'}`}
             />
           </button>
           {/* Breadcrumb: BESSER / project name (editable in place). */}
@@ -209,6 +213,10 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               deployGoesLive={deployGoesLive}
               onGitHubLogin={onGitHubLogin}
               onOpenDeployDialog={onOpenDeployDialog}
+              onOpenTestLink={onOpenTestLink}
+              canGetTestLink={canGetTestLink}
+              onToggleAppPreview={onToggleAppPreview}
+              isAppPreviewOpen={isAppPreviewOpen}
             />
             <HelpMenu
               outlineButtonClass={outlineButtonClass}
@@ -255,6 +263,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             onGitHubLogin={onGitHubLogin}
             onGitHubLogout={onGitHubLogout}
             onOpenDeployDialog={onOpenDeployDialog}
+            onOpenTestLink={onOpenTestLink}
+            canGetTestLink={canGetTestLink}
             onOpenHelpDialog={onOpenHelpDialog}
             onOpenAboutDialog={onOpenAboutDialog}
             onOpenKeyboardShortcuts={onOpenKeyboardShortcuts}

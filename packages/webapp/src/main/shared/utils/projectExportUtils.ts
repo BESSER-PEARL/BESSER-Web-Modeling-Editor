@@ -186,6 +186,13 @@ export const buildProjectPayloadForBackend = (
   );
   if (options.includeTrace) payload.trace = loadedTrace(project.id, payload, selectedDiagramTypes);
 
+  const userDiagrams = payload.diagrams.UserDiagram;
+  if (Array.isArray(userDiagrams)) {
+    payload.diagrams.UserDiagram = userDiagrams.map((diagram) =>
+      isUMLModel(diagram.model) ? { ...diagram, model: flattenUserDiagramForBackend(diagram.model) } : diagram,
+    );
+  }
+
   // The backend reads v4 only: an unmigrated (read-only) v3 diagram stays in
   // the project file export but is left out of backend requests.
   const leftOut: string[] = [];
@@ -203,13 +210,6 @@ export const buildProjectPayloadForBackend = (
     toast.warning(i18n.t('export.toasts.unmigratedLeftOut', { titles: leftOut.join(', ') }), {
       toastId: `unmigrated-left-out-${project.id}`,
     });
-  }
-
-  const userDiagrams = payload.diagrams.UserDiagram;
-  if (Array.isArray(userDiagrams)) {
-    payload.diagrams.UserDiagram = userDiagrams.map((diagram) =>
-      isUMLModel(diagram.model) ? { ...diagram, model: flattenUserDiagramForBackend(diagram.model) } : diagram,
-    );
   }
 
   const agentDiagrams = payload.diagrams.AgentDiagram;

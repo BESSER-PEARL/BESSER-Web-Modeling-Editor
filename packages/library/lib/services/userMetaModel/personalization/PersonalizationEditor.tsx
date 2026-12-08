@@ -1,8 +1,6 @@
-import React, { useState } from "react"
-import { ThemeProvider } from "@mui/material/styles"
-import { inspectorTheme } from "@/styles/inspector-theme"
-import { Box, Button, TextField, Typography } from "@mui/material"
-import { useTranslation } from "@/i18n"
+import { useState } from "react"
+import { DividerLine } from "@/components/ui/DividerLine"
+import { Locale } from "@/typings"
 import {
   UserContentSpec,
   UserGuiPresentationSpec,
@@ -17,83 +15,110 @@ import {
   ALL_PERSONALIZATION_FIELDS,
   PersonalizationFieldKey,
 } from "./personalization-field-config"
-
 import {
-  CONTENT_DEFAULT,
-  parseNumber,
-  speechModalities,
-  controlSx,
+  BORDER,
+  Wrapper,
+  TargetSection,
+  TargetTitle,
+  Section,
+  SectionTitle,
   Row,
-  OptionSelect,
-  CheckField,
+  RowLabel,
+  Select,
+  Input,
+  ToggleButton,
+  ShowAllToggle,
+  InfoButton,
+  Dot,
+  CheckRow,
+  CheckGroup,
+  CheckLabel,
+  InfoMark,
+  speechModalities,
+  CONTENT_DEFAULT,
+  SENTENCE_LENGTH_OPTIONS,
+  LANGUAGE_OPTIONS,
+  HostLocaleContext,
+  useTranslate,
+  optionLabel,
+  parseNumber,
   TextStyleFields,
   PersonalizationHelp,
-  SectionTitle,
-  TargetSection,
 } from "./PersonalizationControls"
 
 /**
- * Compact editor for the agent and GUI personalization specs of a user-profile
- * element: the profile-level spec on the root `User` box and the attribute-level
- * spec on a criterion row. Shared by the canvas inspector and the webapp's
- * profile form. Writes a sparse spec: cleared fields are removed, so
- * serialization stays minimal and `isPersonalizationSpecEmpty` stays accurate.
+ * Compact editor for independent agent and GUI personalization specs,
+ * shared by the profile-level box popup and the
+ * attribute-level row popup. Self-contained native controls (the popup lives in
+ * the editor's own DOM, not the webapp's Tailwind surface). Writes a sparse
+ * spec: cleared fields are removed so serialization stays minimal and
+ * `isPersonalizationSpecEmpty` stays accurate.
  *
- * When `suggestedFields` is given, only those fields show (plus any field that
- * already has a value); "Show all options" reveals the rest.
+ * When `suggestedFields` is provided only the listed fields are shown by
+ * default; the user can reveal all options via the "Show all options" toggle.
+ * Fields that already carry a value are always visible regardless of the list.
  */
+
 type Props = {
   value?: UserPersonalizationSpec
   onChange: (next: UserPersonalizationSpec | undefined) => void
-  /** Label of the toggle (default: the translated "Personalization"). */
+  /** Optional label for the toggle button (default: the translated "Personalization"). */
   label?: string
   /** Start expanded (default: expanded when a spec already exists). */
   defaultOpen?: boolean
-  /** Restrict the editor to a recommended subset of fields (see above). */
+  /**
+   * Restrict the editor to a recommended subset of fields.  Fields not in this
+   * list are hidden by default; the user can reveal them via "Show all options".
+   * Fields that already have an active value are always shown regardless.
+   * When omitted, all fields are always visible.
+   */
   suggestedFields?: PersonalizationFieldKey[]
+  /** UI language outside a diagram editor (the webapp's profile form); inside one the editor's locale is used. */
+  locale?: Locale
 }
 
-export const PersonalizationEditor: React.FC<Props> = ({
+const PersonalizationEditorBase = ({
   value,
   onChange,
   label,
   defaultOpen,
   suggestedFields,
-}) => {
-  const { t } = useTranslation()
-  const p = (key: string) => t(`personalizationEditor.${key}`)
-  const optionLabel = (option: string) =>
-    t(`personalizationEditor.options.${option}`, option)
+}: Omit<Props, "locale">) => {
+  const translate = useTranslate()
+  const t = (key: string) => translate(`personalizationEditor.${key}`)
+  const opt = (v: string) => optionLabel(translate, v)
   const [helpOpen, setHelpOpen] = useState(false)
   const [open, setOpen] = useState<boolean>(
     defaultOpen ?? !isPersonalizationSpecEmpty(value)
   )
   const [showAll, setShowAll] = useState(false)
-
   const spec = value ?? {}
   const presentation = spec.presentation ?? {}
   const modality = spec.modality ?? {}
-  const content = spec.content ?? {}
-  const guiPresentation = spec.gui?.presentation ?? {}
-  const guiContent = spec.gui?.content ?? {}
   const speechOutputEnabled = (modality.outputModalities ?? []).includes(
     "speech"
   )
+  const content = spec.content ?? {}
+  const guiPresentation = spec.gui?.presentation ?? {}
+  const guiContent = spec.gui?.content ?? {}
   const active = !isPersonalizationSpecEmpty(value)
 
+  // Whether a "show all / recommended" toggle should appear.
+  // Only when a non-trivial suggested subset is defined (not when all fields are recommended).
   const hasSuggestions =
     suggestedFields !== undefined &&
     suggestedFields.length < ALL_PERSONALIZATION_FIELDS.length
 
-  /** True when the field already carries a value (always shown). */
+  /** True when the field already carries a user-set value (always show regardless of filtering). */
   const hasActiveValue = (key: PersonalizationFieldKey): boolean => {
     switch (key) {
       case "presentation.language":
         return !!presentation.language && presentation.language !== "original"
-      case "presentation.conversationalTone": {
-        const tone = presentation.conversationalTone ?? presentation.style
-        return !!tone && tone !== "original"
-      }
+      case "presentation.conversationalTone":
+        return (
+          !!(presentation.conversationalTone ?? presentation.style) &&
+          (presentation.conversationalTone ?? presentation.style) !== "original"
+        )
       case "presentation.explanationStyle":
         return (
           !!presentation.explanationStyle &&
@@ -137,35 +162,56 @@ export const PersonalizationEditor: React.FC<Props> = ({
         return false
     }
   }
-  const isVisible = (key: PersonalizationFieldKey): boolean =>
-    showAll ||
-    !suggestedFields ||
-    suggestedFields.includes(key) ||
-    hasActiveValue(key)
 
-  const presentationKeys: PersonalizationFieldKey[] = [
-    "presentation.language",
-    "presentation.conversationalTone",
-    "presentation.explanationStyle",
-    "presentation.languageComplexity",
-    "presentation.sentenceLength",
-    "presentation.useAbbreviations",
-    "presentation.size",
-    "presentation.font",
-    "presentation.lineSpacing",
-    "presentation.alignment",
-    "presentation.contrast",
-    "presentation.color",
-  ]
-  const modalityKeys: PersonalizationFieldKey[] = [
-    "modality.inputModalities",
-    "modality.outputModalities",
-    "modality.voiceGender",
-    "modality.voiceSpeed",
-  ]
-  const presentationVisible = presentationKeys.some(isVisible)
-  const contentVisible = isVisible("content.adaptContentToUserProfile")
-  const modalityVisible = modalityKeys.some(isVisible)
+  /**
+   * Whether to render a given field control.
+   * - No `suggestedFields` → always show.
+   * - `showAll` mode → always show.
+   * - Otherwise: show only if the field is in the suggested list, or it already has a value.
+   */
+  const isVisible = (key: PersonalizationFieldKey): boolean => {
+    if (showAll || !suggestedFields) return true
+    return suggestedFields.includes(key) || hasActiveValue(key)
+  }
+
+  // Section-level visibility: hide a section entirely when none of its fields would render.
+  const section1Visible = (
+    [
+      "presentation.language",
+      "presentation.conversationalTone",
+      "presentation.explanationStyle",
+      "presentation.languageComplexity",
+      "presentation.sentenceLength",
+      "presentation.useAbbreviations",
+      "presentation.size",
+      "presentation.font",
+      "presentation.lineSpacing",
+      "presentation.alignment",
+      "presentation.contrast",
+      "presentation.color",
+    ] as PersonalizationFieldKey[]
+  ).some(isVisible)
+
+  const interfaceVisible = (
+    [
+      "presentation.size",
+      "presentation.font",
+      "presentation.lineSpacing",
+      "presentation.alignment",
+      "presentation.contrast",
+      "presentation.color",
+    ] as PersonalizationFieldKey[]
+  ).some(isVisible)
+
+  const section2Visible = isVisible("content.adaptContentToUserProfile")
+  const section3Visible = (
+    [
+      "modality.inputModalities",
+      "modality.outputModalities",
+      "modality.voiceGender",
+      "modality.voiceSpeed",
+    ] as PersonalizationFieldKey[]
+  ).some(isVisible)
 
   const patchPresentation = (patch: Partial<UserPresentationSpec>) =>
     onChange(clean({ ...spec, presentation: { ...presentation, ...patch } }))
@@ -173,6 +219,7 @@ export const PersonalizationEditor: React.FC<Props> = ({
     onChange(clean({ ...spec, modality: { ...modality, ...patch } }))
   const patchContent = (patch: Partial<UserContentSpec>) =>
     onChange(clean({ ...spec, content: { ...content, ...patch } }))
+
   const recordGuiRuleChange = (field: string, enabled: boolean) =>
     window.dispatchEvent(
       new CustomEvent("besser:gui-personalization-rule-changed", {
@@ -186,11 +233,8 @@ export const PersonalizationEditor: React.FC<Props> = ({
         gui: { ...spec.gui, presentation: { ...guiPresentation, ...patch } },
       })
     )
-    for (const [field, fieldValue] of Object.entries(patch))
-      recordGuiRuleChange(
-        field,
-        fieldValue !== undefined && fieldValue !== "original"
-      )
+    for (const [field, value] of Object.entries(patch))
+      recordGuiRuleChange(field, value !== undefined && value !== "original")
   }
   const patchGuiContent = (
     patch: Partial<
@@ -203,385 +247,479 @@ export const PersonalizationEditor: React.FC<Props> = ({
         gui: { ...spec.gui, content: { ...guiContent, ...patch } },
       })
     )
-    for (const [field, fieldValue] of Object.entries(patch))
-      recordGuiRuleChange(field, fieldValue === true)
+    for (const [field, value] of Object.entries(patch))
+      recordGuiRuleChange(field, value === true)
   }
 
-  // Themed here so it looks the same inside the editor's inspector and in the webapp's profile form.
   return (
-    <ThemeProvider theme={inspectorTheme}>
-      <Box sx={{ fontSize: 13 }}>
-        <Button
-          fullWidth
-          variant="outlined"
-          size="small"
-          onClick={() => setOpen((o) => !o)}
-          title={p("toggleTitle")}
-          aria-expanded={open}
-          sx={{
-            justifyContent: "space-between",
-            textTransform: "none",
-            fontSize: 13,
-            fontWeight: 600,
-            height: 32,
-          }}
-        >
-          <Box
-            component="span"
-            sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
-          >
-            {label ?? p("defaultLabel")}
-            {active && (
-              <Box
-                component="span"
-                aria-hidden
-                sx={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  bgcolor: "primary.main",
-                  flexShrink: 0,
-                }}
-              />
-            )}
-          </Box>
-          <Box component="span" aria-hidden sx={{ fontSize: 12 }}>
-            {open ? "▾" : "▸"}
-          </Box>
-        </Button>
-        {open && (
-          <Box sx={{ mt: 0.75 }}>
-            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button
-                size="small"
-                variant="text"
-                onClick={() => setHelpOpen(true)}
-                title={p("helpButtonTitle")}
-                sx={{ textTransform: "none", fontSize: 12, py: 0 }}
-              >
-                {p("helpButton")}
-              </Button>
-            </Box>
-            <PersonalizationHelp
-              open={helpOpen}
-              onClose={() => setHelpOpen(false)}
-              t={t}
-            />
+    <Wrapper>
+      <ToggleButton
+        type="button"
+        active={active}
+        onClick={() => setOpen((o) => !o)}
+        title={t("toggleTitle")}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ opacity: 0.9, fontSize: 18, lineHeight: 1 }}>✦</span>
+          {label ?? t("defaultLabel")}
+          {active && <Dot />}
+        </span>
+        <span style={{ opacity: 0.75, fontSize: 14 }}>{open ? "▾" : "▸"}</span>
+      </ToggleButton>
 
-            <TargetSection title={p("agent")} ariaLabel={p("agentAria")}>
-              {presentationVisible && (
-                <>
-                  <SectionTitle>{p("sections.presentation")}</SectionTitle>
-                  {isVisible("presentation.language") && (
-                    <OptionSelect
-                      label={p("fields.language")}
+      {open && (
+        <div style={{ marginTop: 6 }}>
+          <div style={{ display: "flex" }}>
+            <InfoButton
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              title={t("helpButtonTitle")}
+            >
+              <span aria-hidden>ⓘ</span> {t("helpButton")}
+            </InfoButton>
+          </div>
+          {helpOpen && (
+            <PersonalizationHelp onClose={() => setHelpOpen(false)} />
+          )}
+          <TargetSection aria-label={t("agentAria")}>
+            <TargetTitle>{t("agent")}</TargetTitle>
+            {/* Section 1: language/style/complexity + interface styling */}
+            {section1Visible && (
+              <Section>
+                <SectionTitle>{t("sections.presentation")}</SectionTitle>
+                {isVisible("presentation.language") && (
+                  <Row>
+                    <RowLabel>{t("fields.language")}</RowLabel>
+                    <Select
                       value={presentation.language ?? CONTENT_DEFAULT}
-                      options={PERSONALIZATION_OPTIONS.language}
-                      optionLabel={optionLabel}
-                      onChange={(language) =>
+                      onChange={(e) =>
                         patchPresentation({
-                          language: (language ||
+                          language: (e.target.value ||
                             undefined) as UserPresentationSpec["language"],
                         })
                       }
-                    />
-                  )}
-                  {isVisible("presentation.conversationalTone") && (
-                    <OptionSelect
-                      label={p("fields.conversationalTone")}
-                      title={p("fields.conversationalToneHelp")}
+                    >
+                      {LANGUAGE_OPTIONS.map((v) => (
+                        <option key={v} value={v}>
+                          {opt(v)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Row>
+                )}
+                {isVisible("presentation.conversationalTone") && (
+                  <Row>
+                    <RowLabel>{t("fields.conversationalTone")}</RowLabel>
+                    <Select
+                      aria-label={t("fields.conversationalTone")}
+                      title={t("fields.conversationalToneHelp")}
                       value={
                         presentation.conversationalTone ??
                         presentation.style ??
                         CONTENT_DEFAULT
                       }
-                      options={PERSONALIZATION_OPTIONS.conversationalTone}
-                      optionLabel={optionLabel}
-                      onChange={(tone) =>
+                      onChange={(e) =>
                         patchPresentation({
-                          conversationalTone: (tone ||
+                          conversationalTone: (e.target.value ||
                             undefined) as UserPresentationSpec["conversationalTone"],
                           style: undefined,
                         })
                       }
-                    />
-                  )}
-                  {isVisible("presentation.explanationStyle") && (
-                    <OptionSelect
-                      label={p("fields.explanationStyle")}
-                      title={p("fields.explanationStyleHelp")}
-                      value={presentation.explanationStyle ?? CONTENT_DEFAULT}
-                      options={PERSONALIZATION_OPTIONS.explanationStyle}
-                      optionLabel={optionLabel}
-                      onChange={(style) =>
-                        patchPresentation({
-                          explanationStyle:
-                            style as UserPresentationSpec["explanationStyle"],
-                        })
-                      }
-                    />
-                  )}
-                  {isVisible("presentation.languageComplexity") && (
-                    <OptionSelect
-                      label={p("fields.languageComplexity")}
+                    >
+                      {PERSONALIZATION_OPTIONS.conversationalTone.map((v) => (
+                        <option key={v} value={v}>
+                          {opt(v)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Row>
+                )}
+                {isVisible("presentation.explanationStyle") && (
+                  <>
+                    <Row>
+                      <RowLabel>{t("fields.explanationStyle")}</RowLabel>
+                      <Select
+                        aria-label={t("fields.explanationStyle")}
+                        title={t("fields.explanationStyleHelp")}
+                        value={presentation.explanationStyle ?? CONTENT_DEFAULT}
+                        onChange={(e) =>
+                          patchPresentation({
+                            explanationStyle: e.target
+                              .value as UserPresentationSpec["explanationStyle"],
+                          })
+                        }
+                      >
+                        {PERSONALIZATION_OPTIONS.explanationStyle.map((v) => (
+                          <option key={v} value={v}>
+                            {opt(v)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Row>
+                  </>
+                )}
+                {isVisible("presentation.languageComplexity") && (
+                  <Row>
+                    <RowLabel>{t("fields.languageComplexity")}</RowLabel>
+                    <Select
                       value={presentation.languageComplexity ?? CONTENT_DEFAULT}
-                      options={PERSONALIZATION_OPTIONS.languageComplexity}
-                      optionLabel={optionLabel}
-                      onChange={(complexity) =>
+                      onChange={(e) =>
                         patchPresentation({
-                          languageComplexity: (complexity ||
+                          languageComplexity: (e.target.value ||
                             undefined) as UserPresentationSpec["languageComplexity"],
                         })
                       }
-                    />
-                  )}
-                  {isVisible("presentation.sentenceLength") && (
-                    <OptionSelect
-                      label={p("fields.sentenceLength")}
+                    >
+                      {PERSONALIZATION_OPTIONS.languageComplexity.map((v) => (
+                        <option key={v} value={v}>
+                          {opt(v)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Row>
+                )}
+                {isVisible("presentation.sentenceLength") && (
+                  <Row>
+                    <RowLabel>{t("fields.sentenceLength")}</RowLabel>
+                    <Select
                       value={presentation.sentenceLength ?? CONTENT_DEFAULT}
-                      options={PERSONALIZATION_OPTIONS.sentenceLength}
-                      optionLabel={optionLabel}
-                      onChange={(length) =>
+                      onChange={(e) =>
                         patchPresentation({
-                          sentenceLength: (length ||
+                          sentenceLength: (e.target.value ||
                             undefined) as UserPresentationSpec["sentenceLength"],
                         })
                       }
-                    />
-                  )}
-                  {isVisible("presentation.useAbbreviations") && (
-                    <CheckField
-                      label={p("fields.useAbbreviations")}
+                    >
+                      {SENTENCE_LENGTH_OPTIONS.map((v) => (
+                        <option key={v} value={v}>
+                          {opt(v)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Row>
+                )}
+                {isVisible("presentation.useAbbreviations") && (
+                  <Row>
+                    <RowLabel>{t("fields.useAbbreviations")}</RowLabel>
+                    <input
+                      type="checkbox"
                       checked={presentation.useAbbreviations ?? false}
-                      onChange={(checked) =>
+                      onChange={(e) =>
                         patchPresentation({
-                          useAbbreviations: checked || undefined,
+                          useAbbreviations: e.target.checked || undefined,
                         })
                       }
                     />
-                  )}
-                  <TextStyleFields
-                    presentation={presentation}
-                    onChange={patchPresentation}
-                    isVisible={isVisible}
-                    t={t}
-                    optionLabel={optionLabel}
-                  />
-                </>
-              )}
-              {contentVisible && (
-                <>
-                  <SectionTitle>{p("sections.content")}</SectionTitle>
-                  <CheckField
-                    label={p("fields.adaptContent")}
+                  </Row>
+                )}
+
+                {interfaceVisible && (
+                  <>
+                    <TextStyleFields
+                      presentation={presentation}
+                      onChange={patchPresentation}
+                      isVisible={isVisible}
+                    />
+                  </>
+                )}
+              </Section>
+            )}
+            {section1Visible && (section2Visible || section3Visible) && (
+              <DividerLine backgroundColor={BORDER} />
+            )}
+
+            {/* Section 2: adapt content flag */}
+            {section2Visible && (
+              <Section>
+                <SectionTitle>{t("sections.content")}</SectionTitle>
+                <CheckRow style={{ alignItems: "flex-start" }}>
+                  <RowLabel style={{ whiteSpace: "normal" }}>
+                    {t("fields.adaptContent")}
+                  </RowLabel>
+                  <input
+                    type="checkbox"
                     checked={content.adaptContentToUserProfile ?? false}
-                    onChange={(checked) =>
+                    onChange={(e) =>
                       patchContent({
-                        adaptContentToUserProfile: checked || undefined,
+                        adaptContentToUserProfile:
+                          e.target.checked || undefined,
                       })
                     }
                   />
-                  <Typography
-                    sx={{
-                      fontSize: 12,
-                      color: "var(--besser-gray-variant, #495057)",
-                    }}
-                  >
-                    {p("fields.adaptContentHint")}
-                  </Typography>
-                </>
-              )}
-              {modalityVisible && (
-                <>
-                  <SectionTitle>{p("sections.modality")}</SectionTitle>
-                  {isVisible("modality.inputModalities") && (
-                    <Row
-                      label={p("fields.input")}
-                      title={p("modalities.textAlwaysEnabled")}
-                    >
-                      <CheckField
-                        label={p("modalities.speech")}
-                        checked={(modality.inputModalities ?? []).includes(
-                          "speech"
-                        )}
-                        onChange={(checked) =>
-                          patchModality({
-                            inputModalities: speechModalities(checked),
-                          })
-                        }
-                      />
-                    </Row>
-                  )}
-                  {isVisible("modality.outputModalities") && (
-                    <Row
-                      label={p("fields.output")}
-                      title={p("modalities.textAlwaysEnabled")}
-                    >
-                      <CheckField
-                        label={p("modalities.speech")}
-                        checked={speechOutputEnabled}
-                        onChange={(checked) =>
-                          patchModality({
-                            outputModalities: speechModalities(checked),
-                          })
-                        }
-                      />
-                    </Row>
-                  )}
-                  {isVisible("modality.voiceGender") && (
-                    <OptionSelect
-                      label={p("fields.voiceGender")}
+                </CheckRow>
+                <div style={{ opacity: 0.6, fontSize: 12, marginTop: 2 }}>
+                  {t("fields.adaptContentHint")}
+                </div>
+              </Section>
+            )}
+            {section2Visible && section3Visible && (
+              <DividerLine backgroundColor={BORDER} />
+            )}
+
+            {/* Section 3: modality */}
+            {section3Visible && (
+              <Section>
+                <SectionTitle>{t("sections.modality")}</SectionTitle>
+                {isVisible("modality.inputModalities") && (
+                  <CheckRow>
+                    <RowLabel>{t("fields.input")}</RowLabel>
+                    <CheckGroup>
+                      <CheckLabel
+                        disabled
+                        title={t("modalities.textAlwaysEnabled")}
+                      >
+                        <input type="checkbox" checked readOnly disabled />
+                        {t("modalities.text")}
+                        <InfoMark title={t("modalities.textAlwaysEnabled")}>
+                          ⓘ
+                        </InfoMark>
+                      </CheckLabel>
+                      <CheckLabel>
+                        <input
+                          type="checkbox"
+                          checked={(modality.inputModalities ?? []).includes(
+                            "speech"
+                          )}
+                          onChange={(e) =>
+                            patchModality({
+                              inputModalities: speechModalities(
+                                e.target.checked
+                              ),
+                            })
+                          }
+                        />
+                        {t("modalities.speech")}
+                      </CheckLabel>
+                    </CheckGroup>
+                  </CheckRow>
+                )}
+                {isVisible("modality.outputModalities") && (
+                  <CheckRow>
+                    <RowLabel>{t("fields.output")}</RowLabel>
+                    <CheckGroup>
+                      <CheckLabel
+                        disabled
+                        title={t("modalities.textAlwaysEnabled")}
+                      >
+                        <input type="checkbox" checked readOnly disabled />
+                        {t("modalities.text")}
+                        <InfoMark title={t("modalities.textAlwaysEnabled")}>
+                          ⓘ
+                        </InfoMark>
+                      </CheckLabel>
+                      <CheckLabel>
+                        <input
+                          type="checkbox"
+                          checked={(modality.outputModalities ?? []).includes(
+                            "speech"
+                          )}
+                          onChange={(e) =>
+                            patchModality({
+                              outputModalities: speechModalities(
+                                e.target.checked
+                              ),
+                            })
+                          }
+                        />
+                        {t("modalities.speech")}
+                      </CheckLabel>
+                    </CheckGroup>
+                  </CheckRow>
+                )}
+                {isVisible("modality.voiceGender") && (
+                  <Row style={{ opacity: speechOutputEnabled ? 1 : 0.45 }}>
+                    <RowLabel>{t("fields.voiceGender")}</RowLabel>
+                    <Select
                       disabled={!speechOutputEnabled}
                       title={
                         speechOutputEnabled
                           ? undefined
-                          : p("fields.voiceGenderDisabled")
+                          : t("fields.voiceGenderDisabled")
                       }
                       value={modality.voiceGender ?? ""}
-                      options={PERSONALIZATION_OPTIONS.voiceGender}
-                      optionLabel={optionLabel}
-                      emptyLabel={p("original")}
-                      onChange={(gender) =>
+                      onChange={(e) =>
                         patchModality({
-                          voiceGender: (gender ||
+                          voiceGender: (e.target.value ||
                             undefined) as UserModalitySpec["voiceGender"],
                         })
                       }
-                    />
-                  )}
-                  {isVisible("modality.voiceSpeed") && (
-                    <Row
-                      label={p("fields.voiceSpeed")}
+                    >
+                      <option value="">{t("original")}</option>
+                      {PERSONALIZATION_OPTIONS.voiceGender.map((g) => (
+                        <option key={g} value={g}>
+                          {opt(g)}
+                        </option>
+                      ))}
+                    </Select>
+                  </Row>
+                )}
+                {isVisible("modality.voiceSpeed") && (
+                  <Row style={{ opacity: speechOutputEnabled ? 1 : 0.45 }}>
+                    <RowLabel>{t("fields.voiceSpeed")}</RowLabel>
+                    <Input
                       disabled={!speechOutputEnabled}
                       title={
                         speechOutputEnabled
                           ? undefined
-                          : p("fields.voiceSpeedDisabled")
+                          : t("fields.voiceSpeedDisabled")
                       }
-                    >
-                      <TextField
-                        size="small"
-                        type="number"
-                        sx={controlSx}
-                        disabled={!speechOutputEnabled}
-                        placeholder={p("original")}
-                        inputProps={{
-                          step: 0.1,
-                          "aria-label": p("fields.voiceSpeed"),
-                        }}
-                        value={modality.voiceSpeed ?? ""}
-                        onChange={(event) =>
-                          patchModality({
-                            voiceSpeed: parseNumber(event.target.value),
-                          })
-                        }
-                      />
-                    </Row>
-                  )}
-                </>
-              )}
-              {hasSuggestions && (
-                <Button
-                  size="small"
-                  variant="text"
-                  onClick={() => setShowAll((v) => !v)}
-                  sx={{ textTransform: "none", fontSize: 12, mt: 0.5, px: 0 }}
-                >
-                  {showAll ? p("showRecommended") : p("showAll")}
-                </Button>
-              )}
-            </TargetSection>
+                      type="number"
+                      placeholder={t("original")}
+                      step="0.1"
+                      value={modality.voiceSpeed ?? ""}
+                      onChange={(e) =>
+                        patchModality({
+                          voiceSpeed: parseNumber(e.target.value),
+                        })
+                      }
+                    />
+                  </Row>
+                )}
+              </Section>
+            )}
 
-            <TargetSection title={p("gui")} ariaLabel={p("guiAria")}>
-              <SectionTitle>{p("sections.presentation")}</SectionTitle>
-              <OptionSelect
-                label={p("fields.language")}
-                value={guiPresentation.language ?? "original"}
-                options={PERSONALIZATION_OPTIONS.language}
-                optionLabel={optionLabel}
-                onChange={(language) =>
-                  patchGuiPresentation({
-                    language:
-                      language === "original"
-                        ? undefined
-                        : (language as UserGuiPresentationSpec["language"]),
-                  })
-                }
-              />
-              <OptionSelect
-                label={p("fields.textComplexity")}
-                value={guiPresentation.languageComplexity ?? "original"}
-                options={["original", "simple"]}
-                optionLabel={(option) =>
-                  option === "simple" ? p("options.simpleText") : p("original")
-                }
-                onChange={(complexity) =>
-                  patchGuiPresentation({
-                    languageComplexity:
-                      complexity === "simple" ? "simple" : undefined,
-                  })
-                }
-              />
-              <OptionSelect
-                label={p("fields.sentenceLength")}
-                value={guiPresentation.sentenceLength ?? "original"}
-                options={PERSONALIZATION_OPTIONS.sentenceLength}
-                optionLabel={optionLabel}
-                onChange={(length) =>
-                  patchGuiPresentation({
-                    sentenceLength:
-                      length === "original"
-                        ? undefined
-                        : (length as UserGuiPresentationSpec["sentenceLength"]),
-                  })
-                }
-              />
+            {/* Show all / recommended toggle — only when a non-trivial filter is active */}
+            {hasSuggestions && (
+              <ShowAllToggle
+                type="button"
+                onClick={() => setShowAll((v) => !v)}
+              >
+                {showAll ? t("showRecommended") : t("showAll")}
+              </ShowAllToggle>
+            )}
+          </TargetSection>
+          <TargetSection aria-label={t("guiAria")}>
+            <TargetTitle>{t("gui")}</TargetTitle>
+            <Section>
+              <SectionTitle>{t("sections.presentation")}</SectionTitle>
+              <Row>
+                <RowLabel>{t("fields.language")}</RowLabel>
+                <Select
+                  value={guiPresentation.language ?? "original"}
+                  onChange={(event) =>
+                    patchGuiPresentation({
+                      language:
+                        event.target.value === "original"
+                          ? undefined
+                          : (event.target
+                              .value as UserGuiPresentationSpec["language"]),
+                    })
+                  }
+                >
+                  {LANGUAGE_OPTIONS.map((language) => (
+                    <option key={language} value={language}>
+                      {opt(language)}
+                    </option>
+                  ))}
+                </Select>
+              </Row>
+              <Row>
+                <RowLabel>{t("fields.textComplexity")}</RowLabel>
+                <Select
+                  value={guiPresentation.languageComplexity ?? "original"}
+                  onChange={(event) =>
+                    patchGuiPresentation({
+                      languageComplexity:
+                        event.target.value === "simple" ? "simple" : undefined,
+                    })
+                  }
+                >
+                  <option value="original">{t("original")}</option>
+                  <option value="simple">{t("options.simpleText")}</option>
+                </Select>
+              </Row>
+              <Row>
+                <RowLabel>{t("fields.sentenceLength")}</RowLabel>
+                <Select
+                  value={guiPresentation.sentenceLength ?? "original"}
+                  onChange={(event) =>
+                    patchGuiPresentation({
+                      sentenceLength:
+                        event.target.value === "original"
+                          ? undefined
+                          : (event.target
+                              .value as UserGuiPresentationSpec["sentenceLength"]),
+                    })
+                  }
+                >
+                  {SENTENCE_LENGTH_OPTIONS.map((length) => (
+                    <option key={length} value={length}>
+                      {opt(length)}
+                    </option>
+                  ))}
+                </Select>
+              </Row>
               <TextStyleFields
                 presentation={guiPresentation}
                 onChange={patchGuiPresentation}
-                t={t}
-                optionLabel={optionLabel}
               />
-              <SectionTitle>{p("sections.content")}</SectionTitle>
-              <CheckField
-                label={p("fields.adaptContent")}
-                checked={guiContent.adaptContentToUserProfile ?? false}
-                onChange={(checked) =>
-                  patchGuiContent({
-                    adaptContentToUserProfile: checked || undefined,
-                  })
-                }
-              />
-              <CheckField
-                label={p("fields.summarizeLongContent")}
-                checked={guiContent.summarizeLongContent ?? false}
-                onChange={(checked) =>
-                  patchGuiContent({
-                    summarizeLongContent: checked || undefined,
-                  })
-                }
-              />
-              <SectionTitle>{p("sections.modality")}</SectionTitle>
-              <CheckField
-                label={p("fields.readAloud")}
-                checked={spec.gui?.modality?.readAloud ?? false}
-                onChange={(checked) => {
-                  onChange(
-                    clean({
-                      ...spec,
-                      gui: {
-                        ...spec.gui,
-                        modality: { readAloud: checked || undefined },
-                      },
+            </Section>
+            <Section>
+              <SectionTitle>{t("sections.content")}</SectionTitle>
+              <CheckRow style={{ alignItems: "flex-start" }}>
+                <RowLabel style={{ whiteSpace: "normal" }}>
+                  {t("fields.adaptContent")}
+                </RowLabel>
+                <input
+                  type="checkbox"
+                  aria-label={t("fields.adaptContent")}
+                  checked={guiContent.adaptContentToUserProfile ?? false}
+                  onChange={(event) =>
+                    patchGuiContent({
+                      adaptContentToUserProfile:
+                        event.target.checked || undefined,
                     })
-                  )
-                  recordGuiRuleChange("readAloud", checked)
-                }}
-              />
-            </TargetSection>
-          </Box>
-        )}
-      </Box>
-    </ThemeProvider>
+                  }
+                />
+              </CheckRow>
+              <CheckRow as="label" style={{ alignItems: "flex-start" }}>
+                <RowLabel style={{ whiteSpace: "normal" }}>
+                  {t("fields.summarizeLongContent")}
+                </RowLabel>
+                <input
+                  type="checkbox"
+                  checked={guiContent.summarizeLongContent ?? false}
+                  onChange={(event) =>
+                    patchGuiContent({
+                      summarizeLongContent: event.target.checked || undefined,
+                    })
+                  }
+                />
+              </CheckRow>
+            </Section>
+            <Section>
+              <SectionTitle>{t("sections.modality")}</SectionTitle>
+              <CheckRow as="label">
+                <RowLabel>{t("fields.readAloud")}</RowLabel>
+                <input
+                  type="checkbox"
+                  checked={spec.gui?.modality?.readAloud ?? false}
+                  onChange={(event) => {
+                    onChange(
+                      clean({
+                        ...spec,
+                        gui: {
+                          ...spec.gui,
+                          modality: {
+                            readAloud: event.target.checked || undefined,
+                          },
+                        },
+                      })
+                    )
+                    recordGuiRuleChange("readAloud", event.target.checked)
+                  }}
+                />
+              </CheckRow>
+            </Section>
+          </TargetSection>
+        </div>
+      )}
+    </Wrapper>
   )
 }
+
+export const PersonalizationEditor = ({ locale, ...props }: Props) => (
+  <HostLocaleContext.Provider value={locale}>
+    <PersonalizationEditorBase {...props} />
+  </HostLocaleContext.Provider>
+)

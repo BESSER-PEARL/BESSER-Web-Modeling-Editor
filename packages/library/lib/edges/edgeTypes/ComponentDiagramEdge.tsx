@@ -1,8 +1,4 @@
-import {
-  getCollaborationDirection,
-  type CollaborationDirection,
-} from "@/utils/componentTokens"
-import { BaseEdge } from "@xyflow/react"
+import { BaseEdge, useInternalNode } from "@xyflow/react"
 import { usePopoverAnchor } from "@/hooks/usePopoverAnchor"
 import {
   BaseEdgeProps,
@@ -21,6 +17,13 @@ import { getCustomColorsFromDataForEdge } from "@/utils/layoutUtils"
 import { EdgeInlineMarkers } from "@/components/svgs/edges/InlineMarker"
 import { resolveRequiredInterfaceEdgeType } from "@/utils"
 import { EdgeMiddleLabels } from "../labelTypes/EdgeMiddleLabels"
+import { getCollaborationDirection, type CollaborationDirection } from "@/utils/agenticTokens"
+import {
+  bindingOf,
+  isCapabilityDependency,
+  isRequiredLink,
+  COMPONENT_PROVIDED,
+} from "@/utils/componentProfile"
 
 const COMPONENT_REQUIRED_INTERFACE_TYPES = [
   "ComponentRequiredInterface",
@@ -44,7 +47,8 @@ export const ComponentDiagramEdge = ({
   data,
   selected,
 }: BaseEdgeProps) => {
-  const [anchorEl, anchorRef] = usePopoverAnchor<SVGForeignObjectElement>()
+  const [anchorEl, anchorRef] =
+    usePopoverAnchor<SVGForeignObjectElement>()
   const { handleDelete } = useToolbar({ id })
 
   const config = useEdgeConfig(
@@ -70,6 +74,27 @@ export const ComponentDiagramEdge = ({
   const setPopOverElementId = usePopoverStore(
     useShallow((state) => state.setPopOverElementId)
   )
+
+  // A bound capability dependency is an assembly connector: socket to lollipop.
+  const binding =
+    type === "ComponentDependency"
+      ? bindingOf({ id, source, target, data: data as Record<string, unknown> })
+      : undefined
+  const requiredNode = useInternalNode(binding?.required ?? "")
+  const providedNode = useInternalNode(binding?.provided ?? "")
+  const assembly =
+    !!binding &&
+    isCapabilityDependency({ id, source, target, data: data as Record<string, unknown> }) &&
+    requiredNode?.type === "componentInterface" &&
+    providedNode?.type === "componentInterface" &&
+    edges.some((e) => isRequiredLink(e) && e.source === source && e.target === binding.required) &&
+    edges.some((e) => e.type === COMPONENT_PROVIDED && e.source === target && e.target === binding.provided)
+  const reciprocal =
+    type === "ComponentDependency" &&
+    getCollaborationDirection({
+      stereotype: data?.stereotype as string | undefined,
+      collaborationDirection: data?.collaborationDirection as CollaborationDirection | undefined,
+    }) === "reciprocal"
 
   const dynamicEdgeType = resolveRequiredInterfaceEdgeType({
     type,
@@ -112,26 +137,38 @@ export const ComponentDiagramEdge = ({
     sourceHandleId,
     targetHandleId,
     data,
-    allowMidpointDragging,
-    enableReconnection: true,
+    allowMidpointDragging: allowMidpointDragging && !assembly,
+    enableReconnection: !binding,
     enableStraightPath: false,
   })
 
   const { strokeColor, textColor } = getCustomColorsFromDataForEdge(data)
   // Only a dependency owns a stereotype; one left over after a type switch stays hidden.
+  // An assembly connector shows no stereotype.
   const stereotype =
-    type === "ComponentDependency" ? data?.stereotype : undefined
-  // A reciprocal collaboration has no direction: no arrowhead.
-  const reciprocal =
-    type === "ComponentDependency" &&
-    getCollaborationDirection({
-      stereotype,
-      collaborationDirection: (
-        data as { collaborationDirection?: CollaborationDirection } | undefined
-      )?.collaborationDirection,
-    }) === "reciprocal"
-  const shownMarkerEnd = reciprocal ? undefined : markerEnd
-  const markerKey = `${id}-${markerStart ?? "none"}-${shownMarkerEnd ?? "none"}`
+    type === "ComponentDependency" && !assembly ? data?.stereotype : undefined
+  const centerOf = (node: typeof requiredNode) =>
+    node
+      ? {
+          x: node.internals.positionAbsolute.x + (node.measured?.width ?? node.width ?? 0) / 2,
+          y: node.internals.positionAbsolute.y + (node.measured?.height ?? node.height ?? 0) / 2,
+        }
+      : undefined
+  const assemblyFrom = assembly ? centerOf(requiredNode) : undefined
+  const assemblyTo = assembly ? centerOf(providedNode) : undefined
+  const assemblyPath =
+    assemblyFrom && assemblyTo
+      ? `M ${assemblyFrom.x} ${assemblyFrom.y} L ${assemblyTo.x} ${assemblyTo.y}`
+      : undefined
+  const path = assemblyPath ?? currentPath
+  // An assembly is a plain line; a reciprocal collaboration has no arrowhead.
+  const shownMarkerEnd = assemblyPath || reciprocal ? undefined : markerEnd
+  const shownMarkerStart = assemblyPath || reciprocal ? undefined : markerStart
+  const middle =
+    assemblyFrom && assemblyTo
+      ? { x: (assemblyFrom.x + assemblyTo.x) / 2, y: (assemblyFrom.y + assemblyTo.y) / 2 }
+      : edgeData.pathMiddlePosition
+  const markerKey = `${id}-${shownMarkerStart ?? "none"}-${shownMarkerEnd ?? "none"}`
 
   return (
     <AssessmentSelectableWrapper elementId={id} asElement="g">
@@ -140,13 +177,15 @@ export const ComponentDiagramEdge = ({
           <BaseEdge
             key={markerKey}
             id={id}
-            path={currentPath}
+            path={path}
             pointerEvents="none"
+            data-testid={assemblyPath ? "component-assembly" : undefined}
             style={{
               stroke: strokeColor,
-              strokeDasharray: isReconnectingRef.current
-                ? "none"
-                : strokeDashArray,
+              strokeDasharray:
+                isReconnectingRef.current || assemblyPath
+                  ? "none"
+                  : strokeDashArray,
               transition: hasInitialCalculation
                 ? "opacity 0.1s ease-in"
                 : "none",
@@ -156,9 +195,9 @@ export const ComponentDiagramEdge = ({
 
           {!isReconnectingRef.current && (
             <EdgeInlineMarkers
-              pathD={currentPath}
+              pathD={path}
               markerEnd={shownMarkerEnd}
-              markerStart={markerStart}
+              markerStart={shownMarkerStart}
               strokeColor={strokeColor}
             />
           )}
@@ -166,7 +205,7 @@ export const ComponentDiagramEdge = ({
           <path
             ref={pathRef}
             className="edge-overlay"
-            d={overlayPath}
+            d={assemblyPath ?? overlayPath}
             fill="none"
             strokeWidth={EDGES.EDGE_HIGHLIGHT_STROKE_WIDTH}
             pointerEvents="stroke"
@@ -175,7 +214,7 @@ export const ComponentDiagramEdge = ({
             }}
           />
 
-          <EdgeEndpointMarkers
+          {!assemblyPath && <EdgeEndpointMarkers
             sourcePoint={sourcePoint}
             targetPoint={targetPoint}
             isDiagramModifiable={isDiagramModifiable}
@@ -184,11 +223,12 @@ export const ComponentDiagramEdge = ({
             pathType="step"
             onSourcePointerDown={(e) => handleEndpointPointerDown(e, "source")}
             onTargetPointerDown={(e) => handleEndpointPointerDown(e, "target")}
-          />
+          />}
 
           {isDiagramModifiable &&
             !isReconnectingRef.current &&
             allowMidpointDragging &&
+            !assemblyPath &&
             midpoints.map((point, midPointIndex) => (
               <circle
                 className="edge-circle"
@@ -206,7 +246,7 @@ export const ComponentDiagramEdge = ({
         </g>
 
         <EdgeMiddleLabels
-          pathMiddlePosition={edgeData.pathMiddlePosition}
+          pathMiddlePosition={middle}
           isMiddlePathHorizontal={edgeData.isMiddlePathHorizontal}
           textColor={textColor}
           stereotype={stereotype}
@@ -214,7 +254,7 @@ export const ComponentDiagramEdge = ({
 
         <CommonEdgeElements
           id={id}
-          pathMiddlePosition={edgeData.pathMiddlePosition}
+          pathMiddlePosition={middle}
           isDiagramModifiable={isDiagramModifiable}
           assessments={assessments}
           anchorRef={anchorRef}

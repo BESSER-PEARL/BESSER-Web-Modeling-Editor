@@ -180,7 +180,11 @@
       "connectGitHub": "Connecta GitHub per desplegar",
       "publishToRender": "Publica a Render…",
       "connectGitHubFirstHint": "Connecta GitHub primer",
-      "goLive": "Posa en línia des de GitHub"
+      "goLive": "Posa en línia des de GitHub",
+      "testLink": "Obtenir un enllaç de prova",
+      "testLinkNeedsWebApp": "Cal un diagrama de classes i una GUI",
+      "showTestApp": "Mostra l'aplicació de prova a l'editor",
+      "hideTestApp": "Amaga l'aplicació de prova"
     },
     "community": {
       "title": "Comunitat",
@@ -657,8 +661,8 @@
       "noLinkedAgents": "Encara no hi ha cap agent enllaçat a un artefacte. Deriveu el diagrama de desplegament mitjançant BPMN → Component per connectar els contextos d'agent."
     },
     "readAloudAudio": {
-      "title": "Voleu generar sense àudio?",
-      "description": "No s'ha pogut crear l'àudio dels textos llegits en veu alta: {{reason}} Voleu generar igualment l'aplicació web, sense l'àudio? Els textos es mantenen com a text normal.",
+      "title": "Generar sense àudio?",
+      "description": "No s'ha pogut crear l'àudio dels textos de lectura en veu alta: {{reason}} Vols generar l'aplicació web igualment, sense l'àudio? Els textos es mantenen com a text pla.",
       "confirm": "Genera sense àudio"
     }
   },
@@ -739,7 +743,6 @@
         "description": "Tria com vols iniciar la teva sessió de modelatge i obrir el teu espai de treball.",
         "heroTitle": "Inicia el teu espai de modelatge",
         "heroBody": "BESSER (Better Smart Software Faster) és una plataforma de codi obert dirigida per models per al disseny, la generació i el desplegament d'UML. Tria un camí a continuació per iniciar el teu projecte ràpidament.",
-        "cardCreate": {},
         "cardSpreadsheet": {
           "title": "Des de dades",
           "description": "Generar un diagrama de classes des de fitxers CSV/XLSX o una API estadística (SDMX)."
@@ -1004,7 +1007,9 @@
         "pitch": "Guarda els teus projectes als teus propis repositoris de GitHub",
         "connectedAs": "Connectat com a {{username}}",
         "connected": "Connectat a GitHub",
-        "connect": "Connecta GitHub"
+        "connect": "Connecta GitHub",
+        "fromCode": "Ja tens codi? Obre un repositori de GitHub i BESSER proposa un diagrama de classes a partir de les seves classes de dades.",
+        "openRepository": "Obre un repositori"
       }
     },
     "storageCleanup": {
@@ -1102,14 +1107,16 @@
       "repoCreationFailed": "No s'ha pogut crear el repositori",
       "invalidGitHubUrl": "URL de GitHub no vàlida. Proporciona una URL vàlida d'un repositori de GitHub.",
       "fetchingFromGitHub": "S'està obtenint {{filename}} de GitHub…",
-      "fileNotFound": "No s'ha trobat el fitxer a GitHub. Comprova l'URL i torna-ho a provar.",
+      "fileNotFound": "No s'ha trobat el fitxer a GitHub, o el teu compte de GitHub no hi té accés. Comprova l'URL i torna-ho a provar.",
       "fetchFileFailed": "No s'ha pogut obtenir el fitxer de GitHub: {{status}}",
       "importProjectSuccess": "Projecte importat correctament: {{name}}",
       "importModelFailed": "No s'ha pogut importar el model de GitHub",
       "starThanks": "Gràcies per marcar BESSER amb una estrella!",
       "starFailed": "No s'ha pogut actualitzar l'estrella",
       "starPrompt": "El teu codi és a punt. Si BESSER t'ha estalviat temps, una ⭐ a GitHub ajuda altres persones a trobar-lo.",
-      "starPromptAction": "Dona una estrella a GitHub"
+      "starPromptAction": "Dona una estrella a GitHub",
+      "privateFileConnect": "Pot ser que aquest fitxer sigui en un repositori privat. Connecta't a GitHub per obrir-lo.",
+      "connectToOpenFile": "Connecta amb GitHub"
     },
     "push": {
       "changeRepo": "Canvia el repositori",
@@ -1738,7 +1745,43 @@
       "downloadAndGithubUntil": "Baixada disponible fins a les {{download}}; desar a GitHub fins a les {{github}}.",
       "expiredNoLifetime": "Aquest resultat ja no està disponible al servidor. Torna a generar per obtenir-ne una còpia nova.",
       "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
-      "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…"
+      "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
+      "resume": "Reprèn",
+      "resumeHint": "El servidor ha conservat el progrés d'aquesta execució: pot continuar des de l'últim pas desat.",
+      "checklist": "Llista de tasques: {{done}} de {{total}} fetes",
+      "checklistBlocked": "{{count}} bloquejades",
+      "checklistState": {
+        "open": "Pendent",
+        "done": "Feta",
+        "blocked": "Bloquejada",
+        "dropped": "Descartada, no es va demanar"
+      },
+      "stoppedTitle": "Aturat — fitxers conservats",
+      "stoppedBeforeChecks": "Has aturat aquesta execució abans de les comprovacions finals: els fitxers que va escriure es conserven, però no s'ha compilat, iniciat ni comprovat res. Una edició posterior parteix d'ells.",
+      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells.",
+      "finishNow": "Acabar ara",
+      "finishing": "Acabant…",
+      "showEarlierNotes": "Mostra les notes anteriors",
+      "hideEarlierNotes": "Amaga les notes anteriors",
+      "finishNowHint": "Deixar de treballar i executar les comprovacions finals sobre el que ha fet l'agent, per obtenir un resultat comprovat.",
+      "finishNowChecksBegun": "Les comprovacions finals ja han començat.",
+      "finishingNote": "L'agent s'atura al pas següent i executa les comprovacions finals sobre el que té.",
+      "finishNowFailed": "No s'ha pogut contactar amb l'execució; continua treballant. Torna-ho a provar o atura-la.",
+      "finishedEarly": "Has demanat que aquesta execució acabés abans: ha deixat de treballar i ha executat les comprovacions finals sobre el que tenia. Els punts de la llista que han quedat pendents no s'han fet.",
+      "modelOffer": {
+        "title": "L'execució ha afegit al model",
+        "intro": "El teu diagrama encara no ho mostra.",
+        "editedWarning": "El teu diagrama ha canviat després que comencés aquesta execució, o l'editor no ho pot saber. Reemplaçar-lo posa el diagrama de classes de l'execució en lloc del teu: es perden els canvis que hi has fet des que va començar l'execució.",
+        "update": "Actualitza el meu diagrama",
+        "replace": "Reemplaça el meu diagrama",
+        "notNow": "Ara no",
+        "show": "Mostra el que l'execució ha afegit al model",
+        "updated": "El teu diagrama ara inclou el que l'execució ha afegit al model.",
+        "expired": "El model de l'execució ja no és al servidor. Torna a generar per obtenir-lo.",
+        "failed": "No s'ha pogut carregar el model de l'execució.",
+        "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte.",
+        "invalidModel": "No s'ha pogut llegir el model de l'execució."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1803,6 +1846,12 @@
         "modified": "Canviat",
         "deleted": "Eliminat"
       }
+    },
+    "changeTarget": {
+      "app": "Els canvis van a: l'aplicació",
+      "model": "Els canvis van a: el model",
+      "appTitle": "El teu proper canvi va a l'aplicació generada (el seu codi). Fes clic per canviar els diagrames.",
+      "modelTitle": "El teu proper canvi va al model (els diagrames). Fes clic per canviar l'aplicació generada."
     }
   },
   "deploy": {
@@ -1863,7 +1912,8 @@
       "openBlueprint": "Obre el Blueprint de Render",
       "viewRepo": "Mostra el repositori de GitHub",
       "filesChanged_one": "{{count}} fitxer canviat.",
-      "filesChanged_other": "{{count}} fitxers canviats."
+      "filesChanged_other": "{{count}} fitxers canviats.",
+      "liveAfterApply": "Estarà en línia uns minuts després de fer clic a Apply a Render."
     },
     "toasts": {
       "availableFor": "El desplegament està disponible per a diagrames d'aplicació web i d'agent.",
@@ -1874,6 +1924,65 @@
       "repoNameRequired": "El nom del repositori és obligatori.",
       "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
       "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
+    },
+    "testLink": {
+      "title": "Enllaç de prova",
+      "description": "L'aplicació web d'aquest projecte, en un enllaç temporal. No cal cap compte de GitHub.",
+      "anyone": "Qualsevol persona que tingui l'enllaç pot obrir l'aplicació.",
+      "testDataOnly": "Feu servir només dades de prova inventades: res personal ni confidencial.",
+      "noData": "L'aplicació comença sense dades.",
+      "removedAfter": "S'elimina després de {{duration}}.",
+      "removedLater": "S'elimina automàticament després d'un temps limitat.",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dies",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} hores",
+      "get": "Obtenir un enllaç de prova",
+      "checking": "S'està comprovant l'enllaç de prova…",
+      "deploying": "S'està desplegant l'aplicació web…",
+      "deployingHint": "Triga uns 20 segons. Podeu tancar aquesta finestra; el desplegament continua.",
+      "ready": "L'enllaç de prova és a punt.",
+      "open": "Obre l'aplicació",
+      "copy": "Copia l'enllaç",
+      "copied": "Copiat",
+      "expires": "En línia fins al {{date}}",
+      "redeployHint": "Tornar a desplegar substitueix l'aplicació per l'aplicació web generada a partir del model.",
+      "deployAgain": "Torna a desplegar",
+      "remove": "Elimina",
+      "removed": "S'ha eliminat l'enllaç de prova.",
+      "failedFallback": "No s'ha pogut desplegar l'aplicació.",
+      "expired": "Aquest enllaç de prova ha caducat o s'ha eliminat. Un de nou tindrà una adreça nova.",
+      "dataOnUpdate": "Després d'una actualització, l'aplicació conserva les dades si només n'ha canviat l'aspecte, i comença buida si n'ha canviat el model de dades o el backend.",
+      "fromGenerator": "Generada a partir del model",
+      "fromAgentRun": "Escrita pel Spec-Driven Agent",
+      "errorDetails": "Detalls",
+      "previousStillOnline": "La versió anterior continua en línia.",
+      "tryApp": "Prova l'aplicació",
+      "updateAnyway": "Actualitza l'aplicació de prova igualment",
+      "updateAnywayHint": "Aquesta execució ha informat de problemes, per això l'aplicació de prova no s'ha actualitzat automàticament.",
+      "replaceAgentAppTitle": "Voleu substituir l'aplicació de l'agent?",
+      "replaceAgentApp": "L'aplicació que va escriure el Spec-Driven Agent se substituirà per l'aplicació web generada a partir del model.",
+      "replace": "Substitueix"
+    },
+    "appPreview": {
+      "title": "Aplicació de prova",
+      "show": "Mostra a l'editor",
+      "frameTitle": "L'aplicació de prova del projecte",
+      "reload": "Torna a carregar l'aplicació",
+      "openInNewTab": "Obre en una pestanya nova",
+      "close": "Tanca el panell",
+      "noApp": "Aquest projecte encara no té cap aplicació de prova.",
+      "noAppHint": "Obteniu un enllaç de prova per desplegar l'aplicació web generada a partir d'aquest projecte i proveu-la aquí, al costat del model.",
+      "deployingHint": "Triga uns 20 segons. L'aplicació apareix aquí quan és a punt.",
+      "loading": "S'està carregant l'aplicació…",
+      "resize": "Canvia la mida del panell de l'aplicació de prova",
+      "updating": "S'està actualitzant l'aplicació de prova…",
+      "updatingHint": "La versió actual continua en línia fins que la nova és a punt.",
+      "updateFailed": "L'actualització ha fallat. La versió anterior continua funcionant.",
+      "remove": "Elimina l'aplicació de prova",
+      "removeTitle": "Voleu eliminar l'aplicació de prova?",
+      "removeDescription": "L'enllaç deixa de funcionar i les dades de l'aplicació s'eliminen. La podeu tornar a desplegar més tard.",
+      "dismissWarning": "Descarta l'avís"
     }
   },
   "diagramTypes": {
@@ -2239,7 +2348,22 @@
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
       "description": "Ha ocorregut un error inesperat. Si us plau, intenta recarregar l'aplicació.",
-      "reload": "Recarrega l'aplicació"
+      "reload": "Recarrega l'aplicació",
+      "downloadBackup": "Baixa una còpia de seguretat dels meus projectes",
+      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge.",
+      "resetLink": "Restableix les dades locals…",
+      "confirmTitle": "Vols eliminar tot el que l'editor desa en aquest navegador?",
+      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. L'editor desa una còpia de seguretat en aquest navegador i ofereix restaurar-la en la propera càrrega; un cop eliminada aquesta còpia, o si s'esborren les dades del lloc del navegador, no es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
+      "confirmReset": "Elimina les dades locals i recarrega",
+      "cancel": "Cancel·la",
+      "noRoomForCopy": "L'editor no ha pogut desar una còpia de seguretat interna en aquest navegador (probablement l'emmagatzematge és ple), així que aquesta eliminació no es podria desfer. Baixa la còpia de seguretat abans de continuar.",
+      "recoveryNotice": "Les teves dades locals s'han restablert. L'editor ha desat en aquest navegador una còpia de seguretat del que va eliminar.",
+      "restore": "Restaura les meves dades",
+      "restoreFailed": "No s'ha pogut restaurar la còpia de seguretat: l'emmagatzematge d'aquest navegador és ple. Allibera espai i torna-ho a provar.",
+      "discard": "Elimina la còpia de seguretat",
+      "discardConfirm": "Vols eliminar definitivament la còpia de seguretat? Els projectes que conté no es podran recuperar després.",
+      "discardConfirmButton": "Elimina la còpia definitivament",
+      "openWithoutLastProject": "Obre sense carregar l'últim projecte"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",
@@ -2362,13 +2486,13 @@
       "failed": "Ha fallat la importació: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Vols validar aquest model d'usuari abans de sortir?",
-      "description": "Has canviat aquest model d'usuari des de l'última validació.",
-      "confirmLabel": "Valida ara",
-      "cancelLabel": "Surt sense validar"
+      "title": "Valida els teus models abans de passar a la tasca següent",
+      "description": "Aquest model d'usuari no s'ha validat després dels teus darrers canvis.",
+      "confirmLabel": "Validar models",
+      "cancelLabel": "Ignora"
     },
     "leaveWithIssues": {
-      "title": "Aquest model d'usuari té errors de validació. Vols sortir igualment?",
+      "title": "Hi ha problemes amb el teu diagrama, encara vols sortir d'aquest model?",
       "description": "La comprovació de qualitat ha trobat errors. Pots quedar-te per corregir-los o sortir d'aquest model igualment.",
       "confirmLabel": "Surt del model",
       "cancelLabel": "Queda't"
@@ -2852,26 +2976,26 @@
         "replaceWithBase": "Substitueix per la base",
         "untitledPage": "Pàgina sense títol",
         "copySuffix": "Còpia",
-        "definedGuiRules": "Regles de personalització de la interfície definides",
-        "definedGuiRulesDescription": "La pàgina s'adapta amb les regles d'interfície d'aquest perfil per al contingut, el text i l'estil. L'adaptació del contingut i els canvis de text fan servir un LLM.",
+        "definedGuiRules": "Regles de personalització de la GUI definides",
+        "definedGuiRulesDescription": "La pàgina s'adapta amb les regles de contingut, text i estil de la GUI d'aquest perfil. L'adaptació del contingut i els canvis de text utilitzen un LLM.",
         "pagesLabel": "Pàgines",
         "allPages": "Totes les pàgines",
-        "guiSettings_one": "{{count}} ajust d'interfície definit per a aquest perfil.",
-        "guiSettings_other": "{{count}} ajustos d'interfície definits per a aquest perfil.",
+        "guiSettings_one": "{{count}} ajust de GUI definit per a aquest perfil.",
+        "guiSettings_other": "{{count}} ajustos de GUI definits per a aquest perfil.",
         "readAloudHint": " La lectura en veu alta afegeix controls de reproducció sota els blocs de text.",
-        "noGuiRules": "No hi ha regles d'interfície definides per a aquest perfil. Afegiu-les primer al perfil d'usuari a GUI → Presentació, Contingut o Modalitat.",
+        "noGuiRules": "No hi ha cap regla de GUI definida per a aquest perfil. Afegeix-les primer al perfil d'usuari, a GUI ? Presentació, Contingut o Modalitat.",
         "translatePage": "S'està traduint el text de la pàgina",
         "personalizePageText": "S'està personalitzant el text de la pàgina",
-        "visualFallbackText": "Voleu continuar només amb les regles visuals? La personalització del text ha fallat, de manera que es mantindrà la redacció original.",
-        "visualFallbackRules": "Voleu continuar aplicant les regles d'interfície definides a la pàgina base?",
-        "visualFallbackCopy": "Voleu crear igualment una còpia per personalitzar-la a mà?",
+        "visualFallbackText": "Vols continuar només amb les regles visuals? La personalització del text ha fallat, de manera que es mantindrà la redacció original.",
+        "visualFallbackRules": "Vols continuar aplicant les regles de GUI definides a la pàgina base?",
+        "visualFallbackCopy": "Vols crear igualment una còpia per personalitzar-la manualment?",
         "applyVisualRules": "Aplica les regles visuals",
         "applyRules": "Aplica les regles",
-        "variantExistsRulesDescription": "Ja existeix una variant personalitzada per a «{{name}}». Si la torneu a crear, el contingut actual se substituirà per la pàgina base i s'aplicaran les regles d'interfície definides. Voleu continuar?",
-        "regenerateAi": "Torna a generar amb IA",
+        "variantExistsRulesDescription": "Ja existeix una variant personalitzada per a \"{{name}}\". Si la tornes a crear, el contingut actual es substituirà per la pàgina base i s'aplicaran les regles de GUI definides. Vols continuar?",
+        "regenerateAi": "Regenera amb IA",
         "createVariantsTitle": "Crea variants de pàgina",
-        "createVariantsDescription": "Trieu un perfil d'usuari i les pàgines que voleu personalitzar.",
-        "createVariants": "Crea les variants"
+        "createVariantsDescription": "Tria un perfil d'usuari i les pàgines que vols personalitzar.",
+        "createVariants": "Crea variants"
       },
       "columnsManager": {
         "title": "Columnes de la taula",
@@ -3073,15 +3197,15 @@
         "generating": "S'està generant…",
         "generatingAudio": "S'està generant l'àudio…",
         "aiVoice": "Veu generada per IA",
-        "previewFailed": "La previsualització d'àudio ha fallat. Premeu Reprodueix per tornar-ho a provar.",
-        "playbackFailed": "No s'ha pogut reproduir l'àudio. Premeu Reprodueix per tornar-lo a generar.",
+        "previewFailed": "Ha fallat la previsualització de l'àudio. Prem Reprodueix per tornar-ho a provar.",
+        "playbackFailed": "No s'ha pogut reproduir l'àudio. Prem Reprodueix per generar-lo de nou.",
         "errors": {
-          "unexpectedResponse": "El servei d'àudio ha retornat una resposta inesperada. Torneu-ho a provar més tard.",
-          "noReadableText": "Aquest element no té text llegible per previsualitzar.",
-          "oneBlockAtATime": "Previsualitzeu un bloc de text cada vegada.",
-          "invalidClip": "El servei d'àudio ha retornat un clip no vàlid. Torneu-ho a provar.",
+          "unexpectedResponse": "El servei d'àudio ha retornat una resposta inesperada. Torna-ho a provar més tard.",
+          "noReadableText": "Aquest element no té cap text llegible per previsualitzar.",
+          "oneBlockAtATime": "Previsualitza només un bloc de text alhora.",
+          "invalidClip": "El servei d'àudio ha retornat un clip no vàlid. Torna-ho a provar.",
           "unavailable": "La previsualització d'àudio no està disponible en aquest servidor.",
-          "timeout": "S'ha esgotat el temps de generació de l'àudio. Proveu-ho amb un bloc de text més curt.",
+          "timeout": "La generació d'àudio ha superat el temps d'espera. Torna-ho a provar amb un bloc de text més curt.",
           "canceled": "Previsualització cancel·lada"
         }
       }
@@ -3542,7 +3666,12 @@
         "connectHint": "Arrossega d'un node d'origen a un node de destinació per crear una relació. Les posicions dels nodes queden bloquejades mentre aquest mode és actiu: Esc per sortir.",
         "raiseLimit": "augmenta el límit a la configuració del KG",
         "undoTooltip": "Desfés (Ctrl+Z)",
-        "redoTooltip": "Refés (Ctrl+Y)"
+        "redoTooltip": "Refés (Ctrl+Y)",
+        "counts": "{{nodes}} · {{relations}}",
+        "nodesFragment_one": "{{count}} node",
+        "nodesFragment_other": "{{count}} nodes",
+        "relationsFragment_one": "{{count}} relació",
+        "relationsFragment_other": "{{count}} relacions"
       },
       "canvasControls": {
         "autoLayout": "Disposició automàtica",
@@ -4093,7 +4222,7 @@
       "profileLevel": "Usuari (nivell de perfil)",
       "element": "element",
       "unnamedProfile": "perfil sense nom",
-      "conflict": "Conflicte de personalització al perfil {{profile}}: el camp «{{field}}» té valors incompatibles: {{details}}."
+      "conflict": "Conflicte de personalització al perfil {{profile}}: el camp \"{{field}}\" té valors incompatibles: {{details}}."
     }
   },
   "quantum": {
@@ -4998,19 +5127,19 @@
     "applyingHint": "Això pot trigar fins a un minut. Si us plau, espereu.",
     "title": "Personalitza",
     "description": "Crea una variant personalitzada del model d'agent a partir d'un perfil d'usuari",
-    "selectProfile": "Seleccioneu un perfil d'usuari",
-    "selectProfilePlaceholder": "Trieu un perfil...",
+    "selectProfile": "Selecciona un perfil d'usuari",
+    "selectProfilePlaceholder": "Tria un perfil...",
     "noProfiles": "No hi ha perfils d'usuari disponibles",
-    "noAgentDiagram": "No hi ha cap diagrama d'agent actiu",
+    "noAgentDiagram": "Actualment no hi ha cap diagrama d'agent actiu",
     "notAgentDiagram": "El diagrama actiu no és un diagrama d'agent",
     "profileNotFound": "No s'ha trobat el perfil seleccionat",
-    "noValidBase": "No s'ha pogut determinar el model d'agent base",
-    "noValidProfiles": "No s'han trobat perfils vàlids al diagrama seleccionat",
+    "noValidBase": "No s'ha pogut resoldre el model d'agent base",
+    "noValidProfiles": "No s'ha trobat cap perfil vàlid al diagrama seleccionat",
     "applying": "S'està aplicant la personalització...",
     "apply": "Aplica la personalització",
-    "success": "La personalització s'ha aplicat correctament",
+    "success": "Personalització aplicada correctament",
     "transformFailed": "La personalització ha fallat: {{message}}",
-    "transformTimeout": "S'ha esgotat el temps de la sol·licitud de personalització (>10 minuts)",
+    "transformTimeout": "La sol·licitud de personalització ha superat el temps d'espera (>10 minuts)",
     "error": "No s'ha pogut aplicar la personalització",
     "unnamedUser": "Usuari sense nom"
   },
@@ -5039,16 +5168,16 @@
     "validating": "Validant...",
     "validationFailed": "El diagrama té errors de validació. Si us plau, corregiu-los abans d'aplicar les recomanacions.",
     "methodRag": "RAG",
-    "applySelected_one": "Aplica ({{count}} canvi)",
+    "applySelected_one": "Aplicar ({{count}} canvi)",
     "fields": {
-      "language": "Idioma",
-      "conversationalTone": "To de conversa",
+      "language": "Llengua",
+      "conversationalTone": "To conversacional",
       "explanationStyle": "Estil d'explicació",
       "languageComplexity": "Complexitat del llenguatge",
-      "sentenceLength": "Llargada de les frases",
-      "useAbbreviations": "Fes servir abreviatures",
+      "sentenceLength": "Longitud de les frases",
+      "useAbbreviations": "Utilitza abreviatures",
       "fontSize": "Mida de la lletra",
-      "fontFamily": "Família tipogràfica",
+      "fontFamily": "Família de lletra",
       "lineSpacing": "Interlineat",
       "alignment": "Alineació",
       "textColor": "Color del text",
@@ -5061,45 +5190,45 @@
     }
   },
   "personalizationOverview": {
-    "title": "Resum de la personalització",
-    "description": "Vegeu els vostres models d'usuari, els agents i les interfícies web predeterminats i quines personalitzacions s'han aplicat.",
+    "title": "Resum de personalització",
+    "description": "Consulta els teus models d'usuari, els teus agents i interfícies web per defecte, i les personalitzacions que s'han aplicat.",
     "step1": "1. Models d'usuari",
-    "step2": "2. Productes predeterminats i personalització aplicada",
-    "noProfiles": "No s'ha trobat cap perfil d'usuari. Afegiu primer un element User a un diagrama d'usuaris.",
+    "step2": "2. Productes per defecte i personalització aplicada",
+    "noProfiles": "No s'ha trobat cap perfil d'usuari. Afegeix primer un element User a un diagrama d'usuari.",
     "settings_one": "{{count}} ajust definit",
     "settings_other": "{{count}} ajustos definits",
     "noSettings": "Falta: cap regla de personalització",
-    "noSettingsHint": "Falten regles de personalització: hi ha un model d'usuari definit, però cap regla indica com adaptar-hi els agents i les interfícies web. Feu doble clic en un element o atribut del perfil per afegir regles, o feu servir Recomana personalització.",
-    "noTargets": "Aquest projecte encara no té cap agent ni interfície web. Creeu-ne un per personalitzar-lo.",
-    "defaultAgent": "Agent predeterminat",
-    "defaultWebUi": "Interfície web predeterminada",
+    "noSettingsHint": "Falten regles de personalització: hi ha un model d'usuari definit, però cap regla indica com adaptar-hi els agents i les interfícies web. Fes doble clic en un element o atribut del perfil per afegir regles, o utilitza Recomanar personalització.",
+    "noTargets": "Aquest projecte encara no té cap agent ni interfície web. Crea'n un per personalitzar-lo.",
+    "defaultAgent": "Agent per defecte",
+    "defaultWebUi": "Interfície web per defecte",
     "open": "Obre",
     "applied": "personalitzat",
     "notApplied": "encara no personalitzat",
     "personalize": "Personalitza",
     "reapply": "Torna a aplicar",
-    "howTo": "En fer clic en un botó s'obre l'editor de l'agent o de la interfície web; feu servir el seu botó Personalitza per aplicar el perfil seleccionat.",
+    "howTo": "En fer clic en un botó s'obre l'editor d'agents o d'interfícies web; utilitza'n el botó Personalitza per aplicar el perfil seleccionat.",
     "close": "Tanca"
   },
   "userProfileForm": {
     "title": "Formulari de perfil d'usuari",
     "closeAria": "Tanca el formulari de perfil d'usuari",
-    "metamodelUnavailable": "El metamodel d'usuari encara no està disponible. Obriu-ho en un diagrama de perfil d'usuari quan l'editor hagi acabat de carregar.",
+    "metamodelUnavailable": "El metamodel d'usuari encara no està disponible. Obre'l en un diagrama de perfil d'usuari quan l'editor hagi acabat de carregar.",
     "addProfile": "Afegeix un perfil",
-    "footerHint": "Cada perfil és un User amb els seus elements connectats. Els canvis es sincronitzen en directe amb el diagrama; ompliu un valor per convertir un camp en un criteri de coincidència.",
+    "footerHint": "Cada perfil és un User juntament amb els seus elements connectats. Els canvis se sincronitzen en directe amb el diagrama; omple un valor per convertir un camp en un criteri de coincidència.",
     "profile": "Perfil",
     "profileName": "Nom del perfil",
-    "profileNamePlaceholder": "Poseu nom a aquest perfil…",
+    "profileNamePlaceholder": "Posa un nom a aquest perfil…",
     "removeProfile": "Elimina el perfil",
     "removeNamed": "Elimina {{name}}",
     "profilePersonalization": "Personalització del perfil",
     "attributes": "Atributs",
-    "noParts": "No hi ha parts definides al metamodel.",
+    "noParts": "No hi ha cap part definida al metamodel.",
     "include": "Inclou",
     "add": "Afegeix",
     "addNamed": "Afegeix {{name}}",
     "notIncluded": "No inclòs.",
-    "noneAdded": "Encara no s'ha afegit cap {{name}}.",
+    "noneAdded": "Encara no s'ha afegit cap element de {{name}}.",
     "comparisonOperatorAria": "Operador de comparació de {{name}}",
     "valueAria": "Valor de {{name}}",
     "valuePlaceholder": "valor",
@@ -5118,48 +5247,48 @@
     "docsLink": "Obre la documentació de BESSER",
     "personalization": {
       "label": "Personalització",
-      "summary": "Les persones són diferents en necessitats, capacitats, preferències i expectatives. Pot ser que l'aplicació predeterminada no sigui prou inclusiva, accessible o fàcil d'usar per a tothom. A BESSER es parteix d'una única aplicació base i es descriuen els grups de persones que la faran servir. Després l'eina genera automàticament una versió adaptada per grup, mantenint el comportament principal comú a totes. Aquest tutorial comença pel model d'usuaris, comú a tots els destins, i després mostra com adaptar un agent i com adaptar una interfície.",
+      "summary": "Les persones tenen necessitats, capacitats, preferències i expectatives diferents. És possible que l'aplicació per defecte no sigui prou inclusiva, accessible o fàcil d'utilitzar per a tothom. A BESSER, partixes d'una única aplicació base i descrius els grups de persones que l'utilitzaran. L'eina genera aleshores automàticament una versió adaptada per grup, mantenint el comportament central compartit per totes. Aquest tutorial comença amb el model d'usuaris, compartit per tots els destins, i després mostra com adaptar un agent i com adaptar una GUI.",
       "modelUsers": {
-        "title": "Modeleu els vostres usuaris",
-        "body": "<p>Obriu la barra lateral i canvieu al <strong>diagrama d'usuaris</strong>. Aquí es descriuen les persones per a les quals està pensat el vostre sistema, tant si adapteu un agent com una interfície.</p><p>Arrossegueu un element <strong>User</strong> al llenç per cada grup que vulgueu atendre, per exemple <code>YoungParaplegic</code> i <code>OlderAdult</code>. Cada element representa una categoria d'usuaris, no una persona concreta. Els mateixos perfils serveixen per a tots els destins: només canvia el model que personalitzeu després.</p>"
+        "title": "Modela els teus usuaris",
+        "body": "<p>Obre la barra lateral i canvia al <strong>diagrama d'usuaris</strong>. Aquí descrius les persones a qui va adreçat el teu sistema, tant si adaptes un agent com una GUI.</p><p>Arrossega un element <strong>User</strong> al llenç per cada grup que vulguis atendre, per exemple <code>YoungParaplegic</code> i <code>OlderAdult</code>. Cada element representa una categoria d'usuaris, no una persona concreta. S'utilitzen els mateixos perfils per a tots els destins: l'única diferència és el model que personalitzes després.</p>"
       },
       "defineSpecs": {
-        "title": "Descriviu què diferencia cada grup",
-        "imageAlt": "Diagrama d'usuaris amb un usuari ParaplegicYoung connectat a un element Disability i un atribut d'edat inferior a 14, un usuari Elderly amb un atribut d'edat superior a 65 i el tauler de propietats de personalització obert a la dreta",
-        "body": "<p>Feu clic en un element User per obrir-ne les propietats. Ompliu els atributs que descriuen aquest grup. Per a <code>YoungParaplegic</code> podríeu indicar una franja d'edat jove, una discapacitat física i la necessitat de pautes d'exercici adaptades a una mobilitat reduïda de la part inferior del cos. Per a <code>OlderAdult</code> podríeu indicar una franja d'edat més gran, la preferència per un llenguatge senzill i encoratjador i un ritme d'interacció més lent.</p><p>Entre els atributs disponibles hi ha l'edat, les habilitats, l'idioma, la formació i les necessitats d'accessibilitat. No cal omplir-ho tot. Centreu-vos en les diferències que realment importen per a com s'ha de comportar el vostre sistema amb cada grup.</p>"
+        "title": "Descriu què distingeix cada grup",
+        "imageAlt": "Diagrama d'usuaris amb un usuari ParaplegicYoung connectat a un element Disability i a un atribut d'edat establert en menys de 14, un usuari Elderly amb un atribut d'edat establert en més de 65, i el panell de propietats de personalització obert a la dreta",
+        "body": "<p>Fes clic en un element User per obrir-ne les propietats. Omple els atributs que descriuen aquest grup. Per a <code>YoungParaplegic</code>, pots indicar un rang d'edat jove, una discapacitat física i la necessitat d'orientació per a l'exercici adaptada a una mobilitat reduïda de la part inferior del cos. Per a <code>OlderAdult</code>, pots indicar un rang d'edat més alt, una preferència per un llenguatge senzill i encoratjador, i un ritme d'interacció més lent.</p><p>Els atributs disponibles inclouen edat, habilitats, llengua, educació i necessitats d'accessibilitat. No cal omplir-ho tot. Centra't en les diferències que realment importen per a com s'ha de comportar el teu sistema amb cada grup.</p>"
       },
       "createVariants": {
-        "title": "Genereu les variants adaptades",
-        "imageAlt": "Diagrama d'agent amb un xatbot de gimnàs i el desplegable de variants obert, que mostra Base agent model, ParaplegicYoung i Elderly com a variants disponibles",
-        "body": "<p>Un cop descrits els usuaris, obriu el model que voleu adaptar. Canvieu al vostre <strong>diagrama d'agent</strong> i premeu el botó <strong>Personalitza</strong> de la barra superior (la icona de persones). Seleccioneu els grups d'usuaris als quals us adreceu i confirmeu.</p><p>L'editor crea una variant adaptada del vostre agent per cada grup seleccionat. Per al xatbot de gimnàs obteniu una variant YoungParaplegic i una altra OlderAdult, cadascuna ajustada al seu grup i amb la mateixa estructura de conversa. Podeu canviar entre elles amb el selector de la barra superior i editar-ne cadascuna per separat abans de desplegar-la.</p>"
+        "title": "Genera les variants adaptades",
+        "imageAlt": "Diagrama d'agent que mostra un chatbot de gimnàs amb el desplegable de variants obert, que llista el model d'agent base, ParaplegicYoung i Elderly com a variants disponibles",
+        "body": "<p>Un cop descrits els teus usuaris, obre el model que vols adaptar. Canvia al teu <strong>diagrama d'agent</strong> i fes clic al botó <strong>Personalitza</strong> de la barra superior (la icona de persones). Selecciona els grups d'usuaris als quals t'adreces i confirma.</p><p>L'editor crea una variant adaptada del teu agent per cada grup seleccionat. Per al xatbot de gimnàs, obtens una variant YoungParaplegic i una variant OlderAdult, cadascuna ajustada al seu grup i amb la mateixa estructura de conversa. Pots canviar entre elles amb el selector de la barra superior i editar cadascuna de manera independent abans de desplegar-la.</p>"
       },
       "agentRecommendation": {
-        "title": "Opcional: deixeu que l'eina suggereixi adaptacions",
-        "body": "<p>Si no teniu clar com s'ha de comportar el vostre agent amb cada grup d'usuaris, BESSER us hi pot ajudar. Des del <strong>diagrama d'usuaris</strong>, premeu el botó <strong>Recomana</strong> de la barra superior (la icona d'espurnes). L'eina analitza les descripcions dels usuaris i suggereix quines adaptacions tindrien sentit per a cada grup.</p><p>Podeu revisar aquests suggeriments, ajustar el que no encaixi i aplicar-los per generar les variants. És un bon punt de partida quan ja heu descrit els usuaris però encara penseu què haurien de significar les diferències a la pràctica.</p>"
+        "title": "Opcional: deixa que l'eina suggereixi adaptacions",
+        "body": "<p>Si no estàs segur de com s'hauria de comportar el teu agent de manera diferent per a cada grup d'usuaris, BESSER t'ho pot ajudar a esbrinar. Mentre veus el teu <strong>diagrama d'usuaris</strong>, fes clic al botó <strong>Recomana</strong> de la barra superior (la icona de guspires). L'eina analitza les descripcions dels teus usuaris i suggereix quines adaptacions tindrien sentit per a cada grup.</p><p>Pots revisar aquests suggeriments, ajustar el que no encaixi i després aplicar-los per generar les teves variants. Funciona bé com a punt de partida quan ja has descrit els teus usuaris però encara estàs pensant què han de significar les diferències a la pràctica.</p>"
       },
-      "jumpTo": "Ves a:",
+      "jumpTo": "Vés a:",
       "sections": {
         "agent": "Adaptar un agent",
-        "gui": "Adaptar una interfície"
+        "gui": "Adaptar una GUI"
       },
       "gui": {
         "base": {
-          "title": "Partir de la pàgina base",
-          "imageAlt": "Editor d'interfície amb la pàgina Madrid Residence Certificate en la versió original, amb mida de text i espaiat normals",
-          "body": "<p>Dissenyeu la pàgina una sola vegada al <strong>diagrama d'interfície</strong>. És la versió <strong>base</strong>, comuna a tots els usuaris. L'exemple és una pàgina d'un ajuntament.</p>"
+          "title": "Comença amb la pàgina base",
+          "imageAlt": "Editor de GUI que mostra la pàgina del Certificat de residència de Madrid en la seva versió original, amb mida de text i espaiat normals",
+          "body": "<p>Dissenya la pàgina una sola vegada al <strong>diagrama de GUI</strong>. Aquesta és la versió <strong>base</strong>, compartida per tots els usuaris. L'exemple és una pàgina d'un ajuntament.</p>"
         },
         "rules": {
-          "title": "Definir les regles d'interfície del perfil",
-          "body": "<p>Al <strong>diagrama d'usuaris</strong>, obriu els ajustos de personalització del perfil (aquí <code>Elderly</code>) i definiu les regles d'interfície:</p><ul><li>una <strong>mida de text més gran</strong></li><li>un <strong>interlineat més gran</strong></li><li>un <strong>llenguatge més senzill</strong> i frases més curtes</li></ul>"
+          "title": "Defineix les regles de GUI del perfil",
+          "body": "<p>Al <strong>diagrama d'usuaris</strong>, obre els ajustos de personalització del perfil (aquí <code>Elderly</code>) i defineix les regles de GUI:</p><ul><li>una <strong>mida de text més gran</strong></li><li>un <strong>interlineat més gran</strong></li><li>una <strong>complexitat del llenguatge més senzilla</strong> i frases més curtes</li></ul>"
         },
         "apply": {
-          "title": "Personalitzar la pàgina",
-          "body": "<p>Al <strong>diagrama d'interfície</strong>, premeu <strong>Personalitza</strong> a la barra superior i trieu el perfil (i les pàgines que voleu adaptar). Les regles d'interfície definides del perfil s'apliquen a una còpia de la pàgina. La pàgina base no canvia.</p>"
+          "title": "Personalitza la pàgina",
+          "body": "<p>Al <strong>diagrama de GUI</strong>, fes clic a <strong>Personalitza</strong> a la barra superior i tria el perfil (i les pàgines que vols adaptar). Les regles de GUI definides del perfil s'apliquen a una còpia de la pàgina. La pàgina base roman sense canvis.</p>"
         },
         "result": {
-          "title": "Revisar la variant",
-          "imageAlt": "Editor d'interfície amb la variant Elderly de la mateixa pàgina, amb text més gran, més espaiat i frases més curtes i senzilles",
-          "body": "<p>Feu servir el desplegable <strong>Variant</strong> de la barra superior (aquí <code>Elderly</code>) per canviar entre la pàgina base i la variant de la pàgina seleccionada: text més gran, més espaiat, redacció més senzilla i breu. Encara podeu editar la variant a mà.</p><p>Desplegueu o genereu l'aplicació per obtenir una versió per perfil.</p>"
+          "title": "Revisa la variant",
+          "imageAlt": "Editor de GUI que mostra la variant Elderly de la mateixa pàgina, amb text més gran, més espaiat i frases més curtes i senzilles",
+          "body": "<p>Utilitza el desplegable <strong>Variant</strong> de la barra superior (aquí <code>Elderly</code>) per canviar entre la pàgina base i la variant de la pàgina seleccionada: text més gran, més espaiat, redacció més senzilla i curta. Encara pots editar la variant a mà.</p><p>Desplega o genera l'aplicació per obtenir una versió per perfil.</p>"
         }
       }
     }

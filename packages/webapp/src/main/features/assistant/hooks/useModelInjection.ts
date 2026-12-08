@@ -20,6 +20,7 @@ import type { InjectionCommand, UMLModelingService, ClassSpec, ModelModification
 import {
   updateDiagramModelThunk,
   switchDiagramIndexThunk,
+  addDiagramThunk,
   addAndSwitchDiagramThunk,
   bumpEditorRevision,
   updateDiagramReferencesThunk,

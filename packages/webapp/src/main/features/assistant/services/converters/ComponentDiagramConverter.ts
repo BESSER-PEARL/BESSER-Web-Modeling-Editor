@@ -4,14 +4,14 @@
  * into a v4 ComponentDiagram model.
  *
  * Nodes: `componentSubsystem` (container), `component`, `componentInterface`.
- * Edges: `ComponentDependency` (`data.stereotype`, and for the agentic profile
- *        `data.interfaceBinding` / `data.collaborationDirection`), and the
- *        interface ownership links `ComponentProvidedInterface` /
- *        `ComponentRequiredInterface`.
+ * Edges: `ComponentDependency` with `data.stereotype` (and optional `interfaceBinding` /
+ *        `collaborationDirection`), plus `ComponentProvidedInterface` / `ComponentRequiredInterface`
+ *        ownership links.
  * Layout: subsystems are placed left-to-right; components inside a subsystem
  *         are stacked below its header (positions relative to the subsystem).
  */
 
+import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import {
   DEFAULT_COMPONENT_AGENT_ROLE,
   getComponentAgentRole,
@@ -20,7 +20,6 @@ import {
   isValidComponentRoleEdge,
   retiredEdgeKindSuccessor,
 } from '@besser/wme';
-import type { BesserEdge, BesserNode, CollaborationDirection, InterfaceBinding } from '@besser/wme';
 import { DiagramConverter, centerNodesOnOrigin, generateUniqueId } from './base';
 import { buildV4Edge, buildV4Node, createEmptyV4Model } from '../shared/v4Builders';
 import type { BESSERModel, ModelUpdate } from '../UMLModelingService';
@@ -72,6 +71,10 @@ const SUBSYSTEM_GAP_X = 60;
 const SUBSYSTEM_PADDING = 30;
 // Children start below the subsystem's «subsystem» stereotype and name.
 const TOP_PADDING = 70;
+// The library's fixed interface size (`INTERFACE.SIZE`).
+const INTERFACE_SIZE = 30;
+// A component or a subsystem may own an interface.
+const COMPONENT_OWNER_TYPES = new Set(['component', 'componentSubsystem']);
 
 export class ComponentDiagramConverter implements DiagramConverter {
   getDiagramType() {
@@ -174,44 +177,25 @@ export class ComponentDiagramConverter implements DiagramConverter {
       );
     });
 
-    const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const stereotypeOf = (id: string): string | undefined => {
-      const value = nodeById.get(id)?.data?.stereotype;
-      return typeof value === 'string' ? value : undefined;
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+    const absolute = (node: BesserNode): { x: number; y: number } => {
+      const parent = node.parentId ? nodeById.get(node.parentId) : undefined;
+      if (!parent) return { ...node.position };
+      const p = absolute(parent);
+      return { x: p.x + node.position.x, y: p.y + node.position.y };
     };
-    const nameOf = (id: string): string => String(nodeById.get(id)?.data?.name ?? '');
-    // A node's absolute position (children of a subsystem are stored relative to it).
-    const absolute = (id: string): { x: number; y: number } => {
-      const node = nodeById.get(id);
-      if (!node) return { x: 0, y: 0 };
-      const parent = node.parentId ? absolute(node.parentId) : { x: 0, y: 0 };
-      return { x: parent.x + node.position.x, y: parent.y + node.position.y };
-    };
+    const stereotypeOf = (id: string) => nodeById.get(id)?.data?.stereotype as string | undefined;
 
-    // 3. Interfaces, each placed below the component that provides (else requires) it, with its ownership links.
+    // 3. Interfaces, below the first component that provides (else requires) them.
     const interfaceIds = new Map<string, string>();
     const interfaceCountByOwner = new Map<string | undefined, number>();
     const requireOwnerId = (ref: string) => {
       const id = idMap[ref];
-      if (!id || !nodeById.has(id)) throw new Error(`Unknown component '${ref}' in interface ownership.`);
+      if (!id || !COMPONENT_OWNER_TYPES.has(nodeById.get(id)?.type ?? '')) {
+        throw new Error(`Unknown component '${ref}' in interface ownership.`);
+      }
       return id;
     };
-    const ownershipEdge = (
-      type: 'ComponentProvidedInterface' | 'ComponentRequiredInterface',
-      source: string,
-      target: string,
-    ) =>
-      buildV4Edge(
-        generateUniqueId('cinterfacerel'),
-        type,
-        source,
-        target,
-        { source: 'bottom', target: 'top' },
-        {
-          name: '',
-          label: '',
-        },
-      );
     for (const iface of interfaces) {
       if (interfaceIds.has(iface.id) || idMap[iface.id]) {
         throw new Error(`Duplicate Component interface id '${iface.id}'.`);
@@ -220,7 +204,7 @@ export class ComponentDiagramConverter implements DiagramConverter {
       const users = (iface.requiredBy ?? []).map(requireOwnerId);
       const anchor = providers[0] ?? users[0];
       const anchorNode = anchor ? nodeById.get(anchor) : undefined;
-      const anchorPos = anchor ? absolute(anchor) : { x: floatingX, y: 0 };
+      const anchorPos = anchorNode ? absolute(anchorNode) : { x: floatingX, y: 0 };
       const index = interfaceCountByOwner.get(anchor) ?? 0;
       interfaceCountByOwner.set(anchor, index + 1);
       const id = generateUniqueId('cinterface');
@@ -228,39 +212,60 @@ export class ComponentDiagramConverter implements DiagramConverter {
       const node = buildV4Node(
         id,
         'componentInterface',
-        { x: anchorPos.x + 20, y: anchorPos.y + (anchorNode?.height ?? 0) + 35 + index * 35 },
-        { width: 20, height: 20 },
-        { name: typeof iface.name === 'string' ? iface.name : '' },
+        { x: anchorPos.x + 20, y: anchorPos.y + (anchorNode?.height ?? 0) + 35 + index * 45 },
+        { width: INTERFACE_SIZE, height: INTERFACE_SIZE },
+        { name: iface.name },
       );
       nodes.push(node);
       nodeById.set(id, node);
-      for (const provider of new Set(providers)) edges.push(ownershipEdge('ComponentProvidedInterface', provider, id));
-      for (const user of new Set(users)) edges.push(ownershipEdge('ComponentRequiredInterface', user, id));
+      for (const provider of new Set(providers)) {
+        edges.push(
+          buildV4Edge(
+            generateUniqueId('cinterfacerel'),
+            'ComponentProvidedInterface',
+            provider,
+            id,
+            { source: 'bottom', target: 'top' },
+            { name: '' },
+          ),
+        );
+      }
+      for (const user of new Set(users)) {
+        edges.push(
+          buildV4Edge(
+            generateUniqueId('cinterfacerel'),
+            'ComponentRequiredInterface',
+            user,
+            id,
+            { source: 'bottom', target: 'top' },
+            { name: '' },
+          ),
+        );
+      }
     }
 
-    // 4. Dependencies, checked against the agentic profile's role rules.
+    // 4. Dependencies.
     deps.forEach((dep) => {
-      const source = idMap[String(dep.source)];
-      const target = idMap[String(dep.target)];
-      if (!source || !target) return;
-      const distinct = source !== target;
+      const srcId = idMap[String(dep.source)];
+      const tgtId = idMap[String(dep.target)];
+      if (!srcId || !tgtId) return;
       const stereotype = agentDependencyStereotype(
         dep.stereotype,
-        stereotypeOf(source),
-        stereotypeOf(target),
-        distinct,
+        stereotypeOf(srcId),
+        stereotypeOf(tgtId),
+        srcId !== tgtId,
       );
       const kind = getComponentEdgeKind(stereotype);
       if (
         !isValidComponentRoleEdge(
           kind,
-          getComponentAgentRole(stereotypeOf(source)),
-          getComponentAgentRole(stereotypeOf(target)),
-          distinct,
+          getComponentAgentRole(stereotypeOf(srcId)),
+          getComponentAgentRole(stereotypeOf(tgtId)),
+          srcId !== tgtId,
         )
       ) {
         throw new Error(
-          `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${nameOf(source)}' and '${nameOf(target)}'.`,
+          `A ${kind?.toUpperCase()} dependency cannot connect the roles of '${nodeById.get(srcId)?.data?.name}' and '${nodeById.get(tgtId)?.data?.name}'.`,
         );
       }
       if (kind === 'collaborates') {
@@ -268,11 +273,11 @@ export class ComponentDiagramConverter implements DiagramConverter {
         const existing = edges.find(
           (edge) =>
             edge.type === 'ComponentDependency' &&
-            getComponentEdgeKind((edge.data as { stereotype?: string }).stereotype) === 'collaborates' &&
-            ((edge.source === source && edge.target === target) || (edge.source === target && edge.target === source)),
+            getComponentEdgeKind(edge.data?.stereotype as string | undefined) === 'collaborates' &&
+            ((edge.source === srcId && edge.target === tgtId) || (edge.source === tgtId && edge.target === srcId)),
         );
         if (existing) {
-          if (existing.source === target) existing.data = { ...existing.data, collaborationDirection: 'reciprocal' };
+          if (existing.source === tgtId) existing.data.collaborationDirection = 'reciprocal';
           return;
         }
       }
@@ -288,17 +293,16 @@ export class ComponentDiagramConverter implements DiagramConverter {
         buildV4Edge(
           generateUniqueId('cdep'),
           'ComponentDependency',
-          source,
-          target,
+          srcId,
+          tgtId,
           { source: 'right', target: 'left' },
           {
             name: '',
             label: '',
             ...(stereotype ? { stereotype } : {}),
             ...(required && provided ? { interfaceBinding: { required, provided } } : {}),
-            ...(kind === 'collaborates' && dep.collaborationDirection !== undefined
-              ? { collaborationDirection: dep.collaborationDirection }
-              : {}),
+            ...(kind === 'collaborates' &&
+              dep.collaborationDirection !== undefined && { collaborationDirection: dep.collaborationDirection }),
           },
         ),
       );

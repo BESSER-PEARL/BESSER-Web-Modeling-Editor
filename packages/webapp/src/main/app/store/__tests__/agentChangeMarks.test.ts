@@ -4,7 +4,7 @@ import { createProjectThunk, updateDiagramModelThunk, workspaceReducer } from '.
 import { readAgentChanges } from '../../../shared/services/storage/agentChangeMarks';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 
-const node = (id: string, name: string) => ({
+const classNode = (id: string, name: string) => ({
   id,
   type: 'class',
   position: { x: 0, y: 0 },
@@ -13,11 +13,11 @@ const node = (id: string, name: string) => ({
   measured: { width: 100, height: 60 },
   data: { name, attributes: [], methods: [] },
 });
-const book = node('c1', 'Book');
-const loan = node('c2', 'Loan');
+const book = classNode('c1', 'Book');
+const loan = classNode('c2', 'Loan');
 const model = (nodes: Array<typeof book>) => ({
   version: '4.0.0',
-  id: 'd1',
+  id: 'cd',
   title: 'Class Diagram',
   type: 'ClassDiagram',
   nodes,

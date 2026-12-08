@@ -911,60 +911,74 @@ export class BesserEditor {
   }
 
   /**
-   * Scroll the canvas, at its current zoom, so an element is in the middle of
-   * the view. `id` names a node, an edge, or a member row a node holds (an
-   * attribute, a method, a row constraint), which shows that node. Returns
-   * the id of the node or edge shown, or `null` when `id` is unknown or the
-   * canvas has not mounted yet.
+   * The canvas pan and zoom, or undefined before React Flow has mounted and
+   * while the diagram is empty (a model loaded into it later is fitted).
    */
-  public scrollToElement(id: string): string | null {
-    const instance = this.reactFlowInstance
-    if (!instance) return null
-    const { nodes, edges } = this.diagramStore.getState()
-    let shownId: string | null = null
-    let nodeIds: string[] = []
-    if (nodes.some((node) => node.id === id)) {
-      shownId = id
-      nodeIds = [id]
-    } else {
-      const edge = edges.find((candidate) => candidate.id === id)
-      if (edge) {
-        shownId = id
-        nodeIds = [edge.source, edge.target]
-      } else {
-        const owner = nodes.find((node) => {
-          const data = (node.data ?? {}) as Record<string, unknown>
-          return ["attributes", "methods", "oclConstraints"].some(
-            (key) =>
-              Array.isArray(data[key]) &&
-              (data[key] as { id?: unknown }[]).some((row) => row?.id === id)
-          )
-        })
-        if (owner) {
-          shownId = owner.id
-          nodeIds = [owner.id]
-        }
-      }
-    }
-    if (!shownId) return null
-    const shown = nodeIds
-      .map((nodeId) => instance.getNode(nodeId))
-      .filter((node): node is Node => !!node)
-    if (shown.length === 0) return shownId
-    this.moveViewport(() => {
-      const bounds = instance.getNodesBounds(shown)
-      void instance.setCenter(
-        bounds.x + bounds.width / 2,
-        bounds.y + bounds.height / 2,
-        { zoom: instance.getZoom(), duration: 300 }
-      )
-    })
-    return shownId
+  get canvasView(): Besser.CanvasView | undefined {
+    if (this.diagramStore.getState().nodes.length === 0) return undefined
+    return this.reactFlowInstance?.getViewport()
   }
 
-  /** The ids of the nodes and edges selected on the canvas (the assistant scopes trace questions to them). */
-  get selectedElementIds(): string[] {
-    return [...this.diagramStore.getState().selectedElementIds]
+  /**
+   * Move the canvas back to a `canvasView` read from this or an earlier editor.
+   * Queued like `fitView`, so it replaces the fit of a model being loaded.
+   */
+  public restoreView(view: Besser.CanvasView): void {
+    const instance = this.reactFlowInstance
+    if (!instance) return
+    this.moveViewport(() => void instance.setViewport(view))
+  }
+
+  /**
+   * Centre the canvas on an element: a node, an edge (its midpoint), or a
+   * row of a node (an attribute, method, …, shown on its node). Zooms in to
+   * at least 75 % so the element can be read. A no-op for an unknown id.
+   * Resolves once the canvas has arrived (after a model being loaded has
+   * rendered and the pan has ended), so a mark drawn over the element can
+   * wait for it; `false` when nothing moved or a later move replaced it.
+   */
+  public scrollToElement(id: string): Promise<boolean> {
+    const instance = this.reactFlowInstance
+    if (!instance) return Promise.resolve(false)
+    return new Promise((resolve) =>
+      this.moveViewport(
+        () => {
+          const center = this.elementCenter(instance, id)
+          if (!center) return resolve(false)
+          const zoom = Math.max(instance.getViewport().zoom, 0.75)
+          void instance.setCenter(center.x, center.y, { zoom, duration: 300 }).then(resolve)
+        },
+        () => resolve(false)
+      )
+    )
+  }
+
+  /** Flow-coordinate centre of a node, an edge or a node's row. */
+  private elementCenter(
+    instance: ReactFlowInstance,
+    id: string
+  ): { x: number; y: number } | null {
+    const nodeCenter = (nodeId: string) => {
+      const node = instance.getInternalNode(nodeId)
+      if (!node) return null
+      const { x, y } = node.internals.positionAbsolute
+      const width = node.measured?.width ?? node.width ?? 0
+      const height = node.measured?.height ?? node.height ?? 0
+      return { x: x + width / 2, y: y + height / 2 }
+    }
+    const direct = nodeCenter(id)
+    if (direct) return direct
+    const edge = instance.getEdge(id)
+    if (edge) {
+      const source = nodeCenter(edge.source)
+      const target = nodeCenter(edge.target)
+      if (source && target) {
+        return { x: (source.x + target.x) / 2, y: (source.y + target.y) / 2 }
+      }
+      return source ?? target
+    }
+    const owner = findRowOwner(this.diagramStore.getState().nodes, id)
+    return owner ? nodeCenter(owner) : null
   }
 
   /**
@@ -978,7 +992,13 @@ export class BesserEditor {
       ...nodes.map((n) => n.id),
       ...edges.map((e) => e.id),
     ])
-    const filtered = ids.filter((id) => known.has(id))
+    const filtered = [
+      ...new Set(
+        ids
+          .map((id) => (known.has(id) ? id : findRowOwner(nodes, id)))
+          .filter((id): id is string => !!id && known.has(id))
+      ),
+    ]
     const wanted = new Set(filtered)
     // `selected` is runtime-only state (not persisted), so set it directly
     // like React Flow's own select changes do.
@@ -1111,15 +1131,6 @@ export class BesserEditor {
   }
 
   /**
-   * Register a traceability provider so the inspector shows a "Show
-   * traceability" link for elements the host's trace knows. Pass `null` to
-   * clear. Safe before or after mount.
-   */
-  public setTraceabilityProvider(provider: TraceabilityProvider | null): void {
-    this.traceabilitySlot.set(provider)
-  }
-
-  /**
    * Register an element-picker provider so cross-diagram pickers
    * (`realizes`, `manifests`) can list elements of other diagrams. Pass
    * `null` to clear. Safe before or after mount.
@@ -1137,6 +1148,15 @@ export class BesserEditor {
    */
   public setAgentDiagramLinker(linker: AgentDiagramLinker | null): void {
     this.agentDiagramLinkerSlot.set(linker)
+  }
+
+  /**
+   * Register a traceability provider so inspectors show "Show traceability"
+   * for elements the host's trace knows. Pass `null` to clear. Safe before or
+   * after mount.
+   */
+  public setTraceabilityProvider(provider: TraceabilityProvider | null): void {
+    this.traceabilitySlot.set(provider)
   }
 
   /**
@@ -1185,4 +1205,29 @@ export class BesserEditor {
     const syncMessage = new Uint8Array(new Uint8Array([MessageType.YjsSYNC]))
     return YjsSyncClass.uint8ToBase64(syncMessage)
   }
+}
+
+/** Id of the node whose `data` holds a row (attribute, method, body, …) with this id. */
+function findRowOwner(
+  nodes: ReadonlyArray<{ id: string; data: unknown }>,
+  rowId: string
+): string | null {
+  for (const node of nodes) {
+    const data = node.data as Record<string, unknown> | undefined
+    if (!data) continue
+    for (const value of Object.values(data)) {
+      if (
+        Array.isArray(value) &&
+        value.some(
+          (row) =>
+            row !== null &&
+            typeof row === "object" &&
+            (row as { id?: unknown }).id === rowId
+        )
+      ) {
+        return node.id
+      }
+    }
+  }
+  return null
 }

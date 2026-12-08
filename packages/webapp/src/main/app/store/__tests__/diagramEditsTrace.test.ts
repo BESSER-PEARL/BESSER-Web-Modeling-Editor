@@ -19,20 +19,28 @@ import {
 import { memoryTraceStorage } from '../../../shared/traceability/traceDatabase';
 import { isModelArtifact, isModelingSession } from '../../../shared/types/traceability';
 import type { TraceFile } from '../../../shared/types/traceability';
-import { migrateUMLModelV3ToV4 } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 
-const bounds = { x: 0, y: 0, width: 10, height: 10 };
-/** A diagram model as the editor stores it (v4), written here in the compact element form and lifted. */
-const apollon = (type: string, elements: Array<{ id: string; type: string; name: string; owner?: string | null }>) =>
-  migrateUMLModelV3ToV4({
-    version: '3.0.0',
-    type,
-    size: { width: 0, height: 0 },
-    interactive: { elements: {}, relationships: {} },
-    elements: Object.fromEntries(elements.map((e) => [e.id, { owner: null, bounds, ...e }])),
-    relationships: {},
-    assessments: {},
-  });
+/** A v4 model of `type` with `nodes` (React Flow node `type`, name and any other `data`). */
+const uml = (
+  type: string,
+  nodes: Array<{ id: string; type: string; name: string; data?: Record<string, unknown> }>,
+) => ({
+  version: '4.0.0',
+  id: `${type}-model`,
+  title: '',
+  type,
+  assessments: {},
+  edges: [],
+  nodes: nodes.map(({ id, type: nodeType, name, data }) => ({
+    id,
+    type: nodeType,
+    position: { x: 0, y: 0 },
+    width: 10,
+    height: 10,
+    measured: { width: 10, height: 10 },
+    data: { name, ...data },
+  })),
+});
 
 async function recordingProject() {
   const store = configureStore({ reducer: { workspace: workspaceReducer } });
@@ -63,7 +71,9 @@ describe('the workspace store records edits of every diagram type', () => {
     await store
       .dispatch(
         updateDiagramModelThunk({
-          model: apollon('StateMachineDiagram', [{ id: 's1', type: 'State', name: 'Idle' }]) as never,
+          model: uml('StateMachineDiagram', [
+            { id: 's1', type: 'State', name: 'Idle', data: { bodies: [], fallbackBodies: [] } },
+          ]) as never,
         }),
       )
       .unwrap();
@@ -76,14 +86,16 @@ describe('the workspace store records edits of every diagram type', () => {
 
   it('records a template written through the store as the template library’s, and a user undo as the user’s', async () => {
     const { store, projectId } = await recordingProject();
-    const shop = apollon('ClassDiagram', [{ id: 'c1', type: 'Class', name: 'Order' }]);
+    const shop = uml('ClassDiagram', [
+      { id: 'c1', type: 'class', name: 'Order', data: { attributes: [], methods: [] } },
+    ]);
     await store
       .dispatch(
         updateDiagramModelThunk({ model: shop as never, traceSource: { generator: MODEL_GENERATORS.template } }),
       )
       .unwrap();
     await store
-      .dispatch(updateDiagramModelThunk({ model: apollon('ClassDiagram', []) as never, traceSource: 'user' }))
+      .dispatch(updateDiagramModelThunk({ model: uml('ClassDiagram', []) as never, traceSource: 'user' }))
       .unwrap();
     const t = await trace(projectId);
     expect(sessionTools(t)).toEqual([[MODEL_GENERATORS.template], ['BESSER Web Modeling Editor']]);
@@ -104,7 +116,7 @@ describe('the workspace store records edits of every diagram type', () => {
     await store
       .dispatch(
         updateDiagramModelThunk({
-          model: apollon('BPMNDiagram', [{ id: 'task', type: 'BPMNTask', name: 'Pay' }]) as never,
+          model: uml('BPMNDiagram', [{ id: 'task', type: 'bpmnTask', name: 'Pay' }]) as never,
         }),
       )
       .unwrap();
@@ -129,7 +141,7 @@ describe('the workspace store records edits of every diagram type', () => {
     await store
       .dispatch(
         updateDiagramModelThunk({
-          model: apollon('ComponentDiagram', [{ id: 'comp', type: 'Component', name: 'Payment' }]) as never,
+          model: uml('ComponentDiagram', [{ id: 'comp', type: 'component', name: 'Payment' }]) as never,
           traceSource: { generator },
         }),
       )

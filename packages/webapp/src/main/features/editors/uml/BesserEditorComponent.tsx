@@ -1,6 +1,6 @@
 import { AgentComponentType, BesserEditor, UMLDiagramType, UMLModel, diagramBridge } from '@besser/wme';
-import type { LineageProvider } from '@besser/wme';
-import React, { useEffect, useRef, useContext, useCallback, useMemo } from 'react';
+import type { CanvasView, LineageProvider } from '@besser/wme';
+import React, { useEffect, useLayoutEffect, useRef, useContext, useCallback, useMemo } from 'react';
 import { useStore } from 'react-redux';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +36,9 @@ import { isAgenticModeEnabled } from '../../../shared/perspectives';
 import { useAgentDiagramLinker, useElementPickerProvider } from '../../inter-diagram';
 import { useTraceabilityProvider } from '../../traceability';
 
+// Zoom and scroll per diagram id, kept for the session so a rebuilt editor reopens where the user left it.
+const canvasViews = new Map<string, CanvasView>();
+
 /**
  * Identifies the (project, diagram type, diagram index) tuple that the
  * currently-mounted editor instance is bound to. Captured once at setup
@@ -61,6 +64,8 @@ export const BesserEditorComponent: React.FC = () => {
   const setupRunRef = useRef(0);
   const lastHandledRevisionRef = useRef(0);
   const editorBindingRef = useRef<EditorBinding | null>(null);
+  // The diagram the mounted editor shows (the active one in Redux may already be the next).
+  const shownDiagramIdRef = useRef<string | null>(null);
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
   const reduxDiagram = useAppSelector(selectActiveDiagram);
@@ -214,8 +219,22 @@ export const BesserEditorComponent: React.FC = () => {
     }
   }, [dispatch, bindingMatchesCurrentState]);
 
+  const rememberView = useCallback(() => {
+    const editor = editorRef.current;
+    const diagramId = shownDiagramIdRef.current;
+    // A detached canvas reads scroll 0, so only an attached one is remembered.
+    if (!editor || !diagramId || !containerRef.current?.isConnected) return;
+    const view = editor.canvasView;
+    if (view) canvasViews.set(diagramId, view);
+    else canvasViews.delete(diagramId);
+  }, []);
+
+  // Unmounting for another editor (GUI, quantum, KG): a layout cleanup still sees the canvas attached.
+  useLayoutEffect(() => () => rememberView(), [rememberView]);
+
   // Cleanup function
   const cleanupEditor = useCallback(async () => {
+    rememberView();
     // Flush any pending debounced save before tearing the editor down.
     // Without this, a keystroke within the last 300 ms of editing is lost.
     flushPendingSave();
@@ -232,7 +251,7 @@ export const BesserEditorComponent: React.FC = () => {
       modelSubscriptionRef.current = null;
     }
     await destroyEditorDeferred(editor);
-  }, [destroyEditorDeferred, flushPendingSave]);
+  }, [destroyEditorDeferred, flushPendingSave, rememberView]);
 
   // Keep the diagramBridge's agentPlatform in sync with the active diagram's config.
   // This ensures editor popups read the correct platform even when the user hasn't
@@ -334,6 +353,7 @@ export const BesserEditorComponent: React.FC = () => {
 
       const currentOptions = optionsRef.current;
       const currentDiagram = reduxDiagramRef.current;
+      const savedView = currentDiagram ? canvasViews.get(currentDiagram.id) : undefined;
 
       // Capture the (project, diagram type, diagram index) identity that
       // this editor instance is bound to. Used by `flushPendingSave` and
@@ -363,6 +383,7 @@ export const BesserEditorComponent: React.FC = () => {
         agenticEnabled: agenticEnabledRef.current,
       });
       editorRef.current = nextEditor;
+      shownDiagramIdRef.current = currentDiagram?.id ?? null;
       await nextEditor.nextRender;
       if (runId !== setupRunRef.current || editorRef.current !== nextEditor) {
         // A newer setup (two quick revision bumps) or the unmount already took
@@ -396,6 +417,9 @@ export const BesserEditorComponent: React.FC = () => {
       // model is loaded.
       // A "Your model" click raises the same kind of request from outside.
       const focusId = consumeElementFocusRequest();
+      const elementId = takePendingLineageSelection(currentDiagram?.id);
+      // A requested element focus or selection moves the viewport itself and wins over the saved view.
+      const restoreView = savedView && !focusId && !elementId;
       if (focusId) {
         setTimeout(() => {
           try {
@@ -405,7 +429,6 @@ export const BesserEditorComponent: React.FC = () => {
           }
         }, 50);
       }
-      const elementId = takePendingLineageSelection(currentDiagram?.id);
       if (elementId) {
         // Small delay so the editor's internal model state has fully
         // settled after the model was applied.
@@ -458,6 +481,11 @@ export const BesserEditorComponent: React.FC = () => {
       nextEditor.setTraceabilityProvider(traceabilityRef.current);
 
       setEditor!(nextEditor);
+
+      if (restoreView) {
+        // Restored after the load's own fit-view, which it replaces.
+        nextEditor.restoreView(savedView);
+      }
     };
 
     setupEditor().catch(notifyError('Editor setup'));

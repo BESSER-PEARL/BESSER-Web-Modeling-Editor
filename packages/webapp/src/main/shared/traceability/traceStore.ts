@@ -48,7 +48,6 @@ import { latestRequirements } from './traceQueries';
 import { readAssistantRequirements, requestStating } from './assistantRequirements';
 import type { AssistantRequirements } from './assistantRequirements';
 import type { AssistantReplyKind, AssistantRequest, ModelingSource } from './traceRecorder';
-import { elementView } from './v4ModelView';
 
 /**
  * The project trace, kept in the browser's IndexedDB (`traceDatabase.ts`), apart from the project
@@ -744,7 +743,7 @@ export function recordDiagramUpdate(
       request: pending?.request,
       requirements,
       requirementsRequest: pending?.requirementsRequest,
-      ...(diagramType === 'ClassDiagram' ? { model: elementView(diagramType, nextModel) as ClassModelLike } : {}),
+      ...(diagramType === 'ClassDiagram' ? { model: nextModel as ClassModelLike } : {}),
       ...(generator ? { generatorName: generator.generator } : {}),
     };
     if (derivedFrom && derivedFromType && generator?.source?.elements) {
@@ -895,7 +894,7 @@ export function recordGuiDiagramUpdate(
   const previous = guiBaselines.has(diagram.id) ? guiBaselines.get(diagram.id) : previousModel;
   guiBaselines.set(diagram.id, nextModel);
   const classDiagram = getReferencedDiagram(project, diagram, 'ClassDiagram');
-  const classModel = classDiagram ? (elementView('ClassDiagram', classDiagram.model) as ClassModelLike) : undefined;
+  const classModel = classDiagram?.model as ClassModelLike | undefined;
   const changes = diffGuiModel(previous as GuiModelLike, nextModel as GuiModelLike, classModel);
   if (changes.length === 0) return;
   const now = new Date().toISOString(); // when the edit happened, not when the trace finished loading

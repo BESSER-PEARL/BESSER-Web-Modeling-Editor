@@ -154,7 +154,7 @@ export function bpmnModelToComponentModel(model: UMLModel, opts?: DerivationOpts
     const srcComp = componentIdByLaneId.get(crossing.srcLaneId);
     const tgtComp = componentIdByLaneId.get(crossing.tgtLaneId);
     if (!srcComp || !tgtComp) continue;
-    const kind = resolveEdgeKind(laneProfile(bpmn, crossing.srcLaneId), laneProfile(bpmn, crossing.tgtLaneId));
+    const kind = resolveEdgeKind(laneProfileOf(bpmn, crossing.srcLaneId), laneProfileOf(bpmn, crossing.tgtLaneId));
     dedup.add(srcComp, tgtComp, kind, crossing.flowId);
   }
 
@@ -197,7 +197,7 @@ export function bpmnModelToComponentModel(model: UMLModel, opts?: DerivationOpts
     if (!srcTarget) continue;
     const tgtTarget = resolveMessageEndpoint(mf.target);
     if (!tgtTarget) continue;
-    const kind = resolveEdgeKind(laneProfile(bpmn, mf.source), laneProfile(bpmn, mf.target));
+    const kind = resolveEdgeKind(laneProfileOf(bpmn, mf.source), laneProfileOf(bpmn, mf.target));
     dedup.add(srcTarget, tgtTarget, kind, mf.id);
   }
 
@@ -240,20 +240,20 @@ function tasksInLane(bpmn: ModelIndex, laneId: string): BesserNode[] {
   return bpmn.nodes('bpmnTask').filter((t) => t.parentId === laneId);
 }
 
-/** The agentic profile of the lane an element is in (or is), if any. */
-function laneProfile(bpmn: ModelIndex, elementId: string): LaneProfile | undefined {
-  const lane = laneForElement(bpmn, elementId);
-  return lane ? profileOf(lane) : undefined;
-}
-
-function laneForElement(bpmn: ModelIndex, elementId: string): BesserNode | undefined {
+function laneForElement(bpmn: ModelIndex, elementId: string): BesserNode | null {
   const el = bpmn.get(elementId);
-  if (!el) return undefined;
+  if (!el) return null;
   // If the element IS a lane (e.g. a message flow drawn directly to the
   // lane shape), return it.
   if (isLane(el)) return el;
   const parent = bpmn.parent(el);
-  return isLane(parent) ? parent : undefined;
+  if (isLane(parent)) return parent;
+  return null;
+}
+
+function laneProfileOf(bpmn: ModelIndex, elementId: string): LaneProfile | undefined {
+  const lane = laneForElement(bpmn, elementId);
+  return lane ? profileOf(lane) : undefined;
 }
 
 // Resolve a sequence-flow endpoint to the tracked lane that "owns" it. A
@@ -303,12 +303,10 @@ function poolFor(bpmn: ModelIndex, el: BesserNode): string | null {
   return bpmn.ancestors(el).find((a) => a.type === 'bpmnPool')?.id ?? null;
 }
 
-/** The agentic Component relationship a lane crossing derives: by the two lanes' roles (BESSER
- *  `AgenticEdgeKind`), none when either lane is not agentic or the roles fit no kind. */
-export function resolveEdgeKind(source?: LaneProfile, target?: LaneProfile): LaneDependencyKind {
-  if (source?.isAgentic !== true || target?.isAgentic !== true) return;
-  const sourceRole = getComponentAgentRole(migrateLegacyRole(source.role));
-  const targetRole = getComponentAgentRole(migrateLegacyRole(target.role));
+export function resolveEdgeKind(srcLane?: LaneProfile, tgtLane?: LaneProfile): LaneDependencyKind {
+  if (srcLane?.isAgentic !== true || tgtLane?.isAgentic !== true) return;
+  const sourceRole = getComponentAgentRole(migrateLegacyRole(srcLane.role));
+  const targetRole = getComponentAgentRole(migrateLegacyRole(tgtLane.role));
   if (sourceRole !== undefined && sourceRole === targetRole) return 'collaborates';
   if (sourceRole === 'supervision' && targetRole === 'solution') return 'supervises';
   if (sourceRole === 'solution' && targetRole === 'supervision') return 'submits';

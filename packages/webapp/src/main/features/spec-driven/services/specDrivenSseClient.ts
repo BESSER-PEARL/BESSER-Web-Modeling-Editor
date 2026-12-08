@@ -6,7 +6,7 @@
  * handles state updates and chat-message injection.
  */
 
-import { SMART_GEN_ENDPOINT, specDrivenRunEventsUrl } from '../../../shared/constants/constant';
+import { SMART_GEN_ENDPOINT, resumeSpecDrivenUrl, specDrivenRunEventsUrl } from '../../../shared/constants/constant';
 import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
 import { SseHttpError, streamSse } from '../../../shared/api/sseClient';
 
@@ -124,6 +124,12 @@ export interface StartSpecDrivenRunParams {
   followupStatesNothingNew?: boolean;
   /** Called as soon as the backend accepts the run, before body event #1. */
   onRunAccepted?: (runId: string) => void;
+  /**
+   * Resume this interrupted run instead of starting one: the same request goes
+   * to `/spec-driven/resume/<id>`, which refuses it unless the instructions and
+   * the model's classes match the run's checkpoint.
+   */
+  resumeRunId?: string;
 }
 
 export interface SpecDrivenRunHandle {
@@ -569,22 +575,26 @@ export function startSpecDrivenRun(params: StartSpecDrivenRunParams): SpecDriven
   const idempotencyKey = newIdempotencyKey();
 
   const attempt = () =>
-    streamSse<SpecDrivenEvent>(SMART_GEN_ENDPOINT, body, {
-      signal: controller.signal,
-      headers: { 'Idempotency-Key': idempotencyKey },
-      onResponse: (response) => {
-        const runId = response.headers.get('X-BESSER-Run-Id')?.trim();
-        if (!runId || !/^[a-f0-9]{32}$/.test(runId)) return;
-        acceptedCursor.runId = runId;
-        params.onRunAccepted?.(runId);
+    streamSse<SpecDrivenEvent>(
+      params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT,
+      body,
+      {
+        signal: controller.signal,
+        headers: { 'Idempotency-Key': idempotencyKey },
+        onResponse: (response) => {
+          const runId = response.headers.get('X-BESSER-Run-Id')?.trim();
+          if (!runId || !/^[a-f0-9]{32}$/.test(runId)) return;
+          acceptedCursor.runId = runId;
+          params.onRunAccepted?.(runId);
+        },
+        // The backend heartbeats a cost tick every ~2s, so a minute of total
+        // silence is a dead transport — surface it instead of hanging forever.
+        stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+        // And bound the handshake itself, which the stall watchdog cannot cover
+        // because it is only armed once the response exists.
+        responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
       },
-      // The backend heartbeats a cost tick every ~2s, so a minute of total
-      // silence is a dead transport — surface it instead of hanging forever.
-      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-      // And bound the handshake itself, which the stall watchdog cannot cover
-      // because it is only armed once the response exists.
-      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
-    });
+    );
 
   const initialEvents = startWithRetry(attempt(), attempt, controller.signal, () => Boolean(acceptedCursor.runId));
   const events = withDurableReconnect(initialEvents, controller.signal, acceptedCursor);

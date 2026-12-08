@@ -6,7 +6,7 @@ import AssessmentIcon from "../../AssessmentIcon"
 import { SVGComponentProps } from "@/types/SVG"
 import { ComponentNodeProps } from "@/types"
 import { getCustomColorsFromData } from "@/utils/layoutUtils"
-import { isAgentStereotype } from "@/utils/componentTokens"
+import { isAgentStereotype } from "@/utils/agenticTokens"
 import { AgenticBotIcon } from "@/components/svgs/icons/agentic"
 import { DEFAULT_COMPONENT_STEREOTYPE } from "@/nodes/componentDiagram/stereotypeDefaults"
 

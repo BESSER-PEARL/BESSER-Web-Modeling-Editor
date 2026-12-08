@@ -11,7 +11,13 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { FilePreview } from '@/components/chatbot-kit/ui/file-preview';
 import { useObjectUrl } from '@/components/chatbot-kit/hooks/use-object-url';
 import { MarkdownRenderer } from '@/components/chatbot-kit/ui/markdown-renderer';
-import { LiveSpecDrivenCard, SpecDrivenCard } from '@/components/chatbot-kit/ui/spec-driven-card';
+import {
+  LiveSpecDrivenCard,
+  SpecDrivenCard,
+  type SpecDrivenTestApp,
+} from '@/components/chatbot-kit/ui/spec-driven-card';
+
+export type { SpecDrivenTestApp };
 import { StreamingCursor } from '@/components/chatbot-kit/ui/spec-driven-parts';
 
 const chatBubbleVariants = cva(
@@ -160,11 +166,14 @@ export interface ChatMessageProps extends Message {
    * When omitted, the expired card only explains what happened.
    */
   onGenerateAgain?: () => void;
+  /**
+   * Resumes an interrupted run the server kept (`specDriven.resumable`).
+   * Supplied only when this page can send the run's request again.
+   */
+  onResume?: (runId: string) => void;
+  /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test links are off. */
+  testApp?: SpecDrivenTestApp;
 }
-
-/* ------------------------------------------------------------------ */
-/*  MessageBadge — visual badge for different message types            */
-/* ------------------------------------------------------------------ */
 
 function MessageBadge({ message }: { message: ChatMessageProps }) {
   const { t } = useTranslation();
@@ -257,6 +266,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     specDriven,
     onPushToGithub,
     onGenerateAgain,
+    onResume,
+    testApp,
   } = props;
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -406,6 +417,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
+            testApp={testApp}
           />
         ) : (
           <SpecDrivenCard
@@ -413,6 +426,8 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             isStreaming={isStreaming === true}
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
+            onResume={onResume}
+            testApp={testApp}
           />
         )}
         {showTimeStamp && createdAt ? (

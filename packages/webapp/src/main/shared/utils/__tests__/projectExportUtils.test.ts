@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { UMLDiagramType, type UMLModel } from '@besser/wme';
+import { UMLDiagramType, type BesserEdge, type BesserNode, type UMLModel } from '@besser/wme';
 import { importProjectFromJson } from '../../services/project-import/projectImport';
 import { ProjectStorageRepository } from '../../services/storage/ProjectStorageRepository';
 import {
@@ -454,30 +454,39 @@ describe('buildProjectExportEnvelope', () => {
     const project = createDefaultProject('Bound components', '', '');
     const diagram = createEmptyDiagram('Components', UMLDiagramType.ComponentDiagram);
     const model = diagram.model as UMLModel;
-    const node = (id: string, type: string, data: Record<string, unknown>, size = 80) => ({
-      id,
-      type,
-      position: { x: 0, y: 0 },
-      width: size === 20 ? 20 : 120,
-      height: size,
-      data,
-    });
-    const edge = (id: string, type: string, source: string, target: string, data: Record<string, unknown> = {}) => ({
-      id,
-      type,
-      source,
-      target,
-      sourceHandle: 'right',
-      targetHandle: 'left',
-      data: { name: '', points: [], ...data },
-    });
+    const node = (id: string, type: string, data: Record<string, unknown>, size = 120): BesserNode =>
+      ({
+        id,
+        type,
+        position: { x: 0, y: 0 },
+        width: size,
+        height: size,
+        measured: { width: size, height: size },
+        data,
+      }) as BesserNode;
     model.nodes = [
       node('agent', 'component', { name: 'Agent', stereotype: 'solution' }),
       node('skill', 'component', { name: 'Repository', stereotype: 'skill' }),
-      node('query', 'componentInterface', { name: 'Query' }, 20),
-      node('read', 'componentInterface', { name: 'Read' }, 20),
-      node('write', 'componentInterface', { name: 'Write' }, 20),
-    ] as UMLModel['nodes'];
+      node('query', 'componentInterface', { name: 'Query' }, 30),
+      node('read', 'componentInterface', { name: 'Read' }, 30),
+      node('write', 'componentInterface', { name: 'Write' }, 30),
+    ];
+    const edge = (
+      id: string,
+      type: string,
+      source: string,
+      target: string,
+      data: Record<string, unknown> = {},
+    ): BesserEdge =>
+      ({
+        id,
+        type,
+        source,
+        target,
+        sourceHandle: 'right',
+        targetHandle: 'left',
+        data: { ...data, points: [] },
+      }) as BesserEdge;
     model.edges = [
       edge('agent-knows-repository', 'ComponentDependency', 'agent', 'skill', {
         stereotype: 'knows',
@@ -486,7 +495,7 @@ describe('buildProjectExportEnvelope', () => {
       edge('require-query', 'ComponentRequiredInterface', 'agent', 'query'),
       edge('provide-read', 'ComponentProvidedInterface', 'skill', 'read'),
       edge('provide-write', 'ComponentProvidedInterface', 'skill', 'write'),
-    ] as UMLModel['edges'];
+    ];
     project.diagrams.ComponentDiagram = [diagram];
 
     const backend = buildProjectPayloadForBackend(project, ['ComponentDiagram']) as ExportableProjectPayload;

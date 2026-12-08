@@ -29,11 +29,11 @@ export const StorageQuotaWarning: React.FC = () => {
 
   useEffect(() => {
     const onWarning = (event: Event) => {
-      const { usageChars, limitChars } = (event as CustomEvent<StorageQuotaWarningDetail>).detail;
+      const { usageBytes, limitBytes } = (event as CustomEvent<StorageQuotaWarningDetail>).detail;
       toast.warning(
         <div className="flex flex-col items-start gap-2" data-testid="storage-quota-warning">
           <p className="font-medium">
-            {t('shared.storageQuota.title', { used: toMB(usageChars), limit: toMB(limitChars, 0) })}
+            {t('shared.storageQuota.title', { used: toMB(usageBytes), limit: toMB(limitBytes, 0) })}
           </p>
           <p>{t('shared.storageQuota.instructions')}</p>
           <Button

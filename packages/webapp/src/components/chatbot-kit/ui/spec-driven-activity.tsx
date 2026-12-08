@@ -55,7 +55,7 @@ export function RunActivityStrip({
         </span>
       ) : null}
       {typeof elapsedSeconds === 'number' && elapsedSeconds >= 45 ? (
-        <span className="text-2xs text-muted-foreground">
+        <span className="w-full pl-[22px] text-2xs text-muted-foreground">
           Big steps can take a few minutes — the timer keeps moving while it's running.
         </span>
       ) : null}

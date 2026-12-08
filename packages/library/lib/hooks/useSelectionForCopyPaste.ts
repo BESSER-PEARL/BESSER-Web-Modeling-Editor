@@ -20,6 +20,7 @@ import { getLockIndex } from "@/utils/locks"
 import { CANVAS } from "@/constants"
 import { useTranslation } from "@/i18n"
 import { emitBesserError } from "@/services/errors"
+import { useComponentEdits } from "./useComponentEdits"
 
 /**
  * Last copied / cut payload. Paste falls back to it when the system
@@ -100,6 +101,7 @@ export const useSelectionForCopyPaste = () => {
       }))
     )
   const diagramType = useMetadataStore((state) => state.diagramType)
+  const componentEdits = useComponentEdits()
   const { t } = useTranslation()
   // Live state in the callbacks keeps them stable across drag frames.
   const storeApi = useDiagramStoreApi()
@@ -273,6 +275,13 @@ export const useSelectionForCopyPaste = () => {
     const expandedNodeIds = allNodesToDelete.map((node) => node.id)
     const edgeIdsToRemove = getEdgesToRemove(ids, expandedNodeIds, edges)
 
+    if (diagramType === "ComponentDiagram") {
+      // Interface bindings the deletion breaks are confirmed in the edit dialog.
+      componentEdits.deleteElements([...expandedNodeIds, ...edgeIdsToRemove])
+      setSelectedElementsId([])
+      return true
+    }
+
     const remainingNodes = nodes.filter(
       (node) => !expandedNodeIds.includes(node.id)
     )
@@ -283,7 +292,7 @@ export const useSelectionForCopyPaste = () => {
     setSelectedElementsId([])
 
     return true
-  }, [storeApi, setNodes, setEdges, setSelectedElementsId])
+  }, [storeApi, setNodes, setEdges, setSelectedElementsId, diagramType, componentEdits])
 
   const cutSelectedElements = useCallback(async () => {
     const data = selectionPayload()

@@ -34,9 +34,18 @@ vi.mock('../../../shared/api/generation', async (importOriginal) => ({
 const CLASS_MODEL = {
   version: '4.0.0',
   id: 'cd',
-  title: 'Classes',
+  title: 'Class Diagram',
   type: 'ClassDiagram',
-  nodes: [{ id: 'c1', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book', attributes: [], methods: [] } }],
+  nodes: [
+    {
+      id: 'c1',
+      type: 'class',
+      position: { x: 0, y: 0 },
+      width: 160,
+      height: 100,
+      data: { name: 'Book', attributes: [], methods: [] },
+    },
+  ],
   edges: [],
   assessments: {},
 };

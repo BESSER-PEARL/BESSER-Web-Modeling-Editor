@@ -47,7 +47,7 @@ vi.mock('../../../../shared/api/github', async (importOriginal) => ({
 }));
 vi.mock('@besser/wme', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@besser/wme')>()),
-  ApollonEditor: {
+  BesserEditor: {
     exportModelAsSvg: vi.fn(async () => ({ svg: '<svg></svg>', clip: { x: 0, y: 0, width: 10, height: 10 } })),
   },
 }));
@@ -231,7 +231,18 @@ describe('RepoChangePreview', () => {
   });
 
   it('says who added a relationship, and between which classes', async () => {
-    const r1 = { source: { element: 'room' }, target: { element: 'spa' } };
+    const r1 = {
+      id: 'r1',
+      type: 'ClassBidirectional',
+      name: '',
+      source: { element: 'room', direction: 'Right', multiplicity: '', role: '' },
+      target: { element: 'spa', direction: 'Left', multiplicity: '', role: '' },
+      bounds: { x: 200, y: 50, width: 100, height: 1 },
+      path: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    };
     loadModelAtCommit.mockImplementation(async (_session, _owner, _repo, sha) => ({
       project: {
         ...envelope({ room, spa }),

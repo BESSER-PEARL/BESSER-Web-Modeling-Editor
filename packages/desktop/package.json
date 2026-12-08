@@ -1,6 +1,6 @@
 {
   "name": "@besser/desktop",
-  "version": "8.9.4",
+  "version": "9.0.0",
   "private": true,
   "description": "BESSER Web Modeling Editor desktop app (Electron)",
   "license": "MIT",

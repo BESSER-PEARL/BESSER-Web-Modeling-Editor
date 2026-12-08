@@ -36,36 +36,34 @@ a change. The comparison reduces each version to a snapshot of the elements that
 model, named by their B-UML metaclass (``Class``, ``State``, ``Task``, ``Conv2D``, ``Qubit``, ``KGClass``,
 ...):
 
-* class diagrams: ``classModelDiff.ts``;
+* class diagrams: ``classModelDiff.ts`` (a class or enumeration node, its attribute, method and literal rows,
+  constraint nodes and rows, associations and generalizations);
 * GUI diagrams: ``guiModelDiff.ts`` (with the class-diagram elements each component is bound to);
 * object, user, state machine, agent, BPMN, neural network, component and deployment diagrams: one
-  generic builder, ``snapshotApollonModel`` in ``diagramModelDiff.ts``, driven by a table per type
-  (``APOLLON_TABLES``: element type to metaclass, and members folded into their owner, such as an
-  intent's training sentences or a layer's attribute elements);
-* quantum circuits and knowledge graphs: their own builders (``nonUmlModelDiff.ts``; a gate is known by its
+  generic builder over the v4 ``{nodes, edges}`` model, ``snapshotUmlModel`` in ``diagramModelDiff.ts``,
+  driven by a table per type (``UML_TABLES``: node, edge and agent component type to metaclass, and the
+  ``data`` rows that are elements of their own, such as an object's attribute rows, or folded into their node,
+  such as a state's bodies, with an agent intent's training sentences and an NN layer's ``attributes``);
+* quantum circuits and knowledge graphs: their own builders in the same file (a gate is known by its
   cell, so moving it is a deletion and a creation).
-
-The editor stores UML diagrams in the v4 form (``{nodes, edges}``, a class's attributes and methods folded into
-its node). The builders read every UML model through its *element view* (``v4ModelView.ts``): each element
-(members included, which keep their ids) in an ``elements`` record with its ``owner``, each relationship in a
-``relationships`` record, which is why the tables name the old element types (``Class``, ``BPMNTask``, ...). A
-class, object, state machine, agent, user or neural network diagram is read through the diagram library's own
-v4-to-v3 converters, a BPMN, component or deployment diagram node by node and edge by edge.
 
 In the diagram editor, the inspector of an element the trace knows ends with a **Show traceability** link, which
 opens the element in the page's Diagrams view (``BesserEditor.setTraceabilityProvider``).
 
 What is recorded follows what the backend's ``json_to_buml`` processors build, since a generation's trace refers
-to model elements by the editor's element id and B-UML metaclass:
+to model elements by the editor's element id and B-UML metaclass. That id is a node's id (a class, an object, a
+state, a layer, a task, a component), a row's id (an attribute, a method, an enumeration literal, a constraint
+row) or an edge's id (an association, a link, a transition, a flow):
 
 * an agent state whose ``stateType`` is ``reasoning`` is a ``ReasoningState``; its actions and fallback actions,
   which the backend builds into one id-less ``Body`` each, are list features of the state (``actions``,
   ``fallbackActions``), so editing an action is a change of the state, which code is linked to;
-* a transition from an initial node is no transition: its target state gets ``initial`` (one to a state machine's
-  final node marks its source ``final``); a state machine state's bodies (references to code blocks) are features
-  of the state; a code block is the ``Body``;
-* BPMN: ``data association`` flows are ``DataAssociation``; an ``isAgentic`` task, gateway or lane is an
-  ``AgenticTask``, ``AgenticGateway`` or ``AgenticLane``;
+* an agent's initial state is its ``data.initial`` flag (feature ``initial``); in a state machine a transition from
+  an initial node is no transition: its target state gets ``initial`` (one to a final node marks its source
+  ``final``); a state machine state's bodies (references to code blocks) are features of the state; a code block
+  is the ``Body``;
+* BPMN: each flow edge type is its metaclass (``BPMNDataAssociationFlow`` is a ``DataAssociation``); an
+  ``isAgentic`` task, gateway or lane is an ``AgenticTask``, ``AgenticGateway`` or ``AgenticLane``;
 * deployment: an association between two nodes is a ``CommunicationPath``, one from an artifact or component to a
   node a ``DeploymentRelation``; component: the stereotype makes a component a ``Skill``, ``Tool``, ``LLM``,
   ``Database``, ``RAG`` or ``AgenticComponent`` and a dependency an ``AgenticEdge``, read as the backend reads it;
@@ -76,7 +74,7 @@ to model elements by the editor's element id and B-UML metaclass:
 
 Some elements have no backend counterpart, so code can never be linked to them: an agent's LLM
 (``LLMWrapper``), fork, merge, action and object nodes, an NN ``Configuration`` and ``NNReference``, NN edges,
-qubits, GUI table columns. They are marked ``traceable: false`` in ``APOLLON_TABLES`` and listed in
+qubits, GUI table columns. They are marked ``traceable: false`` in ``UML_TABLES`` and listed in
 ``UNTRACEABLE_METACLASSES``; they are recorded as history (the Diagrams and Timeline views show their changes), but
 the Coverage view has no row for them (the gates a qubit holds are rows in its place), so they never show as
 elements without code. Requirements are realized by class-diagram elements, all traceable.

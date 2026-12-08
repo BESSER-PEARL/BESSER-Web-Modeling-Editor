@@ -2,7 +2,7 @@
   "project": {
     "id": "project_1792496426029_g94cq6f2z",
     "type": "Project",
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "name": "Museum Agent and GUI",
     "description": "A museum assistant with an agent, class diagram, and GUI.",
     "owner": "BESSER User",
@@ -26,7 +26,7 @@
           "title": "Museum Agent",
           "model": {
             "version": "4.0.0",
-            "id": "converted-diagram-1796215139056",
+            "id": "converted-diagram-1796233842656",
             "title": "",
             "type": "AgentDiagram",
             "nodes": [
@@ -2159,7 +2159,7 @@
           "title": "Class Diagram",
           "model": {
             "version": "4.0.0",
-            "id": "converted-diagram-1796215139056",
+            "id": "converted-diagram-1796233842658",
             "title": "",
             "type": "ClassDiagram",
             "nodes": [

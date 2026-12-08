@@ -24,7 +24,13 @@ import {
   mergeSingletonBoxes,
   reinjectHiddenContainers,
 } from '../../../shared/utils/user-profile-graph';
-import type { UserPersonalizationSpec } from '@besser/wme';
+import type {
+  UMLModel,
+  UserPersonalizationSpec,
+  UserPresentationSpec,
+  UserModalitySpec,
+  UserContentSpec,
+} from '@besser/wme';
 
 type Method = 'rules' | 'llm' | 'rag';
 type Step = 'method' | 'profiles' | 'review';
@@ -260,25 +266,25 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
     if (!activeDiagram?.model) return;
 
     setIsApplying(true);
-    const updatedModel = structuredClone(activeDiagram.model) as any;
-    const elements = (updatedModel.elements ?? {}) as Record<string, any>;
+    const updatedModel = structuredClone(activeDiagram.model) as UMLModel;
 
     try {
       for (const { profile, changes } of profileRecommendations) {
-        if (elements[profile.rootBoxId]) {
-          const root = elements[profile.rootBoxId];
-          const merged = mergeRecommendedChanges(root.personalization, changes);
-          if (merged !== undefined) root.personalization = merged;
+        const root = updatedModel.nodes.find((node) => node.id === profile.rootBoxId);
+        if (root) {
+          const merged = mergeRecommendedChanges(
+            root.data.personalization as UserPersonalizationSpec | undefined,
+            changes,
+          );
+          if (merged !== undefined) root.data = { ...root.data, personalization: merged };
         }
       }
 
       await dispatch(updateDiagramModelThunk({ model: updatedModel })).unwrap();
-      // Push the model to the live editor; remounting it (bumpEditorRevision)
-      // would clear the undo history for a plain model update.
+      // One undoable step in the live editor (the `model` setter is a load that wipes undo history).
       if (editor) {
-        await editor.nextRender;
-        editor.model = { ...updatedModel };
-        await editor.nextRender;
+        await editor.ready;
+        editor.applyModel({ ...updatedModel });
       }
       toast.success(t('recommendPersonalization.applied'));
       onOpenChange(false);
@@ -338,7 +344,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
                 {profiles.map((p) => (
                   <label
                     key={p.rootBoxId}
-                    className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:bg-muted/40"
+                    className="flex cursor-pointer items-center gap-3 rounded-md border p-3 hover:bg-muted/40"
                   >
                     <input
                       type="checkbox"
@@ -357,9 +363,9 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
         {step === 'review' && (
           <div className="max-h-[400px] space-y-3 overflow-y-auto py-2 pr-1">
             {profileRecommendations.map((pr, profileIdx) => (
-              <div key={pr.profile.rootBoxId} className="rounded-md border border-border">
+              <div key={pr.profile.rootBoxId} className="rounded-md border">
                 {/* Profile header */}
-                <div className="flex items-center justify-between border-b border-border bg-muted/30 px-3 py-2">
+                <div className="flex items-center justify-between border-b bg-muted/30 px-3 py-2">
                   <span className="text-sm font-semibold">{pr.profile.name || t('personalize.unnamedUser')}</span>
                   {pr.changes.length > 0 && (
                     <div className="flex gap-2 text-xs text-muted-foreground">

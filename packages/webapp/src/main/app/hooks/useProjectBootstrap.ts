@@ -2,7 +2,11 @@ import { Dispatch, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { requestAssistantOpenOnLoad } from '../../shared/services/storage/assistantStorage';
-import { readContinueFromGithubIntent } from '../../shared/services/storage/githubStorage';
+import {
+  clearBumlImportIntent,
+  readBumlImportIntent,
+  readContinueFromGithubIntent,
+} from '../../shared/services/storage/githubStorage';
 import { useGitHubBumlImport } from '../../features/import/useGitHubBumlImport';
 import { notifyError } from '../../shared/services/errors/reportError';
 import { trackInterfaceChoice } from '../../shared/services/analytics/interfaceChoice';
@@ -40,6 +44,21 @@ export const useProjectBootstrap = ({
   // the flag; this ref keeps the intent for the lifetime of this load only.
   const continueFromGithubReopenRef = useRef<boolean>(readContinueFromGithubIntent() !== null);
 
+  // The B-UML file to import, read once on mount — not reactively — to avoid
+  // re-triggers: ?buml=, else the link a ?buml= import saved before it left
+  // for GitHub's sign-in (a private repository's file), which resumes it.
+  const [bumlImport] = useState<{ url: string; resumed: boolean } | null>(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('buml');
+    if (fromUrl) return { url: fromUrl, resumed: false };
+    const saved = readBumlImportIntent();
+    return saved ? { url: saved, resumed: true } : null;
+  });
+  const bumlImportStartedRef = useRef(false);
+  // True while that import runs: the hub stays closed, the imported project opens.
+  const bumlImportActiveRef = useRef<boolean>(bumlImport !== null);
+  const hasProjectRef = useRef(hasProject);
+  hasProjectRef.current = hasProject;
+
   useEffect(() => {
     const checkForLatestProject = async () => {
       if (hasCheckedForProject) {
@@ -65,10 +84,10 @@ export const useProjectBootstrap = ({
           setShowProjectHub(false);
         } catch (error) {
           trackFailure('project_open_failed', error, { source: 'startup' });
-          setShowProjectHub(true);
+          setShowProjectHub(!bumlImportActiveRef.current);
         }
       } else {
-        setShowProjectHub(true);
+        setShowProjectHub(!bumlImportActiveRef.current);
       }
 
       // Returning from the GitHub OAuth redirect mid-"Continue from GitHub":
@@ -113,24 +132,32 @@ export const useProjectBootstrap = ({
     requestAssistantOpenOnLoad();
   }, []);
 
-  // Read ?buml= once on mount — not reactively — to avoid re-triggers
-  const bumlUrlRef = useRef(new URLSearchParams(window.location.search).get('buml'));
-  const bumlImportStartedRef = useRef(false);
-
   useEffect(() => {
-    const bumlUrl = bumlUrlRef.current;
-    if (!bumlUrl || bumlImportStartedRef.current) {
+    if (!bumlImport || bumlImportStartedRef.current) {
       return;
     }
     bumlImportStartedRef.current = true;
-    bumlUrlRef.current = null;
+    // Cleared before the import starts: a sign-in that fails again cannot loop.
+    clearBumlImportIntent();
 
     // Remove ?buml= from URL immediately to prevent any re-triggers
-    const url = new URL(window.location.href);
-    url.searchParams.delete('buml');
-    window.history.replaceState({}, '', url.toString());
+    if (!bumlImport.resumed) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('buml');
+      window.history.replaceState({}, '', url.toString());
+    }
 
-    importFromGitHub(bumlUrl).catch(notifyError('Importing B-UML project'));
+    importFromGitHub(bumlImport.url, { resumed: bumlImport.resumed })
+      .then((outcome) => {
+        // Leaving for GitHub's sign-in: keep the hub closed until the page goes.
+        if (outcome === 'signing-in') return;
+        bumlImportActiveRef.current = false;
+        if (outcome === 'failed' && !hasProjectRef.current) setShowProjectHub(true);
+      })
+      .catch((error) => {
+        bumlImportActiveRef.current = false;
+        notifyError('Importing B-UML project')(error);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

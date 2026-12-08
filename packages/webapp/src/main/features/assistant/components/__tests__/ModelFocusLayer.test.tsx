@@ -15,7 +15,7 @@ describe('ModelFocusLayer', () => {
     const node = document.createElement('div');
     node.setAttribute('data-id', 'c1');
     document.body.appendChild(node);
-    const editor = { scrollToElement: () => {} } as unknown as BesserEditor;
+    const editor = { scrollToElement: () => {}, select: () => {} } as unknown as BesserEditor;
     render(<ModelFocusLayer />);
 
     expect(screen.queryByTestId('focused-element')).toBeNull();

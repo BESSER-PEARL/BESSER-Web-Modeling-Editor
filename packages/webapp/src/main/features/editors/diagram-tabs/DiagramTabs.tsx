@@ -32,11 +32,9 @@ import {
   MAX_DIAGRAMS_PER_TYPE,
   SupportedDiagramType,
   isUMLModel,
-  isV3UMLModel,
   isGrapesJSProjectData,
   isQuantumCircuitData,
 } from '../../../shared/types/project';
-import { migrateUMLModelV3ToV4 } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { QualityCheckState } from '../../../shared/types/quality-check';
 import {
@@ -54,7 +52,8 @@ import {
   selectProject,
 } from '../../../app/store/workspaceSlice';
 import { BesserEditorContext } from '../uml/besser-editor-context';
-import { scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
+import { isConcreteClassNode, scaffoldObjectsFromClasses } from './scaffoldObjectsFromClasses';
 import { UserProfileFormPanel } from '../user-profile-form/UserProfileFormPanel';
 import { DiagramLineageBanner } from './DiagramLineageBanner';
 
@@ -193,7 +192,8 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
       reportError(t('editors.diagramTabs.pickClassRefFirst'));
       return;
     }
-    const classCount = (refModel.nodes ?? []).filter((n: any) => n?.type === 'class' || n?.type === 'Class').length;
+    // Only concrete classes are instantiated (abstract classes, interfaces and enumerations are not).
+    const classCount = (refModel.nodes ?? []).filter(isConcreteClassNode).length;
     if (classCount === 0) {
       toast.warning(t('editors.diagramTabs.noClassesToInstantiate'));
       return;
@@ -265,7 +265,7 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
       return;
     }
     const currentModel = besserEditor.model;
-    const hasContent = (currentModel.nodes ?? []).length > 0 || (currentModel.edges ?? []).length > 0;
+    const hasContent = currentModel.nodes.length > 0 || currentModel.edges.length > 0;
     if (hasContent) {
       const confirmed = await globalConfirm({
         title: t('editors.diagramTabs.replaceConfirmTitle'),
@@ -297,27 +297,23 @@ export const DiagramTabs: React.FC<DiagramTabsProps> = ({ onRequestTabSwitch, us
         showSemanticSearchResult(result);
         return;
       }
-      // The backend may still answer with a v3 (`elements`/`relationships`) object diagram.
-      const nextModel = isV3UMLModel(result.object_model)
-        ? migrateUMLModelV3ToV4(result.object_model, 'ObjectDiagram')
-        : result.object_model;
+      // A backend that still answers in v3 is lifted like a stored model.
+      const nextModel = normalizeUmlModelSnapshot(result.object_model);
       if (!isUMLModel(nextModel)) {
         reportError(t('editors.diagramTabs.payloadMissing'));
         return;
       }
 
-      await dispatch(updateDiagramModelThunk({ model: nextModel as any })).unwrap();
+      await dispatch(updateDiagramModelThunk({ model: nextModel })).unwrap();
       await besserEditor.nextRender;
       // One undoable step (the `model` setter is a load that wipes undo history).
-      const generated = { ...nextModel } as any;
-      if (typeof besserEditor.applyModel === 'function') besserEditor.applyModel(generated);
-      else besserEditor.model = generated;
+      besserEditor.applyModel({ ...nextModel });
       await besserEditor.nextRender;
 
       showSemanticSearchResult(result);
       track('object_diagram_generated_from_constraints', {
-        elements: (nextModel.nodes ?? []).length,
-        relationships: (nextModel.edges ?? []).length,
+        elements: nextModel.nodes.length,
+        relationships: nextModel.edges.length,
       });
     } catch (error) {
       // Leaving the diagram aborts the stream, which then ends as an error

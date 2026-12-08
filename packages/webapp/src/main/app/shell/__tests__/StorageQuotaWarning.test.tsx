@@ -23,7 +23,7 @@ describe('StorageQuotaWarning', () => {
     act(() => {
       window.dispatchEvent(
         new CustomEvent(STORAGE_QUOTA_WARNING_EVENT, {
-          detail: { usageChars: 4.3 * 1024 * 1024, limitChars: 5 * 1024 * 1024 },
+          detail: { usageBytes: 4.3 * 1024 * 1024, limitBytes: 5 * 1024 * 1024 },
         }),
       );
     });

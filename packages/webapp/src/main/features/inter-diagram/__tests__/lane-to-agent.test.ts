@@ -603,7 +603,7 @@ describe('laneToAgentModel', () => {
     ])('preserves the A2A channel kind to a %s peer', (peerRole, kind) => {
       const m = bpmn(
         [
-          agLane('L', 'Coder', 'solution'),
+          swimlane('L', 'Coder', { isAgentic: true, role: 'solution' }),
           agLane('P', 'Reviewer', peerRole),
           agTask('t1', 'Code', 'L'),
           agTask('p1', 'Review', 'P'),
@@ -612,7 +612,7 @@ describe('laneToAgentModel', () => {
       );
       const result = laneToAgentModel(m, 'L');
       if (!result.ok) throw new Error('expected ok');
-      expect(stateNamed(result.model, 'Code')?.data.description).toBe(
+      expect(descriptionOf(stateNamed(result.model, 'Code'))).toBe(
         `a2a:out;peer=Reviewer;ref=;flow=f1;order=1;kind=${kind}`,
       );
     });

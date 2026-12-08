@@ -1,16 +1,33 @@
 /**
- * Split a `UserDiagram` model into its **user profiles**: one per `User` box, with every element reachable
- * from it through links, where **Users are walls** (traversal never crosses another `User` box, so a box
- * linked to two Users belongs to both profiles). See `user-profile-graph.ts` for the other profile helpers.
+ * Split a v4 `UserDiagram` model into its **user profiles**: one per `User` box, with every box reachable from it
+ * through links, where **Users are walls** (traversal never crosses another `User` box, so a box linked to two Users
+ * belongs to both profiles). Also holds the box and row readers the other profile helpers in
+ * `user-profile-graph.ts` share. Split out of `user-profile-graph.ts`, which re-exports the public names.
  */
 
-import type { UMLModel } from '@besser/wme';
-import { isV4UserModel, fromProfileView, toProfileView } from './userProfileView';
+import type { BesserEdge, BesserNode, UMLModel } from '@besser/wme';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 /** Root class name of the user metamodel — the element that heads a profile. */
-const ROOT_CLASS_NAME = 'User';
+export const ROOT_CLASS_NAME = 'User';
 /** Identity attribute on the root `User` element that names the profile. */
-const USER_NAME_ATTRIBUTE = 'name';
+export const USER_NAME_ATTRIBUTE = 'name';
+/** Node type of a profile box. */
+export const USER_NODE_TYPE = 'UserModelName';
+
+export interface ProfileSubModel {
+  /** Id of the root `User` box this profile is built from. */
+  rootBoxId: string;
+  /** Profile name from the root User's `name` attribute; '' when unset. */
+  name: string;
+  /** Self-contained `UserDiagram` model for just this profile's subgraph. */
+  model: UMLModel;
+}
+
+export const isBox = (node: any): boolean => node?.type === USER_NODE_TYPE;
+
+export const rowsOf = (box: any): any[] => (Array.isArray(box?.data?.attributes) ? box.data.attributes : []);
 
 /**
  * Return `name` if unused, else the next free `<base><n>` (incrementing a
@@ -28,34 +45,53 @@ export const uniqueBoxName = (name: string, taken: Set<string>): string => {
   return candidate;
 };
 
-export interface ProfileSubModel {
-  /** Id of the root `User` box this profile is built from. */
-  rootBoxId: string;
-  /** Profile name from the root User's `name` attribute; '' when unset. */
-  name: string;
-  /** Self-contained `UserDiagram` model for just this profile's subgraph. */
-  model: UMLModel;
-}
+/** Copy of a box with a new `data.name`. */
+export const renamed = (box: any, name: string): any => ({ ...box, data: { ...box.data, name } });
 
-/** Read the value of a named criterion (`name = Alice`) from a raw criterion string. */
-export const criterionValue = (raw: string, attributeName: string): string | null => {
+/** Undirected box adjacency over the model's edges. */
+export const boxAdjacency = (boxById: Record<string, any>, edges: any[]): Record<string, Set<string>> => {
+  const adjacency: Record<string, Set<string>> = {};
+  edges.forEach((edge: any) => {
+    const s = edge?.source;
+    const t = edge?.target;
+    if (typeof s === 'string' && typeof t === 'string' && boxById[s] && boxById[t]) {
+      (adjacency[s] ||= new Set()).add(t);
+      (adjacency[t] ||= new Set()).add(s);
+    }
+  });
+  return adjacency;
+};
+
+/** Split a criterion like `age >= 18` into its name and value (a bare `age` has no value). */
+export const parseCriterion = (raw: string): { name: string; value: string } => {
   const match = String(raw).match(/^(.*?)(?:<=|>=|==|=|<|>)(.*)$/);
-  const name = (match ? match[1] : raw).trim();
-  if (name !== attributeName) return null;
-  return (match ? match[2] : '').trim();
+  return { name: (match ? match[1] : raw).trim(), value: (match ? match[2] : '').trim() };
 };
 
 /**
- * Read the profile name carried by a `User` box's own sibling `name`
- * `UserModelAttribute`. Returns '' when the attribute is unset/absent — the
- * live source of truth for the profile name (canvas/form edits update this row).
+ * Read the value of the named criterion from a row: rows carry a bare `name`
+ * with the value in `value`; legacy rows embed it (`name = Alice`) in `name`.
+ * Returns null when the row is another attribute.
  */
-export const readUserBoxName = (box: any, elements: Record<string, any>): string => {
-  const attrIds: string[] = Array.isArray(box?.attributes) ? box.attributes : [];
-  for (const id of attrIds) {
-    const el = elements[id];
-    if (el?.type !== 'UserModelAttribute') continue;
-    const value = criterionValue(el.name ?? '', USER_NAME_ATTRIBUTE);
+export const rowValue = (row: any, attributeName: string): string | null => {
+  const parsed = parseCriterion(typeof row?.name === 'string' ? row.name : '');
+  if (parsed.name !== attributeName) return null;
+  const value = row?.value;
+  return value !== undefined && value !== null && String(value).trim() !== '' ? String(value).trim() : parsed.value;
+};
+
+/**
+ * Read the profile name carried by a `User` box's `name` row. Returns '' when
+ * the row is unset/absent — the live source of truth for the profile name
+ * (canvas/form edits update this row). `nodes` adds legacy standalone
+ * `UserModelAttribute` nodes parented to the box.
+ */
+export const readUserBoxName = (box: any, nodes: any[] = []): string => {
+  const legacy = nodes
+    .filter((n) => n?.type === 'UserModelAttribute' && n.parentId === box?.id)
+    .map((n) => ({ ...(n.data || {}), id: n.id }));
+  for (const row of [...rowsOf(box), ...legacy]) {
+    const value = rowValue(row, USER_NAME_ATTRIBUTE);
     if (value !== null) return value;
   }
   return '';
@@ -64,33 +100,20 @@ export const readUserBoxName = (box: any, elements: Record<string, any>): string
 /**
  * Split a `UserDiagram` model into one `ProfileSubModel` per `User` box, using
  * "Users are walls" reachability (see file header). Returns [] when there is no
- * `User` box.
+ * `User` box or the model is not v4.
  */
-const splitUserDiagramIntoProfilesView = (model: UMLModel | null | undefined): ProfileSubModel[] => {
-  const elements = ((model as any)?.elements || {}) as Record<string, any>;
-  const relationships = ((model as any)?.relationships || {}) as Record<string, any>;
+export const splitUserDiagramIntoProfiles = (model: UMLModel | null | undefined): ProfileSubModel[] => {
+  const nodes: BesserNode[] = Array.isArray((model as any)?.nodes) ? (model as any).nodes : [];
+  const edges: BesserEdge[] = Array.isArray((model as any)?.edges) ? (model as any).edges : [];
 
-  const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
+  const boxes = nodes.filter(isBox);
   const boxById: Record<string, any> = {};
-  boxes.forEach((box: any) => {
+  boxes.forEach((box) => {
     boxById[box.id] = box;
   });
 
-  const isUserBox = (box: any): boolean => box?.className === ROOT_CLASS_NAME;
-
-  // Undirected adjacency between boxes (attributes hang off `box.attributes`,
-  // not relationships, so only box↔box links matter here).
-  const adjacency: Record<string, Set<string>> = {};
-  const addEdge = (a: string, b: string) => {
-    if (!boxById[a] || !boxById[b]) return;
-    (adjacency[a] ||= new Set()).add(b);
-    (adjacency[b] ||= new Set()).add(a);
-  };
-  Object.values(relationships).forEach((rel: any) => {
-    const s = rel?.source?.element;
-    const t = rel?.target?.element;
-    if (typeof s === 'string' && typeof t === 'string') addEdge(s, t);
-  });
+  const isUserBox = (box: any): boolean => box?.data?.className === ROOT_CLASS_NAME;
+  const adjacency = boxAdjacency(boxById, edges);
 
   const buildSubModel = (rootBox: any): ProfileSubModel => {
     // BFS from the root. Include the root; for each neighbour, skip-and-don't-
@@ -109,48 +132,42 @@ const splitUserDiagramIntoProfilesView = (model: UMLModel | null | undefined): P
       }
     }
 
-    // Assemble a self-contained model: member boxes + their attribute/icon
-    // children, plus the links whose both endpoints are members.
-    // Box display names must be unique within the emitted object model (the
-    // backend rejects duplicate object names). Newly-drawn boxes already get a
-    // unique name at create time, but a model saved before that fix can still
-    // hold collisions — de-dup here on the way out, cloning any box we rename so
-    // the shared canvas model is never mutated.
+    // Member boxes (in model order), their legacy child nodes, and the edges
+    // whose both ends are members. Box names must be unique within the emitted
+    // object model (the backend rejects duplicate object names), so clashes left
+    // by an older build are de-duplicated here on cloned boxes.
     const takenNames = new Set<string>();
-    const subElements: Record<string, any> = {};
-    memberBoxIds.forEach((boxId) => {
-      const box = boxById[boxId];
-      if (!box) return;
-      const resolved = typeof box.name === 'string' ? uniqueBoxName(box.name, takenNames) : box.name;
-      if (typeof resolved === 'string') takenNames.add(resolved);
-      subElements[boxId] = resolved !== box.name ? { ...box, name: resolved } : box;
-      const attrIds: string[] = Array.isArray(box.attributes) ? box.attributes : [];
-      attrIds.forEach((aid) => {
-        if (elements[aid]) subElements[aid] = elements[aid];
-      });
-      if (box.icon && elements[box.icon]) subElements[box.icon] = elements[box.icon];
+    const subNodes: any[] = [];
+    nodes.forEach((node: any) => {
+      if (memberBoxIds.has(node.id)) {
+        const name = node.data?.name;
+        if (typeof name !== 'string') {
+          subNodes.push(node);
+          return;
+        }
+        const resolved = uniqueBoxName(name, takenNames);
+        takenNames.add(resolved);
+        subNodes.push(resolved !== name ? renamed(node, resolved) : node);
+      } else if (node.parentId && memberBoxIds.has(node.parentId)) {
+        subNodes.push(node);
+      }
     });
 
-    const subRelationships: Record<string, any> = {};
-    Object.entries(relationships).forEach(([rid, rel]: [string, any]) => {
-      const s = rel?.source?.element;
-      const t = rel?.target?.element;
-      if (memberBoxIds.has(s) && memberBoxIds.has(t)) subRelationships[rid] = rel;
-    });
+    const subEdges = edges.filter((e) => memberBoxIds.has(e.source) && memberBoxIds.has(e.target));
 
     const subModel = {
-      version: (model as any)?.version ?? '3.0.0',
+      version: (model as any)?.version ?? '4.0.0',
+      id: (model as any)?.id ?? '',
+      title: (model as any)?.title ?? '',
       type: 'UserDiagram',
-      size: (model as any)?.size ?? { width: 1400, height: 740 },
-      elements: subElements,
-      relationships: subRelationships,
-      interactive: { elements: {}, relationships: {} },
+      nodes: subNodes,
+      edges: subEdges,
       assessments: {},
     } as unknown as UMLModel;
 
     return {
       rootBoxId: rootBox.id,
-      name: readUserBoxName(rootBox, elements),
+      name: readUserBoxName(rootBox, nodes),
       model: subModel,
     };
   };
@@ -173,13 +190,4 @@ export const uniquifyNames = <T extends { name: string }>(entries: T[]): T[] => 
     used.add(candidate);
     return { ...entry, name: candidate };
   });
-};
-
-/** Split a `UserDiagram` (either form) into its profiles; each sub-model has the input's form. */
-export const splitUserDiagramIntoProfiles = (model: UMLModel | null | undefined): ProfileSubModel[] => {
-  if (!isV4UserModel(model)) return splitUserDiagramIntoProfilesView(model);
-  return splitUserDiagramIntoProfilesView(toProfileView(model)).map((profile) => ({
-    ...profile,
-    model: fromProfileView(profile.model),
-  }));
 };

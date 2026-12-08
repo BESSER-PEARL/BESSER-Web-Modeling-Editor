@@ -1,8 +1,9 @@
 /**
- * Pure readers of the Spec-Driven stream's payloads (token usage, the verification report, checks switched off) and
+ * Pure readers of the Spec-Driven stream's payloads (token usage, the verification report, checks switched off, the checklist) and
  * of a finished run's numbers (unresolved blockers, per-phase stats). Split out of `specDrivenSlice.ts`.
  */
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenMessageState,
   SpecDrivenPhaseView,
   SpecDrivenRunTotals,
@@ -141,6 +142,21 @@ export function unresolvedBlockerCount(run: {
 }
 
 /** A phase event's run totals at its start, or undefined from an older backend. */
+const CHECKLIST_STATES: ReadonlySet<string> = new Set(['open', 'done', 'blocked', 'dropped']);
+
+/** The well-formed items of a `checklist` event. */
+export const readChecklist = (raw: unknown): SpecDrivenChecklistItem[] =>
+  Array.isArray(raw)
+    ? raw.filter(
+        (item): item is SpecDrivenChecklistItem =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof item.id === 'number' &&
+          typeof item.text === 'string' &&
+          CHECKLIST_STATES.has(item.state),
+      )
+    : [];
+
 export const readRunTotals = (event: {
   usd?: number | null;
   turns?: number | null;

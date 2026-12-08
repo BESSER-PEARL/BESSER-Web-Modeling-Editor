@@ -47,12 +47,6 @@ export const isNumericType = (type?: string): boolean => (type ? NUMERIC_TYPES.h
 export interface Instance {
   /** Stable, deterministic local id used as a React key. */
   key: string;
-  /**
-   * Id of the canvas box backing this instance (set when parsed from, or first
-   * written to, the model), so later writes update that box in place. It keeps a
-   * box shared by two profiles (reachable from two `User` roots) one box.
-   */
-  nodeId?: string;
   className: string;
   classId?: string;
   icon?: string;
@@ -60,6 +54,13 @@ export interface Instance {
   children: Record<string, Instance[]>;
   /** Instance-level personalization spec; on the root `User` this is the profile-level spec. */
   personalization?: UserPersonalizationSpec;
+  /**
+   * Id of the `UserModelName` node backing this instance (from the model, or
+   * minted when the instance is created in the form). Keeps node identity across
+   * a build → parse round-trip, so later writes update that box in place and a
+   * box shared by two `User` roots is emitted once.
+   */
+  boxId?: string;
   /** Hidden container box (e.g. `Accessibility`) this instance was parsed through, if any. */
-  viaNodeId?: string;
+  viaBoxId?: string;
 }

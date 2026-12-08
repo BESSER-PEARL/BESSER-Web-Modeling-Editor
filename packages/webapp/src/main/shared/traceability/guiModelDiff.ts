@@ -191,16 +191,17 @@ class ClassIndex {
     if (!from) return undefined;
     const to = binding.target ? this.classId(binding.target) : undefined;
     const leading: string[] = [];
-    for (const relationship of Object.values(this.classModel?.relationships ?? {})) {
-      if (this.snapshots.get(relationship.id)?.elementType !== 'BinaryAssociation') continue;
-      for (const [own, other] of [
-        [relationship.source, relationship.target],
-        [relationship.target, relationship.source],
-      ]) {
-        if (own?.element !== from || !other) continue;
-        const role = text(other.role) || this.snapshots.get(other.element)?.name;
-        if (binding.ref && role === binding.ref) return this.bound(relationship.id);
-        if (other.element === to) leading.push(relationship.id);
+    for (const edge of this.classModel?.edges ?? []) {
+      if (this.snapshots.get(edge.id)?.elementType !== 'BinaryAssociation') continue;
+      const ends: Array<[string, string, unknown]> = [
+        [edge.source, edge.target, edge.data?.targetRole],
+        [edge.target, edge.source, edge.data?.sourceRole],
+      ];
+      for (const [own, other, otherRole] of ends) {
+        if (own !== from) continue;
+        const role = text(otherRole) || this.snapshots.get(other)?.name;
+        if (binding.ref && role === binding.ref) return this.bound(edge.id);
+        if (other === to) leading.push(edge.id);
       }
     }
     return leading.length === 1 ? this.bound(leading[0]) : undefined;

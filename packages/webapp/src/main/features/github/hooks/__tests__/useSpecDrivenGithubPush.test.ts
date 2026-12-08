@@ -8,13 +8,29 @@ import {
   modelFingerprint,
   setProjectGitHubLink,
 } from '../../../../shared/services/storage/projectGitHubLink';
-import { recordRunSeedModel } from '../../../../shared/services/storage/specDrivenRunRecords';
+import {
+  readRunModelOutcome,
+  recordRunResultModel,
+  recordRunSeedModel,
+  writeProjectLastRun,
+} from '../../../../shared/services/storage/specDrivenRunRecords';
+import { readChangeTarget } from '../../../assistant';
 import { describePushError, useSpecDrivenGithubPush } from '../useSpecDrivenGithubPush';
 import { recordAssistantRequest, setTraceStorage } from '../../../../shared/traceability/traceStore';
 import { memoryTraceStorage } from '../../../../shared/traceability/traceDatabase';
 import { setPublishAssistantConversation } from '../../../../app/store/workspaceSlice';
 
 const RUN_ID = 'e'.repeat(32);
+/** What a push returns for a run that changed the model: its project, the class diagram changed. */
+const runModel = (name: string) => ({
+  project: { name, diagrams: { ClassDiagram: [{ id: 'cd1', model: { v: 2 } }] } },
+});
+/** The project with the run's class diagram in place of its own. */
+const withRunDiagram = (name: string) =>
+  expect.objectContaining({
+    name,
+    diagrams: { ClassDiagram: [{ id: 'cd1', model: expect.objectContaining({ v: 2 }) }] },
+  });
 const confirm = vi.hoisted(() => ({ answer: false, fn: null as unknown as ReturnType<typeof vi.fn> }));
 vi.mock('../../../../shared/services/confirm/globalConfirm', () => {
   confirm.fn = vi.fn(async () => confirm.answer);
@@ -35,9 +51,10 @@ const stable = vi.hoisted(() => ({
   dispatch: (() => {}) as (action: unknown) => void,
 }));
 const post = vi.hoisted(() => vi.fn());
+const get = vi.hoisted(() => vi.fn());
 vi.mock('../../../../shared/api/api-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../shared/api/api-client')>();
-  return { ...actual, apiClient: { post } };
+  return { ...actual, apiClient: { post, get } };
 });
 const storeRepoModelAsProject = vi.hoisted(() =>
   vi.fn((data: { name: string }, id: string) => ({
@@ -106,9 +123,9 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
       title: 'Class Diagram 3',
       model: {
         type: 'ClassDiagram',
-        version: '3.0.0',
-        elements: { e: { id: 'e', type: 'Class', name: 'Quiz' } },
-        relationships: {},
+        version: '4.0.0',
+        nodes: [{ id: 'e', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Quiz' } }],
+        edges: [],
       },
     };
     const project = {
@@ -118,7 +135,7 @@ describe('useSpecDrivenGithubPush — what reaches the repository', () => {
       currentDiagramIndices: { ClassDiagram: 1 },
       diagrams: {
         ClassDiagram: [
-          { id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', elements: {}, relationships: {} } },
+          { id: 'c1', title: 'Quiz model', model: { type: 'ClassDiagram', version: '4.0.0', nodes: [], edges: [] } },
           classDiagram,
         ],
       },
@@ -224,7 +241,7 @@ describe('useSpecDrivenGithubPush — the trace that reaches the repository', ()
 });
 
 describe('useSpecDrivenGithubPush — a run that changed the model', () => {
-  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } } as never;
+  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ id: 'cd1', model: { v: 1 } }] } } as never;
   const response = (projectExport: unknown) => ({
     success: true,
     repo_url: '',
@@ -261,15 +278,111 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
   });
 
   it('loads the model the push wrote, so the editor matches the repo', async () => {
-    post.mockResolvedValue(response({ name: 'Library with User' }));
+    post.mockResolvedValue(response(runModel('Library with User')));
 
     await push();
 
     expect(confirm.fn).not.toHaveBeenCalled();
-    expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+    expect(storeRepoModelAsProject).toHaveBeenCalledWith(withRunDiagram('Library'), 'p1');
     expect(stable.project.loadProject).toHaveBeenCalledWith('p1');
     // Synced at the pushed commit, its fingerprint taken once the editor settles on the new model.
     expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40), baselinePending: true });
+  });
+
+  it("takes only the run's class diagram: the rest of the project stays the editor's", async () => {
+    // The push returns the generation request's project, which leaves out fields the editor keeps.
+    const local = {
+      id: 'p1',
+      name: 'Library',
+      schemaVersion: 3,
+      elementLineage: { cd1: { 'cls-book': ['req-1'] } },
+      diagrams: {
+        ClassDiagram: [
+          {
+            id: 'cd1',
+            title: 'Classes',
+            description: 'What the library lends',
+            model: {
+              version: '4.0.0',
+              nodes: [
+                {
+                  id: 'cls-book',
+                  type: 'class',
+                  position: { x: 0, y: 0 },
+                  data: { name: 'Book', fillColor: '#ffcc00' },
+                },
+              ],
+              edges: [],
+            },
+          },
+        ],
+        AgentDiagram: [
+          {
+            id: 'ad1',
+            title: 'Agent',
+            agentConfigForm: { llm: { provider: 'openai' } },
+            model: { version: '4.0.0', nodes: [], edges: [] },
+          },
+        ],
+      },
+    } as never;
+    const runExport = {
+      project: {
+        id: 'p1',
+        name: 'Library',
+        attribution: { 'cls-loan': { addedBy: 'me', addedAt: '2026-12-01T00:00:00Z' } },
+        currentDiagramIndices: { ClassDiagram: 0 },
+        diagrams: {
+          ClassDiagram: [
+            {
+              id: 'cd1',
+              title: 'Classes',
+              model: {
+                version: '4.0.0',
+                nodes: [
+                  { id: 'cls-book', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } },
+                  { id: 'cls-loan', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Loan' } },
+                ],
+                edges: [],
+              },
+            },
+          ],
+          AgentDiagram: [{ id: 'ad1', title: 'Agent', model: { version: '4.0.0', nodes: [], edges: [] } }],
+        },
+      },
+    };
+    recordRunSeedModel(RUN_ID, modelFingerprint(local));
+    post.mockResolvedValue(response(runExport));
+
+    const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: local }));
+    await act(async () => {
+      await result.current.dialog.push({ useExisting: true, repoName: 'library', isPrivate: true });
+    });
+
+    const taken = storeRepoModelAsProject.mock.calls[0][0] as unknown as Record<string, any>;
+    expect(taken.diagrams.ClassDiagram[0].model.nodes.map((n: { id: string }) => n.id)).toEqual([
+      'cls-book',
+      'cls-loan',
+    ]);
+    expect(taken.diagrams.ClassDiagram[0].model.nodes[0].data.fillColor).toBe('#ffcc00');
+    expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('elements');
+    expect(taken.diagrams.ClassDiagram[0].model).not.toHaveProperty('relationships');
+    expect(taken.diagrams.ClassDiagram[0].description).toBe('What the library lends');
+    expect(taken.diagrams.AgentDiagram[0].agentConfigForm).toEqual({ llm: { provider: 'openai' } });
+    expect(taken).toMatchObject({ schemaVersion: 3, elementLineage: { cd1: { 'cls-book': ['req-1'] } } });
+    // Who added the new class, as the push recorded it in the repository.
+    expect(taken.attribution).toEqual(runExport.project.attribution);
+  });
+
+  it("keeps the editor's model when the class diagram the run changed is no longer in the project", async () => {
+    post.mockResolvedValue(response({ project: { diagrams: { ClassDiagram: [{ id: 'deleted', model: { v: 2 } }] } } }));
+
+    await push();
+
+    expect(confirm.fn).not.toHaveBeenCalled();
+    expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+    expect(getProjectGitHubLink('p1')).toMatchObject({ baseCommitSha: 'c'.repeat(40) });
+    expect(getProjectGitHubLink('p1')?.syncedModel).toBeUndefined();
   });
 
   it('sends the project file built for GitHub: BESSER version, trace, chat choice (G14, G40, G41)', async () => {
@@ -299,7 +412,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
     const linkAt = (overrides: Record<string, unknown>) =>
       setProjectGitHubLink('p1', { owner: 'me', repo: 'library', branch: 'main', baseCommitSha: BASE, ...overrides });
 
-    beforeEach(() => post.mockResolvedValue(response({ name: 'Library with User' })));
+    beforeEach(() => post.mockResolvedValue(response(runModel('Library with User'))));
 
     it('does not ask when only the editor rewrote the model', async () => {
       seedBefore();
@@ -365,7 +478,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
       RUN_ID,
       modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never),
     );
-    post.mockResolvedValue(response({ name: 'Library with User' }));
+    post.mockResolvedValue(response(runModel('Library with User')));
 
     await push();
 
@@ -385,18 +498,142 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
       modelFingerprint({ id: 'p1', diagrams: { ClassDiagram: [{ model: { v: 0 } }] } } as never),
     );
     confirm.answer = true;
-    post.mockResolvedValue(response({ name: 'Library with User' }));
+    post.mockResolvedValue(response(runModel('Library with User')));
 
     await push();
 
     expect(confirm.fn).toHaveBeenCalledTimes(1);
-    expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+    expect(storeRepoModelAsProject).toHaveBeenCalledWith(withRunDiagram('Library'), 'p1');
+  });
+
+  // BESSER#845: the run's card can load the same model before the push; the push must not take it again or ask.
+  describe("once the run's card loaded the run's model", () => {
+    beforeEach(() => {
+      recordRunSeedModel(RUN_ID, 'the model the run started from', { content: 'the content it started from' });
+      recordRunResultModel(RUN_ID, modelContentFingerprint(project));
+    });
+
+    it('neither asks nor loads it again, and counts the canvas as saved', async () => {
+      post.mockResolvedValue(response(runModel('Library with User')));
+
+      await push();
+
+      expect(confirm.fn).not.toHaveBeenCalled();
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(stable.project.loadProject).not.toHaveBeenCalled();
+      expect(getProjectGitHubLink('p1')).toMatchObject({
+        baseCommitSha: 'c'.repeat(40),
+        syncedModel: modelFingerprint(project),
+      });
+    });
+
+    it('neither asks nor loads it again on a pull-request push', async () => {
+      post.mockResolvedValue({
+        ...response(runModel('Library with User')),
+        status: 'pull_request',
+        pull_request_branch: 'besser/update-1',
+      });
+
+      await push();
+
+      expect(confirm.fn).not.toHaveBeenCalled();
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+    });
+
+    it('asks again once the user edited the model after taking it', async () => {
+      recordRunResultModel(RUN_ID, 'the content the card loaded');
+      post.mockResolvedValue(response(runModel('Library with User')));
+
+      await push();
+
+      expect(confirm.fn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("records the model it took as the run's own result, so the run's card no longer offers it", async () => {
+    post.mockResolvedValue(response(runModel('Library with User')));
+
+    await push();
+
+    expect(readRunModelOutcome(RUN_ID).resultContent).toBe(
+      modelContentFingerprint({
+        id: 'p1',
+        name: 'Library',
+        diagrams: { ClassDiagram: [{ model: { v: 2 } }] },
+      } as never),
+    );
+  });
+
+  it("closes the run's card offer when the user keeps their model", async () => {
+    recordRunSeedModel(RUN_ID, 'another model');
+    post.mockResolvedValue(response(runModel('Library with User')));
+
+    await push();
+
+    expect(readRunModelOutcome(RUN_ID).closed).toBe(true);
+  });
+
+  // The run's model replaces the seed with no edit by the user: the assistant's
+  // "Changes go to" must stay on the app, not read the run's own classes as an edit.
+  describe("the assistant's change target once the editor took the run's model", () => {
+    const takenModel = {
+      id: 'p1',
+      name: 'Library with User',
+      diagrams: { ClassDiagram: [{ model: { v: 2 } }] },
+    } as never;
+
+    beforeEach(() => {
+      writeProjectLastRun('p1', RUN_ID, Date.now());
+      recordRunSeedModel(RUN_ID, modelFingerprint(project), { content: modelContentFingerprint(project) });
+    });
+
+    it('stays on the app after a push', async () => {
+      post.mockResolvedValue(response(runModel('Library with User')));
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalled();
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('stays on the app after a push GitHub merged with newer commits', async () => {
+      post.mockResolvedValue({ ...response(runModel('Library with User')), status: 'merged' });
+      get.mockResolvedValue({ project: { name: 'Library with User' } });
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with User' }, 'p1');
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('stays on the app after a pull-request push', async () => {
+      post.mockResolvedValue({
+        ...response(runModel('Library with User')),
+        status: 'pull_request',
+        pull_request_branch: 'besser/update-1',
+      });
+
+      await push();
+
+      expect(storeRepoModelAsProject).toHaveBeenCalled();
+      expect(readChangeTarget(takenModel)?.target).toBe('app');
+    });
+
+    it('goes to the model when the user keeps their own, edited model', async () => {
+      recordRunSeedModel(RUN_ID, 'another model', { content: 'the content before the edit' });
+      post.mockResolvedValue(response(runModel('Library with User')));
+
+      await push();
+
+      expect(storeRepoModelAsProject).not.toHaveBeenCalled();
+      expect(readChangeTarget(project)?.target).toBe('model');
+    });
   });
 
   it('asks when it cannot tell which model the run started from', async () => {
     localStorage.clear();
     setProjectGitHubLink('p1', { owner: 'me', repo: 'library', branch: 'main', baseCommitSha: 'a'.repeat(40) });
-    post.mockResolvedValue(response({ name: 'Library with User' }));
+    post.mockResolvedValue(response(runModel('Library with User')));
 
     await push();
 
@@ -406,7 +643,7 @@ describe('useSpecDrivenGithubPush — a run that changed the model', () => {
 });
 
 describe('useSpecDrivenGithubPush — a push that did not land on the branch', () => {
-  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } } as never;
+  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ id: 'cd1', model: { v: 1 } }] } } as never;
   const base = 'a'.repeat(40);
   const response = (extra: Record<string, unknown>) => ({
     success: true,
@@ -479,13 +716,13 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
         status: 'pull_request',
         pull_request_url: 'https://github.com/acme/library/pull/7',
         pull_request_branch: 'besser/update-1234abcd',
-        project_export: { name: 'Library with Loan' },
+        project_export: runModel('Library with Loan'),
       }),
     );
 
     await push('pull_request');
 
-    expect(storeRepoModelAsProject).toHaveBeenCalledWith({ name: 'Library with Loan' }, 'p1');
+    expect(storeRepoModelAsProject).toHaveBeenCalledWith(withRunDiagram('Library'), 'p1');
     expect(stable.project.loadProject).toHaveBeenCalledWith('p1');
     const link = getProjectGitHubLink('p1');
     expect(link?.baseCommitSha).toBe(base);
@@ -504,7 +741,7 @@ describe('useSpecDrivenGithubPush — a push that did not land on the branch', (
         status: 'pull_request',
         pull_request_url: 'https://github.com/acme/library/pull/7',
         pull_request_branch: 'besser/update-1234abcd',
-        project_export: { name: 'Library with Loan' },
+        project_export: runModel('Library with Loan'),
       }),
     );
 
@@ -534,7 +771,7 @@ describe('useSpecDrivenGithubPush — sign-in', () => {
 });
 
 describe('useSpecDrivenGithubPush — analytics', () => {
-  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ model: { v: 1 } }] } } as never;
+  const project = { id: 'p1', name: 'Library', diagrams: { ClassDiagram: [{ id: 'cd1', model: { v: 1 } }] } } as never;
   const push = async () => {
     const { result } = renderHook(() => useSpecDrivenGithubPush({ currentProject: project }));
     await act(async () => {

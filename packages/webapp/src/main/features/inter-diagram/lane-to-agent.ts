@@ -82,6 +82,7 @@ class StateNameAllocator {
 type TaskData = { reflectionMode?: string; reflectionReviewerLaneId?: string };
 type GatewayData = { gatewayRole?: string; governanceDsl?: unknown };
 
+const isTask = (node: BesserNode | undefined): node is BesserNode => node?.type === 'bpmnTask';
 const isLane = (node: BesserNode | undefined): node is BesserNode => node?.type === 'bpmnSwimlane';
 const isGateway = (node: BesserNode | undefined): node is BesserNode => node?.type === 'bpmnGateway';
 const profileOf = (lane: BesserNode): LaneProfile => lane.data as LaneProfile;

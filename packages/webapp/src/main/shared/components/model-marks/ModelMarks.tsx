@@ -1,8 +1,8 @@
 /**
  * Marks drawn over the canvas, shared by every overlay that points at elements: who added
  * what after a GitHub pull, what the assistant changed, the element opened from "Your model".
- * Everything is placed from the positions of the editor's `[data-id]` elements, so the model,
- * and any colour someone chose for an element, stay as they are.
+ * Everything is placed from the positions of the editor's `[data-id]` elements (React Flow's node
+ * and edge wrappers, and the attribute/method rows), so the model and its colours stay as they are.
  */
 import React, { useEffect, useState } from 'react';
 import type { TFunction } from 'i18next';
@@ -39,38 +39,27 @@ function screenRect(node: Element): Pick<DOMRect, 'left' | 'top' | 'width' | 'he
   return { left: matrix.e, top: matrix.f, width: width * matrix.a, height: height * matrix.d };
 }
 
-/**
- * A relationship's line within its box, read from what the editor drew: it re-routes a saved path on load.
- * The React Flow editor draws an edge as an SVG `path` (`.react-flow__edge[data-id]`): its line is sampled
- * along the path and mapped to the layer through the path's screen matrix. A `polyline` (the older
- * editor) is read point by point.
- */
+// Points sampled along a React Flow edge's path to redraw it as a mark.
+const PATH_SAMPLES = 24;
+
+/** An edge's visible path (React Flow draws it next to a wider, invisible hit path). */
+const edgePath = (edge: Element): SVGPathElement | null =>
+  edge.querySelector<SVGPathElement>('path.react-flow__edge-path') ?? edge.querySelector<SVGPathElement>('path');
+
+/** A relationship's line on screen, relative to its marks layer, sampled from the path the editor drew. */
 export function relationshipLine(id: string, box: Box): { x: number; y: number }[] | null {
-  const node = elementNode(id);
-  const line = node?.querySelector('polyline');
-  const lineMatrix = line?.getScreenCTM?.();
-  if (line?.points?.length && lineMatrix) {
-    return Array.from(line.points).map((point) => ({
-      x: box.left + point.x * lineMatrix.a,
-      y: box.top + point.y * lineMatrix.d,
-    }));
-  }
-  const path = (node?.querySelector('path.react-flow__edge-path') ??
-    node?.querySelector('path')) as SVGPathElement | null;
+  const edge = elementNode(id);
+  const path = edge ? edgePath(edge) : null;
   const matrix = path?.getScreenCTM?.();
-  if (!node || !path || !matrix || typeof path.getTotalLength !== 'function') return null;
-  const length = path.getTotalLength();
-  if (!(length > 0)) return null;
-  // Screen → layer: the box is the edge's screen rect minus the layer's origin.
-  const rect = screenRect(node);
-  const dx = rect.left - box.left;
-  const dy = rect.top - box.top;
-  const steps = Math.max(2, Math.min(64, Math.ceil(length / 12)));
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const p = path.getPointAtLength((length * i) / steps);
+  const length = typeof path?.getTotalLength === 'function' ? path.getTotalLength() : 0;
+  if (!edge || !path || !matrix || !(length > 0)) return null;
+  // `box` is the edge's box in layer coordinates, the CTM maps the path to the screen.
+  const rect = edge.getBoundingClientRect();
+  return Array.from({ length: PATH_SAMPLES + 1 }, (_, step) => {
+    const { x, y } = path.getPointAtLength((length * step) / PATH_SAMPLES);
     return {
-      x: matrix.a * p.x + matrix.c * p.y + matrix.e - dx,
-      y: matrix.b * p.x + matrix.d * p.y + matrix.f - dy,
+      x: box.left - rect.left + matrix.a * x + matrix.c * y + matrix.e,
+      y: box.top - rect.top + matrix.b * x + matrix.d * y + matrix.f,
     };
   });
 }
@@ -127,7 +116,7 @@ export const Chip: React.FC<{ label: string; color: string; style: React.CSSProp
   style,
 }) => (
   <span
-    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-xs"
+    className="absolute whitespace-nowrap rounded px-1.5 py-0.5 text-2xs font-medium leading-4 text-white shadow-elevation-1"
     style={{ backgroundColor: color, ...style }}
   >
     {label}

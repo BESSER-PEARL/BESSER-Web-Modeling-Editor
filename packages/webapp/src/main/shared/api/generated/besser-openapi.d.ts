@@ -231,6 +231,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/github/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Github File
+         * @description A repository file read with the user's GitHub sign-in, so a ``?buml=`` link opens a private repo's model.
+         *
+         *     A branch name may hold slashes, so the link's ``<ref>/<path>`` is split
+         *     from the shortest ref on, up to ``MAX_FILE_REF_SPLITS`` tries. 404 when no
+         *     split names a file the user can read.
+         */
+        get: operations["read_github_file_besser_api_github_file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/github/contents": {
         parameters: {
             query?: never;
@@ -1577,6 +1601,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/spec-driven/finish/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Smart Gen
+         * @description Ask a live spec-driven run to stop working and run its final checks on what it has.
+         *
+         *     At its next turn boundary the run's work phase hands off to validation, which checks and
+         *     packages the result as usual; the run ends with a ``done`` event carrying
+         *     ``finishedEarly: true``. Once validation has started the request changes nothing.
+         *
+         *     Returns ``{"status": "finishing"}`` when a live run was found and asked,
+         *     ``{"status": "not_found"}`` when none is live under that ID.
+         */
+        post: operations["finish_smart_gen_besser_api_spec_driven_finish__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/spec-driven/download/{run_id}": {
         parameters: {
             query?: never;
@@ -1596,6 +1647,29 @@ export interface paths {
          *     longer deletes anything.
          */
         get: operations["download_smart_besser_api_spec_driven_download__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/spec-driven/download/{run_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Smart Model
+         * @description The project model a modify run's model sync changed, for the editor to offer.
+         *
+         *     The same export the GitHub push writes for the run, kept as long as its
+         *     download. 404 when the run is unknown or expired, or changed no model.
+         */
+        get: operations["download_smart_model_besser_api_spec_driven_download__run_id__model_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1868,6 +1942,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/app-host/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App
+         * @description Deploy the project's web app under a new name; the answer carries its ``key``.
+         */
+        post: operations["deploy_test_app_besser_api_app_host_apps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Test App Status */
+        get: operations["get_test_app_status_besser_api_app_host_apps__name__get"];
+        /**
+         * Redeploy Test App
+         * @description Replace the app ``name`` with the project's current web app.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
+         */
+        put: operations["redeploy_test_app_besser_api_app_host_apps__name__put"];
+        post?: never;
+        /** Remove Test App */
+        delete: operations["remove_test_app_besser_api_app_host_apps__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App From Run
+         * @description Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.
+         *
+         *     ``warnings`` says what may not work behind the test link; the app is deployed anyway.
+         *     Whoever holds the run id may deploy the run, as they may download it or push it to GitHub.
+         */
+        post: operations["deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Redeploy Test App From Run
+         * @description Replace the app ``name`` with the app a Spec-Driven Agent run wrote.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
+         */
+        put: operations["redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/traceability/generate-output": {
         parameters: {
             query?: never;
@@ -1990,6 +2153,50 @@ export interface components {
         AppCapabilitiesResponse: {
             /** Go Live */
             go_live: boolean;
+            /** App Host */
+            app_host: boolean;
+        };
+        /**
+         * AppHostDeployResponse
+         * @description A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project.
+         */
+        AppHostDeployResponse: {
+            /** Name */
+            name: string;
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "deploying";
+            /** Lifetime Hours */
+            lifetime_hours: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * AppHostStatusResponse
+         * @description A test app's state on the app host; ``not_found`` once it expired or was removed.
+         */
+        AppHostStatusResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "deploying" | "ready" | "failed" | "not_found";
+            /** Url */
+            url: string | null;
+            /** Expires */
+            expires: number | null;
+            /** Deployed At */
+            deployed_at: number | null;
+            /** Error */
+            error: string | null;
         };
         /** Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post */
         Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post: {
@@ -2424,6 +2631,27 @@ export interface components {
         GitHubContentsResponse: {
             /** Contents */
             contents: components["schemas"]["GitHubContentItem"][];
+        };
+        /**
+         * GitHubFileContentResponse
+         * @description Response of ``GET /github/file``: a repository file read with the user's GitHub sign-in.
+         */
+        GitHubFileContentResponse: {
+            /**
+             * Path
+             * @description The file's path in the repository.
+             */
+            path: string;
+            /**
+             * Ref
+             * @description The branch, tag or commit the file was read at.
+             */
+            ref: string;
+            /**
+             * Content
+             * @description The file's text.
+             */
+            content: string;
         };
         /**
          * GitHubOAuthResponse
@@ -3283,6 +3511,13 @@ export interface components {
              * @default []
              */
             model_paths: string[];
+            /**
+             * Legacy Format
+             * @default false
+             */
+            legacy_format: boolean;
+            /** Message */
+            message: string | null;
         };
         /**
          * RequirementInput
@@ -3310,6 +3545,18 @@ export interface components {
          * @enum {string}
          */
         RequirementKind: "data" | "uniqueness" | "validation" | "rule" | "computed" | "transition" | "action" | "ui" | "integration" | "quality" | "technical";
+        /**
+         * RunModelResponse
+         * @description Body of ``GET /besser_api/spec-driven/download/{run_id}/model``.
+         */
+        RunModelResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Project Export */
+            project_export: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * SaveProjectRequest
          * @description Request to save project to GitHub.
@@ -3821,6 +4068,11 @@ export interface components {
             cancel_abandoned_runs: boolean;
             /** Disconnected Grace Seconds */
             disconnected_grace_seconds: number;
+            /**
+             * Finish Now Enabled
+             * @description POST /spec-driven/finish/{run_id} is served: a run can be told to finish now.
+             */
+            finish_now_enabled: boolean;
         };
         /**
          * SyncStatusResponse
@@ -4373,6 +4625,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileExistsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_github_file_besser_api_github_file_get: {
+        parameters: {
+            query: {
+                /** @description A github.com /blob/ or raw.githubusercontent.com file link */
+                url: string;
+            };
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubFileContentResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6177,6 +6463,40 @@ export interface operations {
             };
         };
     };
+    finish_smart_gen_besser_api_spec_driven_finish__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID returned in the `start` SSE event */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_smart_besser_api_spec_driven_download__run_id__get: {
         parameters: {
             query?: never;
@@ -6195,6 +6515,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_smart_model_besser_api_spec_driven_download__run_id__model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID of a `done` SSE event that carried `updatedModel` */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunModelResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -6531,6 +6883,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulationSessionStopResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_besser_api_app_host_apps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_app_status_besser_api_app_host_apps__name__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_besser_api_app_host_apps__name__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_test_app_besser_api_app_host_apps__name__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
                 };
             };
             /** @description Validation Error */

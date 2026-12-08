@@ -28,7 +28,8 @@ Important is for findings that break behavior, a contract, or a security rule:
 - any break of the "Security rules (AI features)" in `CLAUDE.md`: an agent-controlled payload setting a
   privilege flag such as `planApproved`, side-effect actions honored from prose-scraped JSON, an API key outside
   `sessionStorage`, in Redux, or in a log, or a hardcoded server-owned limit
-- secrets or tab-scoped state written to `localStorage`
+- secrets or tab-scoped state written to `localStorage` (the GitHub session id is the one accepted exception,
+  see "Browser storage" in `CLAUDE.md`)
 - a feature in `src/main/features/` importing from another feature, or `shared/` importing from `features/`
 - a backend endpoint or response shape used without the matching change in `shared/api/` (or the reverse)
 - `editorRevision` bumped for a model update or a view-only toggle (it remounts the editor and clears undo)

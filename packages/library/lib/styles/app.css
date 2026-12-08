@@ -33,6 +33,32 @@ html.dark,
   --besser-accent-lift: 35%;
 }
 
+/* Models saved by the old editor keep colours like var(--apollon-primary-contrast): alias them. */
+:root,
+.besser-editor {
+  --apollon-primary: var(--besser-primary);
+  --apollon-primary-contrast: var(--besser-primary-contrast);
+  --apollon-secondary: var(--besser-secondary);
+  --apollon-alert-warning-yellow: var(--besser-alert-warning-yellow);
+  --apollon-alert-warning-background: var(--besser-alert-warning-background);
+  --apollon-alert-warning-border: var(--besser-alert-warning-border);
+  --apollon-background: var(--besser-background);
+  --apollon-background-inverse: var(--besser-background-inverse);
+  --apollon-background-variant: var(--besser-background-variant);
+  --apollon-gray: var(--besser-gray);
+  --apollon-grid: var(--besser-grid);
+  --apollon-grid-minor: var(--besser-grid-minor);
+  --apollon-gray-variant: var(--besser-gray-variant);
+  --apollon-warning-yellow: var(--besser-warning-yellow);
+  --apollon-alert-danger-color: var(--besser-alert-danger-color);
+  --apollon-alert-danger-background: var(--besser-alert-danger-background);
+  --apollon-alert-danger-border: var(--besser-alert-danger-border);
+  --apollon-switch-box-border-color: var(--besser-switch-box-border-color);
+  --apollon-list-group-color: var(--besser-list-group-color);
+  --apollon-btn-outline-secondary-color: var(--besser-btn-outline-secondary-color);
+  --apollon-modal-bottom-border: var(--besser-modal-bottom-border);
+}
+
 /* Shared canvas-chrome tokens: one accent, one floating surface recipe
    (controls bar, toolbars, minimap), one easing. */
 .besser-editor {

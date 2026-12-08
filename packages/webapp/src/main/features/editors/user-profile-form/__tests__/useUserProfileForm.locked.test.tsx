@@ -53,10 +53,7 @@ const fakeEditor = (model: UMLModel) => {
 };
 
 const setAge = (prev: Instance[]): Instance[] =>
-  prev.map((profile) => ({
-    ...profile,
-    attributes: profile.attributes.map((a) => ({ ...a, value: '30' })),
-  }));
+  prev.map((root) => ({ ...root, attributes: root.attributes.map((a) => ({ ...a, value: '30' })) }));
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

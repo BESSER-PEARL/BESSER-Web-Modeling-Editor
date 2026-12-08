@@ -786,10 +786,12 @@ const OpenPopoverManager = ({
       maxWidth={isEditing ? 278 : 400}
     >
       {isEditing ? (
-        <InspectorLockGate elementId={elementId}>
-          <Component elementId={elementId} />
+        <>
+          <InspectorLockGate elementId={elementId}>
+            <Component elementId={elementId} />
+          </InspectorLockGate>
           <TraceabilityLink elementId={elementId} />
-        </InspectorLockGate>
+        </>
       ) : (
         <Component elementId={elementId} />
       )}

@@ -9,6 +9,8 @@ import { getCustomColorsFromData } from "@/utils/layoutUtils"
 
 interface Props extends SVGComponentProps {
   data: DefaultNodeProps
+  /** Only required links reach it: their sockets draw it, so no ball. */
+  socketOnly?: boolean
 }
 export const ComponentInterfaceNodeSVG: React.FC<Props> = ({
   id,
@@ -18,6 +20,7 @@ export const ComponentInterfaceNodeSVG: React.FC<Props> = ({
   svgAttributes,
   SIDEBAR_PREVIEW_SCALE,
   showAssessmentResults = false,
+  socketOnly = false,
 }) => {
   const { name } = data
   const assessments = useDiagramStore(useShallow((state) => state.assessments))
@@ -40,8 +43,9 @@ export const ComponentInterfaceNodeSVG: React.FC<Props> = ({
           cy={height / 2}
           r={width / 2}
           strokeWidth={LAYOUT.LINE_WIDTH_EDGE}
-          stroke={strokeColor}
-          fill={fillColor}
+          stroke={socketOnly ? "transparent" : strokeColor}
+          fill={socketOnly ? "transparent" : fillColor}
+          data-socket-only={socketOnly || undefined}
         />
 
         {/* Name Text */}

@@ -191,15 +191,20 @@ export function SpecDrivenPhaseRow({
 
   return (
     <li className="border-b border-border last:border-b-0">
-      <div className="flex items-baseline gap-2 px-3 py-1.5">
-        <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider text-muted-foreground">
+      <div className="flex min-w-0 items-baseline gap-2 px-3 py-1.5">
+        {/* The active phase is marked by colour; the activity strip below carries the spinner. */}
+        <span
+          className={cn(
+            'shrink-0 rounded px-1.5 py-0.5 font-mono text-2xs uppercase tracking-wider',
+            isActivePhase ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground',
+          )}
+        >
           {phase.phase}
         </span>
-        <span className="text-xs font-medium text-foreground">{phase.label}</span>
+        <span className="min-w-0 truncate text-xs font-medium text-foreground">{phase.label}</span>
         {phase.message && phase.message !== phase.label ? (
-          <span className="truncate text-xs text-muted-foreground">— {phase.message}</span>
+          <span className="min-w-0 truncate text-xs text-muted-foreground">— {phase.message}</span>
         ) : null}
-        {isActivePhase ? <Loader2 className="ml-1 h-3 w-3 shrink-0 animate-spin text-muted-foreground" /> : null}
         {stats || isExpandable ? (
           <span className="ml-auto flex shrink-0 items-baseline gap-2">
             {stats ? <PhaseStats stats={stats} showCost={showCost} /> : null}

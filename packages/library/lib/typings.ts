@@ -71,6 +71,9 @@ export type BesserEdge = {
   locked?: boolean
 }
 
+/** Pan and zoom of the canvas (`BesserEditor.canvasView`), to restore with `restoreView`. */
+export type CanvasView = { x: number; y: number; zoom: number }
+
 export type InteractiveElements = {
   elements: Record<string, boolean>
   relationships: Record<string, boolean>

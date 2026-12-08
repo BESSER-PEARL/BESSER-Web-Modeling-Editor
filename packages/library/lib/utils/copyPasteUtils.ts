@@ -1,6 +1,7 @@
 import { generateUUID } from "@/utils"
 import type { Node, Edge } from "@xyflow/react"
 import { CANVAS } from "@/constants"
+import { remapComponentBindings } from "./componentProfile"
 
 export interface ClipboardData {
   /** Diagram type the copy came from; paste refuses a different type. */
@@ -279,26 +280,6 @@ export interface MaterializedClipboard {
  * the parent already carries the whole offset, so moving the child too
  * would drift it inside its own frame (the old double offset).
  */
-/** `interfaceBinding` onto the copied interfaces, or removed when either was not copied. */
-const remapInterfaceBinding = (
-  data: Record<string, unknown> | undefined,
-  nodeIdMap: Map<string, string>
-): Record<string, unknown> => {
-  const binding = data?.interfaceBinding as
-    | { required?: string; provided?: string }
-    | undefined
-  if (!binding) return {}
-  const required = binding.required
-    ? nodeIdMap.get(binding.required)
-    : undefined
-  const provided = binding.provided
-    ? nodeIdMap.get(binding.provided)
-    : undefined
-  return {
-    interfaceBinding: required && provided ? { required, provided } : undefined,
-  }
-}
-
 export const materializeClipboardData = (
   clipboardData: ClipboardData,
   offsetMultiplier: number
@@ -375,9 +356,6 @@ export const materializeClipboardData = (
         selected: true,
         data: {
           ...data,
-          // A pasted Component dependency is bound through the pasted interfaces when
-          // both were copied; a binding to an interface left behind is dropped.
-          ...remapInterfaceBinding(data, nodeIdMap),
           points: Array.isArray(edge.data?.points)
             ? (edge.data.points as Array<{ x: number; y: number }>).map(
                 (point) => ({
@@ -390,9 +368,12 @@ export const materializeClipboardData = (
       } as Edge
     })
 
+  // Bound Component dependencies follow their pasted interfaces, or are dropped.
+  const boundEdges = remapComponentBindings(materializedNodes, materializedEdges, nodeIdMap)
+  const kept = new Set([...materializedNodes, ...boundEdges].map((e) => e.id))
   return {
     nodes: materializedNodes,
-    edges: materializedEdges,
-    newElementIds,
+    edges: boundEdges,
+    newElementIds: newElementIds.filter((id) => kept.has(id)),
   }
 }

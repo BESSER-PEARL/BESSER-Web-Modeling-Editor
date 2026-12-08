@@ -24,21 +24,21 @@ import {
   type ChangeKind,
 } from '../../../shared/components/model-marks/ModelMarks';
 import {
-  apollon,
   clearAgentChanges,
   elementName,
+  modelItems,
+  nodeBounds,
   relationshipName,
   type AgentIteration,
   type Bounds,
   type DeletedMark,
+  type ModelItem,
 } from '../../../shared/services/agentChanges/agentChanges';
 import { AGENT_CHANGES_EVENT, readAgentChanges } from '../../../shared/services/storage/agentChangeMarks';
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 
 // The newest edit in full, each older one fainter.
 const AGE_OPACITY = [1, 0.6, 0.35];
-
-type Loose = Record<string, unknown>;
 
 interface Mark {
   id: string;
@@ -70,39 +70,38 @@ function useIterations(projectId: string | undefined, diagramId: string | undefi
 export function useAgentChangeMarks() {
   const { currentProject } = useProject();
   const diagram = currentProject ? getActiveDiagram(currentProject, currentProject.currentDiagramType) : undefined;
-  const model = isUMLModel(diagram?.model) ? (diagram!.model as unknown as Loose) : undefined;
+  const model = isUMLModel(diagram?.model) ? diagram!.model : undefined;
   const iterations = useIterations(model ? currentProject?.id : undefined, diagram?.id);
 
   return useMemo(() => {
-    // The marks are keyed by the element view of the model (v4 nodes, their member rows and edges).
-    const { elements, relationships } = apollon(model);
+    const items = modelItems(model);
     const marks = new Map<string, Mark>();
     const ghosts = new Map<string, DeletedMark & { age: number }>();
     iterations.forEach((iteration, age) => {
       const note = (ids: string[], kind: Mark['kind']) => {
         for (const id of ids) {
-          if (marks.has(id) || (!elements[id] && !relationships[id])) continue;
-          marks.set(id, { id, kind, age, relationship: !elements[id] });
+          const item = items.get(id);
+          if (marks.has(id) || !item) continue;
+          marks.set(id, { id, kind, age, relationship: item.kind === 'edge' });
         }
       };
       note(iteration.added, 'added');
       note(iteration.modified, 'modified');
       for (const mark of iteration.deleted) {
-        if (!ghosts.has(mark.id) && !elements[mark.id] && !relationships[mark.id])
-          ghosts.set(mark.id, { ...mark, age });
+        if (!ghosts.has(mark.id) && !items.has(mark.id)) ghosts.set(mark.id, { ...mark, age });
       }
     });
-    // A new element's new members are part of it: one mark, on the element.
+    // A new node's new rows are part of it: one mark, on the node.
     const drawn = [...marks.values()].filter(({ id }) => {
-      const owner = elements[id]?.owner;
-      return !(typeof owner === 'string' && marks.get(owner)?.kind === 'added');
+      const owner = items.get(id)?.ownerId;
+      return !(owner && marks.get(owner)?.kind === 'added');
     });
     const label = (id: string) =>
-      elements[id] ? elementName(id, elements) : relationshipName(id, { elements, relationships });
+      items.get(id)?.kind === 'edge' ? relationshipName(id, items) : elementName(id, items);
     return {
       projectId: currentProject?.id,
       diagramId: diagram?.id,
-      elements,
+      items,
       iterations,
       drawn,
       ghosts: [...ghosts.values()],
@@ -111,20 +110,20 @@ export function useAgentChangeMarks() {
   }, [model, iterations, currentProject?.id, diagram?.id]);
 }
 
-/** A top-level element on the canvas, to place model coordinates on screen through every pan and zoom. */
-function referenceElement(elements: Record<string, Loose>): { id: string; bounds: Bounds } | undefined {
-  for (const [id, element] of Object.entries(elements)) {
-    const bounds = element.bounds as Bounds | undefined;
-    if (!element.owner && bounds && typeof bounds.width === 'number' && bounds.width > 0) return { id, bounds };
+/** A node on the canvas, to place model coordinates on screen through every pan and zoom. */
+function referenceElement(items: Map<string, ModelItem>): { id: string; bounds: Bounds } | undefined {
+  for (const [id, { kind }] of items) {
+    const bounds = kind === 'node' ? nodeBounds(id, items) : undefined;
+    if (bounds) return { id, bounds };
   }
   return undefined;
 }
 
 export const AgentChangeLayer: React.FC = () => {
   const { t } = useTranslation();
-  const { elements, drawn, ghosts } = useAgentChangeMarks();
+  const { items, drawn, ghosts } = useAgentChangeMarks();
   const layer = useRef<HTMLDivElement>(null);
-  const reference = useMemo(() => (ghosts.length ? referenceElement(elements) : undefined), [ghosts.length, elements]);
+  const reference = useMemo(() => (ghosts.length ? referenceElement(items) : undefined), [ghosts.length, items]);
   const tracked = useMemo(
     () => [...drawn.map(({ id }) => id), ...(reference ? [reference.id] : [])],
     [drawn, reference],
@@ -148,22 +147,21 @@ export const AgentChangeLayer: React.FC = () => {
         if (!box) return null;
         const color = CHANGE_COLORS[kind];
         const style = { opacity: AGE_OPACITY[age] ?? AGE_OPACITY[AGE_OPACITY.length - 1] };
-        if (relationship) {
-          const points = relationshipLine(id, box);
+        // An edge is marked along its line; without a measurable path, by its box.
+        const points = relationship ? relationshipLine(id, box) : null;
+        if (points) {
           return (
-            points && (
-              <div key={id} className="absolute inset-0" style={style}>
-                <RelationshipMark
-                  testId={`agent-${kind}-relationship`}
-                  color={color}
-                  label={age === 0 ? chipLabel(kind) : null}
-                  points={points}
-                />
-              </div>
-            )
+            <div key={id} className="absolute inset-0" style={style}>
+              <RelationshipMark
+                testId={`agent-${kind}-relationship`}
+                color={color}
+                label={age === 0 ? chipLabel(kind) : null}
+                points={points}
+              />
+            </div>
           );
         }
-        const isMember = typeof elements[id]?.owner === 'string';
+        const isMember = items.get(id)?.kind === 'row';
         return (
           <div key={id} className="absolute inset-0" style={style}>
             <ElementMark testId={`agent-${kind}-element`} color={color} box={box} />
@@ -235,7 +233,7 @@ export const AgentChangeBanner: React.FC = () => {
     <div
       role="region"
       aria-label={t('assistant.changes.title')}
-      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-popover backdrop-blur-sm"
+      className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-xl border border-border bg-background/95 px-4 py-2.5 text-sm shadow-elevation-2 backdrop-blur"
     >
       <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
       <div className="min-w-0 flex-1">

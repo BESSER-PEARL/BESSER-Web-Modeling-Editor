@@ -1,0 +1,253 @@
+{
+  "version": "3.0.0",
+  "type": "ActivityDiagram",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "a0": {
+      "id": "a0",
+      "name": "",
+      "type": "ActivityInitialNode",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 45,
+        "height": 45
+      }
+    },
+    "a1": {
+      "id": "a1",
+      "name": "Order Handling",
+      "type": "Activity",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 80,
+        "width": 400,
+        "height": 260
+      }
+    },
+    "a2": {
+      "id": "a2",
+      "name": "Receive order",
+      "type": "ActivityActionNode",
+      "owner": "a1",
+      "bounds": {
+        "x": 20,
+        "y": 120,
+        "width": 120,
+        "height": 50
+      }
+    },
+    "a3": {
+      "id": "a3",
+      "name": "",
+      "type": "ActivityMergeNode",
+      "owner": "a1",
+      "bounds": {
+        "x": 180,
+        "y": 120,
+        "width": 40,
+        "height": 40
+      }
+    },
+    "a4": {
+      "id": "a4",
+      "name": "Ship",
+      "type": "ActivityActionNode",
+      "owner": "a1",
+      "bounds": {
+        "x": 260,
+        "y": 120,
+        "width": 100,
+        "height": 50
+      }
+    },
+    "a5": {
+      "id": "a5",
+      "name": "Order",
+      "type": "ActivityObjectNode",
+      "owner": "a1",
+      "bounds": {
+        "x": 20,
+        "y": 220,
+        "width": 100,
+        "height": 40
+      }
+    },
+    "a6": {
+      "id": "a6",
+      "name": "",
+      "type": "ActivityForkNode",
+      "owner": "a1",
+      "bounds": {
+        "x": 200,
+        "y": 230,
+        "width": 10,
+        "height": 80
+      }
+    },
+    "a7": {
+      "id": "a7",
+      "name": "",
+      "type": "ActivityFinalNode",
+      "owner": null,
+      "bounds": {
+        "x": 500,
+        "y": 120,
+        "width": 45,
+        "height": 45
+      }
+    }
+  },
+  "relationships": {
+    "r1": {
+      "id": "r1",
+      "name": "",
+      "type": "ActivityControlFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "a0",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "a1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r2": {
+      "id": "r2",
+      "name": "",
+      "type": "ActivityControlFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "a2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "a3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r3": {
+      "id": "r3",
+      "name": "ok",
+      "type": "ActivityControlFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "a3",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "a4",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    },
+    "r4": {
+      "id": "r4",
+      "name": "",
+      "type": "ActivityControlFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "a1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "a7",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false
+    }
+  },
+  "assessments": {}
+}

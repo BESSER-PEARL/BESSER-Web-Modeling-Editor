@@ -86,7 +86,7 @@
       "not-in-tab": "{{repo}} : GitHub n’est pas connecté dans cet onglet"
     },
     "baseGuiPage": "Page de base",
-    "selectGuiVariant": "Choisir la variante de page"
+    "selectGuiVariant": "Sélectionner la variante de page"
   },
   "nav": {
     "editors": "Éditeurs",
@@ -180,7 +180,11 @@
       "connectGitHub": "Connecter GitHub pour déployer",
       "publishToRender": "Publier sur Render…",
       "connectGitHubFirstHint": "Connectez d’abord GitHub",
-      "goLive": "Mettre en ligne depuis GitHub"
+      "goLive": "Mettre en ligne depuis GitHub",
+      "testLink": "Obtenir un lien de test",
+      "testLinkNeedsWebApp": "Nécessite un diagramme de classes et une interface graphique",
+      "showTestApp": "Afficher l'application de test dans l'éditeur",
+      "hideTestApp": "Masquer l'application de test"
     },
     "community": {
       "title": "Communauté",
@@ -658,7 +662,7 @@
     },
     "readAloudAudio": {
       "title": "Générer sans audio ?",
-      "description": "L'audio des textes lus à voix haute n'a pas pu être créé : {{reason}} Générer quand même l'application web, sans l'audio ? Les textes restent en texte simple.",
+      "description": "L'audio des textes à lire à voix haute n'a pas pu être créé : {{reason}} Générer tout de même l'application web, sans l'audio ? Les textes restent du texte simple.",
       "confirm": "Générer sans audio"
     }
   },
@@ -739,7 +743,6 @@
         "description": "Choisissez comment démarrer votre session de modélisation et ouvrir votre espace de travail.",
         "heroTitle": "Démarrez votre espace de modélisation",
         "heroBody": "BESSER (Better Smart Software Faster) est une plateforme open source dirigée par les modèles pour la conception, la génération et le déploiement UML. Choisissez un chemin ci-dessous pour amorcer rapidement votre projet.",
-        "cardCreate": {},
         "cardSpreadsheet": {
           "title": "Depuis des données",
           "description": "Générer un diagramme de classes depuis des fichiers CSV/XLSX ou une API statistique (SDMX)."
@@ -1004,7 +1007,9 @@
         "pitch": "Gardez vos projets dans vos propres dépôts GitHub",
         "connectedAs": "Connecté en tant que {{username}}",
         "connected": "Connecté à GitHub",
-        "connect": "Connecter GitHub"
+        "connect": "Connecter GitHub",
+        "fromCode": "Vous avez déjà du code ? Ouvrez un dépôt GitHub et BESSER propose un diagramme de classes à partir de ses classes de données.",
+        "openRepository": "Ouvrir un dépôt"
       }
     },
     "storageCleanup": {
@@ -1102,14 +1107,16 @@
       "repoCreationFailed": "Échec de la création du dépôt",
       "invalidGitHubUrl": "URL GitHub non valide. Veuillez fournir une URL de dépôt GitHub valide.",
       "fetchingFromGitHub": "Récupération de {{filename}} depuis GitHub…",
-      "fileNotFound": "Fichier introuvable sur GitHub. Veuillez vérifier l'URL et réessayer.",
+      "fileNotFound": "Fichier introuvable sur GitHub, ou votre compte GitHub n'y a pas accès. Veuillez vérifier l'URL et réessayer.",
       "fetchFileFailed": "Impossible de récupérer le fichier depuis GitHub : {{status}}",
       "importProjectSuccess": "Projet importé avec succès : {{name}}",
       "importModelFailed": "Échec de l'import du modèle depuis GitHub",
       "starThanks": "Merci d'avoir mis une étoile à BESSER !",
       "starFailed": "Échec de la mise à jour de l'étoile",
       "starPrompt": "Votre code est prêt. Si BESSER vous a fait gagner du temps, une ⭐ sur GitHub aide d'autres personnes à le découvrir.",
-      "starPromptAction": "Mettre une étoile sur GitHub"
+      "starPromptAction": "Mettre une étoile sur GitHub",
+      "privateFileConnect": "Ce fichier se trouve peut-être dans un dépôt privé. Connectez-vous à GitHub pour l'ouvrir.",
+      "connectToOpenFile": "Se connecter à GitHub"
     },
     "push": {
       "changeRepo": "Changer de dépôt",
@@ -1738,7 +1745,43 @@
       "downloadAndGithubUntil": "Téléchargement disponible jusqu'à {{download}} ; enregistrement sur GitHub jusqu'à {{github}}.",
       "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie.",
       "introModify": "Application des modifications demandées à votre application…",
-      "introGenerate": "Génération de votre application à partir de vos spécifications…"
+      "introGenerate": "Génération de votre application à partir de vos spécifications…",
+      "resume": "Reprendre",
+      "resumeHint": "Le serveur a conservé la progression de cette exécution : elle peut reprendre à la dernière étape enregistrée.",
+      "checklist": "Liste de contrôle : {{done}} sur {{total}} faits",
+      "checklistBlocked": "{{count}} bloqué(s)",
+      "checklistState": {
+        "open": "Ouvert",
+        "done": "Fait",
+        "blocked": "Bloqué",
+        "dropped": "Retiré, non demandé"
+      },
+      "stoppedTitle": "Arrêté — fichiers conservés",
+      "stoppedBeforeChecks": "Vous avez arrêté cette exécution avant ses vérifications finales : les fichiers écrits sont conservés, mais rien n'a été construit, démarré ni vérifié. Une modification suivante part de ces fichiers.",
+      "stoppedDuringChecks": "Vous avez arrêté cette exécution pendant ses vérifications finales : les fichiers écrits sont conservés, et seules les vérifications terminées sont listées. Une modification suivante part de ces fichiers.",
+      "finishNow": "Terminer maintenant",
+      "finishing": "Finalisation…",
+      "showEarlierNotes": "Afficher les notes précédentes",
+      "hideEarlierNotes": "Masquer les notes précédentes",
+      "finishNowHint": "Arrêter le travail et lancer les vérifications finales sur ce que l'agent a fait, pour obtenir un résultat vérifié.",
+      "finishNowChecksBegun": "Les vérifications finales ont déjà commencé.",
+      "finishingNote": "L'agent s'arrête à sa prochaine étape et lance ses vérifications finales sur ce qu'il a fait.",
+      "finishNowFailed": "Impossible de joindre l'exécution ; elle continue. Réessayez ou arrêtez-la.",
+      "finishedEarly": "Vous avez demandé à cette exécution de terminer plus tôt : elle a arrêté le travail et lancé ses vérifications finales sur ce qu'elle avait. Les éléments de la liste restés ouverts n'ont pas été faits.",
+      "modelOffer": {
+        "title": "L'exécution a complété le modèle",
+        "intro": "Votre diagramme ne les montre pas encore.",
+        "editedWarning": "Votre diagramme a changé après le début de cette exécution, ou l'éditeur ne peut pas le savoir. Le remplacer met le diagramme de classes de l'exécution à la place du vôtre : les modifications que vous y avez faites depuis le début de l'exécution sont perdues.",
+        "update": "Mettre à jour mon diagramme",
+        "replace": "Remplacer mon diagramme",
+        "notNow": "Pas maintenant",
+        "show": "Afficher ce que l'exécution a ajouté au modèle",
+        "updated": "Votre diagramme contient maintenant ce que l'exécution a ajouté au modèle.",
+        "expired": "Le modèle de l'exécution n'est plus sur le serveur. Générez de nouveau pour l'obtenir.",
+        "failed": "Impossible de charger le modèle de l'exécution.",
+        "diagramGone": "Le diagramme de classes que cette exécution a modifié n'est plus dans le projet.",
+        "invalidModel": "Le modèle de l'exécution n'a pas pu être lu."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1803,6 +1846,12 @@
         "modified": "Modifié",
         "deleted": "Supprimé"
       }
+    },
+    "changeTarget": {
+      "app": "Les modifications portent sur : l'application",
+      "model": "Les modifications portent sur : le modèle",
+      "appTitle": "Votre prochaine modification porte sur l'application générée (son code). Cliquez pour modifier plutôt les diagrammes.",
+      "modelTitle": "Votre prochaine modification porte sur le modèle (les diagrammes). Cliquez pour modifier plutôt l'application générée."
     }
   },
   "deploy": {
@@ -1863,7 +1912,8 @@
       "openBlueprint": "Ouvrir le Blueprint Render",
       "viewRepo": "Voir le dépôt GitHub",
       "filesChanged_one": "{{count}} fichier modifié.",
-      "filesChanged_other": "{{count}} fichiers modifiés."
+      "filesChanged_other": "{{count}} fichiers modifiés.",
+      "liveAfterApply": "Elle sera en ligne quelques minutes après avoir cliqué sur Apply dans Render."
     },
     "toasts": {
       "availableFor": "Le déploiement est disponible pour les diagrammes d'application web et d'agent.",
@@ -1874,6 +1924,65 @@
       "repoNameRequired": "Le nom du dépôt est requis.",
       "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option.",
       "personalizationInvalid": "La personnalisation n'a pas pu être préparée pour le déploiement. Vérifiez que les profils utilisateur ne contiennent pas de réglages contradictoires, puis réessayez."
+    },
+    "testLink": {
+      "title": "Lien de test",
+      "description": "L'application web de ce projet, sur un lien temporaire. Aucun compte GitHub n'est nécessaire.",
+      "anyone": "Toute personne disposant du lien peut ouvrir l'application.",
+      "testDataOnly": "Utilisez uniquement des données de test inventées : rien de personnel ni de confidentiel.",
+      "noData": "L'application démarre sans données.",
+      "removedAfter": "Elle est supprimée après {{duration}}.",
+      "removedLater": "Elle est supprimée automatiquement après une durée limitée.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "get": "Obtenir un lien de test",
+      "checking": "Vérification du lien de test…",
+      "deploying": "Déploiement de l'application web…",
+      "deployingHint": "Cela prend environ 20 secondes. Vous pouvez fermer cette fenêtre ; le déploiement continue.",
+      "ready": "Votre lien de test est prêt.",
+      "open": "Ouvrir l'application",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "expires": "En ligne jusqu'au {{date}}",
+      "redeployHint": "Redéployer remplace l'application par l'application web générée à partir du modèle.",
+      "deployAgain": "Redéployer",
+      "remove": "Supprimer",
+      "removed": "Le lien de test a été supprimé.",
+      "failedFallback": "L'application n'a pas pu être déployée.",
+      "expired": "Ce lien de test a expiré ou a été supprimé. Un nouveau lien aura une nouvelle adresse.",
+      "dataOnUpdate": "Après une mise à jour, l'application garde ses données si seule son apparence a changé, et repart vide si son modèle de données ou son backend a changé.",
+      "fromGenerator": "Générée à partir du modèle",
+      "fromAgentRun": "Écrite par le Spec-Driven Agent",
+      "errorDetails": "Détails",
+      "previousStillOnline": "La version précédente est toujours en ligne.",
+      "tryApp": "Essayer l'application",
+      "updateAnyway": "Mettre à jour l'application de test quand même",
+      "updateAnywayHint": "Cette exécution a signalé des problèmes, l'application de test n'a donc pas été mise à jour automatiquement.",
+      "replaceAgentAppTitle": "Remplacer l'application de l'agent ?",
+      "replaceAgentApp": "L'application écrite par le Spec-Driven Agent sera remplacée par l'application web générée à partir du modèle.",
+      "replace": "Remplacer"
+    },
+    "appPreview": {
+      "title": "Application de test",
+      "show": "Afficher dans l'éditeur",
+      "frameTitle": "L'application de test du projet",
+      "reload": "Recharger l'application",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "close": "Fermer le panneau",
+      "noApp": "Ce projet n'a pas encore d'application de test.",
+      "noAppHint": "Obtenez un lien de test pour déployer l'application web générée à partir de ce projet, puis essayez-la ici, à côté du modèle.",
+      "deployingHint": "Cela prend environ 20 secondes. L'application apparaît ici dès qu'elle est prête.",
+      "loading": "Chargement de l'application…",
+      "resize": "Redimensionner le panneau de l'application de test",
+      "updating": "Mise à jour de l'application de test…",
+      "updatingHint": "La version actuelle reste en ligne jusqu'à ce que la nouvelle soit prête.",
+      "updateFailed": "La mise à jour a échoué. La version précédente fonctionne toujours.",
+      "remove": "Supprimer l'application de test",
+      "removeTitle": "Supprimer l'application de test ?",
+      "removeDescription": "Le lien cesse de fonctionner et les données de l'application sont supprimées. Vous pourrez la déployer à nouveau plus tard.",
+      "dismissWarning": "Ignorer l'avertissement"
     }
   },
   "diagramTypes": {
@@ -2239,7 +2348,22 @@
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",
       "description": "Une erreur inattendue s'est produite. Veuillez essayer de recharger l'application.",
-      "reload": "Recharger l'application"
+      "reload": "Recharger l'application",
+      "downloadBackup": "Télécharger une sauvegarde de mes projets",
+      "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage.",
+      "resetLink": "Réinitialiser les données locales…",
+      "confirmTitle": "Supprimer tout ce que l'éditeur enregistre dans ce navigateur ?",
+      "confirmBody": "Cela supprime tous les projets enregistrés dans ce navigateur, avec leurs conversations avec l'assistant, leurs liens GitHub, les configurations d'agent et les profils utilisateur. L'éditeur conserve une copie de secours dans ce navigateur et propose de la restaurer au prochain chargement ; une fois cette copie supprimée, ou les données du site effacées par le navigateur, la suppression est irréversible. Téléchargez d'abord une sauvegarde si vous risquez d'en avoir besoin.",
+      "confirmReset": "Supprimer les données locales et recharger",
+      "cancel": "Annuler",
+      "noRoomForCopy": "L'éditeur n'a pas pu conserver de copie de secours dans ce navigateur (son stockage est probablement plein) : cette suppression serait donc irréversible. Téléchargez la sauvegarde avant de continuer.",
+      "recoveryNotice": "Vos données locales ont été réinitialisées. L'éditeur a conservé dans ce navigateur une copie de secours de ce qu'il a supprimé.",
+      "restore": "Restaurer mes données",
+      "restoreFailed": "La copie de secours n'a pas pu être restaurée : le stockage de ce navigateur est plein. Libérez de l'espace et réessayez.",
+      "discard": "Supprimer la copie de secours",
+      "discardConfirm": "Supprimer définitivement la copie de secours ? Les projets qu'elle contient ne pourront plus être récupérés.",
+      "discardConfirmButton": "Supprimer définitivement la copie",
+      "openWithoutLastProject": "Ouvrir sans charger le dernier projet"
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",
@@ -2362,13 +2486,13 @@
       "failed": "Échec de l'import : {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Valider ce modèle utilisateur avant de le quitter ?",
-      "description": "Vous avez modifié ce modèle utilisateur depuis sa dernière validation.",
-      "confirmLabel": "Valider maintenant",
-      "cancelLabel": "Quitter sans valider"
+      "title": "Validez vos modèles avant de passer à la tâche suivante",
+      "description": "Ce modèle utilisateur n'a pas été validé après vos dernières modifications.",
+      "confirmLabel": "Valider les modèles",
+      "cancelLabel": "Ignorer"
     },
     "leaveWithIssues": {
-      "title": "Ce modèle utilisateur contient des erreurs de validation. Le quitter quand même ?",
+      "title": "Il y a des problèmes avec votre diagramme, voulez-vous quand même quitter ce modèle ?",
       "description": "Le contrôle qualité a détecté des erreurs. Vous pouvez rester pour les corriger ou quitter ce modèle quand même.",
       "confirmLabel": "Quitter le modèle",
       "cancelLabel": "Rester"
@@ -2852,22 +2976,22 @@
         "replaceWithBase": "Remplacer par la base",
         "untitledPage": "Page sans titre",
         "copySuffix": "Copie",
-        "definedGuiRules": "Règles de personnalisation de l'interface définies",
-        "definedGuiRulesDescription": "La page est adaptée avec les règles d'interface de ce profil pour le contenu, le texte et la mise en forme. L'adaptation du contenu et les changements de texte utilisent un LLM.",
+        "definedGuiRules": "Règles de personnalisation de la GUI définies",
+        "definedGuiRulesDescription": "La page est adaptée avec les règles de contenu, de texte et de style de la GUI de ce profil. L'adaptation du contenu et les modifications de texte utilisent un LLM.",
         "pagesLabel": "Pages",
         "allPages": "Toutes les pages",
-        "guiSettings_one": "{{count}} réglage d'interface défini pour ce profil.",
-        "guiSettings_other": "{{count}} réglages d'interface définis pour ce profil.",
-        "readAloudHint": " La lecture à voix haute ajoute des commandes Lecture sous les blocs de texte.",
-        "noGuiRules": "Aucune règle d'interface définie pour ce profil. Ajoutez-les d'abord dans le profil utilisateur sous GUI → Présentation, Contenu ou Modalité.",
+        "guiSettings_one": "{{count}} paramètre de GUI défini pour ce profil.",
+        "guiSettings_other": "{{count}} paramètres de GUI définis pour ce profil.",
+        "readAloudHint": " La lecture à voix haute ajoute des commandes de lecture sous les blocs de texte.",
+        "noGuiRules": "Aucune règle de GUI n'est définie pour ce profil. Ajoutez-les d'abord dans le profil utilisateur sous GUI ? Présentation, Contenu ou Modalité.",
         "translatePage": "Traduction du texte de la page",
         "personalizePageText": "Personnalisation du texte de la page",
-        "visualFallbackText": "Continuer uniquement avec les règles visuelles ? La personnalisation du texte a échoué, la formulation d'origine sera donc conservée.",
-        "visualFallbackRules": "Continuer en appliquant les règles d'interface définies à la page de base ?",
-        "visualFallbackCopy": "Voulez-vous quand même créer une copie à personnaliser manuellement ?",
+        "visualFallbackText": "Continuer avec les règles visuelles uniquement ? La personnalisation du texte a échoué, la formulation d'origine sera donc conservée.",
+        "visualFallbackRules": "Continuer en appliquant les règles de GUI définies à la page de base ?",
+        "visualFallbackCopy": "Souhaitez-vous tout de même créer une copie à personnaliser manuellement ?",
         "applyVisualRules": "Appliquer les règles visuelles",
         "applyRules": "Appliquer les règles",
-        "variantExistsRulesDescription": "Une variante personnalisée pour « {{name}} » existe déjà. La recréer remplacera son contenu actuel par la page de base et appliquera ses règles d'interface définies. Continuer ?",
+        "variantExistsRulesDescription": "Une variante personnalisée pour \"{{name}}\" existe déjà. La créer à nouveau remplacera son contenu actuel par la page de base et appliquera les règles de GUI définies. Continuer ?",
         "regenerateAi": "Régénérer avec l'IA",
         "createVariantsTitle": "Créer des variantes de page",
         "createVariantsDescription": "Choisissez un profil utilisateur et les pages à personnaliser.",
@@ -3062,7 +3186,7 @@
         "canvasLabel": "Carte de navigation. Pages : {{pages}}. Liens dans les pages : {{links}}."
       },
       "readAloud": {
-        "play": "Lecture",
+        "play": "Lire",
         "playSummary": "Lire le résumé",
         "listenText": "Écouter ce texte",
         "listenSummary": "Écouter le résumé",
@@ -3073,13 +3197,13 @@
         "generating": "Génération…",
         "generatingAudio": "Génération de l'audio…",
         "aiVoice": "Voix générée par IA",
-        "previewFailed": "L'aperçu audio a échoué. Appuyez sur Lecture pour réessayer.",
-        "playbackFailed": "L'audio n'a pas pu être lu. Appuyez sur Lecture pour le générer à nouveau.",
+        "previewFailed": "L'aperçu audio a échoué. Appuyez sur Lire pour réessayer.",
+        "playbackFailed": "L'audio n'a pas pu être lu. Appuyez sur Lire pour le générer à nouveau.",
         "errors": {
           "unexpectedResponse": "Le service audio a renvoyé une réponse inattendue. Réessayez plus tard.",
-          "noReadableText": "Cet élément n'a pas de texte lisible à prévisualiser.",
+          "noReadableText": "Cet élément ne contient aucun texte lisible à prévisualiser.",
           "oneBlockAtATime": "Prévisualisez un seul bloc de texte à la fois.",
-          "invalidClip": "Le service audio a renvoyé un extrait non valide. Réessayez.",
+          "invalidClip": "Le service audio a renvoyé un clip non valide. Réessayez.",
           "unavailable": "L'aperçu audio n'est pas disponible sur ce serveur.",
           "timeout": "La génération audio a expiré. Réessayez avec un bloc de texte plus court.",
           "canceled": "Aperçu annulé"
@@ -3542,7 +3666,12 @@
         "connectHint": "Faites glisser d'un nœud source vers un nœud cible pour créer une relation. Les positions des nœuds sont verrouillées tant que ce mode est actif — Échap pour quitter.",
         "raiseLimit": "augmenter la limite dans les paramètres KG",
         "undoTooltip": "Annuler (Ctrl+Z)",
-        "redoTooltip": "Rétablir (Ctrl+Y)"
+        "redoTooltip": "Rétablir (Ctrl+Y)",
+        "counts": "{{nodes}} · {{relations}}",
+        "nodesFragment_one": "{{count}} nœud",
+        "nodesFragment_other": "{{count}} nœuds",
+        "relationsFragment_one": "{{count}} relation",
+        "relationsFragment_other": "{{count}} relations"
       },
       "canvasControls": {
         "autoLayout": "Disposition automatique",
@@ -4090,10 +4219,10 @@
       "warningsLabel": "Avertissements :"
     },
     "personalization": {
-      "profileLevel": "Utilisateur (niveau du profil)",
+      "profileLevel": "Utilisateur (niveau profil)",
       "element": "élément",
       "unnamedProfile": "profil sans nom",
-      "conflict": "Conflit de personnalisation dans le profil {{profile}} : le champ « {{field}} » a des valeurs incompatibles : {{details}}."
+      "conflict": "Conflit de personnalisation dans le profil {{profile}} : le champ \"{{field}}\" a des valeurs incompatibles : {{details}}."
     }
   },
   "quantum": {
@@ -4997,19 +5126,19 @@
     "applyingLabel": "Personnalisation du modèle agent en cours…",
     "applyingHint": "Cela peut prendre jusqu'à une minute. Veuillez patienter.",
     "title": "Personnaliser",
-    "description": "Créer une variante personnalisée du modèle d'agent à partir d'un profil utilisateur",
-    "selectProfile": "Choisir un profil utilisateur",
-    "selectProfilePlaceholder": "Choisissez un profil...",
+    "description": "Créez une variante personnalisée du modèle d'agent à partir d'un profil utilisateur",
+    "selectProfile": "Sélectionner un profil utilisateur",
+    "selectProfilePlaceholder": "Choisir un profil...",
     "noProfiles": "Aucun profil utilisateur disponible",
-    "noAgentDiagram": "Aucun diagramme d'agent n'est actif",
+    "noAgentDiagram": "Aucun diagramme d'agent n'est actif actuellement",
     "notAgentDiagram": "Le diagramme actif n'est pas un diagramme d'agent",
-    "profileNotFound": "Profil sélectionné introuvable",
-    "noValidBase": "Impossible de déterminer le modèle d'agent de base",
-    "noValidProfiles": "Aucun profil valide dans le diagramme sélectionné",
+    "profileNotFound": "Le profil sélectionné est introuvable",
+    "noValidBase": "Impossible de résoudre le modèle d'agent de base",
+    "noValidProfiles": "Aucun profil valide trouvé dans le diagramme sélectionné",
     "applying": "Application de la personnalisation...",
     "apply": "Appliquer la personnalisation",
-    "success": "Personnalisation appliquée",
-    "transformFailed": "La personnalisation a échoué : {{message}}",
+    "success": "Personnalisation appliquée avec succès",
+    "transformFailed": "Échec de la personnalisation : {{message}}",
     "transformTimeout": "La demande de personnalisation a expiré (>10 minutes)",
     "error": "Impossible d'appliquer la personnalisation",
     "unnamedUser": "Utilisateur sans nom"
@@ -5039,12 +5168,12 @@
     "validating": "Validation...",
     "validationFailed": "Le diagramme contient des erreurs de validation. Veuillez les corriger avant d'appliquer les recommandations.",
     "methodRag": "RAG",
-    "applySelected_one": "Appliquer ({{count}} changement)",
+    "applySelected_one": "Appliquer ({{count}} modification)",
     "fields": {
       "language": "Langue",
-      "conversationalTone": "Ton de la conversation",
+      "conversationalTone": "Ton conversationnel",
       "explanationStyle": "Style d'explication",
-      "languageComplexity": "Complexité de la langue",
+      "languageComplexity": "Complexité du langage",
       "sentenceLength": "Longueur des phrases",
       "useAbbreviations": "Utiliser des abréviations",
       "fontSize": "Taille de police",
@@ -5061,16 +5190,16 @@
     }
   },
   "personalizationOverview": {
-    "title": "Vue d'ensemble de la personnalisation",
-    "description": "Consultez vos modèles d'utilisateurs, vos agents et interfaces web par défaut, et les personnalisations appliquées.",
+    "title": "Aperçu de la personnalisation",
+    "description": "Consultez vos modèles d'utilisateurs, vos agents et interfaces web par défaut, ainsi que les personnalisations déjà appliquées.",
     "step1": "1. Modèles d'utilisateurs",
     "step2": "2. Produits par défaut et personnalisation appliquée",
-    "noProfiles": "Aucun profil utilisateur trouvé. Ajoutez d'abord un élément User à un diagramme d'utilisateurs.",
-    "settings_one": "{{count}} réglage défini",
-    "settings_other": "{{count}} réglages définis",
+    "noProfiles": "Aucun profil utilisateur trouvé. Ajoutez d'abord un élément User à un diagramme d'utilisateur.",
+    "settings_one": "{{count}} paramètre défini",
+    "settings_other": "{{count}} paramètres définis",
     "noSettings": "Manquant : aucune règle de personnalisation",
-    "noSettingsHint": "Règles de personnalisation manquantes : un modèle d'utilisateur est défini, mais aucune règle n'indique comment adapter les agents et les interfaces web pour lui. Double-cliquez sur un élément ou un attribut du profil pour ajouter des règles, ou utilisez Recommander une personnalisation.",
-    "noTargets": "Ce projet n'a encore ni agent ni interface web. Créez-en un pour le personnaliser.",
+    "noSettingsHint": "Règles de personnalisation manquantes : un modèle d'utilisateur est défini, mais aucune règle n'indique comment adapter les agents et les interfaces web pour lui. Double-cliquez sur un élément ou un attribut de profil pour ajouter des règles, ou utilisez Recommander la personnalisation.",
+    "noTargets": "Ce projet ne contient pas encore d'agent ni d'interface web. Créez-en un pour le personnaliser.",
     "defaultAgent": "Agent par défaut",
     "defaultWebUi": "Interface web par défaut",
     "open": "Ouvrir",
@@ -5078,18 +5207,18 @@
     "notApplied": "pas encore personnalisé",
     "personalize": "Personnaliser",
     "reapply": "Réappliquer",
-    "howTo": "Un clic sur un bouton ouvre l'éditeur de l'agent ou de l'interface web ; utilisez son bouton Personnaliser pour appliquer le profil sélectionné.",
+    "howTo": "Un clic sur un bouton ouvre l'éditeur d'agent ou d'interface web ; utilisez son bouton Personnaliser pour appliquer le profil sélectionné.",
     "close": "Fermer"
   },
   "userProfileForm": {
     "title": "Formulaire de profil utilisateur",
     "closeAria": "Fermer le formulaire de profil utilisateur",
-    "metamodelUnavailable": "Le métamodèle utilisateur n'est pas encore disponible. Ouvrez ceci sur un diagramme de profil utilisateur une fois l'éditeur chargé.",
+    "metamodelUnavailable": "Le métamodèle utilisateur n'est pas encore disponible. Ouvrez ceci dans un diagramme de profil utilisateur une fois l'éditeur entièrement chargé.",
     "addProfile": "Ajouter un profil",
-    "footerHint": "Chaque profil est un User avec ses éléments connectés. Les changements se synchronisent en direct avec le diagramme ; saisissez une valeur pour faire d'un champ un critère de correspondance.",
+    "footerHint": "Chaque profil est un User accompagné de ses éléments connectés. Les modifications se synchronisent en direct avec le diagramme ; renseignez une valeur pour transformer un champ en critère de correspondance.",
     "profile": "Profil",
     "profileName": "Nom du profil",
-    "profileNamePlaceholder": "Nommez ce profil…",
+    "profileNamePlaceholder": "Nommer ce profil…",
     "removeProfile": "Supprimer le profil",
     "removeNamed": "Supprimer {{name}}",
     "profilePersonalization": "Personnalisation du profil",
@@ -5099,7 +5228,7 @@
     "add": "Ajouter",
     "addNamed": "Ajouter {{name}}",
     "notIncluded": "Non inclus.",
-    "noneAdded": "Aucun {{name}} ajouté pour l'instant.",
+    "noneAdded": "Aucun élément {{name}} ajouté pour le moment.",
     "comparisonOperatorAria": "Opérateur de comparaison de {{name}}",
     "valueAria": "Valeur de {{name}}",
     "valuePlaceholder": "valeur",
@@ -5118,48 +5247,48 @@
     "docsLink": "Ouvrir la documentation BESSER",
     "personalization": {
       "label": "Personnalisation",
-      "summary": "Les personnes diffèrent par leurs besoins, leurs capacités, leurs préférences et leurs attentes. L'application par défaut n'est peut-être pas assez inclusive, accessible ou conviviale pour tout le monde. Dans BESSER, vous partez d'une seule application de base et décrivez les groupes de personnes qui l'utiliseront. L'outil génère ensuite automatiquement une version adaptée par groupe, tout en gardant le comportement principal commun à tous. Ce tutoriel commence par le modèle d'utilisateurs, commun à toutes les cibles, puis montre comment adapter un agent et comment adapter une interface.",
+      "summary": "Les personnes diffèrent par leurs besoins, leurs capacités, leurs préférences et leurs attentes. L'application par défaut peut ne pas être assez inclusive, accessible ou conviviale pour tout le monde. Dans BESSER, vous partez d'une seule application de base et vous décrivez les groupes de personnes qui l'utiliseront. L'outil génère ensuite automatiquement une version adaptée par groupe, tout en conservant le comportement de base commun à tous. Ce tutoriel commence par le modèle d'utilisateurs, partagé par toutes les cibles, puis montre comment adapter un agent et comment adapter une GUI.",
       "modelUsers": {
         "title": "Modélisez vos utilisateurs",
-        "body": "<p>Ouvrez la barre latérale et passez au <strong>diagramme d'utilisateurs</strong>. C'est ici que vous décrivez les personnes pour lesquelles votre système est conçu, que vous adaptiez un agent ou une interface.</p><p>Faites glisser un élément <strong>User</strong> sur le canevas pour chaque groupe à prendre en charge, par exemple <code>YoungParaplegic</code> et <code>OlderAdult</code>. Chaque élément représente une catégorie d'utilisateurs, pas une personne. Les mêmes profils servent pour toutes les cibles : seule change le modèle que vous personnalisez ensuite.</p>"
+        "body": "<p>Ouvrez la barre latérale et passez au <strong>diagramme d'utilisateurs</strong>. C'est ici que vous décrivez les personnes auxquelles votre système est destiné, que vous adaptiez un agent ou une GUI.</p><p>Faites glisser un élément <strong>User</strong> sur le canevas pour chaque groupe que vous souhaitez prendre en charge, par exemple <code>YoungParaplegic</code> et <code>OlderAdult</code>. Chaque élément représente une catégorie d'utilisateurs, et non une personne en particulier. Les mêmes profils servent pour toutes les cibles : la seule différence est le modèle que vous personnalisez ensuite.</p>"
       },
       "defineSpecs": {
         "title": "Décrivez ce qui distingue chaque groupe",
-        "imageAlt": "Diagramme d'utilisateurs avec un utilisateur ParaplegicYoung relié à un élément Disability et un attribut d'âge inférieur à 14, un utilisateur Elderly avec un attribut d'âge supérieur à 65, et le panneau des propriétés de personnalisation ouvert à droite",
-        "body": "<p>Cliquez sur un élément User pour ouvrir ses propriétés. Renseignez les attributs qui décrivent ce groupe. Pour <code>YoungParaplegic</code>, vous pouvez indiquer une tranche d'âge jeune, un handicap physique et un besoin de conseils d'exercice adaptés à une mobilité réduite des membres inférieurs. Pour <code>OlderAdult</code>, vous pouvez indiquer une tranche d'âge plus élevée, une préférence pour un langage simple et encourageant, et un rythme d'interaction plus lent.</p><p>Les attributs disponibles comprennent l'âge, les compétences, la langue, l'éducation et les besoins d'accessibilité. Inutile de tout remplir. Concentrez-vous sur les différences qui comptent vraiment pour le comportement de votre système avec chaque groupe.</p>"
+        "imageAlt": "Diagramme d'utilisateurs avec un utilisateur ParaplegicYoung relié à un élément Disability et à un attribut d'âge défini à moins de 14 ans, un utilisateur Elderly avec un attribut d'âge défini à plus de 65 ans, et le panneau des propriétés de personnalisation ouvert à droite",
+        "body": "<p>Cliquez sur un élément User pour ouvrir ses propriétés. Renseignez les attributs qui décrivent ce groupe. Pour <code>YoungParaplegic</code>, vous pouvez indiquer une tranche d'âge jeune, un handicap physique et un besoin de conseils d'exercice adaptés à une mobilité réduite du bas du corps. Pour <code>OlderAdult</code>, vous pouvez indiquer une tranche d'âge plus élevée, une préférence pour un langage simple et encourageant, et un rythme d'interaction plus lent.</p><p>Les attributs disponibles comprennent l'âge, les compétences, la langue, la formation et les besoins d'accessibilité. Vous n'avez pas à tout renseigner. Concentrez-vous sur les différences qui comptent réellement pour le comportement de votre système avec chaque groupe.</p>"
       },
       "createVariants": {
         "title": "Générez les variantes adaptées",
-        "imageAlt": "Diagramme d'agent montrant un chatbot de salle de sport avec le menu de sélection des variantes ouvert, listant Base agent model, ParaplegicYoung et Elderly comme variantes disponibles",
-        "body": "<p>Une fois vos utilisateurs décrits, ouvrez le modèle à adapter. Passez à votre <strong>diagramme d'agent</strong> et cliquez sur le bouton <strong>Personnaliser</strong> dans la barre supérieure (l'icône de personnes). Sélectionnez les groupes d'utilisateurs ciblés et confirmez.</p><p>L'éditeur crée une variante adaptée de votre agent par groupe sélectionné. Pour le chatbot de salle de sport, vous obtenez une variante YoungParaplegic et une variante OlderAdult, chacune ajustée à son groupe tout en partageant la même structure de conversation. Vous pouvez passer de l'une à l'autre avec le sélecteur de la barre supérieure et modifier chacune séparément avant de la déployer.</p>"
+        "imageAlt": "Diagramme d'agent montrant un chatbot de salle de sport avec la liste déroulante des variantes ouverte, qui propose le modèle d'agent de base, ParaplegicYoung et Elderly comme variantes disponibles",
+        "body": "<p>Une fois vos utilisateurs décrits, ouvrez le modèle que vous souhaitez adapter. Passez à votre <strong>diagramme d'agent</strong> et cliquez sur le bouton <strong>Personnaliser</strong> dans la barre supérieure (l'icône de personnes). Sélectionnez les groupes d'utilisateurs ciblés et confirmez.</p><p>L'éditeur crée une variante adaptée de votre agent pour chaque groupe sélectionné. Pour le chatbot de salle de sport, vous obtenez une variante YoungParaplegic et une variante OlderAdult, chacune ajustée à son groupe tout en partageant la même structure de conversation. Vous pouvez passer de l'une à l'autre grâce au sélecteur de la barre supérieure et modifier chacune indépendamment avant le déploiement.</p>"
       },
       "agentRecommendation": {
         "title": "Facultatif : laissez l'outil suggérer des adaptations",
-        "body": "<p>Si vous ne savez pas comment votre agent doit se comporter pour chaque groupe d'utilisateurs, BESSER peut vous aider. Depuis votre <strong>diagramme d'utilisateurs</strong>, cliquez sur le bouton <strong>Recommander</strong> dans la barre supérieure (l'icône d'étincelles). L'outil examine vos descriptions d'utilisateurs et suggère les adaptations pertinentes pour chaque groupe.</p><p>Vous pouvez examiner ces suggestions, ajuster ce qui ne convient pas, puis les appliquer pour générer vos variantes. C'est un bon point de départ quand vous avez décrit vos utilisateurs mais réfléchissez encore à ce que les différences doivent signifier en pratique.</p>"
+        "body": "<p>Si vous ne savez pas comment votre agent doit se comporter différemment pour chaque groupe d'utilisateurs, BESSER peut vous aider à le déterminer. Dans votre <strong>diagramme d'utilisateurs</strong>, cliquez sur le bouton <strong>Recommander</strong> de la barre supérieure (l'icône d'étincelle). L'outil examine les descriptions de vos utilisateurs et suggère les adaptations qui auraient du sens pour chaque groupe.</p><p>Vous pouvez examiner ces suggestions, ajuster ce qui ne convient pas, puis les appliquer pour générer vos variantes. C'est un bon point de départ lorsque vous avez décrit vos utilisateurs mais réfléchissez encore à ce que les différences doivent signifier en pratique.</p>"
       },
       "jumpTo": "Aller à :",
       "sections": {
         "agent": "Adapter un agent",
-        "gui": "Adapter une interface"
+        "gui": "Adapter une GUI"
       },
       "gui": {
         "base": {
           "title": "Partir de la page de base",
-          "imageAlt": "Éditeur d'interface montrant la page Madrid Residence Certificate dans sa version d'origine, avec une taille de texte et un espacement normaux",
-          "body": "<p>Concevez la page une seule fois dans le <strong>diagramme d'interface</strong>. C'est la version de <strong>base</strong>, commune à tous les utilisateurs. L'exemple est une page de mairie.</p>"
+          "imageAlt": "Éditeur de GUI affichant la page Certificat de résidence de Madrid dans sa version d'origine, avec une taille de texte et un espacement normaux",
+          "body": "<p>Concevez la page une seule fois dans le <strong>diagramme de GUI</strong>. C'est la version <strong>de base</strong>, partagée par tous les utilisateurs. L'exemple est une page de mairie.</p>"
         },
         "rules": {
-          "title": "Définir les règles d'interface du profil",
-          "body": "<p>Dans le <strong>diagramme d'utilisateurs</strong>, ouvrez les réglages de personnalisation du profil (ici <code>Elderly</code>) et définissez les règles d'interface :</p><ul><li>une <strong>taille de texte plus grande</strong></li><li>un <strong>interligne plus grand</strong></li><li>une <strong>langue plus simple</strong> et des phrases plus courtes</li></ul>"
+          "title": "Définir les règles de GUI du profil",
+          "body": "<p>Dans le <strong>diagramme d'utilisateurs</strong>, ouvrez les paramètres de personnalisation du profil (ici <code>Elderly</code>) et définissez les règles de GUI :</p><ul><li>une <strong>taille de texte plus grande</strong></li><li>un <strong>interligne plus grand</strong></li><li>une <strong>complexité du langage plus simple</strong> et des phrases plus courtes</li></ul>"
         },
         "apply": {
           "title": "Personnaliser la page",
-          "body": "<p>Dans le <strong>diagramme d'interface</strong>, cliquez sur <strong>Personnaliser</strong> dans la barre supérieure et choisissez le profil (et les pages à adapter). Les règles d'interface définies du profil sont appliquées à une copie de la page. La page de base reste inchangée.</p>"
+          "body": "<p>Dans le <strong>diagramme de GUI</strong>, cliquez sur <strong>Personnaliser</strong> dans la barre supérieure et choisissez le profil (et les pages à adapter). Les règles de GUI définies du profil sont appliquées à une copie de la page. La page de base reste inchangée.</p>"
         },
         "result": {
-          "title": "Vérifier la variante",
-          "imageAlt": "Éditeur d'interface montrant la variante Elderly de la même page, avec un texte plus grand, plus d'espacement et des phrases plus courtes et plus simples",
-          "body": "<p>Utilisez le menu <strong>Variante</strong> de la barre supérieure (ici <code>Elderly</code>) pour passer de la page de base à la variante de la page sélectionnée : texte plus grand, plus d'espacement, formulation plus simple et plus courte. Vous pouvez toujours modifier la variante à la main.</p><p>Déployez ou générez l'application pour obtenir une version par profil.</p>"
+          "title": "Examiner la variante",
+          "imageAlt": "Éditeur de GUI affichant la variante Elderly de la même page, avec un texte plus grand, plus d'espacement et des phrases plus courtes et plus simples",
+          "body": "<p>Utilisez la liste déroulante <strong>Variante</strong> de la barre supérieure (ici <code>Elderly</code>) pour basculer entre la page de base et la variante de la page sélectionnée : texte plus grand, plus d'espacement, formulations plus simples et plus courtes. Vous pouvez toujours modifier la variante à la main.</p><p>Déployez ou générez l'application pour obtenir une version par profil.</p>"
         }
       }
     }

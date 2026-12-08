@@ -231,6 +231,7 @@ const mergeContexts = (
     traceabilityEnabled: override?.traceabilityEnabled ?? base?.traceabilityEnabled,
     generationKey: override?.generationKey || base?.generationKey,
     lastGeneration: override?.lastGeneration || base?.lastGeneration,
+    changeTarget: override?.changeTarget || base?.changeTarget,
   };
 };
 
@@ -769,23 +770,14 @@ export class AssistantClient {
    * agent's session variable survives a fresh socket / reclaimed reply slot.
    * Also run when a key is saved where no client is at hand
    * (`LLM_KEY_ARM_EVENT`). Best-effort and silent — never logs the key.
-   * `clearWhenMissing`: with no key stored in this tab, clear the session's key
-   * (an explicit removal) instead of sending nothing (a reconnect).
    */
-  rearmUserApiKey({ clearWhenMissing = false }: { clearWhenMissing?: boolean } = {}): SendStatus {
+  rearmUserApiKey(): SendStatus {
     try {
       const stored = readLlmKey();
-      if (!stored) {
-        // No key in THIS tab. On a (re)connect send nothing: every tab of the
-        // browser shares one agent session (keyed by the persistent user id), so
-        // a clear here would wipe the key another open tab is using. An explicit
-        // removal (a key-arm request after the BYOK dialog cleared the key)
-        // clears the shared session's key.
-        return clearWhenMissing ? this.setUserApiKey({ apiKey: '' }) : 'sent';
-      }
-      if (!isAssistantKeyProvider(stored.provider)) {
-        // This tab's key is for a provider the assistant does not take: clear
-        // whatever key the shared session still holds rather than keep using it.
+      if (!stored || !isAssistantKeyProvider(stored.provider)) {
+        // The agent session outlives the tab (keyed by the persistent user
+        // id): clear a key the user removed, that died with an old tab, or
+        // whose provider the assistant does not take.
         return this.setUserApiKey({ apiKey: '' });
       }
       return this.setUserApiKey({
@@ -1470,7 +1462,7 @@ export function getSharedAssistantClient(url?: string, options?: AssistantClient
     // reaches the open connection at once instead of on the next reconnect.
     window.addEventListener(LLM_KEY_ARM_EVENT, (event) => {
       const request = (event as CustomEvent<LlmKeyArmRequest>).detail;
-      const status = client.rearmUserApiKey({ clearWhenMissing: true });
+      const status = client.rearmUserApiKey();
       if (request) request.result = status === 'sent' ? 'sent' : 'error';
     });
   }

@@ -5,47 +5,29 @@ import {
   mergeProfileModels,
   usesProfileAuthoredPersonalization,
 } from '../personalization-aggregation';
+import { box, link, row, userDiagram } from './userDiagramFixtures';
 // (co-located in shared/utils — consumed by both the generation and deploy features)
 
 /**
  * Build a minimal UserDiagram model carrying personalization specs on the root
- * User box and/or an attribute, mirroring what buildUserDiagramModel emits.
+ * User box and/or an attribute row, mirroring what buildUserDiagramModel emits.
  */
 const modelWith = (opts: { userSpec?: any; ageSpec?: any }): UMLModel =>
-  ({
-    type: 'UserDiagram',
-    elements: {
-      u1: {
-        id: 'u1',
-        type: 'UserModelName',
-        name: 'user_1',
-        className: 'User',
-        owner: null,
-        attributes: [],
-        ...(opts.userSpec ? { personalization: opts.userSpec } : {}),
-      },
-      pi1: {
-        id: 'pi1',
-        type: 'UserModelName',
-        name: 'personal_Information_1',
-        className: 'Personal_Information',
-        owner: null,
-        attributes: ['a1'],
-      },
-      a1: {
-        id: 'a1',
-        type: 'UserModelAttribute',
-        name: 'age >= 18',
-        owner: 'pi1',
-        attributeId: 'a-pi-age',
-        attributeOperator: '>=',
-        ...(opts.ageSpec ? { personalization: opts.ageSpec } : {}),
-      },
-    },
-    relationships: {
-      r1: { id: 'r1', type: 'ObjectLink', source: { element: 'u1' }, target: { element: 'pi1' } },
-    },
-  }) as unknown as UMLModel;
+  userDiagram(
+    [
+      box('u1', 'User', { personalization: opts.userSpec }),
+      box('pi1', 'Personal_Information', {
+        rows: [
+          row('a1', 'age', '18', {
+            attributeOperator: '>=',
+            attributeId: 'a-pi-age',
+            ...(opts.ageSpec ? { personalization: opts.ageSpec } : {}),
+          }),
+        ],
+      }),
+    ],
+    [link('r1', 'u1', 'pi1')],
+  );
 
 describe('aggregateProfilePersonalization', () => {
   it('uses profile-based generation only when a profile carries personalization rules', () => {

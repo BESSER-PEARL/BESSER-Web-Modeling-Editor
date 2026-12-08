@@ -295,7 +295,7 @@ const seedValue = (attr: any, classModel: UMLModel): string => {
  * back-compat — see ClassDiagramModifier.addClass which mirrors the
  * stereotype to the legacy type label.
  */
-const isConcreteClassNode = (n: any): boolean => {
+export const isConcreteClassNode = (n: any): boolean => {
   if (!n || typeof n !== 'object') return false;
   const data = (n.data as any) || {};
   const isV4Class = n.type === 'class';

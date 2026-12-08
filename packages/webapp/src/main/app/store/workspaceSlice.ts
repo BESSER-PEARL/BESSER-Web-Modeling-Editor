@@ -695,13 +695,13 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
     }: {
       diagramType: SupportedDiagramType;
       title?: string;
+      /** Who added the diagram and its initial model, for the project trace (the user by default). */
+      traceSource?: DiagramChangeSource;
       /** Optional initial model to seed the new diagram with. When
        * provided, the model is written to storage BEFORE the single
        * editorRevision bump in the fulfilled reducer, so the editor
        * sets up exactly once with the seeded model. */
       initialModel?: ProjectDiagram['model'];
-      /** Who added the diagram (and its initial model), for the project trace (the user by default). */
-      traceSource?: DiagramChangeSource;
     },
     { getState },
   ) => {
@@ -715,7 +715,7 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
     }
 
     let result: { index: number; diagram: ProjectDiagram } | null = null;
-    let created: ProjectDiagram | null = null;
+    let created: ProjectDiagram | undefined;
     ProjectStorageRepository.withoutNotify(() => {
       result = ProjectStorageRepository.addDiagram(project.id, diagramType, title);
       if (result) {
@@ -742,10 +742,12 @@ export const addAndSwitchDiagramThunk = createAsyncThunk(
     if (!result) throw new Error('Failed to add diagram');
 
     const { index: newIndex, diagram } = result as { index: number; diagram: ProjectDiagram };
-    const empty = created as ProjectDiagram | null;
-    if (empty) {
-      recordDiagramCreated(project, diagramType, empty, traceSource);
-      if (initialModel) recordDiagramUpdate(project, diagramType, diagram, empty.model, initialModel, traceSource);
+    if (created) {
+      recordDiagramCreated(project, diagramType, created, traceSource);
+      if (initialModel) {
+        recordDiagramUpdate(project, diagramType, diagram, created.model, initialModel, traceSource);
+        if (traceSource === 'assistant') recordAgentIteration(project.id, diagram.id, created.model, initialModel);
+      }
     }
     if (diagramType !== state.workspace.activeDiagramType) {
       await setupBridgeForActiveDiagram(project, diagram, diagramType);

@@ -5,34 +5,60 @@ import { collectPersonalizationConflicts } from '../validate-user-profile-person
 // Helpers to build minimal model fixtures
 // ---------------------------------------------------------------------------
 
-const BASE_MODEL = {
-  version: '3.0.0',
-  size: { width: 1400, height: 740 },
-  interactive: { elements: {}, relationships: {} },
-  assessments: {},
-};
+type Row = { id: string; name: string; value?: string; attributeOperator: string; personalization?: object };
+type Box = { id: string; type: 'UserModelName'; position: { x: number; y: number }; data: Record<string, any> };
 
-function makeAttr(id: string, name: string, personalization?: object) {
-  return { id, type: 'UserModelAttribute', name, ...(personalization ? { personalization } : {}) };
-}
-
-function makeBox(id: string, className: string, attrs: string[], personalization?: object) {
+/** A criterion row (`name = Alice` becomes name `name`, value `Alice`). */
+function makeAttr(id: string, criterion: string, personalization?: object): Row {
+  const [name, value] = criterion.split('=').map((part) => part.trim());
   return {
     id,
-    type: 'UserModelName',
-    className,
-    name: `${className.toLowerCase()}Instance`,
-    attributes: attrs,
+    name,
+    ...(value ? { value } : {}),
+    attributeOperator: '==',
     ...(personalization ? { personalization } : {}),
   };
 }
 
-function makeLink(id: string, sourceId: string, targetId: string) {
-  return { id, type: 'UserModelLink', source: { element: sourceId }, target: { element: targetId } };
+// Box -> ids of its rows, resolved by buildModel from the rows passed next to it.
+const rowIds = new WeakMap<Box, string[]>();
+
+function makeBox(id: string, className: string, attrs: string[], personalization?: object): Box {
+  const node: Box = {
+    id,
+    type: 'UserModelName',
+    position: { x: 0, y: 0 },
+    data: {
+      className,
+      name: `${className.toLowerCase()}Instance`,
+      attributes: [],
+      ...(personalization ? { personalization } : {}),
+    },
+  };
+  rowIds.set(node, attrs);
+  return node;
 }
 
-function buildModel(elements: Record<string, object>, relationships: Record<string, object> = {}) {
-  return { ...BASE_MODEL, type: 'UserDiagram', elements, relationships };
+function makeLink(id: string, sourceId: string, targetId: string) {
+  return { id, type: 'UserModelLink', source: sourceId, target: targetId, data: { points: [] } };
+}
+
+function buildModel(elements: Record<string, Box | Row>, relationships: Record<string, object> = {}) {
+  const all = Object.values(elements);
+  const rows = new Map(all.filter((e): e is Row => !('type' in e)).map((r) => [r.id, r]));
+  const nodes = all.filter((e): e is Box => 'type' in e);
+  nodes.forEach((node) => {
+    node.data.attributes = (rowIds.get(node) ?? []).map((rid) => rows.get(rid)).filter(Boolean);
+  });
+  return {
+    version: '4.0.0',
+    id: 'u',
+    title: '',
+    type: 'UserDiagram',
+    nodes,
+    edges: Object.values(relationships),
+    assessments: {},
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -50,7 +76,7 @@ describe('collectPersonalizationConflicts', () => {
     expect(collectPersonalizationConflicts(model)).toEqual([
       expect.stringContaining('adaptContentToUserProfile (GUI content)'),
     ]);
-    disability.personalization = { gui: { content: { adaptContentToUserProfile: true } } };
+    disability.data.personalization = { gui: { content: { adaptContentToUserProfile: true } } };
     expect(collectPersonalizationConflicts(model)).toEqual([]);
   });
 
@@ -61,7 +87,7 @@ describe('collectPersonalizationConflicts', () => {
     const errors = collectPersonalizationConflicts(model);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('size (GUI presentation)');
-    disability.personalization = { gui: { presentation: { size: 24 } } };
+    disability.data.personalization = { gui: { presentation: { size: 24 } } };
     expect(collectPersonalizationConflicts(model)).toEqual([]);
   });
 
@@ -188,6 +214,6 @@ it('detects explanation style conflicts and treats saved style as conversational
     { link: makeLink('link', 'user', 'skill') },
   ) as any;
   expect(collectPersonalizationConflicts(model)).toEqual([expect.stringContaining('explanationStyle')]);
-  model.elements.skill.personalization.presentation.conversationalTone = 'informal';
+  model.nodes.find((n: Box) => n.id === 'skill').data.personalization.presentation.conversationalTone = 'informal';
   expect(collectPersonalizationConflicts(model)).toHaveLength(2);
 });

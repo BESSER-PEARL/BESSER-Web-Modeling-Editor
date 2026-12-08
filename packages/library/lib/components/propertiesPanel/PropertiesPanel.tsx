@@ -280,10 +280,12 @@ export const PropertiesPanel: React.FC = () => {
             }}
           >
             {inspectorKind === "edit" ? (
-              <InspectorLockGate elementId={selectedId}>
-                <InspectorComponent elementId={selectedId} />
+              <>
+                <InspectorLockGate elementId={selectedId}>
+                  <InspectorComponent elementId={selectedId} />
+                </InspectorLockGate>
                 <TraceabilityLink elementId={selectedId} />
-              </InspectorLockGate>
+              </>
             ) : (
               <InspectorComponent elementId={selectedId} />
             )}

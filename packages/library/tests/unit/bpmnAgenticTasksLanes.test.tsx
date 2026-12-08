@@ -266,6 +266,7 @@ describe("agentic lane canvas", () => {
 
   it("badges legacy and custom roles", () => {
     expect(laneRoleBadge("manager")).toBe("Sv")
+    // "So", as develop badges it, so a solution lane does not read like "Sv"
     expect(laneRoleBadge("worker")).toBe("So")
     expect(laneRoleBadge("reviewer")).toBe("RE")
     expect(laneRoleBadge(undefined)).toBe("So")

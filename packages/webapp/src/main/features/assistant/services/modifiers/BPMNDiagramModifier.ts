@@ -407,6 +407,19 @@ export class BPMNDiagramModifier implements DiagramModifier {
     if (c.eventType && EVENT_NODE_TYPES.has(target.type)) {
       data.eventType = c.eventType;
     }
+    // Same start / intermediate / end vocabulary as add_event.
+    if (c.eventKind && EVENT_NODE_TYPES.has(target.type)) {
+      const kind = String(c.eventKind).toLowerCase();
+      const next =
+        kind === 'start'
+          ? 'bpmnStartEvent'
+          : kind === 'intermediate'
+            ? 'bpmnIntermediateEvent'
+            : kind === 'end'
+              ? 'bpmnEndEvent'
+              : undefined;
+      if (next) target.type = next as any;
+    }
 
     if (target.type === 'bpmnTask') {
       if (this.applyAgenticSwitch(target, c.isAgentic)) {

@@ -7,14 +7,20 @@ import { cn } from '@/lib/utils';
 import type { SpecDrivenMessageState, SpecDrivenWarningView } from '@/main/features/spec-driven/types';
 
 export function StreamingCursor() {
-  return <span className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none" />;
+  return (
+    <span
+      data-testid="streaming-cursor"
+      className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-foreground/60 motion-reduce:animate-none"
+    />
+  );
 }
 
 export function SpecDrivenStatusPill({ status }: { status: SpecDrivenMessageState['status'] }) {
   if (status === 'running') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">
-        <Loader2 className="h-2.5 w-2.5 animate-spin" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">
+        {/* A dot, not a spinner: the activity strip below is the card's one spinner. */}
+        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />
         Running
       </span>
     );

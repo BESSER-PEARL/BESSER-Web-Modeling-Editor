@@ -1,29 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { BesserEdge, BesserNode } from '@besser/wme';
 import { hasPersonalizationVariants } from '../agentPersonalizationPayload';
+// eslint-disable-next-line no-restricted-imports -- shared v4 UserDiagram test fixtures
+import { box, link, row, userDiagram } from '../../../../shared/utils/__tests__/userDiagramFixtures';
 
-const box = (id: string, className: string, attributes: unknown[] = []) => ({
-  id,
-  type: 'UserModelName',
-  position: { x: 0, y: 0 },
-  width: 200,
-  height: 50,
-  data: { name: id, className, attributes, methods: [] },
-});
-const link = (id: string, source: string, target: string) => ({
-  id,
-  type: 'UserModelLink',
-  source,
-  target,
-  data: { points: [] },
-});
-const project = (nodes: unknown[], edges: unknown[] = []) =>
-  ({
-    diagrams: {
-      UserDiagram: [
-        { model: { version: '4.0.0', id: 'm', title: 'Users', type: 'UserDiagram', nodes, edges, assessments: {} } },
-      ],
-    },
-  }) as any;
+const project = (nodes: BesserNode[], edges: BesserEdge[] = []) =>
+  ({ diagrams: { UserDiagram: [{ model: userDiagram(nodes, edges) }] } }) as any;
 
 describe('deployment personalization availability', () => {
   it('does not offer personalization for an empty diagram or an unconfigured profile', () => {
@@ -34,17 +16,11 @@ describe('deployment personalization availability', () => {
   it('recognizes authored rules on a connected box or attribute', () => {
     const nodes = [
       box('u', 'User'),
-      box('box', 'Disability', [
-        {
-          id: 'a',
-          name: 'severity',
-          attributeOperator: '==',
-          value: 'high',
-          personalization: { presentation: { size: 20 } },
-        },
-      ]),
+      box('box', 'Disability', {
+        rows: [row('a', 'severity', 'high', { personalization: { presentation: { size: 20 } } })],
+      }),
     ];
-    expect(hasPersonalizationVariants(project(nodes, [link('l', 'u', 'box')]))).toBe(true);
+    expect(hasPersonalizationVariants(project(nodes, [link('link', 'u', 'box')]))).toBe(true);
     expect(hasPersonalizationVariants(project(nodes))).toBe(false);
   });
 });

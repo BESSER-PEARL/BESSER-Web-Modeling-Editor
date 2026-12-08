@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { cleanPersonalizationSpec, PERSONALIZATION_OPTIONS } from '@besser/wme';
 
 describe('shared personalization fields', () => {

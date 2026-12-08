@@ -1158,7 +1158,7 @@
       "nnConfigurationTaken": "Dieser NN-Container hat bereits eine Konfiguration.",
       "bpmnCrossPool": "Sequenzflüsse können keine Pools überqueren, und dieses Element kann keine Nachrichtenflüsse senden.",
       "bpmnIllegalFlow": "BPMN erlaubt keinen Fluss zwischen diesen Elementen.",
-      "bpmnMessageSamePool": "Endereignisse können keinen Fluss beginnen und Startereignisse keinen empfangen; Nachrichtenflüsse verbinden nur verschiedene Pools.",
+      "bpmnMessageSamePool": "Nachrichtenflüsse verbinden nur verschiedene Pools.",
       "stateCodeBlock": "Codeblöcke werden nicht verbunden; verweisen Sie über den Namen aus einem Zustandsrumpf oder einer Transition auf sie.",
       "stateFinalOutgoing": "Ein Endzustand beendet den Zustandsautomaten; keine Transition verlässt ihn.",
       "stateInitialIncoming": "Der Anfangszustand startet nur den Zustandsautomaten; keine Transition führt in ihn hinein.",
@@ -1167,14 +1167,14 @@
   },
   "personalizationEditor": {
     "defaultLabel": "Personalisierung",
-    "toggleTitle": "Agenten- und GUI-Personalisierung für diese Benutzergruppe festlegen",
-    "helpButton": "Was kann ich festlegen?",
-    "helpButtonTitle": "Erklärt alles, was Sie festlegen können",
+    "toggleTitle": "Personalisierung von Agent und GUI für diese Benutzergruppe festlegen",
+    "helpButton": "Was kann ich einstellen?",
+    "helpButtonTitle": "Erklärt alle Einstellungen",
     "close": "Schließen",
     "agent": "AGENT",
-    "agentAria": "Agenten-Personalisierung",
+    "agentAria": "Personalisierung des Agenten",
     "gui": "GUI",
-    "guiAria": "GUI-Personalisierung",
+    "guiAria": "Personalisierung der GUI",
     "showAll": "▼ Alle Optionen anzeigen",
     "showRecommended": "▲ Nur empfohlene anzeigen",
     "sections": {
@@ -1189,7 +1189,7 @@
       "conversationalTone": "Gesprächston",
       "conversationalToneHelp": "Wie der Agent den Benutzer anspricht.",
       "explanationStyle": "Erklärstil",
-      "explanationStyleHelp": "Ändert, wie Informationen erklärt werden, ohne Fakten und Kernaussage zu verändern. Gilt, wo es sinnvoll ist; praktische Antworten wie Öffnungszeiten bleiben direkt.",
+      "explanationStyleHelp": "Ändert, wie Informationen erklärt werden; Fakten und Kernaussage bleiben erhalten. Gilt, wo es sinnvoll ist; praktische Antworten wie Öffnungszeiten bleiben direkt.",
       "languageComplexity": "Sprachkomplexität",
       "textComplexity": "Textkomplexität",
       "sentenceLength": "Satzlänge",
@@ -1228,9 +1228,9 @@
         "extraLarge": "Sehr groß (32px)"
       },
       "lineSpacing": {
-        "normal": "Normal (1.2)",
-        "comfortable": "Bequem (1.5)",
-        "spacious": "Großzügig (1.8)"
+        "normal": "Normal (1,2)",
+        "comfortable": "Komfortabel (1,5)",
+        "spacious": "Großzügig (1,8)"
       }
     },
     "modalities": {
@@ -1260,17 +1260,17 @@
       "direct": "Direkt",
       "step-by-step": "Schritt für Schritt",
       "narrative": "Erzählend",
-      "sans": "serifenlos",
-      "serif": "Serifen",
-      "monospace": "Monospace",
+      "sans": "sans",
+      "serif": "serif",
+      "monospace": "monospace",
       "neutral": "neutral",
-      "grotesque": "Grotesk",
-      "condensed": "schmal",
-      "hyperlegible": "Hyperlegible",
-      "lexend": "Lexend",
-      "dyslexia": "Legasthenie",
-      "verdana": "Verdana",
-      "fredoka": "Fredoka",
+      "grotesque": "grotesque",
+      "condensed": "condensed",
+      "hyperlegible": "hyperlegible",
+      "lexend": "lexend",
+      "dyslexia": "dyslexia",
+      "verdana": "verdana",
+      "fredoka": "fredoka",
       "left": "links",
       "center": "zentriert",
       "justify": "Blocksatz",
@@ -1281,11 +1281,11 @@
       "ambiguous": "neutral"
     },
     "help": {
-      "title": "Was kann ich festlegen?",
-      "intro": "Beschreiben Sie, wie sich der Agent und die Website für diese Benutzergruppe ändern sollen. Lassen Sie eine Einstellung auf Original, um sie unverändert zu lassen.",
+      "title": "Was kann ich einstellen?",
+      "intro": "Legen Sie fest, wie sich der Agent und die Website für diese Benutzergruppe ändern sollen. Belassen Sie eine Einstellung auf Original, damit sie unverändert bleibt.",
       "agentHeading": "Agent",
       "guiHeading": "GUI (Website)",
-      "disclaimer": "Änderungen an Formulierungen, Zusammenfassungen und Inhalten werden automatisch von einem KI-Modell vorgenommen, wobei die Bedeutung des Textes erhalten bleibt.",
+      "disclaimer": "Änderungen an Formulierungen, Zusammenfassungen und Inhalten nimmt automatisch ein KI-Modell vor; die Bedeutung des Textes bleibt erhalten.",
       "agent": {
         "language": {
           "name": "Sprache",
@@ -1297,7 +1297,7 @@
         },
         "explanationStyle": {
           "name": "Erklärstil",
-          "desc": "direkt (nur die Fakten), Schritt für Schritt oder als kurze Geschichte erzählt."
+          "desc": "direkt (nur die Fakten), Schritt für Schritt oder als kurze Geschichte."
         },
         "languageComplexity": {
           "name": "Sprachkomplexität",
@@ -1331,7 +1331,7 @@
       "gui": {
         "language": {
           "name": "Sprache",
-          "desc": "die Sprache des Seitentextes."
+          "desc": "die Sprache der Seitentexte."
         },
         "complexity": {
           "name": "Textkomplexität und Satzlänge",
@@ -1351,7 +1351,7 @@
         },
         "readAloud": {
           "name": "Text vorlesen",
-          "desc": "fügt unter den Texten Abspielknöpfe hinzu, damit man sie anhören kann."
+          "desc": "fügt unter den Texten Wiedergabe-Schaltflächen hinzu, damit man sie anhören kann."
         }
       }
     }

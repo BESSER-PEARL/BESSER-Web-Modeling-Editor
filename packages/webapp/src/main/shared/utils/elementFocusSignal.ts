@@ -1,5 +1,5 @@
 /**
- * elementFocusSignal — show one class-diagram element on the canvas: scroll to
+ * elementFocusSignal — show one diagram element on the canvas: centre it, select
  * it and mark it (the mark is drawn by `ModelFocusLayer`).
  *
  * Switching diagram type recreates the BesserEditor, so a caller that switches
@@ -11,12 +11,11 @@ import type { BesserEditor } from '@besser/wme';
 let pending: string | null = null;
 const listeners = new Set<(elementId: string) => void>();
 
-/** Scroll the editor to the element and mark it. */
+/** Centre the editor on the element, then mark it once the pan has ended. */
 export function focusElementOnCanvas(editor: BesserEditor, elementId: string): void {
-  // A member row (attribute, method, row constraint) has no canvas element of
-  // its own: the editor scrolls to the node that holds it, and that node is marked.
-  const shown = editor.scrollToElement(elementId) ?? elementId;
-  listeners.forEach((listener) => listener(shown));
+  void Promise.resolve(editor.scrollToElement(elementId)).finally(() => {
+    listeners.forEach((listener) => listener(elementId));
+  });
 }
 
 /** Called with the id of every element focused from now on. */

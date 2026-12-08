@@ -917,9 +917,9 @@ describe('ensureProjectMigrated Component collaborations', () => {
     type: 'ComponentDependency',
     source,
     target,
-    sourceHandle: 'right',
-    targetHandle: 'left',
-    data: { name: '', points: [], stereotype: 'collaborates', ...extra },
+    sourceHandle: 'Right',
+    targetHandle: 'Left',
+    data: { stereotype: 'collaborates', points: [], ...extra },
   });
   const withComponents = (edges: unknown[]) => {
     const project = createDefaultProject('Agents', '', 'me');
@@ -932,7 +932,7 @@ describe('ensureProjectMigrated Component collaborations', () => {
 
   it('folds the two direction-less edges the old BPMN derivation drew into one reciprocal collaboration', () => {
     const model = withComponents([collaborates('ab', 'coder', 'tester'), collaborates('ba', 'tester', 'coder')]);
-    expect(model.edges.map((e) => e.id)).toEqual(['ab']);
+    expect(model.edges.map((edge) => edge.id)).toEqual(['ab']);
     expect(model.edges[0].data).toMatchObject({ collaborationDirection: 'reciprocal' });
   });
 
@@ -941,7 +941,7 @@ describe('ensureProjectMigrated Component collaborations', () => {
       collaborates('ab', 'coder', 'tester', { collaborationDirection: 'directed' }),
       collaborates('ba', 'tester', 'coder', { collaborationDirection: 'directed' }),
     ];
-    expect(withComponents(edges).edges.map((e) => e.id)).toEqual(['ab', 'ba']);
+    expect(withComponents(edges).edges.map((edge) => edge.id)).toEqual(['ab', 'ba']);
   });
 });
 
@@ -951,7 +951,8 @@ describe('ensureProjectMigrated retired Component dependency kinds', () => {
     type: 'component',
     position: { x: 0, y: 0 },
     width: 160,
-    height: 80,
+    height: 120,
+    measured: { width: 160, height: 120 },
     data: { name: id, stereotype },
   });
   const dependency = (id: string, source: string, target: string, stereotype: string) => ({
@@ -959,9 +960,9 @@ describe('ensureProjectMigrated retired Component dependency kinds', () => {
     type: 'ComponentDependency',
     source,
     target,
-    sourceHandle: 'right',
-    targetHandle: 'left',
-    data: { name: '', points: [], stereotype },
+    sourceHandle: 'Right',
+    targetHandle: 'Left',
+    data: { stereotype, points: [] },
   });
   const migrate = (project: BesserProject) =>
     ensureProjectMigrated(project).diagrams.ComponentDiagram[0].model as UMLModel;

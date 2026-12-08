@@ -52,31 +52,33 @@ export function findElementByName(model: BESSERModel, name: string, type: string
 
 /**
  * Remove an element, its child rows (attributes / methods / bodies /
- * fallbackBodies), and any relationships referencing it.
+ * fallbackBodies), every element it owns (recursively, through `owner`),
+ * and any relationships referencing a removed element.
  */
 export function removeElementWithChildren(model: BESSERModel, elementId: string): BESSERModel {
   const m = asElementRecordModel(model);
-  const element = m.elements[elementId];
-  if (!element) return model;
+  if (!m.elements[elementId]) return model;
 
-  // Remove child elements (attributes, methods, bodies, etc.)
-  ['attributes', 'methods', 'bodies', 'fallbackBodies'].forEach((childProp) => {
-    const children = element[childProp];
-    if (Array.isArray(children)) {
-      children.forEach((childId: string) => {
-        delete m.elements[childId];
-      });
+  const removed = new Set<string>();
+  const collect = (id: string) => {
+    if (removed.has(id) || !m.elements[id]) return;
+    removed.add(id);
+    const element = m.elements[id];
+    ['attributes', 'methods', 'bodies', 'fallbackBodies'].forEach((childProp) => {
+      const children = element[childProp];
+      if (Array.isArray(children)) children.forEach(collect);
+    });
+    for (const [childId, child] of Object.entries(m.elements)) {
+      if (child?.owner === id) collect(childId);
     }
-  });
+  };
+  collect(elementId);
+  removed.forEach((id) => delete m.elements[id]);
 
-  // Remove the element itself
-  delete m.elements[elementId];
-
-  // Remove related relationships
   if (m.relationships) {
     Object.keys(m.relationships).forEach((relId) => {
       const rel = m.relationships![relId];
-      if (rel.source?.element === elementId || rel.target?.element === elementId) {
+      if (removed.has(rel.source?.element) || removed.has(rel.target?.element)) {
         delete m.relationships![relId];
       }
     });

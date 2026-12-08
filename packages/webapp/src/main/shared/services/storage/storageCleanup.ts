@@ -8,7 +8,7 @@
 import { ALL_DIAGRAM_TYPES, BesserProject } from '../../types/project';
 import { localStorageProjectPrefix } from '../../constants/constant';
 import { ProjectStorageRepository } from './ProjectStorageRepository';
-import { getLocalStorageUsageChars } from './localStorageQuota';
+import { getLocalStorageUsageBytes } from './localStorageQuota';
 
 export interface StoredProjectSummary {
   id: string;
@@ -82,7 +82,7 @@ export function listStoredProjects(currentProjectId?: string | null): StoredProj
 export function deleteStoredProjects(projectIds: string[], currentProjectId?: string | null): StorageCleanupResult {
   const keep = protectedIds(currentProjectId);
   const stored = new Set(ProjectStorageRepository.getAllProjects().map((p) => p.id));
-  const before = getLocalStorageUsageChars();
+  const before = getLocalStorageUsageBytes();
   const deleted: string[] = [];
   const skipped: string[] = [];
   for (const id of new Set(projectIds)) {
@@ -93,5 +93,5 @@ export function deleteStoredProjects(projectIds: string[], currentProjectId?: st
     ProjectStorageRepository.deleteProject(id);
     deleted.push(id);
   }
-  return { deleted, skipped, freedBytes: Math.max(0, before - getLocalStorageUsageChars()) };
+  return { deleted, skipped, freedBytes: Math.max(0, before - getLocalStorageUsageBytes()) };
 }

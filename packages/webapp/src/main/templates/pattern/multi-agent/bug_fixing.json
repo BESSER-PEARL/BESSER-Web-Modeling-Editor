@@ -758,7 +758,7 @@
           "title": "Agentic Bug-fixing Process — Components",
           "model": {
             "version": "4.0.0",
-            "id": "converted-diagram-1796215139053",
+            "id": "converted-diagram-1791464027639",
             "title": "",
             "type": "ComponentDiagram",
             "nodes": [
@@ -1069,10 +1069,6 @@
                   "isManuallyLayouted": false,
                   "messages": [],
                   "stereotype": "knows",
-                  "interfaceBinding": {
-                    "required": "bug-fixing-query",
-                    "provided": "bug-fixing-run-tests"
-                  },
                   "points": [
                     {
                       "x": -326,
@@ -1082,7 +1078,11 @@
                       "x": 251,
                       "y": -133
                     }
-                  ]
+                  ],
+                  "interfaceBinding": {
+                    "required": "bug-fixing-query",
+                    "provided": "bug-fixing-run-tests"
+                  }
                 }
               },
               {

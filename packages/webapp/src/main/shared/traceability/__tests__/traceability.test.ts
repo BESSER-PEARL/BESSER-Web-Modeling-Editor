@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { diffClassModel } from '../classModelDiff';
 import type { ClassModelLike } from '../classModelDiff';
 import {
+  assoc as fixtureAssoc,
+  attr,
+  bareAttr,
+  classModel,
+  cls,
+  enumeration,
+  generalization,
+  literal as literalRow,
+  oclBox,
+} from './classModelFixtures';
+import {
   COALESCE_MS,
   CREATION_FOLD_MS,
   mergeTraceFragment,
@@ -29,35 +40,14 @@ import type { CodeArtifact, ModelArtifact, TraceFile, TraceLink } from '../../ty
 const T0 = Date.parse('2026-10-29T10:00:00.000Z');
 const at = (ms: number) => new Date(T0 + ms).toISOString();
 
-const cls = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  type: 'Class',
-  name,
-  owner: null,
-  bounds: { x: 0, y: 0 },
-  ...extra,
-});
-const attr = (id: string, owner: string, name: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  type: 'ClassAttribute',
-  name,
-  owner,
-  attributeType: 'str',
-  visibility: 'public',
-  ...extra,
-});
-const model = (elements: any[], relationships: any[] = []): ClassModelLike => ({
-  elements: Object.fromEntries(elements.map((e) => [e.id, e])),
-  relationships: Object.fromEntries(relationships.map((r) => [r.id, r])),
-});
-const assoc = (id: string, source: string, target: string, extra: Record<string, unknown> = {}) => ({
-  id,
-  type: 'ClassBidirectional',
-  name: '',
-  source: { element: source, role: 'books', multiplicity: '*' },
-  target: { element: target, role: 'library', multiplicity: '1' },
-  ...extra,
-});
+const model = classModel;
+const assoc = (id: string, source: string, target: string) =>
+  fixtureAssoc(id, source, target, {
+    sourceRole: 'books',
+    sourceMultiplicity: '*',
+    targetRole: 'library',
+    targetMultiplicity: '1',
+  });
 
 const ctx = (ms: number, overrides: Partial<RecordContext> = {}): RecordContext => ({
   diagramId: 'diagram-1',
@@ -78,9 +68,9 @@ const record = (
 
 describe('diffClassModel', () => {
   it('ignores layout-only changes', () => {
-    expect(diffClassModel(model([cls('c1', 'Book')]), model([cls('c1', 'Book', { bounds: { x: 50, y: 9 } })]))).toEqual(
-      [],
-    );
+    const moved = model([cls('c1', 'Book', { fillColor: '#f00' })]);
+    moved.nodes![0] = { ...moved.nodes![0], position: { x: 50, y: 9 } } as NonNullable<ClassModelLike['nodes']>[number];
+    expect(diffClassModel(model([cls('c1', 'Book')]), moved)).toEqual([]);
   });
 
   it('reports creations with owners first and deletions with members first', () => {
@@ -114,7 +104,7 @@ describe('diffClassModel', () => {
   });
 
   it('treats a field the editor fills in with its default as unchanged', () => {
-    const before = model([cls('c1', 'Book'), { id: 'a1', type: 'ClassAttribute', name: 'title', owner: 'c1' }]);
+    const before = model([cls('c1', 'Book'), bareAttr('a1', 'c1', 'title')]);
     const after = model([cls('c1', 'Book'), attr('a1', 'c1', 'title', { isOptional: false })]);
     expect(diffClassModel(before, after)).toEqual([]);
   });
@@ -122,12 +112,12 @@ describe('diffClassModel', () => {
   it('maps enumeration literals, abstract classes and generalizations to their B-UML types', () => {
     const next = model(
       [
-        cls('c1', 'Animal', { type: 'AbstractClass' }),
+        cls('c1', 'Animal', { stereotype: 'Abstract' }),
         cls('c2', 'Dog'),
-        { id: 'e1', type: 'Enumeration', name: 'Color', owner: null },
-        { id: 'l1', type: 'ClassAttribute', name: 'RED', owner: 'e1' },
+        enumeration('e1', 'Color'),
+        literalRow('l1', 'e1', 'RED'),
       ],
-      [{ id: 'g1', type: 'ClassInheritance', source: { element: 'c2' }, target: { element: 'c1' } }],
+      [generalization('g1', 'c2', 'c1')],
     );
     const types = Object.fromEntries(diffClassModel(model([]), next).map((c) => [c.elementId, c.elementType]));
     expect(types).toEqual({
@@ -140,13 +130,7 @@ describe('diffClassModel', () => {
   });
 
   it('names a constraint box after the invariants it holds, else the start of its OCL', () => {
-    const box = (id: string, constraint: string) => ({
-      id,
-      type: 'ClassOCLConstraint',
-      name: '',
-      owner: null,
-      constraint,
-    });
+    const box = oclBox;
     const changes = diffClassModel(
       model([]),
       model([
@@ -210,10 +194,7 @@ describe('recordElementChanges', () => {
     const trace = emptyTraceFile('p1');
     const base = CREATION_FOLD_MS + 1000; // the class existed before recording
     const before = model([cls('c1', 'Status'), attr('a1', 'c1', 'OPEN')]);
-    const after = model([
-      cls('c1', 'Status', { type: 'Enumeration' }),
-      { id: 'a1', type: 'ClassAttribute', name: 'OPEN', owner: 'c1' },
-    ]);
+    const after = model([enumeration('c1', 'Status'), literalRow('a1', 'c1', 'OPEN')]);
     record(trace, before, after, base);
     const index = indexTrace(trace);
     const status = trace.artifacts.find((a): a is ModelArtifact => a.type === 'ModelArtifact' && a.elementId === 'c1')!;

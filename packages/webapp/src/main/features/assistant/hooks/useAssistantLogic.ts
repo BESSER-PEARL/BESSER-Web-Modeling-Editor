@@ -26,6 +26,7 @@ import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { countModelElements } from '../../../shared/utils/modelElementCount';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
@@ -109,6 +110,7 @@ import type { GenerationResult } from '../../generation';
 
 import { readShowTrace } from './suggestedActionRouting';
 import { buildAssistantTraceDigest } from '../services/traceDigestContext';
+import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
@@ -258,6 +260,8 @@ export interface UseAssistantLogicReturn {
   generateAgain: () => void;
   /** Run id of the conversation's latest run card. */
   latestRunId: string | undefined;
+  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -920,7 +924,7 @@ export function useAssistantLogic({
   /** The ids of the elements and relationships selected on the UML canvas, or none when another editor is shown. */
   function selectedElementIds(): string[] {
     if (!isUmlDiagramType(currentDiagramTypeRef.current)) return [];
-    return [...(editorRef.current?.selectedElementIds ?? [])];
+    return editorRef.current?.getSelectedElements() ?? [];
   }
 
   /** What the agent gets with a message, without the trace digest: a send passes it as its override, and the
@@ -960,6 +964,7 @@ export function useAssistantLogic({
       githubRepo: githubRepoContext(project?.id),
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...toWireGenerationContext(readGenerationContext(project?.id)),
+      changeTarget: readChangeTarget(project)?.target,
     };
   }
 
@@ -1763,7 +1768,7 @@ export function useAssistantLogic({
       // shape — everything is v4-native now, but stale stored models may
       // still be v3 until the storage migration touches them.
       const elementsCount = Array.isArray(activeModel?.nodes)
-        ? activeModel.nodes.length
+        ? countModelElements(activeModel)
         : activeModel?.elements
           ? Object.keys(activeModel.elements).length
           : 0;
@@ -2189,6 +2194,7 @@ export function useAssistantLogic({
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun: specDriven.resumeRun,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,

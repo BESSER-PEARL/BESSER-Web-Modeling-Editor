@@ -21,7 +21,6 @@
 import type { UMLModel, UserPersonalizationSpec } from '@besser/wme';
 import { isPersonalizationSpecEmpty, isUserPersonalizationSpec } from '@besser/wme';
 import type { AgentConfigurationPayload } from '../types/agent-config';
-import { toProfileView } from './userProfileView';
 
 /** Root class name of the user metamodel — the profile-level element. */
 const ROOT_CLASS_NAME = 'User';
@@ -111,44 +110,42 @@ export const aggregateProfilePersonalization = (model: UMLModel | null | undefin
   const configuration: AggregatedConfiguration = {};
   const specs: PersonalizationSpecEntry[] = [];
 
-  // A v4 model is read in the element form (`userProfileView.ts`).
-  const elements = (toProfileView(model)?.elements || {}) as Record<string, any>;
-  const boxes = Object.values(elements).filter((el: any) => el?.type === 'UserModelName');
+  const nodes = (Array.isArray((model as any)?.nodes) ? (model as any).nodes : []) as any[];
+  const boxes = nodes.filter((node) => node?.type === 'UserModelName');
 
-  // Root User box first (profile-level spec), then remaining boxes in element
-  // order, then all attribute specs in each box's document order. Ordering the
+  // Root User box first (profile-level spec), then remaining boxes in node
+  // order, then all attribute specs in each box's row order. Ordering the
   // fold this way makes attribute specs win over box specs, and any box spec
   // win over the root profile spec.
-  const rootBox = boxes.find((el: any) => el.className === ROOT_CLASS_NAME);
-  const otherBoxes = boxes.filter((el: any) => el !== rootBox);
+  const rootBox = boxes.find((node) => node.data?.className === ROOT_CLASS_NAME);
+  const otherBoxes = boxes.filter((node) => node !== rootBox);
   const orderedBoxes = rootBox ? [rootBox, ...otherBoxes] : otherBoxes;
 
   const attributeEntries: PersonalizationSpecEntry[] = [];
 
   for (const box of orderedBoxes) {
-    const className: string = box.className || box.name || 'element';
+    const data = box.data ?? {};
+    const className: string = data.className || data.name || 'element';
 
-    if (isUserPersonalizationSpec(box.personalization) && !isPersonalizationSpecEmpty(box.personalization)) {
+    if (isUserPersonalizationSpec(data.personalization) && !isPersonalizationSpecEmpty(data.personalization)) {
       specs.push({
         source: box === rootBox ? 'profile' : 'box',
         label: className,
-        spec: box.personalization as UserPersonalizationSpec,
+        spec: data.personalization as UserPersonalizationSpec,
       });
     }
 
-    const attrIds: string[] = Array.isArray(box.attributes) ? box.attributes : [];
-    for (const attrId of attrIds) {
-      const attrEl = elements[attrId];
-      if (!attrEl || attrEl.type !== 'UserModelAttribute') continue;
-      if (isUserPersonalizationSpec(attrEl.personalization) && !isPersonalizationSpecEmpty(attrEl.personalization)) {
+    const rows: any[] = Array.isArray(data.attributes) ? data.attributes : [];
+    for (const row of rows) {
+      if (isUserPersonalizationSpec(row?.personalization) && !isPersonalizationSpecEmpty(row.personalization)) {
         const attrName =
-          String(attrEl.name || '')
+          String(row.name || '')
             .split(/[<>=]/)[0]
-            .trim() || attrId;
+            .trim() || row.id;
         attributeEntries.push({
           source: 'attribute',
           label: `${className}.${attrName}`,
-          spec: attrEl.personalization as UserPersonalizationSpec,
+          spec: row.personalization as UserPersonalizationSpec,
         });
       }
     }

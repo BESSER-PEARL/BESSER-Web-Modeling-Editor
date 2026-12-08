@@ -209,14 +209,17 @@ export interface AgentPillProps {
   dashed?: boolean
   /** Short right-aligned kind tag, e.g. "LLM". */
   tag?: string
+  /** The row's id, as `data-id`: the host marks a row it shows from outside the canvas. */
+  rowId?: string
 }
 
 /** A quiet, neutral "step" row — a reply inside a State card, an intent
  * training phrase, etc. The kind icon sits in a small muted tile; the
  * accent stays reserved for the card's icon badge and rail. */
-export function AgentPill({ icon, label, dashed, tag }: AgentPillProps) {
+export function AgentPill({ icon, label, dashed, tag, rowId }: AgentPillProps) {
   return (
     <div
+      data-id={rowId}
       title={label}
       style={{
         display: "flex",

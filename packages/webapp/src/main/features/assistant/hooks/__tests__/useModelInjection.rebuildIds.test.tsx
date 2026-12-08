@@ -248,6 +248,16 @@ describe('whole-diagram rebuild keeps element ids', () => {
         .sort(),
     ).toEqual(['met-read', 'met-read2']);
   });
+
+  it('prefers a name match over a wrong id the spec carries', async () => {
+    const spec = librarySpec();
+    (spec.classes[1] as any).id = 'cls-book'; // Author listed with Book's id
+    spec.classes.reverse();
+    const model = await rebuild(spec, true);
+
+    expect(idOf(model, 'Book')).toBe('cls-book');
+    expect(idOf(model, 'Author')).toBe('cls-author');
+  });
 });
 
 describe('replaceExisting=false keeps the existing diagram', () => {

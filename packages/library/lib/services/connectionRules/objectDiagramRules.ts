@@ -71,6 +71,7 @@ export const objectLinkConnectionRule: DiagramConnectionRule = ({
       diagramBridge.getAvailableAssociations(
         targetClassId,
         sourceClassId,
+        // A profile link may route through a hidden grouping container.
         targetType === "UserModelName" && sourceNode?.type === "UserModelName"
       ).length > 0
     )

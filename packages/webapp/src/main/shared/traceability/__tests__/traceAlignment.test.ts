@@ -11,27 +11,22 @@ import { emptyTraceFile, isModelArtifact } from '../../types/traceability';
 import type { ModelArtifact, TraceFile } from '../../types/traceability';
 
 const now = (minute: number) => new Date(Date.UTC(2026, 10, 1, 10, minute)).toISOString();
-const el = (id: string, type: string, name = '', extra: Record<string, unknown> = {}) => ({
-  id,
-  type,
-  name,
-  owner: null,
-  ...extra,
-});
-const rel = (id: string, type: string, source: string, target: string) => ({
-  id,
-  type,
-  name: '',
-  source: { element: source },
-  target: { element: target },
-});
 const agentModel = (stateType = 'standard', action = 'Hello') => ({
-  elements: {
-    init: el('init', 'StateInitialNode'),
-    s: el('s', 'AgentState', 'Greet', { stateType }),
-    b: el('b', 'AgentStateBody', action, { owner: 's' }),
-  },
-  relationships: { t0: rel('t0', 'AgentStateTransitionInit', 'init', 's') },
+  nodes: [
+    {
+      id: 's',
+      type: 'AgentState',
+      position: { x: 0, y: 0 },
+      data: {
+        name: 'Greet',
+        stateType,
+        initial: true,
+        bodies: [{ id: 'b', name: action, replyType: 'text' }],
+        fallbackBodies: [],
+      },
+    },
+  ],
+  edges: [],
 });
 const ctx = (minute: number) => ({
   diagramId: 'ag',
@@ -44,7 +39,7 @@ const ctx = (minute: number) => ({
 const artifactsOf = (trace: TraceFile, elementId: string) =>
   trace.artifacts.filter((a): a is ModelArtifact => isModelArtifact(a) && a.elementId === elementId);
 
-/** What an earlier version recorded for the agent above: the action as a `Body`, the init transition as a `Transition`. */
+/** What an earlier version recorded for the agent above: the action as a `Body`, an init transition as a `Transition`. */
 function legacyTrace(): TraceFile {
   const trace = emptyTraceFile('p');
   recordElementChanges(

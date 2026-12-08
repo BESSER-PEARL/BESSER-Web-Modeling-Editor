@@ -5,27 +5,24 @@ import { snapshotClassModel } from './classModelDiff';
 import { COLUMN_METACLASSES } from './guiModelDiff';
 import type { ClassModelLike } from './classModelDiff';
 import { diffSnapshots, value } from './modelDiff';
-import { elementView } from './v4ModelView';
-import { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
-import type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
 import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
 import { COMPONENT_TRACE_RULES } from './componentModelRules';
+import { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
+import type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
 
 /**
  * What changed between two versions of a diagram of any type, element by element (compared in `modelDiff.ts`).
  *
  * - A class diagram has its own, richer builder (`classModelDiff.ts`), and a GUI its own (`guiModelDiff.ts`,
  *   recorded with its bindings by `recordGuiDiagramUpdate`).
- * - Every other Apollon diagram (object, user, state machine, agent, BPMN, neural network, component,
- *   deployment) goes through ONE generic builder, {@link snapshotApollonModel}, steered by a small table per
- *   diagram type ({@link APOLLON_TABLES}): which editor element types reach the B-UML model, under which B-UML
- *   metaclass (the names of `besser/BUML/metamodel/*`, as the backend's trace uses them), and which members are
- *   folded into their owner. An element type the table does not name (an icon, a section title, a colour legend)
- *   is layout, and not traced. An element's features are its own scalar fields, minus the layout ones.
- * - A quantum circuit (`QuantumCircuitData`) and a knowledge graph (`KnowledgeGraphData`) are not Apollon models:
- *   each has a small builder of its own.
- * - The editor stores v4 models (`{nodes, edges}`); the builders read every UML model through its element view
- *   (`v4ModelView.ts`), the "Apollon" (v3) form keyed by the same ids, so the tables name v3 element types.
+ * - Every other UML diagram (object, user, state machine, agent, BPMN, neural network, component, deployment)
+ *   goes through ONE generic builder over the v4 `{nodes, edges}` model, {@link snapshotUmlModel}, steered by a
+ *   small table per diagram type ({@link UML_TABLES}): which node, row and edge types reach the B-UML model, under
+ *   which B-UML metaclass (the names of `besser/BUML/metamodel/*`, as the backend's trace uses them), and which
+ *   rows are folded into their node. A node type the table does not name (a comment, a colour legend) is layout,
+ *   and not traced. An element's features are its own scalar `data` fields, minus the layout ones.
+ * - A quantum circuit (`QuantumCircuitData`) and a knowledge graph (`KnowledgeGraphData`) are not UML models: each
+ *   has a small builder of its own.
  */
 
 /** The B-UML model class a diagram of each type is: the type of the diagram's own artifact in the trace. */
@@ -44,21 +41,60 @@ export const DIAGRAM_MODEL_TYPES: Record<SupportedDiagramType, string> = {
   KnowledgeGraphDiagram: 'KnowledgeGraph',
 };
 
-/* ------------------------------------------------------------------ Apollon models */
+/* ------------------------------------------------------------------ UML (React Flow) models */
 
-/** How an editor element type reaches the B-UML model. */
+type Data = Record<string, unknown>;
+
+export interface UmlNode {
+  id: string;
+  type: string;
+  parentId?: string;
+  data?: Data;
+}
+
+export interface UmlEdge {
+  id: string;
+  type: string;
+  source: string;
+  target: string;
+  data?: Data;
+}
+
+/** An agent's off-canvas component (`model.components`): a flat entry with no geometry. */
+export interface UmlComponent {
+  id: string;
+  type: string;
+  name?: string;
+  owner?: string | null;
+  [field: string]: unknown;
+}
+
+/** A v4 diagram model: the fields read here. */
+export interface UmlModelLike {
+  nodes?: UmlNode[];
+  edges?: UmlEdge[];
+  /** An agent diagram's off-canvas components (intents, tools, RAGs ...), keyed by id. */
+  components?: Record<string, UmlComponent>;
+}
+
+/**
+ * How the rows of a `data` array (an object's attributes, a state's bodies) reach the model: as elements of their
+ * own, under the row's id (the backend gives the element that id), or as one entry each of a list feature of the
+ * node (the backend builds no element with the row's id); `describe` adds the row's scalar fields to the entry.
+ */
+type RowRule = { mode: 'element'; metaclass: string } | { mode: 'list'; feature: string; describe?: boolean };
+
+/** How a node type (or an agent component type) reaches the B-UML model. */
 interface ElementRule {
   /** Its B-UML metaclass, the class the backend's `json_to_buml` processor builds from it; a function when it
    *  depends on the element (an agent state's `stateType`, a BPMN task's `isAgentic`). */
-  metaclass: string | ((element: ApollonElement) => string);
-  /**
-   * A member that is part of its owner rather than an element of its own:
-   * - `list`: one entry of the owner's feature `feature` (an intent's training sentences, a state's actions): its
-   *   name, or with `describe`, its name and scalar fields (an action's reply type and parameters);
-   * - `named`: it is the owner's feature named by its `attributeName`, valued by its `value` (a layer's
-   *   `kernel_dim = 3`).
-   */
-  fold?: { mode: 'list'; feature: string; describe?: boolean } | { mode: 'named' };
+  metaclass: string | ((data: Data) => string);
+  /** The node's `data` arrays whose rows reach the model. */
+  rows?: Record<string, RowRule>;
+  /** A `data` record whose scalar entries are features of the node (an NN layer's `attributes`). */
+  recordFeatures?: string;
+  /** An agent component that is one entry of its owner's list feature (an intent's training sentences). */
+  fold?: { feature: string };
   /**
    * `false`: the backend builds no element with this element's id (an LLM wrapper, a fork node, an NN
    * configuration), so generated code can never be linked to it. It is recorded as history, but the Coverage and
@@ -67,27 +103,21 @@ interface ElementRule {
   traceable?: false;
 }
 
-type ApollonElementRecord = Record<string, ApollonElement>;
-
-export interface ApollonTable {
-  elements: Record<string, ElementRule>;
-  /** Relationship type -> metaclass; a function when it depends on the relationship (a BPMN flow's kind) or on the
-   *  elements it connects (a deployment association). */
-  relationships: Record<
+export interface UmlTable {
+  /** Node type -> rule. */
+  nodes: Record<string, ElementRule>;
+  /** Agent component type -> rule. */
+  components?: Record<string, ElementRule>;
+  /** Edge type -> metaclass; a function when it depends on the edge (a dependency's stereotype) or on the nodes it
+   *  connects (a deployment association). */
+  edges: Record<string, string | ((edge: UmlEdge, nodes: Map<string, UmlNode>) => string)>;
+  /** Non-scalar edge fields that the diagram records as features. */
+  edgeFeatures?: Record<
     string,
-    string | ((relationship: ApollonRelationship, elements: ApollonElementRecord) => string)
+    (edge: UmlEdge, metaclass: string, referenceId: (id: string) => FeatureValue) => Record<string, FeatureValue>
   >;
-  /** Non-scalar relationship fields that the diagram records as features. */
-  relationshipFeatures?: Record<
-    string,
-    (
-      relationship: ApollonRelationship,
-      metaclass: string,
-      referenceId: (id: string) => FeatureValue,
-    ) => Record<string, FeatureValue>
-  >;
-  /** Relationship metaclasses with no backend element (see {@link ElementRule.traceable}). */
-  untraceableRelationships?: string[];
+  /** Edge metaclasses with no backend element (see {@link ElementRule.traceable}). */
+  untraceableEdges?: string[];
   /**
    * Pseudo-states that are no element of their own: a transition from an `initial` node marks its target state
    * initial, one to a `final` node marks its source final (the backend's state machine and agent processors), and
@@ -105,110 +135,95 @@ const IGNORED_STATE_NODES: Record<string, ElementRule> = {
   StateObjectNode: { metaclass: 'ObjectNode', traceable: false },
 };
 
-/**
- * State machine (`state_machine_processor.py`): a state's bodies are references to code blocks by name, folded into
- * the state; a code block is the `Body` the backend builds. Initial and final nodes are pseudo-states.
- */
-const STATE_ELEMENTS: Record<string, ElementRule> = {
-  State: { metaclass: 'State' },
-  StateBody: { metaclass: 'State', fold: { mode: 'list', feature: 'body' } },
-  StateFallbackBody: { metaclass: 'State', fold: { mode: 'list', feature: 'fallbackBody' } },
-  StateCodeBlock: { metaclass: 'Body' },
-  ...IGNORED_STATE_NODES,
-};
-
 const STATE_PSEUDO_STATES = { initial: 'StateInitialNode', final: 'StateFinalNode' };
-
-/** BPMN flow kinds (`flowType`) -> metaclass (`bpmn_diagram_processor.py::_build_flow`). */
-const BPMN_FLOW_METACLASSES: Record<string, string> = {
-  sequence: 'SequenceFlow',
-  message: 'MessageFlow',
-  association: 'Association',
-  'data association': 'DataAssociation',
-  // Older spellings, kept so a model saved with them is still recorded as a data association.
-  data: 'DataAssociation',
-  'data-association': 'DataAssociation',
-};
 
 /** An «agentic» BPMN element (`isAgentic`) is the agentic subclass the backend builds. */
 const agenticOr =
   (agentic: string, plain: string) =>
-  (element: ApollonElement): string =>
-    element.isAgentic ? agentic : plain;
+  (data: Data): string =>
+    data.isAgentic ? agentic : plain;
 
-/** NN layer and section element types -> metaclass (`besser/BUML/metamodel/nn/neural_network.py`). */
-const NN_ELEMENTS: Record<string, ElementRule> = {
-  LinearLayer: { metaclass: 'LinearLayer' },
-  FlattenLayer: { metaclass: 'FlattenLayer' },
-  EmbeddingLayer: { metaclass: 'EmbeddingLayer' },
-  DropoutLayer: { metaclass: 'DropoutLayer' },
-  LayerNormalizationLayer: { metaclass: 'LayerNormLayer' },
-  BatchNormalizationLayer: { metaclass: 'BatchNormLayer' },
-  RNNLayer: { metaclass: 'SimpleRNNLayer' },
-  LSTMLayer: { metaclass: 'LSTMLayer' },
-  GRULayer: { metaclass: 'GRULayer' },
-  PoolingLayer: { metaclass: 'PoolingLayer' },
-  Conv1DLayer: { metaclass: 'Conv1D' },
-  Conv2DLayer: { metaclass: 'Conv2D' },
-  Conv3DLayer: { metaclass: 'Conv3D' },
-  TensorOp: { metaclass: 'TensorOp' },
-  TrainingDataset: { metaclass: 'Dataset' },
-  TestDataset: { metaclass: 'Dataset' },
-  NNContainer: { metaclass: 'NN' },
-  // `nn_diagram_processor.py` gives these no id: the configuration sets the network's training, a reference adds
-  // the referenced network as a sub-network.
-  Configuration: { metaclass: 'Configuration', traceable: false },
-  NNReference: { metaclass: 'NNReference', traceable: false },
-};
+/** NN layer and section node types -> metaclass (`besser/BUML/metamodel/nn/neural_network.py`); a layer's
+ *  `data.attributes` are its features. */
+const NN_NODES: Record<string, ElementRule> = Object.fromEntries(
+  Object.entries({
+    LinearLayer: 'LinearLayer',
+    FlattenLayer: 'FlattenLayer',
+    EmbeddingLayer: 'EmbeddingLayer',
+    DropoutLayer: 'DropoutLayer',
+    LayerNormalizationLayer: 'LayerNormLayer',
+    BatchNormalizationLayer: 'BatchNormLayer',
+    RNNLayer: 'SimpleRNNLayer',
+    LSTMLayer: 'LSTMLayer',
+    GRULayer: 'GRULayer',
+    PoolingLayer: 'PoolingLayer',
+    Conv1DLayer: 'Conv1D',
+    Conv2DLayer: 'Conv2D',
+    Conv3DLayer: 'Conv3D',
+    TensorOp: 'TensorOp',
+    TrainingDataset: 'Dataset',
+    TestDataset: 'Dataset',
+  }).map(([type, metaclass]) => [type, { metaclass, recordFeatures: 'attributes' }]),
+);
 
 /** A deployment association is a communication path between two nodes, else an artifact's (or component's)
  *  deployment on a node (`deployment_diagram_processor.py::_build_deployment_relationship`). */
-function deploymentAssociation(relationship: ApollonRelationship, elements: ApollonElementRecord): string {
-  const typeOf = (end: ApollonRelationship['source']) => (end?.element ? elements[end.element]?.type : undefined);
-  return typeOf(relationship.source) === 'DeploymentNode' && typeOf(relationship.target) === 'DeploymentNode'
+function deploymentAssociation(edge: UmlEdge, nodes: Map<string, UmlNode>): string {
+  return nodes.get(edge.source)?.type === 'deploymentNode' && nodes.get(edge.target)?.type === 'deploymentNode'
     ? 'CommunicationPath'
     : 'DeploymentRelation';
 }
 
-/** The per-type tables of the generic Apollon builder. The class diagram has its own builder. */
-export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>> = {
+/** An object's attribute rows: an `AttributeLink` each, under the row's id. */
+const ATTRIBUTE_LINKS: Record<string, RowRule> = { attributes: { mode: 'element', metaclass: 'AttributeLink' } };
+
+/** The per-type tables of the generic UML builder. The class diagram has its own builder. */
+export const UML_TABLES: Partial<Record<SupportedDiagramType, UmlTable>> = {
   ObjectDiagram: {
-    elements: {
-      ObjectName: { metaclass: 'Object' },
-      ObjectAttribute: { metaclass: 'AttributeLink' },
-    },
-    relationships: { ObjectLink: 'Link' },
+    nodes: { objectName: { metaclass: 'Object', rows: ATTRIBUTE_LINKS } },
+    edges: { ObjectLink: 'Link' },
   },
   UserDiagram: {
-    elements: {
-      UserModelName: { metaclass: 'Object' },
-      UserModelAttribute: { metaclass: 'AttributeLink' },
-    },
-    relationships: { UserModelLink: 'Link' },
+    nodes: { UserModelName: { metaclass: 'Object', rows: ATTRIBUTE_LINKS } },
+    // Links of a canvas drawn before `UserModelLink` are object links.
+    edges: { UserModelLink: 'Link', ObjectLink: 'Link' },
   },
+  /**
+   * State machine (`state_machine_processor.py`): a state's bodies are references to code blocks by name, folded
+   * into the state; a code block is the `Body` the backend builds. Initial and final nodes are pseudo-states.
+   */
   StateMachineDiagram: {
-    elements: STATE_ELEMENTS,
-    relationships: { StateTransition: 'Transition' },
+    nodes: {
+      State: {
+        metaclass: 'State',
+        rows: { bodies: { mode: 'list', feature: 'body' }, fallbackBodies: { mode: 'list', feature: 'fallbackBody' } },
+      },
+      StateCodeBlock: { metaclass: 'Body' },
+      ...IGNORED_STATE_NODES,
+    },
+    edges: { StateTransition: 'Transition' },
     pseudoStates: STATE_PSEUDO_STATES,
   },
   /**
    * Agent (`agent_diagram_processor.py`): a state is a `ReasoningState` when its `stateType` is `reasoning`; its
    * actions and fallback actions make one `Body` each, which the backend builds without an id, so they are folded
-   * into the state (an edit of an action is a change of the state, which is linked to code). A transition from the
-   * initial node is no transition: its target state is initial.
+   * into the state (an edit of an action is a change of the state, which is linked to code). The initial state is
+   * its `data.initial` flag. Intents, RAGs, tools, skills and workspaces are off-canvas components.
    */
   AgentDiagram: {
-    elements: {
+    nodes: {
       ...IGNORED_STATE_NODES,
-      AgentState: { metaclass: (element) => (element.stateType === 'reasoning' ? 'ReasoningState' : 'AgentState') },
-      AgentReasoningState: { metaclass: 'ReasoningState' },
-      AgentStateBody: { metaclass: 'AgentState', fold: { mode: 'list', feature: 'actions', describe: true } },
-      AgentStateFallbackBody: {
-        metaclass: 'AgentState',
-        fold: { mode: 'list', feature: 'fallbackActions', describe: true },
+      AgentState: {
+        metaclass: (data) => (data.stateType === 'reasoning' ? 'ReasoningState' : 'AgentState'),
+        rows: {
+          bodies: { mode: 'list', feature: 'actions', describe: true },
+          fallbackBodies: { mode: 'list', feature: 'fallbackActions', describe: true },
+        },
       },
+    },
+    components: {
       AgentIntent: { metaclass: 'Intent' },
-      AgentIntentBody: { metaclass: 'Intent', fold: { mode: 'list', feature: 'trainingSentences' } },
+      AgentIntentBody: { metaclass: 'Intent', fold: { feature: 'trainingSentences' } },
       AgentRagElement: { metaclass: 'RAG' },
       AgentTool: { metaclass: 'Tool' },
       AgentSkill: { metaclass: 'Skill' },
@@ -216,59 +231,69 @@ export const APOLLON_TABLES: Partial<Record<SupportedDiagramType, ApollonTable>>
       // The backend makes an LLM wrapper from it by name, with no id.
       AgentLLM: { metaclass: 'LLMWrapper', traceable: false },
     },
-    relationships: { AgentStateTransition: 'Transition', AgentStateTransitionInit: 'Transition' },
+    edges: { AgentStateTransition: 'Transition', AgentStateTransitionInit: 'Transition' },
     pseudoStates: STATE_PSEUDO_STATES,
   },
   BPMN: {
-    elements: {
-      BPMNTask: { metaclass: agenticOr('AgenticTask', 'Task') },
-      BPMNSubprocess: { metaclass: 'SubProcess' },
-      BPMNTransaction: { metaclass: 'Transaction' },
-      BPMNCallActivity: { metaclass: 'CallActivity' },
-      BPMNAnnotation: { metaclass: 'TextAnnotation' },
-      BPMNStartEvent: { metaclass: 'StartEvent' },
-      BPMNIntermediateEvent: { metaclass: 'IntermediateEvent' },
-      BPMNEndEvent: { metaclass: 'EndEvent' },
-      BPMNGateway: { metaclass: agenticOr('AgenticGateway', 'Gateway') },
-      BPMNDataObject: { metaclass: 'DataObject' },
-      BPMNDataStore: { metaclass: 'DataStore' },
-      BPMNPool: { metaclass: 'Participant' },
-      BPMNSwimlane: { metaclass: agenticOr('AgenticLane', 'Lane') },
-      BPMNGroup: { metaclass: 'Group' },
+    nodes: {
+      bpmnTask: { metaclass: agenticOr('AgenticTask', 'Task') },
+      bpmnSubprocess: { metaclass: 'SubProcess' },
+      bpmnTransaction: { metaclass: 'Transaction' },
+      bpmnCallActivity: { metaclass: 'CallActivity' },
+      bpmnAnnotation: { metaclass: 'TextAnnotation' },
+      bpmnStartEvent: { metaclass: 'StartEvent' },
+      bpmnIntermediateEvent: { metaclass: 'IntermediateEvent' },
+      bpmnEndEvent: { metaclass: 'EndEvent' },
+      bpmnGateway: { metaclass: agenticOr('AgenticGateway', 'Gateway') },
+      bpmnDataObject: { metaclass: 'DataObject' },
+      bpmnDataStore: { metaclass: 'DataStore' },
+      bpmnPool: { metaclass: 'Participant' },
+      bpmnSwimlane: { metaclass: agenticOr('AgenticLane', 'Lane') },
+      bpmnGroup: { metaclass: 'Group' },
     },
-    relationships: {
-      BPMNFlow: (flow) => BPMN_FLOW_METACLASSES[String(flow.flowType ?? 'sequence')] ?? 'SequenceFlow',
+    // One edge type per flow kind (`bpmn_diagram_processor.py::_build_flow`).
+    edges: {
+      BPMNSequenceFlow: 'SequenceFlow',
+      BPMNMessageFlow: 'MessageFlow',
+      BPMNAssociationFlow: 'Association',
+      BPMNDataAssociationFlow: 'DataAssociation',
     },
   },
   NNDiagram: {
-    elements: NN_ELEMENTS,
+    nodes: {
+      ...NN_NODES,
+      NNContainer: { metaclass: 'NN' },
+      // `nn_diagram_processor.py` gives these no id: the configuration sets the network's training, a reference adds
+      // the referenced network as a sub-network.
+      Configuration: { metaclass: 'Configuration', recordFeatures: 'attributes', traceable: false },
+      NNReference: { metaclass: 'NNReference', traceable: false },
+    },
     // Next/composition/association edges order and group the layers; the B-UML network has no element for them,
     // so a change shows as the edge's own artifact (named after its ends), never linked to code.
-    relationships: { NNNext: 'LayerOrder', NNComposition: 'NNComposition', NNAssociation: 'NNAssociation' },
-    untraceableRelationships: ['LayerOrder', 'NNComposition', 'NNAssociation'],
+    edges: { NNNext: 'LayerOrder', NNComposition: 'NNComposition', NNAssociation: 'NNAssociation' },
+    untraceableEdges: ['LayerOrder', 'NNComposition', 'NNAssociation'],
   },
   ComponentDiagram: COMPONENT_TRACE_RULES,
   DeploymentDiagram: {
-    elements: {
-      DeploymentNode: { metaclass: 'Node' },
-      DeploymentComponent: { metaclass: 'DeploymentComponent' },
-      DeploymentArtifact: { metaclass: 'Artifact' },
-      DeploymentInterface: { metaclass: 'Interface' },
+    nodes: {
+      deploymentNode: { metaclass: 'Node' },
+      deploymentComponent: { metaclass: 'DeploymentComponent' },
+      deploymentArtifact: { metaclass: 'Artifact' },
+      deploymentInterface: { metaclass: 'Interface' },
     },
-    relationships: {
+    edges: {
       DeploymentAssociation: deploymentAssociation,
-      DeploymentInterfaceProvided: 'InterfaceProvided',
-      DeploymentInterfaceRequired: 'InterfaceRequired',
+      DeploymentProvidedInterface: 'InterfaceProvided',
+      DeploymentRequiredInterface: 'InterfaceRequired',
+      DeploymentRequiredQuarterInterface: 'InterfaceRequired',
+      DeploymentRequiredThreeQuarterInterface: 'InterfaceRequired',
       DeploymentDependency: 'DeploymentDependency',
     },
   },
 };
 
-const metaclassOf = (rule: ElementRule, element: ApollonElement): string =>
-  typeof rule.metaclass === 'function' ? rule.metaclass(element) : rule.metaclass;
-
-/** An NN attribute element (`KernelDimAttributeConv2D`, `NameAttributeLinear`, ...): a feature of its layer. */
-const NN_ATTRIBUTE = /^[A-Z][A-Za-z]*Attribute[A-Z][A-Za-z0-9]*$/;
+const metaclassOf = (rule: ElementRule, data: Data): string =>
+  typeof rule.metaclass === 'function' ? rule.metaclass(data) : rule.metaclass;
 
 /** Fields that are layout or editor state, never compared. */
 const LAYOUT_FIELDS = new Set([
@@ -276,8 +301,8 @@ const LAYOUT_FIELDS = new Set([
   'type',
   'owner',
   'name',
-  'bounds',
-  'path',
+  'label',
+  'points',
   'highlight',
   'fillColor',
   'strokeColor',
@@ -289,54 +314,30 @@ const LAYOUT_FIELDS = new Set([
   'hovered',
   'resizable',
   'movable',
-  'direction',
-  'element',
-  'source',
-  'target',
-  'attributeName',
-  'value',
+  'timestamp',
+  'sourceTimestamp',
+  'targetTimestamp',
+  'view',
+  'icon',
+  'isComponentHeaderShown',
+  'isComponentSubsystemHeaderShown',
+  'deviderPosition',
+  'hasBody',
+  'hasFallbackBody',
+  'isExpanded',
 ]);
-
-interface ApollonElement {
-  id: string;
-  type: string;
-  name?: string;
-  owner?: string | null;
-  [field: string]: unknown;
-}
-
-interface ApollonRelationship {
-  id: string;
-  type: string;
-  name?: string;
-  source?: { element?: string; [field: string]: unknown };
-  target?: { element?: string; [field: string]: unknown };
-  [field: string]: unknown;
-}
-
-export interface ApollonModelLike {
-  elements?: Record<string, ApollonElement>;
-  relationships?: Record<string, ApollonRelationship>;
-  /** An agent diagram's off-canvas components (intents, tools, RAGs ...), keyed by id. */
-  components?: Record<string, ApollonElement>;
-}
-
-/** Edges the editor builds as associations (`UMLAssociation`), which set an unset end's `navigable` to true on load. */
-const ASSOCIATION_EDGES = new Set(['NNNext', 'NNComposition', 'NNAssociation']);
-
-/** A relationship end as the editor keeps it: the editor filling in `navigable` is no change to record. */
-const withNavigableDefault = (type: string, end: ApollonRelationship['source']): ApollonRelationship['source'] =>
-  end && ASSOCIATION_EDGES.has(type) && end.navigable === undefined ? { ...end, navigable: true } : end;
 
 const isScalar = (raw: unknown): raw is string | number | boolean =>
   typeof raw === 'string' || typeof raw === 'number' || typeof raw === 'boolean';
 
-/** The scalar fields of `record` that reach the model, under `prefix`. */
-function scalarFeatures(record: Record<string, unknown> | undefined, prefix = ''): Record<string, FeatureValue> {
+const isRecord = (raw: unknown): raw is Data => !!raw && typeof raw === 'object' && !Array.isArray(raw);
+
+/** The scalar fields of `record` that reach the model. */
+function scalarFeatures(record: Data | undefined): Record<string, FeatureValue> {
   const features: Record<string, FeatureValue> = {};
   for (const [field, raw] of Object.entries(record ?? {})) {
     if (LAYOUT_FIELDS.has(field) || !isScalar(raw)) continue;
-    features[`${prefix}${field}`] = value(raw);
+    features[field] = value(raw);
   }
   return features;
 }
@@ -346,138 +347,181 @@ const reference = (id: string | null | undefined, names: Map<string, string>): F
   display: (id && names.get(id)) || '',
 });
 
-/** Who an element belongs to, and how deep: the rank orders creations (owners first). */
-function depthOf(element: ApollonElement, elements: Record<string, ApollonElement>): number {
-  let depth = 0;
-  for (let owner = element.owner; owner && elements[owner] && depth < 20; owner = elements[owner].owner) depth += 1;
-  return depth;
+const nameOf = (data: Data | undefined): string => (typeof data?.name === 'string' ? data.name : '');
+
+const rowsOf = (data: Data | undefined, field: string): Data[] =>
+  (Array.isArray(data?.[field]) ? (data![field] as unknown[]) : []).filter(
+    (row): row is Data => isRecord(row) && typeof row.id === 'string',
+  );
+
+/** A folded row or component as one entry of its owner's list: its name, then its other scalar fields. */
+function describeMember(member: Data): string {
+  const fields = Object.entries(scalarFeatures(member))
+    .filter(([, field]) => field.key !== '' && field.key !== 'false')
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([field, entry]) => `${field}=${entry.display}`);
+  return fields.length > 0 ? `${nameOf(member)} (${fields.join(', ')})` : nameOf(member);
 }
 
+const appendEntry = (snapshot: Snapshot, feature: string, entry: string) => {
+  const previous = snapshot.features[feature]?.key;
+  snapshot.features[feature] = value(previous ? `${previous}\n${entry}` : entry);
+};
+
 /**
- * The elements of an Apollon model of `diagramType` that reach its B-UML model, by editor element id: the
- * generic builder of every Apollon diagram but the class diagram (which has its own) and the GUI.
+ * The elements of a v4 model of `diagramType` that reach its B-UML model, by the id the backend gives them: the
+ * generic builder of every UML diagram but the class diagram (which has its own) and the GUI.
  */
-export function snapshotApollonModel(
+export function snapshotUmlModel(
   diagramType: SupportedDiagramType,
-  model: ApollonModelLike | null | undefined,
+  model: UmlModelLike | null | undefined,
 ): Map<string, Snapshot> {
-  const table = APOLLON_TABLES[diagramType];
+  const table = UML_TABLES[diagramType];
   const result = new Map<string, Snapshot>();
   if (!table || !model) return result;
-  const elements: Record<string, ApollonElement> = { ...(model.components ?? {}), ...(model.elements ?? {}) };
-  const names = new Map(Object.values(elements).map((e) => [e.id, e.name ?? '']));
-  const isNN = diagramType === 'NNDiagram';
-  /** Members folded into their owner, applied once every owner is in. */
-  const folded: ApollonElement[] = [];
+  const nodes = (Array.isArray(model.nodes) ? model.nodes : []).filter(
+    (n): n is UmlNode => !!n && typeof n.type === 'string',
+  );
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const components = Object.values(isRecord(model.components) ? model.components : {}).filter(
+    (c): c is UmlComponent => isRecord(c) && typeof c.type === 'string' && typeof c.id === 'string',
+  );
+  const names = new Map<string, string>([
+    ...components.map((c): [string, string] => [c.id, c.name ?? '']),
+    ...nodes.map((n): [string, string] => [n.id, nameOf(n.data)]),
+  ]);
 
-  for (const element of Object.values(elements)) {
-    if (!element || typeof element.type !== 'string') continue;
-    const rule: ElementRule | undefined = table.elements[element.type];
-    if (isNN && NN_ATTRIBUTE.test(element.type)) {
-      folded.push(element);
-      continue;
-    }
+  // Off-canvas components first: top-level, then those folded into their owner (sorted, so a list feature has one
+  // order whatever order the components map keeps).
+  const folded: UmlComponent[] = [];
+  for (const component of components) {
+    const rule = table.components?.[component.type];
     if (!rule) continue;
     if (rule.fold) {
-      folded.push(element);
+      folded.push(component);
       continue;
     }
-    const name = element.name ?? '';
-    const owner =
-      element.owner && elements[element.owner] && table.elements[elements[element.owner].type] ? element.owner : null;
-    result.set(element.id, {
-      elementType: metaclassOf(rule, element),
+    const name = component.name ?? '';
+    result.set(component.id, {
+      elementType: metaclassOf(rule, component),
       name,
-      parentElementId: owner,
-      rank: depthOf(element, elements),
-      features: { name: value(name), ...(owner ? { owner: reference(owner, names) } : {}), ...scalarFeatures(element) },
+      parentElementId: null,
+      rank: 0,
+      features: { name: value(name), ...scalarFeatures(component) },
     });
   }
-
-  // Sorted so a list feature has the same order whatever order the editor keeps the members in.
   folded.sort((a, b) => a.id.localeCompare(b.id));
   for (const member of folded) {
     const owner = member.owner ? result.get(member.owner) : undefined;
-    if (!owner) continue;
-    const rule: ElementRule | undefined = table.elements[member.type];
-    if (rule?.fold?.mode === 'list') {
-      const feature = rule.fold.feature;
-      const previous = owner.features[feature]?.key;
-      const entry = rule.fold.describe ? describeMember(member) : (member.name ?? '');
-      owner.features[feature] = value(previous ? `${previous}\n${entry}` : entry);
-    } else {
-      const feature =
-        typeof member.attributeName === 'string' && member.attributeName ? member.attributeName : member.type;
-      owner.features[feature] = value(isScalar(member.value) ? member.value : member.name);
-    }
+    const rule = table.components![member.type];
+    if (owner && rule.fold) appendEntry(owner, rule.fold.feature, member.name ?? '');
   }
 
+  /** How deep a node sits among traced nodes: the rank orders creations (owners first). */
+  const depthOf = (node: UmlNode): number => {
+    let depth = 0;
+    for (
+      let parent = node.parentId;
+      parent && nodeById.has(parent) && depth < 20;
+      parent = nodeById.get(parent)!.parentId
+    )
+      depth += 1;
+    return depth;
+  };
+  const rows: Array<[string, Snapshot]> = [];
+  for (const node of nodes) {
+    const rule = table.nodes[node.type];
+    if (!rule) continue;
+    const data = node.data ?? {};
+    const name = nameOf(data);
+    const parent =
+      node.parentId && nodeById.has(node.parentId) && table.nodes[nodeById.get(node.parentId)!.type]
+        ? node.parentId
+        : null;
+    const rank = depthOf(node);
+    const snapshot: Snapshot = {
+      elementType: metaclassOf(rule, data),
+      name,
+      parentElementId: parent,
+      rank,
+      features: { name: value(name), ...(parent ? { owner: reference(parent, names) } : {}), ...scalarFeatures(data) },
+    };
+    const record = rule.recordFeatures ? data[rule.recordFeatures] : undefined;
+    if (isRecord(record)) Object.assign(snapshot.features, scalarFeatures({ ...record, name: undefined }));
+    result.set(node.id, snapshot);
+    for (const [field, rowRule] of Object.entries(rule.rows ?? {})) {
+      for (const row of rowsOf(data, field)) {
+        if (rowRule.mode === 'list') {
+          appendEntry(snapshot, rowRule.feature, rowRule.describe ? describeMember(row) : nameOf(row));
+          continue;
+        }
+        const rowName = nameOf(row);
+        names.set(row.id as string, rowName);
+        rows.push([
+          row.id as string,
+          {
+            elementType: rowRule.metaclass,
+            name: rowName,
+            parentElementId: node.id,
+            rank: rank + 1,
+            features: { name: value(rowName), owner: reference(node.id, names), ...scalarFeatures(row) },
+          },
+        ]);
+      }
+    }
+  }
+  for (const [id, row] of rows) result.set(id, row);
+
   const pseudo = table.pseudoStates;
-  for (const rel of Object.values(model.relationships ?? {})) {
-    if (!rel || typeof rel.type !== 'string') continue;
-    const mapped = table.relationships[rel.type];
+  for (const edge of Array.isArray(model.edges) ? model.edges : []) {
+    if (!edge || typeof edge.type !== 'string') continue;
+    const mapped = table.edges[edge.type];
     if (!mapped) continue;
-    const source = rel.source?.element;
-    const target = rel.target?.element;
     if (pseudo) {
       // A transition from the initial node marks its target initial, one to a final node its source final.
-      const from = source ? elements[source]?.type : undefined;
-      const to = target ? elements[target]?.type : undefined;
+      const from = nodeById.get(edge.source)?.type;
+      const to = nodeById.get(edge.target)?.type;
       if (from === pseudo.initial || (pseudo.final !== undefined && to === pseudo.final)) {
-        const state =
-          from === pseudo.initial ? (target ? result.get(target) : undefined) : source ? result.get(source) : undefined;
+        const state = result.get(from === pseudo.initial ? edge.target : edge.source);
         if (state) state.features[from === pseudo.initial ? 'initial' : 'final'] = value('true');
         continue;
       }
     }
-    const metaclass = typeof mapped === 'function' ? mapped(rel, elements) : mapped;
-    const label = rel.name || `${(source && names.get(source)) || '?'} → ${(target && names.get(target)) || '?'}`;
-    result.set(rel.id, {
+    const data = edge.data ?? {};
+    const metaclass = typeof mapped === 'function' ? mapped(edge, nodeById) : mapped;
+    const label = nameOf(data) || `${names.get(edge.source) || '?'} → ${names.get(edge.target) || '?'}`;
+    result.set(edge.id, {
       elementType: metaclass,
       name: label,
       parentElementId: null,
       rank: 100,
       features: {
-        name: value(rel.name),
-        source: reference(source, names),
-        target: reference(target, names),
-        ...scalarFeatures(rel),
-        ...table.relationshipFeatures?.[rel.type]?.(rel, metaclass, (id) => reference(id, names)),
-        ...scalarFeatures(withNavigableDefault(rel.type, rel.source), 'source.'),
-        ...scalarFeatures(withNavigableDefault(rel.type, rel.target), 'target.'),
+        name: value(data.name),
+        source: reference(edge.source, names),
+        target: reference(edge.target, names),
+        ...scalarFeatures(data),
+        ...table.edgeFeatures?.[edge.type]?.(edge, metaclass, (id) => reference(id, names)),
       },
     });
   }
   return result;
 }
 
-/** A folded member as one entry of its owner's list: its name, then its other scalar fields (`key=value`). */
-function describeMember(member: ApollonElement): string {
-  const fields = Object.entries(scalarFeatures(member))
-    .filter(([, field]) => field.key !== '' && field.key !== 'false')
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([field, entry]) => `${field}=${entry.display}`);
-  return fields.length > 0 ? `${member.name ?? ''} (${fields.join(', ')})` : (member.name ?? '');
-}
-
-export { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
-export type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';
-
 /* ------------------------------------------------------------------ traceable elements */
 
 /**
  * The metaclasses of elements the backend builds no element for, so generated code is never linked to them: the
- * rules marked `traceable: false` in {@link APOLLON_TABLES}, a circuit's qubits, a GUI table's columns (known by
+ * rules marked `traceable: false` in {@link UML_TABLES}, a circuit's qubits, a GUI table's columns (known by
  * their table and field, not by an id), and those an earlier version of the editor recorded (`ControlState`, a
  * control cell, now a gate's `controls`; `Composition` and `LayerOrder`, NN edges before they were named apart). An
  * element of one of these is history only: the Coverage and Requirements views never count it as missing code.
  */
 export const UNTRACEABLE_METACLASSES: ReadonlySet<string> = new Set([
-  ...Object.values(APOLLON_TABLES).flatMap((table) => [
-    ...Object.values(table!.elements).flatMap((rule) =>
+  ...Object.values(UML_TABLES).flatMap((table) => [
+    ...[...Object.values(table!.nodes), ...Object.values(table!.components ?? {})].flatMap((rule) =>
       rule.traceable === false && typeof rule.metaclass === 'string' ? [rule.metaclass] : [],
     ),
-    ...(table!.untraceableRelationships ?? []),
+    ...(table!.untraceableEdges ?? []),
   ]),
   'Qubit',
   ...Object.values(COLUMN_METACLASSES),
@@ -559,7 +603,7 @@ export function snapshotDiagramModel(
 ): Map<string, Snapshot> {
   switch (diagramType) {
     case 'ClassDiagram':
-      return snapshotClassModel(elementView(diagramType, model) as ClassModelLike);
+      return snapshotClassModel(model as ClassModelLike);
     case 'QuantumCircuitDiagram':
       return snapshotQuantumModel(model as QuantumModelLike, diagramId);
     case 'KnowledgeGraphDiagram':
@@ -567,7 +611,7 @@ export function snapshotDiagramModel(
     case 'GUINoCodeDiagram':
       return new Map();
     default:
-      return snapshotApollonModel(diagramType, elementView(diagramType, model) as ApollonModelLike);
+      return snapshotUmlModel(diagramType, model as UmlModelLike);
   }
 }
 
@@ -632,3 +676,6 @@ export function elementsMatchedByName(
   }
   return mapping;
 }
+
+export { snapshotQuantumModel, snapshotKnowledgeGraph } from './nonUmlModelDiff';
+export type { QuantumModelLike, KnowledgeGraphModelLike } from './nonUmlModelDiff';

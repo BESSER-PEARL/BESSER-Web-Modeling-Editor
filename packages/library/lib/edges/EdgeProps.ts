@@ -1,3 +1,4 @@
+import type { CollaborationDirection, InterfaceBinding } from "@/utils/agenticTokens"
 import { Edge, EdgeProps } from "@xyflow/react"
 import { IPoint } from "./Connection"
 
@@ -45,13 +46,10 @@ export type CustomEdgeProps = {
    * (agentic edge kind such as `knows` or `supervises`).
    */
   stereotype?: string
-  /**
-   * ComponentDependency (`knows` / `uses`) only: the required and provided
-   * `componentInterface` node ids the dependency is bound through.
-   */
-  interfaceBinding?: { required: string; provided: string }
-  /** ComponentDependency (`collaborates`) only; unset means reciprocal. */
-  collaborationDirection?: "directed" | "reciprocal"
+  /** ComponentDependency KNOWS/USES only: the required/provided interface pair it is bound to. */
+  interfaceBinding?: InterfaceBinding
+  /** ComponentDependency `collaborates` only; absent means reciprocal. */
+  collaborationDirection?: CollaborationDirection
 }
 
 export type ExtendedEdgeProps = EdgeProps<Edge<CustomEdgeProps>> & {

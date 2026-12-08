@@ -39,7 +39,7 @@ describe('useGenerateComponentDiagram', () => {
     );
     vi.mocked(bpmnModelToComponentModel).mockReturnValue({
       ok: true,
-      model: { elements: {}, relationships: {} } as unknown as UMLModel,
+      model: { nodes: [], edges: [] } as unknown as UMLModel,
       elementMapping: {},
       warnings: [],
     } as unknown as ReturnType<typeof bpmnModelToComponentModel>);

@@ -1,6 +1,6 @@
 {
   "name": "server",
-  "version": "8.9.4",
+  "version": "9.0.0",
   "private": true,
   "license": "MIT",
   "scripts": {

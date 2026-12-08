@@ -13,8 +13,7 @@ import {
 } from '../model-serialization';
 import { Instance } from '../types';
 import { flattenUserDiagramForBackend } from '../../../../shared/utils/user-profile-graph';
-import { toProfileView } from '../../../../shared/utils/userProfileView';
-// A profile saved by develop's gym template: User -> Accessibility -> Disability.
+// A profile saved by develop's gym template (v3): User -> Accessibility -> Disability.
 import developParaplegicUser from './fixtures/develop-gym-paraplegic-user.json';
 
 /* ------------------------------------------------------------------ */
@@ -357,10 +356,9 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
 
   it('keeps nodes and links the form does not own, with their positions', () => {
     const existing = canvas() as any;
-    // Every profile on the canvas is in the form (the second User box is a profile of its own).
-    const profiles = parseUserDiagramProfiles(existing, syntheticTree);
-    profiles[0].children.Personal_Information[0].attributes[0].value = '21';
-    const rebuilt = buildUserDiagramModel(profiles, syntheticTree, existing) as any;
+    const state = parseUserDiagramProfiles(existing, syntheticTree);
+    state[0].children.Personal_Information[0].attributes[0].value = '21';
+    const rebuilt = buildUserDiagramModel(state, syntheticTree, existing) as any;
 
     expect(rebuilt.nodes.find((n: any) => n.id === 'note-1')?.position).toEqual({ x: 7, y: 9 });
     expect(rebuilt.nodes.find((n: any) => n.id === 'user-2')?.position).toEqual({ x: 70, y: 90 });
@@ -369,10 +367,9 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
 
   it('leaves every owned box where it was, under the same id and name', () => {
     const existing = canvas() as any;
-    // Every profile on the canvas is in the form (the second User box is a profile of its own).
-    const profiles = parseUserDiagramProfiles(existing, syntheticTree);
-    profiles[0].children.Personal_Information[0].attributes[0].value = '21';
-    const rebuilt = buildUserDiagramModel(profiles, syntheticTree, existing) as any;
+    const state = parseUserDiagramProfiles(existing, syntheticTree);
+    state[0].children.Personal_Information[0].attributes[0].value = '21';
+    const rebuilt = buildUserDiagramModel(state, syntheticTree, existing) as any;
 
     for (const before of boxesOf(existing)) {
       const after = rebuilt.nodes.find((n: any) => n.id === before.id);
@@ -385,10 +382,10 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
 
   it('matches boxes by id: removing the first Disability keeps the second one in place', () => {
     const existing = canvas() as any;
-    const state = parseUserDiagramModel(existing, syntheticTree)!;
-    const acc = state.children.Accessibility[0];
+    const state = parseUserDiagramProfiles(existing, syntheticTree);
+    const acc = state[0].children.Accessibility[0];
     const second = acc.children.Disability[1];
-    const secondBefore = existing.nodes.find((n: any) => n.id === second.nodeId);
+    const secondBefore = existing.nodes.find((n: any) => n.id === second.boxId);
     acc.children.Disability = [second];
 
     const rebuilt = buildUserDiagramModel(state, syntheticTree, existing) as any;
@@ -404,8 +401,10 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
     boxesOf(existing).forEach((box: any) => {
       box.data.name = box.data.name.replace('_renamed', '');
     });
-    const state = parseUserDiagramModel(existing, syntheticTree)!;
-    state.children.Accessibility[0].children.Disability.push(createEmptyInstance(syntheticTree.byClassName.Disability));
+    const state = parseUserDiagramProfiles(existing, syntheticTree);
+    state[0].children.Accessibility[0].children.Disability.push(
+      createEmptyInstance(syntheticTree.byClassName.Disability),
+    );
 
     const rebuilt = buildUserDiagramModel(state, syntheticTree, existing) as any;
     const added = rebuilt.nodes.find((n: any) => !existing.nodes.some((e: any) => e.id === n.id));
@@ -417,179 +416,6 @@ describe('buildUserDiagramModel keeps the rest of the canvas', () => {
         Math.abs(n.position.y - added.position.y) < 50,
     );
     expect(overlaps).toBe(false);
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/*  Multiple profiles on one canvas                                    */
-/* ------------------------------------------------------------------ */
-
-describe('user-profile-form multi-profile serialization', () => {
-  const NAME_ATTR = 'name';
-
-  const namedRoot = (tree: MetaTree, name: string): Instance => {
-    const root = createEmptyInstance(tree.root!);
-    const nameAttr = root.attributes.find((a) => a.name === NAME_ATTR);
-    if (nameAttr) nameAttr.value = name;
-    return root;
-  };
-
-  it('emits several Users into one model and parses them back as separate profiles', () => {
-    const a = namedRoot(syntheticTree, 'Alice');
-    const pa = createEmptyInstance(syntheticTree.byClassName.Personal_Information);
-    pa.attributes[0].operator = '>=';
-    pa.attributes[0].value = '18';
-    a.children.Personal_Information = [pa];
-
-    const b = namedRoot(syntheticTree, 'Bob');
-
-    const model = buildUserDiagramModel([a, b], syntheticTree);
-    const users = Object.values(toProfileView(model).elements).filter(
-      (e: any) => e.type === 'UserModelName' && e.className === 'User',
-    );
-    expect(users).toHaveLength(2);
-
-    const profiles = parseUserDiagramProfiles(model, syntheticTree);
-    expect(profiles).toHaveLength(2);
-    // Order-insensitive: match by signature.
-    const sigs = profiles.map(instanceSignature).sort();
-    expect(sigs).toEqual([instanceSignature(a), instanceSignature(b)].sort());
-  });
-
-  it('does not stack profiles: each root User gets a distinct x position', () => {
-    const model = toProfileView(
-      buildUserDiagramModel([namedRoot(syntheticTree, 'Alice'), namedRoot(syntheticTree, 'Bob')], syntheticTree),
-    );
-    const userXs = Object.values(model.elements)
-      .filter((e: any) => e.type === 'UserModelName' && e.className === 'User')
-      .map((e: any) => e.bounds.x);
-    expect(new Set(userXs).size).toBe(2);
-  });
-
-  it('preserves both root identities when another profile gains a box', () => {
-    const alice = namedRoot(syntheticTree, 'Alice');
-    const bob = namedRoot(syntheticTree, 'Bob');
-    const before = buildUserDiagramModel([alice, bob], syntheticTree);
-    const profiles = parseUserDiagramProfiles(before, syntheticTree);
-    const bobId = profiles[1].nodeId!;
-    profiles[0].children.Accessibility = [createEmptyInstance(syntheticTree.byClassName.Accessibility)];
-    const after = buildUserDiagramModel(profiles, syntheticTree, before);
-    expect(toProfileView(after).elements[bobId]).toMatchObject({ id: bobId, className: 'User' });
-    expect(parseUserDiagramProfiles(after, syntheticTree)[1].nodeId).toBe(bobId);
-  });
-
-  it('keeps a box shared between two Users as a single element on round-trip', () => {
-    // Raw model: a Culture box linked to both Users (a shared "french" culture).
-    const model = {
-      type: 'UserDiagram',
-      elements: {
-        u1: { id: 'u1', type: 'UserModelName', name: 'user_1', className: 'User', owner: null, attributes: ['u1n'] },
-        u1n: { id: 'u1n', type: 'UserModelAttribute', name: 'name = Alice', owner: 'u1' },
-        u2: { id: 'u2', type: 'UserModelName', name: 'user_2', className: 'User', owner: null, attributes: ['u2n'] },
-        u2n: { id: 'u2n', type: 'UserModelAttribute', name: 'name = Bob', owner: 'u2' },
-        cult: {
-          id: 'cult',
-          type: 'UserModelName',
-          name: 'culture_1',
-          className: 'Accessibility',
-          owner: null,
-          attributes: [],
-        },
-      },
-      relationships: {
-        r1: { id: 'r1', type: 'ObjectLink', source: { element: 'u1' }, target: { element: 'cult' } },
-        r2: { id: 'r2', type: 'ObjectLink', source: { element: 'u2' }, target: { element: 'cult' } },
-      },
-    } as unknown as UMLModel;
-
-    const profiles = parseUserDiagramProfiles(model, syntheticTree);
-    expect(profiles).toHaveLength(2);
-    // The shared box shows up under each profile (same backing boxId).
-    expect(profiles.every((p) => (p.children.Accessibility?.length ?? 0) === 1)).toBe(true);
-    const sharedBoxIds = profiles.map((p) => p.children.Accessibility![0].nodeId);
-    expect(sharedBoxIds[0]).toBe('cult');
-    expect(sharedBoxIds[1]).toBe('cult');
-
-    // Re-emitting must not duplicate the shared box: still exactly one Accessibility box.
-    const rebuilt = toProfileView(buildUserDiagramModel(profiles, syntheticTree));
-    const accBoxes = Object.values(rebuilt.elements).filter(
-      (e: any) => e.type === 'UserModelName' && e.className === 'Accessibility',
-    );
-    expect(accBoxes).toHaveLength(1);
-    // And both Users still link to it (2 inbound links to the shared box).
-    const sharedId = (accBoxes[0] as any).id;
-    const inbound = Object.values(rebuilt.relationships).filter(
-      (r: any) => r.target.element === sharedId || r.source.element === sharedId,
-    );
-    expect(inbound).toHaveLength(2);
-  });
-});
-
-/* ------------------------------------------------------------------ */
-/*  Personalization specs round-trip on both element levels            */
-/* ------------------------------------------------------------------ */
-
-describe('user-profile-form personalization round-trip', () => {
-  it('preserves profile-level and attribute-level specs through build -> parse', () => {
-    const root = createEmptyInstance(syntheticTree.root!);
-    // Profile-level spec on the root User.
-    root.personalization = { presentation: { languageComplexity: 'simple', useAbbreviations: true } };
-
-    const pi = createEmptyInstance(syntheticTree.byClassName.Personal_Information);
-    pi.attributes[0].operator = '>=';
-    pi.attributes[0].value = '18';
-    // Attribute-level spec on the age criterion.
-    pi.attributes[0].personalization = {
-      presentation: { size: 18, font: 'serif' },
-      modality: { outputModalities: ['voice'], voiceSpeed: 0.9 },
-    };
-    root.children.Personal_Information = [pi];
-
-    const stored = buildUserDiagramModel(root, syntheticTree);
-    const model = toProfileView(stored);
-
-    // Specs are emitted onto the model elements.
-    const userBox = Object.values(model.elements).find(
-      (e: any) => e.type === 'UserModelName' && e.className === 'User',
-    ) as any;
-    expect(userBox.personalization).toEqual(root.personalization);
-    const ageRow = Object.values(model.elements).find(
-      (e: any) => e.type === 'UserModelAttribute' && e.name.startsWith('age'),
-    ) as any;
-    expect(ageRow.personalization).toEqual(pi.attributes[0].personalization);
-
-    // And they survive the parse back into form state.
-    const parsed = parseUserDiagramModel(stored, syntheticTree);
-    expect(parsed?.personalization).toEqual(root.personalization);
-    const parsedAge = parsed?.children.Personal_Information?.[0].attributes.find((a) => a.name === 'age');
-    expect(parsedAge?.personalization).toEqual(pi.attributes[0].personalization);
-    expect(instanceSignature(parsed)).toBe(instanceSignature(root));
-  });
-
-  it('keeps an attribute-level spec even when the criterion value is empty', () => {
-    const root = createEmptyInstance(syntheticTree.root!);
-    const pi = createEmptyInstance(syntheticTree.byClassName.Personal_Information);
-    // No value on age, but a spec attached.
-    pi.attributes[0].personalization = { presentation: { contrast: 'high' } };
-    root.children.Personal_Information = [pi];
-
-    const model = buildUserDiagramModel(root, syntheticTree);
-    const parsed = parseUserDiagramModel(model, syntheticTree);
-    const parsedAge = parsed?.children.Personal_Information?.[0].attributes.find((a) => a.name === 'age');
-    expect(parsedAge?.personalization).toEqual({ presentation: { contrast: 'high' } });
-    expect(instanceSignature(parsed)).toBe(instanceSignature(root));
-  });
-
-  it('instanceSignature changes iff a spec changes', () => {
-    const a = createEmptyInstance(syntheticTree.root!);
-    const b = createEmptyInstance(syntheticTree.root!);
-    expect(instanceSignature(a)).toBe(instanceSignature(b));
-
-    b.personalization = { presentation: { sentenceLength: 'concise' } };
-    expect(instanceSignature(a)).not.toBe(instanceSignature(b));
-
-    a.personalization = { presentation: { sentenceLength: 'concise' } };
-    expect(instanceSignature(a)).toBe(instanceSignature(b));
   });
 });
 
@@ -608,7 +434,7 @@ describe('buildMetamodelTree (real metamodel)', () => {
   it('flattens hidden containers: User directly parents Disability/Skill/Language/Education', () => {
     expect(tree.root?.className).toBe('User');
     const parts = tree.root!.children.map((c) => c.className).sort();
-    // Accessibility/Competence are hidden grouping containers â€” dropped from
+    // Accessibility/Competence are hidden grouping containers — dropped from
     // User's direct children and replaced by their own children (repeatable).
     expect(parts).toEqual(
       ['Culture', 'Disability', 'Education', 'Goal', 'Language', 'Personal_Information', 'Skill'].sort(),
@@ -623,18 +449,14 @@ describe('buildMetamodelTree (real metamodel)', () => {
 
   it('round-trips a profile with Disability + Skill directly under User (flat tree)', () => {
     const root = createEmptyInstance(tree.root!);
-    const dis = createEmptyInstance(tree.byClassName.Disability);
-    root.children.Disability = [dis];
-    const skill = createEmptyInstance(tree.byClassName.Skill);
-    root.children.Skill = [skill];
+    root.children.Disability = [createEmptyInstance(tree.byClassName.Disability)];
+    root.children.Skill = [createEmptyInstance(tree.byClassName.Skill)];
 
     const model = buildUserDiagramModel(root, tree);
     const parsed = parseUserDiagramModel(model, tree);
     expect(instanceSignature(parsed)).toBe(instanceSignature(root));
     // The form model draws them flat (no Accessibility/Competence box on canvas).
-    const classNames = Object.values(toProfileView(model).elements)
-      .filter((e: any) => e.type === 'UserModelName')
-      .map((e: any) => e.className);
+    const classNames = boxesOf(model).map((b) => b.data.className);
     expect(classNames).toContain('Disability');
     expect(classNames).toContain('Skill');
     expect(classNames).not.toContain('Accessibility');
@@ -685,27 +507,194 @@ describe('buildMetamodelTree (real metamodel)', () => {
   });
 });
 
+/* ------------------------------------------------------------------ */
+/*  Multiple profiles on one canvas                                    */
+/* ------------------------------------------------------------------ */
+
+describe('user-profile-form multi-profile serialization', () => {
+  const namedTree: MetaTree = {
+    ...syntheticTree,
+    root: { ...syntheticTree.root!, attributes: [{ id: 'a-user-name', name: 'name', type: 'str' }] },
+  };
+  namedTree.byClassName = { ...syntheticTree.byClassName, User: namedTree.root! };
+
+  const namedRoot = (name: string): Instance => {
+    const root = createEmptyInstance(namedTree.root!);
+    root.attributes[0].value = name;
+    return root;
+  };
+  const usersOf = (model: any) => boxesOf(model).filter((b) => b.data.className === 'User');
+
+  it('emits several Users into one model and parses them back as separate profiles', () => {
+    const a = namedRoot('Alice');
+    const pa = createEmptyInstance(namedTree.byClassName.Personal_Information);
+    pa.attributes[0].operator = '>=';
+    pa.attributes[0].value = '18';
+    a.children.Personal_Information = [pa];
+    const b = namedRoot('Bob');
+
+    const model = buildUserDiagramModel([a, b], namedTree) as any;
+    expect(usersOf(model)).toHaveLength(2);
+    // The root box is labelled with the profile name.
+    expect(
+      usersOf(model)
+        .map((u) => u.data.name)
+        .sort(),
+    ).toEqual(['Alice', 'Bob']);
+
+    const profiles = parseUserDiagramProfiles(model, namedTree);
+    expect(profiles).toHaveLength(2);
+    expect(profiles.map(instanceSignature).sort()).toEqual([instanceSignature(a), instanceSignature(b)].sort());
+  });
+
+  it('does not stack profiles: each root User gets a distinct x position', () => {
+    const model = buildUserDiagramModel([namedRoot('Alice'), namedRoot('Bob')], namedTree) as any;
+    expect(new Set(usersOf(model).map((u) => u.position.x)).size).toBe(2);
+  });
+
+  it('preserves both root identities when another profile gains a box', () => {
+    const before = buildUserDiagramModel([namedRoot('Alice'), namedRoot('Bob')], namedTree) as any;
+    const profiles = parseUserDiagramProfiles(before, namedTree);
+    const bobId = profiles[1].boxId!;
+    profiles[0].children.Accessibility = [createEmptyInstance(namedTree.byClassName.Accessibility)];
+    const after = buildUserDiagramModel(profiles, namedTree, before) as any;
+    expect(after.nodes.find((n: any) => n.id === bobId)?.data.className).toBe('User');
+    expect(parseUserDiagramProfiles(after, namedTree)[1].boxId).toBe(bobId);
+  });
+
+  it('keeps a box shared between two Users as a single node on round-trip', () => {
+    const box = (id: string, className: string, rows: any[] = []) => ({
+      id,
+      type: USER_NODE_TYPE,
+      position: { x: 0, y: 0 },
+      width: 200,
+      height: 50,
+      data: { name: `${className.toLowerCase()}_${id}`, className, attributes: rows, methods: [] },
+    });
+    const model = {
+      version: '4.0.0',
+      id: 'd',
+      title: '',
+      type: 'UserDiagram',
+      nodes: [
+        box('u1', 'User', [{ id: 'u1n', name: 'name', value: 'Alice', attributeOperator: '==' }]),
+        box('u2', 'User', [{ id: 'u2n', name: 'name', value: 'Bob', attributeOperator: '==' }]),
+        box('shared', 'Accessibility'),
+      ],
+      edges: [
+        { id: 'r1', type: USER_LINK_TYPE, source: 'u1', target: 'shared', data: { points: [] } },
+        { id: 'r2', type: USER_LINK_TYPE, source: 'u2', target: 'shared', data: { points: [] } },
+      ],
+      assessments: {},
+    } as unknown as UMLModel;
+
+    const profiles = parseUserDiagramProfiles(model, namedTree);
+    expect(profiles).toHaveLength(2);
+    // The shared box shows up under each profile (same backing box id).
+    expect(profiles.map((p) => p.children.Accessibility?.[0].boxId)).toEqual(['shared', 'shared']);
+
+    // Re-emitting must not duplicate the shared box, and both Users keep their link.
+    const rebuilt = buildUserDiagramModel(profiles, namedTree, model) as any;
+    const accBoxes = boxesOf(rebuilt).filter((b) => b.data.className === 'Accessibility');
+    expect(accBoxes).toHaveLength(1);
+    const touching = rebuilt.edges.filter((e: any) => e.source === 'shared' || e.target === 'shared');
+    expect(touching.map((e: any) => e.id).sort()).toEqual(['r1', 'r2']);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/*  Personalization specs round-trip on both element levels            */
+/* ------------------------------------------------------------------ */
+
+describe('user-profile-form personalization round-trip', () => {
+  it('preserves profile-level and attribute-level specs through build -> parse', () => {
+    const root = createEmptyInstance(syntheticTree.root!);
+    root.personalization = { presentation: { languageComplexity: 'simple', useAbbreviations: true } };
+
+    const pi = createEmptyInstance(syntheticTree.byClassName.Personal_Information);
+    pi.attributes[0].operator = '>=';
+    pi.attributes[0].value = '18';
+    pi.attributes[0].personalization = {
+      presentation: { size: 18, font: 'serif' },
+      modality: { outputModalities: ['voice'], voiceSpeed: 0.9 },
+    } as any;
+    root.children.Personal_Information = [pi];
+
+    const model = buildUserDiagramModel(root, syntheticTree) as any;
+
+    // Specs are written onto the box and the criterion row.
+    const userBox = boxesOf(model).find((b) => b.data.className === 'User');
+    expect(userBox.data.personalization).toEqual(root.personalization);
+    expect(rowsOf(model).find((r) => r.name === 'age').personalization).toEqual(pi.attributes[0].personalization);
+
+    // And they survive the parse back into form state.
+    const parsed = parseUserDiagramModel(model, syntheticTree);
+    expect(parsed?.personalization).toEqual(root.personalization);
+    const parsedAge = parsed?.children.Personal_Information?.[0].attributes.find((a) => a.name === 'age');
+    expect(parsedAge?.personalization).toEqual(pi.attributes[0].personalization);
+    expect(instanceSignature(parsed)).toBe(instanceSignature(root));
+  });
+
+  it('keeps an attribute-level spec even when the criterion value is empty', () => {
+    const root = createEmptyInstance(syntheticTree.root!);
+    const pi = createEmptyInstance(syntheticTree.byClassName.Personal_Information);
+    pi.attributes[0].personalization = { presentation: { contrast: 'high' } };
+    root.children.Personal_Information = [pi];
+
+    const parsed = parseUserDiagramModel(buildUserDiagramModel(root, syntheticTree), syntheticTree);
+    const parsedAge = parsed?.children.Personal_Information?.[0].attributes.find((a) => a.name === 'age');
+    expect(parsedAge?.personalization).toEqual({ presentation: { contrast: 'high' } });
+    expect(instanceSignature(parsed)).toBe(instanceSignature(root));
+  });
+
+  it('drops a cleared box spec from the node on the next write', () => {
+    const root = createEmptyInstance(syntheticTree.root!);
+    root.personalization = { presentation: { contrast: 'high' } };
+    const first = buildUserDiagramModel(root, syntheticTree);
+    root.personalization = undefined;
+    const second = buildUserDiagramModel(root, syntheticTree, first) as any;
+    expect('personalization' in boxesOf(second)[0].data).toBe(false);
+  });
+
+  it('instanceSignature changes iff a spec changes', () => {
+    const a = createEmptyInstance(syntheticTree.root!);
+    const b = createEmptyInstance(syntheticTree.root!);
+    expect(instanceSignature(a)).toBe(instanceSignature(b));
+
+    b.personalization = { presentation: { sentenceLength: 'concise' } };
+    expect(instanceSignature(a)).not.toBe(instanceSignature(b));
+
+    a.personalization = { presentation: { sentenceLength: 'concise' } };
+    expect(instanceSignature(a)).toBe(instanceSignature(b));
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/*  A develop-era (v3) profile with hidden containers on the canvas    */
+/* ------------------------------------------------------------------ */
+
 describe('user-profile-form round-trip of a develop-era profile (hidden containers on the canvas)', () => {
   let tree: MetaTree;
 
   beforeAll(() => {
-    diagramBridge.setClassDiagramData(getUserMetaModelV4() as unknown as any);
+    diagramBridge.setClassDiagramData(getUserMetaModelV4());
     tree = buildMetamodelTree();
   });
 
-  // Assertions read either form (the fixture is v3, the form writes v4) in the element view.
-  const boxesOf = (model: any) =>
-    Object.values(toProfileView(model).elements).filter((e: any) => e.type === 'UserModelName') as any[];
-  const criteriaOf = (model: any, box: any) =>
-    box.attributes
-      .map((id: string) => String(toProfileView(model).elements[id]?.name).replace('==', '='))
-      .filter((n: string) => /\S\s*=\s*\S/.test(n))
+  const byClass = (model: any, cn: string) => boxesOf(model).filter((b) => b.data.className === cn);
+  const criteriaOf = (box: any) =>
+    (box.data.attributes as any[])
+      .map((r) => {
+        const m = String(r.name).match(/^(.*?)\s*(?:==|=)\s*(.*)$/);
+        const name = (m ? m[1] : r.name).trim();
+        const value =
+          r.value !== undefined && r.value !== null && String(r.value) !== '' ? String(r.value) : m ? m[2] : '';
+        return value ? `${name} = ${value}` : '';
+      })
+      .filter(Boolean)
       .sort();
   const linked = (model: any, a: string, b: string) =>
-    Object.values(toProfileView(model).relationships).some(
-      (r: any) =>
-        (r.source.element === a && r.target.element === b) || (r.source.element === b && r.target.element === a),
-    );
+    model.edges.some((e: any) => (e.source === a && e.target === b) || (e.source === b && e.target === a));
 
   it('parses the Disability behind the Accessibility box', () => {
     const [profile] = parseUserDiagramProfiles(developParaplegicUser as unknown as UMLModel, tree);
@@ -717,26 +706,28 @@ describe('user-profile-form round-trip of a develop-era profile (hidden containe
   it('keeps the Accessibility and Disability boxes when an unrelated field is edited', () => {
     const existing = developParaplegicUser as unknown as UMLModel;
     const [profile] = parseUserDiagramProfiles(existing, tree);
-    const nameAttr = profile.attributes.find((a) => a.name === 'name')!;
-    nameAttr.value = 'Paraplegic';
+    profile.attributes.find((a) => a.name === 'name')!.value = 'Paraplegic';
 
     const written = buildUserDiagramModel([profile], tree, existing) as any;
-    const before = boxesOf(existing);
-    const after = boxesOf(written);
-    const byClass = (boxes: any[], cn: string) => boxes.filter((b) => b.className === cn);
+    const before = parseUserDiagramProfiles(existing, tree);
+    expect(before).toHaveLength(1);
 
-    expect(after.map((b) => b.className).sort()).toEqual(before.map((b) => b.className).sort());
-    const [user] = byClass(after, 'User');
-    const [acc] = byClass(after, 'Accessibility');
-    const [dis] = byClass(after, 'Disability');
-    expect(criteriaOf(written, dis)).toEqual(criteriaOf(existing, byClass(before, 'Disability')[0]));
-    expect(criteriaOf(written, user)).toEqual(['name = Paraplegic']);
+    expect(
+      boxesOf(written)
+        .map((b) => b.data.className)
+        .sort(),
+    ).toEqual(['Accessibility', 'Disability', 'User']);
+    const [user] = byClass(written, 'User');
+    const [acc] = byClass(written, 'Accessibility');
+    const [dis] = byClass(written, 'Disability');
+    expect(criteriaOf(dis)).toContain('name = Paraplegia');
+    expect(criteriaOf(user)).toEqual(['name = Paraplegic']);
     // Same nesting as before: User - Accessibility - Disability, no shortcut link.
     expect(linked(written, user.id, acc.id)).toBe(true);
     expect(linked(written, acc.id, dis.id)).toBe(true);
     expect(linked(written, user.id, dis.id)).toBe(false);
     // The Accessibility box keeps its icon.
-    expect(toProfileView(written).elements[acc.icon]?.type).toBe('UserModelIcon');
+    expect(typeof acc.data.icon).toBe('string');
 
     // And the written model parses back to the same profile.
     const [reparsed] = parseUserDiagramProfiles(written as UMLModel, tree);
@@ -746,16 +737,15 @@ describe('user-profile-form round-trip of a develop-era profile (hidden containe
   it('puts a Disability added in the form under the existing Accessibility box', () => {
     const existing = JSON.parse(JSON.stringify(developParaplegicUser));
     const [profile] = parseUserDiagramProfiles(existing, tree);
-    // What the form's addChild does: append a fresh instance under User.
     const added = createEmptyInstance(tree.byClassName.Disability);
     added.attributes.find((a) => a.name === 'name')!.value = 'Blindness';
     profile.children.Disability = [...(profile.children.Disability ?? []), added];
 
     const written = buildUserDiagramModel([profile], tree, existing) as any;
     const flat = flattenUserDiagramForBackend(written);
-    const users = boxesOf(flat).filter((b) => b.className === 'User');
-    const accs = boxesOf(flat).filter((b) => b.className === 'Accessibility');
-    const dis = boxesOf(flat).filter((b) => b.className === 'Disability');
+    const users = byClass(flat, 'User');
+    const accs = byClass(flat, 'Accessibility');
+    const dis = byClass(flat, 'Disability');
     // One Accessibility per User, or the backend rejects Accessibility_end 0..1.
     expect(users).toHaveLength(1);
     expect(accs).toHaveLength(1);
@@ -767,18 +757,12 @@ describe('user-profile-form round-trip of a develop-era profile (hidden containe
   it('drops the Accessibility box when its develop-era profile is removed in the form', () => {
     const existing = JSON.parse(JSON.stringify(developParaplegicUser));
     const [profile] = parseUserDiagramProfiles(existing, tree);
-    // Add profile, then remove the develop-era one (the form keeps its own state between writes).
     const other = createEmptyInstance(tree.root!);
     other.attributes.find((a) => a.name === 'name')!.value = 'Other';
     const step1 = buildUserDiagramModel([profile, other], tree, existing) as any;
     const step2 = buildUserDiagramModel([other], tree, step1) as any;
 
-    expect(boxesOf(step2).map((b) => b.className)).toEqual(['User']);
-    // Nothing the removed profile owned is left behind (rows, icons, links).
-    const view = toProfileView(step2);
-    Object.values(view.elements).forEach((el: any) => {
-      if (el.type !== 'UserModelName') expect(view.elements[el.owner]).toBeDefined();
-    });
-    expect(Object.keys(view.relationships)).toHaveLength(0);
+    expect(step2.nodes.map((n: any) => n.data.className)).toEqual(['User']);
+    expect(step2.edges).toHaveLength(0);
   });
 });

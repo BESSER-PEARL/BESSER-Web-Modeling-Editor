@@ -170,7 +170,7 @@ describe('the trace digest of a typed message', () => {
   });
 
   it('is given the elements and relationships selected on the canvas, its focus when the message names none', async () => {
-    const editor = { selectedElementIds: ['book', 'owns'] };
+    const editor = { getSelectedElements: () => ['book', 'owns'] };
     const submit = await renderWith(recording(true), editor);
     digest.buildAssistantTraceDigest.mockClear();
     await submit('What is the impact if I change this?');

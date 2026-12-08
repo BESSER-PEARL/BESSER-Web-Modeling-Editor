@@ -6,10 +6,7 @@ import AssessmentIcon from "../../AssessmentIcon"
 import { BPMNSwimlaneProps } from "@/types"
 import { getCustomColorsFromData } from "@/utils"
 import { LAYOUT } from "@/constants"
-import {
-  AGENTIC_LANE_HEADER_WIDTH,
-  LANE_HEADER_WIDTH,
-} from "@/utils/bpmnConstraints"
+import { AGENTIC_LANE_HEADER_WIDTH, LANE_HEADER_WIDTH } from "@/utils/bpmnConstraints"
 import { AgenticBotIcon } from "@/components/svgs/icons/agentic"
 import {
   displayLaneCopies,

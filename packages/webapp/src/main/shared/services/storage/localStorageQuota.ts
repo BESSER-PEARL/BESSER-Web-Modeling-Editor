@@ -2,7 +2,10 @@
  * Approximate localStorage quota. Browsers count it in UTF-16 code units
  * (characters) of keys plus values; Chrome allows ~5.2M per origin.
  */
-export const QUOTA_LIMIT_CHARS = 5 * 1024 * 1024;
+const QUOTA_LIMIT_CHARS = 5 * 1024 * 1024;
+
+/** The same quota in bytes (2 per UTF-16 code unit), the unit the storage UI shows. */
+export const QUOTA_LIMIT_BYTES = QUOTA_LIMIT_CHARS * 2;
 
 /** Warning threshold: 80% of the quota. */
 export const LOCAL_STORAGE_WARNING_CHARS = Math.floor(QUOTA_LIMIT_CHARS * 0.8);
@@ -13,10 +16,9 @@ export const LOCAL_STORAGE_WARNING_CHARS = Math.floor(QUOTA_LIMIT_CHARS * 0.8);
  */
 export const STORAGE_QUOTA_WARNING_EVENT = 'besser:storage-quota-warning';
 
-/** Usage and quota in characters (UTF-16 code units), the unit browsers count the quota in. */
 export interface StorageQuotaWarningDetail {
-  usageChars: number;
-  limitChars: number;
+  usageBytes: number;
+  limitBytes: number;
 }
 
 /** Debounce flag to avoid spamming warnings on rapid saves. */
@@ -33,6 +35,11 @@ export function getLocalStorageUsageChars(): number {
     }
   }
   return total;
+}
+
+/** Bytes used by all localStorage entries (UTF-16: 2 bytes per character). */
+export function getLocalStorageUsageBytes(): number {
+  return getLocalStorageUsageChars() * 2;
 }
 
 /** True for the error a storage write throws when the quota is exhausted. */
@@ -55,7 +62,7 @@ export function checkLocalStorageQuota(): void {
 
     if (usage >= LOCAL_STORAGE_WARNING_CHARS && now - warningShownAt > WARNING_COOLDOWN_MS) {
       warningShownAt = now;
-      const detail: StorageQuotaWarningDetail = { usageChars: usage, limitChars: QUOTA_LIMIT_CHARS };
+      const detail: StorageQuotaWarningDetail = { usageBytes: usage * 2, limitBytes: QUOTA_LIMIT_BYTES };
       window.dispatchEvent(new CustomEvent(STORAGE_QUOTA_WARNING_EVENT, { detail }));
     }
   } catch {

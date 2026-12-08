@@ -574,7 +574,17 @@ describe('DiagramTabs', () => {
 
 // ── Semantic generation ──────────────────────────────────────────────────
 
-const umlModel = (type: UMLDiagramType, nodes: Record<string, unknown>[] = []) => ({
+const node = (id: string, type: string, name: string) => ({
+  id,
+  type,
+  position: { x: 0, y: 0 },
+  width: 160,
+  height: 70,
+  measured: { width: 160, height: 70 },
+  data: { name, attributes: [], methods: [] },
+});
+
+const umlModel = (type: UMLDiagramType, nodes: ReturnType<typeof node>[] = []) => ({
   version: '4.0.0' as const,
   id: `${type}-model`,
   title: '',
@@ -584,9 +594,8 @@ const umlModel = (type: UMLDiagramType, nodes: Record<string, unknown>[] = []) =
   assessments: {},
 });
 
-const generatedObjectDiagram = umlModel(UMLDiagramType.ObjectDiagram, [
-  { id: 'o1', type: 'objectName', position: { x: 0, y: 0 }, data: { name: 'book_0' } },
-]);
+const generatedObjectDiagram = umlModel(UMLDiagramType.ObjectDiagram, [node('o1', 'objectName', 'book_0')]);
+const nodeIds = (model: unknown) => (model as { nodes: { id: string }[] }).nodes.map((n) => n.id);
 
 const instanceFound: SemanticSearchEvent = {
   done: true,
@@ -597,7 +606,7 @@ const instanceFound: SemanticSearchEvent = {
 
 describe('semantic generation', () => {
   let releaseSearch: (event: SemanticSearchEvent) => void;
-  let editor: { model: unknown; nextRender: Promise<void> };
+  let editor: { model: unknown; nextRender: Promise<void>; applyModel: (model: unknown) => void };
 
   /**
    * Makes the object diagram `id` active, referencing a class diagram with one class: the project's first,
@@ -606,7 +615,7 @@ describe('semantic generation', () => {
   const activateObjectDiagram = (id: string, classRef?: string) => {
     const project = createDefaultProject('Test', '', 'owner');
     project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [
-      { id: 'c1', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } },
+      node('c1', 'class', 'Book'),
     ]) as any;
     const objectDiagram = makeDiagram(id, 'Object Diagram');
     if (classRef) {
@@ -626,7 +635,13 @@ describe('semantic generation', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    editor = { model: umlModel(UMLDiagramType.ObjectDiagram), nextRender: Promise.resolve() };
+    editor = {
+      model: umlModel(UMLDiagramType.ObjectDiagram),
+      nextRender: Promise.resolve(),
+      applyModel(model) {
+        this.model = model;
+      },
+    };
     // The search runs until the test releases its last event
     vi.mocked(streamSse).mockImplementation(
       () =>
@@ -641,9 +656,7 @@ describe('semantic generation', () => {
 
   it('asks to confirm before replacing a non-empty object diagram', async () => {
     const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
-    const objects = umlModel(UMLDiagramType.ObjectDiagram, [
-      { id: 'o9', type: 'objectName', position: { x: 0, y: 0 }, data: { name: 'mine' } },
-    ]);
+    const objects = umlModel(UMLDiagramType.ObjectDiagram, [node('o9', 'objectName', 'mine')]);
     editor.model = objects;
     mockGlobalConfirm.mockResolvedValueOnce(false);
     render(tabs());
@@ -665,8 +678,41 @@ describe('semantic generation', () => {
     await waitFor(() => expect(streamSse).toHaveBeenCalled());
     releaseSearch(instanceFound);
 
-    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
-    expect(updateDiagramModelThunk).toHaveBeenCalledWith({ model: generatedObjectDiagram });
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+    expect(updateDiagramModelThunk).toHaveBeenCalledWith({
+      model: expect.objectContaining({ nodes: [expect.objectContaining({ id: 'o1' })] }),
+    });
+  });
+
+  it('lifts an object model a v3 backend sends', async () => {
+    render(tabs());
+
+    clickSemanticGeneration();
+    await waitFor(() => expect(streamSse).toHaveBeenCalled());
+    releaseSearch({
+      ...instanceFound,
+      object_model: {
+        version: '3.0.0',
+        type: UMLDiagramType.ObjectDiagram,
+        size: { width: 1400, height: 740 },
+        elements: {
+          o1: {
+            id: 'o1',
+            type: 'ObjectName',
+            name: 'book_0',
+            owner: null,
+            bounds: { x: 0, y: 0, width: 160, height: 70 },
+            attributes: [],
+            methods: [],
+          },
+        },
+        relationships: {},
+        interactive: { elements: {}, relationships: {} },
+        assessments: {},
+      },
+    });
+
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
   });
 
   it('reports a generation to analytics, with counts only', async () => {
@@ -727,6 +773,45 @@ describe('semantic generation', () => {
     await waitFor(() => expect(toast.info).toHaveBeenCalledWith('A semantic check is already running.'));
     expect(streamSse).toHaveBeenCalledTimes(1);
     releaseSearch(instanceFound);
-    await waitFor(() => expect(editor.model).toEqual(generatedObjectDiagram));
+    await waitFor(() => expect(nodeIds(editor.model)).toEqual(['o1']));
+  });
+});
+
+// develop counted only concrete `Class` elements; v4 keeps every classifier kind on a `class` node.
+describe('generating objects from classes', () => {
+  it('warns instead of generating when the class diagram has no concrete class', async () => {
+    vi.clearAllMocks();
+    const { updateDiagramModelThunk } = await import('../../../../app/store/workspaceSlice');
+    const { toast } = await import('react-toastify');
+    const project = createDefaultProject('Test', '', 'owner');
+    project.diagrams.ClassDiagram[0].model = umlModel(UMLDiagramType.ClassDiagram, [
+      {
+        ...node('e1', 'class', 'Status'),
+        data: { name: 'Status', stereotype: 'Enumeration', attributes: [], methods: [] } as any,
+      },
+      {
+        ...node('a1', 'class', 'Shape'),
+        data: { name: 'Shape', stereotype: 'Abstract', attributes: [], methods: [] } as any,
+      },
+    ]) as any;
+    setMockState({ diagrams: [makeDiagram('od1', 'Object Diagram')], activeDiagramType: 'ObjectDiagram', project });
+    const editor = {
+      model: umlModel(UMLDiagramType.ObjectDiagram),
+      nextRender: Promise.resolve(),
+      applyModel: vi.fn(),
+    };
+    render(
+      <BesserEditorContext.Provider value={{ editor: editor as any, setEditor: vi.fn() }}>
+        <DiagramTabs />
+      </BesserEditorContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByText('Generate'));
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith('The referenced Class Diagram has no classes to instantiate.'),
+    );
+    expect(updateDiagramModelThunk).not.toHaveBeenCalled();
+    expect(editor.applyModel).not.toHaveBeenCalled();
   });
 });

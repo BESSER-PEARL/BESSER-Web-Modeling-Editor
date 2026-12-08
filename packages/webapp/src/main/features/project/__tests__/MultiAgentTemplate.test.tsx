@@ -130,9 +130,9 @@ describe('Multi-agent Bug Fixing template', () => {
   it('reopens the selected interface binding and the independent assignment directions', async () => {
     const imported = await importProjectFromJson(templateFile());
     const model = ProjectStorageRepository.loadProject(imported.id)?.diagrams.ComponentDiagram[0].model as UMLModel;
-    const edge = (id: string) => model.edges.find((e) => e.id === id)!;
-    const name = (id: string) => model.nodes.find((n) => n.id === id)?.data.name;
-    const knows = edge('gen-3ly122u9v');
+    const edge = (id: string) => model.edges.find((e) => e.id === id);
+    const nameOf = (id: string) => model.nodes.find((n) => n.id === id)?.data.name;
+    const knows = edge('gen-3ly122u9v')!;
     expect(knows).toMatchObject({
       id: 'gen-3ly122u9v',
       data: {
@@ -140,11 +140,11 @@ describe('Multi-agent Bug Fixing template', () => {
         interfaceBinding: { required: 'bug-fixing-query', provided: 'bug-fixing-run-tests' },
       },
     });
-    expect(name(knows.source)).toBe('AgentCoder');
-    expect(name(knows.target)).toBe('test_skill_2');
-    expect(name('bug-fixing-query')).toBe('Query');
-    expect(name('bug-fixing-run-tests')).toBe('Run tests');
-    expect(edge('gen-chvh1q8kq')).toMatchObject({ data: { stereotype: 'supervises' } });
-    expect(edge('gen-f49six5mu')).toMatchObject({ data: { stereotype: 'submits' } });
+    expect(nameOf(knows.source)).toBe('AgentCoder');
+    expect(nameOf(knows.target)).toBe('test_skill_2');
+    expect(nameOf('bug-fixing-query')).toBe('Query');
+    expect(nameOf('bug-fixing-run-tests')).toBe('Run tests');
+    expect(edge('gen-chvh1q8kq')?.data).toMatchObject({ stereotype: 'supervises' });
+    expect(edge('gen-f49six5mu')?.data).toMatchObject({ stereotype: 'submits' });
   });
 });

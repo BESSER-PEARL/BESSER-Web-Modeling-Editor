@@ -21,7 +21,7 @@ import { useConfirmDialog } from '../../shared/hooks/useConfirmDialog';
 import { reportError } from '../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../shared/services/analytics/events';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
-import { getLocalStorageUsageChars, QUOTA_LIMIT_CHARS } from '../../shared/services/storage/localStorageQuota';
+import { getLocalStorageUsageBytes, QUOTA_LIMIT_BYTES } from '../../shared/services/storage/localStorageQuota';
 import {
   deleteStoredProjects,
   listStoredProjects,
@@ -60,7 +60,7 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
   const refresh = useCallback(() => {
     const listed = listStoredProjects(currentProjectId);
     setProjects(listed);
-    setUsageBytes(getLocalStorageUsageChars());
+    setUsageBytes(getLocalStorageUsageBytes());
     setSelected((previous) => new Set(listed.filter((p) => !p.isProtected && previous.has(p.id)).map((p) => p.id)));
   }, [currentProjectId]);
 
@@ -128,7 +128,7 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
     }
   };
 
-  const usagePercent = Math.min(100, Math.round((usageBytes / QUOTA_LIMIT_CHARS) * 100));
+  const usagePercent = Math.min(100, Math.round((usageBytes / QUOTA_LIMIT_BYTES) * 100));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -146,7 +146,7 @@ export const StorageCleanupDialog: React.FC<StorageCleanupDialogProps> = ({ open
             <span>
               {t('project.storageCleanup.usage', {
                 used: formatStorageSize(usageBytes),
-                limit: formatStorageSize(QUOTA_LIMIT_CHARS),
+                limit: formatStorageSize(QUOTA_LIMIT_BYTES),
               })}
             </span>
             <span>{usagePercent}%</span>

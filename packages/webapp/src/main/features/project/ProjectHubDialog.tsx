@@ -828,6 +828,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               connected: isGithubAuthenticated,
               username: githubUsername ?? null,
               onConnect: handleConnectGithubFromLanding,
+              onOpenRepository: handleOpenGithubStep,
             }}
           />
         )}

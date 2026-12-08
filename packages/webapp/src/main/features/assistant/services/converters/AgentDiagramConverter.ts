@@ -21,7 +21,7 @@ import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { createEmptyV4Model, directionToHandle, estimateAgentNodeWidth } from '../shared/v4Builders';
 
 /** Text shown with option buttons when the reply names none: BAF's own default (personalization translates it). */
-export const DEFAULT_OPTIONS_LABEL = 'Choose an option';
+const DEFAULT_OPTIONS_LABEL = 'Choose an option';
 
 /** One inline AgentState action row (v4 `data.bodies[]` / `data.fallbackBodies[]`). */
 export type AgentBodyRow = {
@@ -402,7 +402,7 @@ export function buildTransitionConditionData(transition: any): Record<string, un
 
   if (condition === 'custom_condition') {
     // No event, only a condition: the backend generates `when_condition(...)` for it.
-    const code = String(transition.conditionCode ?? '').trim();
+    const code = String(transition.conditionCode || '').trim();
     return {
       transitionType: 'custom',
       predefined: { predefinedType: '' },

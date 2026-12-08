@@ -9,6 +9,8 @@ import {
   OnEdgesDelete,
   IsValidConnection,
 } from "@xyflow/react"
+import { componentBindingFromInterfaces, componentSocketAt } from "@/utils/componentProfile"
+import { useComponentEdits } from "./useComponentEdits"
 import { useCallback, useEffect, useRef } from "react"
 import {
   applyOclContextAutofill,
@@ -102,12 +104,43 @@ const LINK_EDGE_TYPES = new Set(["ObjectLink", "UserModelLink"])
  * message flows (null = refused) and object / user-model links preselect
  * their only possible association.
  */
-const finalizeNewEdge = (
+export const finalizeNewEdge = (
   nodes: Node[],
   type: DiagramEdgeType,
   source: string,
-  target: string
-): { type: DiagramEdgeType; data?: Record<string, unknown> } | null => {
+  target: string,
+  edges: Edge[] = [],
+  handles: { sourceHandle?: string | null; targetHandle?: string | null } = {}
+): {
+  type: DiagramEdgeType
+  data?: Record<string, unknown>
+  /** Endpoints that replace the dragged ones (a socket-to-lollipop binding). */
+  endpoints?: { source: string; target: string }
+} | null => {
+  const sourceNode = nodes.find((n) => n.id === source)
+  const targetNode = nodes.find((n) => n.id === target)
+  if (
+    sourceNode?.type === "componentInterface" &&
+    targetNode?.type === "componentInterface"
+  ) {
+    // Socket to lollipop: the bound dependency between their owners. The
+    // socket at the dragged port picks the agent when an interface is shared.
+    const fromSocket = componentSocketAt(edges, source, handles.sourceHandle) ?? source
+    const toSocket = componentSocketAt(edges, target, handles.targetHandle) ?? target
+    const binding =
+      componentBindingFromInterfaces(nodes, edges, fromSocket, target) ??
+      componentBindingFromInterfaces(nodes, edges, toSocket, source)
+    if (!binding) return null
+    return {
+      type: "ComponentDependency",
+      data: {
+        ...getInitialEdgeData("ComponentDependency"),
+        stereotype: binding.stereotype,
+        interfaceBinding: binding.interfaceBinding,
+      },
+      endpoints: { source: binding.source, target: binding.target },
+    }
+  }
   const flowType = resolveCrossPoolFlowType(type, nodes, source, target)
   if (flowType === null) return null
   const data = getInitialEdgeData(flowType)
@@ -161,6 +194,7 @@ export const useConnect = () => {
 
   const defaultEdgeType = getDefaultEdgeType(diagramType)
   const floatingPorts = FLOATING_PORT_DIAGRAMS.has(diagramType)
+  const componentEdits = useComponentEdits()
 
   /** Absolute rect of a rendered node. */
   const rectOf = useCallback(
@@ -359,9 +393,18 @@ export const useConnect = () => {
         nodes,
         resolvedType,
         connection.source,
-        connection.target
+        connection.target,
+        edges,
+        connection
       )
       if (!finalized) return
+      if (finalized.endpoints) {
+        connection = {
+          ...connection,
+          ...finalized.endpoints,
+          ...facingHandles(finalized.endpoints.source, finalized.endpoints.target),
+        }
+      }
       resolvedType = finalized.type
       const initialData = finalized.data
       // Endpoints in the direction the type requires (the NNContainer at a
@@ -381,7 +424,9 @@ export const useConnect = () => {
         ...(initialData ? { data: initialData } : {}),
       }
 
-      addEdge(newEdge)
+      // Component edges go through the planner (shorthand bindings, one collaboration per pair).
+      if (diagramType === "ComponentDiagram") componentEdits.applyEdit({ edges: [newEdge] })
+      else addEdge(newEdge)
       clearConnectionNotice()
 
       // OCL context auto-fill (v3 parity): linking a
@@ -400,6 +445,7 @@ export const useConnect = () => {
     },
     [
       addEdge,
+      componentEdits,
       defaultEdgeType,
       diagramType,
       nodes,
@@ -567,7 +613,9 @@ export const useConnect = () => {
             nodes,
             resolvedTypeOnEnd,
             sourceNodeId,
-            nodeOnTop.id
+            nodeOnTop.id,
+            edges,
+            { sourceHandle: sourceHandleId, targetHandle }
           )
           if (!finalizedOnEnd) {
             noticeRefusal(event, sourceNodeId, nodeOnTop.id)
@@ -576,26 +624,29 @@ export const useConnect = () => {
           }
           resolvedTypeOnEnd = finalizedOnEnd.type
           const initialDataOnEnd = finalizedOnEnd.data
+          const bound = finalizedOnEnd.endpoints
           // Same endpoint orientation as `onConnect`.
-          const endpointsOnEnd = orientEdgeEndpoints(
-            resolvedTypeOnEnd,
-            {
-              source: sourceNodeId,
-              target: nodeOnTop.id,
-              sourceHandle: sourceHandleId,
-              targetHandle,
-            },
-            sourceTypeOnEnd,
-            targetTypeOnEnd
-          )
-          setEdges((eds) =>
-            eds.concat({
-              id: generateUUID(),
-              ...endpointsOnEnd,
-              type: resolvedTypeOnEnd,
-              ...(initialDataOnEnd ? { data: initialDataOnEnd } : {}),
-            })
-          )
+          const endpointsOnEnd = bound
+            ? { ...bound, ...facingHandles(bound.source, bound.target) }
+            : orientEdgeEndpoints(
+                resolvedTypeOnEnd,
+                {
+                  source: sourceNodeId,
+                  target: nodeOnTop.id,
+                  sourceHandle: sourceHandleId,
+                  targetHandle,
+                },
+                sourceTypeOnEnd,
+                targetTypeOnEnd
+              )
+          const edgeOnEnd: Edge = {
+            id: generateUUID(),
+            ...endpointsOnEnd,
+            type: resolvedTypeOnEnd,
+            ...(initialDataOnEnd ? { data: initialDataOnEnd } : {}),
+          }
+          if (diagramType === "ComponentDiagram") componentEdits.applyEdit({ edges: [edgeOnEnd] })
+          else setEdges((eds) => eds.concat(edgeOnEnd))
           clearConnectionNotice()
 
           // Same OCL context auto-fill as `onConnect`.
@@ -623,6 +674,7 @@ export const useConnect = () => {
       noticeRefusal,
       rectOf,
       setEdges,
+      componentEdits,
       setNodes,
     ]
   )

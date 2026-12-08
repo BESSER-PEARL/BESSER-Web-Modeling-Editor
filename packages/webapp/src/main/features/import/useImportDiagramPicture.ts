@@ -64,8 +64,6 @@ export const useImportDiagramPictureFromImage = () => {
           project: updatedProject,
           diagramType,
           diagramTitle,
-          diagram: newDiagram,
-          replaced,
         } = applyImportedDiagramToProject(
           currentProject,
           {
@@ -85,8 +83,16 @@ export const useImportDiagramPictureFromImage = () => {
         // Save to localStorage and reload the project into Redux to keep them in sync
         ProjectStorageRepository.saveProject(updatedProject);
         // The picture's diagram replaces the active one: the import created it (an LLM read the picture server-side).
+        const existingDiagrams = currentProject.diagrams[diagramType] ?? [];
+        const slot = Math.max(
+          0,
+          Math.min(currentProject.currentDiagramIndices?.[diagramType] ?? 0, existingDiagrams.length - 1),
+        );
+        const replaced = existingDiagrams[slot];
+        const newDiagram = updatedProject.diagrams[diagramType][slot];
         if (replaced) recordDiagramDeleted(updatedProject, replaced.id, replaced.title);
-        recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.pictureImport });
+        if (newDiagram)
+          recordDiagramCreated(updatedProject, diagramType, newDiagram, { generator: MODEL_GENERATORS.pictureImport });
         await dispatch(loadProjectThunk(currentProject.id));
 
         return {

@@ -13,7 +13,7 @@
 // Storage failures, which have no consumer-facing error, go to the logger.
 import { emitBesserError } from "@/services/errors"
 import { log } from "@/logger"
-import { isHiddenUserModelContainer } from "./userMetaModel/hidden-containers"
+import { isHiddenUserModelContainer } from "@/services/userMetaModel/hidden-containers"
 
 /**
  * Interface for class diagram data structure (v4 wire shape).
@@ -141,10 +141,7 @@ const STEREOTYPE_REALIZATION = "ClassRealization"
  * `type === 'Class' || type === 'AbstractClass'` filter. Interfaces and
  * enumerations cannot be instantiated as objects.
  */
-const isClassNode = (node: {
-  type?: string
-  data?: { stereotype?: string | null }
-}): boolean => {
+const isClassNode = (node: { type?: string; data?: { stereotype?: string | null } }): boolean => {
   if (!node || typeof node !== "object") return false
   if (node.type === "class") {
     const stereotype = node.data?.stereotype
@@ -199,12 +196,8 @@ export class DiagramBridgeService implements IDiagramBridgeService {
         // Tolerate legacy v3 cache shapes
         if (parsed && (parsed.nodes || parsed.elements)) {
           this.classDiagramData = {
-            nodes: Array.isArray(parsed.nodes)
-              ? parsed.nodes
-              : Object.values(parsed.elements ?? {}),
-            edges: Array.isArray(parsed.edges)
-              ? parsed.edges
-              : Object.values(parsed.relationships ?? {}),
+            nodes: Array.isArray(parsed.nodes) ? parsed.nodes : Object.values(parsed.elements ?? {}),
+            edges: Array.isArray(parsed.edges) ? parsed.edges : Object.values(parsed.relationships ?? {}),
           }
           return this.classDiagramData
         }
@@ -225,9 +218,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
       return []
     }
     const relatedClassIds = this.relatedClassIds(classId, data, new Set())
-    return this.getAvailableClasses().filter((cls) =>
-      relatedClassIds.has(cls.id)
-    )
+    return this.getAvailableClasses().filter((cls) => relatedClassIds.has(cls.id))
   }
 
   /** `getRelatedClasses` by id; `visited` stops an inheritance cycle. */
@@ -254,11 +245,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
     const additionalRelatedClassIds = new Set<string>()
     relatedClassIds.forEach((relatedId) => {
       for (const rel of data.edges || []) {
-        if (
-          rel?.type === STEREOTYPE_INHERITANCE &&
-          rel.target === relatedId &&
-          rel.source
-        ) {
+        if (rel?.type === STEREOTYPE_INHERITANCE && rel.target === relatedId && rel.source) {
           additionalRelatedClassIds.add(rel.source)
         }
       }
@@ -294,10 +281,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
       return (data.nodes || [])
         .filter((node) => isClassNode(node))
         .map((node) => {
-          const allAttributes = this.getAllAttributesWithInheritance(
-            node.id,
-            data
-          )
+          const allAttributes = this.getAllAttributesWithInheritance(node.id, data)
           const nodeData = (node.data ?? {}) as { name?: string; icon?: string }
           return {
             id: node.id as string,
@@ -319,20 +303,13 @@ export class DiagramBridgeService implements IDiagramBridgeService {
   /**
    * Get all attributes for a class including inherited attributes
    */
-  private getAllAttributesWithInheritance(
-    classId: string,
-    data: IClassDiagramData
-  ): IAttributeInfo[] {
+  private getAllAttributesWithInheritance(classId: string, data: IClassDiagramData): IAttributeInfo[] {
     const attributes: IAttributeInfo[] = []
     const visited = new Set<string>()
 
-    const findNode = (id: string) =>
-      (data.nodes || []).find((n) => n?.id === id)
+    const findNode = (id: string) => (data.nodes || []).find((n) => n?.id === id)
 
-    const collectAttributes = (
-      currentClassId: string,
-      isInherited: boolean = false
-    ) => {
+    const collectAttributes = (currentClassId: string, isInherited: boolean = false) => {
       if (visited.has(currentClassId)) {
         return // Prevent infinite loops in case of circular inheritance
       }
@@ -368,8 +345,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
       // Find parent classes through inheritance relationships
       // In inheritance: source = child class, target = parent class
       const inheritanceRelationships = (data.edges || []).filter(
-        (rel) =>
-          rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
+        (rel) => rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
       )
 
       inheritanceRelationships.forEach((rel) => {
@@ -399,17 +375,13 @@ export class DiagramBridgeService implements IDiagramBridgeService {
   }
 
   /**
-   * Get associations between two specific classes, including inherited associations
-   */
-  /**
-   * Associations between two classes, including inherited ones. For two
-   * user-profile boxes (`userProfile`), also the associations that route through
-   * a hidden grouping container (`services/userMetaModel/hidden-containers.ts`):
-   * the profile canvas hides `Accessibility` / `Competence` and attaches their
-   * children (`Disability`, `Skill`, …) directly under `User`, though the
-   * metamodel has no direct `User → Disability` association. For every hidden
-   * container with a direct association to both classes, a `source → target`
-   * association is offered under a synthetic `bridge:` id.
+   * Get associations between two specific classes, including inherited ones.
+   *
+   * With `userProfile`, also returns associations **bridged** through a hidden
+   * grouping container (`Accessibility`, `Competence`): the profile canvas
+   * attaches `Disability` / `Skill` / … directly under `User`, which the
+   * metamodel only connects through the container, so without bridging no link
+   * would be offered. The backend payload re-inserts the container.
    */
   getAvailableAssociations(
     sourceClassId: string,
@@ -418,56 +390,51 @@ export class DiagramBridgeService implements IDiagramBridgeService {
   ): IAssociationInfo[] {
     const direct = this.getDirectAssociations(sourceClassId, targetClassId)
     if (!userProfile) return direct
-    const merged = [...direct]
-    const seen = new Set(direct.map((association) => association.id))
-    for (const association of this.getBridgedAssociations(
-      sourceClassId,
-      targetClassId
-    )) {
-      if (seen.has(association.id)) continue
-      seen.add(association.id)
-      merged.push(association)
-    }
-    return merged
+    const seen = new Set(direct.map((a) => a.id))
+    const bridged = this.getBridgedAssociations(sourceClassId, targetClassId).filter(
+      (a) => !seen.has(a.id)
+    )
+    return bridged.length ? [...direct, ...bridged] : direct
   }
 
-  /** Associations through a hidden grouping container, presented as direct `source → target` ones. */
-  private getBridgedAssociations(
-    sourceClassId: string,
-    targetClassId: string
-  ): IAssociationInfo[] {
+  /**
+   * One `source → target` association per hidden container `C` that is directly
+   * associated with both ends, presented as the `C → target` association under a
+   * stable synthetic id (`bridge:<source>:<association>`).
+   */
+  private getBridgedAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
     if (sourceClassId === targetClassId) return []
+    const containers = this.getAvailableClasses().filter((cls) =>
+      isHiddenUserModelContainer(cls.name)
+    )
     const bridged: IAssociationInfo[] = []
-    for (const container of this.getAvailableClasses()) {
-      if (!isHiddenUserModelContainer(container.name)) continue
-      if (container.id === sourceClassId || container.id === targetClassId)
-        continue
-      if (this.getDirectAssociations(sourceClassId, container.id).length === 0)
-        continue
-      for (const association of this.getDirectAssociations(
-        container.id,
-        targetClassId
-      )) {
+    const seen = new Set<string>()
+    containers.forEach((container) => {
+      if (container.id === sourceClassId || container.id === targetClassId) return
+      if (this.getDirectAssociations(sourceClassId, container.id).length === 0) return
+      this.getDirectAssociations(container.id, targetClassId).forEach((assoc) => {
+        const id = `bridge:${sourceClassId}:${assoc.id}`
+        if (seen.has(id)) return
+        seen.add(id)
+        // The child end is whichever end of the container association is not the container.
+        const childEnd = assoc.source.element === container.id ? assoc.target : assoc.source
         bridged.push({
-          id: `bridge:${sourceClassId}:${association.id}`,
-          name: association.name,
+          id,
+          name: assoc.name,
           source: { element: sourceClassId },
           target: {
             element: targetClassId,
-            role: association.target?.role,
-            multiplicity: association.target?.multiplicity,
+            role: childEnd.role,
+            multiplicity: childEnd.multiplicity,
           },
         })
-      }
-    }
+      })
+    })
     return bridged
   }
 
-  /** Associations declared directly between two classes (or their hierarchies), in either direction. */
-  private getDirectAssociations(
-    sourceClassId: string,
-    targetClassId: string
-  ): IAssociationInfo[] {
+  /** Associations declared directly between two classes (with inheritance), in either direction. */
+  private getDirectAssociations(sourceClassId: string, targetClassId: string): IAssociationInfo[] {
     const data = this.getClassDiagramData()
     if (!data?.edges) {
       return []
@@ -484,8 +451,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
         targetClassIds.forEach((tgtId) => {
           for (const edge of data.edges) {
             const isAssociationType =
-              edge?.type !== STEREOTYPE_INHERITANCE &&
-              edge?.type !== STEREOTYPE_REALIZATION
+              edge?.type !== STEREOTYPE_INHERITANCE && edge?.type !== STEREOTYPE_REALIZATION
             if (!isAssociationType) continue
 
             const matches =
@@ -525,8 +491,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
     } catch (error) {
       emitBesserError({
         kind: "diagramBridge.extractAssociations",
-        message:
-          "Malformed class-diagram payload — failed to extract associations",
+        message: "Malformed class-diagram payload — failed to extract associations",
         cause: error,
       })
       return []
@@ -545,8 +510,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
     const allClasses = new Set<string>()
     const visited = new Set<string>()
 
-    const findNode = (id: string) =>
-      (data.nodes || []).find((n) => n?.id === id)
+    const findNode = (id: string) => (data.nodes || []).find((n) => n?.id === id)
 
     const collectHierarchy = (currentClassId: string) => {
       if (visited.has(currentClassId)) {
@@ -563,8 +527,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
 
       // Parents
       const parents = (data.edges || []).filter(
-        (rel) =>
-          rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
+        (rel) => rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
       )
       parents.forEach((rel) => {
         if (rel?.target) collectHierarchy(rel.target)
@@ -572,8 +535,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
 
       // Children
       const children = (data.edges || []).filter(
-        (rel) =>
-          rel?.type === STEREOTYPE_INHERITANCE && rel.target === currentClassId
+        (rel) => rel?.type === STEREOTYPE_INHERITANCE && rel.target === currentClassId
       )
       children.forEach((rel) => {
         if (rel?.source) collectHierarchy(rel.source)
@@ -651,8 +613,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
     const hierarchy: string[] = []
     const visited = new Set<string>()
 
-    const findNode = (id: string) =>
-      (data.nodes || []).find((n) => n?.id === id)
+    const findNode = (id: string) => (data.nodes || []).find((n) => n?.id === id)
 
     const collectHierarchy = (currentClassId: string) => {
       if (visited.has(currentClassId)) {
@@ -667,8 +628,7 @@ export class DiagramBridgeService implements IDiagramBridgeService {
       hierarchy.push((currentClass.data?.name as string) ?? "")
 
       const inheritanceRelationships = (data.edges || []).filter(
-        (rel) =>
-          rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
+        (rel) => rel?.type === STEREOTYPE_INHERITANCE && rel.source === currentClassId
       )
 
       inheritanceRelationships.forEach((rel) => {

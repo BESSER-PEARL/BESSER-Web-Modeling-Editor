@@ -155,6 +155,17 @@ export const loadModelAtCommit = (
     { ...session(githubSession), timeout: 60_000 },
   );
 
+/** `path`/`ref`: where in the repository the link pointed; `content`: the file's text. */
+export type GitHubFileContent = components['schemas']['GitHubFileContentResponse'];
+
+/**
+ * `GET /github/file`: a github.com `/blob/` or raw.githubusercontent.com file read
+ * with the user's sign-in, so a `?buml=` link opens a private repo's file.
+ * 404: not found, or the account has no access.
+ */
+export const fetchGitHubFile = (githubSession: string, url: string) =>
+  apiClient.get<GitHubFileContent>(`/github/file?${query({ url })}`, { ...session(githubSession), timeout: 60_000 });
+
 export const createRepoForProject = (
   githubSession: string,
   body: {
@@ -255,16 +266,21 @@ export const importGeneratedCode = async (githubSession: string, file: Blob, fil
 /** `changed` is false when the repo already held these exact deploy files. */
 export type GoLiveResult = components['schemas']['GoLiveResponse'];
 
-let goLiveAvailable: Promise<boolean> | null = null;
+let appCapabilities: Promise<components['schemas']['AppCapabilitiesResponse'] | null> | null = null;
 
-/** Whether the server deploys the project's own repo ("Go live"); asked once per page load. */
-export const isGoLiveAvailable = (): Promise<boolean> => {
-  goLiveAvailable ??= apiClient
+/** `GET /github/app/capabilities`, asked once per page load; null when the server cannot say. */
+const getAppCapabilities = () => {
+  appCapabilities ??= apiClient
     .get<components['schemas']['AppCapabilitiesResponse']>('/github/app/capabilities')
-    .then((caps) => caps.go_live === true)
-    .catch(() => false);
-  return goLiveAvailable;
+    .catch(() => null);
+  return appCapabilities;
 };
+
+/** Whether the server deploys the project's own repo ("Go live"). */
+export const isGoLiveAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.go_live === true);
+
+/** Whether the server offers test links (`shared/api/appHost.ts`). */
+export const isAppHostAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.app_host === true);
 
 /** Commit Render deploy files for the app in the repo; 422 carries the reason a repo cannot go live. */
 export const goLive = (githubSession: string, owner: string, repo: string, branch: string) =>

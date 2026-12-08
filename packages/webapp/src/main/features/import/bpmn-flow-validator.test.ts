@@ -56,7 +56,7 @@ describe('bpmn-flow-semantics', () => {
     // only legal subtype is the (data) association flavour.
     expect(allowed).not.toContain('sequence');
     expect(allowed).not.toContain('message');
-    expect(allowed.some((t) => /association/.test(t))).toBe(true);
+    expect(allowed).toContain('data association');
   });
   it('allows association when an annotation is involved', () => {
     expect(getAllowedBpmnFlowTypes('bpmnAnnotation', 'bpmnTask')).toContain('association');
@@ -111,12 +111,13 @@ describe('validateBpmnFlow', () => {
 });
 
 describe('validateAllBpmnFlows', () => {
-  it('collects warnings across every flow of a model', () => {
+  it('collects warnings across every flow of a model and ignores non-flows', () => {
     const t1 = node('t1', 'bpmnTask');
     const t2 = node('t2', 'bpmnTask');
     const bad = flow('bad', 't1', 't2', 'BPMNAssociationFlow');
     const good = flow('good', 't1', 't2', 'BPMNSequenceFlow');
-    const warnings = validateAllBpmnFlows(model([t1, t2], [bad, good]));
+    const notAFlow = flow('other', 't1', 'ghost', 'ClassBidirectional');
+    const warnings = validateAllBpmnFlows(model([t1, t2], [bad, good, notAFlow]));
     expect(warnings).toHaveLength(1);
     expect(warnings[0].flowId).toBe('bad');
     expect(warnings[0].code).toBe('illegal-flow-type');

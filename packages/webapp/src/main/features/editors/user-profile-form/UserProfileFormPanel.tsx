@@ -13,7 +13,8 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import type { BesserEditor } from '@besser/wme';
-import { X, Plus, Trash2, ChevronRight, UserCircle2, Info, Lock } from 'lucide-react';
+import { X, Plus, Trash2, ChevronDown, ChevronRight, UserCircle2, Info, Lock } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -37,13 +38,13 @@ interface UserProfileFormPanelProps {
 }
 
 const fieldSelectClass =
-  'h-8 w-auto gap-1 border-border bg-card px-1.5 py-0 text-sm font-medium text-foreground shadow-xs transition-colors hover:border-border focus-visible:ring-1 focus-visible:ring-ring/70 focus-visible:ring-offset-0';
+  'h-8 w-auto gap-1 border-brand/15 bg-card px-1.5 py-0 text-sm font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 focus-visible:ring-1 focus-visible:ring-brand/20 focus-visible:ring-offset-0';
 
 // Radix Select forbids an empty-string item value; the "—" (no value) option uses this instead.
 const EMPTY_VALUE = '__empty__';
 
 const valueInputClass =
-  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-sm ring-offset-background transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring/20';
+  'h-8 w-full flex-1 rounded-md border border-input bg-background px-2 text-sm ring-offset-background transition-colors placeholder:text-muted-foreground/50 focus-visible:border-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring/20';
 
 /* ------------------------------------------------------------------ */
 /*  Small helpers                                                      */
@@ -98,21 +99,18 @@ const AttributeRow: React.FC<{
 
         {/* Comparison operator only for numeric fields; everything else is an equality value. */}
         {isNumeric ? (
-          <Select value={attr.operator} onValueChange={(v) => onChange({ operator: v as Operator })}>
-            <SelectTrigger
-              className={fieldSelectClass}
-              aria-label={t('userProfileForm.comparisonOperatorAria', { name: attr.name })}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {OPERATORS.map((op) => (
-                <SelectItem key={op} value={op}>
-                  {op === '==' ? '=' : op}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <select
+            className={fieldSelectClass}
+            value={attr.operator}
+            onChange={(e) => onChange({ operator: e.target.value as Operator })}
+            aria-label={t('userProfileForm.comparisonOperatorAria', { name: attr.name })}
+          >
+            {OPERATORS.map((op) => (
+              <option key={op} value={op}>
+                {op === '==' ? '=' : op}
+              </option>
+            ))}
+          </select>
         ) : (
           <span className="text-sm font-medium text-muted-foreground/70" aria-hidden>
             =
@@ -120,25 +118,19 @@ const AttributeRow: React.FC<{
         )}
 
         {isEnum ? (
-          <Select
-            value={attr.value === '' ? EMPTY_VALUE : attr.value}
-            onValueChange={(v) => onChange({ value: v === EMPTY_VALUE ? '' : v })}
+          <select
+            className={cn(fieldSelectClass, 'w-full flex-1')}
+            value={attr.value}
+            onChange={(e) => onChange({ value: e.target.value })}
+            aria-label={t('userProfileForm.valueAria', { name: attr.name })}
           >
-            <SelectTrigger
-              className={cn(fieldSelectClass, 'w-full flex-1')}
-              aria-label={t('userProfileForm.valueAria', { name: attr.name })}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={EMPTY_VALUE}>—</SelectItem>
-              {attr.enumValues!.map((v) => (
-                <SelectItem key={v} value={v}>
-                  {v}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <option value="">—</option>
+            {attr.enumValues!.map((v) => (
+              <option key={v} value={v}>
+                {v}
+              </option>
+            ))}
+          </select>
         ) : (
           <input
             type={isNumeric ? 'number' : 'text'}
@@ -223,7 +215,7 @@ const InstanceCard: React.FC<{
 
       {/* Nested parts of this instance */}
       {meta && meta.children.length > 0 && (
-        <div className="mt-2 space-y-1.5 border-l-2 border-border pl-2">
+        <div className="mt-2 space-y-1.5 border-l-2 border-brand/15 pl-2">
           {meta.children.map((childRef) => (
             <PartSection key={childRef.className} parent={instance} childRef={childRef} cb={cb} />
           ))}
@@ -275,7 +267,7 @@ const PartSection: React.FC<{
           </label>
         ) : (
           <button
-            className="ml-auto inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-border hover:bg-accent"
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-brand/15 bg-card px-1.5 py-0.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-brand/30 hover:bg-brand/[0.04]"
             onClick={() => cb.addChild(parent.key, childRef.className)}
             title={t('userProfileForm.addNamed', { name: childRef.className })}
           >
@@ -333,10 +325,10 @@ const ProfileCard: React.FC<{
   return (
     <div className="space-y-3">
       {/* Root User block */}
-      <div className="rounded-lg border border-border bg-brand/5 p-2.5">
+      <div className="rounded-lg border border-brand/25 bg-brand/[0.04] p-2.5">
         <div className="flex items-center gap-2">
           <MetaIcon svg={rootMeta.icon} className="h-5 w-5" />
-          <span className="text-base font-bold text-brand-dark">
+          <span className="text-[14px] font-bold text-brand-dark">
             {nameAttr?.value?.trim() || `${rootMeta.className} ${index + 1}`}
           </span>
           <span className="ml-auto rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-semibold uppercase tracking-wide text-brand">
@@ -367,7 +359,7 @@ const ProfileCard: React.FC<{
               value={nameAttr.value ?? ''}
               placeholder={t('userProfileForm.profileNamePlaceholder')}
               onChange={(e) => cb.setAttr(root.key, nameIdx, { value: e.target.value })}
-              className="w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground outline-none focus:border-brand"
+              className="w-full rounded-md border border-brand/25 bg-background px-2 py-1 text-sm text-foreground outline-hidden focus:border-brand"
             />
           </div>
         )}
@@ -554,13 +546,13 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
   return ReactDOM.createPortal(
     <div
       ref={panelRef}
-      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-border bg-card shadow-popover"
+      className="pointer-events-auto fixed inset-y-0 right-0 flex w-[420px] max-w-[92vw] flex-col border-l border-brand/12 bg-card shadow-elevation-3"
       style={{ zIndex: Z_INDEX.POPOVER }}
     >
       {/* Header */}
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-brand/12 px-3 py-2">
         <UserCircle2 className="size-4 text-brand" />
-        <span className="text-base font-semibold text-foreground">{t('userProfileForm.title')}</span>
+        <span className="text-[15px] font-semibold text-foreground">{t('userProfileForm.title')}</span>
         <button
           className="ml-auto rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           onClick={onClose}
@@ -603,7 +595,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
             <Button
               variant="outline"
               size="sm"
-              className="w-full gap-1.5 border-dashed border-border text-brand hover:bg-brand/5"
+              className="w-full gap-1.5 border-dashed border-brand/30 text-brand hover:bg-brand/[0.04]"
               onClick={addProfile}
               disabled={locked}
             >
@@ -615,7 +607,7 @@ export const UserProfileFormPanel: React.FC<UserProfileFormPanelProps> = ({ open
       </div>
 
       {/* Footer hint */}
-      <div className="border-t border-border px-3 py-2 text-xs leading-snug text-muted-foreground">
+      <div className="border-t border-brand/12 px-3 py-2 text-xs leading-snug text-muted-foreground">
         {t('userProfileForm.footerHint')}
       </div>
     </div>,

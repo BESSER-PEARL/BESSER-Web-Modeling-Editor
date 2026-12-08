@@ -9,17 +9,13 @@ export interface TraceabilityLinkProps {
 }
 
 /**
- * Inspector footer: a "Show traceability" link for an element the host's
- * trace knows. Renders nothing without a host traceability provider or for an
- * element with no trace, so the inspector surfaces mount it under every body.
+ * Inspector footer: "Show traceability" for an element the host's trace
+ * knows. Renders nothing without a host provider or for an untraced element.
  */
-export const TraceabilityLink: React.FC<TraceabilityLinkProps> = ({
-  elementId,
-}) => {
+export const TraceabilityLink: React.FC<TraceabilityLinkProps> = ({ elementId }) => {
   const traceability = useTraceability()
   const { t } = useTranslation()
   if (!traceability || !traceability.hasTrace(elementId)) return null
-
   return (
     <div data-testid="traceability-link">
       <DividerLine />

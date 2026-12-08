@@ -127,6 +127,28 @@ describe('SpecDrivenCard — live activity strip (feels alive on long runs)', ()
     expect(container.textContent).toContain('Big steps can take a few minutes');
   });
 
+  it('shows the latest note and folds what the agent wrote before its last action', () => {
+    const earlier = 'First I read the scaffold.';
+    const latest = 'Now I add the endpoint.';
+    const { container } = renderCard(baseSpecDriven({ text: earlier + latest, noteStart: earlier.length }));
+    expect(container.textContent).toContain(latest);
+    expect(container.textContent).not.toContain(earlier);
+
+    const toggle = screen.getByRole('button', { name: 'Show earlier notes' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(container.textContent).toContain(earlier);
+    expect(container.textContent).toContain(latest);
+    fireEvent.click(screen.getByRole('button', { name: 'Hide earlier notes' }));
+    expect(container.textContent).not.toContain(earlier);
+  });
+
+  it('shows all the text of a card that has no note start, with no toggle', () => {
+    const { container } = renderCard(baseSpecDriven({ text: 'One note only.' }));
+    expect(container.textContent).toContain('One note only.');
+    expect(screen.queryByRole('button', { name: 'Show earlier notes' })).toBeNull();
+  });
+
   it('omits the reassurance early in a run', () => {
     const { container } = renderCard(baseSpecDriven({ elapsedSeconds: 10 }));
     expect(container.textContent).not.toContain('Big steps can take a few minutes');
@@ -208,10 +230,16 @@ describe('SpecDrivenCard — current step in the activity strip', () => {
 
   it('stops the typing cursor on prose written before the step', () => {
     const { container } = renderCard(validating());
-    expect(container.querySelector('.animate-pulse')).toBeNull();
+    expect(container.querySelector('[data-testid="streaming-cursor"]')).toBeNull();
     cleanup();
     const writing = validating({ text: 'The order list now shows the totals. Next' });
-    expect(renderCard(writing).container.querySelector('.animate-pulse')).not.toBeNull();
+    expect(renderCard(writing).container.querySelector('[data-testid="streaming-cursor"]')).not.toBeNull();
+  });
+
+  it('shows a single spinner while running', () => {
+    // The status pill and the active phase row used to spin too: three loaders for one run.
+    const { container } = renderCard(validating());
+    expect(container.querySelectorAll('.animate-spin')).toHaveLength(1);
   });
 });
 

@@ -84,6 +84,23 @@ if (globalThis.localStorage === undefined) {
   });
 }
 
+// jsdom has no PointerEvent; browsers do. The old editor's `pepjs` import used to define it for these tests.
+if (typeof globalThis.PointerEvent === 'undefined') {
+  class MockPointerEvent extends MouseEvent {
+    pointerId: number;
+    pointerType: string;
+    isPrimary: boolean;
+
+    constructor(type: string, params: PointerEventInit = {}) {
+      super(type, params);
+      this.pointerId = params.pointerId ?? 0;
+      this.pointerType = params.pointerType ?? '';
+      this.isPrimary = params.isPrimary ?? false;
+    }
+  }
+  globalThis.PointerEvent = MockPointerEvent as unknown as typeof PointerEvent;
+}
+
 // jsdom has no CSS.escape; browsers do.
 if (!globalThis.CSS?.escape) {
   (globalThis as unknown as { CSS: unknown }).CSS = {

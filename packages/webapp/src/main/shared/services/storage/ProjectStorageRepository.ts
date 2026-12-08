@@ -30,8 +30,9 @@ import {
 import i18n from '../../i18n';
 import { reportError } from '../errors/reportError';
 import { clearStoredConversation, clearStoredConversations } from './assistantStorage';
-import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
 import { clearProjectRunRecords } from './specDrivenRunRecords';
+import { clearProjectTestApp } from './testAppStorage';
+import { modelFingerprint, restampMigratedGitHubLink } from './projectGitHubLink';
 import {
   LOCAL_STORAGE_WARNING_CHARS,
   checkLocalStorageQuota,
@@ -579,6 +580,8 @@ export class ProjectStorageRepository {
 
       // The project's trace is stored under its own key
       deleteProjectTrace(projectId);
+      // The test app itself expires on the app host.
+      clearProjectTestApp(projectId);
 
       // Notify listeners (Redux sync, etc.)
       this.notifyChange();

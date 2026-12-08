@@ -5,9 +5,11 @@ import {
   agentDiagramLinkerContext,
   elementPickerContext,
   lineageContext,
+  traceabilityContext,
   type AgentDiagramLinker,
   type ElementPickerProvider,
   type LineageProvider,
+  type TraceabilityProvider,
 } from "@/components/hostProviders/contexts"
 import {
   HostProviderSlot,
@@ -19,6 +21,7 @@ import {
   ElementPickerField,
   LineageSourceLink,
   PresetField,
+  TraceabilityLink,
 } from "@/components/inspectors/shared"
 
 /** Mounts `ui` under a host-provider slot, as BesserEditor does. */
@@ -109,6 +112,36 @@ describe("LineageSourceLink", () => {
     expect(
       screen.getByRole("button", { name: "← Source: (unnamed) (BPMNTask)" })
     ).toBeInTheDocument()
+  })
+})
+
+describe("TraceabilityLink", () => {
+  const provider = (traced: string[]): TraceabilityProvider => ({
+    hasTrace: vi.fn((id: string) => traced.includes(id)),
+    onShowTrace: vi.fn(),
+  })
+
+  it("renders nothing without a provider or for an untraced element", () => {
+    expect(
+      render(<TraceabilityLink elementId="c1" />).container
+    ).toBeEmptyDOMElement()
+    const { container } = withSlot(
+      traceabilityContext,
+      provider([]),
+      <TraceabilityLink elementId="c1" />
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("opens the element's traceability in the host", () => {
+    const traceability = provider(["c1"])
+    withSlot(
+      traceabilityContext,
+      traceability,
+      <TraceabilityLink elementId="c1" />
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Show traceability →" }))
+    expect(traceability.onShowTrace).toHaveBeenCalledWith("c1")
   })
 })
 

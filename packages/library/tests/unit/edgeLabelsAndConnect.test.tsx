@@ -283,36 +283,36 @@ describe("connection rules", () => {
     expect(refusalReason(bpmnNodes, "gw", "t2")).toBe("bpmnCrossPool")
   })
 
-  it("refuses a message flow inside one pool (end event -> task, task -> start event)", () => {
+  it("refuses a message flow inside one pool, and keeps develop's sequence flows at start / end events", () => {
     const nodes = [
       ...bpmnNodes,
       { id: "end1", type: "bpmnEndEvent", parentId: "p1" },
       { id: "start1", type: "bpmnStartEvent", parentId: "p1" },
       { id: "start2", type: "bpmnStartEvent", parentId: "lane" },
-      { id: "loneEnd", type: "bpmnEndEvent" },
-      { id: "loneTask", type: "bpmnTask" },
     ]
-    // Only a message flow fits these pairs (no sequence flow out of an end
-    // event or into a start event), and both ends share a pool.
+    // Develop draws a sequence flow out of an end event and into a start event.
     expect(
-      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t1")
-    ).toBeNull()
+      resolveCrossPoolFlowType("BPMNSequenceFlow", nodes, "end1", "t1")
+    ).toBe("BPMNSequenceFlow")
     expect(
-      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start1")
-    ).toBeNull()
+      resolveCrossPoolFlowType("BPMNSequenceFlow", nodes, "t1", "start1")
+    ).toBe("BPMNSequenceFlow")
+    // A pool and a task in it: only a message flow fits, and both ends share the pool.
     expect(
-      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "loneEnd", "loneTask")
+      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "p1", "t1")
     ).toBeNull()
-    expect(refusalReason(nodes, "end1", "t1")).toBe("bpmnMessageSamePool")
-    expect(refusalReason(nodes, "t1", "start1")).toBe("bpmnMessageSamePool")
+    expect(refusalReason(nodes, "p1", "t1")).toBe("bpmnMessageSamePool")
     expect(REFUSAL_MESSAGES.bpmnMessageSamePool).toMatch(/different pools/)
     // Across pools it stays a message flow.
     expect(
-      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "end1", "t2")
+      resolveCrossPoolFlowType("BPMNSequenceFlow", nodes, "end1", "t2")
     ).toBe("BPMNMessageFlow")
     expect(
-      resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "t1", "start2")
+      resolveCrossPoolFlowType("BPMNSequenceFlow", nodes, "t1", "start2")
     ).toBe("BPMNMessageFlow")
+    expect(resolveCrossPoolFlowType("BPMNMessageFlow", nodes, "p1", "t2")).toBe(
+      "BPMNMessageFlow"
+    )
   })
 
   it("names why a connection was refused", () => {

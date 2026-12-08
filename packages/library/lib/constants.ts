@@ -97,6 +97,7 @@ import {
   DEFAULT_COMPONENT_STEREOTYPE,
   DEFAULT_SUBSYSTEM_STEREOTYPE,
 } from "@/nodes/componentDiagram/stereotypeDefaults"
+import { DEFAULT_COMPONENT_AGENT_ROLE } from "@/utils/agenticTokens"
 import { ClassType, UMLDiagramType } from "@/types"
 import { settingsService } from "@/services/settingsService"
 import { v4 as uuidv4 } from "uuid"
@@ -426,10 +427,7 @@ export type DropElementConfig = {
  * reference SVG components that import this file back, so reading them
  * while the import cycle is still initialising throws a TDZ error.
  */
-const buildDefaultDropElementConfigs = (): Record<
-  string,
-  ReadonlyArray<DropElementConfig>
-> => ({
+const buildDefaultDropElementConfigs = (): Record<string, ReadonlyArray<DropElementConfig>> => ({
   [UMLDiagramType.ClassDiagram]: [
     // Interface and Package are temporarily hidden from
     // the palette — the round-trip / generator surface for them is not
@@ -665,6 +663,17 @@ const buildDefaultDropElementConfigs = (): Record<
         name: "Component",
         isComponentHeaderShown: true,
         stereotype: DEFAULT_COMPONENT_STEREOTYPE,
+      },
+      svg: ComponentNodeSVG,
+    },
+    {
+      type: "component",
+      width: 180,
+      height: 120,
+      defaultData: {
+        name: "Agent",
+        isComponentHeaderShown: true,
+        stereotype: DEFAULT_COMPONENT_AGENT_ROLE,
       },
       svg: ComponentNodeSVG,
     },
@@ -1106,10 +1115,7 @@ const buildDefaultDropElementConfigs = (): Record<
       type: "Conv1DLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "conv1d_layer",
-        attributes: { name: "conv1d_layer" },
-      },
+      defaultData: { name: "conv1d_layer", attributes: { name: "conv1d_layer" } },
       svg: Conv1DLayerSVG,
       sectionLabel: "NN Layers",
       sectionLabelKey: "packages.NNDiagram.SectionLayers",
@@ -1118,20 +1124,14 @@ const buildDefaultDropElementConfigs = (): Record<
       type: "Conv2DLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "conv2d_layer",
-        attributes: { name: "conv2d_layer" },
-      },
+      defaultData: { name: "conv2d_layer", attributes: { name: "conv2d_layer" } },
       svg: Conv2DLayerSVG,
     },
     {
       type: "Conv3DLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "conv3d_layer",
-        attributes: { name: "conv3d_layer" },
-      },
+      defaultData: { name: "conv3d_layer", attributes: { name: "conv3d_layer" } },
       svg: Conv3DLayerSVG,
     },
     {
@@ -1177,50 +1177,35 @@ const buildDefaultDropElementConfigs = (): Record<
       type: "LinearLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "linear_layer",
-        attributes: { name: "linear_layer" },
-      },
+      defaultData: { name: "linear_layer", attributes: { name: "linear_layer" } },
       svg: LinearLayerSVG,
     },
     {
       type: "FlattenLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "flatten_layer",
-        attributes: { name: "flatten_layer" },
-      },
+      defaultData: { name: "flatten_layer", attributes: { name: "flatten_layer" } },
       svg: FlattenLayerSVG,
     },
     {
       type: "EmbeddingLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "embedding_layer",
-        attributes: { name: "embedding_layer" },
-      },
+      defaultData: { name: "embedding_layer", attributes: { name: "embedding_layer" } },
       svg: EmbeddingLayerSVG,
     },
     {
       type: "DropoutLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "dropout_layer",
-        attributes: { name: "dropout_layer" },
-      },
+      defaultData: { name: "dropout_layer", attributes: { name: "dropout_layer" } },
       svg: DropoutLayerSVG,
     },
     {
       type: "LayerNormalizationLayer" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "layernorm_layer",
-        attributes: { name: "layernorm_layer" },
-      },
+      defaultData: { name: "layernorm_layer", attributes: { name: "layernorm_layer" } },
       svg: LayerNormalizationLayerSVG,
     },
     {
@@ -1266,10 +1251,7 @@ const buildDefaultDropElementConfigs = (): Record<
       type: "TrainingDataset" as never,
       width: 90,
       height: 100,
-      defaultData: {
-        name: "training_data",
-        attributes: { name: "training_data" },
-      },
+      defaultData: { name: "training_data", attributes: { name: "training_data" } },
       svg: TrainingDatasetSVG,
       sectionLabel: "NN Datasets",
       sectionLabelKey: "packages.NNDiagram.Datasets",
@@ -1342,10 +1324,7 @@ const buildDefaultDropElementConfigs = (): Record<
  */
 let _paletteRegistry: Record<string, ReadonlyArray<DropElementConfig>> | null =
   null
-const paletteRegistry = (): Record<
-  string,
-  ReadonlyArray<DropElementConfig>
-> => {
+const paletteRegistry = (): Record<string, ReadonlyArray<DropElementConfig>> => {
   if (_paletteRegistry) return _paletteRegistry
   _paletteRegistry = buildDefaultDropElementConfigs()
   // Built-in dynamic providers; a consumer registration made earlier wins,
@@ -1415,9 +1394,7 @@ export const dropElementConfigs: Readonly<
   get(_target, prop: string) {
     const registry = paletteRegistry()
     const staticEntries =
-      prop in registry
-        ? registry[prop]
-        : ([] as ReadonlyArray<DropElementConfig>)
+      prop in registry ? registry[prop] : ([] as ReadonlyArray<DropElementConfig>)
     const provider = _dynamicPaletteProviders[prop]
     if (!provider) return staticEntries
     return [...staticEntries, ...provider()]
@@ -1434,7 +1411,8 @@ export const dropElementConfigs: Readonly<
  * sidebar render (the meta-model is static) to stay clear of import
  * cycles at module-evaluation time.
  */
-let _userDiagramMetaClassEntries: ReadonlyArray<DropElementConfig> | null = null
+let _userDiagramMetaClassEntries: ReadonlyArray<DropElementConfig> | null =
+  null
 const getUserDiagramMetaClassEntries = (): ReadonlyArray<DropElementConfig> =>
   (_userDiagramMetaClassEntries ??= getUserModelNamePaletteEntries().map(
     (entry) => ({
@@ -1454,8 +1432,6 @@ const getUserDiagramMetaClassEntries = (): ReadonlyArray<DropElementConfig> =>
         // and the link inspector's association dropdown stays empty.
         classId: entry.classId,
         className: entry.className,
-        ...(entry.displayLabel && { displayLabel: entry.displayLabel }),
-        ...(entry.icon && { icon: entry.icon }),
         attributes: entry.attributes.map((a) => ({
           id: a.id,
           name: a.name,
@@ -1469,6 +1445,9 @@ const getUserDiagramMetaClassEntries = (): ReadonlyArray<DropElementConfig> =>
         // preferred UserDiagram preview). The inspector exposes a toggle
         // to opt into the attributes view.
         view: "icon" as const,
+        // Attribute chip (age, gender, nationality): its header and glyph.
+        ...(entry.displayLabel ? { displayLabel: entry.displayLabel } : {}),
+        ...(entry.icon ? { icon: entry.icon } : {}),
       },
       svg: entry.svg,
     })

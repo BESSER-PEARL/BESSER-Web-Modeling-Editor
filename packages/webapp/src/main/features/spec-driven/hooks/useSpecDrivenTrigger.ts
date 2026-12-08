@@ -94,6 +94,7 @@ import {
   openByokDialog,
   readLiveSpecDrivenRun,
   releaseRunSlot,
+  requestTestApp,
   resetRun,
   setApiKeyPresent,
   setLastRunForProject,
@@ -123,6 +124,7 @@ import {
 import {
   followSpecDrivenRun,
   startSpecDrivenRun,
+  type SpecDrivenRunHandle,
   type StartSpecDrivenRunParams,
 } from '../services/specDrivenSseClient';
 import { archiveTtlSeconds, getSpecDrivenConfig, resolveFreeRunModel } from '../../../shared/services/specDrivenConfig';
@@ -174,6 +176,16 @@ const emptyCard = (liveKey: string): SpecDrivenMessageState => ({
   text: '',
   status: 'running',
 });
+
+/**
+ * The request of this page's latest run, kept in memory only, so an
+ * interrupted run can be resumed: the server accepts a resume only with the
+ * run's own instructions and model, which the editor does not store.
+ */
+let resumableRun: { runId: string; projectId: string; params: StartSpecDrivenRunParams } | null = null;
+
+/** Whether this page can resume run `runId` (its card must also say the server kept it). */
+export const canResumeSpecDrivenRun = (runId: string | undefined): boolean => !!runId && resumableRun?.runId === runId;
 
 /**
  * Whether the user's Stop ended the run, so its output is partial: the server
@@ -260,6 +272,8 @@ export interface UseSpecDrivenTriggerOptions {
 export interface UseSpecDrivenTriggerReturn {
   handleTrigger: (payload: TriggerSpecDrivenPayload) => Promise<void>;
   abortActive: () => void;
+  /** Resume an interrupted run this page started; offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
 }
 
 export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseSpecDrivenTriggerReturn {
@@ -496,13 +510,18 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
    * reducer are never overwritten.
    */
   const finalizeLiveRun = useCallback(
-    (liveKey: string, messageId: string, opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number } = {}) => {
+    (
+      liveKey: string,
+      messageId: string,
+      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean } = {},
+    ) => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
       if (!live) return;
       dispatch(liveRunEnded({ key: liveKey }));
       const snapshot: SpecDrivenMessageState = {
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
+        ...(opts.stoppedByUser ? { stoppedByUser: true } : {}),
         liveKey: undefined,
         status: live.status === 'running' ? (opts.statusIfRunning ?? 'done') : live.status,
       };
@@ -611,6 +630,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         }
         case 'phase_update':
         case 'step':
+        case 'checklist':
         case 'tool_call':
         case 'findings':
         case 'text':
@@ -681,10 +701,28 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
           // slice (same-session fast path) and localStorage (survives a
           // reload). The next `startRun` reads this back and, while still
           // within the download TTL, sends `mode:'modify'` + base_run_id.
-          // A run the user stopped is not a base: the previous record stays.
-          if (doneRunId && run.projectId && !stoppedByUser) {
+          // A run the user stopped is a base too: its files are kept and the next edit builds on them.
+          if (doneRunId && run.projectId) {
             dispatch(setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }));
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
+            // The shell updates the project's test app with this run's app, if it has one and the run is clean.
+            dispatch(
+              requestTestApp({
+                runId: doneRunId,
+                projectId: run.projectId,
+                automatic: true,
+                // The run card's own count where the backend tells them apart: `blockerCount` also holds
+                // findings that are only not confirmed.
+                clean:
+                  !incomplete &&
+                  (unresolvedBlockerCount({
+                    blockerCount,
+                    notConfirmedCount,
+                    unresolvedBlockerCount: realBlockerCount,
+                    unverified,
+                  }) ?? blockerCount) === 0,
+              }),
+            );
           }
           // A whole result of a project: a linked one may push it to GitHub.
           if (doneRunId && run.projectId && !stoppedByUser && !incomplete) {
@@ -696,7 +734,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
           // Download button instead, and the backend keeps the file for
           // ~30 min. Snapshot the finished card into the chat message
           // and drop the live entry.
-          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt });
+          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt, stoppedByUser });
           {
             // Concrete "what was generated" summary from the backend done
             // event: how many files, which generator, and the top-level
@@ -940,23 +978,28 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
     abortActiveInternalRef.current();
   }, []);
 
-  const recoveryProjectId = currentProjectRef.current?.id;
-
-  // A page reload destroys React state and the old fetch reader, but the
-  // backend worker now continues independently. Recreate a live card and
-  // replay its durable event log. Two assistant surfaces mount this hook;
-  // the global run-slot claim ensures exactly one becomes the subscriber.
-  // The pointer is shared by every tab, so the run is adopted only when no
-  // live tab still owns it (a reload or a closed tab releases ownership).
-  useEffect(() => {
-    const saved = readActiveSpecDrivenRun(recoveryProjectId);
-    if (!saved || !recoveryProjectId || saved.projectId !== recoveryProjectId) return;
-    if (isRunningRef.current) return;
-    void (async () => {
+  /**
+   * Show a run the server already holds on a new card, until it ends: one that
+   * survived a page reload (`open` replays its events) or an interrupted one
+   * the user resumes (`open` posts the resume; `resumed` is its request).
+   */
+  const followRun = useCallback(
+    async (
+      saved: { runId: string; projectId: string; startedAt: number },
+      open: () => SpecDrivenRunHandle,
+      resumed?: StartSpecDrivenRunParams,
+    ) => {
       const releaseOwnership = await claimSpecDrivenRunOwnership(saved.runId, {
         ifAvailable: true,
       });
-      if (!releaseOwnership) return;
+      if (!releaseOwnership) {
+        if (resumed) {
+          appendErrorToChat(
+            'Spec-Driven Agent is already running on this project in another tab — please wait for it to finish there.',
+          );
+        }
+        return;
+      }
       // The adopted run is this project's run: no other tab starts one meanwhile.
       const releaseProject = await claimSpecDrivenProjectRun(saved.projectId);
       if (isRunningRef.current || currentProjectRef.current?.id !== saved.projectId || !dispatch(tryClaimRunSlot())) {
@@ -994,21 +1037,25 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         properties: runProperties({ ...tier, explicitMode: false, reattached: true }),
         startedAt: saved.startedAt,
       };
-      track('spec_run_reattached', { ...runAnalyticsRef.current.properties, age_ms: Date.now() - saved.startedAt });
+      if (resumed) {
+        runTraceRef.current = newRunTraceState((resumed.requirements ?? []).map((r) => r.id));
+      } else {
+        track('spec_run_reattached', { ...runAnalyticsRef.current.properties, age_ms: Date.now() - saved.startedAt });
+      }
       // The running card itself is intentionally not persisted. Replay from the
       // beginning so the new card reconstructs every phase and tool entry.
       lastSequenceRef.current = 0;
       activeCardRef.current = { liveKey, streamingId };
       setIsGenerating(false);
 
-      const handle = followSpecDrivenRun(saved.runId, 0);
+      const handle = open();
       abortRef.current = handle.abort;
       const runCtx = {
         liveKey,
         streamingId,
         projectId: saved.projectId,
+        mode: resumed?.mode,
       };
-
       let terminalEventSeen = false;
       try {
         for await (const event of handle.events) {
@@ -1051,8 +1098,12 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
             }),
           );
           finalizeLiveRun(liveKey, streamingId, { statusIfRunning: 'error' });
-          appendErrorToChat(`Could not reconnect to generation ${saved.runId.slice(0, 8)}: ${message}`);
-          reportError('Could not reconnect to the active generation', { error });
+          appendErrorToChat(
+            `Could not ${resumed ? 'resume' : 'reconnect to'} generation ${saved.runId.slice(0, 8)}: ${message}`,
+          );
+          reportError(resumed ? 'Could not resume the generation' : 'Could not reconnect to the active generation', {
+            error,
+          });
           reportRunFinished(
             {
               ok: false,
@@ -1074,19 +1125,63 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         releaseProject();
         if (mountedRef.current) setIsGenerating(false);
       }
-    })();
-  }, [
-    appendAssistantMessage,
-    appendErrorToChat,
-    clearFailsafeTimer,
-    currentProjectRef,
-    dispatch,
-    finalizeLiveRun,
-    handleSseEvent,
-    recoveryProjectId,
-    reportRunFinished,
-    setIsGenerating,
-  ]);
+    },
+    [
+      appendAssistantMessage,
+      appendErrorToChat,
+      clearFailsafeTimer,
+      currentProjectRef,
+      dispatch,
+      finalizeLiveRun,
+      handleSseEvent,
+      reportRunFinished,
+      setIsGenerating,
+    ],
+  );
+
+  const recoveryProjectId = currentProjectRef.current?.id;
+
+  // A page reload destroys React state and the old fetch reader, but the
+  // backend worker now continues independently. Recreate a live card and
+  // replay its durable event log. Two assistant surfaces mount this hook;
+  // the global run-slot claim ensures exactly one becomes the subscriber.
+  // The pointer is shared by every tab, so the run is adopted only when no
+  // live tab still owns it (a reload or a closed tab releases ownership).
+  useEffect(() => {
+    const saved = readActiveSpecDrivenRun(recoveryProjectId);
+    if (!saved || !recoveryProjectId || saved.projectId !== recoveryProjectId) return;
+    if (isRunningRef.current) return;
+    void followRun(saved, () => followSpecDrivenRun(saved.runId, 0));
+  }, [followRun, recoveryProjectId]);
+
+  /**
+   * Resume the interrupted run `runId` on a new card (see
+   * `canResumeSpecDrivenRun`), sending the request it was started with.
+   */
+  const resumeRun = useCallback(
+    (runId: string) => {
+      const resumable = resumableRun;
+      if (resumable?.runId !== runId) return;
+      if (isRunningRef.current || dispatch(isSpecDrivenRunActive())) {
+        appendErrorToChat('Spec-Driven Agent is already running — please wait for it to finish or click Stop.');
+        return;
+      }
+      // The new card carries the run from here; the old one stops offering Resume.
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.specDriven?.runId === runId && m.specDriven.resumable
+            ? { ...m, specDriven: { ...m.specDriven, resumable: false } }
+            : m,
+        ),
+      );
+      void followRun(
+        { runId, projectId: resumable.projectId, startedAt: Date.now() },
+        () => startSpecDrivenRun({ ...resumable.params, onRunAccepted: undefined, resumeRunId: runId }),
+        resumable.params,
+      );
+    },
+    [appendErrorToChat, dispatch, followRun, setMessages],
+  );
 
   /**
    * Do the actual SSE run after we know we have a key. Kept separate so
@@ -1411,6 +1506,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         followupStatesNothingNew: payload.rememberNewest === false,
         onRunAccepted: (runId) => {
           currentRunIdRef.current = runId;
+          resumableRun = { runId, projectId: project.id, params: runParams };
           recordRunSeedModel(runId, seedModel, seedContext());
           ownership.claim = claimSpecDrivenRunOwnership(runId);
           writeActiveSpecDrivenRun({
@@ -1438,6 +1534,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
       recordProjectRunRequest(project.id, payload.instructions, payload.rememberNewest !== false);
 
       let handle;
+      resumableRun = null;
       try {
         handle = startSpecDrivenRun(runParams);
       } catch (err) {
@@ -1726,5 +1823,5 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
   // invoke the same abort logic without circular deps.
   abortActiveInternalRef.current = abortActive;
 
-  return { handleTrigger, abortActive };
+  return { handleTrigger, abortActive, resumeRun };
 }

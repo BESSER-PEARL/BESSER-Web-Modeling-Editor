@@ -2,7 +2,7 @@
  * The run card's trace view (#649): what each phase took, and the validation
  * findings with the fix attempts between them.
  *
- * The timeline is a recorded run (2026-11-17): one blocker on
+ * The timeline is run t3-bare (2026-11-17, claude-sonnet-5-5): one blocker on
  * the first check, fixed in one attempt of three tool calls, $0.1254 in 35.3 s.
  */
 import { describe, expect, it } from 'vitest';

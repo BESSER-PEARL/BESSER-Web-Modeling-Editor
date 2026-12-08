@@ -937,13 +937,6 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   // migration). Cheap and idempotent on canonical v4 data.
   obj = migrateProjectToV5(obj);
 
-  // Back-compat (on the v4 models): the BPMN derivation drew a direction-less collaboration each way
-  // between two lanes, and the backend allows one per pair; retired dependency kinds are renamed.
-  for (const diagram of obj.diagrams.ComponentDiagram ?? []) {
-    foldLegacyCollaborations(diagram.model);
-    renameRetiredEdgeKinds(diagram.model);
-  }
-
   // Retrofit v3 personalized-variant snapshots. `migrateProjectToV5` walks
   // only each diagram's `model`, never `config.personalizedVariants[].model`
   // — and the shipped gym-agent template stamps `schemaVersion: 5` while
@@ -952,6 +945,15 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   // dropping v3 snapshots from the variant dropdown. Un-gated: idempotent
   // and cheap on canonical v4 data.
   retrofitAgentVariantSnapshots(obj);
+
+  // Back-compat: the BPMN derivation drew a direction-less collaboration each way
+  // between two lanes; the backend allows one per pair. Runs on the lifted v4 models.
+  for (const diagram of obj.diagrams.ComponentDiagram ?? []) {
+    const model = diagram.model as UMLModel | undefined;
+    if (!model || !Array.isArray(model.edges)) continue;
+    foldLegacyCollaborations(model);
+    renameRetiredEdgeKinds(model);
+  }
 
   // Migrate v5 → v6: Component and Deployment diagrams became project types
   if (!obj.schemaVersion || obj.schemaVersion < 6) {
@@ -970,23 +972,18 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   return obj;
 };
 
-type ComponentDependencyData = { stereotype?: string; collaborationDirection?: string };
-
-/** The ComponentDependency edges of a v4 Component model; none for anything else (a model left in v3). */
-const componentDependencies = (model: unknown): UMLModel['edges'] => {
-  const edges = (model as { edges?: unknown } | undefined)?.edges;
-  return Array.isArray(edges) ? (edges as UMLModel['edges']).filter((e) => e.type === 'ComponentDependency') : [];
-};
-const dependencyData = (edge: UMLModel['edges'][number]): ComponentDependencyData =>
-  (edge.data ?? {}) as ComponentDependencyData;
+type ComponentEdgeData = { stereotype?: string; collaborationDirection?: string };
 
 /** Keeps the first of two opposite direction-less collaborations, as reciprocal, and drops the other. */
-const foldLegacyCollaborations = (model: unknown): void => {
-  const legacy = componentDependencies(model).filter(
-    (edge) =>
-      getComponentEdgeKind(dependencyData(edge).stereotype) === 'collaborates' &&
-      dependencyData(edge).collaborationDirection === undefined,
-  );
+const foldLegacyCollaborations = (model: UMLModel): void => {
+  const legacy = model.edges.filter((edge) => {
+    const data = edge.data as ComponentEdgeData | undefined;
+    return (
+      edge.type === 'ComponentDependency' &&
+      getComponentEdgeKind(data?.stereotype) === 'collaborates' &&
+      data?.collaborationDirection === undefined
+    );
+  });
   const dropped = new Set<string>();
   for (const edge of legacy) {
     if (dropped.has(edge.id)) continue;
@@ -995,27 +992,21 @@ const foldLegacyCollaborations = (model: unknown): void => {
         other.id !== edge.id && !dropped.has(other.id) && other.source === edge.target && other.target === edge.source,
     );
     if (!reverse) continue;
-    edge.data = { ...edge.data, collaborationDirection: 'reciprocal' };
+    (edge.data as ComponentEdgeData).collaborationDirection = 'reciprocal';
     dropped.add(reverse.id);
     console.warn(`[project-migration] Merged collaboration ${reverse.id} into reciprocal ${edge.id}.`);
   }
-  if (dropped.size > 0) {
-    const m = model as UMLModel;
-    m.edges = m.edges.filter((edge) => !dropped.has(edge.id));
-  }
+  if (dropped.size > 0) model.edges = model.edges.filter((edge) => !dropped.has(edge.id));
 };
 
 /** Renames a stored «has» / «revises» to «knows» / «submits» where the endpoints fit, as the backend reads them. */
-const renameRetiredEdgeKinds = (model: unknown): void => {
-  const nodes = ((model as { nodes?: unknown } | undefined)?.nodes ?? []) as UMLModel['nodes'];
-  if (!Array.isArray(nodes)) return;
-  const stereotypeOf = (id: string): string | undefined => {
-    const value = nodes.find((node) => node.id === id)?.data?.stereotype;
-    return typeof value === 'string' ? value : undefined;
-  };
-  for (const edge of componentDependencies(model)) {
-    const { stereotype } = dependencyData(edge);
-    const retired = getRetiredEdgeKind(stereotype);
+const renameRetiredEdgeKinds = (model: UMLModel): void => {
+  const stereotypeOf = (id: string) =>
+    (model.nodes.find((node) => node.id === id)?.data as { stereotype?: string } | undefined)?.stereotype;
+  for (const edge of model.edges) {
+    if (edge.type !== 'ComponentDependency') continue;
+    const data = edge.data as ComponentEdgeData;
+    const retired = getRetiredEdgeKind(data.stereotype);
     if (retired !== 'has' && retired !== 'revises') continue;
     const successor = retiredEdgeKindSuccessor(
       retired,
@@ -1024,12 +1015,9 @@ const renameRetiredEdgeKinds = (model: unknown): void => {
       edge.source !== edge.target,
     );
     if (!successor) continue;
-    edge.data = {
-      ...edge.data,
-      stereotype: stereotypeTokens(stereotype)
-        .map((token) => (token === retired ? successor : token))
-        .join(' '),
-    };
+    data.stereotype = stereotypeTokens(data.stereotype)
+      .map((token) => (token === retired ? successor : token))
+      .join(' ');
   }
 };
 

@@ -35,7 +35,7 @@ import type {
   SpecDrivenWarningView,
   TriggerSpecDrivenPayload,
 } from '../types';
-import { extractTokenUsage, extractVerification, readChecksOff, readRunTotals } from './runReadouts';
+import { extractTokenUsage, extractVerification, readChecklist, readChecksOff, readRunTotals } from './runReadouts';
 
 export { extractTokenUsage, extractVerification, phaseStats, unresolvedBlockerCount } from './runReadouts';
 
@@ -172,6 +172,9 @@ export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDr
         },
       };
     }
+    case 'checklist': {
+      return { ...card, checklist: readChecklist(event.items) };
+    }
     case 'tool_call': {
       const phases = [...card.phases];
       if (phases.length === 0) {
@@ -185,10 +188,11 @@ export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDr
           { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
         ],
       };
-      return { ...card, phases };
+      return { ...card, phases, noteBreak: true };
     }
     case 'text': {
-      return { ...card, text: card.text + event.delta };
+      const noteStart = card.noteBreak ? card.text.length : card.noteStart;
+      return { ...card, text: card.text + event.delta, noteStart, noteBreak: false };
     }
     case 'model_update': {
       const note =
@@ -270,6 +274,7 @@ export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDr
             event.unverifiedReason.trim() && { unverifiedReason: event.unverifiedReason.trim() }),
         }),
         ...(checksOff && { checksOff }),
+        ...(event.finishedEarly === true && { finishedEarly: true }),
         generatorUsed: typeof event.recipe?.generator_used === 'string' ? event.recipe.generator_used : undefined,
         fileCount: typeof event.fileCount === 'number' && event.fileCount > 0 ? event.fileCount : undefined,
         tokensUsed: typeof event.tokensUsed === 'number' && event.tokensUsed > 0 ? event.tokensUsed : undefined,
@@ -307,6 +312,10 @@ export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDr
         changedFiles: Array.isArray(event.changedFiles) ? event.changedFiles : undefined,
         changedFileCount: typeof event.changedFileCount === 'number' ? event.changedFileCount : undefined,
         modelChanges: Array.isArray(event.modelChanges) ? event.modelChanges : undefined,
+        ...(event.updatedModel &&
+          Array.isArray(event.updatedModel.changes) && {
+            updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
+          }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card
@@ -334,6 +343,8 @@ export function applySpecDrivenEvent(card: SpecDrivenMessageState, event: SpecDr
         ...card,
         status: 'error',
         step: undefined,
+        // Only a run the server lost (restart) or gave up on (disconnect) carries it.
+        ...(event.resumeAvailable === true ? { resumable: true } : {}),
         warnings: [...card.warnings, { code: event.code, message: event.message, severity: 'error' as const }],
       };
     }
@@ -382,6 +393,28 @@ export interface SpecDrivenState {
    * survives a reload; this in-memory copy is the same-session fast path.
    */
   lastRunByProject: Record<string, { runId: string; at: number }>;
+  /**
+   * The project's test app as the shell publishes it, so a run card can offer
+   * "Try the app" (no app yet) or "Update the test app anyway"; null while
+   * test links are off.
+   */
+  testApp: { hasApp: boolean } | null;
+  /** A finished run's app to deploy as the test app, until the shell takes it. */
+  testAppRequest: TestAppRequest | null;
+}
+
+/**
+ * Deploy run `runId`'s app as the test app. `automatic`: sent by every finished
+ * run; the shell updates an existing test app with it only when the run was
+ * `clean` (no blockers, not incomplete), and never creates the first one, whose
+ * public link must come from a click. Otherwise a click on the run card.
+ */
+export interface TestAppRequest {
+  runId: string;
+  automatic: boolean;
+  clean: boolean;
+  /** The run's project (automatic requests); a click is for the open project. */
+  projectId?: string;
 }
 
 /** Initial card state for a freshly started live run. */
@@ -401,6 +434,8 @@ const initialState: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
 };
 
 /** Error codes that are non-terminal warnings — the stream continues. */
@@ -530,6 +565,15 @@ const specDrivenSlice = createSlice({
       if (!projectId || !runId) return;
       state.lastRunByProject[projectId] = { runId, at };
     },
+    setTestApp(state, action: PayloadAction<SpecDrivenState['testApp']>) {
+      state.testApp = action.payload;
+    },
+    requestTestApp(state, action: PayloadAction<TestAppRequest>) {
+      state.testAppRequest = action.payload;
+    },
+    clearTestAppRequest(state) {
+      state.testAppRequest = null;
+    },
   },
 });
 
@@ -549,6 +593,9 @@ export const {
   liveRunEnded,
   resetRun,
   setLastRunForProject,
+  setTestApp,
+  requestTestApp,
+  clearTestAppRequest,
 } = specDrivenSlice.actions;
 
 export const specDrivenReducer = specDrivenSlice.reducer;

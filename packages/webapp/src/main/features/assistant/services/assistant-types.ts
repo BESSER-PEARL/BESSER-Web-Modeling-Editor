@@ -117,6 +117,11 @@ export interface AssistantWorkspaceContext
   generationKey?: GenerationKey;
   /** The project's last Spec-Driven run known to this browser. */
   lastGeneration?: AssistantLastGeneration;
+  /**
+   * Where the next change goes, the generated app or the model; only while the project has a generated app.
+   * The agent reads it (`context.changeTarget`) although protocol 2.4 does not type it yet.
+   */
+  changeTarget?: 'app' | 'model';
   /** Editor extras the agent ignores. */
   projectName?: string;
   projectMetadata?: ProjectMetadata;

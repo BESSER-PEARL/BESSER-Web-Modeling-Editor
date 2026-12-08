@@ -16,7 +16,8 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({ open, de
   const { t } = useTranslation();
   // Redeploys reuse the existing render.yaml suffix so the live frontend URL
   // is stable. On a first deploy we still send the user through Render's
-  // "Create Blueprint" flow since no services exist yet.
+  // "Create Blueprint" flow since no services exist yet, and link the app's
+  // future URL beside it when the backend returned one.
   const deploymentType = deploymentResult?.deployment_type ?? 'webapp';
   const isAgentDeployment = deploymentType === 'agent';
   const isRedeploy = deploymentResult?.is_first_deploy === false;
@@ -25,12 +26,8 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({ open, de
   const renderUrl = deploymentResult?.deployment_urls.render;
   const liveTarget = isAgentDeployment ? liveAgent : liveFrontend;
   const primaryUrl = isRedeploy && liveTarget ? liveTarget : renderUrl;
-  const primaryLabel =
-    isRedeploy && liveTarget
-      ? isAgentDeployment
-        ? t('deploy.result.openLiveAgent')
-        : t('deploy.result.openLiveApp')
-      : t('deploy.result.openRenderDeployment');
+  const liveLabel = isAgentDeployment ? t('deploy.result.openLiveAgent') : t('deploy.result.openLiveApp');
+  const primaryLabel = isRedeploy && liveTarget ? liveLabel : t('deploy.result.openRenderDeployment');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -79,6 +76,16 @@ export const DeployResultDialog: React.FC<DeployResultDialogProps> = ({ open, de
                   {primaryLabel}
                 </a>
               </Button>
+            )}
+            {!isRedeploy && liveTarget && (
+              <div className="flex flex-col gap-1">
+                <Button asChild variant="outline" className="w-full">
+                  <a href={liveTarget} target="_blank" rel="noopener noreferrer">
+                    {liveLabel}
+                  </a>
+                </Button>
+                <p className="text-xs text-muted-foreground">{t('deploy.result.liveAfterApply')}</p>
+              </div>
             )}
             {isRedeploy && (
               <Button asChild variant="outline" className="w-full">

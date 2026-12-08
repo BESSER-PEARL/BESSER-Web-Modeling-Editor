@@ -306,15 +306,32 @@ const modelsIn = (
 
 describe("stored routes on load", () => {
   // Before (Personalized Gym, ParaplegicUser): the ObjectLink edges kept the
-  // old renderer's full route as bends, Accessibility → Disability looping
-  // bottom → top through Disability.
+  // old renderer's full route as bends, looping bottom → top through the
+  // target box. Develop's template now links User → Disability directly; the
+  // old saved route is put back on that link to keep the case.
   it("re-attaches template ObjectLinks to facing sides instead of their saved route", () => {
-    const model = modelsIn("project/personalized_gym_agent.json").find(
-      (m) => m.type === "UserDiagram" && m.edges.length > 0
+    const profile = modelsIn("project/personalized_gym_agent.json").find(
+      (m) =>
+        m.type === "UserDiagram" && m.nodes.length === 2 && m.edges.length === 1
     )!
+    const savedRoute = [
+      { x: -387, y: -14 },
+      { x: -387, y: 26 },
+      { x: -294, y: 26 },
+      { x: -294, y: -161.75 },
+      { x: -151.9, y: -161.75 },
+      { x: -151.9, y: -83.5 },
+    ]
+    const model = {
+      nodes: profile.nodes,
+      edges: profile.edges.map((e) => ({
+        ...e,
+        data: { ...e.data, isManuallyLayouted: false, points: savedRoute },
+      })),
+    }
     const layout = computeFloatingLayout(model.nodes, model.edges)
     const rs = nodeRects(model.nodes)
-    expect(layout.size).toBe(model.edges.length)
+    expect(layout.size).toBe(1)
     for (const e of model.edges) {
       const g = layout.get(e.id)!
       expect(g.hasBends, e.id).toBe(false)

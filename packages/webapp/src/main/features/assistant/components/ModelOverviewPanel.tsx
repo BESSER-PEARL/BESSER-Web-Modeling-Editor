@@ -62,7 +62,6 @@ function activeDiagramModel(project: any, type: string): any {
 }
 
 interface ConstraintInfo {
-  /** The constraint node, or the class whose row holds it. */
   id: string;
   text: string;
 }
@@ -110,7 +109,8 @@ function parseClassDiagramV4(model: any): ParsedClassDiagram {
     });
     for (const row of rows(data.oclConstraints)) {
       const text = row?.expression ?? row?.constraint;
-      if (text) constraints.push({ id: row?.id ? String(row.id) : node.id, text: String(text) });
+      // A constraint row is shown on its class.
+      if (text) constraints.push({ id: node.id, text: String(text) });
     }
   }
 
@@ -307,11 +307,14 @@ export const ModelOverviewPanel: React.FC<{
             />
             <div className="space-y-2">
               {classes.map((cls, ci) => (
-                <div key={`${cls.id}-${ci}`} className="rounded-lg border border-border bg-card/60 px-1.5 py-1.5">
+                <div
+                  key={cls.id || `${cls.name}-${ci}`}
+                  className="rounded-lg border border-border bg-card/60 px-1.5 py-1.5"
+                >
                   <button
                     type="button"
                     onClick={() => onFocusElement(cls.id)}
-                    title={`Show ${cls.name} in the diagram`}
+                    title={t('assistant.modelOverview.showInDiagram', { name: cls.name })}
                     className={cn('flex min-w-0 items-center gap-2 rounded-md px-1.5 py-0.5', FOCUSABLE_ROW)}
                   >
                     <span className="min-w-0 truncate text-xs font-semibold tracking-tight">
@@ -327,10 +330,10 @@ export const ModelOverviewPanel: React.FC<{
                     <div className="mt-1 flex flex-wrap gap-1 px-1.5">
                       {cls.attributes.map((a, ai) => (
                         <button
-                          key={`${a.id}-${ai}`}
+                          key={a.id || `${a.name}-${ai}`}
                           type="button"
                           onClick={() => onFocusElement(a.id)}
-                          title={`Show ${a.name} in the diagram`}
+                          title={t('assistant.modelOverview.showInDiagram', { name: a.name })}
                           className={cn(
                             FOCUSABLE_ROW,
                             'w-auto rounded-full border border-border bg-muted/30 px-1.5 py-px font-mono text-3xs text-muted-foreground',
@@ -345,11 +348,11 @@ export const ModelOverviewPanel: React.FC<{
                       {cls.attributes.length > 0 && (
                         <ul className="mt-0.5">
                           {cls.attributes.map((a, ai) => (
-                            <li key={`${a.id}-${ai}`}>
+                            <li key={a.id || `${a.name}-${ai}`}>
                               <button
                                 type="button"
                                 onClick={() => onFocusElement(a.id)}
-                                title={`Show ${cls.name}.${a.name} in the diagram`}
+                                title={t('assistant.modelOverview.showInDiagram', { name: `${cls.name}.${a.name}` })}
                                 className={cn(
                                   'flex items-baseline justify-between gap-2 rounded-md px-1.5 py-0.5 text-2xs',
                                   FOCUSABLE_ROW,
@@ -385,7 +388,7 @@ export const ModelOverviewPanel: React.FC<{
             />
             <ul className="space-y-1">
               {relations.map((rel, i) => (
-                <li key={`${rel.id}-${i}`}>
+                <li key={rel.id || i}>
                   <button
                     type="button"
                     onClick={() => onFocusElement(rel.id)}

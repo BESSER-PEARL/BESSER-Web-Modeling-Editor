@@ -1,0 +1,240 @@
+/**
+ * Resuming an interrupted run. The backend keeps a checkpoint of a run it
+ * gave up on after a disconnect or lost in a restart, says so with
+ * `resumeAvailable`, and accepts `/spec-driven/resume/<id>` only with the
+ * run's own instructions and model. The card offers Resume for exactly those
+ * runs, and only while this page still holds the request it can send again.
+ */
+import React from 'react';
+import { Provider } from 'react-redux';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { store } from '@/main/app/store/store';
+import { conversationStore } from '@/main/features/assistant';
+import {
+  canResumeSpecDrivenRun,
+  useSpecDrivenTrigger,
+  type UseSpecDrivenTriggerReturn,
+} from '@/main/features/spec-driven/hooks/useSpecDrivenTrigger';
+import type { SpecDrivenEvent } from '@/main/features/spec-driven/types';
+import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseClient';
+import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '@/main/shared/constants/constant';
+
+vi.mock('react-toastify', () => ({
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock('@/main/features/spec-driven/services/specDrivenSseClient', () => ({
+  followSpecDrivenRun: vi.fn(() => ({
+    controller: new AbortController(),
+    abort: vi.fn(),
+    events: (async function* () {})(),
+  })),
+  startSpecDrivenRun: vi.fn(),
+}));
+
+vi.mock('@/main/shared/services/specDrivenConfig', async (importOriginal) => {
+  const mod = await importOriginal<any>();
+  return { ...mod, getSpecDrivenConfig: vi.fn(() => Promise.resolve(mod.FALLBACK_SMART_GEN_CONFIG)) };
+});
+
+const PROJECT_ID = 'proj-resume';
+const RUN = 'e'.repeat(32);
+const INSTRUCTIONS = 'Build a task board with projects and tasks.';
+
+function Surface({ apiRef }: { apiRef: { current: UseSpecDrivenTriggerReturn | null } }) {
+  const [, setIsGenerating] = React.useState(false);
+  const currentProjectRef = React.useRef<any>({
+    id: PROJECT_ID,
+    name: 'P',
+    diagrams: { ClassDiagram: [{ id: 'cd1', title: 'd', model: {} }] },
+    currentDiagramIndices: { ClassDiagram: 0 },
+  });
+  apiRef.current = useSpecDrivenTrigger({
+    currentProjectRef,
+    setMessages: conversationStore.setMessages,
+    setIsGenerating,
+  });
+  return null;
+}
+
+/** The next `startSpecDrivenRun` call accepts run `runId` and streams `events`. */
+function nextStream(events: SpecDrivenEvent[], runId: string = RUN) {
+  vi.mocked(sseClient.startSpecDrivenRun).mockImplementationOnce((params) => {
+    params.onRunAccepted?.(runId);
+    return {
+      controller: new AbortController(),
+      abort: () => {},
+      events: (async function* () {
+        for (const event of events) yield event;
+      })(),
+    } as ReturnType<typeof sseClient.startSpecDrivenRun>;
+  });
+}
+
+function mount() {
+  const api: { current: UseSpecDrivenTriggerReturn | null } = { current: null };
+  render(
+    <Provider store={store}>
+      <Surface apiRef={api} />
+    </Provider>,
+  );
+  return api;
+}
+
+async function runToTheEnd(api: { current: UseSpecDrivenTriggerReturn | null }) {
+  await act(async () => {
+    await api.current!.handleTrigger({
+      action: 'trigger_smart_generator',
+      instructions: INSTRUCTIONS,
+      planApproved: true,
+    });
+  });
+  await waitFor(() => expect(store.getState().specDriven.runStatus).toBe('idle'));
+}
+
+const start = (runId: string = RUN) => ({ event: 'start', runId, provider: 'anthropic' }) as SpecDrivenEvent;
+const abandoned = {
+  event: 'error',
+  code: 'CANCELLED',
+  reason: 'abandoned',
+  resumeAvailable: true,
+  message: 'Generation stopped after no browser reconnected within the configured grace period.',
+} as SpecDrivenEvent;
+const serverRestarted = {
+  event: 'error',
+  code: 'INTERNAL',
+  resumeAvailable: true,
+  message: 'The server restarted before this run finished.',
+} as SpecDrivenEvent;
+const done = {
+  event: 'done',
+  runId: RUN,
+  downloadUrl: `/spec-driven/download/${RUN}`,
+  fileName: 'app.zip',
+  isZip: true,
+} as SpecDrivenEvent;
+
+const runCards = () =>
+  conversationStore
+    .getMessages()
+    .filter((m) => m.specDriven?.runId === RUN)
+    .map((m) => m.specDriven!);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  conversationStore.clear();
+  window.sessionStorage.clear();
+  window.localStorage.clear();
+  window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-test');
+  window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('Resume on an interrupted run', () => {
+  it('is offered when the server gave the run up after a disconnect and kept a checkpoint', async () => {
+    const api = mount();
+    nextStream([start(), abandoned]);
+    await runToTheEnd(api);
+
+    expect(runCards()).toEqual([expect.objectContaining({ status: 'error', resumable: true })]);
+    expect(canResumeSpecDrivenRun(RUN)).toBe(true);
+  });
+
+  it('is offered when a server restart interrupted the run and kept a checkpoint', async () => {
+    const api = mount();
+    nextStream([start(), serverRestarted]);
+    await runToTheEnd(api);
+
+    expect(runCards()[0]).toMatchObject({ status: 'error', resumable: true });
+  });
+
+  it('is not offered when the server kept no checkpoint', async () => {
+    const api = mount();
+    nextStream([start(), { ...serverRestarted, resumeAvailable: false } as SpecDrivenEvent]);
+    await runToTheEnd(api);
+
+    expect(runCards()[0].resumable).toBeFalsy();
+  });
+
+  it('is not offered for a run the user stopped', async () => {
+    const api = mount();
+    nextStream([
+      start(),
+      { event: 'error', code: 'CANCELLED', reason: 'user', message: 'Cancelled by user.' } as SpecDrivenEvent,
+    ]);
+    await runToTheEnd(api);
+
+    expect(runCards()[0].resumable).toBeFalsy();
+  });
+
+  it('is not offered for a run that finished', async () => {
+    const api = mount();
+    nextStream([start(), done]);
+    await runToTheEnd(api);
+
+    expect(runCards()[0]).toMatchObject({ status: 'done' });
+    expect(runCards()[0].resumable).toBeFalsy();
+  });
+
+  it('resumes with the very request the run started with, and shows the run on a new card', async () => {
+    const api = mount();
+    nextStream([start(), abandoned]);
+    await runToTheEnd(api);
+    const original = vi.mocked(sseClient.startSpecDrivenRun).mock.calls[0][0];
+
+    nextStream([start(), done]);
+    await act(async () => {
+      api.current!.resumeRun(RUN);
+    });
+    await waitFor(() => expect(runCards()).toHaveLength(2));
+    await waitFor(() => expect(store.getState().specDriven.runStatus).toBe('idle'));
+
+    const resumed = vi.mocked(sseClient.startSpecDrivenRun).mock.calls[1][0];
+    expect(resumed.resumeRunId).toBe(RUN);
+    // The server checks the resume against the run's instructions and model.
+    expect(resumed.instructions).toBe(original.instructions);
+    expect(resumed.project).toBe(original.project);
+    expect(resumed.apiKey).toBe('sk-test');
+    expect(resumed.provider).toBe(original.provider);
+    expect(resumed.mode).toBe(original.mode);
+    // The old card hands over: it stops offering Resume; the new one shows the result.
+    const [oldCard, newCard] = runCards();
+    expect(oldCard).toMatchObject({ status: 'error', resumable: false });
+    expect(newCard).toMatchObject({ status: 'done' });
+  });
+
+  it('is offered again when the resumed run is interrupted too', async () => {
+    const api = mount();
+    nextStream([start(), abandoned]);
+    await runToTheEnd(api);
+    nextStream([start(), serverRestarted]);
+    await act(async () => {
+      api.current!.resumeRun(RUN);
+    });
+    await waitFor(() => expect(runCards()).toHaveLength(2));
+    await waitFor(() => expect(store.getState().specDriven.runStatus).toBe('idle'));
+
+    expect(runCards()[1]).toMatchObject({ status: 'error', resumable: true });
+    expect(canResumeSpecDrivenRun(RUN)).toBe(true);
+  });
+
+  it('is withdrawn once a newer run starts', async () => {
+    const api = mount();
+    nextStream([start(), abandoned]);
+    await runToTheEnd(api);
+    const NEWER = 'f'.repeat(32);
+    nextStream([start(NEWER), { ...done, runId: NEWER } as SpecDrivenEvent], NEWER);
+    await runToTheEnd(api);
+
+    expect(canResumeSpecDrivenRun(RUN)).toBe(false);
+    await act(async () => {
+      api.current!.resumeRun(RUN);
+    });
+    expect(sseClient.startSpecDrivenRun).toHaveBeenCalledTimes(2);
+  });
+});

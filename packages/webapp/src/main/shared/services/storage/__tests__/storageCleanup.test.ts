@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectStorageRepository } from '../ProjectStorageRepository';
 import { deleteStoredProjects, listStoredProjects } from '../storageCleanup';
-import { STORAGE_QUOTA_WARNING_EVENT, checkLocalStorageQuota, getLocalStorageUsageChars } from '../localStorageQuota';
+import { STORAGE_QUOTA_WARNING_EVENT, checkLocalStorageQuota, getLocalStorageUsageBytes } from '../localStorageQuota';
 import { writeStoredConversation, readStoredConversation } from '../assistantStorage';
 import { createDefaultProject, type BesserProject } from '../../../types/project';
 import {
@@ -73,7 +73,7 @@ describe('deleteStoredProjects', () => {
     const b = save('B', '2021-02-01T00:00:00.000Z');
     const keep = save('Keep', '2024-01-01T00:00:00.000Z');
     writeStoredConversation(a.id, '{"messages":[]}');
-    const before = getLocalStorageUsageChars();
+    const before = getLocalStorageUsageBytes();
 
     const result = deleteStoredProjects([a.id, b.id], keep.id);
 
@@ -83,7 +83,7 @@ describe('deleteStoredProjects', () => {
     expect(localStorage.getItem(`${localStorageProjectPrefix}${b.id}`)).toBeNull();
     expect(JSON.parse(localStorage.getItem(localStorageProjectsList)!)).toEqual([keep.id]);
     expect(readStoredConversation(a.id)).toBeNull();
-    expect(result.freedBytes).toBe(before - getLocalStorageUsageChars());
+    expect(result.freedBytes).toBe(before - getLocalStorageUsageBytes());
     expect(result.freedBytes).toBeGreaterThan(4000);
     expect(ProjectStorageRepository.loadProject(keep.id)?.name).toBe('Keep');
   });
@@ -128,13 +128,13 @@ describe('checkLocalStorageQuota', () => {
       checkLocalStorageQuota();
       expect(listener).not.toHaveBeenCalled();
 
-      // The quota is counted in characters: 4.1 Mi of them is past the 80% mark.
-      localStorage.setItem('besser_big', 'x'.repeat(4.1 * 1024 * 1024));
+      // The quota counts UTF-16 characters (~5M); 4.3M characters is past 80%.
+      localStorage.setItem('besser_big', 'x'.repeat(4.3 * 1024 * 1024));
       checkLocalStorageQuota();
       expect(listener).toHaveBeenCalledTimes(1);
       const detail = (listener.mock.calls[0][0] as CustomEvent).detail;
-      expect(detail.usageChars).toBeGreaterThanOrEqual(0.8 * 5 * 1024 * 1024);
-      expect(detail.limitChars).toBe(5 * 1024 * 1024);
+      expect(detail.usageBytes).toBeGreaterThanOrEqual(8 * 1024 * 1024);
+      expect(detail.limitBytes).toBe(10 * 1024 * 1024);
 
       // Rate-limited: a second save right after does not repeat it.
       checkLocalStorageQuota();

@@ -9,6 +9,8 @@ import {
   mergeSingletonBoxes,
   reinjectHiddenContainers,
 } from '../../shared/utils/user-profile-graph';
+// Stored profiles, bases and variants may predate the v4 migration.
+import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 /**
  * useGeneratorExecution
  *
@@ -32,6 +34,10 @@ import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch } from '../../app/store/hooks';
 import { notifyError, reportError } from '../../shared/services/errors/reportError';
+import {
+  resolveAgentModelsForGeneration,
+  withSharedAgentComponents,
+} from '../../shared/services/agent-variants/agent-variants-service';
 import { useProject } from '../../app/hooks/useProject';
 import { elapsedMs, errorProperties, track, type ModelMetrics } from '../../shared/services/analytics/events';
 import { BACKEND_URL, SHOW_FULL_AGENT_CONFIGURATION } from '../../shared/constants/constant';
@@ -79,6 +85,7 @@ import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
+import { countModelElements } from '../../shared/utils/modelElementCount';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -205,16 +212,17 @@ export function getModelMetrics(project: BesserProject | undefined): ModelMetric
     classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.methods) ? n.data.methods.length : 0), 0) +
     countByType(['ClassMethod']);
   const relationshipsCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  const elementsCount = countModelElements(model);
 
   return {
-    elements_count: nodes.length,
+    elements_count: elementsCount,
     classes_count: classesCount,
     abstract_classes_count: abstractClassesCount,
     attributes_count: attributesCount,
     methods_count: methodsCount,
     enumerations_count: enumerationsCount,
     relationships_count: relationshipsCount,
-    total_size: nodes.length + relationshipsCount,
+    total_size: elementsCount + relationshipsCount,
   };
 }
 
@@ -252,9 +260,9 @@ export function trackGeneration(
     return;
   }
   if (result.reason === 'unmounted') return;
-  if (result.reason === 'warnings_declined' || result.reason === 'read_aloud_audio_declined') {
+  if (result.reason === 'warnings_declined') {
     const { duration_ms: _durationMs, ...blocked } = base;
-    track('generator_blocked', { ...blocked, reason: result.reason });
+    track('generator_blocked', { ...blocked, reason: 'warnings_declined' });
     return;
   }
   track('generator_failed', {
@@ -1434,6 +1442,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
     const profileModels = mergeProfileModels(
       LocalStorageRepository.getUserProfiles()
+        .map((profile) => ({ ...profile, model: asV4(profile.model) }))
         .filter((profile) => isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram)
         .map((profile) => ({ id: profile.id, model: profile.model as UMLModel })),
       (currentProject?.diagrams?.UserDiagram ?? [])
@@ -1454,8 +1463,9 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
       const profileByName = new Map<string, { id: string; name: string; model: Record<string, any> }>();
       for (const profile of localProfiles) {
-        if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-          profileByName.set(profile.name, { id: profile.id, name: profile.name, model: profile.model });
+        const model = asV4(profile.model);
+        if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+          profileByName.set(profile.name, { id: profile.id, name: profile.name, model });
         }
       }
       for (const profile of projectProfiles) {
@@ -1475,7 +1485,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
           const config = configById.get(entry.agentConfigurationId) || null;
           const variantModel = variantByConfigurationId.get(entry.agentConfigurationId)?.model;
           const fallbackAgentModel = config?.personalizedAgentModel || config?.baseAgentModel || null;
-          const agentModel = variantModel || fallbackAgentModel;
+          const storedAgentModel = asV4(variantModel || fallbackAgentModel);
+          const liveAgentModel =
+            activeAgentDiagram && isUMLModel(activeAgentDiagram.model) ? (activeAgentDiagram.model as UMLModel) : null;
+          const agentModel =
+            storedAgentModel && liveAgentModel
+              ? withSharedAgentComponents(storedAgentModel as UMLModel, liveAgentModel)
+              : storedAgentModel;
 
           if (!profile || !agentModel || !config) {
             return null;
@@ -1509,25 +1525,11 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
         personalizationMapping,
       };
 
-      // Personalization codegen rebuilds every variant on top of the model the
-      // backend receives. Send the un-personalized base from localStorage so
-      // generation is deterministic — without this, whichever variant is
-      // active in the editor would silently become the new "base" each variant
-      // is layered onto.
-      const baseAgentDiagramId = activeAgentDiagram?.id;
-      const storedBase = baseAgentDiagramId ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId) : null;
-      if (storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram) {
-        agentModelOverride = storedBase;
-      } else {
-        // No stored base resolved — generation falls back to the active editor
-        // model, which may be a personalized variant rather than the
-        // un-personalized base. Surface it instead of silently shipping the
-        // wrong base.
-        console.warn(
-          '[generation] Personalization mode could not resolve a stored agent base model; ' +
-            'falling back to the active diagram. Save & Apply at least once to capture the base.',
-        );
-      }
+      // Personalization codegen rebuilds every variant on top of the model the backend
+      // receives: send the un-personalized base, so whichever variant is open in the editor
+      // does not silently become the base. It carries the live agent components.
+      const resolvedModels = resolveAgentModelsForGeneration(activeAgentDiagram ?? null);
+      if (resolvedModels) agentModelOverride = resolvedModels.base;
     } else if (agentGenerationMode === 'personalization') {
       // Personalization is now authored directly on each UserDiagram profile:
       // the per-element specs (profile-level + attribute-level) live on the
@@ -1540,52 +1542,20 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
       // every UserDiagram model and split it into per-profile sub-models.
       const userModels = profileModels;
 
-      // The un-personalized agent base is the same for every profile — the
-      // backend layers each profile's configuration on top of it. Prefer the
-      // captured base snapshot so generation is deterministic; fall back to the
-      // active editor model.
-      const baseAgentDiagramId = activeAgentDiagram?.id;
-      const storedBase = baseAgentDiagramId ? LocalStorageRepository.getAgentBaseModel(baseAgentDiagramId) : null;
-      const resolvedBase: UMLModel | undefined =
-        storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram
-          ? storedBase
-          : (activeAgentDiagram?.model as UMLModel | undefined);
-
-      if (!resolvedBase) {
+      // The un-personalized base is the same for every profile; the backend layers each
+      // profile's configuration on top of it. Each personalized profile ships its stored
+      // variant (the output of the Personalize button). The version open in the editor is
+      // read from the live model, and every model gets the live agent components (an LLM
+      // added after personalizing would otherwise be missing from the variants).
+      const resolvedModels = resolveAgentModelsForGeneration(activeAgentDiagram ?? null);
+      if (!resolvedModels) {
         reportError(t('generation.toasts.noValidPersonalizationMappings'));
         trackInvalidGeneratorInput('agent');
         return;
       }
-      if (storedBase) {
-        agentModelOverride = resolvedBase;
-      } else {
-        console.warn(
-          '[generation] Personalization mode could not resolve a stored agent base model; ' +
-            'falling back to the active diagram. Open the agent diagram once to capture the base.',
-        );
-      }
-
-      // Build a map from profileName → stored personalized variant model.
-      // The Personalize button saves the output of /transform-agent-model-json
-      // into diagram.config.personalizedVariants; that is the already-personalized
-      // model the backend needs per profile. Fall back to the base when a profile
-      // hasn't been personalized yet.
-      const rawStoredVariants = (activeAgentDiagram?.config as Record<string, unknown> | undefined)
-        ?.personalizedVariants;
-      const variantModelByProfileName = new Map<string, UMLModel>();
-      if (Array.isArray(rawStoredVariants)) {
-        for (const v of rawStoredVariants) {
-          if (
-            v &&
-            typeof v === 'object' &&
-            typeof (v as any).profileName === 'string' &&
-            isUMLModel((v as any).model) &&
-            (v as any).model.type === UMLDiagramType.AgentDiagram
-          ) {
-            variantModelByProfileName.set((v as any).profileName, (v as any).model as UMLModel);
-          }
-        }
-      }
+      const resolvedBase = resolvedModels.base;
+      agentModelOverride = resolvedBase;
+      const variantModelByProfileName = resolvedModels.variantModelByProfileName;
 
       const personalizationMapping = uniquifyNames(
         userModels.flatMap((model) =>

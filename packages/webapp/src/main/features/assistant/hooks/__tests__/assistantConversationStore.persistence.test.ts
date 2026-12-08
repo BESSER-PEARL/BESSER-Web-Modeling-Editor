@@ -189,6 +189,25 @@ describe('reviveStoredConversation drops what the renderers would crash on', () 
     expect(revived!.messages[1].specDriven!.verification).toBeUndefined();
   });
 
+  it("keeps a run's model offer, and drops one whose changes are malformed", () => {
+    const card = (id: string, updatedModel: unknown) => ({
+      id,
+      role: 'assistant',
+      content: 'Done',
+      specDriven: { status: 'done', text: '', phases: [], warnings: [], updatedModel },
+    });
+    const revived = reviveStoredConversation(
+      stored([
+        card('offer', { changes: ['class Payment added from the request'] }),
+        card('malformed', { changes: 'x' }),
+      ]),
+    );
+    expect(revived!.messages[0].specDriven!.updatedModel).toEqual({
+      changes: ['class Payment added from the request'],
+    });
+    expect(revived!.messages[1].specDriven!.updatedModel).toBeUndefined();
+  });
+
   it('keeps only the validation rounds of the right shape', () => {
     const round = {
       attempt: 0,

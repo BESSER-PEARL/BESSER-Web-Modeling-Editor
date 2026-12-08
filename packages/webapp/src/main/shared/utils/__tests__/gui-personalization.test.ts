@@ -8,16 +8,10 @@ import {
   guiProfileOptions,
 } from '../gui-personalization';
 import { buildVersionGuiModel, type PageSnapshot } from '../buildWebAppVersions';
+import { box, link, nodeById, row, userDiagram } from './userDiagramFixtures';
 
 const profile = (spec: object = {}): UMLModel =>
-  ({
-    type: 'UserDiagram',
-    elements: {
-      user: { id: 'user', type: 'UserModelName', className: 'User', attributes: ['name'], personalization: spec },
-      name: { id: 'name', type: 'UserModelAttribute', name: 'name = Alice', owner: 'user' },
-    },
-    relationships: {},
-  }) as unknown as UMLModel;
+  userDiagram([box('user', 'User', { rows: [row('name', 'name', 'Alice')], personalization: spec })]);
 
 const page = (): PageSnapshot => ({
   components: [
@@ -51,7 +45,9 @@ describe('GUI personalization rules', () => {
   it('aggregates GUI content from profile attributes independently of agent content', () => {
     const model = profile({ content: { adaptContentToUserProfile: true } });
     expect(aggregateGuiContent(model)).toEqual({});
-    ((model as any).elements.name as any).personalization = { gui: { content: { adaptContentToUserProfile: true } } };
+    nodeById(model, 'user').data.attributes[0].personalization = {
+      gui: { content: { adaptContentToUserProfile: true } },
+    };
     expect(aggregateGuiContent(model)).toEqual({ adaptContentToUserProfile: true });
     expect(aggregateGuiPresentation(model)).toEqual({});
   });
@@ -163,33 +159,26 @@ describe('GUI personalization rules', () => {
 
   it('extracts only GUI rules, including connected-box and attribute settings', () => {
     const model = profile({ presentation: { size: 99 }, gui: { presentation: { size: 20, color: '#000000' } } }) as any;
-    model.elements.disability = {
-      id: 'disability',
-      type: 'UserModelName',
-      className: 'Disability',
-      attributes: ['severity'],
-      personalization: { gui: { presentation: { size: 24 } } },
-    };
-    model.elements.severity = {
-      id: 'severity',
-      type: 'UserModelAttribute',
-      name: 'severity = high',
-      personalization: { gui: { presentation: { lineSpacing: 1.8 } } },
-    };
-    model.relationships.link = { source: { element: 'user' }, target: { element: 'disability' } };
+    model.nodes.push(
+      box('disability', 'Disability', {
+        rows: [
+          row('severity', 'severity', 'high', { personalization: { gui: { presentation: { lineSpacing: 1.8 } } } }),
+        ],
+        personalization: { gui: { presentation: { size: 24 } } },
+      }),
+    );
+    model.edges.push(link('link', 'user', 'disability'));
     expect(aggregateGuiPresentation(model)).toEqual({ size: 24, color: '#000000', lineSpacing: 1.8 });
   });
 
   it('splits users on one canvas without mixing their rules and keeps single-tab IDs compatible', () => {
     const model = profile({ gui: { presentation: { size: 24 } } }) as any;
-    model.elements.bob = {
-      id: 'bob',
-      type: 'UserModelName',
-      className: 'User',
-      attributes: ['bobName'],
-      personalization: { gui: { presentation: { size: 16 } } },
-    };
-    model.elements.bobName = { id: 'bobName', type: 'UserModelAttribute', name: 'name = Bob', owner: 'bob' };
+    model.nodes.push(
+      box('bob', 'User', {
+        rows: [row('bobName', 'name', 'Bob')],
+        personalization: { gui: { presentation: { size: 16 } } },
+      }),
+    );
     const profiles = guiProfileOptions([{ id: 'tab', title: 'Users', model }]);
     expect(profiles.map((p) => p.id)).toEqual(['tab::user', 'tab::bob']);
     expect(profiles.map((p) => p.legacyId)).toEqual(['tab', undefined]);

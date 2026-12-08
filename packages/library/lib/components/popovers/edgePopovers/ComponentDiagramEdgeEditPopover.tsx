@@ -1,173 +1,102 @@
 import { useState } from "react"
-import {
-  Box,
-  Button,
-  FormControl,
-  Select,
-  MenuItem,
-  InputLabel,
-} from "@mui/material"
+import { Box, Button, FormControl, Select, MenuItem, InputLabel } from "@mui/material"
 import { useReactiveEdge, useReactiveNode } from "@/hooks/useReactiveElement"
 import { EdgeStyleEditor, Typography } from "@/components/ui"
-import { useReactFlow } from "@xyflow/react"
+import { useReactFlow, type Edge, type Node } from "@xyflow/react"
 import { SwapHorizIcon } from "@/components/Icon"
 import { useEdgePopOver } from "@/hooks"
 import { PopoverProps } from "../types"
 import { CustomEdgeProps } from "@/edges"
 import { useTranslation } from "@/i18n"
 import { useDiagramStore } from "@/store/context"
+import { useShallow } from "zustand/shallow"
 import { LineageSourceLink, PresetField } from "@/components/inspectors/shared"
+import { useComponentEdits } from "@/hooks/useComponentEdits"
 import {
   COMPONENT_EDGE_STEREOTYPE_PRESETS,
   getCollaborationDirection,
-  getComponentAgentRole,
-  getComponentEdgeKind,
-  isValidComponentRoleEdge,
   type CollaborationDirection,
   type InterfaceBinding,
-} from "@/utils/componentTokens"
-import type { Edge, Node } from "@xyflow/react"
+} from "@/utils/agenticTokens"
+import {
+  bindingOf,
+  bindingOwnership,
+  canFlipDependency,
+  componentInterfaceIds,
+  flippedDependencyStereotype,
+  isCapabilityDependency,
+} from "@/utils/componentProfile"
 
-const REQUIRED_TYPES = new Set([
-  "ComponentRequiredInterface",
-  "ComponentRequiredQuarterInterface",
-  "ComponentRequiredThreeQuarterInterface",
-])
+const profileKey = (name: string) => `packages.ComponentDiagram.${name}`
 
-/** The interfaces `componentId` requires (or provides) through its ownership links. */
-const ownedInterfaces = (
-  edges: Edge[],
-  nodes: Node[],
-  componentId: string,
-  side: "required" | "provided"
-): Node[] => {
-  const ids = new Set(
-    edges
-      .filter(
-        (e) =>
-          e.source === componentId &&
-          (side === "required"
-            ? REQUIRED_TYPES.has(e.type ?? "")
-            : e.type === "ComponentProvidedInterface")
-      )
-      .map((e) => e.target)
-  )
-  return nodes.filter((n) => ids.has(n.id) && n.type === "componentInterface")
-}
-
-/**
- * The interface pair a `knows` / `uses` dependency is bound through: one the
- * source component requires and one the target provides (BESSER's
- * `interfaceBinding`). Without a pair the dependency stays a plain component
- * dependency.
- */
-const BindingFields: React.FC<{
+/** develop `BindingFields`: bind a KNOWS/USES dependency to a required/provided interface pair. */
+const BindingFields = ({
+  edge,
+  nodes,
+  edges,
+  onChange,
+}: {
   edge: Edge
-  binding?: InterfaceBinding
-  change: (binding: InterfaceBinding | undefined) => void
-}> = ({ edge, binding, change }) => {
+  nodes: Node[]
+  edges: Edge[]
+  onChange: (binding: InterfaceBinding | undefined) => void
+}) => {
   const { t } = useTranslation()
-  const nodes = useDiagramStore((state) => state.nodes)
-  const edges = useDiagramStore((state) => state.edges)
+  const binding = bindingOf(edge)
   const [required, setRequired] = useState(binding?.required ?? "")
   const [provided, setProvided] = useState(binding?.provided ?? "")
-  const k = (name: string, fallback: string) =>
-    t(`packages.ComponentDiagram.${name}`, fallback)
-  const requiredNodes = ownedInterfaces(edges, nodes, edge.source, "required")
-  const providedNodes = ownedInterfaces(edges, nodes, edge.target, "provided")
-  const has = (list: Node[], id: string) => list.some((n) => n.id === id)
-  const invalid =
-    binding !== undefined &&
-    (!has(requiredNodes, binding.required) ||
-      !has(providedNodes, binding.provided))
-  const changed =
-    required !== binding?.required || provided !== binding?.provided
-  const picker = (
-    label: string,
-    value: string,
-    list: Node[],
-    select: (id: string) => void
-  ) => (
+  const requiredIds = componentInterfaceIds(nodes, edges, edge.source, "required")
+  const providedIds = componentInterfaceIds(nodes, edges, edge.target, "provided")
+  const invalid = binding !== undefined && !bindingOwnership(nodes, edges, edge)
+  const changed = required !== binding?.required || provided !== binding?.provided
+  const nameOf = (id: string) => (nodes.find((n) => n.id === id)?.data?.name as string | undefined) || id
+  const picker = (labelKey: string, value: string, ids: string[], select: (id: string) => void) => (
     <FormControl fullWidth size="small">
-      <InputLabel>{label}</InputLabel>
+      <InputLabel id={`${edge.id}-${labelKey}`}>{t(profileKey(labelKey))}</InputLabel>
       <Select
-        label={label}
-        value={has(list, value) ? value : ""}
-        onChange={(e) => select(String(e.target.value))}
+        labelId={`${edge.id}-${labelKey}`}
+        label={t(profileKey(labelKey))}
+        value={ids.includes(value) ? value : ""}
+        displayEmpty
+        onChange={(e) => select(e.target.value)}
       >
         <MenuItem value="" disabled>
-          {k("ChooseInterface", "Choose an interface")}
+          {t(profileKey("ChooseInterface"))}
         </MenuItem>
-        {list.map((n) => (
-          <MenuItem key={n.id} value={n.id}>
-            {String(n.data?.name || n.id)}
+        {ids.map((id) => (
+          <MenuItem key={id} value={id}>
+            {nameOf(id)}
           </MenuItem>
         ))}
       </Select>
     </FormControl>
   )
-  const note = (text: string) => (
-    <Typography variant="body2" color="text.secondary">
-      {text}
-    </Typography>
-  )
-  if (providedNodes.length === 0 && binding === undefined) return null
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-      {binding === undefined &&
-        providedNodes.length > 1 &&
-        note(
-          k(
-            "BindingRequired",
-            "This provider has multiple interfaces. Choose the required and provided interfaces."
-          )
-        )}
-      {invalid &&
-        note(
-          k(
-            "BindingInvalid",
-            "The saved binding does not match the interfaces required or provided by these components."
-          )
-        )}
-      {providedNodes.length > 0 &&
-        (requiredNodes.length === 0 ? (
-          note(
-            k(
-              "AddRequiredSocket",
-              "Add a required interface to the source component to bind this dependency."
-            )
-          )
+      {binding === undefined && providedIds.length > 1 && (
+        <Typography variant="body2">{t(profileKey("BindingRequired"))}</Typography>
+      )}
+      {invalid && <Typography variant="body2">{t(profileKey("BindingInvalid"))}</Typography>}
+      {providedIds.length > 0 &&
+        (!requiredIds.length ? (
+          <Typography variant="body2">{t(profileKey("AddRequiredSocket"))}</Typography>
         ) : (
           <>
-            {picker(
-              k("RequiredInterface", "Required interface"),
-              required,
-              requiredNodes,
-              setRequired
-            )}
-            {picker(
-              k("ProvidedInterface", "Provided interface"),
-              provided,
-              providedNodes,
-              setProvided
-            )}
+            {picker("RequiredInterface", required, requiredIds, setRequired)}
+            {picker("ProvidedInterface", provided, providedIds, setProvided)}
             <Button
-              size="small"
               variant="outlined"
-              disabled={
-                !changed ||
-                !has(requiredNodes, required) ||
-                !has(providedNodes, provided)
-              }
-              onClick={() => change({ required, provided })}
+              size="small"
+              disabled={!changed || !requiredIds.includes(required) || !providedIds.includes(provided)}
+              onClick={() => onChange({ required, provided })}
             >
-              {k("ApplyBinding", "Apply binding")}
+              {t(profileKey("ApplyBinding"))}
             </Button>
           </>
         ))}
-      {binding !== undefined && (
-        <Button size="small" variant="text" onClick={() => change(undefined)}>
-          {k("UseComponentDependency", "Use component dependency")}
+      {binding !== undefined && providedIds.length <= 1 && (
+        <Button size="small" onClick={() => onChange(undefined)}>
+          {t(profileKey("UseComponentDependency"))}
         </Button>
       )}
     </Box>
@@ -183,8 +112,11 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
   const edge = useReactiveEdge(elementId)
   const sourceNode = useReactiveNode(edge?.source)
   const targetNode = useReactiveNode(edge?.target)
-  const { handleEdgeTypeChange, handleSwap } = useEdgePopOver(elementId)
-  const setEdges = useDiagramStore((state) => state.setEdges)
+  const { handleSwap } = useEdgePopOver(elementId)
+  const { nodes, edges } = useDiagramStore(
+    useShallow((state) => ({ nodes: state.nodes, edges: state.edges }))
+  )
+  const { changeRelationship } = useComponentEdits()
 
   if (!edge) {
     return null
@@ -216,38 +148,31 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
   ]
 
   const edgeData = edge.data as CustomEdgeProps | undefined
-  const patchData = (patch: Partial<CustomEdgeProps>) =>
-    setEdges((edges) =>
-      edges.map((e) => {
-        if (e.id !== elementId) return e
-        const data = { ...e.data, ...patch } as Record<string, unknown>
-        for (const [key, value] of Object.entries(patch))
-          if (value === undefined) delete data[key]
-        return { ...e, data }
-      })
-    )
-  const kind =
-    edge.type === "ComponentDependency"
-      ? getComponentEdgeKind(edgeData?.stereotype)
-      : undefined
-  const roleOf = (node: typeof sourceNode) =>
-    getComponentAgentRole(node?.data?.stereotype as string | undefined)
-  const rolesFit = isValidComponentRoleEdge(
-    kind,
-    roleOf(sourceNode),
-    roleOf(targetNode),
-    edge.source !== edge.target
-  )
-  const collaborationDirection = edgeData
-    ? getCollaborationDirection({
-        stereotype: edgeData.stereotype,
-        collaborationDirection: edgeData.collaborationDirection,
-      })
-    : undefined
   // Quarter / three-quarter sockets are render variants of a required interface.
   const selectedEdgeType = edge.type?.startsWith("ComponentRequired")
     ? "ComponentRequiredInterface"
     : edge.type
+  const isDependency = edge.type === "ComponentDependency"
+  const isCapability = isDependency && isCapabilityDependency(edge)
+  const collaborationDirection = isDependency
+    ? getCollaborationDirection({
+        stereotype: edgeData?.stereotype,
+        collaborationDirection: edgeData?.collaborationDirection,
+      })
+    : undefined
+  const change = (data: Record<string, unknown>) => changeRelationship(elementId, { data })
+  // develop: SUPERVISES and SUBMITS swap with the direction; capabilities and reciprocal collaborations keep theirs.
+  const flip = isDependency
+    ? canFlipDependency(edge) &&
+      (() =>
+        changeRelationship(elementId, {
+          source: edge.target,
+          target: edge.source,
+          sourceHandle: edge.targetHandle,
+          targetHandle: edge.sourceHandle,
+          data: { stereotype: flippedDependencyStereotype(edgeData?.stereotype) },
+        }))
+    : handleSwap
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -258,14 +183,12 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
         }
         label={t("popup.association", "Association")}
         sideElements={[
-          handleSwap && (
-            <Box
-              key="swap"
-              sx={{ display: "flex", justifyContent: "flex-end" }}
-            >
+          flip && (
+            <Box key="swap" sx={{ display: "flex", justifyContent: "flex-end" }}>
               <SwapHorizIcon
                 style={{ cursor: "pointer" }}
-                onClick={handleSwap}
+                aria-label={t(profileKey("FlipDependency"), "Reverse dependency")}
+                onClick={flip}
               />
             </Box>
           ),
@@ -281,7 +204,7 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
           id="edge-type-select"
           value={selectedEdgeType}
           label={t("common.edgeType", "Edge Type")}
-          onChange={(e) => handleEdgeTypeChange(e.target.value)}
+          onChange={(e) => changeRelationship(elementId, { type: e.target.value })}
         >
           {componentEdgeTypeOptions.map((option) => (
             <MenuItem key={option.value} value={option.value}>
@@ -291,76 +214,45 @@ export const ComponentEdgeEditPopover: React.FC<PopoverProps> = ({
         </Select>
       </FormControl>
 
-      {edge.type === "ComponentDependency" && (
+      {isDependency && (
         <PresetField
           label={t("popup.stereotype", "Stereotype")}
           value={edgeData?.stereotype}
-          onChange={(stereotype) => {
-            const nextKind = getComponentEdgeKind(stereotype)
-            // A binding belongs to a knows / uses dependency, a direction to a collaboration.
-            patchData({
-              stereotype,
-              ...(nextKind !== "knows" &&
-                nextKind !== "uses" && { interfaceBinding: undefined }),
-              ...(nextKind !== "collaborates" && {
-                collaborationDirection: undefined,
-              }),
-            })
-          }}
+          onChange={(stereotype) => change({ stereotype })}
+          commitOnBlur
           presets={COMPONENT_EDGE_STEREOTYPE_PRESETS}
           placeholder={t(
             "packages.ComponentDiagram.ComponentDependencyStereotypePlaceholder",
-            "e.g. knows, uses, supervises"
+            "e.g. knows, uses, submits"
           )}
         />
       )}
-      {kind && !rolesFit && (
-        <Typography variant="body2" color="error">
-          {t(
-            "packages.ComponentDiagram.RoleMismatch",
-            "The roles of these components do not allow this relationship."
-          )}
-        </Typography>
-      )}
-      {(kind === "knows" || kind === "uses") && (
+
+      {isCapability && (
         <BindingFields
           key={JSON.stringify([elementId, edgeData?.interfaceBinding])}
           edge={edge}
-          binding={edgeData?.interfaceBinding}
-          change={(interfaceBinding) => patchData({ interfaceBinding })}
+          nodes={nodes}
+          edges={edges}
+          onChange={(interfaceBinding) => change({ interfaceBinding })}
         />
       )}
+
       {collaborationDirection && (
         <FormControl fullWidth size="small">
-          <InputLabel id="collaboration-direction-label">
-            {t(
-              "packages.ComponentDiagram.CollaborationDirection",
-              "Collaboration direction"
-            )}
+          <InputLabel id={`${elementId}-direction`}>
+            {t(profileKey("CollaborationDirection"))}
           </InputLabel>
           <Select
-            labelId="collaboration-direction-label"
-            label={t(
-              "packages.ComponentDiagram.CollaborationDirection",
-              "Collaboration direction"
-            )}
+            labelId={`${elementId}-direction`}
+            label={t(profileKey("CollaborationDirection"))}
             value={collaborationDirection}
             onChange={(e) =>
-              patchData({
-                collaborationDirection: e.target
-                  .value as CollaborationDirection,
-              })
+              change({ collaborationDirection: e.target.value as CollaborationDirection })
             }
           >
-            <MenuItem value="directed">
-              {t("packages.ComponentDiagram.DirectedCollaboration", "Directed")}
-            </MenuItem>
-            <MenuItem value="reciprocal">
-              {t(
-                "packages.ComponentDiagram.ReciprocalCollaboration",
-                "Reciprocal"
-              )}
-            </MenuItem>
+            <MenuItem value="directed">{t(profileKey("DirectedCollaboration"))}</MenuItem>
+            <MenuItem value="reciprocal">{t(profileKey("ReciprocalCollaboration"))}</MenuItem>
           </Select>
         </FormControl>
       )}

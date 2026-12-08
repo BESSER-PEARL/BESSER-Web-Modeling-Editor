@@ -54,6 +54,7 @@ export function useCircuitPersistence(
         if (!activeDiagram) {
           console.error('[saveCircuit] No active QuantumCircuitDiagram slot found');
           setSaveStatus('error');
+          track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'storage' });
           return;
         }
 
@@ -78,7 +79,14 @@ export function useCircuitPersistence(
 
         if (updated) {
           // The circuit editor saves straight to storage: its edits are recorded here.
-          recordDiagramUpdate(project, 'QuantumCircuitDiagram', saved, previous.model, quantumData, 'user');
+          recordDiagramUpdate(
+            project,
+            'QuantumCircuitDiagram',
+            { ...previous, ...saved },
+            previous.model,
+            quantumData,
+            'user',
+          );
           // Redux sync happens automatically via useStorageSync
           setSaveStatus('saved');
         } else {

@@ -5,11 +5,13 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  AppWindow,
   ChevronRight,
   Download,
   FolderOpen,
   Github,
   Loader2,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
   Square,
@@ -31,6 +33,9 @@ import { useSpecDrivenRunExpired } from '@/main/shared/utils/specDrivenExpiry';
 import { MarkdownRenderer } from '@/components/chatbot-kit/ui/markdown-renderer';
 import { RunActivityStrip } from '@/components/chatbot-kit/ui/spec-driven-activity';
 import { useSpecDrivenCardActions } from '@/components/chatbot-kit/hooks/use-spec-driven-card-actions';
+import { RunControlsFooter } from '@/components/chatbot-kit/ui/spec-driven-run-footer';
+import { SpecDrivenChecklist } from '@/components/chatbot-kit/ui/spec-driven-checklist';
+import { RunModelOfferPanel } from '@/components/chatbot-kit/ui/spec-driven-model-offer';
 import {
   SpecDrivenNoticeList,
   SpecDrivenStatusPill,
@@ -46,6 +51,13 @@ import {
   renderRunCost,
   useExpired,
 } from '@/components/chatbot-kit/ui/spec-driven-run-meta';
+
+/** Deploy a finished run's app as the project's test app (the shell does it, see `requestTestApp`). */
+export interface SpecDrivenTestApp {
+  /** The project already has a test app: a clean run updates it by itself. */
+  hasApp: boolean;
+  onDeploy: (runId: string) => void;
+}
 
 // Lazy: JSZip and the highlighter load only when someone opens the files.
 const GeneratedFilesDialog = React.lazy(() => import('@/components/chatbot-kit/ui/generated-files-dialog'));
@@ -69,12 +81,16 @@ export function LiveSpecDrivenCard({
   isStreaming,
   onPushToGithub,
   onGenerateAgain,
+  onResume,
+  testApp,
 }: {
   liveKey: string;
   fallback: SpecDrivenMessageState;
   isStreaming: boolean;
   onPushToGithub?: (runId: string) => void;
   onGenerateAgain?: () => void;
+  onResume?: (runId: string) => void;
+  testApp?: SpecDrivenTestApp;
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey));
   const specDriven = live ?? fallback;
@@ -84,6 +100,8 @@ export function LiveSpecDrivenCard({
       isStreaming={isStreaming || specDriven.status === 'running'}
       onPushToGithub={onPushToGithub}
       onGenerateAgain={onGenerateAgain}
+      onResume={onResume}
+      testApp={testApp}
     />
   );
 }
@@ -94,6 +112,8 @@ export function SpecDrivenCard({
   onStop,
   onPushToGithub,
   onGenerateAgain,
+  onResume,
+  testApp,
 }: {
   specDriven: SpecDrivenMessageState;
   isStreaming: boolean;
@@ -115,6 +135,10 @@ export function SpecDrivenCard({
   onPushToGithub?: (runId: string) => void;
   /** Offered on a card whose result has expired. */
   onGenerateAgain?: () => void;
+  /** Offered on an interrupted run the server kept (`resumable`). */
+  onResume?: (runId: string) => void;
+  /** Offers the run's app as the test app: "Try the app" without one, "Update the test app anyway" for a run with problems. */
+  testApp?: SpecDrivenTestApp;
 }) {
   const { t } = useTranslation();
   // costUsd is rendered in the finished-run summary only and explicitly marked
@@ -125,9 +149,12 @@ export function SpecDrivenCard({
     model,
     phases,
     step,
+    checklist,
     warnings,
     text,
+    noteStart,
     status,
+    resumable,
     incomplete,
     incompleteReason,
     blockerCount,
@@ -150,25 +177,18 @@ export function SpecDrivenCard({
     changedFiles,
     changedFileCount,
     modelChanges,
+    updatedModel,
     detPct,
     aiPct,
     modPct,
     tokenUsage,
     deterministic,
     deterministicBlob,
+    stoppedByUser,
+    finishedEarly,
   } = specDriven;
 
-  const {
-    stopRequested,
-    handleStop,
-    redownloadState,
-    handleRedownload,
-    hasDownloaded,
-    canDetDownload,
-    handleDeterministicDownload,
-    preparingPush,
-    handleDeterministicPush,
-  } = useSpecDrivenCardActions({
+  const actions = useSpecDrivenCardActions({
     runId,
     status,
     fileName,
@@ -178,6 +198,15 @@ export function SpecDrivenCard({
     onStop,
     onPushToGithub,
   });
+  const {
+    redownloadState,
+    handleRedownload,
+    hasDownloaded,
+    canDetDownload,
+    handleDeterministicDownload,
+    preparingPush,
+    handleDeterministicPush,
+  } = actions;
   // Completed runs collapse to a compact line, but the phase/tool-call timeline
   // stays available behind a toggle so users can still see what the agent did.
   const [showSteps, setShowSteps] = useState(false);
@@ -185,6 +214,7 @@ export function SpecDrivenCard({
   // discoverable): clicking it toggles an inline breakdown of the
   // deterministic / AI-refined / AI-authored split plus the raw token count.
   const [showSplit, setShowSplit] = useState(false);
+  const [showEarlierNotes, setShowEarlierNotes] = useState(false);
   // "View files": mounted on first open, then kept so the unpacked project
   // survives closing and reopening the dialog.
   const [viewFiles, setViewFiles] = useState(false);
@@ -207,8 +237,13 @@ export function SpecDrivenCard({
 
   const showMeter = (status === 'running' || status === 'done') && typeof elapsedSeconds === 'number';
   const showStop = status === 'running' && typeof runId === 'string';
+  // Once the final checks have begun there is nothing left to cut short.
+  const checksBegun = phases.some((phase) => phase.phase === 'validate');
   // Prose written before the current step is finished: no typing cursor on it.
   const proseIsLive = !step || text.length > step.textBefore;
+  // Cards saved before notes were tracked have no start: all their text is one note.
+  const earlierNotes = text.slice(0, noteStart ?? 0).trim();
+  const latestNote = earlierNotes ? text.slice(noteStart) : text;
   const serverResult = status === 'done' && typeof runId === 'string' && typeof fileName === 'string';
   // From the run's end the server serves its download for the archive
   // lifetime, and can push it to GitHub for the (shorter or equal) workspace
@@ -259,10 +294,35 @@ export function SpecDrivenCard({
       }) ?? 0;
     // Only a backend that sends the real count: an older one's stays "Application ready".
     const hasBlockers = !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0;
+    // A stopped run's checks ran only if it had reached them.
+    const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === 'validate');
+    // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`); the first test app,
+    // a public link, only ever comes from this click.
+    // As the automatic update decides: the real blockers where the backend tells them apart.
+    const testAppBlockers =
+      unresolvedBlockerCount({
+        incomplete: isIncomplete,
+        blockerCount,
+        notConfirmedCount,
+        unresolvedBlockerCount: specDriven.unresolvedBlockerCount,
+        unverified: isUnverified,
+      }) ??
+      blockerCount ??
+      0;
+    const testAppAction =
+      testApp && canRedownload && runId && !deterministic
+        ? !testApp.hasApp
+          ? 'try'
+          : isIncomplete || testAppBlockers > 0
+            ? 'update'
+            : null
+        : null;
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
-          {unenforcedCount > 0 ? (
+          {stoppedByUser ? (
+            <Square className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          ) : unenforcedCount > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
           ) : isIncomplete || isUnverified || hasBlockers ? (
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
@@ -270,21 +330,23 @@ export function SpecDrivenCard({
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           )}
           <span className="text-sm font-medium text-foreground">
-            {unenforcedCount > 0
-              ? 'Delivered — rules not enforced'
-              : isIncomplete
-                ? 'Generated — incomplete'
-                : isUnverified
-                  ? runMode === 'modify'
-                    ? 'Updated — not verified'
-                    : 'Generated — not verified'
-                  : hasBlockers
+            {stoppedByUser
+              ? t('assistant.runCard.stoppedTitle')
+              : unenforcedCount > 0
+                ? 'Delivered — rules not enforced'
+                : isIncomplete
+                  ? 'Generated — incomplete'
+                  : isUnverified
                     ? runMode === 'modify'
-                      ? 'Updated — blockers remain'
-                      : 'Generated — blockers remain'
-                    : deterministic
-                      ? 'Generated deterministically'
-                      : 'Application ready'}
+                      ? 'Updated — not verified'
+                      : 'Generated — not verified'
+                    : hasBlockers
+                      ? runMode === 'modify'
+                        ? 'Updated — blockers remain'
+                        : 'Generated — blockers remain'
+                      : deterministic
+                        ? 'Generated deterministically'
+                        : 'Application ready'}
           </span>
           {unenforcedCount > 0 ? (
             <span className="text-2xs font-semibold text-red-700 dark:text-red-400">
@@ -419,13 +481,43 @@ export function SpecDrivenCard({
                 Save to GitHub
               </Button>
             ) : null}
+            {testAppAction && runId && testApp ? (
+              <Button
+                type="button"
+                size="xs"
+                variant={testAppAction === 'try' ? 'default' : 'outline'}
+                onClick={() => testApp.onDeploy(runId)}
+                title={testAppAction === 'update' ? t('deploy.testLink.updateAnywayHint') : undefined}
+              >
+                <AppWindow />
+                {testAppAction === 'try' ? t('deploy.testLink.tryApp') : t('deploy.testLink.updateAnyway')}
+              </Button>
+            ) : null}
           </span>
         </div>
+        {stoppedByUser ? (
+          <p className="border-t border-border px-3 py-2 text-xs text-foreground">
+            {t(stoppedDuringChecks ? 'assistant.runCard.stoppedDuringChecks' : 'assistant.runCard.stoppedBeforeChecks')}
+          </p>
+        ) : null}
+        {finishedEarly && !stoppedByUser ? (
+          <p className="border-t border-border px-3 py-2 text-xs text-foreground">
+            {t('assistant.runCard.finishedEarly')}
+          </p>
+        ) : null}
+        {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
         {runMode === 'modify' ? (
           <RunChangesSummary
             modelChanges={modelChanges ?? []}
             changedFiles={changedFiles ?? []}
             changedFileCount={changedFileCount ?? changedFiles?.length ?? 0}
+          />
+        ) : null}
+        {updatedModel && runId && !resultExpired ? (
+          <RunModelOfferPanel
+            runId={runId}
+            changes={updatedModel.changes}
+            wholeResult={!isIncomplete && stoppedByUser !== true}
           />
         ) : null}
         {/* What the app actually enforces. Absent on older / interrupted
@@ -583,19 +675,30 @@ export function SpecDrivenCard({
   return (
     <div className="w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-sm">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/60 px-3 py-2 text-xs">
-        <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="font-medium text-foreground">Spec-Driven Agent</span>
-        {runId ? <span className="font-mono text-2xs text-muted-foreground">{runId.slice(0, 8)}…</span> : null}
-        {provider ? (
-          <span className="text-muted-foreground">
-            • {provider}
-            {model ? ` / ${model}` : ''}
+      <div className="border-b border-border bg-muted/60 px-3 py-2 text-xs">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate font-medium text-foreground">Spec-Driven Agent</span>
+          <span className="ml-auto">
+            <SpecDrivenStatusPill status={status} />
           </span>
+        </div>
+        {provider || runId ? (
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[22px] text-2xs text-muted-foreground">
+            {provider ? (
+              <span className="min-w-0 truncate">
+                {provider}
+                {model ? ` / ${model}` : ''}
+              </span>
+            ) : null}
+            {provider && runId ? <span aria-hidden>·</span> : null}
+            {runId ? (
+              <span className="shrink-0 font-mono" title={runId}>
+                {runId.slice(0, 8)}…
+              </span>
+            ) : null}
+          </div>
         ) : null}
-        <span className="ml-auto">
-          <SpecDrivenStatusPill status={status} />
-        </span>
       </div>
 
       {/* Phases timeline */}
@@ -622,84 +725,55 @@ export function SpecDrivenCard({
       {/* Live activity strip: the step in progress and the action in flight. */}
       {status === 'running' ? <RunActivityStrip phases={phases} step={step} elapsedSeconds={elapsedSeconds} /> : null}
 
+      {checklist ? <SpecDrivenChecklist items={checklist} /> : null}
+
       {/* Warnings / notices, styled by severity */}
       <SpecDrivenNoticeList warnings={warnings} />
 
-      {/* LLM prose */}
+      {status === 'error' && resumable && onResume && runId ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/60 px-3 py-1.5 text-xs">
+          <span className="min-w-0 flex-1 text-muted-foreground">{t('assistant.runCard.resumeHint')}</span>
+          <Button type="button" size="xs" onClick={() => onResume(runId)}>
+            <RotateCcw />
+            {t('assistant.runCard.resume')}
+          </Button>
+        </div>
+      ) : null}
+
+      {/* LLM prose: the latest note; what the agent wrote before its last action is folded. */}
       {text ? (
         <div className="border-t border-border bg-background/40 px-3 py-2">
-          <MarkdownRenderer>{text}</MarkdownRenderer>
+          {earlierNotes ? (
+            <button
+              type="button"
+              className="mb-1 flex items-center gap-1 text-2xs font-medium text-muted-foreground hover:text-foreground"
+              aria-expanded={showEarlierNotes}
+              onClick={() => setShowEarlierNotes((shown) => !shown)}
+            >
+              <ChevronRight className={cn('h-3 w-3 transition-transform', showEarlierNotes && 'rotate-90')} />
+              {t(showEarlierNotes ? 'assistant.runCard.hideEarlierNotes' : 'assistant.runCard.showEarlierNotes')}
+            </button>
+          ) : null}
+          {earlierNotes && showEarlierNotes ? <MarkdownRenderer>{earlierNotes}</MarkdownRenderer> : null}
+          <MarkdownRenderer>{latestNote}</MarkdownRenderer>
           {isStreaming && proseIsLive ? <StreamingCursor /> : null}
         </div>
       ) : null}
 
       {/* Footer: live cost/runtime meter + run controls */}
       {showFooter ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border bg-muted/60 px-3 py-1.5 text-xs">
-          {showMeter ? (
-            <span className="font-mono tabular-nums text-muted-foreground">
-              {formatDuration(elapsedSeconds ?? 0)}
-              {typeof maxRuntime === 'number' ? ` / ${formatDuration(maxRuntime)}` : ''}
-            </span>
-          ) : null}
-          <span className="ml-auto flex items-center gap-2">
-            {redownloadState === 'failed' ? (
-              <span className="text-2xs text-red-600 dark:text-red-400">Retry failed</span>
-            ) : null}
-            {canDetDownload ? (
-              <Button
-                type="button"
-                size="xs"
-                variant={hasDownloaded ? 'outline' : 'default'}
-                onClick={handleDeterministicDownload}
-              >
-                <Download />
-                {hasDownloaded ? 'Download again' : 'Download'}
-              </Button>
-            ) : null}
-            {canRedownload
-              ? (() => {
-                  // First save vs. re-download. Before the user has saved
-                  // the artifact (the run no longer auto-downloads), show a
-                  // prominent primary "Download" button to signal the
-                  // pending action; afterwards fall back to a subtle
-                  // "Download again".
-                  const isFirstSave = needsDownload === true && !hasDownloaded;
-                  return (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant={isFirstSave ? 'default' : 'outline'}
-                      onClick={() => void handleRedownload()}
-                      disabled={redownloadState === 'busy'}
-                    >
-                      {redownloadState === 'busy' ? <Loader2 className="animate-spin" /> : <Download />}
-                      {isFirstSave ? 'Download' : 'Download again'}
-                    </Button>
-                  );
-                })()
-              : null}
-            {canPush && onPushToGithub && runId ? (
-              <Button type="button" size="xs" variant="outline" onClick={() => onPushToGithub(runId)}>
-                <Github />
-                Save to GitHub
-              </Button>
-            ) : null}
-            {showStop ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                onClick={handleStop}
-                disabled={stopRequested}
-                className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-800/40 dark:text-red-400 dark:hover:bg-red-950/30 dark:hover:text-red-300"
-              >
-                <Square />
-                {stopRequested ? 'Stopping…' : 'Stop'}
-              </Button>
-            ) : null}
-          </span>
-        </div>
+        <RunControlsFooter
+          runId={runId}
+          elapsedSeconds={showMeter ? (elapsedSeconds ?? 0) : undefined}
+          maxRuntime={maxRuntime}
+          showStop={showStop}
+          checksBegun={checksBegun}
+          canRedownload={canRedownload}
+          canPush={canPush}
+          needsDownload={needsDownload}
+          onPushToGithub={onPushToGithub}
+          actions={actions}
+        />
       ) : null}
     </div>
   );

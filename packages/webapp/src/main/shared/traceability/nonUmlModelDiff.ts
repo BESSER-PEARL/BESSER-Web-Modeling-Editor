@@ -1,15 +1,15 @@
 import { value } from './modelDiff';
 import type { FeatureValue, Snapshot } from './modelDiff';
 
-const reference = (id: string | null | undefined, names: Map<string, string>): FeatureValue => ({
-  key: id ?? '',
-  display: (id && names.get(id)) || '',
-});
-
 /**
  * The trace builders of the two diagram types that are not UML models: a quantum circuit (`QuantumCircuitData`)
  * and a knowledge graph (`KnowledgeGraphData`). Split out of `diagramModelDiff.ts`, which dispatches to them.
  */
+
+const reference = (id: string | null | undefined, names: Map<string, string>): FeatureValue => ({
+  key: id ?? '',
+  display: (id && names.get(id)) || '',
+});
 
 /* ------------------------------------------------------------------ quantum circuits */
 

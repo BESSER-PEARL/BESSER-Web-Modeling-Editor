@@ -316,8 +316,8 @@ describe("connection rules", () => {
     expect(can("agent", "init")).toBe(true)
   })
 
-  // Live: end event -> task in one pool looked valid while dragging and was
-  // then dropped silently.
+  // A same-pool pair only a message flow fits (a pool and its task) is refused while
+  // dragging; end / start events take develop's sequence flows.
   it("refuse a same-pool message-only BPMN pair while dragging", () => {
     let isValid: IsValidConnection | undefined
     const Host = () => {
@@ -354,8 +354,9 @@ describe("connection rules", () => {
     )
     const conn = (source: string, target: string) =>
       isValid!({ source, target, sourceHandle: null, targetHandle: null })
-    expect(conn("end", "task")).toBe(false)
-    expect(conn("task", "start")).toBe(false)
+    expect(conn("p1", "task")).toBe(false)
+    expect(conn("end", "task")).toBe(true)
+    expect(conn("task", "start")).toBe(true)
     expect(conn("start", "task")).toBe(true)
   })
 })

@@ -96,6 +96,7 @@ jobs:
         if: matrix.shard == 1
         run: npm test --workspace=server
       - name: Library tests (vitest)
+        if: matrix.shard == 2
         run: npm test --workspace=@besser/wme
 
   test:

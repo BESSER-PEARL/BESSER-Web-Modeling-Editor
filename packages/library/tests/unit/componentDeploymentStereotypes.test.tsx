@@ -255,7 +255,10 @@ describe("component inspector", () => {
     expect(field.value).toBe("component")
     expect("stereotype" in nodeData(diagram)).toBe(false)
 
+    // develop commits a Component stereotype on blur: a role change may ask first.
     fireEvent.change(field, { target: { value: "solution" } })
+    expect("stereotype" in nodeData(diagram)).toBe(false)
+    fireEvent.blur(field)
     expect(nodeData(diagram).stereotype).toBe("solution")
     expect(field.placeholder).toBe("e.g. solution, skill, external")
   })
@@ -411,10 +414,12 @@ describe("edge inspectors", () => {
     expect(field.placeholder).toBe("e.g. knows, uses, submits")
     fireEvent.click(screen.getByRole("button", { name: "Preset" }))
     expect(
-      within(screen.getByRole("menu")).getAllByRole("menuitem")
-    ).toHaveLength(5)
-    fireEvent.click(within(screen.getByRole("menu")).getByText("supervises"))
-    expect(edgeData(diagram).stereotype).toBe("supervises")
+      within(screen.getByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent)
+    ).toEqual(["knows", "uses", "supervises", "submits", "collaborates"])
+    fireEvent.click(within(screen.getByRole("menu")).getByText("uses"))
+    expect(edgeData(diagram).stereotype).toBe("uses")
   })
 
   it("interface edges have no stereotype field", () => {

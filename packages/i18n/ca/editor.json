@@ -1158,7 +1158,7 @@
       "nnConfigurationTaken": "Aquest contenidor NN ja té una configuració.",
       "bpmnCrossPool": "Els fluxos de seqüència no poden travessar pools i aquest element no pot enviar fluxos de missatges.",
       "bpmnIllegalFlow": "BPMN no permet un flux entre aquests elements.",
-      "bpmnMessageSamePool": "Els esdeveniments de fi no poden iniciar un flux i els d'inici no en poden rebre; els fluxos de missatges només connecten pools diferents.",
+      "bpmnMessageSamePool": "Els fluxos de missatges només connecten pools diferents.",
       "stateCodeBlock": "Els blocs de codi no es connecten; feu-hi referència pel nom des del cos d'un estat o una transició.",
       "stateFinalOutgoing": "Un estat final acaba la màquina d'estats; cap transició no en surt.",
       "stateInitialIncoming": "L'estat inicial només inicia la màquina d'estats; cap transició no hi entra.",
@@ -1167,14 +1167,14 @@
   },
   "personalizationEditor": {
     "defaultLabel": "Personalització",
-    "toggleTitle": "Configura la personalització de l'agent i de la interfície per a aquest grup d'usuaris",
-    "helpButton": "Què puc configurar?",
-    "helpButtonTitle": "Explica tot el que podeu configurar",
+    "toggleTitle": "Configura la personalització de l'agent i de la GUI per a aquest grup d'usuaris",
+    "helpButton": "Què puc ajustar?",
+    "helpButtonTitle": "Explica tot el que es pot ajustar",
     "close": "Tanca",
     "agent": "AGENT",
     "agentAria": "Personalització de l'agent",
     "gui": "GUI",
-    "guiAria": "Personalització de la interfície",
+    "guiAria": "Personalització de la GUI",
     "showAll": "▼ Mostra totes les opcions",
     "showRecommended": "▲ Mostra només les recomanades",
     "sections": {
@@ -1189,13 +1189,13 @@
       "conversationalTone": "To de conversa",
       "conversationalToneHelp": "Com s'adreça l'agent a l'usuari.",
       "explanationStyle": "Estil d'explicació",
-      "explanationStyleHelp": "Canvia com s'explica la informació mantenint els fets i el missatge principal. S'aplica quan és útil; les respostes pràctiques, com els horaris d'obertura, continuen sent directes.",
+      "explanationStyleHelp": "Canvia com s'expliquen les informacions, mantenint els fets i el missatge principal. S'aplica on és útil; les respostes pràctiques, com l'horari d'obertura, continuen sent directes.",
       "languageComplexity": "Complexitat del llenguatge",
       "textComplexity": "Complexitat del text",
-      "sentenceLength": "Llargada de les frases",
+      "sentenceLength": "Longitud de les frases",
       "useAbbreviations": "Fes servir abreviatures",
       "fontSize": "Mida de la lletra",
-      "customFontSize": "Mida de lletra personalitzada",
+      "customFontSize": "Mida de la lletra personalitzada",
       "font": "Tipus de lletra",
       "lineSpacing": "Interlineat",
       "customLineSpacing": "Interlineat personalitzat",
@@ -1203,15 +1203,15 @@
       "contrast": "Contrast",
       "color": "Color",
       "adaptContent": "Adapta el contingut a aquest perfil d'usuari",
-      "adaptContentHint": "Si s'activa, l'agent adapta les respostes a aquest perfil.",
+      "adaptContentHint": "Si està activat, l'agent adapta les respostes a aquest perfil.",
       "summarizeLongContent": "Resumeix els continguts llargs",
       "readAloud": "Llegeix el text en veu alta",
       "input": "Entrada",
       "output": "Sortida",
       "voiceGender": "Gènere de la veu",
-      "voiceGenderDisabled": "Activeu la veu a Sortida per triar el gènere de la veu.",
+      "voiceGenderDisabled": "Activa la veu a Sortida per triar el gènere de la veu.",
       "voiceSpeed": "Velocitat de la veu",
-      "voiceSpeedDisabled": "Activeu la veu a Sortida per triar la velocitat de la veu."
+      "voiceSpeedDisabled": "Activa la veu a Sortida per triar la velocitat de la veu."
     },
     "color": {
       "keepOriginal": "Mantén el color original del text",
@@ -1228,9 +1228,9 @@
         "extraLarge": "Molt gran (32px)"
       },
       "lineSpacing": {
-        "normal": "Normal (1.2)",
-        "comfortable": "Còmode (1.5)",
-        "spacious": "Ampli (1.8)"
+        "normal": "Normal (1,2)",
+        "comfortable": "Còmode (1,5)",
+        "spacious": "Ampli (1,8)"
       }
     },
     "modalities": {
@@ -1260,15 +1260,15 @@
       "direct": "Directe",
       "step-by-step": "Pas a pas",
       "narrative": "Narratiu",
-      "sans": "sense serif",
-      "serif": "amb serif",
-      "monospace": "monoespaiada",
-      "neutral": "neutra",
-      "grotesque": "grotesca",
-      "condensed": "condensada",
-      "hyperlegible": "hiperllegible",
+      "sans": "sans",
+      "serif": "serif",
+      "monospace": "monospace",
+      "neutral": "neutral",
+      "grotesque": "grotesque",
+      "condensed": "condensed",
+      "hyperlegible": "hyperlegible",
       "lexend": "lexend",
-      "dyslexia": "dislèxia",
+      "dyslexia": "dyslexia",
       "verdana": "verdana",
       "fredoka": "fredoka",
       "left": "esquerra",
@@ -1281,11 +1281,11 @@
       "ambiguous": "neutre"
     },
     "help": {
-      "title": "Què puc configurar?",
-      "intro": "Descriviu com han de canviar l'agent i el lloc web per a aquest grup d'usuaris. Deixeu un ajust a Original per mantenir-lo com està.",
+      "title": "Què puc ajustar?",
+      "intro": "Descriu com han de canviar l'agent i el lloc web per a aquest grup d'usuaris. Deixa un ajust a Original per no canviar-lo.",
       "agentHeading": "Agent",
       "guiHeading": "GUI (lloc web)",
-      "disclaimer": "Els canvis de redacció, els resums i el contingut els fa automàticament un model d'IA, mantenint el sentit del text.",
+      "disclaimer": "Els canvis de redacció, els resums i els continguts els fa automàticament un model d'IA, mantenint el sentit del text.",
       "agent": {
         "language": {
           "name": "Idioma",
@@ -1297,14 +1297,14 @@
         },
         "explanationStyle": {
           "name": "Estil d'explicació",
-          "desc": "directe (només els fets), pas a pas o explicat com una història breu."
+          "desc": "directe (només els fets), pas a pas o explicat com una història curta."
         },
         "languageComplexity": {
           "name": "Complexitat del llenguatge",
           "desc": "paraules senzilles o complexes."
         },
         "sentenceLength": {
-          "name": "Llargada de les frases",
+          "name": "Longitud de les frases",
           "desc": "frases més curtes o més llargues."
         },
         "useAbbreviations": {
@@ -1325,16 +1325,16 @@
         },
         "voice": {
           "name": "Gènere / velocitat de la veu",
-          "desc": "la veu que fa servir l'agent quan parla. Cal sortida de veu."
+          "desc": "la veu que fa servir l'agent quan parla. Cal la sortida de veu."
         }
       },
       "gui": {
         "language": {
           "name": "Idioma",
-          "desc": "l'idioma del text de la pàgina."
+          "desc": "l'idioma dels textos de la pàgina."
         },
         "complexity": {
-          "name": "Complexitat del text i llargada de les frases",
+          "name": "Complexitat del text i longitud de les frases",
           "desc": "paraules més senzilles i frases més curtes."
         },
         "styling": {
@@ -1343,15 +1343,15 @@
         },
         "adaptContent": {
           "name": "Adapta el contingut a aquest perfil d'usuari",
-          "desc": "reescriu parts de la pàgina perquè s'ajustin al perfil."
+          "desc": "reescriu parts de la pàgina perquè encaixin amb el perfil."
         },
         "summarize": {
           "name": "Resumeix els continguts llargs",
-          "desc": "afegeix un resum breu i senzill a sobre dels textos llargs. El text complet es manté."
+          "desc": "afegeix un resum curt i fàcil damunt dels textos llargs. El text complet es manté."
         },
         "readAloud": {
           "name": "Llegeix el text en veu alta",
-          "desc": "afegeix botons de reproducció sota els textos perquè es puguin escoltar."
+          "desc": "afegeix botons de reproducció sota els textos per poder-los escoltar."
         }
       }
     }

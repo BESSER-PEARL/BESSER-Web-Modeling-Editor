@@ -365,7 +365,7 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
 
     it('projects a bound dependency through its component endpoints', () => {
       const iface = (id: string, name: string) =>
-        makeNode(id, 'componentInterface', { name }, { x: 0, y: 0, width: 20, height: 20 });
+        makeNode(id, 'componentInterface', { name }, { x: 0, y: 0, width: 30, height: 30 });
       const source = makeBaseModel(
         [
           el('agent', 'Component', 'Agent', null, 'solution'),
@@ -390,9 +390,8 @@ describe('Inter-diagram — componentModelToDeploymentModel', () => {
       const associations = associationsOf(result);
       expect(associations).toHaveLength(1);
       const [association] = associations;
-      const nodes = result.model.nodes;
-      expect(nameOf(nodes.find((n) => n.id === association.source))).toBe('Agent');
-      expect(nameOf(nodes.find((n) => n.id === association.target))).toBe('Repository');
+      expect(nameOf(nodeById(result.model, association.source))).toBe('Agent');
+      expect(nameOf(nodeById(result.model, association.target))).toBe('Repository');
       expect(result.elementMapping[association.id]).toBe('uses');
     });
   });

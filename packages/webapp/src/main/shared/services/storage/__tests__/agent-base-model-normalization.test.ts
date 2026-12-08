@@ -465,3 +465,12 @@ describe('mergeImportedPersonalization', () => {
     expect(LocalStorageRepository.getActiveAgentConfigurationId()).toBeNull();
   });
 });
+
+describe('normalizeUmlModelSnapshot on a v3 snapshot without a relationships table', () => {
+  it('lifts it to v4 like an import does, instead of keeping v3 (which the backend refuses)', () => {
+    const { relationships: _omitted, ...withoutRelationships } = agentModelV3({});
+    const normalized = normalizeUmlModelSnapshot(withoutRelationships) as AnyModel;
+    expect(Array.isArray(normalized.nodes)).toBe(true);
+    expect(normalized.elements).toBeUndefined();
+  });
+});

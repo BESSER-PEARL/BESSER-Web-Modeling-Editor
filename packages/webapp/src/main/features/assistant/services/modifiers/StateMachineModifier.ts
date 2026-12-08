@@ -81,7 +81,7 @@ export class StateMachineModifier implements DiagramModifier {
 
   private addState(model: BESSERModel, modification: ModelModification): BESSERModel {
     const changes = modification.changes;
-    const stateType = (changes.stateType || changes.name || '').toLowerCase();
+    const stateType = (changes.stateType || '').toLowerCase();
     const pos = this.nextPosition(model);
     const stateId = ModifierHelpers.generateUniqueId('state');
 

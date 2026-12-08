@@ -180,7 +180,11 @@
       "connectGitHub": "GitHub zum Bereitstellen verbinden",
       "publishToRender": "Auf Render veröffentlichen…",
       "connectGitHubFirstHint": "Zuerst GitHub verbinden",
-      "goLive": "Von GitHub aus online gehen"
+      "goLive": "Von GitHub aus online gehen",
+      "testLink": "Testlink erstellen",
+      "testLinkNeedsWebApp": "Benötigt ein Klassendiagramm und eine GUI",
+      "showTestApp": "Test-App im Editor anzeigen",
+      "hideTestApp": "Test-App ausblenden"
     },
     "community": {
       "title": "Community",
@@ -658,7 +662,7 @@
     },
     "readAloudAudio": {
       "title": "Ohne Audio generieren?",
-      "description": "Das Audio für die vorgelesenen Texte konnte nicht erstellt werden: {{reason}} Die Web-App trotzdem ohne Audio generieren? Die Texte bleiben als normaler Text erhalten.",
+      "description": "Das Audio für die Vorlesetexte konnte nicht erstellt werden: {{reason}} Soll die Webanwendung trotzdem ohne Audio generiert werden? Die Texte bleiben als reiner Text erhalten.",
       "confirm": "Ohne Audio generieren"
     }
   },
@@ -739,7 +743,6 @@
         "description": "Wählen Sie, wie Sie Ihre Modellierungssitzung beginnen und Ihren Arbeitsbereich öffnen möchten.",
         "heroTitle": "Starten Sie Ihren Modellierungsarbeitsbereich",
         "heroBody": "BESSER (Better Smart Software Faster) ist eine quelloffene, modellgetriebene Plattform für UML-Design, -Generierung und -Bereitstellung. Wählen Sie unten eine Option aus, um Ihr Projekt schnell aufzusetzen.",
-        "cardCreate": {},
         "cardSpreadsheet": {
           "title": "Aus Daten",
           "description": "Ein Klassendiagramm aus CSV/XLSX-Dateien oder einer Statistik-API (SDMX) erzeugen."
@@ -1004,7 +1007,9 @@
         "pitch": "Behalten Sie Ihre Projekte in Ihren eigenen GitHub-Repositorys",
         "connectedAs": "Verbunden als {{username}}",
         "connected": "Mit GitHub verbunden",
-        "connect": "GitHub verbinden"
+        "connect": "GitHub verbinden",
+        "fromCode": "Schon Code vorhanden? Öffnen Sie ein GitHub-Repository, und BESSER schlägt aus seinen Datenklassen ein Klassendiagramm vor.",
+        "openRepository": "Repository öffnen"
       }
     },
     "storageCleanup": {
@@ -1102,14 +1107,16 @@
       "repoCreationFailed": "Erstellen des Repositorys fehlgeschlagen",
       "invalidGitHubUrl": "Ungültige GitHub-URL. Bitte geben Sie eine gültige GitHub-Repository-URL an.",
       "fetchingFromGitHub": "{{filename}} wird von GitHub abgerufen…",
-      "fileNotFound": "Datei auf GitHub nicht gefunden. Bitte überprüfen Sie die URL und versuchen Sie es erneut.",
+      "fileNotFound": "Datei auf GitHub nicht gefunden, oder Ihr GitHub-Konto hat keinen Zugriff darauf. Bitte überprüfen Sie die URL und versuchen Sie es erneut.",
       "fetchFileFailed": "Datei konnte nicht von GitHub abgerufen werden: {{status}}",
       "importProjectSuccess": "Projekt erfolgreich importiert: {{name}}",
       "importModelFailed": "Modell konnte nicht von GitHub importiert werden",
       "starThanks": "Vielen Dank, dass Sie BESSER mit einem Stern markiert haben!",
       "starFailed": "Stern konnte nicht aktualisiert werden",
       "starPrompt": "Ihr Code ist fertig. Wenn BESSER Ihnen Zeit gespart hat, hilft ein ⭐ auf GitHub anderen, es zu finden.",
-      "starPromptAction": "Auf GitHub mit Stern markieren"
+      "starPromptAction": "Auf GitHub mit Stern markieren",
+      "privateFileConnect": "Diese Datei liegt möglicherweise in einem privaten Repository. Verbinden Sie GitHub, um sie zu öffnen.",
+      "connectToOpenFile": "Mit GitHub verbinden"
     },
     "push": {
       "changeRepo": "Repository ändern",
@@ -1738,7 +1745,43 @@
       "downloadAndGithubUntil": "Download verfügbar bis {{download}}; auf GitHub speichern bis {{github}}.",
       "expiredNoLifetime": "Dieses Ergebnis ist auf dem Server nicht mehr verfügbar. Generieren Sie erneut, um eine neue Kopie zu erhalten.",
       "introModify": "Ihre gewünschten Änderungen werden auf Ihre Anwendung angewendet…",
-      "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…"
+      "introGenerate": "Ihre Anwendung wird aus Ihren Spezifikationen generiert…",
+      "resume": "Fortsetzen",
+      "resumeHint": "Der Server hat den Fortschritt dieses Laufs gespeichert: Er kann beim zuletzt gespeicherten Schritt weitergehen.",
+      "checklist": "Checkliste: {{done}} von {{total}} erledigt",
+      "checklistBlocked": "{{count}} blockiert",
+      "checklistState": {
+        "open": "Offen",
+        "done": "Erledigt",
+        "blocked": "Blockiert",
+        "dropped": "Gestrichen, nicht verlangt"
+      },
+      "stoppedTitle": "Gestoppt — Dateien behalten",
+      "stoppedBeforeChecks": "Sie haben diesen Lauf vor seinen abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, aber nichts wurde gebaut, gestartet oder geprüft. Eine weitere Änderung baut auf ihnen auf.",
+      "stoppedDuringChecks": "Sie haben diesen Lauf während seiner abschließenden Prüfungen gestoppt: Die geschriebenen Dateien bleiben erhalten, und nur die abgeschlossenen Prüfungen werden aufgeführt. Eine weitere Änderung baut auf ihnen auf.",
+      "finishNow": "Jetzt abschließen",
+      "finishing": "Wird abgeschlossen…",
+      "showEarlierNotes": "Frühere Notizen anzeigen",
+      "hideEarlierNotes": "Frühere Notizen ausblenden",
+      "finishNowHint": "Die Arbeit beenden und die abschließenden Prüfungen auf dem bisher Erstellten ausführen, damit Sie ein geprüftes Ergebnis erhalten.",
+      "finishNowChecksBegun": "Die abschließenden Prüfungen haben bereits begonnen.",
+      "finishingNote": "Der Agent hört beim nächsten Schritt auf und führt die abschließenden Prüfungen auf dem Erstellten aus.",
+      "finishNowFailed": "Der Lauf war nicht erreichbar; er arbeitet weiter. Versuchen Sie es erneut oder stoppen Sie ihn.",
+      "finishedEarly": "Sie haben diesen Lauf vorzeitig abschließen lassen: Er hat die Arbeit beendet und die abschließenden Prüfungen auf dem Erstellten ausgeführt. Offene Punkte der Checkliste wurden nicht erledigt.",
+      "modelOffer": {
+        "title": "Der Lauf hat das Modell ergänzt",
+        "intro": "Ihr Diagramm zeigt das noch nicht.",
+        "editedWarning": "Ihr Diagramm hat sich nach dem Start dieses Laufs geändert, oder der Editor kann es nicht feststellen. Beim Ersetzen tritt das Klassendiagramm des Laufs an die Stelle Ihres eigenen: Änderungen, die Sie seit dem Start des Laufs daran vorgenommen haben, gehen verloren.",
+        "update": "Mein Diagramm aktualisieren",
+        "replace": "Mein Diagramm ersetzen",
+        "notNow": "Nicht jetzt",
+        "show": "Zeigen, was der Lauf dem Modell hinzugefügt hat",
+        "updated": "Ihr Diagramm enthält jetzt, was der Lauf dem Modell hinzugefügt hat.",
+        "expired": "Das Modell des Laufs ist nicht mehr auf dem Server. Generieren Sie erneut, um es zu erhalten.",
+        "failed": "Das Modell des Laufs konnte nicht geladen werden.",
+        "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt.",
+        "invalidModel": "Das Modell des Laufs konnte nicht gelesen werden."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1803,6 +1846,12 @@
         "modified": "Geändert",
         "deleted": "Entfernt"
       }
+    },
+    "changeTarget": {
+      "app": "Änderungen gehen an: die App",
+      "model": "Änderungen gehen an: das Modell",
+      "appTitle": "Ihre nächste Änderung geht an die generierte App (ihren Code). Klicken, um stattdessen die Diagramme zu ändern.",
+      "modelTitle": "Ihre nächste Änderung geht an das Modell (die Diagramme). Klicken, um stattdessen die generierte App zu ändern."
     }
   },
   "deploy": {
@@ -1863,7 +1912,8 @@
       "openBlueprint": "Render-Blueprint öffnen",
       "viewRepo": "GitHub-Repository ansehen",
       "filesChanged_one": "{{count}} Datei geändert.",
-      "filesChanged_other": "{{count}} Dateien geändert."
+      "filesChanged_other": "{{count}} Dateien geändert.",
+      "liveAfterApply": "Sie ist einige Minuten nach dem Klick auf Apply in Render online."
     },
     "toasts": {
       "availableFor": "Die Bereitstellung ist für Web-App- und Agentendiagramme verfügbar.",
@@ -1874,6 +1924,65 @@
       "repoNameRequired": "Der Repository-Name ist erforderlich.",
       "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren.",
       "personalizationInvalid": "Die Personalisierung konnte nicht für das Deployment vorbereitet werden. Prüfen Sie die Benutzerprofile auf widersprüchliche Einstellungen und versuchen Sie es erneut."
+    },
+    "testLink": {
+      "title": "Testlink",
+      "description": "Die Web-App dieses Projekts unter einem temporären Link. Ein GitHub-Konto ist nicht nötig.",
+      "anyone": "Alle, die den Link haben, können die App öffnen.",
+      "testDataOnly": "Verwenden Sie nur erfundene Testdaten: nichts Persönliches oder Vertrauliches.",
+      "noData": "Die App startet ohne Daten.",
+      "removedAfter": "Sie wird nach {{duration}} entfernt.",
+      "removedLater": "Sie wird nach einer begrenzten Zeit automatisch entfernt.",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tagen",
+      "hours_one": "{{count}} Stunde",
+      "hours_other": "{{count}} Stunden",
+      "get": "Testlink erstellen",
+      "checking": "Testlink wird geprüft…",
+      "deploying": "Web-App wird bereitgestellt…",
+      "deployingHint": "Das dauert etwa 20 Sekunden. Sie können dieses Fenster schließen; die Bereitstellung läuft weiter.",
+      "ready": "Ihr Testlink ist bereit.",
+      "open": "App öffnen",
+      "copy": "Link kopieren",
+      "copied": "Kopiert",
+      "expires": "Online bis {{date}}",
+      "redeployHint": "Erneut bereitstellen ersetzt die App durch die aus dem Modell generierte Web-App.",
+      "deployAgain": "Erneut bereitstellen",
+      "remove": "Entfernen",
+      "removed": "Der Testlink wurde entfernt.",
+      "failedFallback": "Die App konnte nicht bereitgestellt werden.",
+      "expired": "Dieser Testlink ist abgelaufen oder wurde entfernt. Ein neuer erhält eine neue Adresse.",
+      "dataOnUpdate": "Nach einer Aktualisierung behält die App ihre Daten, wenn sich nur ihr Aussehen geändert hat, und startet leer, wenn sich ihr Datenmodell oder ihr Backend geändert hat.",
+      "fromGenerator": "Aus dem Modell generiert",
+      "fromAgentRun": "Vom Spec-Driven Agent geschrieben",
+      "errorDetails": "Details",
+      "previousStillOnline": "Die vorherige Version ist weiterhin online.",
+      "tryApp": "App ausprobieren",
+      "updateAnyway": "Test-App trotzdem aktualisieren",
+      "updateAnywayHint": "Dieser Lauf hat Probleme gemeldet, daher wurde die Test-App nicht automatisch aktualisiert.",
+      "replaceAgentAppTitle": "App des Agenten ersetzen?",
+      "replaceAgentApp": "Damit wird die vom Spec-Driven Agent geschriebene App durch die aus dem Modell generierte Web-App ersetzt.",
+      "replace": "Ersetzen"
+    },
+    "appPreview": {
+      "title": "Test-App",
+      "show": "Im Editor anzeigen",
+      "frameTitle": "Die Test-App des Projekts",
+      "reload": "App neu laden",
+      "openInNewTab": "In neuem Tab öffnen",
+      "close": "Bereich schließen",
+      "noApp": "Dieses Projekt hat noch keine Test-App.",
+      "noAppHint": "Erstellen Sie einen Testlink, um die aus diesem Projekt generierte Web-App bereitzustellen, und probieren Sie sie dann hier neben dem Modell aus.",
+      "deployingHint": "Das dauert etwa 20 Sekunden. Die App erscheint hier, sobald sie bereit ist.",
+      "loading": "App wird geladen…",
+      "resize": "Größe des Test-App-Bereichs ändern",
+      "updating": "Test-App wird aktualisiert…",
+      "updatingHint": "Die aktuelle Version bleibt online, bis die neue bereit ist.",
+      "updateFailed": "Die Aktualisierung ist fehlgeschlagen. Die vorherige Version läuft weiter.",
+      "remove": "Test-App entfernen",
+      "removeTitle": "Test-App entfernen?",
+      "removeDescription": "Der Link funktioniert nicht mehr und die Daten der App werden gelöscht. Sie können die App später erneut bereitstellen.",
+      "dismissWarning": "Warnung schließen"
     }
   },
   "diagramTypes": {
@@ -2239,7 +2348,22 @@
     "appErrorBoundary": {
       "title": "Etwas ist schief gelaufen",
       "description": "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie, die Anwendung neu zu laden.",
-      "reload": "Anwendung neu laden"
+      "reload": "Anwendung neu laden",
+      "downloadBackup": "Sicherung meiner Projekte herunterladen",
+      "backupFailed": "Die Sicherung konnte nicht erstellt werden: Dieser Browser erlaubt dem Editor nicht, seinen Speicher zu lesen.",
+      "resetLink": "Lokale Daten zurücksetzen…",
+      "confirmTitle": "Alles löschen, was der Editor in diesem Browser speichert?",
+      "confirmBody": "Dadurch werden alle in diesem Browser gespeicherten Projekte gelöscht, mit ihren Assistenten-Unterhaltungen, GitHub-Verknüpfungen, Agentenkonfigurationen und Benutzerprofilen. Der Editor behält eine Sicherheitskopie in diesem Browser und bietet beim nächsten Laden an, sie wiederherzustellen; sobald diese Kopie gelöscht ist oder die Websitedaten des Browsers gelöscht werden, kann das Löschen nicht rückgängig gemacht werden. Laden Sie zuerst eine Sicherung herunter, wenn Sie sie vielleicht zurückhaben möchten.",
+      "confirmReset": "Lokale Daten löschen und neu laden",
+      "cancel": "Abbrechen",
+      "noRoomForCopy": "Der Editor konnte in diesem Browser keine Sicherheitskopie anlegen (der Speicher ist vermutlich voll), daher könnte dieses Löschen nicht rückgängig gemacht werden. Laden Sie die Sicherung herunter, bevor Sie fortfahren.",
+      "recoveryNotice": "Ihre lokalen Daten wurden zurückgesetzt. Der Editor hat in diesem Browser eine Sicherheitskopie des Gelöschten behalten.",
+      "restore": "Meine Daten wiederherstellen",
+      "restoreFailed": "Die Sicherheitskopie konnte nicht wiederhergestellt werden: Der Speicher dieses Browsers ist voll. Geben Sie etwas Speicherplatz frei und versuchen Sie es erneut.",
+      "discard": "Sicherheitskopie löschen",
+      "discardConfirm": "Sicherheitskopie endgültig löschen? Die darin enthaltenen Projekte können danach nicht wiederhergestellt werden.",
+      "discardConfirmButton": "Kopie endgültig löschen",
+      "openWithoutLastProject": "Öffnen, ohne das letzte Projekt zu laden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivieren",
@@ -2362,13 +2486,13 @@
       "failed": "Import fehlgeschlagen: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Dieses Benutzermodell vor dem Verlassen validieren?",
-      "description": "Sie haben dieses Benutzermodell seit der letzten Validierung geändert.",
-      "confirmLabel": "Jetzt validieren",
-      "cancelLabel": "Ohne Validierung verlassen"
+      "title": "Validieren Sie Ihre Modelle, bevor Sie zur nächsten Aufgabe wechseln",
+      "description": "Dieses Benutzermodell wurde nach Ihren letzten Änderungen nicht validiert.",
+      "confirmLabel": "Modelle validieren",
+      "cancelLabel": "Ignorieren"
     },
     "leaveWithIssues": {
-      "title": "Dieses Benutzermodell enthält Validierungsfehler. Trotzdem verlassen?",
+      "title": "Es gibt Probleme mit Ihrem Diagramm. Möchten Sie dieses Modell trotzdem verlassen?",
       "description": "Die Qualitätsprüfung hat Fehler gefunden. Sie können bleiben, um sie zu beheben, oder dieses Modell trotzdem verlassen.",
       "confirmLabel": "Modell verlassen",
       "cancelLabel": "Bleiben"
@@ -2852,25 +2976,25 @@
         "replaceWithBase": "Durch Basis ersetzen",
         "untitledPage": "Unbenannte Seite",
         "copySuffix": "Kopie",
-        "definedGuiRules": "Festgelegte GUI-Personalisierungsregeln",
-        "definedGuiRulesDescription": "Die Seite wird mit den GUI-Regeln dieses Profils für Inhalt, Text und Gestaltung angepasst. Inhaltsanpassung und Textänderungen verwenden ein LLM.",
+        "definedGuiRules": "Definierte GUI-Personalisierungsregeln",
+        "definedGuiRulesDescription": "Die Seite wird mit den GUI-Inhalts-, Text- und Gestaltungsregeln dieses Profils angepasst. Für die Anpassung von Inhalten und Texten wird ein LLM verwendet.",
         "pagesLabel": "Seiten",
         "allPages": "Alle Seiten",
-        "guiSettings_one": "{{count}} GUI-Einstellung für dieses Profil festgelegt.",
-        "guiSettings_other": "{{count}} GUI-Einstellungen für dieses Profil festgelegt.",
-        "readAloudHint": " Vorlesen fügt unter Textblöcken Abspielsteuerungen hinzu.",
-        "noGuiRules": "Für dieses Profil sind keine GUI-Regeln festgelegt. Fügen Sie sie zuerst im Benutzerprofil unter GUI → Darstellung, Inhalt oder Modalität hinzu.",
+        "guiSettings_one": "{{count}} GUI-Einstellung für dieses Profil definiert.",
+        "guiSettings_other": "{{count}} GUI-Einstellungen für dieses Profil definiert.",
+        "readAloudHint": " Vorlesen fügt unter den Textblöcken Wiedergabe-Steuerelemente hinzu.",
+        "noGuiRules": "Für dieses Profil sind keine GUI-Regeln definiert. Fügen Sie sie zuerst im Benutzerprofil unter GUI ? Darstellung, Inhalt oder Modalität hinzu.",
         "translatePage": "Seitentext wird übersetzt",
         "personalizePageText": "Seitentext wird personalisiert",
-        "visualFallbackText": "Nur mit visuellen Regeln fortfahren? Die Textpersonalisierung ist fehlgeschlagen, daher bleibt der ursprüngliche Wortlaut erhalten.",
-        "visualFallbackRules": "Fortfahren und die festgelegten GUI-Regeln auf die Basisseite anwenden?",
-        "visualFallbackCopy": "Möchten Sie trotzdem eine Kopie zum manuellen Personalisieren erstellen?",
+        "visualFallbackText": "Nur mit den visuellen Regeln fortfahren? Die Textpersonalisierung ist fehlgeschlagen, daher bleibt der ursprüngliche Wortlaut erhalten.",
+        "visualFallbackRules": "Fortfahren und die definierten GUI-Regeln auf die Basisseite anwenden?",
+        "visualFallbackCopy": "Möchten Sie trotzdem eine Kopie zur manuellen Personalisierung erstellen?",
         "applyVisualRules": "Visuelle Regeln anwenden",
         "applyRules": "Regeln anwenden",
-        "variantExistsRulesDescription": "Eine personalisierte Variante für „{{name}}“ existiert bereits. Wenn Sie sie erneut erstellen, wird ihr aktueller Inhalt durch die Basisseite ersetzt und die festgelegten GUI-Regeln werden angewendet. Fortfahren?",
+        "variantExistsRulesDescription": "Eine personalisierte Variante für \"{{name}}\" existiert bereits. Wenn Sie sie erneut erstellen, wird ihr aktueller Inhalt durch die Basisseite ersetzt und die definierten GUI-Regeln werden angewendet. Fortfahren?",
         "regenerateAi": "Mit KI neu generieren",
         "createVariantsTitle": "Seitenvarianten erstellen",
-        "createVariantsDescription": "Wählen Sie ein Benutzerprofil und die zu personalisierenden Seiten.",
+        "createVariantsDescription": "Wählen Sie ein Benutzerprofil und die Seiten, die personalisiert werden sollen.",
         "createVariants": "Varianten erstellen"
       },
       "columnsManager": {
@@ -3073,15 +3197,15 @@
         "generating": "Wird generiert…",
         "generatingAudio": "Audio wird generiert…",
         "aiVoice": "KI-generierte Stimme",
-        "previewFailed": "Audiovorschau fehlgeschlagen. Drücken Sie Abspielen, um es erneut zu versuchen.",
-        "playbackFailed": "Audio konnte nicht abgespielt werden. Drücken Sie Abspielen, um es neu zu generieren.",
+        "previewFailed": "Die Audiovorschau ist fehlgeschlagen. Drücken Sie Abspielen, um es erneut zu versuchen.",
+        "playbackFailed": "Das Audio konnte nicht abgespielt werden. Drücken Sie Abspielen, um es erneut zu generieren.",
         "errors": {
-          "unexpectedResponse": "Der Audiodienst hat eine unerwartete Antwort geliefert. Versuchen Sie es später erneut.",
-          "noReadableText": "Dieses Element hat keinen lesbaren Text für eine Vorschau.",
+          "unexpectedResponse": "Der Audiodienst hat eine unerwartete Antwort zurückgegeben. Versuchen Sie es später erneut.",
+          "noReadableText": "Dieses Element enthält keinen lesbaren Text für die Vorschau.",
           "oneBlockAtATime": "Zeigen Sie jeweils nur einen Textblock in der Vorschau an.",
-          "invalidClip": "Der Audiodienst hat einen ungültigen Clip geliefert. Versuchen Sie es erneut.",
+          "invalidClip": "Der Audiodienst hat einen ungültigen Clip zurückgegeben. Versuchen Sie es erneut.",
           "unavailable": "Die Audiovorschau ist auf diesem Server nicht verfügbar.",
-          "timeout": "Zeitüberschreitung bei der Audiogenerierung. Versuchen Sie es mit einem kürzeren Textblock.",
+          "timeout": "Die Audiogenerierung hat das Zeitlimit überschritten. Versuchen Sie es mit einem kürzeren Textblock erneut.",
           "canceled": "Vorschau abgebrochen"
         }
       }
@@ -3542,7 +3666,12 @@
         "connectHint": "Ziehen Sie von einem Quellknoten auf einen Zielknoten, um eine Beziehung zu erstellen. Die Knotenpositionen sind gesperrt, solange dieser Modus aktiv ist — Esc zum Beenden.",
         "raiseLimit": "das Limit in den KG-Einstellungen erhöhen",
         "undoTooltip": "Rückgängig (Ctrl+Z)",
-        "redoTooltip": "Wiederholen (Ctrl+Y)"
+        "redoTooltip": "Wiederholen (Ctrl+Y)",
+        "counts": "{{nodes}} · {{relations}}",
+        "nodesFragment_one": "{{count}} Knoten",
+        "nodesFragment_other": "{{count}} Knoten",
+        "relationsFragment_one": "{{count}} Beziehung",
+        "relationsFragment_other": "{{count}} Beziehungen"
       },
       "canvasControls": {
         "autoLayout": "Automatisches Layout",
@@ -4093,7 +4222,7 @@
       "profileLevel": "Benutzer (Profilebene)",
       "element": "Element",
       "unnamedProfile": "unbenanntes Profil",
-      "conflict": "Personalisierungskonflikt im Profil {{profile}}: Das Feld „{{field}}“ hat unvereinbare Werte: {{details}}."
+      "conflict": "Personalisierungskonflikt im Profil {{profile}}: Das Feld \"{{field}}\" hat inkompatible Werte: {{details}}."
     }
   },
   "quantum": {
@@ -4995,18 +5124,18 @@
     "noProfilesTitle": "Keine Benutzerprofile gefunden",
     "noProfilesGuide": "Um diese Funktion zu nutzen, modellieren Sie zuerst Ihre Endbenutzer in der Benutzermodellierungs-Perspektive. Fügen Sie ein User Diagram hinzu, definieren Sie dort Ihre Benutzerprofile und kommen Sie dann hierher zurück, um Ihren Agenten zu personalisieren.",
     "title": "Personalisieren",
-    "description": "Eine personalisierte Variante des Agentenmodells anhand eines Benutzerprofils erstellen",
+    "description": "Erstellen Sie mithilfe eines Benutzerprofils eine personalisierte Variante des Agentenmodells",
     "selectProfile": "Benutzerprofil auswählen",
-    "selectProfilePlaceholder": "Profil wählen...",
+    "selectProfilePlaceholder": "Profil auswählen...",
     "noProfiles": "Keine Benutzerprofile verfügbar",
     "noAgentDiagram": "Derzeit ist kein Agentendiagramm aktiv",
     "notAgentDiagram": "Das aktive Diagramm ist kein Agentendiagramm",
-    "profileNotFound": "Ausgewähltes Profil nicht gefunden",
-    "noValidBase": "Das Basis-Agentenmodell konnte nicht ermittelt werden",
+    "profileNotFound": "Das ausgewählte Profil wurde nicht gefunden",
+    "noValidBase": "Das Basis-Agentenmodell konnte nicht aufgelöst werden",
     "noValidProfiles": "Im ausgewählten Diagramm wurden keine gültigen Profile gefunden",
     "applying": "Personalisierung wird angewendet...",
     "applyingLabel": "Ihr Agentenmodell wird personalisiert…",
-    "applyingHint": "Das kann bis zu einer Minute dauern. Bitte warten.",
+    "applyingHint": "Das kann bis zu einer Minute dauern. Bitte warten Sie.",
     "apply": "Personalisierung anwenden",
     "success": "Personalisierung erfolgreich angewendet",
     "transformFailed": "Personalisierung fehlgeschlagen: {{message}}",
@@ -5043,7 +5172,7 @@
     "fields": {
       "language": "Sprache",
       "conversationalTone": "Gesprächston",
-      "explanationStyle": "Erklärstil",
+      "explanationStyle": "Erklärungsstil",
       "languageComplexity": "Sprachkomplexität",
       "sentenceLength": "Satzlänge",
       "useAbbreviations": "Abkürzungen verwenden",
@@ -5062,46 +5191,46 @@
   },
   "personalizationOverview": {
     "title": "Personalisierungsübersicht",
-    "description": "Sehen Sie Ihre Benutzermodelle, Ihre Standard-Agenten und -Web-UIs und welche Personalisierungen angewendet wurden.",
+    "description": "Sehen Sie Ihre Benutzermodelle, Ihre Standard-Agenten und -Weboberflächen sowie die bereits angewendeten Personalisierungen.",
     "step1": "1. Benutzermodelle",
     "step2": "2. Standardprodukte und angewendete Personalisierung",
     "noProfiles": "Kein Benutzerprofil gefunden. Fügen Sie zuerst einem Benutzerdiagramm ein User-Element hinzu.",
-    "settings_one": "{{count}} Einstellung festgelegt",
-    "settings_other": "{{count}} Einstellungen festgelegt",
+    "settings_one": "{{count}} Einstellung definiert",
+    "settings_other": "{{count}} Einstellungen definiert",
     "noSettings": "Fehlt: keine Personalisierungsregeln",
-    "noSettingsHint": "Fehlende Personalisierungsregeln: Ein Benutzermodell ist definiert, aber keine Regeln legen fest, wie Agenten und Web-UIs dafür angepasst werden. Doppelklicken Sie auf ein Profilelement oder Attribut, um Regeln hinzuzufügen, oder verwenden Sie „Personalisierung empfehlen“.",
-    "noTargets": "Dieses Projekt hat noch keinen Agenten und keine Web-UI. Erstellen Sie eines, um es zu personalisieren.",
+    "noSettingsHint": "Personalisierungsregeln fehlen: Es ist ein Benutzermodell definiert, aber keine Regeln, die festlegen, wie Agenten und Weboberflächen dafür angepasst werden. Doppelklicken Sie auf ein Profilelement oder -attribut, um Regeln hinzuzufügen, oder verwenden Sie Personalisierung empfehlen.",
+    "noTargets": "In diesem Projekt gibt es noch keinen Agenten und keine Weboberfläche. Erstellen Sie eines davon, um es zu personalisieren.",
     "defaultAgent": "Standard-Agent",
-    "defaultWebUi": "Standard-Web-UI",
+    "defaultWebUi": "Standard-Weboberfläche",
     "open": "Öffnen",
     "applied": "personalisiert",
     "notApplied": "noch nicht personalisiert",
     "personalize": "Personalisieren",
     "reapply": "Erneut anwenden",
-    "howTo": "Ein Klick auf eine Schaltfläche öffnet den Agenten- oder Web-UI-Editor; verwenden Sie dort die Schaltfläche Personalisieren, um das ausgewählte Profil anzuwenden.",
+    "howTo": "Ein Klick auf eine Schaltfläche öffnet den Agenten- bzw. Weboberflächen-Editor; verwenden Sie dort die Schaltfläche Personalisieren, um das ausgewählte Profil anzuwenden.",
     "close": "Schließen"
   },
   "userProfileForm": {
     "title": "Benutzerprofil-Formular",
     "closeAria": "Benutzerprofil-Formular schließen",
-    "metamodelUnavailable": "Das Benutzer-Metamodell ist noch nicht verfügbar. Öffnen Sie dies in einem Benutzerprofil-Diagramm, sobald der Editor fertig geladen ist.",
+    "metamodelUnavailable": "Das Benutzer-Metamodell ist noch nicht verfügbar. Öffnen Sie dies in einem Benutzerprofil-Diagramm, sobald der Editor vollständig geladen ist.",
     "addProfile": "Profil hinzufügen",
-    "footerHint": "Jedes Profil ist ein User mit seinen verbundenen Elementen. Änderungen werden live mit dem Diagramm synchronisiert; geben Sie einen Wert ein, um ein Feld zu einem Vergleichskriterium zu machen.",
+    "footerHint": "Jedes Profil besteht aus einem User und den damit verbundenen Elementen. Änderungen werden live mit dem Diagramm synchronisiert; geben Sie einen Wert ein, um ein Feld in ein Übereinstimmungskriterium zu verwandeln.",
     "profile": "Profil",
     "profileName": "Profilname",
-    "profileNamePlaceholder": "Profil benennen…",
+    "profileNamePlaceholder": "Dieses Profil benennen…",
     "removeProfile": "Profil entfernen",
     "removeNamed": "{{name}} entfernen",
-    "profilePersonalization": "Profil-Personalisierung",
+    "profilePersonalization": "Profilpersonalisierung",
     "attributes": "Attribute",
     "noParts": "Im Metamodell sind keine Teile definiert.",
     "include": "Einbeziehen",
     "add": "Hinzufügen",
     "addNamed": "{{name}} hinzufügen",
     "notIncluded": "Nicht einbezogen.",
-    "noneAdded": "Noch kein {{name}} hinzugefügt.",
+    "noneAdded": "Noch keine Einträge für {{name}} hinzugefügt.",
     "comparisonOperatorAria": "Vergleichsoperator für {{name}}",
-    "valueAria": "Wert von {{name}}",
+    "valueAria": "Wert für {{name}}",
     "valuePlaceholder": "Wert",
     "chip": {
       "notSet": "nicht festgelegt",
@@ -5118,24 +5247,24 @@
     "docsLink": "BESSER-Dokumentation öffnen",
     "personalization": {
       "label": "Personalisierung",
-      "summary": "Menschen unterscheiden sich in ihren Bedürfnissen, Fähigkeiten, Vorlieben und Erwartungen. Die Standardanwendung ist möglicherweise nicht für alle inklusiv, barrierefrei oder benutzerfreundlich genug. In BESSER gehen Sie von einer einzigen Basisanwendung aus und beschreiben die Personengruppen, die sie nutzen werden. Das Werkzeug erzeugt dann automatisch eine angepasste Version pro Gruppe, wobei das Kernverhalten für alle gleich bleibt. Dieses Tutorial beginnt mit dem Benutzermodell, das alle Ziele gemeinsam nutzen, und zeigt dann, wie man einen Agenten und eine GUI anpasst.",
+      "summary": "Menschen unterscheiden sich in ihren Bedürfnissen, Fähigkeiten, Vorlieben und Erwartungen. Die Standardanwendung ist möglicherweise nicht für alle inklusiv, barrierefrei oder benutzerfreundlich genug. In BESSER gehen Sie von einer einzigen Basisanwendung aus und beschreiben die Personengruppen, die sie nutzen werden. Das Werkzeug generiert dann automatisch pro Gruppe eine angepasste Version und hält dabei das Kernverhalten für alle gemeinsam. Dieses Tutorial beginnt mit dem Benutzermodell, das für alle Ziele gleich ist, und zeigt dann, wie Sie einen Agenten und wie Sie eine GUI anpassen.",
       "modelUsers": {
         "title": "Modellieren Sie Ihre Benutzer",
-        "body": "<p>Öffnen Sie die Seitenleiste und wechseln Sie zum <strong>Benutzerdiagramm</strong>. Hier beschreiben Sie die Menschen, für die Ihr System gedacht ist, egal ob Sie einen Agenten oder eine GUI anpassen.</p><p>Ziehen Sie für jede Gruppe, die Sie unterstützen möchten, ein <strong>User</strong>-Element auf die Zeichenfläche, zum Beispiel <code>YoungParaplegic</code> und <code>OlderAdult</code>. Jedes Element steht für eine Benutzerkategorie, nicht für eine einzelne Person. Für alle Ziele werden dieselben Profile verwendet: Der einzige Unterschied ist das Modell, das Sie anschließend personalisieren.</p>"
+        "body": "<p>Öffnen Sie die Seitenleiste und wechseln Sie zum <strong>Benutzerdiagramm</strong>. Hier beschreiben Sie die Personen, für die Ihr System gedacht ist, unabhängig davon, ob Sie einen Agenten oder eine GUI anpassen.</p><p>Ziehen Sie für jede Gruppe, die Sie unterstützen möchten, ein <strong>User</strong>-Element auf die Zeichenfläche, zum Beispiel <code>YoungParaplegic</code> und <code>OlderAdult</code>. Jedes Element steht für eine Benutzerkategorie, nicht für eine einzelne Person. Für alle Ziele werden dieselben Profile verwendet: Der einzige Unterschied ist das Modell, das Sie anschließend personalisieren.</p>"
       },
       "defineSpecs": {
-        "title": "Beschreiben Sie, was jede Gruppe unterscheidet",
-        "imageAlt": "Benutzerdiagramm mit einem Benutzer ParaplegicYoung, der mit einem Disability-Element verbunden ist und ein Altersattribut unter 14 hat, einem Benutzer Elderly mit einem Altersattribut über 65 und dem rechts geöffneten Personalisierungs-Eigenschaftenfenster",
-        "body": "<p>Klicken Sie auf ein User-Element, um seine Eigenschaften zu öffnen. Füllen Sie die Attribute aus, die diese Gruppe beschreiben. Für <code>YoungParaplegic</code> könnten Sie einen jungen Altersbereich, eine körperliche Behinderung und den Bedarf an Trainingsanleitungen angeben, die an eine eingeschränkte Beweglichkeit des Unterkörpers angepasst sind. Für <code>OlderAdult</code> könnten Sie einen höheren Altersbereich, eine Vorliebe für einfache und ermutigende Sprache und ein langsameres Interaktionstempo angeben.</p><p>Zu den verfügbaren Attributen gehören Alter, Fähigkeiten, Sprache, Bildung und Barrierefreiheitsbedarf. Sie müssen nicht alles ausfüllen. Konzentrieren Sie sich auf die Unterschiede, die für das Verhalten Ihres Systems gegenüber jeder Gruppe wirklich wichtig sind.</p>"
+        "title": "Beschreiben Sie, was jede Gruppe ausmacht",
+        "imageAlt": "Benutzerdiagramm mit einem Benutzer ParaplegicYoung, der mit einem Disability-Element und einem Altersattribut (unter 14) verbunden ist, einem Benutzer Elderly mit einem Altersattribut (über 65) und geöffnetem Personalisierungs-Eigenschaftenfenster rechts",
+        "body": "<p>Klicken Sie auf ein User-Element, um dessen Eigenschaften zu öffnen. Füllen Sie die Attribute aus, die diese Gruppe beschreiben. Für <code>YoungParaplegic</code> könnten Sie einen jungen Altersbereich, eine körperliche Behinderung und den Bedarf an Trainingsanleitungen angeben, die an eine eingeschränkte Beweglichkeit der unteren Körperhälfte angepasst sind. Für <code>OlderAdult</code> könnten Sie einen höheren Altersbereich, eine Vorliebe für einfache und ermutigende Sprache und ein langsameres Interaktionstempo angeben.</p><p>Zu den verfügbaren Attributen gehören Alter, Fähigkeiten, Sprache, Bildung und Barrierefreiheitsbedürfnisse. Sie müssen nicht alles ausfüllen. Konzentrieren Sie sich auf die Unterschiede, die tatsächlich dafür wichtig sind, wie sich Ihr System gegenüber jeder Gruppe verhalten soll.</p>"
       },
       "createVariants": {
-        "title": "Erzeugen Sie die angepassten Varianten",
-        "imageAlt": "Agentendiagramm eines Fitness-Chatbots mit geöffnetem Variantenauswahlmenü, das Base agent model, ParaplegicYoung und Elderly als verfügbare Varianten auflistet",
-        "body": "<p>Sobald Ihre Benutzer beschrieben sind, öffnen Sie das Modell, das Sie anpassen möchten. Wechseln Sie zu Ihrem <strong>Agentendiagramm</strong> und klicken Sie in der oberen Leiste auf die Schaltfläche <strong>Personalisieren</strong> (das Personen-Symbol). Wählen Sie die Benutzergruppen aus, die Sie ansprechen möchten, und bestätigen Sie.</p><p>Der Editor erstellt pro ausgewählter Gruppe eine angepasste Variante Ihres Agenten. Für den Fitness-Chatbot erhalten Sie eine Variante YoungParaplegic und eine Variante OlderAdult, die jeweils an diese Gruppe angepasst sind und dieselbe Gesprächsstruktur teilen. Sie können mit der Auswahl in der oberen Leiste zwischen ihnen wechseln und jede vor dem Bereitstellen unabhängig bearbeiten.</p>"
+        "title": "Die angepassten Varianten generieren",
+        "imageAlt": "Agentendiagramm mit einem Fitness-Chatbot und geöffnetem Varianten-Auswahlmenü, das Basis-Agentenmodell, ParaplegicYoung und Elderly als verfügbare Varianten auflistet",
+        "body": "<p>Sobald Ihre Benutzer beschrieben sind, öffnen Sie das Modell, das Sie anpassen möchten. Wechseln Sie zu Ihrem <strong>Agentendiagramm</strong> und klicken Sie in der oberen Leiste auf die Schaltfläche <strong>Personalisieren</strong> (das Personensymbol). Wählen Sie die Benutzergruppen aus, die Sie ansprechen möchten, und bestätigen Sie.</p><p>Der Editor erstellt pro ausgewählter Gruppe eine angepasste Variante Ihres Agenten. Für den Fitness-Chatbot erhalten Sie eine YoungParaplegic-Variante und eine OlderAdult-Variante, jeweils an die Gruppe angepasst, bei gleicher Gesprächsstruktur. Sie können über die Auswahl in der oberen Leiste zwischen ihnen wechseln und jede einzeln bearbeiten, bevor Sie sie bereitstellen.</p>"
       },
       "agentRecommendation": {
-        "title": "Optional: Lassen Sie sich Anpassungen vorschlagen",
-        "body": "<p>Wenn Sie nicht sicher sind, wie sich Ihr Agent für jede Benutzergruppe unterschiedlich verhalten soll, kann BESSER Ihnen helfen. Klicken Sie in Ihrem <strong>Benutzerdiagramm</strong> in der oberen Leiste auf die Schaltfläche <strong>Empfehlen</strong> (das Funkeln-Symbol). Das Werkzeug wertet Ihre Benutzerbeschreibungen aus und schlägt vor, welche Anpassungen für jede Gruppe sinnvoll wären.</p><p>Sie können diese Vorschläge prüfen, alles anpassen, was nicht passt, und sie dann anwenden, um Ihre Varianten zu erzeugen. Das eignet sich gut als Ausgangspunkt, wenn Sie Ihre Benutzer beschrieben haben, aber noch überlegen, was die Unterschiede in der Praxis bedeuten sollen.</p>"
+        "title": "Optional: Anpassungen vom Werkzeug vorschlagen lassen",
+        "body": "<p>Wenn Sie nicht sicher sind, wie sich Ihr Agent für jede Benutzergruppe unterschiedlich verhalten soll, kann BESSER Ihnen dabei helfen. Klicken Sie in Ihrem <strong>Benutzerdiagramm</strong> in der oberen Leiste auf die Schaltfläche <strong>Empfehlen</strong> (das Funkensymbol). Das Werkzeug wertet Ihre Benutzerbeschreibungen aus und schlägt vor, welche Anpassungen für jede Gruppe sinnvoll wären.</p><p>Sie können diese Vorschläge prüfen, alles anpassen, was nicht passt, und sie dann anwenden, um Ihre Varianten zu generieren. Das eignet sich gut als Ausgangspunkt, wenn Sie Ihre Benutzer beschrieben haben, aber noch überlegen, was die Unterschiede in der Praxis bedeuten sollen.</p>"
       },
       "jumpTo": "Springen zu:",
       "sections": {
@@ -5145,21 +5274,21 @@
       "gui": {
         "base": {
           "title": "Mit der Basisseite beginnen",
-          "imageAlt": "GUI-Editor mit der Seite Madrid Residence Certificate in ihrer ursprünglichen Version, mit normaler Textgröße und normalem Abstand",
-          "body": "<p>Gestalten Sie die Seite einmal im <strong>GUI-Diagramm</strong>. Das ist die <strong>Basis</strong>version, die alle Benutzer gemeinsam haben. Das Beispiel ist eine Seite einer Stadtverwaltung.</p>"
+          "imageAlt": "GUI-Editor mit der Seite „Meldebescheinigung Madrid“ in ihrer Originalversion mit normaler Textgröße und normalem Abstand",
+          "body": "<p>Entwerfen Sie die Seite einmal im <strong>GUI-Diagramm</strong>. Das ist die <strong>Basis</strong>-Version, die alle Benutzer gemeinsam haben. Das Beispiel ist eine Seite einer Stadtverwaltung.</p>"
         },
         "rules": {
-          "title": "Die GUI-Regeln des Profils festlegen",
-          "body": "<p>Öffnen Sie im <strong>Benutzerdiagramm</strong> die Personalisierungseinstellungen des Profils (hier <code>Elderly</code>) und legen Sie die GUI-Regeln fest:</p><ul><li>eine <strong>größere Textgröße</strong></li><li>einen <strong>größeren Zeilenabstand</strong></li><li>eine <strong>einfachere Sprache</strong> und kürzere Sätze</li></ul>"
+          "title": "Die GUI-Regeln des Profils definieren",
+          "body": "<p>Öffnen Sie im <strong>Benutzerdiagramm</strong> die Personalisierungseinstellungen des Profils (hier <code>Elderly</code>) und legen Sie die GUI-Regeln fest:</p><ul><li>eine <strong>größere Textgröße</strong></li><li>einen <strong>größeren Zeilenabstand</strong></li><li>eine <strong>einfachere Sprachkomplexität</strong> und kürzere Sätze</li></ul>"
         },
         "apply": {
           "title": "Die Seite personalisieren",
-          "body": "<p>Klicken Sie im <strong>GUI-Diagramm</strong> in der oberen Leiste auf <strong>Personalisieren</strong> und wählen Sie das Profil (und die anzupassenden Seiten). Die festgelegten GUI-Regeln des Profils werden auf eine Kopie der Seite angewendet. Die Basisseite bleibt unverändert.</p>"
+          "body": "<p>Klicken Sie im <strong>GUI-Diagramm</strong> in der oberen Leiste auf <strong>Personalisieren</strong> und wählen Sie das Profil (und die anzupassenden Seiten) aus. Die definierten GUI-Regeln des Profils werden auf eine Kopie der Seite angewendet. Die Basisseite bleibt unverändert.</p>"
         },
         "result": {
           "title": "Die Variante prüfen",
-          "imageAlt": "GUI-Editor mit der Variante Elderly derselben Seite, mit größerem Text, mehr Abstand und kürzeren, einfacheren Sätzen",
-          "body": "<p>Verwenden Sie das Auswahlmenü <strong>Variante</strong> in der oberen Leiste (hier <code>Elderly</code>), um zwischen der Basisseite und der Variante der ausgewählten Seite zu wechseln: größerer Text, mehr Abstand, einfachere und kürzere Formulierungen. Sie können die Variante weiterhin von Hand bearbeiten.</p><p>Stellen Sie die App bereit oder generieren Sie sie, um eine Version pro Profil zu erhalten.</p>"
+          "imageAlt": "GUI-Editor mit der Elderly-Variante derselben Seite, mit größerem Text, mehr Abstand und kürzeren, einfacheren Sätzen",
+          "body": "<p>Verwenden Sie das Dropdown <strong>Variante</strong> in der oberen Leiste (hier <code>Elderly</code>), um zwischen der Basisseite und der Variante der ausgewählten Seite zu wechseln: größerer Text, mehr Abstand, einfachere und kürzere Formulierungen. Sie können die Variante weiterhin von Hand bearbeiten.</p><p>Stellen Sie die App bereit oder generieren Sie sie, um eine Version pro Profil zu erhalten.</p>"
         }
       }
     }

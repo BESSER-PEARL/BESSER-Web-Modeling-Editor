@@ -1,5 +1,4 @@
-import type { UMLModel } from '@besser/wme';
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import gym from '../pattern/project/personalized_gym_agent.json';
 import { splitUserDiagramIntoProfiles, flattenUserDiagramForBackend } from '../../shared/utils/user-profile-graph';
 import { aggregateProfilePersonalization } from '../../shared/utils/personalization-aggregation';
@@ -44,7 +43,7 @@ describe('gym example profiles', () => {
       ]),
     );
     const rebuilt = buildUserDiagramModel(profiles, tree, diagram.model as any);
-    const classNames = (model: UMLModel) => model.nodes.map((node) => node.data.className);
+    const classNames = (model: any) => (model.nodes as any[]).map((n) => n.data?.className);
     expect(classNames(rebuilt)).toContain('Disability');
     expect(classNames(flattenUserDiagramForBackend(rebuilt))).toContain('Accessibility');
   });

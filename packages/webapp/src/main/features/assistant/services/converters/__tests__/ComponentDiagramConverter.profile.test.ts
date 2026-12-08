@@ -24,8 +24,9 @@ describe('ComponentDiagramConverter agentic profile', () => {
       { source: 'retriever', target: 'writer', stereotype: 'collaborates' },
       { source: 'writer', target: 'retriever', stereotype: 'collaborates', collaborationDirection: 'directed' },
     ]);
-    expect(model.edges).toHaveLength(1);
-    expect(model.edges[0].data).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
+    const edges = model.edges;
+    expect(edges).toHaveLength(1);
+    expect(edges[0].data).toMatchObject({ stereotype: 'collaborates', collaborationDirection: 'reciprocal' });
   });
 
   it('reads the retired kinds an older agent sends as typed edges only where the roles fit', () => {
@@ -48,7 +49,7 @@ describe('ComponentDiagramConverter agentic profile', () => {
         { id: 'repo', name: 'Repo', stereotype: 'tool' },
       ],
     );
-    expect(model.edges.map((edge: any) => edge.data?.stereotype || undefined)).toEqual([
+    expect(model.edges.map((edge: any) => edge.data.stereotype)).toEqual([
       'knows',
       'submits',
       'supervises',
@@ -65,8 +66,28 @@ describe('ComponentDiagramConverter agentic profile', () => {
       { id: 'a', name: 'Peer A' },
       { id: 'b', name: 'Peer B' },
     ] as any);
-    expect(model.edges.map((edge: any) => edge.data)).toEqual([
-      expect.objectContaining({ stereotype: 'collaborates' }),
+    expect(model.edges).toEqual([
+      expect.objectContaining({ data: expect.objectContaining({ stereotype: 'collaborates' }) }),
     ]);
+  });
+
+  it('lets a Subsystem own an interface, as develop did, and still rejects unknown owners', () => {
+    const model = new ComponentDiagramConverter().convertCompleteSystem({
+      subsystems: [{ id: 'core', name: 'Core' }],
+      components: [{ id: 'writer', name: 'Writer', owner: 'core', stereotype: 'solution' }],
+      interfaces: [{ id: 'api', name: 'API', providedBy: ['core'], requiredBy: ['writer'] }],
+      dependencies: [],
+    });
+    const subsystem = model.nodes.find((n: any) => n.type === 'componentSubsystem')!;
+    const iface = model.nodes.find((n: any) => n.type === 'componentInterface')!;
+    expect(model.edges).toContainEqual(
+      expect.objectContaining({ type: 'ComponentProvidedInterface', source: subsystem.id, target: iface.id }),
+    );
+    expect(() =>
+      new ComponentDiagramConverter().convertCompleteSystem({
+        components: [],
+        interfaces: [{ id: 'api', name: 'API', providedBy: ['ghost'] }],
+      }),
+    ).toThrow(/Unknown component 'ghost'/);
   });
 });

@@ -136,6 +136,8 @@ export class ApiClient {
         throw await errorFromResponse(response, 'Request failed');
       }
 
+      // 204 No Content has no body to parse.
+      if (response.status === 204) return undefined as T;
       return response.json();
     } finally {
       dispose();

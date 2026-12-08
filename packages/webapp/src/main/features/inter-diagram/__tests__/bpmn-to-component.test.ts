@@ -128,11 +128,9 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
     });
   });
 
-  const laneData = (model: UMLModel, id: string) => nodeById(model, id)!.data;
-
   it('derives a typed dependency for a cross-pool message between agent lanes', () => {
     const model = fixture(multiPoolMessage);
-    Object.assign(laneData(model, 'lane-b-ext'), { isAgentic: true, role: 'solution' });
+    Object.assign(nodeById(model, 'lane-b-ext')!.data, { isAgentic: true, role: 'solution' });
     const result = bpmnModelToComponentModel(model);
     if (!result.ok) throw new Error('expected ok');
     const [edge] = result.model.edges;
@@ -143,7 +141,7 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
 
   it('combines opposite cross-pool messages between peers into one reciprocal collaboration', () => {
     const model = fixture(multiPoolMessage);
-    Object.assign(laneData(model, 'lane-b-ext'), { isAgentic: true, role: 'supervision' });
+    Object.assign(nodeById(model, 'lane-b-ext')!.data, { isAgentic: true, role: 'supervision' });
     const flow = model.edges.find((e) => e.id === 'msg-flow')!;
     model.edges.push({ ...flow, id: 'msg-reverse', source: flow.target, target: flow.source });
     const result = bpmnModelToComponentModel(model);
@@ -172,8 +170,8 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       ['supervision', 'reciprocal'],
     ] as const)('derives one collaboration between %s lanes with %s flow', (role, collaborationDirection) => {
       const model = fixture(minimalAgentic);
-      laneData(model, 'lane-manager').role = role;
-      laneData(model, 'lane-worker').role = role;
+      nodeById(model, 'lane-manager')!.data.role = role;
+      nodeById(model, 'lane-worker')!.data.role = role;
       const flow = model.edges.find((e) => e.id === 'flow-1')!;
       model.edges.push({ ...flow, id: 'flow-duplicate' });
       if (collaborationDirection === 'reciprocal') {
@@ -181,8 +179,9 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
       }
       const result = bpmnModelToComponentModel(model);
       if (!result.ok) throw new Error('expected ok');
-      expect(result.model.edges).toMatchObject([{ data: { stereotype: 'collaborates', collaborationDirection } }]);
-      const [edge] = result.model.edges;
+      const edges = result.model.edges;
+      expect(edges).toMatchObject([{ data: { stereotype: 'collaborates', collaborationDirection } }]);
+      const [edge] = edges;
       expect(nameOf(nodeById(result.model, edge.source))).toBe('Manager');
       expect(nameOf(nodeById(result.model, edge.target))).toBe('Worker');
       expect(result.elementMapping[edge.id]).toBe(flow.id);
@@ -209,9 +208,10 @@ describe('Inter-diagram — bpmnModelToComponentModel', () => {
 
     it('emits a directed supervision and a directed submission', () => {
       if (!r.ok) throw new Error('expected ok');
-      expect(r.model.edges).toHaveLength(2);
-      const supervises = edgesByStereo(r.model, 'supervises')[0];
-      const submits = edgesByStereo(r.model, 'submits')[0];
+      const edges = r.model.edges;
+      expect(edges).toHaveLength(2);
+      const supervises = edges.find((edge) => stereoOf(edge) === 'supervises')!;
+      const submits = edges.find((edge) => stereoOf(edge) === 'submits')!;
       expect(stereoOf(nodeById(r.model, supervises.source))).toBe('supervision');
       expect(stereoOf(nodeById(r.model, supervises.target))).toBe('solution');
       expect(submits.source).toBe(supervises.target);

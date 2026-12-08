@@ -86,7 +86,7 @@ describe('ModelOverviewPanel parseClassDiagram', () => {
       },
     ]);
     expect(constraints).toEqual([
-      { id: 'o1', text: 'context Book inv p: self.pages > 0' },
+      { id: 'c1', text: 'context Book inv p: self.pages > 0' },
       { id: 'ocl', text: 'context Book inv q: self.title <> ""' },
     ]);
   });

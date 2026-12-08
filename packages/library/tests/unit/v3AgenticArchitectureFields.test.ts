@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest"
 import {
   convertV3ToV4,
   convertV4ToV3Agent,
+  convertV4ToV3User,
   importDiagram,
 } from "@/utils/versionConverter"
 import type { V3DiagramFormat } from "@/utils/v3Typings"
@@ -257,6 +258,66 @@ describe("component diagram fields survive v3 -> v4", () => {
 
   it("carries the ComponentDependency stereotype", () => {
     expect(edgeData(convertV3ToV4(v3), "dep").stereotype).toBe("supervises")
+  })
+
+  it("carries a dependency's interface binding and collaboration direction", () => {
+    const bound = wrap(
+      "ComponentDiagram",
+      {
+        a: el("a", "Component", { stereotype: "solution" }),
+        b: el("b", "Component", { stereotype: "solution" }),
+        q: el("q", "ComponentInterface"),
+        r: el("r", "ComponentInterface"),
+      },
+      {
+        dep: rel("dep", "ComponentDependency", "a", "b", {
+          stereotype: "collaborates",
+          interfaceBinding: { required: "q", provided: "r" },
+          collaborationDirection: "reciprocal",
+        }),
+      }
+    )
+    expect(edgeData(convertV3ToV4(bound), "dep")).toMatchObject({
+      interfaceBinding: { required: "q", provided: "r" },
+      collaborationDirection: "reciprocal",
+    })
+  })
+})
+
+describe("user diagram personalization survives v3 -> v4 -> v3", () => {
+  const personalization = { presentation: { language: "fr" } }
+  const v3 = wrap("UserDiagram", {
+    u: el("u", "UserModelName", {
+      className: "User",
+      displayLabel: "Ana",
+      personalization,
+      attributes: ["row"],
+    }),
+    row: el("row", "UserModelAttribute", {
+      owner: "u",
+      name: "age >= 18",
+      personalization,
+    }),
+  })
+
+  it("keeps the box and row personalization and the display label", () => {
+    const v4 = convertV3ToV4(v3)
+    expect(nodeData(v4, "u")).toMatchObject({
+      displayLabel: "Ana",
+      personalization,
+    })
+    expect(
+      (nodeData(v4, "u").attributes as Array<Record<string, unknown>>)[0]
+    ).toMatchObject({
+      id: "row",
+      personalization,
+    })
+    const back = convertV4ToV3User(v4)
+    expect(back.elements.u).toMatchObject({
+      displayLabel: "Ana",
+      personalization,
+    })
+    expect(back.elements.row).toMatchObject({ personalization })
   })
 })
 

@@ -38,13 +38,13 @@ const rows = [
   },
   {
     id: "r2",
-    name: "nationality",
+    name: "gender",
     attributeType: "str",
     attributeOperator: "==" as const,
   },
   {
     id: "r3",
-    name: "gender",
+    name: "firstName",
     attributeType: "str",
     attributeOperator: "==" as const,
   },
@@ -125,7 +125,7 @@ describe("UserModelName canvas node", () => {
     const { container } = renderNode(userNode({ view: "attributes" }))
     expect(container.getElementsByTagName("image")[0] ?? null).toBeNull()
     expect(container.textContent).toContain("age < 18")
-    expect(container.textContent).toContain("nationality ==")
+    expect(container.textContent).toContain("gender ==")
   })
 
   it("resizes the node to the table height in attributes view", () => {
@@ -160,16 +160,18 @@ describe("UserModelNameEditPanel view switch", () => {
 
   it("keeps the attribute rows editable in icon view", () => {
     const { store, container } = renderPanel(userNode({ view: "icon" }))
-    const nameInput = screen.getByDisplayValue("nationality")
-    fireEvent.change(nameInput, { target: { value: "surname" } })
+    const nameInput = screen.getByDisplayValue("gender")
+    fireEvent.change(nameInput, { target: { value: "sex" } })
     expect(
       (nodeOf(store).data as UserModelNameNodeProps).attributes[1].name
-    ).toBe("surname")
+    ).toBe("sex")
     // Value field per row, plus the comparator for the int row.
     const valueInputs = container.querySelectorAll(
       ".bp-member input:not([type='hidden']):not([aria-hidden='true'])"
     )
-    expect(valueInputs.length).toBeGreaterThanOrEqual(rows.length * 2)
+    // firstName is a hidden attribute: kept in the model, not offered in the panel.
+    expect(valueInputs.length).toBeGreaterThanOrEqual((rows.length - 1) * 2)
+    expect(screen.queryByDisplayValue("firstName")).toBeNull()
     expect(screen.getAllByRole("combobox").length).toBeGreaterThanOrEqual(1)
   })
 })

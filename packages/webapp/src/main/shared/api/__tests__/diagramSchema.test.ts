@@ -61,14 +61,14 @@ function templateSamples(): Sample[] {
   return samples;
 }
 
+/** The library's v3 fixtures of the types the schema covers (it also keeps activity, use case, Petri net, ... ones). */
 function libraryFixtureSamples(): Sample[] {
   return fs
     .readdirSync(LIBRARY_FIXTURES)
     .filter((file) => file.endsWith('.json'))
-    .map((file) => ({
-      name: `library v3 ${file}`,
-      model: importDiagram(JSON.parse(fs.readFileSync(path.join(LIBRARY_FIXTURES, file), 'utf8'))),
-    }));
+    .map((file) => ({ file, data: JSON.parse(fs.readFileSync(path.join(LIBRARY_FIXTURES, file), 'utf8')) }))
+    .filter(({ data }) => UML_TYPES.has(String(data?.type)))
+    .map(({ file, data }) => ({ name: `library v3 ${file}`, model: importDiagram(data) }));
 }
 
 const describeErrors = (errors: typeof validate.errors) =>

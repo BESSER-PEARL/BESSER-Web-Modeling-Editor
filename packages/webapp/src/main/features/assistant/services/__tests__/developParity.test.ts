@@ -316,8 +316,8 @@ describe('agent initial state', () => {
 });
 
 // ── 6. Agent transition default condition ──────────────────────────────────
-// The converter: develop leaves an unconditioned transition without a type,
-// which the editor reads as `when_intent_matched`. The modifier: 'auto'.
+// develop left an unconditioned transition without a type, which the editor
+// reads as `when_intent_matched`; the port defaulted to 'auto'.
 describe('agent transition defaults', () => {
   it('the converter defaults to when_intent_matched', () => {
     expect(buildTransitionConditionData({})).toEqual({
@@ -326,8 +326,7 @@ describe('agent transition defaults', () => {
     });
   });
 
-  // develop (#296) made the modifier's default 'auto': a transition that names no
-  // trigger continues unconditionally, like a new arrow drawn in the editor.
+  // Develop: a transition that names no trigger continues unconditionally, like a new arrow in the editor.
   it('add_transition defaults to auto and labels from changes.name', () => {
     const start = model('AgentDiagram', [agentState('s1', 'A'), agentState('s2', 'B')]);
     const result: any = new AgentDiagramModifier().applyModification(start, {

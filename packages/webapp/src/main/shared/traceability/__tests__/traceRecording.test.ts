@@ -40,17 +40,17 @@ import type { BesserProject, ProjectDiagram } from '../../types/project';
 
 const at = (second: number) => new Date(Date.UTC(2026, 10, 1, 10, 0, second)).toISOString();
 
-const el = (id: string, type: string, name: string, owner: string | null = null) => ({
+const el = (id: string, type: string, name: string, data: Record<string, unknown> = {}) => ({
   id,
   type,
-  name,
-  owner,
-  bounds: { x: 0, y: 0, width: 1, height: 1 },
+  position: { x: 0, y: 0 },
+  width: 1,
+  height: 1,
+  data: { name, ...data },
 });
-const apollon = (...elements: ReturnType<typeof el>[]) => ({
-  elements: Object.fromEntries(elements.map((e) => [e.id, e])),
-  relationships: {},
-});
+const uml = (...nodes: ReturnType<typeof el>[]) => ({ nodes, edges: [] });
+const classes = (...names: Array<[string, string]>) =>
+  uml(...names.map(([id, name]) => el(id, 'class', name, { attributes: [], methods: [] })));
 
 function projectWith(diagrams: Partial<Record<string, ProjectDiagram[]>>, id = `p-${Math.random()}`): BesserProject {
   return {
@@ -82,8 +82,8 @@ describe('recording edits of any diagram type', () => {
       project,
       'ObjectDiagram',
       diagram,
-      apollon(),
-      apollon(el('o1', 'ObjectName', 'b : Book')),
+      uml(),
+      uml(el('o1', 'objectName', 'b : Book', { attributes: [], methods: [] })),
       'user',
     );
     const trace = await traceOf(project);
@@ -99,11 +99,18 @@ describe('recording edits of any diagram type', () => {
   it('records a model generator’s write as its own session, not merged with the user’s next edit', async () => {
     const diagram = { id: 'sm', title: 'Flow', lastUpdate: at(0) } as ProjectDiagram;
     const project = projectWith({ StateMachineDiagram: [diagram] });
-    const template = apollon(el('s1', 'State', 'Idle'));
-    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, apollon(), template, {
+    const template = uml(el('s1', 'State', 'Idle', { bodies: [], fallbackBodies: [] }));
+    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, uml(), template, {
       generator: MODEL_GENERATORS.template,
     });
-    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, template, apollon(el('s1', 'State', 'Ready')), 'user');
+    recordDiagramUpdate(
+      project,
+      'StateMachineDiagram',
+      diagram,
+      template,
+      uml(el('s1', 'State', 'Ready', { bodies: [], fallbackBodies: [] })),
+      'user',
+    );
     const trace = await traceOf(project);
     expect(trace.operations.map((o) => toolNamesOf(trace, o))).toEqual([
       [MODEL_GENERATORS.template],
@@ -130,9 +137,9 @@ describe('recording edits of any diagram type', () => {
       id: 'bp',
       title: 'Order',
       lastUpdate: at(0),
-      model: apollon(el('task', 'BPMNTask', 'Pay')),
+      model: uml(el('task', 'bpmnTask', 'Pay')),
     } as unknown as ProjectDiagram;
-    const derivedModel = apollon(el('comp', 'Component', 'Payment'));
+    const derivedModel = uml(el('comp', 'component', 'Payment'));
     const components = {
       id: 'cp',
       title: 'Order — Components',
@@ -148,7 +155,7 @@ describe('recording edits of any diagram type', () => {
     } as unknown as ProjectDiagram;
     const project = projectWith({ BPMN: [bpmn], ComponentDiagram: [components] });
     const generator = MODEL_GENERATORS.bpmnToComponent;
-    recordDiagramUpdate(project, 'ComponentDiagram', components, apollon(), derivedModel, { generator });
+    recordDiagramUpdate(project, 'ComponentDiagram', components, uml(), derivedModel, { generator });
     recordElementLineage(project, 'cp', { comp: 'task' }, generator);
     const trace = await traceOf(project);
     const [session] = trace.operations;
@@ -178,8 +185,8 @@ describe('recording edits of any diagram type', () => {
     } as unknown as ProjectDiagram;
     const cd = { id: 'cd', title: 'Graph (classes)', lastUpdate: at(0) } as ProjectDiagram;
     const project = projectWith({ KnowledgeGraphDiagram: [kg], ClassDiagram: [cd] });
-    const classes = { elements: { c: { id: 'c', type: 'Class', name: 'Book' } }, relationships: {} };
-    recordDiagramUpdate(project, 'ClassDiagram', cd, undefined, classes, {
+    const books = classes(['c', 'Book']);
+    recordDiagramUpdate(project, 'ClassDiagram', cd, undefined, books, {
       generator: MODEL_GENERATORS.kgToClass,
       source: { diagramId: 'kg', elements: { c: 'n1' } },
     });
@@ -235,10 +242,10 @@ describe('an assistant turn', () => {
     const project = projectWith({ ClassDiagram: [diagram] });
     await recordAssistantRequest(project, 'add a Book class');
     recordAssistantReply(project, 'answer', 'Done.');
-    const book = { elements: { b: { id: 'b', type: 'Class', name: 'Book' } }, relationships: {} };
+    const book = classes(['b', 'Book']);
     recordDiagramUpdate(project, 'ClassDiagram', diagram, {}, book, 'assistant'); // part of the turn
     vi.setSystemTime(new Date(Date.parse(at(0)) + TURN_GRACE_MS + 1000));
-    const author = { elements: { ...book.elements, a: { id: 'a', type: 'Class', name: 'Author' } }, relationships: {} };
+    const author = classes(['b', 'Book'], ['a', 'Author']);
     recordDiagramUpdate(project, 'ClassDiagram', diagram, book, author, 'assistant');
     const trace = await traceOf(project);
     const promptLinks = trace.traceLinks.filter(

@@ -109,6 +109,8 @@ describe("personalized_gym_agent.json template", () => {
       template,
       (x) => x.type === "UserModelName" && !!x.data
     )
+    // 2 profiles (diagram + stored copy) x (User, Personal_Information | User, Disability):
+    // develop dropped the hidden Accessibility box of the paraplegic profile.
     expect(users.length).toBe(8)
     for (const u of users) {
       const icon = (u.data as { icon?: string }).icon ?? ""

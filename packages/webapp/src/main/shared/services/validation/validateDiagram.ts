@@ -10,7 +10,6 @@ import { withReferenceDiagramData } from './validationPayload';
 import { prepareAgentModelForBackend } from '../../utils/projectExportUtils';
 import i18n from '../../i18n';
 import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-profile-graph';
-import { fromProfileView, isV4UserModel, toProfileView } from '../../utils/userProfileView';
 import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
@@ -151,11 +150,12 @@ export async function validateDiagram(
 
     // Send an unmodified diagram when a profile is unnamed so the backend can
     // identify the original boxes that need a name field.
-    const userView = model?.type === 'UserDiagram' ? toProfileView(model) : undefined;
     const unnamedUser =
-      !!userView &&
-      Object.values(userView.elements ?? {}).some(
-        (el: any) => el?.type === 'UserModelName' && el.className === 'User' && !readUserBoxName(el, userView.elements),
+      model?.type === 'UserDiagram' &&
+      Array.isArray(model.nodes) &&
+      model.nodes.some(
+        (node: any) =>
+          node?.type === 'UserModelName' && node.data?.className === 'User' && !readUserBoxName(node, model.nodes),
       );
     const originalModel = model;
     const repairHost = getProfileRepairHost();
@@ -276,41 +276,27 @@ export async function validateDiagram(
       result.missing_user_name_fields?.length
     ) {
       const current: any = editor.model;
-      if (current?.type === 'UserDiagram') {
-        // The stored (v4) model is repaired in the element view and written back to v4.
-        const v4 = isV4UserModel(current);
-        const base: any = v4 ? toProfileView(current) : current;
-        const elements = { ...base.elements };
+      if (current?.type === 'UserDiagram' && Array.isArray(current.nodes)) {
+        const missing = new Set<string>(result.missing_user_name_fields);
         let changed = false;
-        for (const id of result.missing_user_name_fields) {
-          const user = elements[id];
-          if (user?.type !== 'UserModelName' || user.className !== 'User') continue;
-          const attrs: string[] = Array.isArray(user.attributes) ? user.attributes : [];
-          if (attrs.some((attrId) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(elements[attrId]?.name ?? ''))) continue;
-          const attrId = crypto.randomUUID();
-          const bounds = user.bounds ?? { x: 0, y: 0, width: 200, height: 50 };
-          elements[attrId] = {
-            id: attrId,
-            type: 'UserModelAttribute',
-            name: 'name = ',
-            owner: id,
-            bounds: {
-              x: bounds.x + 1,
-              y: bounds.y + 40 + attrs.length * 30,
-              width: Math.max(0, bounds.width - 2),
-              height: 30,
-            },
-            attributeOperator: '=',
-          };
-          elements[id] = {
-            ...user,
-            attributes: [...attrs, attrId],
-            bounds: { ...bounds, height: Math.max(bounds.height, 80 + attrs.length * 30) },
-          };
+        const nodes = current.nodes.map((node: any) => {
+          if (!missing.has(node?.id) || node.type !== 'UserModelName' || node.data?.className !== 'User') return node;
+          const rows: any[] = Array.isArray(node.data?.attributes) ? node.data.attributes : [];
+          if (rows.some((row) => /^\s*name\s*(?:<=|>=|==|=|<|>|$)/.test(row?.name ?? ''))) return node;
           changed = true;
-        }
+          const height = Math.max(node.height ?? 50, 80 + rows.length * 30);
+          return {
+            ...node,
+            height,
+            measured: { ...(node.measured ?? {}), width: node.width, height },
+            data: {
+              ...node.data,
+              attributes: [...rows, { id: crypto.randomUUID(), name: 'name', attributeOperator: '==', value: '' }],
+            },
+          };
+        });
         if (changed) {
-          const repaired = v4 ? fromProfileView({ ...base, elements }) : { ...current, elements };
+          const repaired = { ...current, nodes };
           await repairHost.saveModel(repaired);
           editor.model = repaired;
         }

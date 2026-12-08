@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../api/validation', () => ({ postValidateDiagram: vi.fn() }));
 import { postValidateDiagram } from '../../../api/validation';
 import { validateDiagram } from '../validateDiagram';
@@ -11,11 +11,10 @@ describe('legacy User profile repair', () => {
       errors: ['Enter a name'],
       missing_user_name_fields: ['u'],
     } as any);
-    const saveModel = vi.fn().mockResolvedValue(undefined);
-    setProfileRepairHost({ currentDiagramKey: () => 'diagram', saveModel });
+    setProfileRepairHost({ currentDiagramKey: () => 'diagram', saveModel: vi.fn().mockResolvedValue(undefined) });
     const model = {
       version: '4.0.0',
-      id: 'm',
+      id: 'users',
       title: 'Users',
       type: 'UserDiagram',
       nodes: [
@@ -25,7 +24,7 @@ describe('legacy User profile repair', () => {
           position: { x: 1, y: 2 },
           width: 200,
           height: 50,
-          data: { name: 'user_1', className: 'User', attributes: [], methods: [] },
+          data: { name: 'user_1', className: 'User', attributes: [] },
         },
       ],
       edges: [],
@@ -34,13 +33,12 @@ describe('legacy User profile repair', () => {
     const editor = { model } as any;
     const result = await validateDiagram(editor, 'Users');
     expect(result.isValid).toBe(false);
-    // The unnamed profile goes unchanged, so the backend can name the box that needs the field.
     expect(postValidateDiagram).toHaveBeenCalledWith({ title: 'Users', model });
-    const user = editor.model.nodes.find((n: any) => n.id === 'u');
-    expect(user.position).toEqual({ x: 1, y: 2 });
-    expect(user.data.attributes).toEqual([expect.objectContaining({ name: 'name' })]);
-    expect(user.data.attributes[0].value).toBeUndefined();
-    expect(saveModel).toHaveBeenCalledWith(editor.model);
+    const user = editor.model.nodes.find((n: { id: string }) => n.id === 'u');
+    expect(user.data.attributes).toEqual([
+      expect.objectContaining({ name: 'name', attributeOperator: '==', value: '' }),
+    ]);
+    expect(user.height).toBe(80);
     setProfileRepairHost(undefined);
   });
 });

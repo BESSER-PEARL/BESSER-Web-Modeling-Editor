@@ -180,7 +180,11 @@
       "connectGitHub": "GitHub verbannen fir ze deployen",
       "publishToRender": "Op Render deployen…",
       "connectGitHubFirstHint": "Fir d’éischt GitHub verbannen",
-      "goLive": "Vu GitHub aus online goen"
+      "goLive": "Vu GitHub aus online goen",
+      "testLink": "Testlink kréien",
+      "testLinkNeedsWebApp": "Brauch e Klassendiagramm an eng GUI",
+      "showTestApp": "Test-App am Editeur weisen",
+      "hideTestApp": "Test-App verstoppen"
     },
     "community": {
       "title": "Communautéit",
@@ -196,7 +200,7 @@
       "startTutorial": "Tutorial starten",
       "keyboardShortcuts": "Tastekombinatiounen",
       "aboutBesser": "Iwwer BESSER",
-      "tutorials": "Tutorials"
+      "tutorials": "Tutorialen"
     }
   },
   "agentConfig": {
@@ -658,7 +662,7 @@
     },
     "readAloudAudio": {
       "title": "Ouni Audio generéieren?",
-      "description": "Den Audio fir déi virgeliesen Texter konnt net erstallt ginn: {{reason}} D'Web-App trotzdeem ouni Audio generéieren? D'Texter bleiwen als normalen Text.",
+      "description": "Den Audio fir d'Virliesstexter konnt net erstallt ginn: {{reason}} Soll d'Webapplikatioun trotzdem ouni Audio generéiert ginn? D'Texter bleiwen als einfachen Text erhalen.",
       "confirm": "Ouni Audio generéieren"
     }
   },
@@ -739,7 +743,6 @@
         "description": "Wielt, wéi Dir Är Modelléierungssessioun starte wëllt, a maacht Ären Aarbechtsberäich op.",
         "heroTitle": "Start Äre Modelléierungsaarbechtsberäich",
         "heroBody": "BESSER (Better Smart Software Faster) ass eng open-source, modellgedriwwe Plattform fir den UML-Design, d'Generéierung an den Deployment. Wielt hei ënnen eng Optioun aus, fir Äre Projet séier opzestellen.",
-        "cardCreate": {},
         "cardSpreadsheet": {
           "title": "Aus Donnéeën",
           "description": "E Klassendiagramm aus CSV/XLSX-Fichieren oder enger Statistik-API (SDMX) generéieren."
@@ -1004,7 +1007,9 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
       }
     },
     "storageCleanup": {
@@ -1102,14 +1107,16 @@
       "repoCreationFailed": "Erstelle vum Repository feelgeschloen",
       "invalidGitHubUrl": "Ongülteg GitHub-URL. Gitt w.e.g. eng gülteg GitHub-Repository-URL un.",
       "fetchingFromGitHub": "{{filename}} gëtt vu GitHub gelueden…",
-      "fileNotFound": "Datei net op GitHub fonnt. Iwwerpréift w.e.g. d'URL a probéiert et nach eng Kéier.",
+      "fileNotFound": "Datei net op GitHub fonnt, oder Äre GitHub-Kont huet keen Zougrëff drop. Iwwerpréift w.e.g. d'URL a probéiert et nach eng Kéier.",
       "fetchFileFailed": "D'Datei konnt net vu GitHub gelueden ginn: {{status}}",
       "importProjectSuccess": "Projet erfollegräich importéiert: {{name}}",
       "importModelFailed": "D'Modell konnt net vu GitHub importéiert ginn",
       "starThanks": "Merci datt Dir BESSER e Stär ginn hutt!",
       "starFailed": "De Stär konnt net aktualiséiert ginn",
       "starPrompt": "Äre Code ass prett. Wa BESSER Iech Zäit gespuert huet, hëlleft e ⭐ op GitHub anere Leit, et ze fannen.",
-      "starPromptAction": "Op GitHub e Stär ginn"
+      "starPromptAction": "Op GitHub e Stär ginn",
+      "privateFileConnect": "Dës Datei ass vläicht an engem private Repository. Verbannt Iech mat GitHub fir se opzemaachen.",
+      "connectToOpenFile": "Mat GitHub verbannen"
     },
     "push": {
       "changeRepo": "Repository änneren",
@@ -1738,7 +1745,43 @@
       "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
       "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie.",
       "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
-      "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…"
+      "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
+      "resume": "Weidermaachen",
+      "resumeHint": "De Server huet de Fortschrëtt vun dësem Laf gespäichert: E kann um leschte gespäicherte Schrëtt weidergoen.",
+      "checklist": "Checklëscht: {{done}} vun {{total}} gemaach",
+      "checklistBlocked": "{{count}} blockéiert",
+      "checklistState": {
+        "open": "Op",
+        "done": "Gemaach",
+        "blocked": "Blockéiert",
+        "dropped": "Gestrach, net gefrot"
+      },
+      "stoppedTitle": "Gestoppt — Fichieren behalen",
+      "stoppedBeforeChecks": "Dir hutt dëse Laf virun senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, mä näischt gouf gebaut, gestart oder kontrolléiert. Eng nächst Ännerung baut op hinnen op.",
+      "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op.",
+      "finishNow": "Elo ofschléissen",
+      "finishing": "Gëtt ofgeschloss…",
+      "showEarlierNotes": "Fréier Notize weisen",
+      "hideEarlierNotes": "Fréier Notize verstoppen",
+      "finishNowHint": "Opheieren ze schaffen an déi lescht Kontrollen op dat lafen, wat den Agent gemaach huet, fir e kontrolléiert Resultat ze kréien.",
+      "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
+      "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",
+      "finishNowFailed": "De Laf war net z'erreechen; e schafft weider. Probéiert nach eng Kéier oder stoppt en.",
+      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach.",
+      "modelOffer": {
+        "title": "De Laf huet de Modell ergänzt",
+        "intro": "Ären Diagramm weist dat nach net.",
+        "editedWarning": "Ären Diagramm huet sech nom Start vun dësem Laf geännert, oder den Editor kann et net feststellen. Beim Ersetzen kënnt d'Klassendiagramm vum Laf un d'Plaz vun Ärem: Ännerungen, déi Dir zanter dem Start vum Laf dru gemaach hutt, gi verluer.",
+        "update": "Mäin Diagramm aktualiséieren",
+        "replace": "Mäin Diagramm ersetzen",
+        "notNow": "Net elo",
+        "show": "Weisen, wat de Laf dem Modell bäigesat huet",
+        "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
+        "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
+        "failed": "De Modell vum Laf konnt net geluede ginn.",
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet.",
+        "invalidModel": "De Modell vum Laf konnt net gelies ginn."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1803,6 +1846,12 @@
         "modified": "Geännert",
         "deleted": "Ewechgeholl"
       }
+    },
+    "changeTarget": {
+      "app": "Ännerunge ginn un: d'App",
+      "model": "Ännerunge ginn un: d'Modell",
+      "appTitle": "Är nächst Ännerung geet un déi generéiert App (hire Code). Klickt fir amplaz d'Diagrammer z'änneren.",
+      "modelTitle": "Är nächst Ännerung geet un d'Modell (d'Diagrammer). Klickt fir amplaz déi generéiert App z'änneren."
     }
   },
   "deploy": {
@@ -1863,7 +1912,8 @@
       "openBlueprint": "Render-Blueprint opmaachen",
       "viewRepo": "GitHub-Repository uweisen",
       "filesChanged_one": "{{count}} Datei geännert.",
-      "filesChanged_other": "{{count}} Dateien geännert."
+      "filesChanged_other": "{{count}} Dateien geännert.",
+      "liveAfterApply": "Si ass e puer Minutten nodeems Dir op Render op Apply klickt online."
     },
     "toasts": {
       "availableFor": "D'Deployment ass fir Web-App- an Agent-Diagrammer verfügbar.",
@@ -1874,6 +1924,65 @@
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
       "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert.",
       "personalizationInvalid": "D'Personaliséierung konnt net fir den Deployment preparéiert ginn. Iwwerpréift d'Benotzerprofiller op widderspréchlech Astellungen a probéiert et nach eng Kéier."
+    },
+    "testLink": {
+      "title": "Testlink",
+      "description": "D'Web-App vun dësem Projet, op engem temporäre Link. Et brauch keen GitHub-Kont.",
+      "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
+      "testDataOnly": "Benotzt nëmmen erfonnt Testdaten: näischt Perséinleches oder Vertrauleches.",
+      "noData": "D'App fänkt ouni Daten un.",
+      "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
+      "removedLater": "Se gëtt no enger begrenzter Zäit automatesch ewechgeholl.",
+      "days_one": "{{count}} Dag",
+      "days_other": "{{count}} Deeg",
+      "hours_one": "{{count}} Stonn",
+      "hours_other": "{{count}} Stonnen",
+      "get": "Testlink kréien",
+      "checking": "Testlink gëtt iwwerpréift…",
+      "deploying": "D'Web-App gëtt bereetgestallt…",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. Dir kënnt dës Fënster zoumaachen; d'Bereetstellung leeft weider.",
+      "ready": "Ären Testlink ass prett.",
+      "open": "App opmaachen",
+      "copy": "Link kopéieren",
+      "copied": "Kopéiert",
+      "expires": "Online bis den {{date}}",
+      "redeployHint": "Nach eng Kéier bereetstellen ersetzt d'App duerch d'Web-App, déi aus dem Modell generéiert gouf.",
+      "deployAgain": "Nach eng Kéier bereetstellen",
+      "remove": "Ewechhuelen",
+      "removed": "Den Testlink gouf ewechgeholl.",
+      "failedFallback": "D'App konnt net bereetgestallt ginn.",
+      "expired": "Dësen Testlink ass ofgelaf oder gouf ewechgeholl. En neien kritt eng nei Adress.",
+      "dataOnUpdate": "No enger Aktualiséierung behält d'App hir Daten, wann nëmmen hiren Ausgesinn geännert huet, a fänkt eidel un, wann hiren Datemodell oder hire Backend geännert huet.",
+      "fromGenerator": "Aus dem Modell generéiert",
+      "fromAgentRun": "Vum Spec-Driven Agent geschriwwen",
+      "errorDetails": "Detailer",
+      "previousStillOnline": "Déi vireg Versioun ass nach ëmmer online.",
+      "tryApp": "D'App ausprobéieren",
+      "updateAnyway": "Test-App trotzdem aktualiséieren",
+      "updateAnywayHint": "Dëse Laf huet Problemer gemellt, dofir gouf d'Test-App net automatesch aktualiséiert.",
+      "replaceAgentAppTitle": "D'App vum Agent ersetzen?",
+      "replaceAgentApp": "D'App, déi de Spec-Driven Agent geschriwwen huet, gëtt duerch d'Web-App ersat, déi aus dem Modell generéiert gouf.",
+      "replace": "Ersetzen"
+    },
+    "appPreview": {
+      "title": "Test-App",
+      "show": "Am Editeur weisen",
+      "frameTitle": "D'Test-App vum Projet",
+      "reload": "D'App nei lueden",
+      "openInNewTab": "An engem neien Tab opmaachen",
+      "close": "Beräich zoumaachen",
+      "noApp": "Dëse Projet huet nach keng Test-App.",
+      "noAppHint": "Kritt en Testlink fir d'Web-App, déi aus dësem Projet generéiert gouf, bereetzestellen, a probéiert se dann hei nieft dem Modell aus.",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. D'App erschéngt hei, soubal se prett ass.",
+      "loading": "D'App gëtt gelueden…",
+      "resize": "Gréisst vum Test-App-Beräich änneren",
+      "updating": "D'Test-App gëtt aktualiséiert…",
+      "updatingHint": "Déi aktuell Versioun bleift online, bis déi nei prett ass.",
+      "updateFailed": "D'Aktualiséierung ass feelgeschloen. Déi vireg Versioun leeft weider.",
+      "remove": "Test-App ewechhuelen",
+      "removeTitle": "Test-App ewechhuelen?",
+      "removeDescription": "De Link funktionéiert net méi an d'Date vun der App gi geläscht. Dir kënnt d'App méi spéit nees deployéieren.",
+      "dismissWarning": "Warnung ofweisen"
     }
   },
   "diagramTypes": {
@@ -2239,7 +2348,22 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen.",
+      "resetLink": "Lokal Donnéeën zrécksetzen…",
+      "confirmTitle": "Alles läschen, wat den Editor an dësem Browser späichert?",
+      "confirmBody": "Dëst läscht all Projeten, déi an dësem Browser gespäichert sinn, mat hire Gespréicher mam Assistent, GitHub-Linken, Agentkonfiguratiounen a Benotzerprofiller. Den Editor behält eng Sécherheetskopie an dësem Browser a proposéiert se beim nächste Lueden ze restauréieren; soubal dës Kopie geläscht ass, oder d'Websäitendonnéeë vum Browser geläscht ginn, kann dat net méi réckgängeg gemaach ginn. Lued fir d'éischt eng Sécherung erof, wann Dir se vläicht nach braucht.",
+      "confirmReset": "Lokal Donnéeën läschen an nei lueden",
+      "cancel": "Ofbriechen",
+      "noRoomForCopy": "Den Editor konnt keng Sécherheetskopie an dësem Browser behalen (säi Späicher ass wahrscheinlech voll), dofir kéint dëst Läschen net réckgängeg gemaach ginn. Lued d'Sécherung erof, ier Dir weidermaacht.",
+      "recoveryNotice": "Är lokal Donnéeën goufen zréckgesat. Den Editor huet an dësem Browser eng Sécherheetskopie vun deem behalen, wat e geläscht huet.",
+      "restore": "Meng Donnéeë restauréieren",
+      "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
+      "discard": "Sécherheetskopie läschen",
+      "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",
@@ -2362,13 +2486,13 @@
       "failed": "Import feelgeschloen: {{message}}"
     },
     "validateBeforeNav": {
-      "title": "Dëse Benotzermodell validéieren, ier Dir en verloosst?",
-      "description": "Dir hutt dëse Benotzermodell zënter der leschter Validatioun geännert.",
-      "confirmLabel": "Elo validéieren",
-      "cancelLabel": "Ouni Validatioun verloossen"
+      "title": "Validéiert Är Modeller ier Dir bei déi nächst Aufgab gitt",
+      "description": "Dëse User-Model gouf no Äre leschten Ännerungen net validéiert.",
+      "confirmLabel": "Modeller validéieren",
+      "cancelLabel": "Ignoréieren"
     },
     "leaveWithIssues": {
-      "title": "Dëse Benotzermodell huet Validatiounsfeeler. Trotzdeem verloossen?",
+      "title": "Et gi Problemer mat Ärem Diagramm, wëllt Dir dëse Model trotzdeem verloossen?",
       "description": "De Qualitéitscheck huet Feeler fonnt. Dir kënnt bleiwen fir se ze fixen oder dëse Model trotzdeem verloossen.",
       "confirmLabel": "Model verloossen",
       "cancelLabel": "Bleiwen"
@@ -2852,22 +2976,22 @@
         "replaceWithBase": "Duerch Basis ersetzen",
         "untitledPage": "Säit ouni Titel",
         "copySuffix": "Kopie",
-        "definedGuiRules": "Definéiert GUI-Personaliséierungsregelen",
-        "definedGuiRulesDescription": "D'Säit gëtt mat de GUI-Regele vun dësem Profil fir Inhalt, Text a Gestaltung ugepasst. Inhaltsupassung an Textännerunge benotzen en LLM.",
+        "definedGuiRules": "Definéiert GUI-Personaliséierungsreegelen",
+        "definedGuiRulesDescription": "D'Säit gëtt mat den GUI-Inhalts-, Text- a Gestaltungsreegele vun dësem Profil ugepasst. Fir d'Upassung vun Inhalter an Texter gëtt e LLM benotzt.",
         "pagesLabel": "Säiten",
         "allPages": "All Säiten",
-        "guiSettings_one": "{{count}} GUI-Astellung fir dëst Profil definéiert.",
-        "guiSettings_other": "{{count}} GUI-Astellunge fir dëst Profil definéiert.",
-        "readAloudHint": " Virliesen setzt Ofspillknäpp ënner d'Textblocken.",
-        "noGuiRules": "Fir dëst Profil sinn keng GUI-Regelen definéiert. Setzt se fir d'éischt am Benotzerprofil ënner GUI → Presentatioun, Inhalt oder Modalitéit derbäi.",
+        "guiSettings_one": "{{count}} GUI-Astellung fir dëse Profil definéiert.",
+        "guiSettings_other": "{{count}} GUI-Astellunge fir dëse Profil definéiert.",
+        "readAloudHint": " Virliesen füügt ënner den Textblöck Ofspill-Elementer derbäi.",
+        "noGuiRules": "Fir dëse Profil sinn keng GUI-Reegele definéiert. Setzt se als éischt am Benotzerprofil ënner GUI ? Duerstellung, Inhalt oder Modalitéit derbäi.",
         "translatePage": "Säitentext gëtt iwwersat",
         "personalizePageText": "Säitentext gëtt personaliséiert",
-        "visualFallbackText": "Nëmme mat visuelle Regele weidermaachen? D'Textpersonaliséierung ass feelgeschloen, dofir bleift den originelle Wuertlaut.",
-        "visualFallbackRules": "Weidermaachen an déi definéiert GUI-Regelen op d'Basissäit applizéieren?",
-        "visualFallbackCopy": "Wëllt Dir trotzdeem eng Kopie maachen, fir se mat der Hand ze personaliséieren?",
-        "applyVisualRules": "Visuell Regelen applizéieren",
-        "applyRules": "Regelen applizéieren",
-        "variantExistsRulesDescription": "Eng personaliséiert Variant fir „{{name}}“ gëtt et schonn. Wann Dir se nei erstellt, gëtt hiren aktuellen Inhalt duerch d'Basissäit ersat an déi definéiert GUI-Regele ginn applizéiert. Weidermaachen?",
+        "visualFallbackText": "Nëmme mat de visuelle Reegele weiderfueren? D'Textpersonaliséierung ass feelgeschloen, dofir bleift den originale Wuertlaut erhalen.",
+        "visualFallbackRules": "Weiderfueren an déi definéiert GUI-Reegele op d'Basissäit uwenden?",
+        "visualFallbackCopy": "Wëllt Dir trotzdem eng Kopie erstellen, fir se manuell ze personaliséieren?",
+        "applyVisualRules": "Visuell Reegele uwenden",
+        "applyRules": "Reegele uwenden",
+        "variantExistsRulesDescription": "Et gëtt schonn eng personaliséiert Variant fir \"{{name}}\". Wann Dir se nach eng Kéier erstellt, gëtt hiren aktuellen Inhalt duerch d'Basissäit ersat an déi definéiert GUI-Reegele ginn ugewannt. Weiderfueren?",
         "regenerateAi": "Mat KI nei generéieren",
         "createVariantsTitle": "Säitevarianten erstellen",
         "createVariantsDescription": "Wielt e Benotzerprofil an d'Säiten, déi personaliséiert solle ginn.",
@@ -3063,25 +3187,25 @@
       },
       "readAloud": {
         "play": "Ofspillen",
-        "playSummary": "Resumé ofspillen",
-        "listenText": "Dësen Text lauschteren",
-        "listenSummary": "Resumé lauschteren",
-        "summaryAudio": "Audio vum Resumé",
+        "playSummary": "Zesummefaassung ofspillen",
+        "listenText": "Dësen Text nolauschteren",
+        "listenSummary": "Zesummefaassung nolauschteren",
+        "summaryAudio": "Audio vun der Zesummefaassung",
         "textAudio": "Audio vum Text",
         "stop": "Stopp",
         "pause": "Paus",
         "generating": "Gëtt generéiert…",
         "generatingAudio": "Audio gëtt generéiert…",
         "aiVoice": "KI-generéiert Stëmm",
-        "previewFailed": "Audio-Virschau ass feelgeschloen. Dréckt op Ofspillen, fir et nach eng Kéier ze probéieren.",
-        "playbackFailed": "Den Audio konnt net ofgespillt ginn. Dréckt op Ofspillen, fir en nei ze generéieren.",
+        "previewFailed": "D'Audiovirschau ass feelgeschloen. Dréckt op Ofspillen, fir et nach eng Kéier ze probéieren.",
+        "playbackFailed": "Den Audio konnt net ofgespillt ginn. Dréckt op Ofspillen, fir en nach eng Kéier ze generéieren.",
         "errors": {
-          "unexpectedResponse": "Den Audio-Service huet eng onerwaart Äntwert ginn. Probéiert et méi spéit nach eng Kéier.",
-          "noReadableText": "Dëst Element huet keen liesbaren Text fir eng Virschau.",
-          "oneBlockAtATime": "Weist nëmmen ee Textblock gläichzäiteg an der Virschau.",
-          "invalidClip": "Den Audio-Service huet en ongëltege Clip ginn. Probéiert et nach eng Kéier.",
-          "unavailable": "D'Audio-Virschau ass op dësem Server net disponibel.",
-          "timeout": "D'Audio-Generéierung huet ze laang gedauert. Probéiert et mat engem méi kuerzen Textblock.",
+          "unexpectedResponse": "D'Audiodéngscht huet eng onerwaart Äntwert zeréckginn. Probéiert et méi spéit nach eng Kéier.",
+          "noReadableText": "Dësen Element huet kee liesbaren Text fir d'Virschau.",
+          "oneBlockAtATime": "Kuckt Iech émmer just een Textblock an der Virschau un.",
+          "invalidClip": "D'Audiodéngscht huet e ongëltege Clip zeréckginn. Probéiert et nach eng Kéier.",
+          "unavailable": "D'Audiovirschau ass op dësem Server net disponibel.",
+          "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
           "canceled": "Virschau ofgebrach"
         }
       }
@@ -3542,7 +3666,12 @@
         "connectHint": "Zitt vun engem Quellknuetpunkt op en Zilknuetpunkt, fir eng Relatioun ze erstellen. D'Positioune vun de Knuetpunkte si gespaart, soulaang dëse Modus un ass — Esc fir erauszegoen.",
         "raiseLimit": "d'Limitt an den KG-Astellungen eropsetzen",
         "undoTooltip": "Réckgängeg maachen (Ctrl+Z)",
-        "redoTooltip": "Widderhuelen (Ctrl+Y)"
+        "redoTooltip": "Widderhuelen (Ctrl+Y)",
+        "counts": "{{nodes}} · {{relations}}",
+        "nodesFragment_one": "{{count}} Knuetpunkt",
+        "nodesFragment_other": "{{count}} Knuetpunkten",
+        "relationsFragment_one": "{{count}} Relatioun",
+        "relationsFragment_other": "{{count}} Relatiounen"
       },
       "canvasControls": {
         "autoLayout": "Automatesch Uerdnung",
@@ -4093,7 +4222,7 @@
       "profileLevel": "Benotzer (Profilniveau)",
       "element": "Element",
       "unnamedProfile": "Profil ouni Numm",
-      "conflict": "Personaliséierungskonflikt am Profil {{profile}}: D'Feld „{{field}}“ huet onvereinbar Wäerter: {{details}}."
+      "conflict": "Personaliséierungskonflikt am Profil {{profile}}: D'Feld \"{{field}}\" huet inkompatibel Wäerter: {{details}}."
     }
   },
   "quantum": {
@@ -4997,21 +5126,21 @@
     "applyingLabel": "Äert Agent-Modell gëtt personaliséiert…",
     "applyingHint": "Dat kann bis zu enger Minutt daueren. Wannechgelift waarden.",
     "title": "Personaliséieren",
-    "description": "Eng personaliséiert Variant vum Agentmodell mat engem Benotzerprofil erstellen",
+    "description": "Erstellt mat engem Benotzerprofil eng personaliséiert Variant vum Agentmodell",
     "selectProfile": "E Benotzerprofil auswielen",
-    "selectProfilePlaceholder": "E Profil wielen...",
+    "selectProfilePlaceholder": "E Profil auswielen...",
     "noProfiles": "Keng Benotzerprofiler disponibel",
-    "noAgentDiagram": "Am Moment ass keen Agentdiagramm aktiv",
-    "notAgentDiagram": "Dat aktivt Diagramm ass keen Agentdiagramm",
-    "profileNotFound": "Ausgewielt Profil net fonnt",
-    "noValidBase": "D'Basis-Agentmodell konnt net bestëmmt ginn",
-    "noValidProfiles": "Keng gëlteg Profiler am ausgewielten Diagramm fonnt",
-    "applying": "Personaliséierung gëtt applizéiert...",
-    "apply": "Personaliséierung applizéieren",
-    "success": "Personaliséierung erfollegräich applizéiert",
-    "transformFailed": "Personaliséierung feelgeschloen: {{message}}",
-    "transformTimeout": "D'Personaliséierungsufro huet ze laang gedauert (>10 Minutten)",
-    "error": "Personaliséierung konnt net applizéiert ginn",
+    "noAgentDiagram": "Momentan ass kee Agentdiagramm aktiv",
+    "notAgentDiagram": "Dat aktivt Diagramm ass kee Agentdiagramm",
+    "profileNotFound": "Dat ausgewielte Profil gouf net fonnt",
+    "noValidBase": "De Basis-Agentmodell konnt net opgeléist ginn",
+    "noValidProfiles": "Am ausgewielten Diagramm goufe keng gëlteg Profiler fonnt",
+    "applying": "Personaliséierung gëtt ugewannt...",
+    "apply": "Personaliséierung uwenden",
+    "success": "Personaliséierung erfollegräich ugewannt",
+    "transformFailed": "Personaliséierung ass feelgeschloen: {{message}}",
+    "transformTimeout": "Zäitiwwerschreidung bei der Personaliséierungsufro (>10 Minutten)",
+    "error": "Personaliséierung konnt net ugewannt ginn",
     "unnamedUser": "Benotzer ouni Numm"
   },
   "recommendPersonalization": {
@@ -5044,8 +5173,8 @@
       "language": "Sprooch",
       "conversationalTone": "Gespréichston",
       "explanationStyle": "Erklärungsstil",
-      "languageComplexity": "Sproochkomplexitéit",
-      "sentenceLength": "Saatzlängt",
+      "languageComplexity": "Sproochekomplexitéit",
+      "sentenceLength": "Saazlängt",
       "useAbbreviations": "Ofkierzunge benotzen",
       "fontSize": "Schrëftgréisst",
       "fontFamily": "Schrëftfamill",
@@ -5053,55 +5182,55 @@
       "alignment": "Ausriichtung",
       "textColor": "Textfaarf",
       "contrast": "Kontrast",
-      "voiceGender": "Geschlecht vun der Stëmm",
-      "voiceSpeed": "Vitesse vun der Stëmm",
-      "inputModalities": "Agabmodalitéiten",
-      "outputModalities": "Ausgabmodalitéiten",
+      "voiceGender": "Stëmmgeschlecht",
+      "voiceSpeed": "Schwätzgeschwindegkeet",
+      "inputModalities": "Entréemodalitéiten",
+      "outputModalities": "Ausgabemodalitéiten",
       "adaptContent": "Inhalt upassen"
     }
   },
   "personalizationOverview": {
-    "title": "Iwwersiicht vun der Personaliséierung",
-    "description": "Gesitt Är Benotzermodeller, Är Standard-Agenten a -Web-UIen a wéi eng Personaliséierungen applizéiert goufen.",
+    "title": "Personaliséierungsiwwersiicht",
+    "description": "Kuckt Är Benotzermodeller, Är Standard-Agenten a Weboberflächen an déi scho ugewannte Personaliséierungen.",
     "step1": "1. Benotzermodeller",
-    "step2": "2. Standardprodukter an applizéiert Personaliséierung",
-    "noProfiles": "Keen Benotzerprofil fonnt. Setzt fir d'éischt en User-Element an e Benotzerdiagramm.",
+    "step2": "2. Standardprodukter an ugewannte Personaliséierung",
+    "noProfiles": "Kee Benotzerprofil fonnt. Setzt als éischt en User-Element an en Benotzerdiagramm derbäi.",
     "settings_one": "{{count}} Astellung definéiert",
     "settings_other": "{{count}} Astellunge definéiert",
-    "noSettings": "Feelt: keng Personaliséierungsregelen",
-    "noSettingsHint": "Personaliséierungsregele feelen: e Benotzermodell ass definéiert, mee keng Regel seet, wéi Agenten a Web-UIe fir et ugepasst ginn. Duebelklickt op e Profilelement oder en Attribut, fir Regelen derbäizesetzen, oder benotzt „Personaliséierung recommandéieren“.",
-    "noTargets": "Dëse Projet huet nach keen Agent a keng Web-UI. Erstellt een, fir en ze personaliséieren.",
+    "noSettings": "Feelt: keng Personaliséierungsreegelen",
+    "noSettingsHint": "Personaliséierungsreegele feelen: Et ass e Benotzermodell definéiert, awer keng Reegelen, déi festleeën, wéi Agenten a Weboberflächen dofir ugepasst ginn. Duebelklickt op en Profilelement oder -attribut, fir Reegelen derbäi ze setzen, oder benotzt Personaliséierung recommandéieren.",
+    "noTargets": "An dësem Projet gëtt et nach keen Agent a keng Weboberfläch. Erstellt eng dovun, fir se ze personaliséieren.",
     "defaultAgent": "Standard-Agent",
-    "defaultWebUi": "Standard-Web-UI",
+    "defaultWebUi": "Standard-Weboberfläch",
     "open": "Opmaachen",
     "applied": "personaliséiert",
     "notApplied": "nach net personaliséiert",
     "personalize": "Personaliséieren",
-    "reapply": "Nei applizéieren",
-    "howTo": "E Klick op e Knäppchen mécht den Editor vum Agent oder vun der Web-UI op; benotzt do de Knäppchen Personaliséieren, fir dat ausgewielt Profil z'applizéieren.",
+    "reapply": "Nach eng Kéier uwenden",
+    "howTo": "E Klick op eng Knäppchen mécht den Agent- respektiv Weboberflächen-Editor op; benotzt do d'Knäppchen Personaliséieren, fir dat ausgewielt Profil unzewenden.",
     "close": "Zoumaachen"
   },
   "userProfileForm": {
     "title": "Benotzerprofil-Formulaire",
     "closeAria": "Benotzerprofil-Formulaire zoumaachen",
-    "metamodelUnavailable": "De Benotzer-Metamodell ass nach net disponibel. Maacht dat op engem Benotzerprofil-Diagramm op, soubal den Editor fäerdeg gelueden ass.",
+    "metamodelUnavailable": "D'Benotzer-Metamodell ass nach net disponibel. Mécht dëst an engem Benotzerprofil-Diagramm op, soubal den Editor komplett gelueden ass.",
     "addProfile": "Profil derbäisetzen",
-    "footerHint": "All Profil ass en User mat senge verbonnenen Elementer. Ännerunge ginn direkt mam Diagramm synchroniséiert; gitt e Wäert an, fir e Feld zu engem Vergläichskritär ze maachen.",
+    "footerHint": "All Profil besteet aus engem User an den domat verbonnenen Elementer. Ännerunge ginn live mam Diagramm synchroniséiert; gitt e Wäert an, fir e Feld an e Match-Critère ëmzewandelen.",
     "profile": "Profil",
     "profileName": "Profilnumm",
-    "profileNamePlaceholder": "Dësem Profil en Numm ginn…",
+    "profileNamePlaceholder": "Dëse Profil benennen…",
     "removeProfile": "Profil ewechhuelen",
     "removeNamed": "{{name}} ewechhuelen",
-    "profilePersonalization": "Profil-Personaliséierung",
+    "profilePersonalization": "Profilpersonaliséierung",
     "attributes": "Attributer",
     "noParts": "Am Metamodell sinn keng Deeler definéiert.",
     "include": "Abezéien",
     "add": "Derbäisetzen",
     "addNamed": "{{name}} derbäisetzen",
     "notIncluded": "Net abezunn.",
-    "noneAdded": "Nach keen {{name}} derbäigesat.",
-    "comparisonOperatorAria": "Vergläichsoperator fir {{name}}",
-    "valueAria": "Wäert vu {{name}}",
+    "noneAdded": "Nach keng Androongen fir {{name}} derbäigesat.",
+    "comparisonOperatorAria": "Vergläichsoperateur fir {{name}}",
+    "valueAria": "Wäert fir {{name}}",
     "valuePlaceholder": "Wäert",
     "chip": {
       "notSet": "net festgeluecht",
@@ -5112,32 +5241,32 @@
     }
   },
   "tutorials": {
-    "pageTitle": "Tutorials",
-    "pageDescription": "Praktesch Uleedungen, fir dat Bescht aus dem Editor erauszehuelen.",
-    "listHeading": "Tutorials",
+    "pageTitle": "Tutorialen",
+    "pageDescription": "Praktesch Ureiung, mat deenen Dir dat Bescht aus dem Editor erausholt.",
+    "listHeading": "Tutorialen",
     "docsLink": "BESSER-Dokumentatioun opmaachen",
     "personalization": {
       "label": "Personaliséierung",
-      "summary": "Leit ënnerscheede sech an hire Besoinen, Fäegkeeten, Virléiften an Erwaardungen. D'Standardapplikatioun ass vläicht net fir jiddereen inklusiv, accessibel oder benotzerfrëndlech genuch. A BESSER gitt Dir vun enger eenzeger Basisapplikatioun aus a beschreift d'Gruppe vu Leit, déi se benotze wäerten. D'Tool generéiert dann automatesch eng ugepasste Versioun pro Grupp, an d'Haaptverhale bleift fir all gemeinsam. Dësen Tutorial fänkt mam Benotzermodell un, dat fir all Ziler gemeinsam ass, a weist dann, wéi een en Agent a wéi een eng GUI upasst.",
+      "summary": "Mënschen ënnerscheeden sech a hire Bedierfnesser, Fäegkeeten, Virléiften an Erwaardungen. D'Standardapplikatioun ass vläicht net inklusiv, barrièrefräi oder benotzerfrëndlech genuch fir jiddereen. A BESSER fuert Dir vun enger eenzeger Basisapplikatioun aus a beschreift d'Gruppe vu Leit, déi se benotzen. D'Tool generéiert dann automatesch eng ugepasste Versioun pro Grupp a behält dobäi d'Kärverhale fir all gemeinsam. Dëst Tutorial fänkt mam Benotzermodell un, dee fir all Zieler dee selwechte ass, a weist dann, wéi Dir en Agent an wéi Dir eng GUI upasst.",
       "modelUsers": {
         "title": "Modelléiert Är Benotzer",
-        "body": "<p>Maacht d'Säiteleescht op a wiesselt op de <strong>Benotzerdiagramm</strong>. Hei beschreift Dir d'Leit, fir déi Äre System geduecht ass, egal ob Dir en Agent oder eng GUI upasst.</p><p>Zitt fir all Grupp, déi Dir ënnerstëtze wëllt, en <strong>User</strong>-Element op d'Zeechefläch, zum Beispill <code>YoungParaplegic</code> an <code>OlderAdult</code>. All Element steet fir eng Kategorie vu Benotzer, net fir eng eenzel Persoun. Fir all Ziler ginn déiselwecht Profiler benotzt: deen eenzegen Ënnerscheed ass de Modell, deen Dir duerno personaliséiert.</p>"
+        "body": "<p>Mécht d'Säitenleist op a wiesselt op de <strong>Benotzerdiagramm</strong>. Hei beschreift Dir d'Leit, fir déi Ären System geduecht ass, egal ob Dir en Agent oder eng GUI upasst.</p><p>Zitt fir all Grupp, déi Dir ënnerstëtze wëllt, en <strong>User</strong>-Element op d'Zeechefläch, zum Beispill <code>YoungParaplegic</code> an <code>OlderAdult</code>. All Element steet fir eng Kategorie vu Benotzer, net fir eng eenzel Persoun. Fir all Zieler ginn déiselwecht Profiler benotzt: deen eenzegen Ënnerscheed ass dat Modell, dat Dir duerno personaliséiert.</p>"
       },
       "defineSpecs": {
-        "title": "Beschreift, wat all Grupp anescht mécht",
-        "imageAlt": "Benotzerdiagramm mat engem Benotzer ParaplegicYoung, dee mat engem Disability-Element verbonnen ass an en Alterattribut ënner 14 huet, engem Benotzer Elderly mat engem Alterattribut iwwer 65 an dem Personaliséierungs-Eegeschaftspanel, dat riets op ass",
-        "body": "<p>Klickt op en User-Element, fir seng Eegeschaften opzemaachen. Fëllt d'Attributer aus, déi dës Grupp beschreiwen. Fir <code>YoungParaplegic</code> kéint Dir e jonken Alter, eng kierperlech Behënnerung an e Besoin u Sportuleedungen uginn, déi un eng limitéiert Beweeglechkeet vum ënneschte Kierper ugepasst sinn. Fir <code>OlderAdult</code> kéint Dir e méi héijen Alter, eng Virléift fir eng einfach an encouragéierend Sprooch an e méi luesen Interaktiounsrhythmus uginn.</p><p>Zu de verfügbaren Attributer gehéieren Alter, Fäegkeeten, Sprooch, Ausbildung an Accessibilitéitsbesoinen. Dir musst net alles ausfëllen. Konzentréiert Iech op d'Ënnerscheeder, déi fir d'Verhale vun Ärem System vis-à-vis vun all Grupp wierklech wichteg sinn.</p>"
+        "title": "Beschreift, wat all Grupp ausmécht",
+        "imageAlt": "Benotzerdiagramm mat engem Benotzer ParaplegicYoung, deen mat engem Disability-Element an engem Alterattribut (ënner 14) verbonne ass, engem Benotzer Elderly mat engem Alterattribut (iwwer 65) an dem Personaliséierungs-Eegeschaftepanel riets opgemaach",
+        "body": "<p>Klickt op en User-Element, fir seng Eegeschaften opzemaachen. Fëllt d'Attributer aus, déi dës Grupp beschreiwen. Fir <code>YoungParaplegic</code> kënnt Dir e jonken Alterberäich, eng kierperlech Behënnerung an de Besoin u Trainingsunleedung ugi, déi un eng ageschränkt Beweglechkeet vun der ënneschter Kierperhällefte ugepasst ass. Fir <code>OlderAdult</code> kënnt Dir en eelere Alterberäich, eng Virléift fir einfach an ermutegend Sprooch an e méi lues Interaktiounstempo ugi.</p><p>Zu den disponibelen Attributer gehéieren Alter, Kompetenzen, Sprooch, Ausbildung a Barrièrefräiheetsbedierfnesser. Dir musst net alles ausfëllen. Konzentréiert Iech op d'Ënnerscheeder, déi wierklech dofir wichteg sinn, wéi sech Ären System géigeniwwer all Grupp soll verhalen.</p>"
       },
       "createVariants": {
-        "title": "Generéiert déi ugepasste Varianten",
-        "imageAlt": "Agentdiagramm mat engem Fitness-Chatbot an dem opgemaachte Variantemenü, deen Base agent model, ParaplegicYoung an Elderly als disponibel Variante weist",
-        "body": "<p>Soubal Är Benotzer beschriwwe sinn, maacht de Modell op, deen Dir upasse wëllt. Wiesselt op Ären <strong>Agentdiagramm</strong> a klickt uewen an der Leescht op de Knäppchen <strong>Personaliséieren</strong> (d'Leit-Ikon). Wielt d'Benotzergruppen, déi Dir wëllt erreechen, a bestätegt.</p><p>Den Editor erstellt pro ausgewielter Grupp eng ugepasste Variant vun Ärem Agent. Fir de Fitness-Chatbot kritt Dir eng Variant YoungParaplegic an eng Variant OlderAdult, déi all un hir Grupp ugepasst sinn an déiselwecht Gespréichsstruktur deelen. Dir kënnt mat der Auswiel uewen an der Leescht tëscht hinne wiesselen an all eenzel virum Deployment onofhängeg beaarbechten.</p>"
+        "title": "Déi ugepasste Varianten generéieren",
+        "imageAlt": "Agentdiagramm mat engem Fitness-Chatbot an opgemaachtem Varianten-Auswielmenü, dat Basis-Agentmodell, ParaplegicYoung an Elderly als disponibel Varianten opléist",
+        "body": "<p>Soubal Är Benotzer beschriwwe sinn, mécht de Modell op, dee Dir upasse wëllt. Wiesselt op Ären <strong>Agentdiagramm</strong> a klickt an der ieweschter Leist op de Knäppchen <strong>Personaliséieren</strong> (d'Personensymbol). Wielt d'Benotzergruppen aus, déi Dir ukucke wëllt, a bestätegt.</p><p>Den Editor erstellt pro ausgewielter Grupp eng ugepasste Variant vun Ärem Agent. Fir de Fitness-Chatbot kritt Dir eng YoungParaplegic-Variant an eng OlderAdult-Variant, jeweils un d'Grupp ugepasst, bei datselwecht Gespréichsstruktur. Dir kënnt iwwer d'Auswiel an der ieweschter Leist tëscht hinne wiesselen an all eenzel bearbeiten, ier Dir se deployéiert.</p>"
       },
       "agentRecommendation": {
-        "title": "Optional: Loosst d'Tool Upassunge virschloen",
-        "body": "<p>Wann Dir net sécher sidd, wéi Ären Agent sech fir all Benotzergrupp anescht verhale soll, kann BESSER Iech hëllefen. Klickt an Ärem <strong>Benotzerdiagramm</strong> uewen an der Leescht op de Knäppchen <strong>Recommandéieren</strong> (d'Glitzer-Ikon). D'Tool kuckt sech Är Benotzerbeschreiwungen un a proposéiert, wéi eng Upassunge fir all Grupp sënnvoll wieren.</p><p>Dir kënnt dës Virschléi iwwerpréiwen, alles upassen, wat net passt, a se dann applizéieren, fir Är Varianten ze generéieren. Dat ass e gudden Ufankspunkt, wann Dir Är Benotzer beschriwwen hutt, awer nach iwwerleet, wat d'Ënnerscheeder an der Praxis bedeite sollen.</p>"
+        "title": "Optional: D'Tool Upassunge virschloe loossen",
+        "body": "<p>Wann Dir net sécher sidd, wéi sech Ären Agent fir all Benotzergrupp anescht soll verhalen, kann BESSER Iech dobäi hëllefen. Klickt an Ärem <strong>Benotzerdiagramm</strong> an der ieweschter Leist op de Knäppchen <strong>Recommandéieren</strong> (d'Funkesymbol). D'Tool kuckt Är Benotzerbeschreiwungen un a schléit vir, wéi eng Upassunge fir all Grupp Sënn maachen.</p><p>Dir kënnt dës Virschléi préiwen, alles upasse, wat net passt, an se dann uwenden, fir Är Varianten ze generéieren. Dat funktionéiert gutt als Ausgangspunkt, wann Dir Är Benotzer beschriwwen hutt, awer nach driwwer nodenkt, wat d'Ënnerscheeder an der Praxis solle bedeiten.</p>"
       },
-      "jumpTo": "Sprangen op:",
+      "jumpTo": "Sprange bei:",
       "sections": {
         "agent": "En Agent upassen",
         "gui": "Eng GUI upassen"
@@ -5145,21 +5274,21 @@
       "gui": {
         "base": {
           "title": "Mat der Basissäit ufänken",
-          "imageAlt": "GUI-Editor mat der Säit Madrid Residence Certificate an hirer originaler Versioun, mat normaler Textgréisst an normalem Ofstand",
-          "body": "<p>Gestalt d'Säit eng Kéier am <strong>GUI-Diagramm</strong>. Dat ass d'<strong>Basis</strong>versioun, déi all Benotzer gemeinsam hunn. D'Beispill ass eng Säit vun enger Gemengeverwaltung.</p>"
+          "imageAlt": "GUI-Editor mat der Säit „Meldebescheinigung Madrid“ a senger Originalversioun mat normaler Textgréisst a normalem Ofstand",
+          "body": "<p>Entwerft d'Säit eng Kéier am <strong>GUI-Diagramm</strong>. Dat ass d'<strong>Basis</strong>-Versioun, déi all Benotzer gemeinsam hunn. D'Beispill ass eng Säit vun enger Stadverwaltung.</p>"
         },
         "rules": {
-          "title": "D'GUI-Regele vum Profil festleeën",
-          "body": "<p>Maacht am <strong>Benotzerdiagramm</strong> d'Personaliséierungsastellunge vum Profil op (hei <code>Elderly</code>) a leet d'GUI-Regele fest:</p><ul><li>eng <strong>méi grouss Textgréisst</strong></li><li>e <strong>méi groussen Zeilenofstand</strong></li><li>eng <strong>méi einfach Sprooch</strong> a méi kuerz Sätz</li></ul>"
+          "title": "D'GUI-Reegele vum Profil definéieren",
+          "body": "<p>Mécht am <strong>Benotzerdiagramm</strong> d'Personaliséierungsastellunge vum Profil (hei <code>Elderly</code>) op a leet d'GUI-Reegele fest:</p><ul><li>eng <strong>méi grouss Textgréisst</strong></li><li>e <strong>méi grousse Zeilenofstand</strong></li><li>eng <strong>méi einfach Sproochekomplexitéit</strong> a méi kuerz Sätz</li></ul>"
         },
         "apply": {
           "title": "D'Säit personaliséieren",
-          "body": "<p>Klickt am <strong>GUI-Diagramm</strong> uewen an der Leescht op <strong>Personaliséieren</strong> a wielt d'Profil (an d'Säiten, déi ugepasst solle ginn). Déi definéiert GUI-Regele vum Profil ginn op eng Kopie vun der Säit applizéiert. D'Basissäit bleift onverännert.</p>"
+          "body": "<p>Klickt am <strong>GUI-Diagramm</strong> an der ieweschter Leist op <strong>Personaliséieren</strong> a wielt de Profil (an d'Säiten, déi ugepasst solle ginn) aus. Déi definéiert GUI-Reegele vum Profil ginn op eng Kopie vun der Säit ugewannt. D'Basissäit bleift onverännert.</p>"
         },
         "result": {
-          "title": "D'Variant iwwerpréiwen",
-          "imageAlt": "GUI-Editor mat der Variant Elderly vun der selwechter Säit, mat méi groussem Text, méi Ofstand a méi kuerzen, méi einfache Sätz",
-          "body": "<p>Benotzt de Menü <strong>Variant</strong> uewen an der Leescht (hei <code>Elderly</code>), fir tëscht der Basissäit an der Variant vun der ausgewielter Säit ze wiesselen: méi groussen Text, méi Ofstand, méi einfach a méi kuerz Formuléierungen. Dir kënnt d'Variant ëmmer nach mat der Hand beaarbechten.</p><p>Deployéiert oder generéiert d'App, fir eng Versioun pro Profil ze kréien.</p>"
+          "title": "D'Variant préiwen",
+          "imageAlt": "GUI-Editor mat der Elderly-Variant vun där selwechter Säit, mat méi grousse Text, méi Ofstand a méi kuerze, méi einfache Sätz",
+          "body": "<p>Benotzt den Dropdown <strong>Variant</strong> an der ieweschter Leist (hei <code>Elderly</code>), fir tëscht der Basissäit an der Variant vun der ausgewielter Säit ze wiesselen: méi grousse Text, méi Ofstand, méi einfach a méi kuerz Formuléierungen. Dir kënnt d'Variant weiderhin vun Hand bearbeiten.</p><p>Deployéiert oder generéiert d'App, fir eng Versioun pro Profil ze kréien.</p>"
         }
       }
     }

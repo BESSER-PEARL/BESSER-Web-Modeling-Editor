@@ -1158,7 +1158,7 @@
       "nnConfigurationTaken": "Este contenedor NN ya tiene una configuración.",
       "bpmnCrossPool": "Los flujos de secuencia no pueden cruzar pools y este elemento no puede enviar flujos de mensajes.",
       "bpmnIllegalFlow": "BPMN no permite un flujo entre estos elementos.",
-      "bpmnMessageSamePool": "Los eventos de fin no pueden iniciar un flujo y los de inicio no pueden recibirlo; los flujos de mensajes solo conectan pools distintos.",
+      "bpmnMessageSamePool": "Los flujos de mensajes solo conectan pools distintos.",
       "stateCodeBlock": "Los bloques de código no se conectan; haga referencia a ellos por su nombre desde el cuerpo de un estado o una transición.",
       "stateFinalOutgoing": "Un estado final termina la máquina de estados; ninguna transición sale de él.",
       "stateInitialIncoming": "El estado inicial solo inicia la máquina de estados; ninguna transición entra en él.",
@@ -1167,14 +1167,14 @@
   },
   "personalizationEditor": {
     "defaultLabel": "Personalización",
-    "toggleTitle": "Configurar la personalización del agente y de la interfaz para este grupo de usuarios",
-    "helpButton": "¿Qué puedo configurar?",
-    "helpButtonTitle": "Explica todo lo que puede configurar",
+    "toggleTitle": "Configurar la personalización del agente y de la GUI para este grupo de usuarios",
+    "helpButton": "¿Qué puedo ajustar?",
+    "helpButtonTitle": "Explica todo lo que se puede ajustar",
     "close": "Cerrar",
     "agent": "AGENTE",
     "agentAria": "Personalización del agente",
     "gui": "GUI",
-    "guiAria": "Personalización de la interfaz",
+    "guiAria": "Personalización de la GUI",
     "showAll": "▼ Mostrar todas las opciones",
     "showRecommended": "▲ Mostrar solo las recomendadas",
     "sections": {
@@ -1189,7 +1189,7 @@
       "conversationalTone": "Tono de conversación",
       "conversationalToneHelp": "Cómo se dirige el agente al usuario.",
       "explanationStyle": "Estilo de explicación",
-      "explanationStyleHelp": "Cambia cómo se explica la información conservando los hechos y el mensaje principal. Se aplica cuando es útil; las respuestas prácticas, como los horarios de apertura, siguen siendo directas.",
+      "explanationStyleHelp": "Cambia cómo se explica la información, manteniendo los hechos y el mensaje principal. Se aplica donde es útil; las respuestas prácticas, como el horario de apertura, siguen siendo directas.",
       "languageComplexity": "Complejidad del lenguaje",
       "textComplexity": "Complejidad del texto",
       "sentenceLength": "Longitud de las frases",
@@ -1203,15 +1203,15 @@
       "contrast": "Contraste",
       "color": "Color",
       "adaptContent": "Adaptar el contenido a este perfil de usuario",
-      "adaptContentHint": "Si se activa, el agente adapta sus respuestas a este perfil.",
+      "adaptContentHint": "Si está activado, el agente adapta sus respuestas a este perfil.",
       "summarizeLongContent": "Resumir contenidos largos",
       "readAloud": "Leer el texto en voz alta",
       "input": "Entrada",
       "output": "Salida",
       "voiceGender": "Género de la voz",
-      "voiceGenderDisabled": "Active la voz en Salida para elegir el género de la voz.",
+      "voiceGenderDisabled": "Activa la voz en Salida para elegir el género de la voz.",
       "voiceSpeed": "Velocidad de la voz",
-      "voiceSpeedDisabled": "Active la voz en Salida para elegir la velocidad de la voz."
+      "voiceSpeedDisabled": "Activa la voz en Salida para elegir la velocidad de la voz."
     },
     "color": {
       "keepOriginal": "Mantener el color original del texto",
@@ -1228,9 +1228,9 @@
         "extraLarge": "Muy grande (32px)"
       },
       "lineSpacing": {
-        "normal": "Normal (1.2)",
-        "comfortable": "Cómodo (1.5)",
-        "spacious": "Amplio (1.8)"
+        "normal": "Normal (1,2)",
+        "comfortable": "Cómodo (1,5)",
+        "spacious": "Amplio (1,8)"
       }
     },
     "modalities": {
@@ -1260,15 +1260,15 @@
       "direct": "Directo",
       "step-by-step": "Paso a paso",
       "narrative": "Narrativo",
-      "sans": "sin serifa",
-      "serif": "con serifa",
-      "monospace": "monoespaciada",
-      "neutral": "neutra",
-      "grotesque": "grotesca",
-      "condensed": "condensada",
-      "hyperlegible": "hiperlegible",
+      "sans": "sans",
+      "serif": "serif",
+      "monospace": "monospace",
+      "neutral": "neutral",
+      "grotesque": "grotesque",
+      "condensed": "condensed",
+      "hyperlegible": "hyperlegible",
       "lexend": "lexend",
-      "dyslexia": "dislexia",
+      "dyslexia": "dyslexia",
       "verdana": "verdana",
       "fredoka": "fredoka",
       "left": "izquierda",
@@ -1281,11 +1281,11 @@
       "ambiguous": "neutro"
     },
     "help": {
-      "title": "¿Qué puedo configurar?",
-      "intro": "Describa cómo deben cambiar el agente y el sitio web para este grupo de usuarios. Deje un ajuste en Original para mantenerlo como está.",
+      "title": "¿Qué puedo ajustar?",
+      "intro": "Describe cómo deben cambiar el agente y el sitio web para este grupo de usuarios. Deja un ajuste en Original para no cambiarlo.",
       "agentHeading": "Agente",
       "guiHeading": "GUI (sitio web)",
-      "disclaimer": "Los cambios de redacción, los resúmenes y el contenido los hace automáticamente un modelo de IA, manteniendo el significado del texto.",
+      "disclaimer": "Los cambios de redacción, los resúmenes y los contenidos los hace automáticamente un modelo de IA, manteniendo el sentido del texto.",
       "agent": {
         "language": {
           "name": "Idioma",
@@ -1297,7 +1297,7 @@
         },
         "explanationStyle": {
           "name": "Estilo de explicación",
-          "desc": "directo (solo los hechos), paso a paso o contado como una historia breve."
+          "desc": "directo (solo los hechos), paso a paso o contado como una historia corta."
         },
         "languageComplexity": {
           "name": "Complejidad del lenguaje",
@@ -1331,7 +1331,7 @@
       "gui": {
         "language": {
           "name": "Idioma",
-          "desc": "el idioma del texto de la página."
+          "desc": "el idioma de los textos de la página."
         },
         "complexity": {
           "name": "Complejidad del texto y longitud de las frases",
@@ -1347,11 +1347,11 @@
         },
         "summarize": {
           "name": "Resumir contenidos largos",
-          "desc": "añade un resumen breve y sencillo encima de los textos largos. El texto completo se mantiene."
+          "desc": "añade un resumen corto y fácil encima de los textos largos. El texto completo se mantiene."
         },
         "readAloud": {
           "name": "Leer el texto en voz alta",
-          "desc": "añade botones de reproducción bajo los textos para poder escucharlos."
+          "desc": "añade botones de reproducción debajo de los textos para poder escucharlos."
         }
       }
     }
