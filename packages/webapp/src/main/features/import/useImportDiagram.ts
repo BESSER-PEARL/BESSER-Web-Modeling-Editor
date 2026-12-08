@@ -1,3 +1,4 @@
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import { useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
@@ -7,11 +8,9 @@ import { uuid } from '../../shared/utils/uuid';
 import {
   ProjectDiagram,
   isUMLModel,
-  isV3UMLModel,
   toSupportedDiagramType,
   MAX_DIAGRAMS_PER_TYPE,
 } from '../../shared/types/project';
-import { migrateUMLModelV3ToV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 import { bumpEditorRevision, loadProjectThunk } from '../../app/store/workspaceSlice';
 import { displayError } from '../../app/store/errorManagementSlice';
 import { useNavigate } from 'react-router-dom';
@@ -41,12 +40,12 @@ type ImportFailureReason = 'unsupported' | 'limit_reached' | 'invalid' | 'reques
  */
 export const maybeMigrateImportedDiagram = (diagram: ProjectDiagram): ProjectDiagram => {
   const model = diagram?.model;
-  if (!model || !isV3UMLModel(model)) return diagram;
+  if (!model || !isV3Format(model, { projectModel: true })) return diagram;
 
   // The wrapping ProjectDiagram doesn't carry a SupportedDiagramType tag —
-  // migrateUMLModelV3ToV4 falls back to (model as any).type which v3
+  // liftV3ToV4 falls back to (model as any).type which v3
   // models always carry.
-  const migratedModel = migrateUMLModelV3ToV4(model);
+  const migratedModel = liftV3ToV4(model);
   toast.info(i18n.t('import.toasts.migratedFromV3'), {
     autoClose: 4000,
   });

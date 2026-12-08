@@ -11,11 +11,9 @@ import {
   createEmptyDiagram,
   ensureProjectMigrated,
   getActiveDiagram,
-  isV3UMLModel,
   toSupportedDiagramType,
   isProject,
 } from '../../types/project';
-import { migrateUMLModelV3ToV4 } from '../storage/migrate-uml-v3-to-v4';
 import { ProjectStorageRepository } from '../storage/ProjectStorageRepository';
 import { LocalStorageRepository } from '../storage/local-storage-repository';
 import { PROJECTS_BACKUP_KIND } from '../storage/resetStorage';
@@ -29,7 +27,7 @@ import { getProjectJsonModel } from '../../api/conversion';
 import { ApiError } from '../../api/api-client';
 import { restoreRedactedSecrets } from '../../utils/redactedSecrets';
 import { reportImportRepairs } from './reportImportRepairs';
-import { UMLDiagramType, UMLModel, convertV3HandleToV4 } from '@besser/wme';
+import { UMLDiagramType, UMLModel, convertV3HandleToV4, isV3Format, liftV3ToV4 } from '@besser/wme';
 
 // The library's HandleId values (nodes/wrappers/DefaultNodeWrapper.tsx).
 const V4_HANDLE_IDS = new Set(
@@ -141,14 +139,14 @@ function migrateOldWebappProject(data: any): BesserProject {
   // Lift legacy v3 UML models ({elements, relationships}) to v4 at import
   // time so the project is stored in its final shape (the load-time
   // `migrateProjectToV5` would also lift them, but only after storing). GUI
-  // ({pages}) and quantum ({cols}) models fail isV3UMLModel and pass through
+  // ({pages}) and quantum ({cols}) models fail isV3Format and pass through
   // untouched. A model that cannot migrate stays v3 and is imported
   // read-only, like on a local load (`storeImportedProject` warns).
   let liftedV3Count = 0;
   const liftV3Model = (diagram: any, diagramType: SupportedDiagramType): void => {
-    if (diagram && isV3UMLModel(diagram.model)) {
+    if (diagram && isV3Format(diagram.model, { projectModel: true })) {
       try {
-        diagram.model = migrateUMLModelV3ToV4(diagram.model, diagramType);
+        diagram.model = liftV3ToV4(diagram.model, { expectedType: diagramType });
         liftedV3Count += 1;
       } catch (error) {
         console.warn(`[import] Diagram "${diagram.title}" (${diagramType}) stays v3 (read-only):`, error);
@@ -422,7 +420,7 @@ function storeImportedProject(imported: BesserProject, personalization?: Importe
   // Like a local load: a v3 diagram that cannot migrate is kept and opens
   // read-only (editor and save thunk guard it); the user is told which one.
   const unconverted = ALL_DIAGRAM_TYPES.flatMap((type) =>
-    (project.diagrams[type] ?? []).filter((d) => d && isV3UMLModel(d.model)),
+    (project.diagrams[type] ?? []).filter((d) => d && isV3Format(d.model, { projectModel: true })),
   );
   project.name = uniqueProjectName(project.name, project.id);
   normalizeEdgeHandles(project);
@@ -624,8 +622,8 @@ export async function importProjectFromJson(file: File): Promise<BesserProject> 
           // untouched. A migrator throw propagates to the catch below so the
           // import is rejected instead of stored broken.
           let bareModel = jsonData.model;
-          if (isV3UMLModel(bareModel)) {
-            bareModel = migrateUMLModelV3ToV4(bareModel, supportedType);
+          if (isV3Format(bareModel, { projectModel: true })) {
+            bareModel = liftV3ToV4(bareModel, { expectedType: supportedType });
             toast.info(i18n.t('import.toasts.migratedFromV3'), { autoClose: 4000 });
           }
           if (knownWireType && bareModel && typeof bareModel === 'object' && bareModel.type !== wireType) {
