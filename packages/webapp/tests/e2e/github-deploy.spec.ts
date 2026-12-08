@@ -221,8 +221,8 @@ async function signInToGitHub(page: Page) {
       localStorage.setItem('besser_storage_version', '2');
       // Token format must match useGitHubAuth.isValidSessionToken:
       // /^[a-zA-Z0-9_-]{10,200}$/
-      sessionStorage.setItem('github_session', 'e2e-session-token-1234');
-      sessionStorage.setItem('github_session_timestamp', String(Date.now()));
+      localStorage.setItem('besser_github_session', 'e2e-session-token-1234');
+      localStorage.setItem('besser_github_session_timestamp', String(Date.now()));
       localStorage.setItem('github_username', 'e2e-user');
     } catch {
       // Storage may not be available on the about:blank pre-navigation page;

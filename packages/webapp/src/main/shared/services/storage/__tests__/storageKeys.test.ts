@@ -30,9 +30,9 @@ describe('storage keys', () => {
       assistantSessionId: keys.sessionStorageAssistantSessionId,
       demoToken: keys.sessionStorageDemoToken,
       chunkReloaded: keys.sessionStorageChunkReloaded,
-      gitHubSession: keys.sessionStorageGitHubSession,
-      gitHubSessionTimestamp: keys.sessionStorageGitHubSessionTimestamp,
-      gitHubSessionExpired: keys.sessionStorageGitHubSessionExpired,
+      gitHubSession: keys.localStorageGitHubSession,
+      gitHubSessionTimestamp: keys.localStorageGitHubSessionTimestamp,
+      gitHubSessionExpired: keys.localStorageGitHubSessionExpired,
       drawerOpen: keys.sessionStorageAssistantDrawerOpen,
       openAssistantOnLoad: keys.sessionStorageOpenAssistantOnLoad,
       handleHinted: keys.sessionStorageAssistantHandleHinted,
@@ -40,6 +40,7 @@ describe('storage keys', () => {
       pendingPrompt: keys.sessionStoragePendingAssistantPrompt,
       continueFromGithub: keys.sessionStorageContinueFromGithubIntent,
       pushIntent: keys.sessionStorageSpecDrivenPushIntent,
+      bumlImport: keys.sessionStorageBumlImportIntent,
     }).toEqual({
       storageVersion: 'besser_storage_version',
       language: 'besser_language',
@@ -62,9 +63,9 @@ describe('storage keys', () => {
       assistantSessionId: 'besser-assistant-session-id',
       demoToken: 'besser-demo-token',
       chunkReloaded: 'besser_chunkReloaded',
-      gitHubSession: 'github_session',
-      gitHubSessionTimestamp: 'github_session_timestamp',
-      gitHubSessionExpired: 'github_session_expired',
+      gitHubSession: 'besser_github_session',
+      gitHubSessionTimestamp: 'besser_github_session_timestamp',
+      gitHubSessionExpired: 'besser_github_session_expired',
       drawerOpen: 'besser_assistant_drawer_open',
       openAssistantOnLoad: 'besser_open_assistant_on_load',
       handleHinted: 'besser_assistant_handle_hinted',
@@ -72,6 +73,7 @@ describe('storage keys', () => {
       pendingPrompt: 'besser_pending_assistant_prompt',
       continueFromGithub: 'besser_continue_from_github_intent',
       pushIntent: 'besser_smart_gen_push_intent',
+      bumlImport: 'besser_buml_import_intent',
     });
   });
 

@@ -407,10 +407,11 @@ export function applySpecDrivenEvent(
           { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
         ],
       };
-      return { ...card, phases };
+      return { ...card, phases, noteBreak: true };
     }
     case 'text': {
-      return { ...card, text: card.text + event.delta };
+      const noteStart = card.noteBreak ? card.text.length : card.noteStart;
+      return { ...card, text: card.text + event.delta, noteStart, noteBreak: false };
     }
     case 'model_update': {
       const note = event.reason === 'quota_exhausted'
@@ -625,6 +626,28 @@ export interface SpecDrivenState {
    * survives a reload; this in-memory copy is the same-session fast path.
    */
   lastRunByProject: Record<string, { runId: string; at: number }>;
+  /**
+   * The project's test app as the shell publishes it, so a run card can offer
+   * "Try the app" (no app yet) or "Update the test app anyway"; null while
+   * test links are off.
+   */
+  testApp: { hasApp: boolean } | null;
+  /** A finished run's app to deploy as the test app, until the shell takes it. */
+  testAppRequest: TestAppRequest | null;
+}
+
+/**
+ * Deploy run `runId`'s app as the test app. `automatic`: sent by every finished
+ * run; the shell updates an existing test app with it only when the run was
+ * `clean` (no blockers, not incomplete), and never creates the first one, whose
+ * public link must come from a click. Otherwise a click on the run card.
+ */
+export interface TestAppRequest {
+  runId: string;
+  automatic: boolean;
+  clean: boolean;
+  /** The run's project (automatic requests); a click is for the open project. */
+  projectId?: string;
 }
 
 /** Initial card state for a freshly started live run. */
@@ -644,6 +667,8 @@ const initialState: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
 };
 
 /** Error codes that are non-terminal warnings — the stream continues. */
@@ -788,6 +813,15 @@ const specDrivenSlice = createSlice({
       if (!projectId || !runId) return;
       state.lastRunByProject[projectId] = { runId, at };
     },
+    setTestApp(state, action: PayloadAction<SpecDrivenState['testApp']>) {
+      state.testApp = action.payload;
+    },
+    requestTestApp(state, action: PayloadAction<TestAppRequest>) {
+      state.testAppRequest = action.payload;
+    },
+    clearTestAppRequest(state) {
+      state.testAppRequest = null;
+    },
   },
 });
 
@@ -807,6 +841,9 @@ export const {
   liveRunEnded,
   resetRun,
   setLastRunForProject,
+  setTestApp,
+  requestTestApp,
+  clearTestAppRequest,
 } = specDrivenSlice.actions;
 
 export const specDrivenReducer = specDrivenSlice.reducer;

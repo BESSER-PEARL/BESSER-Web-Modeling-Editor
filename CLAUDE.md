@@ -313,9 +313,11 @@ selector that also catches `window.localStorage`, casts, aliases and `document.d
 `shared/constants/constant.ts`; most are prefixed `besser_`, a few legacy ones (`github_session`,
 `umlAgentRateLimiterState`, ...) keep their old spelling so users keep their data. **Secrets and
 tab-scoped state go in `sessionStorage`, never `localStorage`**: the unified BYOK key
-(`besser_llm_api_key` / `_provider` / `_model` / `_base_url`), free-tier opt-in, run budget, the GitHub
-session id, and assistant UI state. `localStorage` holds projects (`besser_projects`, `besser_latest_project`,
-`besser_project_<id>`), preferences, `besser_assistant_user_id`, agent configs, and the spec-driven crash-recovery pointer (no key, prompt
+(`besser_llm_api_key` / `_provider` / `_model` / `_base_url`), free-tier opt-in, run budget, and assistant
+UI state. One exception: the GitHub session id (`besser_github_session`) is in `localStorage` so the sign-in is
+shared by tabs until the backend's 24-hour session ends; on a shared computer it stays until sign-out. Replace it
+with an HttpOnly cookie set by the backend; do not add other secrets to `localStorage`.
+`localStorage` holds projects (`besser_projects`, `besser_latest_project`, `besser_project_<id>`), preferences, `besser_assistant_user_id`, agent configs, and the spec-driven crash-recovery pointer (no key, prompt
 or content). Project traces are in **IndexedDB** (database `besser_traces`, one record per project id), not
 `localStorage`: they outgrow its ~5 MB. `shared/traceability/traceStore.ts` loads a trace once per session, keeps it in
 memory and saves it in the background (each record has a revision: a save made from a stale revision re-reads the

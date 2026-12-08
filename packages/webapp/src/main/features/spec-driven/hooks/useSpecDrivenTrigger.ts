@@ -87,6 +87,7 @@ import {
   openByokDialog,
   readLiveSpecDrivenRun,
   releaseRunSlot,
+  requestTestApp,
   resetRun,
   setApiKeyPresent,
   setLastRunForProject,
@@ -741,6 +742,20 @@ export function useSpecDrivenTrigger(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
+            // The shell updates the project's test app with this run's app, if it has one and the run is clean.
+            dispatch(
+              requestTestApp({
+                runId: doneRunId,
+                projectId: run.projectId,
+                automatic: true,
+                // The run card's own count where the backend tells them apart: `blockerCount` also holds
+                // findings that are only not confirmed.
+                clean:
+                  !incomplete &&
+                  (unresolvedBlockerCount({ blockerCount, notConfirmedCount, unresolvedBlockerCount: realBlockerCount, unverified }) ??
+                    blockerCount) === 0,
+              }),
+            );
           }
           // A whole result of a project: a linked one may push it to GitHub.
           if (doneRunId && run.projectId && !stoppedByUser && !incomplete) {
