@@ -349,6 +349,7 @@ and signed in to themselves: Settings › Assistant engine offers
                    BESSER_LLM_CLI_PATH=<found>, BESSER_LLM_MODEL=<user's model, optional>,
                    PATH=<cli dir>:…, BESSER_CLI_ENV_ANTHROPIC_API_KEY|OPENAI_API_KEY (user's shell key,
                    for the CLI only); HOME / CLAUDE_CONFIG_DIR / CODEX_HOME untouched
+                └▶ backend env, Claude Code only: the same variables (code generation)
  agent (llm/cli_engine.py) ─▶ claude -p --input-format stream-json --output-format stream-json
                               --tools "" --strict-mcp-config --no-session-persistence …  (prompt on stdin)
                           └─▶ codex exec --json --ephemeral --sandbox read-only … -        (prompt on stdin)
@@ -373,6 +374,17 @@ and signed in to themselves: Settings › Assistant engine offers
   no MCP servers, no saved session. It never presents itself as Claude Code or Codex; the editor
   footer says _"Runs on this computer using your Claude Code."_ (or Codex).
 - A key typed in the assistant's own dialog still wins over the engine for that session.
+- **Code generation runs on the engine too, Claude Code only.** With Claude Code chosen, the
+  backend sidecar gets the same variables as the agent (`BESSER_ENABLE_CLAUDE_CODE_PROVIDER=1`,
+  `BESSER_LLM_PROVIDER=claude-code`, `BESSER_LLM_CLI_PATH`, `BESSER_LLM_MODEL` when set, the CLI's
+  folder first on `PATH`, the `BESSER_CLI_ENV_*` forwarding with keys on stdin), so BESSER's
+  Spec-Driven Agent offers the CLI as its local engine (`local_engine` in
+  `GET /spec-driven/config`). Without a key of their own, the editor then starts runs on it with
+  no key (provider `claude-code`) and the assistant's confirmation says so; a key in the editor
+  still wins, and the key dialog lists the engine so it can be picked over a key. BESSER has no
+  Codex provider: with Codex the backend gets no engine variables and generation still needs a
+  key. Same build flag and the same policy as the assistant; the engine is detected once per
+  start, before the backend, and a change of engine restarts both sidecars.
 
 ### Feature flags (build time)
 

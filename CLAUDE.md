@@ -539,7 +539,10 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
   signs in or reads the CLIs' credentials. Both CLI engines sit behind build-time feature flags
   (`scripts/features.mjs`), **off in every build** (and in an unbaked main process) unless explicitly set to 1;
   only `npm run dev:desktop` opts in. Keep them off in anything distributed until each vendor has approved the
-  integration; see the README's "Assistant engine" section before changing that.
+  integration; see the README's "Assistant engine" section before changing that. Claude Code's variables go to
+  the backend sidecar too (`applyBackendEngineEnv`), which then runs the Spec-Driven Agent on the CLI: the editor
+  reads `local_engine` from `/spec-driven/config` and, without a key of the user's own, starts the run with
+  provider `claude-code` and no key (`readRunTier` in `features/spec-driven/generationKey.ts`).
 - Languages and theme: the desktop's own windows use `packages/i18n/<locale>/desktop.json`; sentences the main
   process composes (assistant notice, engine names and status lines) travel as keys (`DesktopText`) and are
   translated per window. The editor tells the app its language (`setLanguage`) and, once the user toggles it,
@@ -559,8 +562,9 @@ npm test --workspace=@besser/desktop         # also lint / typecheck
 Documented so they are not rediscovered as bugs:
 - Desktop: the native menu bar and diagnostic texts (the hosted-fallback reason, a failed sidecar's error) are
   English in every language.
-- Desktop with a CLI engine: the assistant chats through the CLI, but the Spec-Driven Agent (generation) still
-  needs an API key in the editor; the key chip says so in its tooltip.
+- Desktop with the Codex engine: the assistant chats through the CLI, but the Spec-Driven Agent (generation) still
+  needs an API key in the editor (BESSER has no Codex provider); the key chip says so in its tooltip. With Claude
+  Code, generation runs on the CLI too (the backend's `local_engine`, tier `local`).
 - Desktop: macOS and Windows builds, signing and notarization have never run (an Apple Silicon zip was built on Linux,
   ad-hoc signed and checked statically only, never launched); the CLI engines were exercised only
   with fake CLIs (`packages/desktop/README.md`, "Follow-ups").
