@@ -74,8 +74,8 @@ unpacked app quickly for testing.
 without it the app still builds and uses the user's Python or the hosted backend.
 
 ```bash
-# from packages/desktop; default sources (development): the React Flow branches of both repositories
-# (BESSER feature/migration-react-flow-sync, modeling-agent feature/react-flow-v4-context)
+# from packages/desktop; default sources (development): the integration branches of both repositories
+# (BESSER development, modeling-agent develop), which carry the React Flow line since 9.0.0
 BESSER_SRC=/path/to/BESSER AGENT_SRC=/path/to/modeling-agent node scripts/bundle-python.mjs
 BESSER_REF=<branch|tag|sha> AGENT_REF=<branch|tag|sha> node scripts/bundle-python.mjs
 node scripts/bundle-python.mjs --arch x64               # on an arm64 Mac: cross-installs x64 wheels
@@ -120,17 +120,18 @@ resources may be read-only (AppImage, signed `.app`) and their mtimes change on 
 bytecode must not depend on them. Generator templates are not compiled (a `__pycache__` there
 would be copied into generated projects).
 
-Sizes on Linux x64 (measured 2026-12-02; BESSER `work` `6c7b8f13` (8.11.0 with the 2026-12-02
-merge) and modeling-agent `agent-cli-providers` `57a793b` (8.2.0 refresh, protocol 2.4), both
-hash-locked; sizes in MiB as the script prints them):
+Sizes on Linux x64 (measured 2026-12-08; BESSER `work` `682abf4f` (9.0.0, React Flow released)
+and modeling-agent `agent-cli-providers` `b300fac` (protocol 2.5), both hash-locked; sizes in MiB
+as the script prints them):
 
 | Runtime on disk                                         | gzip of it (≈ installer share) | Agent cold start                                    |
 | ------------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
-| 945 MiB (python 75 MiB, backend 214 MiB, agent 656 MiB) | 296 MiB                        | ~3 s (both sidecars ready 2.8–2.9 s after launch)   |
+| 946 MiB (python 75 MiB, backend 214 MiB, agent 656 MiB) | 296 MiB                        | ~3 s (both sidecars ready 2.8–3.3 s after launch)   |
 
-The Linux AppImage with the default runtime is 434 MiB (455 MB). The 2026-12-02 update added
-0.5 MiB (BESSER's GUI read-aloud and TTS providers, the Component legacy reader); the agent
-none (its lock holds the same 175 pins). BESSER 8.11.0 added 2 MiB before that (the
+The Linux AppImage with the default runtime is 435 MiB (455,646,281 bytes). The 2026-12-08 update (9.0.0)
+added 0.6 MiB (BESSER's app host client, Spec-Driven resume/finish and checklist modules, OCL
+invariants in the generated backend); the agent none (its lock is unchanged). The 2026-12-02 update
+added 0.5 MiB (BESSER's GUI read-aloud and TTS providers, the Component legacy reader). BESSER 8.11.0 added 2 MiB before that (the
 traceability metamodel and the Spec-Driven Agent's new modules); agent 8.2.0 none. The
 agent's lock leaves out `pyarrow`, `onnxruntime` and `kubernetes` (required by streamlit and
 chromadb, never imported by the agent), which took the runtime down from 1.25 GB / 379 MB
@@ -205,7 +206,7 @@ running a probe script that imports `besser`, then `fastapi` and `uvicorn`:
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Command     | `python -I -u -X utf8 -B besser_sidecar.py --secrets-on-stdin --site sites/backend --module besser.utilities.web_modeling_editor.backend.cli -- --host 127.0.0.1 --port A` | `… --site sites/agent --path agent/src --script agent/modeling_agent.py`                                                                                                                                                           |
 | Port        | 19000–19002, else any free port                                                                                                                         | 19010–19012, else any free port                                                                                                                                                                                                                                        |
-| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; 180 s limit). The agent of 2026-12-02 answers `"protocolVersion": "2.4"`                                                                                  |
+| Ready when  | `GET /health` answers `{"status":"ok"}` (90 s limit)                                                                                                    | `GET /health` on its port answers `200 {"status":"ok"}` with the local token (`src/backend/agentReadiness.ts`; an older agent without `/health` counts as ready once its WebSocket accepts a TCP connection; 180 s limit). The agent of 2026-12-08 answers `"protocolVersion": "2.5"`                                                                                  |
 | Working dir | `<userData>/backend` (generated output)                                                                                                                 | `<userData>/agent`: `config.yaml` (written at each start: `127.0.0.1:B`, origins `app://besser` + the dev server, no key), the UML vector store, `cache/` (`XDG_CACHE_HOME`, `HF_HOME`, `TIKTOKEN_CACHE_DIR`)                                                          |
 | Env         | `CORS_ORIGINS` = `app://besser` only (plus the Vite dev server's origin in an unpackaged dev run)             | `BESSER_BACKEND_URL` = the local backend, `NLTK_DATA`, `BESSER_AGENT_ALLOW_CUSTOM_BASE_URL=1` (the assistant's "local" provider can reach an OpenAI-compatible server on this machine); shell `*_API_KEY` variables are removed |
 | Log         | `logs/backend.log`                                                                                                                                      | `logs/agent.log`                                                                                                                                                                                                                                                       |
@@ -216,7 +217,7 @@ may rely on `PYTHONPATH`).
 
 The backend starts first, then the agent; both start without waiting for each other, and the
 splash shows both. The editor loads once the backend is healthy (90 s at most) and the agent is
-up (30 s at most: the assistant reconnects by itself). Measured cold start of the packaged AppImage (Linux, fresh profile): both sidecars ready ~4 s after launch, editor shown at ~5.5 s.
+up (30 s at most: the assistant reconnects by itself). Measured cold start of the packaged AppImage (Linux, fresh profile): both sidecars ready ~3.7 s after launch, editor shown at ~4.1 s (2026-12-08).
 
 A crash restarts that sidecar after 1 s, 2 s, 4 s, … (30 s cap); one crashing never touches the
 other. After 5 crashes in a row the backend falls back to hosted (window reload), and the agent
@@ -462,9 +463,37 @@ With an app configured, the local backend is started with `GITHUB_CLIENT_ID`, `G
 adds the local token to its requests to the local backend. No `besser://` protocol is registered:
 nothing leaves the app, so there is no deep link to hijack.
 
+**Where the sign-in is kept.** Since 9.0.0 the editor keeps the session id in `localStorage`
+(`besser_github_session`, with `github_username` and a timestamp), shared by every window of the
+app's origin and kept across restarts until the backend's one-day session ends; the local backend
+keeps its sessions in memory, so after a restart of the app (or of the services) a stored local
+session is rejected and the editor offers *Reconnect*. The auth window's partition keeps GitHub's
+own sign-in cookies. **Sign-out** (the editor's GitHub menu) clears the editor's keys, tells the
+backend (`/github/auth/logout`), and asks the app (`signOutOfGitHub`, IPC `besser:github-sign-out`,
+editor only) to clear the auth partition and close a sign-in in progress, so the next sign-in asks
+GitHub for an account instead of silently reusing the last one.
+
 Verified on Linux with a stubbed OAuth backend (`deliverables/completion/harness/github-signin.cjs`:
 approve → signed in, deny → `access_denied`, closing the window → cancelled, a `file:` link in the
-auth window blocked). The local-backend variant is unit-tested only (it needs a registered app).
+auth window blocked; `deliverables/update-2026-12-08/harness/desktop-update.cjs github`: the editor's
+Connect GitHub → auth window → `besser_github_session` set, Sign Out → the three keys and the auth
+partition's cookies gone, logout sent). The local-backend variant is unit-tested only (it needs a
+registered app).
+
+## Test links and the app preview
+
+9.0.0 deploys a project's web app to a test link and shows it beside the editor
+(`AppPreviewPanel`, an iframe). The BESSER backend does not serve those apps: it uploads them to a
+separate **app host** server (BESSER `services/deployment/app_host.py`, configured with
+`BESSER_APP_HOST_URL` / `BESSER_APP_HOST_TOKEN`), which runs each app in a sandbox and serves it at
+`https://<name>.<apps domain>`. The bundled backend has no app host (`/github/app/capabilities` says
+`app_host: false`; `/app-host/*` answers 503 "Test links are not configured on this server", behind
+the local token like every route). So in local mode the Deploy and More menus show **Get a test
+link** disabled with "Not with the backend on this computer: test links need a BESSER app host", and
+the preview panel and the "Changes go to" chip never appear. Nothing runs in Docker or on the user's
+machine for this. With the hosted backend (or a backend whose server has an app host) the links are
+`https:` URLs, which the CSP's `frame-src 'self' https:` already allows; no plain-http origin is
+added to the CSP.
 
 ## Project files
 
@@ -517,7 +546,7 @@ editor that does not answer within 3 s does not hold the quit.
   (the Settings/About pages and `getRuntimeInfo` never do). The webapp
   (`shared/api/localServiceAuth.ts`) adds the header to every request to the _local_ backend
   (apiClient, which carries the traceability endpoints `/traceability/*` too, the SSE streams, the
-  raw GitHub/Spec-Driven fetches; a run cancel on unload uses a
+  raw GitHub/Spec-Driven fetches, the run card's Finish now included; a run cancel on unload uses a
   keepalive fetch instead of a beacon, which cannot carry headers) and `token=<token>` to the local
   agent's and the local backend's WebSockets, and to nothing else (not the hosted services, not a
   custom backend URL). The token lives in memory only and appears in no log or argument list. A
@@ -539,9 +568,9 @@ Updates… says that no desktop release has been published yet (`no-release`). O
 **Release checklist** (a release is what installed apps update to):
 1. **Pin the bundled sources** in a reviewed pull request: set `besser.commit` and `agent.commit` in
    `packages/desktop/runtime-sources.json` to full 40-character SHAs of the BESSER and
-   modeling-agent commits this editor was tested with (last end-to-end run, 2026-12-02: BESSER
-   `6c7b8f1346c484d6f13dbc36fa68b1a4a71b79cd` and modeling-agent
-   `57a793b722f2b84063a9acdca38b09b0e896a07e`, both local commits at the time). Both commits must be on GitHub (the release
+   modeling-agent commits this editor was tested with (last end-to-end run, 2026-12-08: BESSER
+   `682abf4fc6aa16d36563b44f1300d18b65d183b6` and modeling-agent
+   `b300fac4b0604de74076ee98525f06d5ecee3078`, both local commits at the time). Both commits must be on GitHub (the release
    job fetches them from `BESSER-PEARL/BESSER` and `BESSER-PEARL/modeling-agent`) and carry
    `requirements-desktop.lock`. Check offline:
    `node packages/desktop/scripts/bundle-python.mjs --release --check-sources` prints the two
