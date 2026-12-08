@@ -1,7 +1,7 @@
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, isV3Format } from '@besser/wme';
 import type { UMLModel } from '@besser/wme';
 import type { BesserProject } from '../../../shared/types/project';
-import { getActiveDiagram, isUMLModel, isV3UMLModel } from '../../../shared/types/project';
+import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { resolveAgentModelsForGeneration } from '../../../shared/services/agent-variants/agent-variants-service';
@@ -25,7 +25,7 @@ export interface PersonalizationMappingEntry {
  * migration: lift it rather than drop it or post v3 to the v4 backend.
  */
 const asV4 = (model: unknown): unknown => {
-  if (!model || !isV3UMLModel(model)) return model;
+  if (!model || !isV3Format(model, { projectModel: true })) return model;
   try {
     return normalizeUmlModelSnapshot(model);
   } catch {

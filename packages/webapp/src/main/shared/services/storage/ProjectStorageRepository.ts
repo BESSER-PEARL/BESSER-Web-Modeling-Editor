@@ -1,3 +1,4 @@
+import { isV3Format } from '@besser/wme';
 import {
   ALL_DIAGRAM_TYPES,
   BesserProject,
@@ -13,7 +14,6 @@ import {
   getActiveDiagram,
   isProject,
   isUMLModel,
-  isV3UMLModel,
   MAX_DIAGRAMS_PER_TYPE,
   PROJECT_SCHEMA_VERSION,
   SupportedDiagramType,
@@ -221,7 +221,7 @@ export class ProjectStorageRepository {
   private static needsMigration(project: BesserProject): boolean {
     if (!(project.schemaVersion >= PROJECT_SCHEMA_VERSION)) return true;
     return Object.values(project.diagrams).some((entry) =>
-      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3UMLModel(d.model)),
+      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3Format(d.model, { projectModel: true })),
     );
   }
 
@@ -245,7 +245,7 @@ export class ProjectStorageRepository {
     for (const type of ALL_DIAGRAM_TYPES) {
       const entry: unknown = incoming.diagrams[type];
       for (const diagram of (Array.isArray(entry) ? entry : [entry]) as Array<ProjectDiagram | undefined>) {
-        if (!diagram || !isV3UMLModel(diagram.model)) continue;
+        if (!diagram || !isV3Format(diagram.model, { projectModel: true })) continue;
         const ours = held.diagrams[type]?.find((d) => d.id === diagram.id);
         if (ours && isUMLModel(ours.model) && diagramHasContent(ours)) keep.set(diagram.id, ours);
       }
@@ -275,7 +275,7 @@ export class ProjectStorageRepository {
     const key = this.v3BackupKey(projectId);
     if (localStorage.getItem(key) !== null) return;
     const hasV3Model = Object.values(project.diagrams).some((entry) =>
-      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3UMLModel(d.model)),
+      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3Format(d.model, { projectModel: true })),
     );
     if (!hasV3Model) return;
     if (getLocalStorageUsageChars() + key.length + raw.length > LOCAL_STORAGE_WARNING_CHARS) {

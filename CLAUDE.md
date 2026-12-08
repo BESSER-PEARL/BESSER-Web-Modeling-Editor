@@ -89,7 +89,7 @@ Webapp (`packages/webapp/src/main/`):
 | `shared/kg/` | Knowledge Graph code several features use (constraint catalog, node priority, focus registry) |
 | `shared/api/sseClient.ts` | Streaming client used by the spec-driven SSE path (bypasses `api-client`) |
 | `shared/constants/constant.ts` | Env vars, endpoint builders, every storage key |
-| `shared/services/storage/` | The only code that touches Web Storage: projects, GitHub, assistant, preferences, tab values, migrations; `migrate-uml-v3-to-v4.ts` lifts stored v3 diagram models to v4 on load and on import |
+| `shared/services/storage/` | The only code that touches Web Storage: projects, GitHub, assistant, preferences, tab values, migrations; `migrate-uml-v3-to-v4.ts` normalizes stored model snapshots; every v3 → v4 lift goes through the library's `liftV3ToV4` (`isV3Format` is the one v3 detector) |
 | `shared/types/project.ts` | `SupportedDiagramType`, `ALL_DIAGRAM_TYPES`, `BesserProject`, `PROJECT_SCHEMA_VERSION`, `ensureProjectMigrated` |
 | `shared/utils/lineageHash.ts` | Source-model hash on `derivedFrom`; a mismatch shows the "source changed" banner |
 | `shared/components/byok/LlmKeyDialog.tsx`, `shared/services/llmKeyStorage.ts` | The one BYOK dialog and key store; its providers and models come from the backend's model catalog (`/spec-driven/config` → `providers`) |

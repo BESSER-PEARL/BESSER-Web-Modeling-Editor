@@ -6,7 +6,8 @@ import {
   retiredEdgeKindSuccessor,
   stereotypeTokens,
 } from '@besser/wme';
-import { migrateUMLModelV3ToV4, normalizeUmlModelSnapshot } from '../services/storage/migrate-uml-v3-to-v4';
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
+import { normalizeUmlModelSnapshot } from '../services/storage/migrate-uml-v3-to-v4';
 import { hashLegacyV3Model, hashUmlModel } from '../utils/lineageHash';
 import type { components } from '../api/generated/besser-openapi';
 // Supported diagram types in projects
@@ -923,7 +924,7 @@ export const ensureProjectMigrated = (obj: BesserProject): BesserProject => {
   // BESSER backend's `"<Name>Diagram"` convention. This is load-bearing even
   // with the versionConverter.ts fix: it also catches diagrams already in v4
   // shape (created by an earlier migration build before DiagramType.ts was
-  // fixed) whose `isV3UMLModel` check is false and thus never pass through
+  // fixed) whose `isV3Format` check is false and thus never pass through
   // `convertV3ToV4`.
   // Runs after migrateProjectToV2: a v1 project's BPMN entry is a single diagram.
   for (const diagram of obj.diagrams.BPMN ?? []) {
@@ -1048,7 +1049,7 @@ const retrofitAgentVariantSnapshots = (project: BesserProject): void => {
     for (const variant of variants) {
       if (!variant || typeof variant !== 'object') continue;
       const candidate = variant as { model?: unknown };
-      if (candidate.model && isV3UMLModel(candidate.model)) {
+      if (candidate.model && isV3Format(candidate.model, { projectModel: true })) {
         try {
           candidate.model = normalizeUmlModelSnapshot(candidate.model);
         } catch (err) {
@@ -1082,7 +1083,7 @@ const failedV3Lifts = new Set<string>();
 
 export const migrateProjectToV5 = (project: BesserProject): BesserProject => {
   // No early return on `schemaVersion >= 5`: whether a diagram needs the
-  // lift is decided per model (`isV3UMLModel` — `version` "3.x" or an
+  // lift is decided per model (`isV3Format` — `version` "3.x" or an
   // `elements` table without a `nodes` array), so a project stamped 5+
   // that still holds v3 models gets repaired too.
   let allSucceeded = true;
@@ -1093,7 +1094,7 @@ export const migrateProjectToV5 = (project: BesserProject): BesserProject => {
     if (hasCustomEditor(type)) continue;
     const diagrams = project.diagrams[type] ?? [];
     for (const d of diagrams) {
-      if (d.model && isV3UMLModel(d.model)) {
+      if (d.model && isV3Format(d.model, { projectModel: true })) {
         const liftKey = `${d.id}@${d.lastUpdate}`;
         if (failedV3Lifts.has(liftKey)) {
           allSucceeded = false;
@@ -1102,7 +1103,7 @@ export const migrateProjectToV5 = (project: BesserProject): BesserProject => {
         const warnings: string[] = [];
         try {
           const legacyHash = hashLegacyV3Model(d.model);
-          d.model = migrateUMLModelV3ToV4(d.model, type, warnings);
+          d.model = liftV3ToV4(d.model, { expectedType: type, warnings });
           legacyHashes.set(d.id, legacyHash);
         } catch (err) {
           // Keep v3 model in place on failure.
@@ -1327,25 +1328,6 @@ export const isUMLModel = (model: unknown): model is UMLModel => {
   );
 };
 
-/**
- * Detect a v3 UMLModel (pre-migration). Used by the v3→v4 migrator to know
- * whether a stored project diagram needs translation. v3 models have
- * `elements` and `relationships` records; v4 has `nodes` and `edges` arrays.
- */
-export const isV3UMLModel = (model: unknown): boolean => {
-  if (!model || typeof model !== 'object') return false;
-  const candidate = model as Record<string, unknown>;
-  // A model that already has a v4 `nodes` array is never re-lifted.
-  if (Array.isArray(candidate.nodes)) return false;
-  const elements = candidate.elements;
-  if (!elements || typeof elements !== 'object') return false;
-  // v3 shape: an `elements` id→element table (with or without
-  // `relationships`), or any `elements` holder that declares itself 3.x.
-  // (v2 used `elements` *arrays* and is not handled here.)
-  const version = candidate.version;
-  return !Array.isArray(elements) || (typeof version === 'string' && version.startsWith('3.'));
-};
-
 export const isGrapesJSProjectData = (model: unknown): model is GrapesJSProjectData => {
   if (!model || typeof model !== 'object') {
     return false;
@@ -1424,7 +1406,7 @@ export function diagramHasContent(diagram: ProjectDiagram): boolean {
   if (!model) return false;
 
   // An unmigrated v3 model (kept read-only) is content: exports must keep it.
-  if (isV3UMLModel(model)) {
+  if (isV3Format(model, { projectModel: true })) {
     const { elements, relationships } = model as { elements?: unknown; relationships?: unknown };
     const size = (table: unknown) => (table && typeof table === 'object' ? Object.keys(table).length : 0);
     return size(elements) > 0 || size(relationships) > 0;
