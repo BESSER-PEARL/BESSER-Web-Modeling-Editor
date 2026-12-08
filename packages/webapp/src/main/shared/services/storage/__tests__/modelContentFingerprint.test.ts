@@ -4,7 +4,7 @@
  * run's model replaces it silently.
  */
 import { BesserEditor } from '@besser/wme';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { BesserProject } from '../../../types/project';
 import { modelContentFingerprint, modelFingerprint } from '../projectGitHubLink';
@@ -55,4 +55,30 @@ it('tells the editor rewriting a model from someone editing it', async () => {
   rewritten.nodes[0].data.name = 'Novel';
   expect(modelContentFingerprint(project(rewritten))).not.toBe(modelContentFingerprint(project(REPO_MODEL)));
   host.remove();
+});
+
+describe('members of a v4 node count as content', () => {
+  const withAttrs = (attributes: unknown[], methods: unknown[] = [], position = { x: 0, y: 0 }) =>
+    project({
+      ...REPO_MODEL,
+      nodes: [{ ...REPO_MODEL.nodes[0], position, data: { name: 'Book', methods, attributes } }],
+    });
+  const base = () => modelContentFingerprint(withAttrs([{ id: 'a1', name: '+ title: str' }], [{ id: 'm1', name: '+ read(): void' }]));
+
+  it('changes when an attribute or method is added, renamed or removed', () => {
+    const a1 = { id: 'a1', name: '+ title: str' };
+    const m1 = { id: 'm1', name: '+ read(): void' };
+    expect(modelContentFingerprint(withAttrs([a1, { id: 'a2', name: '+ isbn: str' }], [m1]))).not.toBe(base());
+    expect(modelContentFingerprint(withAttrs([{ id: 'a1', name: '+ name: str' }], [m1]))).not.toBe(base());
+    expect(modelContentFingerprint(withAttrs([], [m1]))).not.toBe(base());
+    expect(modelContentFingerprint(withAttrs([a1], [m1, { id: 'm2', name: '+ close(): void' }]))).not.toBe(base());
+    expect(modelContentFingerprint(withAttrs([a1], [{ id: 'm1', name: '+ open(): void' }]))).not.toBe(base());
+    expect(modelContentFingerprint(withAttrs([a1], []))).not.toBe(base());
+  });
+
+  it('ignores moving a node and the formatting of a member', () => {
+    const moved = withAttrs([{ id: 'a1', name: '+ title: str' }], [{ id: 'm1', name: '+ read(): void' }], { x: 500, y: 90 });
+    expect(modelContentFingerprint(moved)).toBe(base());
+    expect(modelContentFingerprint(withAttrs([{ id: 'a1', name: 'title', attributeType: 'str' }], [{ id: 'm1', name: 'read' }]))).toBe(base());
+  });
 });

@@ -223,7 +223,7 @@ describe('a run the user stopped', () => {
     vi.restoreAllMocks();
   });
 
-  it('does not become the base of the next run, even when it ends with output', async () => {
+  it('becomes the base of the next run when it ends with output, and its card says it was stopped', async () => {
     await runWith(
       [
         start(STOPPED),
@@ -233,10 +233,29 @@ describe('a run the user stopped', () => {
       framed('Build a task board with labels.'),
       STOPPED,
     );
-    expect(readProjectLastRun(PROJECT_ID)).toEqual({ runId: PREVIOUS, at: 1_000 });
-    expect(store.getState().specDriven.lastRunByProject[PROJECT_ID]?.runId).not.toBe(STOPPED);
-    // Its request is still the best description of the application the editor has.
-    expect(readLastGeneration(PROJECT_ID)).toMatchObject({ runId: PREVIOUS, request: 'Build a task board with labels.' });
+    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(STOPPED);
+    expect(store.getState().specDriven.lastRunByProject[PROJECT_ID]?.runId).toBe(STOPPED);
+    expect(readLastGeneration(PROJECT_ID)).toMatchObject({ runId: STOPPED, request: 'Build a task board with labels.' });
+    const card = conversationStore.getMessages().find((m) => m.specDriven?.runId === STOPPED)?.specDriven;
+    expect(card?.stoppedByUser).toBe(true);
+    expect(card?.needsDownload).toBe(true);
+  });
+
+  it('is not announced as a whole result (nothing pushes it to GitHub on its own)', async () => {
+    const runs: unknown[] = [];
+    const on = (event: Event) => runs.push((event as CustomEvent).detail);
+    window.addEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, on);
+    try {
+      await runWith(
+        [start(STOPPED), () => cancelSpecDrivenRun(STOPPED), done({ cancelled: true }, STOPPED)],
+        FRAMED,
+        STOPPED,
+      );
+    } finally {
+      window.removeEventListener(SPEC_DRIVEN_RUN_SUCCEEDED_EVENT, on);
+    }
+    expect(runs).toEqual([]);
+    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(STOPPED);
   });
 
   it('is recorded and announced when it had already finished as Stop was clicked', async () => {
@@ -259,7 +278,9 @@ describe('a run the user stopped', () => {
       FRAMED,
       REPLAYED,
     );
-    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(PREVIOUS);
+    expect(readProjectLastRun(PROJECT_ID)?.runId).toBe(REPLAYED);
+    const card = conversationStore.getMessages().find((m) => m.specDriven?.runId === REPLAYED)?.specDriven;
+    expect(card?.stoppedByUser).toBe(true);
   });
 
   it("follows the server when it says the stop was not honoured", async () => {

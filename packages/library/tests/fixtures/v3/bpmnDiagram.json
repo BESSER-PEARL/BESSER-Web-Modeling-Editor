@@ -1,0 +1,386 @@
+{
+  "version": "3.0.0",
+  "type": "BPMN",
+  "size": {
+    "width": 800,
+    "height": 500
+  },
+  "interactive": {
+    "elements": {},
+    "relationships": {}
+  },
+  "elements": {
+    "p1": {
+      "id": "p1",
+      "name": "Customer Pool",
+      "type": "BPMNPool",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 900,
+        "height": 300
+      }
+    },
+    "st": {
+      "id": "st",
+      "name": "Order placed",
+      "type": "BPMNStartEvent",
+      "owner": "p1",
+      "bounds": {
+        "x": 40,
+        "y": 120,
+        "width": 40,
+        "height": 40
+      },
+      "eventType": "message"
+    },
+    "t1": {
+      "id": "t1",
+      "name": "Check order",
+      "type": "BPMNTask",
+      "owner": "p1",
+      "bounds": {
+        "x": 120,
+        "y": 100,
+        "width": 120,
+        "height": 80
+      },
+      "taskType": "user",
+      "marker": "parallel multi instance"
+    },
+    "g1": {
+      "id": "g1",
+      "name": "In stock?",
+      "type": "BPMNGateway",
+      "owner": "p1",
+      "bounds": {
+        "x": 280,
+        "y": 110,
+        "width": 60,
+        "height": 60
+      },
+      "gatewayType": "exclusive"
+    },
+    "t2": {
+      "id": "t2",
+      "name": "Ship",
+      "type": "BPMNTask",
+      "owner": "p1",
+      "bounds": {
+        "x": 380,
+        "y": 60,
+        "width": 120,
+        "height": 80
+      },
+      "taskType": "service",
+      "marker": "none"
+    },
+    "sp": {
+      "id": "sp",
+      "name": "Refund",
+      "type": "BPMNSubprocess",
+      "owner": "p1",
+      "bounds": {
+        "x": 380,
+        "y": 170,
+        "width": 160,
+        "height": 100
+      },
+      "isExpanded": true
+    },
+    "en": {
+      "id": "en",
+      "name": "Done",
+      "type": "BPMNEndEvent",
+      "owner": "p1",
+      "bounds": {
+        "x": 580,
+        "y": 100,
+        "width": 40,
+        "height": 40
+      },
+      "eventType": "terminate"
+    },
+    "da": {
+      "id": "da",
+      "name": "Invoice",
+      "type": "BPMNDataObject",
+      "owner": "p1",
+      "bounds": {
+        "x": 120,
+        "y": 230,
+        "width": 40,
+        "height": 50
+      }
+    },
+    "an": {
+      "id": "an",
+      "name": "Check stock first",
+      "type": "BPMNAnnotation",
+      "owner": "p1",
+      "bounds": {
+        "x": 280,
+        "y": 10,
+        "width": 120,
+        "height": 40
+      }
+    }
+  },
+  "relationships": {
+    "f1": {
+      "id": "f1",
+      "name": "",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "st",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "t1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "sequence"
+    },
+    "f2": {
+      "id": "f2",
+      "name": "",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "t1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "g1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "sequence"
+    },
+    "f3": {
+      "id": "f3",
+      "name": "yes",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Up",
+        "element": "g1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "t2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "sequence",
+      "isDefault": true
+    },
+    "f4": {
+      "id": "f4",
+      "name": "no",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "g1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "sp",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "sequence"
+    },
+    "f5": {
+      "id": "f5",
+      "name": "",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Right",
+        "element": "t2",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Left",
+        "element": "en",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "message"
+    },
+    "f6": {
+      "id": "f6",
+      "name": "",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Up",
+        "element": "da",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Down",
+        "element": "t1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "data association"
+    },
+    "f7": {
+      "id": "f7",
+      "name": "",
+      "type": "BPMNFlow",
+      "owner": null,
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 100,
+        "height": 1
+      },
+      "path": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 100,
+          "y": 0
+        }
+      ],
+      "source": {
+        "direction": "Down",
+        "element": "an",
+        "multiplicity": "",
+        "role": ""
+      },
+      "target": {
+        "direction": "Up",
+        "element": "g1",
+        "multiplicity": "",
+        "role": ""
+      },
+      "isManuallyLayouted": false,
+      "flowType": "association"
+    }
+  },
+  "assessments": {}
+}

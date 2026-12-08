@@ -25,17 +25,15 @@ import { LocalStorageRepository } from '../../../shared/services/storage/local-s
 import { useProject } from '../../../app/hooks/useProject';
 import { BesserEditorContext } from './besser-editor-context';
 import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
+import { buildAgentPersonalizationConfig } from './agentPersonalizationConfig';
 import type { StoredUserProfile, StoredAgentConfiguration } from '../../../shared/services/storage/local-storage-types';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
-import {
-  splitUserDiagramIntoProfiles,
-  mergeSingletonBoxes,
-  reinjectHiddenContainers,
-} from '../../../shared/utils/user-profile-graph';
+import { splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
 import {
   type AgentModelVariantSnapshot,
   upsertVariantForProfile,
   readAgentVariants,
+  resolveAgentModelsForGeneration,
 } from '../../../shared/services/agent-variants/agent-variants-service';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import type { UMLModel } from '@besser/wme';
@@ -151,25 +149,13 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         Array.isArray(agentDiagramConfig.personalizedVariants) &&
         agentDiagramConfig.personalizedVariants.length > 0;
 
-      const storedBase = hasBeenPersonalized
-        ? normalizeUmlModelSnapshot(LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id))
-        : null;
+      // The base as it is now: the live model when the base is open, else the stored base, with the live
+      // agent components (an LLM added while a variant was open must reach every new variant).
+      const resolvedBase: UMLModel = hasBeenPersonalized
+        ? resolveAgentModelsForGeneration(activeAgentDiagram)?.base ?? (activeAgentDiagram.model as UMLModel)
+        : (activeAgentDiagram.model as UMLModel);
 
-      const resolvedBase: UMLModel =
-        storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram
-          ? (storedBase as UMLModel)
-          : (activeAgentDiagram.model as UMLModel);
-
-      // Extract the flat agent config from the profile's per-element personalization
-      // specs (language, modality, interface style, etc.), then attach the raw
-      // user profile model so the backend's generate_user_profile_document can
-      // build the full profile document — same structure the old "Save & Apply" sent.
-      const mergedProfile = reinjectHiddenContainers(mergeSingletonBoxes(selected.model));
-      const { configuration } = aggregateProfilePersonalization(mergedProfile);
-      const config: Record<string, any> = {
-        ...configuration,
-        userProfileModel: structuredClone(mergedProfile),
-      };
+      const config = buildAgentPersonalizationConfig(selected.model);
 
       const payload = {
         id: activeAgentDiagram.id,

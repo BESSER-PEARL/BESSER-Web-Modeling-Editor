@@ -62,7 +62,10 @@ export {
 export function normalizeUmlModelSnapshot<T>(model: T): T {
   if (!model || typeof model !== 'object') return model;
   if (isV4Format(model)) return normalizeV4Model(model) as T;
-  if (isV3Format(model)) return normalizeV4Model(convertV3ToV4(model as any)) as T;
+  // Like an import, tolerate a v3 snapshot that omits an empty relationships table.
+  const candidate = model as Record<string, unknown>;
+  const v3 = candidate.elements && !candidate.relationships ? { ...candidate, relationships: {} } : candidate;
+  if (isV3Format(v3)) return normalizeV4Model(convertV3ToV4(v3 as any)) as T;
   return model;
 }
 

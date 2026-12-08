@@ -63,8 +63,8 @@ async function openLinkedProject(page: Page, link: Record<string, unknown>, edge
     // Pinned as applied: the v2 storage migration clears the GitHub username.
     localStorage.setItem('besser_storage_version', '2');
     localStorage.setItem('github_username', 'e2e-user');
-    sessionStorage.setItem('github_session', 'e2e-session-token-1234');
-    sessionStorage.setItem('github_session_timestamp', String(Date.now()));
+    localStorage.setItem('besser_github_session', 'e2e-session-token-1234');
+    localStorage.setItem('besser_github_session_timestamp', String(Date.now()));
     sessionStorage.setItem('besser_llm_api_key', 'sk-ant-e2e');
     sessionStorage.setItem('besser_llm_provider', 'anthropic');
   });

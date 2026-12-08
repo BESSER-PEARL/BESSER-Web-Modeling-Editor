@@ -129,4 +129,18 @@ describe('KgCanvasControls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export HTML' }));
     expect(onExportHtml).toHaveBeenCalledTimes(1);
   });
+
+  it('enables redo alone when only a redo is left', () => {
+    renderControls({ canUndo: true, canRedo: false });
+
+    expect(screen.getByRole('button', { name: 'Undo (Ctrl+Z)' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Redo (Ctrl+Y)' })).toBeDisabled();
+  });
+
+  it('keeps redo from firing when disabled', () => {
+    const { onRedo } = renderControls({ canUndo: true, canRedo: false });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Redo (Ctrl+Y)' }));
+    expect(onRedo).not.toHaveBeenCalled();
+  });
 });

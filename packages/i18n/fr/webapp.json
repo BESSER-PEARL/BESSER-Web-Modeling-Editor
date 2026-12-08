@@ -180,7 +180,11 @@
       "connectGitHub": "Connecter GitHub pour déployer",
       "publishToRender": "Publier sur Render…",
       "connectGitHubFirstHint": "Connectez d’abord GitHub",
-      "goLive": "Mettre en ligne depuis GitHub"
+      "goLive": "Mettre en ligne depuis GitHub",
+      "testLink": "Obtenir un lien de test",
+      "testLinkNeedsWebApp": "Nécessite un diagramme de classes et une interface graphique",
+      "showTestApp": "Afficher l'application de test dans l'éditeur",
+      "hideTestApp": "Masquer l'application de test"
     },
     "community": {
       "title": "Communauté",
@@ -1001,7 +1005,9 @@
         "pitch": "Gardez vos projets dans vos propres dépôts GitHub",
         "connectedAs": "Connecté en tant que {{username}}",
         "connected": "Connecté à GitHub",
-        "connect": "Connecter GitHub"
+        "connect": "Connecter GitHub",
+        "fromCode": "Vous avez déjà du code ? Ouvrez un dépôt GitHub et BESSER propose un diagramme de classes à partir de ses classes de données.",
+        "openRepository": "Ouvrir un dépôt"
       }
     },
     "storageCleanup": {
@@ -1098,7 +1104,9 @@
       "repoCreationFailed": "Échec de la création du dépôt",
       "invalidGitHubUrl": "URL GitHub non valide. Veuillez fournir une URL de dépôt GitHub valide.",
       "fetchingFromGitHub": "Récupération de {{filename}} depuis GitHub…",
-      "fileNotFound": "Fichier introuvable sur GitHub. Veuillez vérifier l'URL et réessayer.",
+      "fileNotFound": "Fichier introuvable sur GitHub, ou votre compte GitHub n'y a pas accès. Veuillez vérifier l'URL et réessayer.",
+      "privateFileConnect": "Ce fichier se trouve peut-être dans un dépôt privé. Connectez-vous à GitHub pour l'ouvrir.",
+      "connectToOpenFile": "Se connecter à GitHub",
       "fetchFileFailed": "Impossible de récupérer le fichier depuis GitHub : {{status}}",
       "importProjectSuccess": "Projet importé avec succès : {{name}}",
       "importModelFailed": "Échec de l'import du modèle depuis GitHub",
@@ -1715,6 +1723,12 @@
       "none": "Aucune clé API",
       "title": "Prochaine génération : {{label}}. Cliquez pour modifier."
     },
+    "changeTarget": {
+      "app": "Les modifications portent sur : l'application",
+      "model": "Les modifications portent sur : le modèle",
+      "appTitle": "Votre prochaine modification porte sur l'application générée (son code). Cliquez pour modifier plutôt les diagrammes.",
+      "modelTitle": "Votre prochaine modification porte sur le modèle (les diagrammes). Cliquez pour modifier plutôt l'application générée."
+    },
     "runCard": {
       "notifyMe": "Me prévenir à la fin",
       "notifyOn": "Vous serez prévenu à la fin",
@@ -1725,12 +1739,48 @@
       "lifetimeHours_one": "{{count}} heure",
       "lifetimeHours_other": "{{count}} heures",
       "generateAgain": "Générer à nouveau",
+      "resume": "Reprendre",
+      "resumeHint": "Le serveur a conservé la progression de cette exécution : elle peut reprendre à la dernière étape enregistrée.",
       "introModify": "Application des modifications demandées à votre application…",
       "introGenerate": "Génération de votre application à partir de vos spécifications…",
       "rebuildAfterExpiry": "L'exécution précédente ne peut plus être modifiée sur place : l'application est donc reconstruite à partir du modèle et de la demande d'origine.",
       "downloadUntil": "Téléchargement disponible jusqu'à {{time}}.",
       "downloadAndGithubUntil": "Téléchargement disponible jusqu'à {{download}} ; enregistrement sur GitHub jusqu'à {{github}}.",
-      "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie."
+      "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie.",
+      "checklist": "Liste de contrôle : {{done}} sur {{total}} faits",
+      "checklistBlocked": "{{count}} bloqué(s)",
+      "checklistState": {
+        "open": "Ouvert",
+        "done": "Fait",
+        "blocked": "Bloqué",
+        "dropped": "Retiré, non demandé"
+      },
+      "stoppedTitle": "Arrêté — fichiers conservés",
+      "stoppedBeforeChecks": "Vous avez arrêté cette exécution avant ses vérifications finales : les fichiers écrits sont conservés, mais rien n'a été construit, démarré ni vérifié. Une modification suivante part de ces fichiers.",
+      "stoppedDuringChecks": "Vous avez arrêté cette exécution pendant ses vérifications finales : les fichiers écrits sont conservés, et seules les vérifications terminées sont listées. Une modification suivante part de ces fichiers.",
+      "finishNow": "Terminer maintenant",
+      "finishing": "Finalisation…",
+      "showEarlierNotes": "Afficher les notes précédentes",
+      "hideEarlierNotes": "Masquer les notes précédentes",
+      "finishNowHint": "Arrêter le travail et lancer les vérifications finales sur ce que l'agent a fait, pour obtenir un résultat vérifié.",
+      "finishNowChecksBegun": "Les vérifications finales ont déjà commencé.",
+      "finishingNote": "L'agent s'arrête à sa prochaine étape et lance ses vérifications finales sur ce qu'il a fait.",
+      "finishNowFailed": "Impossible de joindre l'exécution ; elle continue. Réessayez ou arrêtez-la.",
+      "finishedEarly": "Vous avez demandé à cette exécution de terminer plus tôt : elle a arrêté le travail et lancé ses vérifications finales sur ce qu'elle avait. Les éléments de la liste restés ouverts n'ont pas été faits.",
+      "modelOffer": {
+        "title": "L'exécution a complété le modèle",
+        "intro": "Votre diagramme ne les montre pas encore.",
+        "editedWarning": "Votre diagramme a changé après le début de cette exécution, ou l'éditeur ne peut pas le savoir. Le remplacer met le diagramme de classes de l'exécution à la place du vôtre : les modifications que vous y avez faites depuis le début de l'exécution sont perdues.",
+        "update": "Mettre à jour mon diagramme",
+        "replace": "Remplacer mon diagramme",
+        "notNow": "Pas maintenant",
+        "show": "Afficher ce que l'exécution a ajouté au modèle",
+        "updated": "Votre diagramme contient maintenant ce que l'exécution a ajouté au modèle.",
+        "expired": "Le modèle de l'exécution n'est plus sur le serveur. Générez de nouveau pour l'obtenir.",
+        "failed": "Impossible de charger le modèle de l'exécution.",
+        "diagramGone": "Le diagramme de classes que cette exécution a modifié n'est plus dans le projet.",
+        "invalidModel": "Le modèle de l'exécution n'a pas pu être lu."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1866,6 +1916,65 @@
       "repoNameRequired": "Le nom du dépôt est requis.",
       "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option.",
       "personalizationInvalid": "La personnalisation n'a pas pu être préparée pour le déploiement. Vérifiez que les profils utilisateur ne contiennent pas de réglages contradictoires, puis réessayez."
+    },
+    "testLink": {
+      "title": "Lien de test",
+      "description": "L'application web de ce projet, sur un lien temporaire. Aucun compte GitHub n'est nécessaire.",
+      "anyone": "Toute personne disposant du lien peut ouvrir l'application.",
+      "testDataOnly": "Utilisez uniquement des données de test inventées : rien de personnel ni de confidentiel.",
+      "noData": "L'application démarre sans données.",
+      "removedAfter": "Elle est supprimée après {{duration}}.",
+      "removedLater": "Elle est supprimée automatiquement après une durée limitée.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "get": "Obtenir un lien de test",
+      "checking": "Vérification du lien de test…",
+      "deploying": "Déploiement de l'application web…",
+      "deployingHint": "Cela prend environ 20 secondes. Vous pouvez fermer cette fenêtre ; le déploiement continue.",
+      "ready": "Votre lien de test est prêt.",
+      "open": "Ouvrir l'application",
+      "copy": "Copier le lien",
+      "copied": "Copié",
+      "expires": "En ligne jusqu'au {{date}}",
+      "redeployHint": "Redéployer remplace l'application par l'application web générée à partir du modèle.",
+      "deployAgain": "Redéployer",
+      "remove": "Supprimer",
+      "removed": "Le lien de test a été supprimé.",
+      "failedFallback": "L'application n'a pas pu être déployée.",
+      "expired": "Ce lien de test a expiré ou a été supprimé. Un nouveau lien aura une nouvelle adresse.",
+      "dataOnUpdate": "Après une mise à jour, l'application garde ses données si seule son apparence a changé, et repart vide si son modèle de données ou son backend a changé.",
+      "fromGenerator": "Générée à partir du modèle",
+      "fromAgentRun": "Écrite par le Spec-Driven Agent",
+      "errorDetails": "Détails",
+      "previousStillOnline": "La version précédente est toujours en ligne.",
+      "tryApp": "Essayer l'application",
+      "updateAnyway": "Mettre à jour l'application de test quand même",
+      "updateAnywayHint": "Cette exécution a signalé des problèmes, l'application de test n'a donc pas été mise à jour automatiquement.",
+      "replaceAgentAppTitle": "Remplacer l'application de l'agent ?",
+      "replaceAgentApp": "L'application écrite par le Spec-Driven Agent sera remplacée par l'application web générée à partir du modèle.",
+      "replace": "Remplacer"
+    },
+    "appPreview": {
+      "title": "Application de test",
+      "show": "Afficher dans l'éditeur",
+      "frameTitle": "L'application de test du projet",
+      "reload": "Recharger l'application",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "close": "Fermer le panneau",
+      "noApp": "Ce projet n'a pas encore d'application de test.",
+      "noAppHint": "Obtenez un lien de test pour déployer l'application web générée à partir de ce projet, puis essayez-la ici, à côté du modèle.",
+      "deployingHint": "Cela prend environ 20 secondes. L'application apparaît ici dès qu'elle est prête.",
+      "loading": "Chargement de l'application…",
+      "resize": "Redimensionner le panneau de l'application de test",
+      "updating": "Mise à jour de l'application de test…",
+      "updatingHint": "La version actuelle reste en ligne jusqu'à ce que la nouvelle soit prête.",
+      "updateFailed": "La mise à jour a échoué. La version précédente fonctionne toujours.",
+      "remove": "Supprimer l'application de test",
+      "removeTitle": "Supprimer l'application de test ?",
+      "removeDescription": "Le lien cesse de fonctionner et les données de l'application sont supprimées. Vous pourrez la déployer à nouveau plus tard.",
+      "dismissWarning": "Ignorer l'avertissement"
     }
   },
   "diagramTypes": {
@@ -2226,7 +2335,22 @@
     "appErrorBoundary": {
       "title": "Une erreur s'est produite",
       "description": "Une erreur inattendue s'est produite. Veuillez essayer de recharger l'application.",
-      "reload": "Recharger l'application"
+      "reload": "Recharger l'application",
+      "downloadBackup": "Télécharger une sauvegarde de mes projets",
+      "backupFailed": "La sauvegarde n'a pas pu être créée : ce navigateur ne permet pas à l'éditeur de lire son stockage.",
+      "resetLink": "Réinitialiser les données locales…",
+      "confirmTitle": "Supprimer tout ce que l'éditeur enregistre dans ce navigateur ?",
+      "confirmBody": "Cela supprime tous les projets enregistrés dans ce navigateur, avec leurs conversations avec l'assistant, leurs liens GitHub, les configurations d'agent et les profils utilisateur. L'éditeur conserve une copie de secours dans ce navigateur et propose de la restaurer au prochain chargement ; une fois cette copie supprimée, ou les données du site effacées par le navigateur, la suppression est irréversible. Téléchargez d'abord une sauvegarde si vous risquez d'en avoir besoin.",
+      "confirmReset": "Supprimer les données locales et recharger",
+      "cancel": "Annuler",
+      "noRoomForCopy": "L'éditeur n'a pas pu conserver de copie de secours dans ce navigateur (son stockage est probablement plein) : cette suppression serait donc irréversible. Téléchargez la sauvegarde avant de continuer.",
+      "recoveryNotice": "Vos données locales ont été réinitialisées. L'éditeur a conservé dans ce navigateur une copie de secours de ce qu'il a supprimé.",
+      "restore": "Restaurer mes données",
+      "restoreFailed": "La copie de secours n'a pas pu être restaurée : le stockage de ce navigateur est plein. Libérez de l'espace et réessayez.",
+      "discard": "Supprimer la copie de secours",
+      "discardConfirm": "Supprimer définitivement la copie de secours ? Les projets qu'elle contient ne pourront plus être récupérés.",
+      "discardConfirmButton": "Supprimer définitivement la copie",
+      "openWithoutLastProject": "Ouvrir sans charger le dernier projet"
     },
     "cookie": {
       "toggleEnable": "Activer les statistiques",

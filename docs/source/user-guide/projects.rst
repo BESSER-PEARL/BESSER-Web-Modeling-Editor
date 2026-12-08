@@ -31,6 +31,12 @@ parameter: ``?agentic`` or ``?mode=agent`` opens the assistant workspace,
 the choice only decides which surface opens first, and you can switch at any
 time.
 
+To start from code you already have, choose **Open a repository** under the
+GitHub row of the same screen. It opens **Continue from GitHub** (signing in to
+GitHub first when needed): a repository BESSER did not make gets a class
+diagram proposed from its data classes (see `Continuing from a GitHub
+repository`_).
+
 Choosing **More options** opens the project hub, which offers four ways to
 start:
 
@@ -203,20 +209,19 @@ Connecting to GitHub
 
 The editor never sees your GitHub access token: the BESSER backend performs the
 OAuth exchange, keeps the token server-side, and hands the browser only an
-opaque session id. That session id is held in this browser tab
-(``sessionStorage``) and expires after **24 hours**; your username is kept in
-``localStorage`` for convenience.
+opaque session id. That session id and your username are kept in this
+browser (``localStorage`` of the editor's site), so closing the tab or the
+browser does not sign you out; the session expires after **24 hours**.
 
 The whole editor shares one sign-in: signing out in the GitHub menu signs out
-the chat, the push dialog and the repository browser at once. When you reload,
+the chat, the push dialog and the repository browser at once, in every open
+tab. On a shared computer, sign out when you leave. When you reload,
 the editor checks the stored session with the backend before offering
 **Connect GitHub** again, so a GitHub action clicked during that check waits for
 it instead of sending you to GitHub. If the backend no longer accepts the
 session, or it is over 24 hours old, every GitHub control switches to
 **Reconnect GitHub**, and a linked project keeps its repository and your unsaved
-changes. A new tab starts without a session even when you are signed in
-elsewhere: it shows a plain **Connect GitHub** ("not connected in this tab"),
-not an expired session.
+changes.
 
 The GitHub menu
 ~~~~~~~~~~~~~~~

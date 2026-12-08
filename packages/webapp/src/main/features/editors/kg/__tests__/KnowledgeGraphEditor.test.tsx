@@ -43,8 +43,10 @@ const moveA = (model: any, x: number) => ({
   nodes: model.nodes.map((n: any) => (n.id === 'a' ? { ...n, position: { x, y: x } } : n)),
 });
 vi.mock('../CytoscapeCanvas', () => ({
-  CytoscapeCanvas: React.forwardRef<unknown, any>(({ model, visibleIds, onSelect, onChange, onUndo, onRedo }, _ref) => (
+  CytoscapeCanvas: React.forwardRef<unknown, any>(({ model, visibleIds, connectMode, onExitConnectMode, onSelect, onChange, onUndo, onRedo }, _ref) => (
     <div>
+      <div data-testid="canvas-connect-mode">{connectMode}</div>
+      <button data-testid="canvas-escape" onClick={() => onExitConnectMode?.()} />
       <button data-testid="select-a" onClick={() => onSelect({ kind: 'node', id: 'a' })} />
       <button data-testid="select-n3" onClick={() => onSelect({ kind: 'node', id: 'n3' })} />
       <button data-testid="drag-a" onClick={() => onChange(moveA(model, 5))} />
@@ -92,8 +94,13 @@ vi.mock('../KnowledgeGraphInspector', () => ({
 }));
 vi.mock('../KnowledgeGraphPalette', () => ({ KnowledgeGraphPalette: () => null }));
 vi.mock('../KgCanvasControls', () => ({
-  KgCanvasControls: ({ canUndo, canRedo, onUndo, onRedo }: any) => (
+  KgCanvasControls: ({ canUndo, canRedo, onUndo, onRedo, connectMode, onConnectModeChange }: any) => (
     <div>
+      <button
+        data-testid="connect"
+        aria-pressed={connectMode === 'connect'}
+        onClick={() => onConnectModeChange(connectMode === 'connect' ? 'off' : 'connect')}
+      />
       <button data-testid="undo" disabled={!canUndo} onClick={onUndo} />
       <button data-testid="redo" disabled={!canRedo} onClick={onRedo} />
     </div>
@@ -417,5 +424,49 @@ describe('KnowledgeGraphEditor: graph size', () => {
     );
 
     expect(screen.getByTestId('kg-counts')).toHaveTextContent('2 nodes · 1 relation');
+  });
+});
+
+// develop's toolbar owned the relation (connect) mode; now the controls bar sets it and the editor hands it to the canvas.
+describe('KnowledgeGraphEditor: relation mode', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    store.diagram = diagramOf(MODEL);
+    render(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('starts off, with no hint', () => {
+    expect(text('canvas-connect-mode')).toBe('off');
+    expect(screen.queryByText(/Drag from a source node/)).toBeNull();
+  });
+
+  it('turns on from the controls bar: the canvas connects and the hint shows', () => {
+    click('connect');
+
+    expect(text('canvas-connect-mode')).toBe('connect');
+    expect(screen.getByTestId('connect')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/Drag from a source node/)).toBeInTheDocument();
+  });
+
+  it('turns off again from the bar, and when the canvas asks to leave it (Escape)', () => {
+    click('connect');
+    click('connect');
+    expect(text('canvas-connect-mode')).toBe('off');
+
+    click('connect');
+    click('canvas-escape');
+    expect(text('canvas-connect-mode')).toBe('off');
+    expect(screen.getByTestId('connect')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('is not an undo step', () => {
+    click('connect');
+
+    expect(screen.getByTestId('undo')).toBeDisabled();
   });
 });

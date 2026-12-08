@@ -180,7 +180,11 @@
       "connectGitHub": "GitHub verbannen fir ze deployen",
       "publishToRender": "Op Render deployen…",
       "connectGitHubFirstHint": "Fir d’éischt GitHub verbannen",
-      "goLive": "Vu GitHub aus online goen"
+      "goLive": "Vu GitHub aus online goen",
+      "testLink": "Testlink kréien",
+      "testLinkNeedsWebApp": "Brauch e Klassendiagramm an eng GUI",
+      "showTestApp": "Test-App am Editeur weisen",
+      "hideTestApp": "Test-App verstoppen"
     },
     "community": {
       "title": "Communautéit",
@@ -1001,7 +1005,9 @@
         "pitch": "Haalt Är Projeten an Ären eegene GitHub-Repositoryen",
         "connectedAs": "Verbonnen als {{username}}",
         "connected": "Mat GitHub verbonnen",
-        "connect": "GitHub verbannen"
+        "connect": "GitHub verbannen",
+        "fromCode": "Hutt Dir schonn Code? Maacht e GitHub-Repository op, a BESSER proposéiert aus senge Dateklassen e Klassendiagramm.",
+        "openRepository": "Repository opmaachen"
       }
     },
     "storageCleanup": {
@@ -1098,7 +1104,9 @@
       "repoCreationFailed": "Erstelle vum Repository feelgeschloen",
       "invalidGitHubUrl": "Ongülteg GitHub-URL. Gitt w.e.g. eng gülteg GitHub-Repository-URL un.",
       "fetchingFromGitHub": "{{filename}} gëtt vu GitHub gelueden…",
-      "fileNotFound": "Datei net op GitHub fonnt. Iwwerpréift w.e.g. d'URL a probéiert et nach eng Kéier.",
+      "fileNotFound": "Datei net op GitHub fonnt, oder Äre GitHub-Kont huet keen Zougrëff drop. Iwwerpréift w.e.g. d'URL a probéiert et nach eng Kéier.",
+      "privateFileConnect": "Dës Datei ass vläicht an engem private Repository. Verbannt Iech mat GitHub fir se opzemaachen.",
+      "connectToOpenFile": "Mat GitHub verbannen",
       "fetchFileFailed": "D'Datei konnt net vu GitHub gelueden ginn: {{status}}",
       "importProjectSuccess": "Projet erfollegräich importéiert: {{name}}",
       "importModelFailed": "D'Modell konnt net vu GitHub importéiert ginn",
@@ -1715,6 +1723,12 @@
       "none": "Keen API-Schlëssel",
       "title": "Nächst Generatioun: {{label}}. Klickt fir z'änneren."
     },
+    "changeTarget": {
+      "app": "Ännerunge ginn un: d'App",
+      "model": "Ännerunge ginn un: d'Modell",
+      "appTitle": "Är nächst Ännerung geet un déi generéiert App (hire Code). Klickt fir amplaz d'Diagrammer z'änneren.",
+      "modelTitle": "Är nächst Ännerung geet un d'Modell (d'Diagrammer). Klickt fir amplaz déi generéiert App z'änneren."
+    },
     "runCard": {
       "notifyMe": "Mech informéieren, wann et fäerdeg ass",
       "notifyOn": "Dir gitt informéiert, wann et fäerdeg ass",
@@ -1725,12 +1739,48 @@
       "lifetimeHours_one": "{{count}} Stonn",
       "lifetimeHours_other": "{{count}} Stonnen",
       "generateAgain": "Nach eng Kéier generéieren",
+      "resume": "Weidermaachen",
+      "resumeHint": "De Server huet de Fortschrëtt vun dësem Laf gespäichert: E kann um leschte gespäicherte Schrëtt weidergoen.",
       "introModify": "Är gewënschten Ännerunge ginn op Är Applikatioun ugewannt…",
       "introGenerate": "Är Applikatioun gëtt aus Äre Spezifikatioune generéiert…",
       "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",
       "downloadUntil": "Download disponibel bis {{time}}.",
       "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
-      "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie."
+      "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie.",
+      "checklist": "Checklëscht: {{done}} vun {{total}} gemaach",
+      "checklistBlocked": "{{count}} blockéiert",
+      "checklistState": {
+        "open": "Op",
+        "done": "Gemaach",
+        "blocked": "Blockéiert",
+        "dropped": "Gestrach, net gefrot"
+      },
+      "stoppedTitle": "Gestoppt — Fichieren behalen",
+      "stoppedBeforeChecks": "Dir hutt dëse Laf virun senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, mä näischt gouf gebaut, gestart oder kontrolléiert. Eng nächst Ännerung baut op hinnen op.",
+      "stoppedDuringChecks": "Dir hutt dëse Laf während senge leschte Kontrollen gestoppt: d'Fichieren, déi e geschriwwen huet, bleiwen, an nëmmen déi ofgeschloss Kontrolle sinn opgelëscht. Eng nächst Ännerung baut op hinnen op.",
+      "finishNow": "Elo ofschléissen",
+      "finishing": "Gëtt ofgeschloss…",
+      "showEarlierNotes": "Fréier Notize weisen",
+      "hideEarlierNotes": "Fréier Notize verstoppen",
+      "finishNowHint": "Opheieren ze schaffen an déi lescht Kontrollen op dat lafen, wat den Agent gemaach huet, fir e kontrolléiert Resultat ze kréien.",
+      "finishNowChecksBegun": "Déi lescht Kontrolle hu scho ugefaangen.",
+      "finishingNote": "Den Agent hält beim nächste Schrëtt op a leeft déi lescht Kontrollen op dat, wat en huet.",
+      "finishNowFailed": "De Laf war net z'erreechen; e schafft weider. Probéiert nach eng Kéier oder stoppt en.",
+      "finishedEarly": "Dir hutt dëse Laf fréi ofschléisse gelooss: en huet opgehalen ze schaffen an déi lescht Kontrollen op dat gemaach, wat en hat. Oppe Punkte vun der Checklëscht goufen net gemaach.",
+      "modelOffer": {
+        "title": "De Laf huet de Modell ergänzt",
+        "intro": "Ären Diagramm weist dat nach net.",
+        "editedWarning": "Ären Diagramm huet sech nom Start vun dësem Laf geännert, oder den Editor kann et net feststellen. Beim Ersetzen kënnt d'Klassendiagramm vum Laf un d'Plaz vun Ärem: Ännerungen, déi Dir zanter dem Start vum Laf dru gemaach hutt, gi verluer.",
+        "update": "Mäin Diagramm aktualiséieren",
+        "replace": "Mäin Diagramm ersetzen",
+        "notNow": "Net elo",
+        "show": "Weisen, wat de Laf dem Modell bäigesat huet",
+        "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
+        "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
+        "failed": "De Modell vum Laf konnt net geluede ginn.",
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet.",
+        "invalidModel": "De Modell vum Laf konnt net gelies ginn."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1866,6 +1916,65 @@
       "repoNameRequired": "De Repository-Numm ass erforderlech.",
       "noPersonalizationMappings": "Keng gülteg Personaliséierungszouuerdnunge fonnt. Späichert personaliséiert Varianten, ier Dir dës Optioun aktivéiert.",
       "personalizationInvalid": "D'Personaliséierung konnt net fir den Deployment preparéiert ginn. Iwwerpréift d'Benotzerprofiller op widderspréchlech Astellungen a probéiert et nach eng Kéier."
+    },
+    "testLink": {
+      "title": "Testlink",
+      "description": "D'Web-App vun dësem Projet, op engem temporäre Link. Et brauch keen GitHub-Kont.",
+      "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
+      "testDataOnly": "Benotzt nëmmen erfonnt Testdaten: näischt Perséinleches oder Vertrauleches.",
+      "noData": "D'App fänkt ouni Daten un.",
+      "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
+      "removedLater": "Se gëtt no enger begrenzter Zäit automatesch ewechgeholl.",
+      "days_one": "{{count}} Dag",
+      "days_other": "{{count}} Deeg",
+      "hours_one": "{{count}} Stonn",
+      "hours_other": "{{count}} Stonnen",
+      "get": "Testlink kréien",
+      "checking": "Testlink gëtt iwwerpréift…",
+      "deploying": "D'Web-App gëtt bereetgestallt…",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. Dir kënnt dës Fënster zoumaachen; d'Bereetstellung leeft weider.",
+      "ready": "Ären Testlink ass prett.",
+      "open": "App opmaachen",
+      "copy": "Link kopéieren",
+      "copied": "Kopéiert",
+      "expires": "Online bis den {{date}}",
+      "redeployHint": "Nach eng Kéier bereetstellen ersetzt d'App duerch d'Web-App, déi aus dem Modell generéiert gouf.",
+      "deployAgain": "Nach eng Kéier bereetstellen",
+      "remove": "Ewechhuelen",
+      "removed": "Den Testlink gouf ewechgeholl.",
+      "failedFallback": "D'App konnt net bereetgestallt ginn.",
+      "expired": "Dësen Testlink ass ofgelaf oder gouf ewechgeholl. En neien kritt eng nei Adress.",
+      "dataOnUpdate": "No enger Aktualiséierung behält d'App hir Daten, wann nëmmen hiren Ausgesinn geännert huet, a fänkt eidel un, wann hiren Datemodell oder hire Backend geännert huet.",
+      "fromGenerator": "Aus dem Modell generéiert",
+      "fromAgentRun": "Vum Spec-Driven Agent geschriwwen",
+      "errorDetails": "Detailer",
+      "previousStillOnline": "Déi vireg Versioun ass nach ëmmer online.",
+      "tryApp": "D'App ausprobéieren",
+      "updateAnyway": "Test-App trotzdem aktualiséieren",
+      "updateAnywayHint": "Dëse Laf huet Problemer gemellt, dofir gouf d'Test-App net automatesch aktualiséiert.",
+      "replaceAgentAppTitle": "D'App vum Agent ersetzen?",
+      "replaceAgentApp": "D'App, déi de Spec-Driven Agent geschriwwen huet, gëtt duerch d'Web-App ersat, déi aus dem Modell generéiert gouf.",
+      "replace": "Ersetzen"
+    },
+    "appPreview": {
+      "title": "Test-App",
+      "show": "Am Editeur weisen",
+      "frameTitle": "D'Test-App vum Projet",
+      "reload": "D'App nei lueden",
+      "openInNewTab": "An engem neien Tab opmaachen",
+      "close": "Beräich zoumaachen",
+      "noApp": "Dëse Projet huet nach keng Test-App.",
+      "noAppHint": "Kritt en Testlink fir d'Web-App, déi aus dësem Projet generéiert gouf, bereetzestellen, a probéiert se dann hei nieft dem Modell aus.",
+      "deployingHint": "Dat dauert ongeféier 20 Sekonnen. D'App erschéngt hei, soubal se prett ass.",
+      "loading": "D'App gëtt gelueden…",
+      "resize": "Gréisst vum Test-App-Beräich änneren",
+      "updating": "D'Test-App gëtt aktualiséiert…",
+      "updatingHint": "Déi aktuell Versioun bleift online, bis déi nei prett ass.",
+      "updateFailed": "D'Aktualiséierung ass feelgeschloen. Déi vireg Versioun leeft weider.",
+      "remove": "Test-App ewechhuelen",
+      "removeTitle": "Test-App ewechhuelen?",
+      "removeDescription": "De Link funktionéiert net méi an d'Date vun der App gi geläscht. Dir kënnt d'App méi spéit nees deployéieren.",
+      "dismissWarning": "Warnung ofweisen"
     }
   },
   "diagramTypes": {
@@ -2226,7 +2335,22 @@
     "appErrorBoundary": {
       "title": "Eppes ass failgeschlag",
       "description": "En onerwarteter Fehler ass opgetrueden. Probéier w.e.g., d'Applikatioun neit ze lueden.",
-      "reload": "Applikatioun neit lueden"
+      "reload": "Applikatioun neit lueden",
+      "downloadBackup": "Eng Sécherung vu menge Projeten eroflueden",
+      "backupFailed": "D'Sécherung konnt net gemaach ginn: Dëse Browser léisst den Editor säi Späicher net liesen.",
+      "resetLink": "Lokal Donnéeën zrécksetzen…",
+      "confirmTitle": "Alles läschen, wat den Editor an dësem Browser späichert?",
+      "confirmBody": "Dëst läscht all Projeten, déi an dësem Browser gespäichert sinn, mat hire Gespréicher mam Assistent, GitHub-Linken, Agentkonfiguratiounen a Benotzerprofiller. Den Editor behält eng Sécherheetskopie an dësem Browser a proposéiert se beim nächste Lueden ze restauréieren; soubal dës Kopie geläscht ass, oder d'Websäitendonnéeë vum Browser geläscht ginn, kann dat net méi réckgängeg gemaach ginn. Lued fir d'éischt eng Sécherung erof, wann Dir se vläicht nach braucht.",
+      "confirmReset": "Lokal Donnéeën läschen an nei lueden",
+      "cancel": "Ofbriechen",
+      "noRoomForCopy": "Den Editor konnt keng Sécherheetskopie an dësem Browser behalen (säi Späicher ass wahrscheinlech voll), dofir kéint dëst Läschen net réckgängeg gemaach ginn. Lued d'Sécherung erof, ier Dir weidermaacht.",
+      "recoveryNotice": "Är lokal Donnéeën goufen zréckgesat. Den Editor huet an dësem Browser eng Sécherheetskopie vun deem behalen, wat e geläscht huet.",
+      "restore": "Meng Donnéeë restauréieren",
+      "restoreFailed": "D'Sécherheetskopie konnt net restauréiert ginn: De Späicher vun dësem Browser ass voll. Maacht e bësse Plaz fräi a probéiert nach eng Kéier.",
+      "discard": "Sécherheetskopie läschen",
+      "discardConfirm": "Sécherheetskopie definitiv läschen? D'Projeten dran kënnen duerno net méi zréckgeholl ginn.",
+      "discardConfirmButton": "Kopie definitiv läschen",
+      "openWithoutLastProject": "Opmaachen, ouni dat lescht Projet ze lueden"
     },
     "cookie": {
       "toggleEnable": "Analyse aktivéieren",

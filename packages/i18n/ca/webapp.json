@@ -180,7 +180,11 @@
       "connectGitHub": "Connecta GitHub per desplegar",
       "publishToRender": "Publica a Render…",
       "connectGitHubFirstHint": "Connecta GitHub primer",
-      "goLive": "Posa en línia des de GitHub"
+      "goLive": "Posa en línia des de GitHub",
+      "testLink": "Obtenir un enllaç de prova",
+      "testLinkNeedsWebApp": "Cal un diagrama de classes i una GUI",
+      "showTestApp": "Mostra l'aplicació de prova a l'editor",
+      "hideTestApp": "Amaga l'aplicació de prova"
     },
     "community": {
       "title": "Comunitat",
@@ -1001,7 +1005,9 @@
         "pitch": "Guarda els teus projectes als teus propis repositoris de GitHub",
         "connectedAs": "Connectat com a {{username}}",
         "connected": "Connectat a GitHub",
-        "connect": "Connecta GitHub"
+        "connect": "Connecta GitHub",
+        "fromCode": "Ja tens codi? Obre un repositori de GitHub i BESSER proposa un diagrama de classes a partir de les seves classes de dades.",
+        "openRepository": "Obre un repositori"
       }
     },
     "storageCleanup": {
@@ -1098,7 +1104,9 @@
       "repoCreationFailed": "No s'ha pogut crear el repositori",
       "invalidGitHubUrl": "URL de GitHub no vàlida. Proporciona una URL vàlida d'un repositori de GitHub.",
       "fetchingFromGitHub": "S'està obtenint {{filename}} de GitHub…",
-      "fileNotFound": "No s'ha trobat el fitxer a GitHub. Comprova l'URL i torna-ho a provar.",
+      "fileNotFound": "No s'ha trobat el fitxer a GitHub, o el teu compte de GitHub no hi té accés. Comprova l'URL i torna-ho a provar.",
+      "privateFileConnect": "Pot ser que aquest fitxer sigui en un repositori privat. Connecta't a GitHub per obrir-lo.",
+      "connectToOpenFile": "Connecta amb GitHub",
       "fetchFileFailed": "No s'ha pogut obtenir el fitxer de GitHub: {{status}}",
       "importProjectSuccess": "Projecte importat correctament: {{name}}",
       "importModelFailed": "No s'ha pogut importar el model de GitHub",
@@ -1715,6 +1723,12 @@
       "none": "Sense clau API",
       "title": "Propera generació: {{label}}. Fes clic per canviar-ho."
     },
+    "changeTarget": {
+      "app": "Els canvis van a: l'aplicació",
+      "model": "Els canvis van a: el model",
+      "appTitle": "El teu proper canvi va a l'aplicació generada (el seu codi). Fes clic per canviar els diagrames.",
+      "modelTitle": "El teu proper canvi va al model (els diagrames). Fes clic per canviar l'aplicació generada."
+    },
     "runCard": {
       "notifyMe": "Avisa'm quan acabi",
       "notifyOn": "T'avisarem quan acabi",
@@ -1725,12 +1739,48 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} hores",
       "generateAgain": "Torna a generar",
+      "resume": "Reprèn",
+      "resumeHint": "El servidor ha conservat el progrés d'aquesta execució: pot continuar des de l'últim pas desat.",
       "introModify": "S'estan aplicant els canvis sol·licitats a la teva aplicació…",
       "introGenerate": "S'està generant la teva aplicació a partir de les teves especificacions…",
       "rebuildAfterExpiry": "L'execució anterior ja no es pot editar directament, així que l'aplicació es reconstrueix a partir del model i de la petició original.",
       "downloadUntil": "Baixada disponible fins a les {{time}}.",
       "downloadAndGithubUntil": "Baixada disponible fins a les {{download}}; desar a GitHub fins a les {{github}}.",
-      "expiredNoLifetime": "Aquest resultat ja no està disponible al servidor. Torna a generar per obtenir-ne una còpia nova."
+      "expiredNoLifetime": "Aquest resultat ja no està disponible al servidor. Torna a generar per obtenir-ne una còpia nova.",
+      "checklist": "Llista de tasques: {{done}} de {{total}} fetes",
+      "checklistBlocked": "{{count}} bloquejades",
+      "checklistState": {
+        "open": "Pendent",
+        "done": "Feta",
+        "blocked": "Bloquejada",
+        "dropped": "Descartada, no es va demanar"
+      },
+      "stoppedTitle": "Aturat — fitxers conservats",
+      "stoppedBeforeChecks": "Has aturat aquesta execució abans de les comprovacions finals: els fitxers que va escriure es conserven, però no s'ha compilat, iniciat ni comprovat res. Una edició posterior parteix d'ells.",
+      "stoppedDuringChecks": "Has aturat aquesta execució durant les comprovacions finals: els fitxers que va escriure es conserven i només es llisten les comprovacions que van acabar. Una edició posterior parteix d'ells.",
+      "finishNow": "Acabar ara",
+      "finishing": "Acabant…",
+      "showEarlierNotes": "Mostra les notes anteriors",
+      "hideEarlierNotes": "Amaga les notes anteriors",
+      "finishNowHint": "Deixar de treballar i executar les comprovacions finals sobre el que ha fet l'agent, per obtenir un resultat comprovat.",
+      "finishNowChecksBegun": "Les comprovacions finals ja han començat.",
+      "finishingNote": "L'agent s'atura al pas següent i executa les comprovacions finals sobre el que té.",
+      "finishNowFailed": "No s'ha pogut contactar amb l'execució; continua treballant. Torna-ho a provar o atura-la.",
+      "finishedEarly": "Has demanat que aquesta execució acabés abans: ha deixat de treballar i ha executat les comprovacions finals sobre el que tenia. Els punts de la llista que han quedat pendents no s'han fet.",
+      "modelOffer": {
+        "title": "L'execució ha afegit al model",
+        "intro": "El teu diagrama encara no ho mostra.",
+        "editedWarning": "El teu diagrama ha canviat després que comencés aquesta execució, o l'editor no ho pot saber. Reemplaçar-lo posa el diagrama de classes de l'execució en lloc del teu: es perden els canvis que hi has fet des que va començar l'execució.",
+        "update": "Actualitza el meu diagrama",
+        "replace": "Reemplaça el meu diagrama",
+        "notNow": "Ara no",
+        "show": "Mostra el que l'execució ha afegit al model",
+        "updated": "El teu diagrama ara inclou el que l'execució ha afegit al model.",
+        "expired": "El model de l'execució ja no és al servidor. Torna a generar per obtenir-lo.",
+        "failed": "No s'ha pogut carregar el model de l'execució.",
+        "diagramGone": "El diagrama de classes que ha canviat aquesta execució ja no és al projecte.",
+        "invalidModel": "No s'ha pogut llegir el model de l'execució."
+      }
     },
     "runFinished": {
       "titleMarker": {
@@ -1866,6 +1916,65 @@
       "repoNameRequired": "El nom del repositori és obligatori.",
       "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
       "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
+    },
+    "testLink": {
+      "title": "Enllaç de prova",
+      "description": "L'aplicació web d'aquest projecte, en un enllaç temporal. No cal cap compte de GitHub.",
+      "anyone": "Qualsevol persona que tingui l'enllaç pot obrir l'aplicació.",
+      "testDataOnly": "Feu servir només dades de prova inventades: res personal ni confidencial.",
+      "noData": "L'aplicació comença sense dades.",
+      "removedAfter": "S'elimina després de {{duration}}.",
+      "removedLater": "S'elimina automàticament després d'un temps limitat.",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dies",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} hores",
+      "get": "Obtenir un enllaç de prova",
+      "checking": "S'està comprovant l'enllaç de prova…",
+      "deploying": "S'està desplegant l'aplicació web…",
+      "deployingHint": "Triga uns 20 segons. Podeu tancar aquesta finestra; el desplegament continua.",
+      "ready": "L'enllaç de prova és a punt.",
+      "open": "Obre l'aplicació",
+      "copy": "Copia l'enllaç",
+      "copied": "Copiat",
+      "expires": "En línia fins al {{date}}",
+      "redeployHint": "Tornar a desplegar substitueix l'aplicació per l'aplicació web generada a partir del model.",
+      "deployAgain": "Torna a desplegar",
+      "remove": "Elimina",
+      "removed": "S'ha eliminat l'enllaç de prova.",
+      "failedFallback": "No s'ha pogut desplegar l'aplicació.",
+      "expired": "Aquest enllaç de prova ha caducat o s'ha eliminat. Un de nou tindrà una adreça nova.",
+      "dataOnUpdate": "Després d'una actualització, l'aplicació conserva les dades si només n'ha canviat l'aspecte, i comença buida si n'ha canviat el model de dades o el backend.",
+      "fromGenerator": "Generada a partir del model",
+      "fromAgentRun": "Escrita pel Spec-Driven Agent",
+      "errorDetails": "Detalls",
+      "previousStillOnline": "La versió anterior continua en línia.",
+      "tryApp": "Prova l'aplicació",
+      "updateAnyway": "Actualitza l'aplicació de prova igualment",
+      "updateAnywayHint": "Aquesta execució ha informat de problemes, per això l'aplicació de prova no s'ha actualitzat automàticament.",
+      "replaceAgentAppTitle": "Voleu substituir l'aplicació de l'agent?",
+      "replaceAgentApp": "L'aplicació que va escriure el Spec-Driven Agent se substituirà per l'aplicació web generada a partir del model.",
+      "replace": "Substitueix"
+    },
+    "appPreview": {
+      "title": "Aplicació de prova",
+      "show": "Mostra a l'editor",
+      "frameTitle": "L'aplicació de prova del projecte",
+      "reload": "Torna a carregar l'aplicació",
+      "openInNewTab": "Obre en una pestanya nova",
+      "close": "Tanca el panell",
+      "noApp": "Aquest projecte encara no té cap aplicació de prova.",
+      "noAppHint": "Obteniu un enllaç de prova per desplegar l'aplicació web generada a partir d'aquest projecte i proveu-la aquí, al costat del model.",
+      "deployingHint": "Triga uns 20 segons. L'aplicació apareix aquí quan és a punt.",
+      "loading": "S'està carregant l'aplicació…",
+      "resize": "Canvia la mida del panell de l'aplicació de prova",
+      "updating": "S'està actualitzant l'aplicació de prova…",
+      "updatingHint": "La versió actual continua en línia fins que la nova és a punt.",
+      "updateFailed": "L'actualització ha fallat. La versió anterior continua funcionant.",
+      "remove": "Elimina l'aplicació de prova",
+      "removeTitle": "Voleu eliminar l'aplicació de prova?",
+      "removeDescription": "L'enllaç deixa de funcionar i les dades de l'aplicació s'eliminen. La podeu tornar a desplegar més tard.",
+      "dismissWarning": "Descarta l'avís"
     }
   },
   "diagramTypes": {
@@ -2226,7 +2335,22 @@
     "appErrorBoundary": {
       "title": "Alguna cosa ha anat malament",
       "description": "Ha ocorregut un error inesperat. Si us plau, intenta recarregar l'aplicació.",
-      "reload": "Recarrega l'aplicació"
+      "reload": "Recarrega l'aplicació",
+      "downloadBackup": "Baixa una còpia de seguretat dels meus projectes",
+      "backupFailed": "No s'ha pogut crear la còpia de seguretat: aquest navegador no permet a l'editor llegir-ne l'emmagatzematge.",
+      "resetLink": "Restableix les dades locals…",
+      "confirmTitle": "Vols eliminar tot el que l'editor desa en aquest navegador?",
+      "confirmBody": "Això elimina tots els projectes desats en aquest navegador, amb les seves converses amb l'assistent, enllaços de GitHub, configuracions d'agents i perfils d'usuari. L'editor desa una còpia de seguretat en aquest navegador i ofereix restaurar-la en la propera càrrega; un cop eliminada aquesta còpia, o si s'esborren les dades del lloc del navegador, no es pot desfer. Baixa primer una còpia de seguretat si potser els vols recuperar.",
+      "confirmReset": "Elimina les dades locals i recarrega",
+      "cancel": "Cancel·la",
+      "noRoomForCopy": "L'editor no ha pogut desar una còpia de seguretat interna en aquest navegador (probablement l'emmagatzematge és ple), així que aquesta eliminació no es podria desfer. Baixa la còpia de seguretat abans de continuar.",
+      "recoveryNotice": "Les teves dades locals s'han restablert. L'editor ha desat en aquest navegador una còpia de seguretat del que va eliminar.",
+      "restore": "Restaura les meves dades",
+      "restoreFailed": "No s'ha pogut restaurar la còpia de seguretat: l'emmagatzematge d'aquest navegador és ple. Allibera espai i torna-ho a provar.",
+      "discard": "Elimina la còpia de seguretat",
+      "discardConfirm": "Vols eliminar definitivament la còpia de seguretat? Els projectes que conté no es podran recuperar després.",
+      "discardConfirmButton": "Elimina la còpia definitivament",
+      "openWithoutLastProject": "Obre sense carregar l'últim projecte"
     },
     "cookie": {
       "toggleEnable": "Activa l'analítica",

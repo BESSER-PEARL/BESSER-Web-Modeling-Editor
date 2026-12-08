@@ -686,6 +686,68 @@
         }
       }
     },
+    "/besser_api/github/file": {
+      "get": {
+        "tags": [
+          "GitHub Deployment"
+        ],
+        "summary": "Read Github File",
+        "description": "A repository file read with the user's GitHub sign-in, so a ``?buml=`` link opens a private repo's model.\n\nA branch name may hold slashes, so the link's ``<ref>/<path>`` is split\nfrom the shortest ref on, up to ``MAX_FILE_REF_SPLITS`` tries. 404 when no\nsplit names a file the user can read.",
+        "operationId": "read_github_file_besser_api_github_file_get",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048,
+              "description": "A github.com /blob/ or raw.githubusercontent.com file link",
+              "title": "Url"
+            },
+            "description": "A github.com /blob/ or raw.githubusercontent.com file link"
+          },
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GitHubFileContentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/github/contents": {
       "get": {
         "tags": [
@@ -3468,6 +3530,54 @@
         }
       }
     },
+    "/besser_api/spec-driven/finish/{run_id}": {
+      "post": {
+        "tags": [
+          "spec-driven"
+        ],
+        "summary": "Finish Smart Gen",
+        "description": "Ask a live spec-driven run to stop working and run its final checks on what it has.\n\nAt its next turn boundary the run's work phase hands off to validation, which checks and\npackages the result as usual; the run ends with a ``done`` event carrying\n``finishedEarly: true``. Once validation has started the request changes nothing.\n\nReturns ``{\"status\": \"finishing\"}`` when a live run was found and asked,\n``{\"status\": \"not_found\"}`` when none is live under that ID.",
+        "operationId": "finish_smart_gen_besser_api_spec_driven_finish__run_id__post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID returned in the `start` SSE event",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID returned in the `start` SSE event"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Finish Smart Gen Besser Api Spec Driven Finish  Run Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/spec-driven/download/{run_id}": {
       "get": {
         "tags": [
@@ -3493,6 +3603,52 @@
         "responses": {
           "200": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/spec-driven/download/{run_id}/model": {
+      "get": {
+        "tags": [
+          "spec-driven"
+        ],
+        "summary": "Download Smart Model",
+        "description": "The project model a modify run's model sync changed, for the editor to offer.\n\nThe same export the GitHub push writes for the run, kept as long as its\ndownload. 404 when the run is unknown or expired, or changed no model.",
+        "operationId": "download_smart_model_besser_api_spec_driven_download__run_id__model_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a `done` SSE event that carried `updatedModel`",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a `done` SSE event that carried `updatedModel`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunModelResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4089,6 +4245,339 @@
         }
       }
     },
+    "/besser_api/app-host/apps": {
+      "post": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Deploy Test App",
+        "description": "Deploy the project's web app under a new name; the answer carries its ``key``.",
+        "operationId": "deploy_test_app_besser_api_app_host_apps_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/app-host/apps/{name}": {
+      "put": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Redeploy Test App",
+        "description": "Replace the app ``name`` with the project's current web app.\n\nThe app host keeps its data only when ``backend/`` is unchanged.",
+        "operationId": "redeploy_test_app_besser_api_app_host_apps__name__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Get Test App Status",
+        "operationId": "get_test_app_status_besser_api_app_host_apps__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Remove Test App",
+        "operationId": "remove_test_app_besser_api_app_host_apps__name__delete",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/app-host/apps/from-run/{run_id}": {
+      "post": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Deploy Test App From Run",
+        "description": "Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.\n\n``warnings`` says what may not work behind the test link; the app is deployed anyway.\nWhoever holds the run id may deploy the run, as they may download it or push it to GitHub.",
+        "operationId": "deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a finished Spec-Driven Agent run",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a finished Spec-Driven Agent run"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/app-host/apps/{name}/from-run/{run_id}": {
+      "put": {
+        "tags": [
+          "app-host"
+        ],
+        "summary": "Redeploy Test App From Run",
+        "description": "Replace the app ``name`` with the app a Spec-Driven Agent run wrote.\n\nThe app host keeps its data only when ``backend/`` is unchanged.",
+        "operationId": "redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a finished Spec-Driven Agent run",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a finished Spec-Driven Agent run"
+          },
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHostDeployResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/traceability/generate-output": {
       "post": {
         "tags": [
@@ -4269,14 +4758,135 @@
           "go_live": {
             "type": "boolean",
             "title": "Go Live"
+          },
+          "app_host": {
+            "type": "boolean",
+            "title": "App Host"
           }
         },
         "type": "object",
         "required": [
-          "go_live"
+          "go_live",
+          "app_host"
         ],
         "title": "AppCapabilitiesResponse",
         "description": "Server features the editor switches on; read once per page load."
+      },
+      "AppHostDeployResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "status": {
+            "type": "string",
+            "const": "deploying",
+            "title": "Status"
+          },
+          "lifetime_hours": {
+            "type": "integer",
+            "title": "Lifetime Hours"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "key",
+          "url",
+          "status",
+          "lifetime_hours",
+          "warnings"
+        ],
+        "title": "AppHostDeployResponse",
+        "description": "A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project."
+      },
+      "AppHostStatusResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "deploying",
+              "ready",
+              "failed",
+              "not_found"
+            ],
+            "title": "Status"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires"
+          },
+          "deployed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployed At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "url",
+          "expires",
+          "deployed_at",
+          "error"
+        ],
+        "title": "AppHostStatusResponse",
+        "description": "A test app's state on the app host; ``not_found`` once it expired or was removed."
       },
       "Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post": {
         "properties": {
@@ -5293,6 +5903,33 @@
         ],
         "title": "GitHubContentsResponse",
         "description": "Response for repository contents."
+      },
+      "GitHubFileContentResponse": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "The file's path in the repository."
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "The branch, tag or commit the file was read at."
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "The file's text."
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "ref",
+          "content"
+        ],
+        "title": "GitHubFileContentResponse",
+        "description": "Response of ``GET /github/file``: a repository file read with the user's GitHub sign-in."
       },
       "GitHubOAuthResponse": {
         "properties": {
@@ -7336,6 +7973,22 @@
             "type": "array",
             "title": "Model Paths",
             "default": []
+          },
+          "legacy_format": {
+            "type": "boolean",
+            "title": "Legacy Format",
+            "default": false
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
           }
         },
         "type": "object",
@@ -7350,7 +8003,9 @@
           "class_names",
           "last_commit",
           "model_path",
-          "model_paths"
+          "model_paths",
+          "legacy_format",
+          "message"
         ],
         "title": "RepoSummaryResponse",
         "description": "What the repo browser shows on a repo card."
@@ -7415,6 +8070,26 @@
         ],
         "title": "RequirementKind",
         "description": "What a :class:`RequirementArtifact` asks for, which decides the models that can realize it.\n\nThe values are lowercase because the same words name a requirement's kind in the modeling\nagent's protocol and the Spec-Driven Agent's requirements ledger."
+      },
+      "RunModelResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "project_export": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Project Export"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "project_export"
+        ],
+        "title": "RunModelResponse",
+        "description": "Body of ``GET /besser_api/spec-driven/download/{run_id}/model``."
       },
       "SaveProjectRequest": {
         "properties": {
@@ -8606,6 +9281,11 @@
           "disconnected_grace_seconds": {
             "type": "integer",
             "title": "Disconnected Grace Seconds"
+          },
+          "finish_now_enabled": {
+            "type": "boolean",
+            "title": "Finish Now Enabled",
+            "description": "POST /spec-driven/finish/{run_id} is served: a run can be told to finish now."
           }
         },
         "type": "object",
@@ -8619,7 +9299,8 @@
           "durable_runs_enabled",
           "event_replay_enabled",
           "cancel_abandoned_runs",
-          "disconnected_grace_seconds"
+          "disconnected_grace_seconds",
+          "finish_now_enabled"
         ],
         "title": "SpecDrivenFeaturesResponse"
       },
