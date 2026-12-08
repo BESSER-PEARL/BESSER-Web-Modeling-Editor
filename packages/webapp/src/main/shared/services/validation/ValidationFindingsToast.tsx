@@ -13,7 +13,7 @@ export function ValidationFindingsToast({ errors, warnings }: { errors: number; 
       <span className="font-medium">{i18n.t('validation.findings.summary', { counts: counts.join(', ') })}</span>
       <button
         type="button"
-        className="text-sm font-semibold underline underline-offset-2 hover:no-underline"
+        className="rounded-sm text-sm font-medium text-brand-dark underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring dark:text-brand-light"
         onClick={openValidationFindings}
       >
         {i18n.t('validation.findings.showDetails')}

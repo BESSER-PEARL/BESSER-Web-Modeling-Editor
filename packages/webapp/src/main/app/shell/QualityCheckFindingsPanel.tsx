@@ -20,9 +20,9 @@ import { elementIdsOnCanvas, focusElementsOnCanvas } from '../../shared/utils/el
 import { track } from '../../shared/services/analytics/events';
 
 const SEVERITY_ICON = {
-  error: <XCircle className="size-4 shrink-0 text-destructive" aria-hidden />,
-  warning: <AlertTriangle className="size-4 shrink-0 text-amber-500" aria-hidden />,
-  info: <Info className="size-4 shrink-0 text-muted-foreground" aria-hidden />,
+  error: <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />,
+  warning: <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />,
+  info: <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />,
 } satisfies Record<ValidationFinding['severity'], React.ReactNode>;
 
 /** `diagramKey`: the diagram on the canvas; the findings of another one are dropped when it changes. */
@@ -48,14 +48,20 @@ export const QualityCheckFindingsPanel: React.FC<{ diagramKey: string | undefine
   return (
     <aside
       aria-label={t('validation.findings.title')}
-      className="absolute bottom-3 right-3 top-3 z-20 flex w-[22rem] max-w-[calc(100%-1.5rem)] flex-col rounded-xl border border-border bg-background/95 shadow-lg backdrop-blur duration-200 animate-in fade-in-0 slide-in-from-right-2 motion-reduce:animate-none"
+      className="absolute bottom-3 right-3 top-3 z-20 flex w-[22rem] max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-background/95 shadow-popover backdrop-blur-sm duration-200 animate-in fade-in-0 slide-in-from-right-2 motion-reduce:animate-none"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold">
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border pl-4 pr-2">
+        <h2 className="text-sm font-semibold leading-5 tracking-tight">
           {t('validation.findings.title')}
-          <span className="ml-2 font-normal text-muted-foreground">{findings.length}</span>
+          <span className="ml-2 font-normal tabular-nums text-muted-foreground">{findings.length}</span>
         </h2>
-        <Button variant="ghost" size="xs" onClick={closeValidationFindings} aria-label={t('validation.findings.close')}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          onClick={closeValidationFindings}
+          aria-label={t('validation.findings.close')}
+        >
           <X />
         </Button>
       </header>
@@ -71,8 +77,8 @@ export const QualityCheckFindingsPanel: React.FC<{ diagramKey: string | undefine
                 title={clickable ? t('validation.findings.showOnCanvas') : t('validation.findings.notOnCanvas')}
                 onClick={() => focus(finding, ids)}
                 className={cn(
-                  'flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm',
-                  clickable ? 'hover:bg-accent focus-visible:bg-accent' : 'cursor-default',
+                  'flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm leading-5 transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70',
+                  clickable ? 'hover:bg-accent focus-visible:bg-accent' : 'cursor-default text-muted-foreground',
                 )}
               >
                 {SEVERITY_ICON[finding.severity]}
