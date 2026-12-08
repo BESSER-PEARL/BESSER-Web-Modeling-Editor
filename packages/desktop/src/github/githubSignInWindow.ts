@@ -44,6 +44,16 @@ export class GitHubSignInWindow {
     return this.pending;
   }
 
+  /**
+   * Sign-out: close a sign-in in progress and clear the auth partition (GitHub's cookies and
+   * storage), so the next sign-in shows GitHub's login instead of reusing the last account. The
+   * editor forgets its own session (`besser_github_session`) and tells the backend itself.
+   */
+  async forget(): Promise<void> {
+    if (this.window && !this.window.isDestroyed()) this.window.close();
+    await electronSession.fromPartition(AUTH_PARTITION).clearStorageData();
+  }
+
   private open(options: SignInWindowOptions): Promise<GitHubSignInResult> {
     const backendOrigin = new URL(options.backendUrl).origin;
     const ses = electronSession.fromPartition(AUTH_PARTITION);

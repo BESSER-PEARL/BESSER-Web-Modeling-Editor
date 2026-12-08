@@ -294,6 +294,11 @@ export interface BesserDesktopApi {
   onUnsavedQuery(handler: (query: UnsavedQuery) => Promise<UnsavedProject[]> | UnsavedProject[]): Unsubscribe;
   /** Sign in to GitHub against the active backend in the app's auth window. */
   signInWithGitHub(): Promise<GitHubSignInResult>;
+  /**
+   * The editor signed out of GitHub: forget GitHub's own sign-in in the auth window too (its
+   * cookies), so the next sign-in asks for an account instead of reusing the last one.
+   */
+  signOutOfGitHub(): Promise<void>;
   /** The editor's language changed: the app's own windows and dialogs follow it. */
   setLanguage(language: string): void;
   /** The user switched the editor's theme: the app's own windows follow it (kept across restarts). */
@@ -404,6 +409,7 @@ export const IPC = {
   openSettings: 'besser:open-settings',
   useHostedAssistant: 'besser:use-hosted-assistant',
   githubSignIn: 'besser:github-sign-in',
+  githubSignOut: 'besser:github-sign-out',
   setLanguage: 'besser:set-language',
   setTheme: 'besser:set-theme',
   pageStrings: 'besser:page-strings',

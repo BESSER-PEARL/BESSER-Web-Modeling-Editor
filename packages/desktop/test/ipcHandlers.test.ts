@@ -50,7 +50,7 @@ function makeHost(): IpcHost & { settingsData: Record<string, unknown> } {
     bundled: null,
     files: { reveal: () => null } as unknown as IpcHost['files'],
     pages: { openSettings: vi.fn(), reloadAll: vi.fn() } as unknown as IpcHost['pages'],
-    githubSignIn: {} as IpcHost['githubSignIn'],
+    githubSignIn: { forget: vi.fn(async () => undefined) } as unknown as IpcHost['githubSignIn'],
     hasGitHubOAuthApp: false,
     updater: {} as IpcHost['updater'],
     runtime: () => runtime,
@@ -122,6 +122,15 @@ describe('registerIpc', () => {
     listeners.get(IPC.setTheme)!(EDITOR, 'dark');
     expect(host.applyTheme).toHaveBeenCalledWith('dark');
     expect(host.settingsData.theme).toBe('dark');
+  });
+
+  it("forgets the auth window's GitHub sign-in when the editor signs out, for the editor only", async () => {
+    const signOut = handlers.get(IPC.githubSignOut)!;
+    expect(() => signOut(PAGES)).toThrow(/Blocked/);
+    expect(() => signOut(OTHER)).toThrow(/Blocked/);
+    expect(host.githubSignIn.forget).not.toHaveBeenCalled();
+    await signOut(EDITOR);
+    expect(host.githubSignIn.forget).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the app-managed settings out of a Settings save', async () => {

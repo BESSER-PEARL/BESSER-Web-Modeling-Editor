@@ -131,6 +131,10 @@ export function registerIpc(host: IpcHost): void {
     host.focus();
     return result;
   });
+  handle(IPC.githubSignOut, fromEditor, async () => {
+    await host.githubSignIn.forget();
+    host.log('GitHub sign-out: the auth window forgot its GitHub sign-in.');
+  });
   handle(IPC.associateProjectFile, fromEditor, (association: ProjectFileAssociation) =>
     host.files.associate(association),
   );

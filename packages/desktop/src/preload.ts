@@ -86,6 +86,7 @@ const api: BesserDesktopApi = {
   openSettings: () => ipcRenderer.send(IPC.openSettings),
   useHostedAssistant: () => ipcRenderer.send(IPC.useHostedAssistant),
   signInWithGitHub: () => ipcRenderer.invoke(IPC.githubSignIn),
+  signOutOfGitHub: () => ipcRenderer.invoke(IPC.githubSignOut),
   setLanguage: (language: string) => ipcRenderer.send(IPC.setLanguage, String(language)),
   setTheme: (theme: 'light' | 'dark') => ipcRenderer.send(IPC.setTheme, theme === 'dark' ? 'dark' : 'light'),
   pageStrings: () => ipcRenderer.invoke(IPC.pageStrings),

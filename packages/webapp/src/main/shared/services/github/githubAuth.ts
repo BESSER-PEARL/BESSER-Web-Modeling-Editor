@@ -269,6 +269,11 @@ export async function signOutOfGitHub(): Promise<void> {
   const { session } = state;
   forgetGitHubSignIn();
   setState(SIGNED_OUT);
+  // The desktop app's auth window keeps GitHub's own cookies: without this, the next sign-in
+  // would reuse the account just signed out of, without asking.
+  getDesktopApi()
+    ?.signOutOfGitHub?.()
+    .catch((error: unknown) => console.warn('The desktop app could not forget the GitHub sign-in:', error));
   if (session) track('github_signed_out', {});
   if (!session) return;
   try {

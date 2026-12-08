@@ -94,6 +94,8 @@ export interface BesserDesktopApi {
   setTheme?(theme: 'light' | 'dark'): void;
   /** Sign in to GitHub in the app's auth window (absent in older desktop builds). */
   signInWithGitHub?(): Promise<DesktopGitHubSignInResult>;
+  /** The editor signed out of GitHub: the app's auth window forgets GitHub's sign-in too (absent in older builds). */
+  signOutOfGitHub?(): Promise<void>;
 }
 
 /** The desktop API when running inside the BESSER desktop app, else undefined. */

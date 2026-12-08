@@ -3,20 +3,27 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const reportError = vi.hoisted(() => vi.fn());
 vi.mock('../../errors/reportError', () => ({ reportError }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn() } }));
+const logOutOfGitHub = vi.hoisted(() => vi.fn(async (_session: string) => ({})));
+vi.mock('../../../api/github', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../api/github')>()),
+  logOutOfGitHub,
+}));
 
-import { getGitHubAuthState, resetGitHubAuthForTests, signInWithGitHub } from '../githubAuth';
+import { getGitHubAuthState, resetGitHubAuthForTests, signInWithGitHub, signOutOfGitHub } from '../githubAuth';
 import type { DesktopGitHubSignInResult } from '../../../types/desktop';
 
 const SESSION = 'z'.repeat(24);
 
 const withDesktop = (result: DesktopGitHubSignInResult) => {
   const signIn = vi.fn(async () => result);
+  const signOut = vi.fn(async () => undefined);
   (window as unknown as { besserDesktop?: unknown }).besserDesktop = {
     isDesktop: true,
     runtime: { backendUrl: 'https://editor.besser-pearl.org/besser_api', agentWsUrl: '', activeBackend: 'hosted' },
     signInWithGitHub: signIn,
+    signOutOfGitHub: signOut,
   };
-  return signIn;
+  return Object.assign(signIn, { signOut });
 };
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -44,6 +51,21 @@ describe('GitHub sign-in in the desktop app', () => {
       username: 'octocat',
       redirecting: false,
     });
+  });
+
+  it('stores the session for every window, and sign-out clears it and the auth window’s sign-in', async () => {
+    const signIn = withDesktop({ status: 'signed-in', session: SESSION, username: 'octocat' });
+    signInWithGitHub('test');
+    await settle();
+    expect(localStorage.getItem('besser_github_session')).toBe(SESSION);
+    expect(localStorage.getItem('github_username')).toBe('octocat');
+
+    await signOutOfGitHub();
+    expect(getGitHubAuthState().status).toBe('signed-out');
+    expect(localStorage.getItem('besser_github_session')).toBeNull();
+    expect(localStorage.getItem('github_username')).toBeNull();
+    expect(signIn.signOut).toHaveBeenCalledTimes(1);
+    expect(logOutOfGitHub).toHaveBeenCalledWith(SESSION);
   });
 
   it('a closed auth window just ends the attempt', async () => {
