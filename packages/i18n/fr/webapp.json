@@ -2465,7 +2465,11 @@
         "defaultModel": "le modèle par défaut",
         "freeSelected": "Offre gratuite sélectionnée. Les générations utiliseront {{model}}.",
         "freeDefaultModel": "le modèle gratuit inclus",
-        "keyRemoved": "Clé API supprimée de cet onglet."
+        "keyRemoved": "Clé API supprimée de cet onglet.",
+        "localEngineSelected": "{{engine}} sélectionné. Les générations s'exécutent avec lui sur cet ordinateur, sans clé API."
+      },
+      "localEngine": {
+        "note": "Exécute le générateur Spec-Driven sur cet ordinateur avec votre Claude Code installé, connecté comme vous l'avez configuré. Il utilise votre propre compte et ses limites d'utilisation ; aucune clé API n'est nécessaire. L'assistant garde son propre réglage."
       }
     },
     "storageQuota": {

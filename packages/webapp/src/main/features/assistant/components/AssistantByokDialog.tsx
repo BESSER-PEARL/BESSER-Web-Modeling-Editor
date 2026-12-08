@@ -17,6 +17,7 @@ import React from 'react';
 import { useDispatch } from 'react-redux';
 
 import { LlmKeyDialog } from '../../../shared/components/byok/LlmKeyDialog';
+import { isKeyProvider } from '../../../shared/services/llmKeyStorage';
 import { setApiKeyPresent } from '../../spec-driven';
 import type { AssistantClient } from '../services';
 
@@ -42,9 +43,9 @@ export const AssistantByokDialog: React.FC<AssistantByokDialogProps> = ({ open, 
       preferKeyEntry
       onSaved={(detail) => {
         // The unified key now exists — let the Spec-Driven generator know so it
-        // won't prompt again for the same key. A free-tier save stores NO key
+        // won't prompt again for the same key. A free-tier or local-engine save stores NO key
         // (only the free flag + model choice), so the flag must not flip then.
-        if (detail.provider !== 'free') {
+        if (isKeyProvider(detail.provider)) {
           dispatch(setApiKeyPresent(true));
         }
         onKeySaved?.();

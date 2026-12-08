@@ -518,8 +518,9 @@ export function startSpecDrivenRun(params: StartSpecDrivenRunParams): SpecDriven
   // Both server-paid tiers ('free' keyless, 'sponsored' demo) MUST NOT carry
   // an api_key or a base_url — the server injects the endpoint + token, and
   // for 'sponsored' the model too. A key sent here would be ignored anyway;
-  // omitting it keeps the wire honest about who is paying.
-  const isServerPaid = params.provider === 'free' || params.provider === 'sponsored';
+  // omitting it keeps the wire honest about who is paying. The local engine
+  // ('claude-code', the user's installed CLI) takes no key either.
+  const isKeyless = params.provider === 'free' || params.provider === 'sponsored' || params.provider === 'claude-code';
 
   const body: Record<string, unknown> = {
     project: params.project,
@@ -530,8 +531,8 @@ export function startSpecDrivenRun(params: StartSpecDrivenRunParams): SpecDriven
   // The backend caps the name at 200 characters.
   if (params.actorName?.trim()) body.actorName = params.actorName.trim().slice(0, 200);
   body.traceabilityEnabled = params.traceabilityEnabled === true;
-  if (!isServerPaid) body.api_key = params.apiKey;
-  if (!isServerPaid && usesBaseUrl && params.baseUrl) body.base_url = params.baseUrl;
+  if (!isKeyless) body.api_key = params.apiKey;
+  if (!isKeyless && usesBaseUrl && params.baseUrl) body.base_url = params.baseUrl;
   // The demo secret travels with the tier it unlocks, and nowhere else.
   if (params.provider === 'sponsored' && params.demoToken) {
     body.demo_token = params.demoToken;

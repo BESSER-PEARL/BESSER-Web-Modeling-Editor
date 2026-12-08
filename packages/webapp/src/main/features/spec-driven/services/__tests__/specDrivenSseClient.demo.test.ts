@@ -68,6 +68,22 @@ describe('the endpoint providers', () => {
   });
 });
 
+describe("a run on the local engine (the desktop app's installed Claude Code)", () => {
+  it('sends provider claude-code with no api_key, base_url or demo secret', async () => {
+    const body = await bodyOf({
+      provider: 'claude-code',
+      apiKey: 'sk-should-not-travel',
+      baseUrl: 'https://should-not-travel.test/v1',
+      demoToken: DEMO_TOKEN,
+    });
+    expect(body.provider).toBe('claude-code');
+    expect('api_key' in body).toBe(false);
+    expect('base_url' in body).toBe(false);
+    expect('demo_token' in body).toBe(false);
+    expect('llm_model' in body).toBe(false);
+  });
+});
+
 describe('a demo run', () => {
   it('sends the sponsored provider with the demo secret', async () => {
     const body = await bodyOf({

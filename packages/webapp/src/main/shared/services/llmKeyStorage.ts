@@ -20,6 +20,7 @@ import {
   sessionStorageLlmProvider,
   sessionStorageSpecDrivenFreeModel,
   sessionStorageSpecDrivenFreeTier,
+  sessionStorageSpecDrivenLocalEngine,
   sessionStorageSpecDrivenMaxCostUsd,
   sessionStorageSpecDrivenMaxRuntimeSeconds,
 } from '../constants/constant';
@@ -37,6 +38,9 @@ import {
  *   stored key's provider: its opt-in has its own flag (below).
  * - 'sponsored': the server-paid demo tier, chosen only by a `?demo=` link;
  *   never offered in the dialog or stored.
+ * - 'claude-code': the user's installed Claude Code CLI, which a desktop app's
+ *   own backend runs the Spec-Driven Agent on (`local_engine` in its config).
+ *   Keyless, like 'free'; its pick in the dialog has its own flag (below).
  */
 export const LLM_PROVIDERS = [
   'anthropic',
@@ -48,16 +52,20 @@ export const LLM_PROVIDERS = [
   'local',
   'free',
   'sponsored',
+  'claude-code',
 ] as const;
 export type LlmProviderId = (typeof LLM_PROVIDERS)[number];
 
 /** The providers the key dialog offers (all but the demo-link tier). */
 export type LlmProvider = Exclude<LlmProviderId, 'sponsored'>;
 
-/** Providers a stored key can carry: the server-paid tiers take no key. */
-export type KeyProvider = Exclude<LlmProviderId, 'free' | 'sponsored'>;
+/** The keyless tiers: the server-paid ones and the local engine. */
+type KeylessProvider = 'free' | 'sponsored' | 'claude-code';
+
+/** Providers a stored key can carry: the keyless tiers take no key. */
+export type KeyProvider = Exclude<LlmProviderId, KeylessProvider>;
 export const KEY_PROVIDERS: readonly KeyProvider[] = LLM_PROVIDERS.filter(
-  (p): p is KeyProvider => p !== 'free' && p !== 'sponsored',
+  (p): p is KeyProvider => p !== 'free' && p !== 'sponsored' && p !== 'claude-code',
 );
 
 export const isLlmProviderId = (value: unknown): value is LlmProviderId =>
@@ -176,6 +184,7 @@ export function writeLlmKey(provider: KeyProvider, apiKey: string, model?: strin
     // agree, so "a saved key ⟹ not free tier" holds at the storage choke
     // point ("last action wins": picking free later re-sets the flag).
     window.sessionStorage.removeItem(sessionStorageSpecDrivenFreeTier);
+    window.sessionStorage.removeItem(sessionStorageSpecDrivenLocalEngine);
     _notifyLlmKeyChanged();
     return true;
   } catch {
@@ -294,8 +303,35 @@ export function writeFreeTierSelected(selected: boolean): void {
   try {
     if (selected) {
       window.sessionStorage.setItem(sessionStorageSpecDrivenFreeTier, '1');
+      window.sessionStorage.removeItem(sessionStorageSpecDrivenLocalEngine);
     } else {
       window.sessionStorage.removeItem(sessionStorageSpecDrivenFreeTier);
+    }
+  } catch {
+    /* ignore */
+  }
+  _notifyLlmKeyChanged();
+}
+
+/** True when the user picked the server's local engine for the Spec-Driven Agent in the key dialog. */
+export function readLocalEngineSelected(): boolean {
+  if (!_hasSessionStorage()) return false;
+  try {
+    return window.sessionStorage.getItem(sessionStorageSpecDrivenLocalEngine) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Pick (or unpick) the local engine; picking it ends a free-tier opt-in ("last action wins"). */
+export function writeLocalEngineSelected(selected: boolean): void {
+  if (!_hasSessionStorage()) return;
+  try {
+    if (selected) {
+      window.sessionStorage.setItem(sessionStorageSpecDrivenLocalEngine, '1');
+      window.sessionStorage.removeItem(sessionStorageSpecDrivenFreeTier);
+    } else {
+      window.sessionStorage.removeItem(sessionStorageSpecDrivenLocalEngine);
     }
   } catch {
     /* ignore */

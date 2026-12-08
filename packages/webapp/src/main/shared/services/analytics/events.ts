@@ -38,8 +38,8 @@ export interface ModelMetrics {
   total_size: number;
 }
 
-/** How a Spec-Driven run is paid for. */
-export type SpecRunTier = 'free' | 'sponsored' | 'own_key';
+/** How a Spec-Driven run is paid for: `local` is the user's installed CLI (desktop app). */
+export type SpecRunTier = 'free' | 'sponsored' | 'own_key' | 'local';
 
 /** What every Spec-Driven run event carries about the run's set-up. */
 export interface SpecRunProperties {
@@ -193,6 +193,7 @@ export interface AnalyticsEvents {
   };
   llm_key_removed: { provider?: string };
   free_tier_selected: { model?: string; surface?: string };
+  local_engine_selected: { provider: string; surface?: string };
 
   // ── Code generation (deterministic generators) ──
   generator_used: {

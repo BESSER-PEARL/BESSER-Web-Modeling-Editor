@@ -580,3 +580,21 @@ describe('SpecDrivenCard — notice severities', () => {
     expect(container.querySelector('[title="INCOMPLETE"]')!.className).toContain('amber');
   });
 });
+
+describe('SpecDrivenCard — the run on the local engine', () => {
+  it('names the engine instead of "claude-code / claude-code"', () => {
+    renderCard(baseSpecDriven({ provider: 'claude-code', model: 'claude-code' }));
+    expect(screen.getByText('Claude Code (your CLI)')).toBeTruthy();
+    expect(screen.queryByText(/claude-code/)).toBeNull();
+  });
+
+  it('keeps a model the user named for the engine', () => {
+    renderCard(baseSpecDriven({ provider: 'claude-code', model: 'opus' }));
+    expect(screen.getByText('Claude Code (your CLI) / opus')).toBeTruthy();
+  });
+
+  it('keeps "provider / model" for every other run', () => {
+    renderCard(baseSpecDriven());
+    expect(screen.getByText('anthropic / claude-sonnet-4-6')).toBeTruthy();
+  });
+});

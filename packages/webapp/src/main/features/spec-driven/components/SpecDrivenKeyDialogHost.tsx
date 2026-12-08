@@ -23,6 +23,7 @@
 import React, { useEffect, useRef } from 'react';
 
 import { LlmKeyDialog, type LlmKeySavedDetail } from '../../../shared/components/byok/LlmKeyDialog';
+import { isKeyProvider } from '../../../shared/services/llmKeyStorage';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import type { RootState } from '../../../app/store/store';
 import {
@@ -58,8 +59,8 @@ export const SpecDrivenKeyDialogHost: React.FC = () => {
 
   const handleSaved = (detail: LlmKeySavedDetail) => {
     completedRef.current = true;
-    // A free-tier save stores no key — only real BYOK saves flip the flag.
-    if (detail.provider !== 'free') {
+    // A free-tier or local-engine save stores no key — only real BYOK saves flip the flag.
+    if (isKeyProvider(detail.provider)) {
       dispatch(setApiKeyPresent(true));
     }
     dispatch(setProvider(detail.provider as SpecDrivenProvider));

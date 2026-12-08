@@ -2465,7 +2465,11 @@
         "defaultModel": "the default model",
         "freeSelected": "Free tier selected. Generations will use {{model}}.",
         "freeDefaultModel": "the included free model",
-        "keyRemoved": "API key removed from this tab."
+        "keyRemoved": "API key removed from this tab.",
+        "localEngineSelected": "Selected {{engine}}. Generations run on it on this computer, with no API key."
+      },
+      "localEngine": {
+        "note": "Runs the Spec-Driven generator on this computer with your installed Claude Code, signed in as you set it up. It uses your own account and its usage limits; no API key is needed. The assistant keeps its own setting."
       }
     },
     "storageQuota": {

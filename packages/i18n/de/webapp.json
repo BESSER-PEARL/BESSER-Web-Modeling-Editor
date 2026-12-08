@@ -2465,7 +2465,11 @@
         "defaultModel": "dem Standardmodell",
         "freeSelected": "Kostenlose Stufe gewählt. Generierungen verwenden {{model}}.",
         "freeDefaultModel": "das enthaltene kostenlose Modell",
-        "keyRemoved": "API-Schlüssel aus diesem Tab entfernt."
+        "keyRemoved": "API-Schlüssel aus diesem Tab entfernt.",
+        "localEngineSelected": "{{engine}} gewählt. Generierungen laufen damit auf diesem Computer, ohne API-Schlüssel."
+      },
+      "localEngine": {
+        "note": "Führt den Spec-Driven-Generator auf diesem Computer mit deinem installierten Claude Code aus, angemeldet so, wie du es eingerichtet hast. Er nutzt dein eigenes Konto und dessen Nutzungslimits; ein API-Schlüssel ist nicht nötig. Der Assistent behält seine eigene Einstellung."
       }
     },
     "storageQuota": {

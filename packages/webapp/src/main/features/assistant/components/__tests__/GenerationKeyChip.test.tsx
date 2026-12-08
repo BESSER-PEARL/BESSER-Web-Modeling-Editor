@@ -120,6 +120,20 @@ describe('GenerationKeyChip', () => {
     expect((await renderChip()).textContent).toBe('No API key');
   });
 
+  it("names the server's local engine the next generation runs on, with its own title", async () => {
+    const withEngine: SpecDrivenConfig = {
+      ...config(false),
+      local_engine: { available: true, provider: 'claude-code', label: 'Claude Code (your installed CLI)' },
+    };
+    vi.mocked(peekServerSpecDrivenConfig).mockReturnValue(withEngine);
+    vi.mocked(getSpecDrivenConfig).mockResolvedValue(withEngine);
+    inDesktop({ activeAgent: 'local', assistantEngine: 'claude-code' });
+    const chip = await renderChip();
+    expect(chip.textContent).toBe('Claude Code (your installed CLI)');
+    // Not the "generation needs an API key" title of an engine the backend cannot run on.
+    expect(chip.getAttribute('title')).toBe('Next generation: Claude Code (your installed CLI). Click to change.');
+  });
+
   it('shows nothing while only the unknown server config could tell', async () => {
     vi.mocked(peekServerSpecDrivenConfig).mockReturnValue(null);
     vi.mocked(getSpecDrivenConfig).mockReturnValue(new Promise(() => {}));

@@ -39,7 +39,7 @@ import { DIAGRAM_TYPE_BADGE } from '../../shared/constants/diagramTypeStyles';
 import { useAppDispatch } from '../../app/store/hooks';
 import { applyPerspectivePresetThunk, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
 import { LlmKeyDialog } from '../../shared/components/byok/LlmKeyDialog';
-import { readLlmKey } from '../../shared/services/llmKeyStorage';
+import { isKeyProvider, readLlmKey } from '../../shared/services/llmKeyStorage';
 import { setApiKeyPresent } from '../spec-driven';
 import { GitHubAutosaveSetting } from '../github';
 
@@ -605,9 +605,9 @@ export const ProjectSettingsPanel: React.FC = () => {
         open={llmKeyOpen}
         onOpenChange={setLlmKeyOpen}
         onSaved={(detail) => {
-          // A free-tier save stores no key — only flip the "key present"
+          // A free-tier or local-engine save stores no key — only flip the "key present"
           // flag for real BYOK saves.
-          if (detail.provider !== 'free') {
+          if (isKeyProvider(detail.provider)) {
             dispatch(setApiKeyPresent(true));
           }
           setLlmKeyInfo(readLlmKey());

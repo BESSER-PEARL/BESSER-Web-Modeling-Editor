@@ -155,6 +155,9 @@ export const sessionStorageSpecDrivenFreeTier = localStoragePrefix + 'smart_gen_
 // default. Kept apart from the unified LLM model key above for the same reason
 // as the free flag — that store is shared with the assistant's BYOK settings.
 export const sessionStorageSpecDrivenFreeModel = localStoragePrefix + 'smart_gen_free_model';
+// The user picked the server's local engine (the desktop app's installed CLI) for
+// the Spec-Driven Agent in the key dialog, over a stored key. Value: '1' when set.
+export const sessionStorageSpecDrivenLocalEngine = localStoragePrefix + 'smart_gen_local_engine';
 
 // Opt-in research telemetry label, set on app load from a `?pilot=<label>`
 // URL and scoped to the tab. Every telemetry event this tab produces carries

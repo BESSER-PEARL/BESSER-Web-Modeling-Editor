@@ -129,7 +129,7 @@ import {
 } from '../services/specDrivenSseClient';
 import { archiveTtlSeconds, getSpecDrivenConfig, resolveFreeRunModel } from '../../../shared/services/specDrivenConfig';
 import { resolveRunMode } from '../runModeDecision';
-import { readRunTier } from '../generationKey';
+import { currentRunTier, readLocalEngine, readRunTier } from '../generationKey';
 import { announceRunFinished } from '../runFinishNotice';
 import { announceRunSucceeded } from '../runSucceeded';
 import type { RunModeDecision } from '../runModeDecision';
@@ -198,14 +198,6 @@ export function wasStoppedByUser(
 ): boolean {
   if (typeof event.cancelled === 'boolean') return event.cancelled;
   return !!runId && wasSpecDrivenRunCancelAccepted(runId) && event.incomplete === true;
-}
-
-/** The tier and provider this tab runs on now: for a run reattached after a reload, the best guess. */
-function currentRunTier(): { tier: SpecRunTier; provider: string } {
-  const choice = readRunTier(false);
-  if (choice.tier === 'sponsored') return { tier: 'sponsored', provider: 'sponsored' };
-  if (choice.tier === 'free') return { tier: 'free', provider: 'free' };
-  return { tier: 'own_key', provider: choice.tier === 'own_key' ? choice.key.provider : 'unknown' };
 }
 
 /**
@@ -1214,6 +1206,8 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
       const demoToken = tierChoice.tier === 'sponsored' ? tierChoice.demoToken : null;
       const freeSelected = tierChoice.tier === 'free';
       const key = tierChoice.tier === 'own_key' ? tierChoice.key : null;
+      // The server's local engine (the user's installed CLI): keyless, its own model.
+      const localEngine = tierChoice.tier === 'local' ? tierChoice.engine : null;
       if (tierChoice.tier === 'none') {
         track('spec_run_blocked', { reason: 'needs_key' });
         dispatch(openByokDialog(payload));
@@ -1247,7 +1241,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         ? 'sponsored'
         : freeSelected
           ? 'free'
-          : (key?.provider ?? payload.provider);
+          : (localEngine?.provider ?? key?.provider ?? payload.provider);
       if (!isLlmProviderId(rawProvider)) {
         track('spec_run_blocked', { reason: 'invalid_provider' });
         appendErrorToChat(`Spec-Driven Agent: unknown provider ${String(rawProvider)}. Please save a valid key.`);
@@ -1296,7 +1290,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
       // Settle the run mode before any run card, so the model-change question
       // never sits under "Starting…". The typing indicator and its Stop
       // button cover this step; Stop aborts the check and closes the question.
-      const runTier: SpecRunTier = demoToken ? 'sponsored' : freeSelected ? 'free' : 'own_key';
+      const runTier: SpecRunTier = demoToken ? 'sponsored' : freeSelected ? 'free' : localEngine ? 'local' : 'own_key';
       // User-chosen run budget from the BYOK dialog (sessionStorage).
       // When absent the fields stay undefined and the backend applies
       // its own defaults — the SSE client only serialises set values.
@@ -1465,7 +1459,7 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
       // Demo: the server's BESSER_SPONSORED_LLM_MODEL decides, so swapping
       // the model is an env edit, not a frontend release.
       let llmModel: string | undefined = demoToken || freeSelected ? undefined : key?.model;
-      if (!demoToken && !freeSelected && !llmModel) {
+      if (!demoToken && !freeSelected && !localEngine && !llmModel) {
         llmModel = payload.provider !== undefined && payload.provider !== provider ? undefined : payload.llmModel;
       }
 
@@ -1720,11 +1714,12 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
         appendErrorToChat('Spec-Driven Agent is already running — please wait for it to finish or click Stop.');
         return;
       }
-      // Already authorised — a BYOK key is stored, or the free tier was
-      // opted into on a previous run: start directly. `planApproved` is set
-      // here because there is no separate plan-review step.
+      // Already authorised — a BYOK key is stored, the free tier was opted
+      // into on a previous run, or the server runs on the local engine: start
+      // directly. `planApproved` is set here: there is no plan-review step.
+      const cfg = await getSpecDrivenConfig();
       const stored = readRunTier(false).tier;
-      if (stored === 'own_key' || stored === 'free') {
+      if (stored === 'own_key' || stored === 'free' || stored === 'local') {
         await startRun({ ...payload, planApproved: true });
         return;
       }
@@ -1734,7 +1729,6 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
       // higher-quality results. Only fall back to the dialog when the server
       // doesn't actually offer the free tier (old backend / offline →
       // config.free_tier.available === false).
-      const cfg = await getSpecDrivenConfig();
       if (cfg.free_tier.available) {
         writeFreeTierSelected(true);
         await startRun({ ...payload, planApproved: true });
@@ -1763,9 +1757,9 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
     if (!pendingTrigger) return;
     if (byokDialogOpen) return;
     // Resume when the run is authorised: a BYOK key was saved, OR the keyless
-    // free tier was opted into (which sets no apiKeyInStore — without this the
-    // free run would silently never start).
-    if (!apiKeyInStore && !readFreeTierSelected()) return;
+    // free tier or local engine was picked (neither sets apiKeyInStore — without
+    // this such a run would silently never start).
+    if (!apiKeyInStore && !readFreeTierSelected() && !readLocalEngine()) return;
     if (isRunningRef.current) return;
     const trigger = dispatch(consumePendingTrigger());
     if (!trigger) return;

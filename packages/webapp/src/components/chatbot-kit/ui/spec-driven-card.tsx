@@ -28,6 +28,7 @@ import {
 } from '@/main/features/spec-driven/state/specDrivenSlice';
 import type { SpecDrivenMessageState } from '@/main/features/spec-driven/types';
 import { fetchSpecDrivenArtifactBlob } from '@/main/shared/utils/specDrivenDownload';
+import { peekSpecDrivenConfig } from '@/main/shared/services/specDrivenConfig';
 import { useRunLifetimes } from '@/components/chatbot-kit/hooks/use-download-ttl-minutes';
 import { useSpecDrivenRunExpired } from '@/main/shared/utils/specDrivenExpiry';
 import { MarkdownRenderer } from '@/components/chatbot-kit/ui/markdown-renderer';
@@ -57,6 +58,17 @@ export interface SpecDrivenTestApp {
   /** The project already has a test app: a clean run updates it by itself. */
   hasApp: boolean;
   onDeploy: (runId: string) => void;
+}
+
+/**
+ * The card's "provider / model" line. The local engine (the user's installed
+ * CLI) reads as its name, from the server's config; its model is shown only
+ * when one was named (the server reports the provider id otherwise).
+ */
+function runModelLabel(provider: string, model: string | undefined, localEngineName: string): string {
+  if (provider !== 'claude-code') return model ? `${provider} / ${model}` : provider;
+  const name = peekSpecDrivenConfig()?.local_engine.label || localEngineName;
+  return model && model !== provider ? `${name} / ${model}` : name;
 }
 
 // Lazy: JSZip and the highlighter load only when someone opens the files.
@@ -687,8 +699,7 @@ export function SpecDrivenCard({
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-[22px] text-2xs text-muted-foreground">
             {provider ? (
               <span className="min-w-0 truncate">
-                {provider}
-                {model ? ` / ${model}` : ''}
+                {runModelLabel(provider, model, t('assistant.generationKey.engineClaudeCode'))}
               </span>
             ) : null}
             {provider && runId ? <span aria-hidden>·</span> : null}

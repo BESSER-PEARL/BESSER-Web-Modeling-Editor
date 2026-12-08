@@ -2465,7 +2465,11 @@
         "defaultModel": "el model predeterminat",
         "freeSelected": "Nivell gratuït seleccionat. Les generacions faran servir {{model}}.",
         "freeDefaultModel": "el model gratuït inclòs",
-        "keyRemoved": "Clau API eliminada d'aquesta pestanya."
+        "keyRemoved": "Clau API eliminada d'aquesta pestanya.",
+        "localEngineSelected": "{{engine}} seleccionat. Les generacions s'executen amb ell en aquest ordinador, sense clau d'API."
+      },
+      "localEngine": {
+        "note": "Executa el generador Spec-Driven en aquest ordinador amb el teu Claude Code instal·lat, amb la sessió que hi vas configurar. Fa servir el teu propi compte i els seus límits d'ús; no cal cap clau d'API. L'assistent manté la seva pròpia configuració."
       }
     },
     "storageQuota": {

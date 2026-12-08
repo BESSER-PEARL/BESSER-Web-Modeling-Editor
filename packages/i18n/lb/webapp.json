@@ -2465,7 +2465,11 @@
         "defaultModel": "dem Standardmodell",
         "freeSelected": "Gratis Stuf gewielt. Generatioune benotzen {{model}}.",
         "freeDefaultModel": "dat abegraffent gratis Modell",
-        "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl."
+        "keyRemoved": "API-Schlëssel aus dësem Tab ewechgeholl.",
+        "localEngineSelected": "{{engine}} gewielt. Generatioune lafen domat op dësem Computer, ouni API-Schlëssel."
+      },
+      "localEngine": {
+        "note": "Leeft de Spec-Driven-Generator op dësem Computer mat dengem installéierte Claude Code, ugemellt esou wéi s du et ageriicht hues. E benotzt däin eegene Kont a seng Notzungslimitten; en API-Schlëssel brauch et net. Den Assistent behält seng eegen Astellung."
       }
     },
     "storageQuota": {

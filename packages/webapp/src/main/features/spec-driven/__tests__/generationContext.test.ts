@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readGenerationContext, readGenerationKey } from '../generationKey';
+import { readGenerationContext, readGenerationKey, readRunTier } from '../generationKey';
 import { readLastGeneration } from '../lastGeneration';
 import {
   FALLBACK_SMART_GEN_CONFIG,
@@ -13,7 +13,12 @@ import {
   peekServerSpecDrivenConfig,
   type SpecDrivenConfig,
 } from '../../../shared/services/specDrivenConfig';
-import { writeFreeTierModel, writeFreeTierSelected, writeLlmKey } from '../../../shared/services/llmKeyStorage';
+import {
+  writeFreeTierModel,
+  writeFreeTierSelected,
+  writeLlmKey,
+  writeLocalEngineSelected,
+} from '../../../shared/services/llmKeyStorage';
 import { recordProjectRunRequest, writeProjectLastRun } from '../../../shared/services/storage/specDrivenRunRecords';
 import { getDemoToken } from '../../../shared/services/demoMode';
 
@@ -77,6 +82,54 @@ describe('readGenerationKey', () => {
     vi.mocked(getDemoToken).mockReturnValue('demo-token');
     writeLlmKey('openai', 'sk-secret');
     expect(readGenerationKey()).toEqual({ tier: 'free', provider: 'sponsored', model: null });
+  });
+});
+
+describe('readGenerationKey with the local engine (desktop app, installed Claude Code)', () => {
+  const LABEL = 'Claude Code (your installed CLI)';
+  const withLocalEngine = (overrides: Partial<SpecDrivenConfig> = {}) =>
+    vi
+      .mocked(peekServerSpecDrivenConfig)
+      .mockReturnValue(
+        config({ local_engine: { available: true, provider: 'claude-code', label: LABEL }, ...overrides }),
+      );
+
+  it('is the local tier without a key, never "none"', () => {
+    withLocalEngine({ free_tier: FALLBACK_SMART_GEN_CONFIG.free_tier });
+    expect(readGenerationKey()).toEqual({ tier: 'local', provider: 'claude-code', label: LABEL });
+    expect(readRunTier(false)).toEqual({ tier: 'local', engine: { provider: 'claude-code', label: LABEL } });
+  });
+
+  it('comes before the free tier the server offers (no opt-in yet)', () => {
+    withLocalEngine();
+    expect(readGenerationKey()?.tier).toBe('local');
+  });
+
+  it("leaves the user's own key in charge", () => {
+    withLocalEngine();
+    writeLlmKey('anthropic', 'sk-ant-secret', 'claude-test-model');
+    expect(readGenerationKey()).toEqual({ tier: 'own', provider: 'anthropic', model: 'claude-test-model' });
+  });
+
+  it('leaves an explicit free-tier pick in charge', () => {
+    withLocalEngine();
+    writeFreeTierSelected(true);
+    expect(readGenerationKey()?.tier).toBe('free');
+  });
+
+  it('wins over a stored key once picked in the key dialog; a later key save takes over again', () => {
+    withLocalEngine();
+    writeLlmKey('openai', 'sk-secret');
+    writeLocalEngineSelected(true);
+    expect(readGenerationKey()?.tier).toBe('local');
+    writeLlmKey('openai', 'sk-secret');
+    expect(readGenerationKey()?.tier).toBe('own');
+  });
+
+  it('ignores a pick the server no longer offers (the run would be refused)', () => {
+    writeLlmKey('openai', 'sk-secret');
+    writeLocalEngineSelected(true);
+    expect(readGenerationKey()).toEqual({ tier: 'own', provider: 'openai', model: null });
   });
 });
 

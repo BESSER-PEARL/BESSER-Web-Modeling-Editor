@@ -1,7 +1,8 @@
 /**
- * What the next Spec-Driven generation will use (own key, free tier or
- * nothing), shown beside the chat; clicking it opens the key dialog. In the
- * desktop app with a CLI engine and no key, it names the engine instead.
+ * What the next Spec-Driven generation will use (own key, free tier, the
+ * server's local engine or nothing), shown beside the chat; clicking it opens
+ * the key dialog. In the desktop app with a CLI engine the backend cannot run
+ * generation on, and no key, it names the assistant's engine instead.
  */
 
 import React from 'react';
@@ -30,6 +31,7 @@ export function desktopEngineLabelKey(): string | null {
 }
 
 export function generationKeyLabel(key: GenerationKey, t: TFunction): string {
+  if (key.tier === 'local') return key.label || t('assistant.generationKey.engineClaudeCode');
   if (key.tier === 'own') {
     return t('assistant.generationKey.own', {
       provider: llmProviderLabel(key.provider ?? ''),
@@ -51,7 +53,7 @@ export const GenerationKeyChip: React.FC<{ onClick: () => void; className?: stri
   const title = engineKey
     ? t('assistant.generationKey.engineTitle', { engine: label })
     : t('assistant.generationKey.title', { label });
-  const Icon = engineKey ? SquareTerminal : key.tier === 'free' ? Sparkles : KeyRound;
+  const Icon = engineKey || key.tier === 'local' ? SquareTerminal : key.tier === 'free' ? Sparkles : KeyRound;
   return (
     <button
       type="button"

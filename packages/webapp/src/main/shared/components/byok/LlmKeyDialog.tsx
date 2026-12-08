@@ -31,18 +31,17 @@ import {
 import {
   clearLlmKey,
   isAssistantKeyProvider,
-  isKeyProvider,
-  KEY_PROVIDERS,
   readFreeTierModel,
   readFreeTierSelected,
   readLlmBudget,
   readLlmKey,
+  readLocalEngineSelected,
   requestAssistantKeyArm,
   writeFreeTierModel,
   writeFreeTierSelected,
   writeLlmBudget,
   writeLlmKey,
-  type KeyProvider,
+  writeLocalEngineSelected,
   type LlmProvider,
 } from '../../services/llmKeyStorage';
 import { isPilotSession } from '@/main/shared/services/telemetry/pilotTelemetry';
@@ -56,7 +55,11 @@ import {
   peekSpecDrivenConfig,
   type SpecDrivenCatalogProvider,
   type SpecDrivenFreeTier,
+  type SpecDrivenLocalEngine,
 } from '../../services/specDrivenConfig';
+import { FREE_PROVIDER_OPTION, localEngineOption, PROVIDER_OPTIONS, type ProviderOption } from './providerOptions';
+
+export { llmProviderLabel, PROVIDER_OPTIONS } from './providerOptions';
 
 const DEFAULT_LOCAL_BASE_URL = 'http://localhost:11434/v1';
 
@@ -129,94 +132,6 @@ export interface LlmKeyDialogProps {
   surface?: LlmKeyDialogSurface;
 }
 
-interface ProviderOption {
-  value: LlmProvider;
-  label: string;
-  placeholder: string;
-  hint: string;
-  expectedPrefix: string;
-}
-
-type ProviderCopy = Omit<ProviderOption, 'value'>;
-
-const PROVIDER_COPY: Record<KeyProvider, ProviderCopy> = {
-  anthropic: {
-    label: 'Anthropic (Claude)',
-    placeholder: 'sk-ant-...',
-    hint: 'Keys typically start with sk-ant-',
-    expectedPrefix: 'sk-ant-',
-  },
-  openai: {
-    label: 'OpenAI (GPT)',
-    placeholder: 'sk-...',
-    hint: 'Keys typically start with sk-',
-    expectedPrefix: 'sk-',
-  },
-  mistral: {
-    label: 'Mistral',
-    placeholder: 'Your Mistral API key',
-    hint: 'Paste your Mistral API key (no fixed prefix)',
-    expectedPrefix: '',
-  },
-  nebius: {
-    label: 'Nebius Token Factory',
-    placeholder: 'Your Nebius Token Factory API key',
-    hint:
-      'Open-weight models on Nebius. Powers the Spec-Driven generator; the ' +
-      'modeling assistant keeps using its default model. No fixed key prefix.',
-    expectedPrefix: '',
-  },
-  // Gateways whose endpoint, models and wording come from the server's model
-  // catalog; offered only where the server lists them.
-  pia: {
-    label: 'PIA (LIST)',
-    placeholder: 'sk-...',
-    hint: 'Your personal gateway key.',
-    expectedPrefix: '',
-  },
-  gateway: {
-    label: 'Gateway',
-    placeholder: 'Your API key',
-    hint: 'Your personal gateway key.',
-    expectedPrefix: '',
-  },
-  local: {
-    label: 'Local (self-hosted)',
-    placeholder: 'ollama (any value)',
-    hint: 'A local OpenAI-compatible server (Ollama, llama.cpp, vLLM, LM Studio…). Most need no key — leave it as "ollama".',
-    expectedPrefix: '',
-  },
-};
-
-/** The key providers, in LLM_PROVIDERS order; 'free' has its own option below. */
-export const PROVIDER_OPTIONS: readonly ProviderOption[] = KEY_PROVIDERS.map((value) => ({
-  value,
-  ...PROVIDER_COPY[value],
-}));
-
-/** A provider's display name: the server catalog's, else the built-in one. */
-export function llmProviderLabel(provider: string): string {
-  const entry = peekSpecDrivenConfig()?.providers.find((p) => p.id === provider);
-  if (entry) return entry.label;
-  return isKeyProvider(provider) ? PROVIDER_COPY[provider].label : provider;
-}
-
-/**
- * The keyless free tier. Offered in the dropdown only when the backend
- * advertises it (GET /spec-driven/config → free_tier.available), so a deploy
- * without the hosted endpoint never shows an option that cannot run. Selecting
- * it hides the API-key input; the model comes from the server's free-model
- * list. Applies to the Spec-Driven generator — the assistant keeps using the
- * stored BYOK key (or its server default) unchanged.
- */
-const FREE_PROVIDER_OPTION: ProviderOption = {
-  value: 'free',
-  label: 'Free — included, no key required',
-  placeholder: '',
-  hint: 'Runs on the server-hosted free models. No API key required.',
-  expectedPrefix: '',
-};
-
 /**
  * 'local' sends the user's own base URL, which the BACKEND must reach — so it
  * only works when the WME backend runs locally. A short note is shown under
@@ -277,6 +192,7 @@ const FALLBACK_MODEL_PRESETS: Record<LlmProvider, readonly ModelPreset[]> = {
   gateway: [],
   local: [{ value: 'qwen2.5-coder:7b', label: 'qwen2.5-coder:7b' }],
   free: [{ value: DEFAULT_MODEL_VALUE, label: 'Server default (no key required)' }],
+  'claude-code': [],
 };
 
 type ModelPresets = Record<LlmProvider, readonly ModelPreset[]>;
@@ -285,14 +201,15 @@ type ModelPresets = Record<LlmProvider, readonly ModelPreset[]>;
 function _modelPresets(catalog: readonly SpecDrivenCatalogProvider[]): ModelPresets {
   const presets: ModelPresets = { ...FALLBACK_MODEL_PRESETS };
   for (const entry of catalog) {
-    if (entry.id in presets && entry.id !== 'free') {
+    if (entry.id in presets && entry.id !== 'free' && entry.id !== 'claude-code') {
       // The default-flagged model first, so pia/local preselect it.
       const models = [...entry.models].sort((a, b) => Number(b.default) - Number(a.default));
       presets[entry.id as LlmProvider] = models.map((m) => ({ value: m.id, label: m.label }));
     }
   }
   for (const provider of Object.keys(presets) as LlmProvider[]) {
-    if (provider !== 'free') presets[provider] = [...presets[provider], CUSTOM_MODEL_PRESET];
+    if (provider !== 'free' && provider !== 'claude-code')
+      presets[provider] = [...presets[provider], CUSTOM_MODEL_PRESET];
   }
   return presets;
 }
@@ -329,6 +246,7 @@ const CUSTOM_MODEL_PLACEHOLDER: Record<LlmProvider, string> = {
   gateway: 'e.g. vendor/model-name',
   local: 'e.g. qwen2.5-coder:14b',
   free: '',
+  'claude-code': '',
 } as const;
 
 // Stored ids that were presets before and now have a preset under another
@@ -426,6 +344,8 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   // option that cannot run.
   const [freeTier, setFreeTier] = useState<SpecDrivenFreeTier>(FALLBACK_SMART_GEN_CONFIG.free_tier);
   const [freeModelChoice, setFreeModelChoice] = useState<string>('');
+  // The server's local engine (desktop app: the user's installed CLI); unavailable until the config says so.
+  const [localEngine, setLocalEngine] = useState<SpecDrivenLocalEngine>(FALLBACK_SMART_GEN_CONFIG.local_engine);
   // Ref mirror of providerLockedByUser for the async config callback below —
   // a manual provider pick made while the config is still loading must not be
   // overridden by the free-tier preselect.
@@ -440,10 +360,14 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const modelPresets = useMemo(() => _modelPresets(catalog), [catalog]);
   const providerOptions = useMemo(() => _providerOptions(catalog), [catalog]);
 
-  // The keyless Free tier is offered first whenever the backend advertises it.
+  // The local engine, then the keyless Free tier, first whenever the backend advertises them.
   const visibleProviderOptions = useMemo(
-    () => (freeTier.available ? [FREE_PROVIDER_OPTION, ...providerOptions] : providerOptions),
-    [freeTier.available, providerOptions],
+    () => [
+      ...(localEngine.available && localEngine.label ? [localEngineOption(localEngine.label)] : []),
+      ...(freeTier.available ? [FREE_PROVIDER_OPTION] : []),
+      ...providerOptions,
+    ],
+    [localEngine, freeTier.available, providerOptions],
   );
 
   // Provider, model and base URL from the stored key, for the providers this
@@ -456,7 +380,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     // A stored provider this server does not offer (a pia key on a server
     // without the gateway, a local key on the hosted editor) would otherwise
     // render a provider that isn't in the list.
-    if (nextProvider !== 'free' && !offered.some((p) => p.value === nextProvider)) {
+    if (nextProvider !== 'free' && nextProvider !== 'claude-code' && !offered.some((p) => p.value === nextProvider)) {
       nextProvider = 'anthropic';
     }
     setProvider(nextProvider);
@@ -487,6 +411,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
     void getSpecDrivenConfig().then((cfg) => {
       if (cancelled) return;
       setFreeTier(cfg.free_tier);
+      setLocalEngine(cfg.local_engine);
       setCaps(cfg.caps);
       setCatalog(cfg.providers);
       // Opened before any config had loaded: the form was filled from the
@@ -519,6 +444,11 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
       ) {
         setProvider('free');
       }
+      // The local engine when it is what the next run uses: picked, or no key and no free tier picked.
+      const localIsCurrent = readLocalEngineSelected() || (readLlmKey() === null && !readFreeTierSelected());
+      if (cfg.local_engine.available && !preferKeyEntry && localIsCurrent && !providerLockedRef.current) {
+        setProvider('claude-code');
+      }
     });
     return () => {
       cancelled = true;
@@ -550,6 +480,9 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   }, [provider, modelChoice, modelPresets]);
 
   const isFreeProvider = provider === 'free';
+  const isLocalEngine = provider === 'claude-code';
+  // Neither takes a key or a model.
+  const isKeyless = isFreeProvider || isLocalEngine;
   // The server's free-model allowlist. A choice is offered only when it holds
   // more than one entry (primary + configured fallback).
   const freeModels = freeTier.models;
@@ -568,7 +501,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   const keepsStoredKey = typedKey.length === 0 && storedKeyForProvider.length > 0;
   const trimmedKey = keepsStoredKey ? storedKeyForProvider : typedKey;
   // The free tier needs no key, so it is always saveable when selected.
-  const canSave = isFreeProvider || trimmedKey.length > 0 || removePending;
+  const canSave = isKeyless || trimmedKey.length > 0 || removePending;
 
   const selectedProvider = useMemo(
     () =>
@@ -585,16 +518,16 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
   // would otherwise infer 'openai'), and 'local' keys are arbitrary. 'free'
   // has no key at all, so there is nothing to infer against.
   const providerMismatch =
-    !isFreeProvider && !_isCustomEndpoint(provider) && inferredProvider !== null && inferredProvider !== provider;
+    !isKeyless && !_isCustomEndpoint(provider) && inferredProvider !== null && inferredProvider !== provider;
 
   useEffect(() => {
     if (providerLockedByUser) return;
-    if (isFreeProvider) return; // never auto-switch away from the free tier
+    if (isKeyless) return; // never auto-switch away from the free tier or the local engine
     if (_isCustomEndpoint(provider)) return; // never auto-switch away from pia/local
     if (inferredProvider === null) return;
     if (inferredProvider === provider) return;
     setProvider(inferredProvider);
-  }, [inferredProvider, provider, providerLockedByUser, isFreeProvider]);
+  }, [inferredProvider, provider, providerLockedByUser, isKeyless]);
 
   const handleProviderChange = (next: LlmProvider) => {
     setProvider(next);
@@ -656,7 +589,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
 
   const handleSave = () => {
     if (!canSave) return;
-    if (removePending && !isFreeProvider && trimmedKey.length === 0) {
+    if (removePending && !isKeyless && trimmedKey.length === 0) {
       commitRemoval();
       setSaveError(null);
       toast.success(t('shared.byok.toast.keyRemoved'));
@@ -691,6 +624,18 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
         apiKey: '',
         model: readFreeTierModel() ?? '',
       });
+      onOpenChange(false);
+      return;
+    }
+    // Local engine: like the free tier, a flag of its own; the stored key stays for the assistant.
+    if (isLocalEngine) {
+      if (removePending) commitRemoval();
+      writeLocalEngineSelected(true);
+      persistRunBudget();
+      setSaveError(null);
+      track('local_engine_selected', { provider, surface });
+      toast.success(t('shared.byok.toast.localEngineSelected', { engine: localEngine.label ?? provider }));
+      onSaved?.({ provider, apiKey: '', model: '' });
       onOpenChange(false);
       return;
     }
@@ -843,6 +788,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
                 quality is lower than the paid providers.
               </p>
             )}
+            {isLocalEngine && <p className="text-xs text-muted-foreground">{t('shared.byok.localEngine.note')}</p>}
             {LOCAL_BACKEND_NOTE[provider] && <p className="text-xs text-warning">{LOCAL_BACKEND_NOTE[provider]}</p>}
           </div>
 
@@ -901,7 +847,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
             </div>
           )}
 
-          {!isFreeProvider && (
+          {!isKeyless && (
             <div className="space-y-1.5">
               <Label htmlFor="llm-key-api-key">API Key</Label>
               <SecretInput
@@ -946,7 +892,7 @@ export const LlmKeyDialog: React.FC<LlmKeyDialogProps> = ({
             </div>
           )}
 
-          {!isFreeProvider && (
+          {!isKeyless && (
             <div className="space-y-1.5">
               <Label htmlFor="llm-key-model">Model (optional)</Label>
               <select
