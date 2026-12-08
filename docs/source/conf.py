@@ -19,8 +19,8 @@ project = "BESSER Web Modeling Editor"
 copyright = f"{datetime.now():%Y}, BESSER"
 author = "BESSER"
 
-# The editor ships with the coordinated BESSER v8 release.
-release = "8.9.4"
+# The editor ships with the coordinated BESSER v9 release.
+release = "9.0.0"
 version = "8.9"
 html_title = "BESSER Web Modeling Editor"
 
