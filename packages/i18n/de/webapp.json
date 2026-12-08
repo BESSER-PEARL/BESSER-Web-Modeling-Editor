@@ -183,6 +183,7 @@
       "goLive": "Von GitHub aus online gehen",
       "testLink": "Testlink erstellen",
       "testLinkNeedsWebApp": "Benötigt ein Klassendiagramm und eine GUI",
+      "testLinkNeedsAppHost": "Nicht mit dem Backend auf diesem Computer: Testlinks brauchen einen BESSER-App-Host",
       "showTestApp": "Test-App im Editor anzeigen",
       "hideTestApp": "Test-App ausblenden"
     },

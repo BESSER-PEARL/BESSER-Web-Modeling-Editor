@@ -183,6 +183,7 @@
       "goLive": "Mettre en ligne depuis GitHub",
       "testLink": "Obtenir un lien de test",
       "testLinkNeedsWebApp": "Nécessite un diagramme de classes et une interface graphique",
+      "testLinkNeedsAppHost": "Indisponible avec le backend de cet ordinateur : les liens de test nécessitent un hébergeur d'applications BESSER",
       "showTestApp": "Afficher l'application de test dans l'éditeur",
       "hideTestApp": "Masquer l'application de test"
     },

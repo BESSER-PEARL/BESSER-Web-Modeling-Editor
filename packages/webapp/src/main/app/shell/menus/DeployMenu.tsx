@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { getDesktopApi } from '../../../shared/types/desktop';
 import { HeaderTooltip } from './HeaderTooltip';
 
 interface DeployMenuProps {
@@ -19,7 +20,7 @@ interface DeployMenuProps {
   deployGoesLive?: boolean;
   onGitHubLogin: () => void;
   onOpenDeployDialog: () => void;
-  /** Set when the server offers test links; the item is hidden otherwise. */
+  /** Set when the server offers test links; the item is hidden otherwise (disabled, with the reason, on the desktop's own backend). */
   onOpenTestLink?: () => void;
   /** The project has a web app (a class diagram and a GUI) to put on a test link. */
   canGetTestLink?: boolean;
@@ -28,26 +29,36 @@ interface DeployMenuProps {
   isAppPreviewOpen?: boolean;
 }
 
-/** "Get a test link": no GitHub sign-in, only a web app in the project. Also in the More menu. */
-export const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOpen: () => void }> = ({
+/**
+ * The desktop app's own backend has no app host (BESSER's test links run on a separate server), so its
+ * capabilities never offer test links: the item stays, disabled, and says why instead of disappearing.
+ */
+export const testLinkMissingOnLocalBackend = (): boolean => getDesktopApi()?.runtime.activeBackend === 'local';
+
+/**
+ * "Get a test link": no GitHub sign-in, only a web app in the project. Also in the More menu. Without
+ * `onOpen` (the server offers no test links) it is shown disabled with the reason.
+ */
+export const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOpen?: () => void }> = ({
   enabled,
   hintId,
   onOpen,
 }) => {
   const { t } = useTranslation();
+  const usable = enabled && onOpen !== undefined;
   return (
     <>
       <DropdownMenuItem
-        onClick={enabled ? onOpen : undefined}
-        disabled={!enabled}
-        aria-describedby={enabled ? undefined : hintId}
+        onClick={usable ? onOpen : undefined}
+        disabled={!usable}
+        aria-describedby={usable ? undefined : hintId}
       >
         <Link2 className="mr-2 size-4" />
         {t('menu.deploy.testLink')}
       </DropdownMenuItem>
-      {!enabled && (
+      {!usable && (
         <p id={hintId} className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
-          {t('menu.deploy.testLinkNeedsWebApp')}
+          {onOpen ? t('menu.deploy.testLinkNeedsWebApp') : t('menu.deploy.testLinkNeedsAppHost')}
         </p>
       )}
     </>
@@ -108,7 +119,7 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
             {publishHint}
           </p>
         )}
-        {onOpenTestLink && (
+        {(onOpenTestLink || testLinkMissingOnLocalBackend()) && (
           <TestLinkMenuItem enabled={canGetTestLink} hintId="deploy-test-link-hint" onOpen={onOpenTestLink} />
         )}
         {onToggleAppPreview && (

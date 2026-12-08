@@ -183,6 +183,7 @@
       "goLive": "Posa en línia des de GitHub",
       "testLink": "Obtenir un enllaç de prova",
       "testLinkNeedsWebApp": "Cal un diagrama de classes i una GUI",
+      "testLinkNeedsAppHost": "No disponible amb el backend d'aquest ordinador: els enllaços de prova necessiten un servidor d'aplicacions de BESSER",
       "showTestApp": "Mostra l'aplicació de prova a l'editor",
       "hideTestApp": "Amaga l'aplicació de prova"
     },

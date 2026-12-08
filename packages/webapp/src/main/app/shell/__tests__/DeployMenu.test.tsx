@@ -70,6 +70,23 @@ describe('DeployMenu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Get a test link' })).not.toBeInTheDocument();
   });
 
+  it("says why there is no test link on the desktop app's own backend", () => {
+    (window as unknown as { besserDesktop?: unknown }).besserDesktop = {
+      isDesktop: true,
+      runtime: { backendUrl: 'http://127.0.0.1:19000/besser_api', agentWsUrl: '', activeBackend: 'local' },
+    };
+    try {
+      renderOpen({ canGetTestLink: true });
+      const item = screen.getByRole('menuitem', { name: 'Get a test link' });
+      expect(item).toHaveAttribute('data-disabled');
+      expect(item).toHaveAccessibleDescription(
+        'Not with the backend on this computer: test links need a BESSER app host',
+      );
+    } finally {
+      delete (window as unknown as { besserDesktop?: unknown }).besserDesktop;
+    }
+  });
+
   it('offers a test link without GitHub when the project has a web app', () => {
     const onOpenTestLink = vi.fn();
     renderOpen({ isAuthenticated: false, onOpenTestLink, canGetTestLink: true });

@@ -183,6 +183,7 @@
       "goLive": "Go live from GitHub",
       "testLink": "Get a test link",
       "testLinkNeedsWebApp": "Needs a class diagram and a GUI",
+      "testLinkNeedsAppHost": "Not with the backend on this computer: test links need a BESSER app host",
       "showTestApp": "Show the test app in the editor",
       "hideTestApp": "Hide the test app"
     },

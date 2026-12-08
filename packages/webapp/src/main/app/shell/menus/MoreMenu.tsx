@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LanguageRadioItems } from '../LanguageSelector';
 import { HeaderTooltip } from './HeaderTooltip';
-import { TestLinkMenuItem } from './DeployMenu';
+import { TestLinkMenuItem, testLinkMissingOnLocalBackend } from './DeployMenu';
 import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface MoreMenuProps {
@@ -106,7 +106,7 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
             {publishHint}
           </p>
         )}
-        {onOpenTestLink && (
+        {(onOpenTestLink || testLinkMissingOnLocalBackend()) && (
           <TestLinkMenuItem enabled={canGetTestLink} hintId="more-test-link-hint" onOpen={onOpenTestLink} />
         )}
         <DropdownMenuSeparator />
