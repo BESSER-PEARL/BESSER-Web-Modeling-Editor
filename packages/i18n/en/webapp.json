@@ -4218,6 +4218,23 @@
       "failed": "Semantic check failed: {{error}}",
       "errorsLabel": "Errors:",
       "warningsLabel": "Warnings:"
+    },
+    "findings": {
+      "title": "Quality check findings",
+      "close": "Close the findings",
+      "summary": "The quality check found {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errors",
+      "warningCount_one": "1 warning",
+      "warningCount_other": "{{count}} warnings",
+      "showDetails": "Show details",
+      "showOnCanvas": "Show on the canvas",
+      "notOnCanvas": "Not linked to an element of this diagram",
+      "severity": {
+        "error": "Error",
+        "warning": "Warning",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

@@ -4218,6 +4218,23 @@
       "element": "element",
       "unnamedProfile": "perfil sense nom",
       "conflict": "Conflicte de personalització al perfil {{profile}}: el camp \"{{field}}\" té valors incompatibles: {{details}}."
+    },
+    "findings": {
+      "title": "Resultats del control de qualitat",
+      "close": "Tanca els resultats",
+      "summary": "El control de qualitat ha trobat {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errors",
+      "warningCount_one": "1 avís",
+      "warningCount_other": "{{count}} avisos",
+      "showDetails": "Mostra els detalls",
+      "showOnCanvas": "Mostra al llenç",
+      "notOnCanvas": "No vinculat a cap element d'aquest diagrama",
+      "severity": {
+        "error": "Error",
+        "warning": "Avís",
+        "info": "Informació"
+      }
     }
   },
   "quantum": {

@@ -4218,6 +4218,23 @@
       "element": "elemento",
       "unnamedProfile": "perfil sin nombre",
       "conflict": "Conflicto de personalización en el perfil {{profile}}: el campo \"{{field}}\" tiene valores incompatibles: {{details}}."
+    },
+    "findings": {
+      "title": "Resultados del control de calidad",
+      "close": "Cerrar los resultados",
+      "summary": "El control de calidad encontró {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errores",
+      "warningCount_one": "1 advertencia",
+      "warningCount_other": "{{count}} advertencias",
+      "showDetails": "Ver detalles",
+      "showOnCanvas": "Mostrar en el lienzo",
+      "notOnCanvas": "No vinculado a ningún elemento de este diagrama",
+      "severity": {
+        "error": "Error",
+        "warning": "Advertencia",
+        "info": "Información"
+      }
     }
   },
   "quantum": {

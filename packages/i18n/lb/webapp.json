@@ -4218,6 +4218,23 @@
       "element": "Element",
       "unnamedProfile": "Profil ouni Numm",
       "conflict": "Personaliséierungskonflikt am Profil {{profile}}: D'Feld \"{{field}}\" huet inkompatibel Wäerter: {{details}}."
+    },
+    "findings": {
+      "title": "Resultater vun der Qualitéitskontroll",
+      "close": "Resultater zoumaachen",
+      "summary": "D'Qualitéitskontroll huet {{counts}} fonnt.",
+      "errorCount_one": "1 Feeler",
+      "errorCount_other": "{{count}} Feeler",
+      "warningCount_one": "1 Warnung",
+      "warningCount_other": "{{count}} Warnungen",
+      "showDetails": "Detailer weisen",
+      "showOnCanvas": "Op der Zeechefläch weisen",
+      "notOnCanvas": "Mat kengem Element vun dësem Diagramm verbonnen",
+      "severity": {
+        "error": "Feeler",
+        "warning": "Warnung",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

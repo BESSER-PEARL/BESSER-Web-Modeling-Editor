@@ -230,6 +230,8 @@ export interface AnalyticsEvents {
     diagram_type?: string;
     reason: 'no_project' | 'not_supported' | 'no_diagram' | 'empty_diagram' | 'exception';
   } & Partial<ErrorProperties>;
+  /** A finding of the quality-check panel clicked: its elements selected and centred. */
+  quality_check_finding_focused: { severity: 'error' | 'warning' | 'info'; element_count: number };
   /** Local deploy refused before it started (no diagram open, invalid names). */
   local_deploy_blocked: { generator_type: string; reason: 'no_diagram' | 'invalid_input' | 'validation' | 'warnings_declined' | 'request' };
   local_deploy_succeeded: { duration_ms: number };

@@ -1,3 +1,4 @@
+import React from 'react';
 import { toast } from 'react-toastify';
 import { getProfileRepairHost } from './profileRepairHost';
 import { reportError } from '../errors/reportError';
@@ -13,6 +14,8 @@ import { flattenUserDiagramForBackend, readUserBoxName } from '../../utils/user-
 import { collectPersonalizationConflicts } from '../../utils/validate-user-profile-personalization';
 import { describeNetworkError, isNetworkError } from '../../utils/describeNetworkError';
 import { stripStatusEmoji } from './stripStatusEmoji';
+import { clearValidationFindings, setValidationFindings, type ValidationFinding } from './validationFindings';
+import { ValidationFindingsToast } from './ValidationFindingsToast';
 
 
 /**
@@ -46,6 +49,7 @@ interface ValidationResultLike {
   valid_constraints?: string[];
   invalid_constraints?: string[];
   ocl_message?: string;
+  findings?: ValidationFinding[];
 }
 
 /**
@@ -102,6 +106,31 @@ function showValidationResultToast(result: ValidationResultLike, style: CSSPrope
 }
 
 /**
+ * A result whose findings (BESSER 9.0 on) include errors or warnings: keeps them for the findings
+ * panel and raises one summary toast that opens it. False for a result without findings (an older
+ * backend: the full-text toast) or without problems (the success toast).
+ */
+function showFindingsToast(result: ValidationResultLike): boolean {
+  if (!Array.isArray(result.findings)) return false;
+  const errors = result.findings.filter((finding) => finding.severity === 'error').length;
+  const warnings = result.findings.filter((finding) => finding.severity === 'warning').length;
+  if (errors + warnings === 0) return false;
+  setValidationFindings(result.findings);
+  const options = {
+    toastId: replaceResultToast(),
+    position: 'top-right' as const,
+    autoClose: errors > 0 ? 12000 : 8000,
+    closeOnClick: true,
+    pauseOnHover: true,
+    draggable: true,
+  };
+  const content = React.createElement(ValidationFindingsToast, { errors, warnings });
+  if (errors > 0) reportError(content, options);
+  else toast.warning(content, options);
+  return true;
+}
+
+/**
  * `onlyProblems`: for validation run as a precondition (e.g. before Generate),
  * whose caller reports its own success -- a passing run raises no result toast.
  *
@@ -130,6 +159,7 @@ export async function validateDiagram(
 
   if (!suppressToasts) {
     toast.dismiss(VALIDATION_TOAST_ID);
+    clearValidationFindings();
   }
 
   try {
@@ -298,7 +328,7 @@ export async function validateDiagram(
       toast.dismiss(VALIDATION_TOAST_ID);
     }
 
-    if (!suppressToasts) {
+    if (!suppressToasts && !showFindingsToast(result)) {
       showValidationResultToast(result, longToastStyle, onlyProblems);
     }
 
