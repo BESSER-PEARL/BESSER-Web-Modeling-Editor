@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_TOKEN_HEADER, localTokenFor, localTokenHeaders, withLocalTokenParam } from '../localServiceAuth';
 import { getAgentSimulationWebSocketUrl } from '../agentSimulation';
 import { ApiClient } from '../api-client';
+import { finishSpecDrivenRun } from '../specDriven';
+import { finishSpecDrivenUrl } from '../../constants/constant';
 import type { DesktopRuntime } from '../../types/desktop';
 
 const TOKEN = 'f'.repeat(64);
@@ -88,5 +90,21 @@ describe('the desktop local token', () => {
     await new ApiClient('https://editor.besser-pearl.org/besser_api').get('/x');
     const headers = new Headers((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
     expect(headers.get(LOCAL_TOKEN_HEADER)).toBeNull();
+  });
+
+  it('goes out with the raw Finish now request, and only to the local backend', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"status":"finishing"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const url = finishSpecDrivenUrl('run-1');
+    setRuntime({ backendUrl: new URL(url).origin + '/besser_api' });
+    expect(await finishSpecDrivenRun('run-1')).toBe(true);
+    const [calledUrl, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(calledUrl).toBe(url);
+    expect(new Headers(init.headers).get(LOCAL_TOKEN_HEADER)).toBe(TOKEN);
+
+    fetchMock.mockClear();
+    setRuntime({ activeBackend: 'hosted' });
+    await finishSpecDrivenRun('run-1');
+    expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toBeUndefined();
   });
 });
