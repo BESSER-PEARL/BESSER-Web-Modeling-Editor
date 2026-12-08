@@ -36,6 +36,13 @@ export type SpecDrivenFreeModel = Schemas['FreeTierModelResponse'];
 export type SpecDrivenFreeTier = Omit<Schemas['FreeTierResponse'], 'pilot_model'> &
   Partial<Pick<Schemas['FreeTierResponse'], 'pilot_model'>>;
 
+/**
+ * The user's own installed AI CLI the server may run a generation on instead of
+ * an API key (a desktop app's own backend only). `provider` is the run's
+ * `provider` value for it, `label` its name in the UI.
+ */
+export type SpecDrivenLocalEngine = Schemas['LocalEngineResponse'];
+
 /** One model a provider offers in the key dialog. */
 export type SpecDrivenCatalogModel = Schemas['CatalogModelResponse'];
 
@@ -73,6 +80,8 @@ export interface SpecDrivenConfig {
    * to its built-in minimal lists.
    */
   providers: SpecDrivenCatalogProvider[];
+  /** The local engine; unavailable when the server does not offer it (or is too old to say). */
+  local_engine: SpecDrivenLocalEngine;
 }
 
 /**
@@ -105,6 +114,7 @@ export const FALLBACK_SMART_GEN_CONFIG: SpecDrivenConfig = {
   // surface a free option that would 500.
   free_tier: { available: false, model: null, models: [] },
   providers: [],
+  local_engine: { available: false, provider: null, label: null },
 };
 
 const _isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -157,7 +167,18 @@ function _normalize(raw: unknown): SpecDrivenConfig {
           }
         : FALLBACK_SMART_GEN_CONFIG.free_tier,
     providers: _normalizeProviders(data.providers),
+    local_engine: _normalizeLocalEngine(data.local_engine),
   };
+}
+
+/** Available only with a provider and a label this editor can run; anything else is unavailable. */
+function _normalizeLocalEngine(raw: unknown): SpecDrivenLocalEngine {
+  const entry = raw as Partial<SpecDrivenLocalEngine> | null | undefined;
+  const label = _optionalString(entry?.label)?.trim();
+  if (entry?.available !== true || entry.provider !== 'claude-code' || !label) {
+    return FALLBACK_SMART_GEN_CONFIG.local_engine;
+  }
+  return { available: true, provider: entry.provider, label };
 }
 
 const _optionalString = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value : null);

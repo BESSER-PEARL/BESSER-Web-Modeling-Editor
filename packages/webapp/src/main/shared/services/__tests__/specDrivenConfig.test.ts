@@ -264,6 +264,28 @@ describe('getSpecDrivenConfig', () => {
     expect((await getSpecDrivenConfig()).providers).toEqual([]);
   });
 
+  it("reads the server's local engine (the desktop app's installed CLI)", async () => {
+    const local_engine = { available: true, provider: 'claude-code', label: 'Claude Code (your installed CLI)' };
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ ...BACKEND_CONFIG, local_engine }), { status: 200 }));
+    expect((await getSpecDrivenConfig()).local_engine).toEqual(local_engine);
+  });
+
+  it.each([
+    ['an older server without the field', undefined],
+    ['null', null],
+    ['not available', { available: false, provider: null, label: null }],
+    ['a provider this editor cannot run', { available: true, provider: 'codex', label: 'Codex' }],
+    ['no label', { available: true, provider: 'claude-code', label: '  ' }],
+    ['a non-boolean flag', { available: 'yes', provider: 'claude-code', label: 'Claude Code' }],
+  ])('treats %s as no local engine', async (_case, local_engine) => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ ...BACKEND_CONFIG, local_engine }), { status: 200 }));
+    expect((await getSpecDrivenConfig()).local_engine).toEqual({ available: false, provider: null, label: null });
+  });
+
   it('has nothing to peek before a successful load', async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error('down'));
     await getSpecDrivenConfig();
