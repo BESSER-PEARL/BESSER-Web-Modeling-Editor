@@ -1743,6 +1743,8 @@
       "lifetimeHours_other": "{{count}} heures",
       "generateAgain": "Générer à nouveau",
       "rebuildAfterExpiry": "L'exécution précédente ne peut plus être modifiée sur place : l'application est donc reconstruite à partir du modèle et de la demande d'origine.",
+      "droppedEvents": "Certaines mises à jour de texte en direct ont été ignorées. Le résultat final n'est pas affecté.",
+      "lostEvents": "Certaines mises à jour de progression n'ont pas pu être affichées. Le résultat final et le téléchargement ne sont pas affectés ; rouvrez l'exécution pour voir son résultat enregistré.",
       "downloadUntil": "Téléchargement disponible jusqu'à {{time}}.",
       "downloadAndGithubUntil": "Téléchargement disponible jusqu'à {{download}} ; enregistrement sur GitHub jusqu'à {{github}}.",
       "expiredNoLifetime": "Ce résultat n'est plus disponible sur le serveur. Relancez la génération pour en obtenir une nouvelle copie.",
@@ -1814,6 +1816,12 @@
     },
     "openingGitHubSave": "Ouverture de « Enregistrer sur GitHub ».",
     "runTrace": {
+      "toolStatus": {
+        "executing": "Démarré",
+        "done": "Terminé",
+        "error": "Échec",
+        "skipped": "Ignoré"
+      },
       "firstCheck": "Première vérification",
       "recheck": "Nouvelle vérification après la tentative de correction {{attempt}}",
       "restored": "La meilleure version antérieure a été livrée",

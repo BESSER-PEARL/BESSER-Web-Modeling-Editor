@@ -8,7 +8,8 @@
 
 import { SMART_GEN_ENDPOINT, resumeSpecDrivenUrl, specDrivenRunEventsUrl } from '../../../shared/constants/constant';
 import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
-import { SseHttpError, streamSse } from '../../../shared/api/sseClient';
+import { runPrincipalHeaders, runPrincipalHeadersMinting } from '../../../shared/api/runPrincipal';
+import { SseHttpError, type StreamSseOptions, streamSse } from '../../../shared/api/sseClient';
 
 /**
  * Liveness bound for the run stream. The backend's cost emitter puts a
@@ -471,10 +472,28 @@ async function* withDurableReconnect(
       : streamSse<SpecDrivenEvent>(specDrivenRunEventsUrl(runId, lastSequence), undefined, {
           method: 'GET',
           signal,
+          headers: runPrincipalHeaders(),
           stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
           responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
         });
   }
+}
+
+/**
+ * `streamSse` for generate and resume, with the tab's run principal. The
+ * request goes at once when the tab holds one, else after minting it.
+ */
+function streamWithRunPrincipal(
+  url: string,
+  body: unknown,
+  options: StreamSseOptions,
+): AsyncGenerator<SpecDrivenEvent, void, void> {
+  const held = runPrincipalHeaders();
+  if (held) return streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...held } });
+  return (async function* () {
+    const minted = await runPrincipalHeadersMinting();
+    yield* streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...minted } });
+  })();
 }
 
 /** Attach to a run that survived a page reload or component restart. */
@@ -484,6 +503,7 @@ export function followSpecDrivenRun(runId: string, afterSequence = 0): SpecDrive
   const initialEvents = streamSse<SpecDrivenEvent>(specDrivenRunEventsUrl(runId, cursor), undefined, {
     method: 'GET',
     signal: controller.signal,
+    headers: runPrincipalHeaders(),
     stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
     responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
   });
@@ -576,26 +596,22 @@ export function startSpecDrivenRun(params: StartSpecDrivenRunParams): SpecDriven
   const idempotencyKey = newIdempotencyKey();
 
   const attempt = () =>
-    streamSse<SpecDrivenEvent>(
-      params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT,
-      body,
-      {
-        signal: controller.signal,
-        headers: { 'Idempotency-Key': idempotencyKey },
-        onResponse: (response) => {
-          const runId = response.headers.get('X-BESSER-Run-Id')?.trim();
-          if (!runId || !/^[a-f0-9]{32}$/.test(runId)) return;
-          acceptedCursor.runId = runId;
-          params.onRunAccepted?.(runId);
-        },
-        // The backend heartbeats a cost tick every ~2s, so a minute of total
-        // silence is a dead transport — surface it instead of hanging forever.
-        stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
-        // And bound the handshake itself, which the stall watchdog cannot cover
-        // because it is only armed once the response exists.
-        responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+    streamWithRunPrincipal(params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT, body, {
+      signal: controller.signal,
+      headers: { 'Idempotency-Key': idempotencyKey },
+      onResponse: (response) => {
+        const runId = response.headers.get('X-BESSER-Run-Id')?.trim();
+        if (!runId || !/^[a-f0-9]{32}$/.test(runId)) return;
+        acceptedCursor.runId = runId;
+        params.onRunAccepted?.(runId);
       },
-    );
+      // The backend heartbeats a cost tick every ~2s, so a minute of total
+      // silence is a dead transport — surface it instead of hanging forever.
+      stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
+      // And bound the handshake itself, which the stall watchdog cannot cover
+      // because it is only armed once the response exists.
+      responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
+    });
 
   const initialEvents = startWithRetry(attempt(), attempt, controller.signal, () => Boolean(acceptedCursor.runId));
   const events = withDurableReconnect(initialEvents, controller.signal, acceptedCursor);

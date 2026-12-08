@@ -140,12 +140,13 @@ function showFindingsToast(result: ValidationResultLike): boolean {
  */
 /**
  * The backend's result, or `isValid: false` with the reason when it could not be had;
- * then `checkFailed` is set and `failure` holds the caught error (for analytics, never
- * shown). `empty` marks a diagram with nothing to check, which is reported valid but
- * was never checked.
+ * then `checkFailed` is set and `failure` holds the caught error (for analytics, never shown).
+ * `failure` is also the backend's own code when one of its checks could not run to the end
+ * (then `checkFailed` is not set), and absent when the diagram was checked. `empty` marks a
+ * diagram with nothing to check, which is reported valid but was never checked.
  */
 export type ValidateDiagramResult = Pick<ValidationResponse, 'isValid' | 'errors'> &
-  Partial<ValidationResponse> & { failure?: unknown; checkFailed?: boolean; empty?: boolean };
+  Partial<Omit<ValidationResponse, 'failure'>> & { failure?: unknown; checkFailed?: boolean; empty?: boolean };
 
 export async function validateDiagram(
   editor: BesserEditor | null | undefined,
@@ -343,7 +344,9 @@ export async function validateDiagram(
       showValidationResultToast(result, longToastStyle, onlyProblems);
     }
 
-    return result;
+    // The backend sends `failure: null` for a diagram it checked; callers test `failure !== undefined`.
+    const { failure, ...checked } = result;
+    return failure ? { ...checked, failure } : checked;
   } catch (error: unknown) {
     console.error('Error during validation:', error);
     if (!suppressToasts) {

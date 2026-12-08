@@ -188,7 +188,7 @@ First-class part of the app, with two independent backends.
 - The wire types come from the agent's JSON Schema: `services/generated/agent-protocol.schema.json` is a copy of the
   modeling-agent's `schemas/agent-protocol.schema.json`; `npm run api:agent-types --workspace=webapp` regenerates
   `agent-protocol.d.ts` and `agent-protocol-version.ts` from it (CI fails when they are stale), and
-  `assistant-types.ts` derives from them. That generated version is the *schema* version (2.6); on the wire the client
+  `assistant-types.ts` derives from them. That generated version is the *schema* version (2.7); on the wire the client
   sends `WIRE_PROTOCOL_VERSION` (`"2.0"`: released 8.1.x agents unwrap the v2 envelope only for exactly `"2.0"`,
   newer ones accept any 2.x) and warns (console, Sentry breadcrumb) only when the agent announces another major
   (`isCompatibleAgentProtocol`).
@@ -350,8 +350,8 @@ selector that also catches `window.localStorage`, casts, aliases and `document.d
 `shared/constants/constant.ts`; most are prefixed `besser_`, a few legacy ones (`github_session`,
 `umlAgentRateLimiterState`, ...) keep their old spelling so users keep their data. **Secrets and
 tab-scoped state go in `sessionStorage`, never `localStorage`**: the unified BYOK key
-(`besser_llm_api_key` / `_provider` / `_model` / `_base_url`), free-tier opt-in, run budget, and assistant
-UI state. One exception: the GitHub session id (`besser_github_session`) is in `localStorage` so the sign-in is
+(`besser_llm_api_key` / `_provider` / `_model` / `_base_url`), free-tier opt-in, run budget, the Spec-Driven run principal
+(`besser_run_principal`, `shared/api/runPrincipal.ts`), and assistant UI state. One exception: the GitHub session id (`besser_github_session`) is in `localStorage` so the sign-in is
 shared by tabs until the backend's 24-hour session ends; on a shared computer it stays until sign-out. Replace it
 with an HttpOnly cookie set by the backend; do not add other secrets to `localStorage`.
 `localStorage` holds projects (`besser_projects`, `besser_latest_project`, `besser_project_<id>`), preferences, `besser_assistant_user_id`, agent configs, and the spec-driven crash-recovery pointer (no key, prompt

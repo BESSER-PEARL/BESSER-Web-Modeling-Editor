@@ -1,12 +1,14 @@
 /**
  * Spec-Driven Agent calls (BESSER `routers/spec_driven_router.py`) other than
  * the run stream itself, which `streamSse` (./sseClient) carries. Raw `fetch`
- * stays for the two calls the stream transport and page unload need: the
- * events page (the stream's polling fallback reads the status and body of a
- * failure into an `SseHttpError`) and the fire-and-forget cancel.
+ * stays for the calls the stream transport and page unload need: the events
+ * page (the stream's polling fallback reads the status and body of a failure
+ * into an `SseHttpError`), the fire-and-forget cancel and the finish. Every
+ * call on a run sends the tab's run principal (./runPrincipal).
  */
 import { apiClient, type ApiRequestOptions } from './api-client';
 import { localTokenHeaders, withLocalTokenHeaders } from './localServiceAuth';
+import { runPrincipalHeaders } from './runPrincipal';
 import { cancelSpecDrivenUrl, finishSpecDrivenUrl, specDrivenRunEventsJsonUrl } from '../constants/constant';
 import type { components } from './generated/besser-openapi';
 
@@ -28,7 +30,7 @@ export const fetchSpecDrivenConfig = () =>
 export const previewSpecDrivenRun = (
   body: { project: unknown; instructions: string; mode: 'modify'; base_run_id: string },
   options: Pick<ApiRequestOptions, 'signal' | 'timeout'>,
-) => apiClient.post<SmartPreviewResponse>('/spec-driven/preview', body, options);
+) => apiClient.post<SmartPreviewResponse>('/spec-driven/preview', body, { ...options, headers: runPrincipalHeaders() });
 
 /** `GET /spec-driven/runs/{id}/events.json`: one page of a run's durable event log. */
 export const getSpecDrivenRunEventsPage = (
@@ -37,34 +39,38 @@ export const getSpecDrivenRunEventsPage = (
   signal: AbortSignal,
 ): Promise<Response> => {
   const url = specDrivenRunEventsJsonUrl(runId, afterSequence);
-  return fetch(url, { signal, headers: { Accept: 'application/json', ...localTokenHeaders(url) } });
+  return fetch(url, {
+    signal,
+    headers: { Accept: 'application/json', ...runPrincipalHeaders(), ...localTokenHeaders(url) },
+  });
 };
 
 /** `GET /spec-driven/download/{id}`: the run's generated output and its headers (`Content-Type`). */
 export const downloadSpecDrivenOutput = (runId: string) =>
-  apiClient.getBlob(`/spec-driven/download/${runId}`, { timeout: DOWNLOAD_TIMEOUT_MS });
+  apiClient.getBlob(`/spec-driven/download/${runId}`, { timeout: DOWNLOAD_TIMEOUT_MS, headers: runPrincipalHeaders() });
 
 /** `GET /spec-driven/download/{id}/model`: the project model the run's model sync changed; 404 when none or expired. */
 export const fetchSpecDrivenRunModel = (runId: string) =>
   apiClient.get<SpecDrivenRunModelResponse>(`/spec-driven/download/${encodeURIComponent(runId)}/model`, {
     timeout: RUN_MODEL_TIMEOUT_MS,
+    headers: runPrincipalHeaders(),
   });
 
 /**
  * `POST /spec-driven/cancel/{id}`, fire-and-forget; never throws or rejects.
- * Resolves to whether the cancel was handed off (a 2xx, or the beacon queued).
- * `beacon` uses `navigator.sendBeacon` for the page-unload path (a normal fetch
- * is killed when the document is torn down); otherwise a keepalive fetch.
+ * Resolves to whether the server took the cancel (a 2xx). A keepalive fetch,
+ * which outlives the page on unload too; `navigator.sendBeacon` cannot send
+ * the run principal header.
  */
-export function cancelSpecDrivenRun(runId: string, { beacon = false }: { beacon?: boolean } = {}): Promise<boolean> {
-  const url = cancelSpecDrivenUrl(runId);
+export function cancelSpecDrivenRun(runId: string): Promise<boolean> {
   try {
-    const headers = withLocalTokenHeaders(url);
-    // A beacon cannot carry a header: the desktop app's local backend gets a keepalive fetch.
-    if (beacon && !headers && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      return Promise.resolve(navigator.sendBeacon(url));
-    }
-    return fetch(url, { method: 'POST', keepalive: true, ...(headers ? { headers } : {}) }).then(
+    const url = cancelSpecDrivenUrl(runId);
+    // The desktop app's local backend also needs its token; the web build sends only the principal.
+    return fetch(url, {
+      method: 'POST',
+      keepalive: true,
+      headers: withLocalTokenHeaders(url, runPrincipalHeaders()),
+    }).then(
       async (response) => {
         if (!response.ok) return false;
         // `not_found` means the run had already ended: nothing was stopped.
@@ -89,9 +95,8 @@ const acceptedCancelRunIds = new Set<string>();
  */
 export function finishSpecDrivenRun(runId: string): Promise<boolean> {
   const url = finishSpecDrivenUrl(runId);
-  // The desktop app's local backend needs its token; the web build sends no extra header.
-  const headers = withLocalTokenHeaders(url);
-  return fetch(url, { method: 'POST', ...(headers ? { headers } : {}) }).then(
+  // The desktop app's local backend also needs its token; the web build sends only the principal.
+  return fetch(url, { method: 'POST', headers: withLocalTokenHeaders(url, runPrincipalHeaders()) }).then(
     async (response) => {
       if (!response.ok) return false;
       const body = await Promise.resolve()

@@ -1743,6 +1743,8 @@
       "lifetimeHours_other": "{{count}} Stonnen",
       "generateAgain": "Nach eng Kéier generéieren",
       "rebuildAfterExpiry": "De virege Laf kann net méi direkt geännert ginn. D'Applikatioun gëtt dofir aus dem Modell an der ursprénglecher Ufro nei gebaut.",
+      "droppedEvents": "E puer Live-Textaktualiséierungen goufen iwwersprong. D'Endresultat ass net betraff.",
+      "lostEvents": "E puer Fortschrëtts-Aktualiséierunge konnten net ugewise ginn. D'Endresultat an den Download sinn net betraff; maach de Laf nach eng Kéier op fir säin opgeholl Resultat ze gesinn.",
       "downloadUntil": "Download disponibel bis {{time}}.",
       "downloadAndGithubUntil": "Download disponibel bis {{download}}; op GitHub späichere bis {{github}}.",
       "expiredNoLifetime": "Dëst Resultat ass um Server net méi disponibel. Generéiert nach eng Kéier fir eng nei Kopie.",
@@ -1814,6 +1816,12 @@
     },
     "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "runTrace": {
+      "toolStatus": {
+        "executing": "Gestart",
+        "done": "Fäerdeg",
+        "error": "Feelgeschloen",
+        "skipped": "Iwwersprongen"
+      },
       "firstCheck": "Éischt Kontroll",
       "recheck": "Nei Kontroll nom Korrekturversuch {{attempt}}",
       "restored": "Déi bescht fréier Versioun gouf geliwwert",

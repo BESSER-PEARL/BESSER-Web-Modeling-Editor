@@ -1743,6 +1743,8 @@
       "lifetimeHours_other": "{{count}} hours",
       "generateAgain": "Generate again",
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
+      "droppedEvents": "Some live text updates were skipped. The final result is not affected.",
+      "lostEvents": "Some progress updates could not be shown. The final result and the download are not affected; reopen the run to see its recorded outcome.",
       "downloadUntil": "Download available until {{time}}.",
       "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
       "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
@@ -1814,6 +1816,12 @@
     },
     "openingGitHubSave": "Opening Save to GitHub.",
     "runTrace": {
+      "toolStatus": {
+        "executing": "Started",
+        "done": "Done",
+        "error": "Failed",
+        "skipped": "Skipped"
+      },
       "firstCheck": "First check",
       "recheck": "Re-check after fix attempt {{attempt}}",
       "restored": "Delivered the best earlier version",

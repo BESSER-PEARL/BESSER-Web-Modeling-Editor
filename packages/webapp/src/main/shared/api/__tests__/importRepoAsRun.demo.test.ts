@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const post = vi.fn(async (_path: string, _body: Record<string, unknown>, _options?: unknown) => ({}));
 vi.mock('../api-client', () => ({
@@ -6,6 +6,9 @@ vi.mock('../api-client', () => ({
 }));
 
 import { importRepoAsRun } from '../github';
+
+// The tab already holds its run principal: the import is the only request.
+beforeEach(() => sessionStorage.setItem('besser_run_principal', 'p'.repeat(43)));
 
 afterEach(() => {
   sessionStorage.clear();

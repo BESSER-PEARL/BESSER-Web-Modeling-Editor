@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.6.
+ * The modeling agent's WebSocket protocol, version 2.7.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -50,6 +50,7 @@ export type ErrorCode =
   | 'model_refusal'
   | 'output_truncated'
   | 'input_too_long'
+  | 'usage_cap'
   | 'unknown';
 
 /**
@@ -423,6 +424,10 @@ export interface AgentError {
    * Per-turn frame counter, from 1.
    */
   replySeq?: number | null;
+  /**
+   * usage_cap only: seconds until the sender is under the chat caps again (2.7).
+   */
+  retryAfterSeconds?: number | null;
   retryable?: boolean | null;
   suggestedActions?: SuggestedAction[] | null;
   suggestedRecovery?: string | null;
@@ -677,6 +682,10 @@ export interface TriggerSmartGenerator {
   message?: string;
   mode?: 'generate' | null;
   /**
+   * The run is driven by the class diagram; sent to BESSER as primary_kind_override (2.7).
+   */
+  primaryKindOverride?: 'class' | null;
+  /**
    * The agent's PROTOCOL_VERSION, on the first frame (replySeq 1) of a turn.
    */
   protocolVersion?: string | null;
@@ -690,6 +699,10 @@ export interface TriggerSmartGenerator {
    */
   replySeq?: number | null;
   suggestedActions?: SuggestedAction[] | null;
+  /**
+   * BESSER's generator for the run, skipping its own choice; sent as target_generator_override (2.7).
+   */
+  targetGeneratorOverride?: 'generate_web_app' | null;
   /**
    * Echo of the request's turnId.
    */

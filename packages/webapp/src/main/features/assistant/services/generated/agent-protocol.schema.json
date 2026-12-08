@@ -96,6 +96,19 @@
           "description": "Per-turn frame counter, from 1.",
           "title": "Replyseq"
         },
+        "retryAfterSeconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "usage_cap only: seconds until the sender is under the chat caps again (2.7).",
+          "title": "Retryafterseconds"
+        },
         "retryable": {
           "anyOf": [
             {
@@ -572,6 +585,7 @@
         "model_refusal",
         "output_truncated",
         "input_too_long",
+        "usage_cap",
         "unknown"
       ],
       "title": "ErrorCode",
@@ -3442,6 +3456,20 @@
           "default": null,
           "title": "Mode"
         },
+        "primaryKindOverride": {
+          "anyOf": [
+            {
+              "const": "class",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The run is driven by the class diagram; sent to BESSER as primary_kind_override (2.7).",
+          "title": "Primarykindoverride"
+        },
         "protocolVersion": {
           "anyOf": [
             {
@@ -3508,6 +3536,20 @@
           ],
           "default": null,
           "title": "Suggestedactions"
+        },
+        "targetGeneratorOverride": {
+          "anyOf": [
+            {
+              "const": "generate_web_app",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BESSER's generator for the run, skipping its own choice; sent as target_generator_override (2.7).",
+          "title": "Targetgeneratoroverride"
         },
         "turnId": {
           "anyOf": [
@@ -3922,6 +3964,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.6",
+  "protocolVersion": "2.7",
   "title": "AgentProtocol"
 }

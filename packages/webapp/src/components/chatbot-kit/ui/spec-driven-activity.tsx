@@ -1,7 +1,8 @@
 /**
  * The running card's activity strip: the step in progress (and how long it
  * has run, once that is long enough to wonder about), the action in flight
- * and the finish-notification control. Split out of spec-driven-card.tsx.
+ * and the finish-notification control, and the notes on what the stream left
+ * out. Split out of spec-driven-card.tsx.
  */
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -67,5 +68,29 @@ export function RunActivityStrip({
         </span>
       ) : null}
     </div>
+  );
+}
+
+/** What the live stream left out (cost event running totals); the final result is unaffected either way. */
+export function RunStreamGapNotes({ droppedEvents, lostEvents }: { droppedEvents?: number; lostEvents?: number }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {droppedEvents && droppedEvents > 0 ? (
+        <p className="border-t border-border px-3 py-1.5 text-2xs text-muted-foreground">
+          {t('assistant.runCard.droppedEvents', {
+            defaultValue: 'Some live text updates were skipped. The final result is not affected.',
+          })}
+        </p>
+      ) : null}
+      {lostEvents && lostEvents > 0 ? (
+        <p className="border-t border-border px-3 py-1.5 text-xs text-warning">
+          {t('assistant.runCard.lostEvents', {
+            defaultValue:
+              'Some progress updates could not be shown. The final result and the download are not affected; reopen the run to see its recorded outcome.',
+          })}
+        </p>
+      ) : null}
+    </>
   );
 }

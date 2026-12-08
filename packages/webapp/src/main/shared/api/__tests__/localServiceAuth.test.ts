@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_TOKEN_HEADER, localTokenFor, localTokenHeaders, withLocalTokenParam } from '../localServiceAuth';
 import { getAgentSimulationWebSocketUrl } from '../agentSimulation';
 import { ApiClient } from '../api-client';
-import { finishSpecDrivenRun } from '../specDriven';
-import { finishSpecDrivenUrl } from '../../constants/constant';
+import { cancelSpecDrivenRun, finishSpecDrivenRun, getSpecDrivenRunEventsPage } from '../specDriven';
+import { RUN_PRINCIPAL_HEADER } from '../runPrincipal';
+import { finishSpecDrivenUrl, sessionStorageRunPrincipal } from '../../constants/constant';
 import type { DesktopRuntime } from '../../types/desktop';
 
 const TOKEN = 'f'.repeat(64);
@@ -106,5 +107,25 @@ describe('the desktop local token', () => {
     setRuntime({ activeBackend: 'hosted' });
     await finishSpecDrivenRun('run-1');
     expect((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].headers).toBeUndefined();
+  });
+
+  it('goes out next to the run principal on the raw run calls (cancel, finish, events page)', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"status":"cancelled"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    window.sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
+    setRuntime({ backendUrl: new URL(finishSpecDrivenUrl('run-1')).origin + '/besser_api' });
+    try {
+      await cancelSpecDrivenRun('run-1');
+      await finishSpecDrivenRun('run-1');
+      await getSpecDrivenRunEventsPage('run-1', 0, new AbortController().signal);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      for (const [, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+        const headers = new Headers(init.headers);
+        expect(headers.get(LOCAL_TOKEN_HEADER)).toBe(TOKEN);
+        expect(headers.get(RUN_PRINCIPAL_HEADER)).toBe('p'.repeat(43));
+      }
+    } finally {
+      window.sessionStorage.removeItem(sessionStorageRunPrincipal);
+    }
   });
 });

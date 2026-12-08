@@ -37,18 +37,24 @@ function PhaseStats({ stats, showCost }: { stats: SpecDrivenRunTotals; showCost:
 }
 
 function ToolCallList({ calls }: { calls: SpecDrivenToolCallView[] }) {
+  const { t } = useTranslation();
   return (
     <ul className="flex flex-col font-mono text-2xs leading-[1.75]">
       {calls.map((tc, j) => {
         const { verb, target } = describeToolCall(tc.tool, tc.detail, tc.summary);
         return (
           <li
-            key={`${tc.turn}-${tc.tool}-${j}`}
+            key={tc.callId || `${tc.turn}-${tc.tool}-${j}`}
             title={`${tc.tool} · turn ${tc.turn}${tc.detail ? ` · ${tc.detail}` : ''}`}
             className="flex min-w-0 gap-2.5"
           >
             <span className="w-12 shrink-0 font-medium text-foreground">{verb}</span>
             <span className="truncate text-muted-foreground">{target}</span>
+            {tc.status && (
+              <span className="ml-auto shrink-0 text-muted-foreground">
+                {t(`assistant.runTrace.toolStatus.${tc.status}`)}
+              </span>
+            )}
           </li>
         );
       })}

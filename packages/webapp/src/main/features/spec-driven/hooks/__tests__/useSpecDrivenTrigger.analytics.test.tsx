@@ -21,6 +21,7 @@ import {
   sessionStorageLlmApiKey,
   sessionStorageLlmModel,
   sessionStorageLlmProvider,
+  sessionStorageRunPrincipal,
 } from '../../../../shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
@@ -96,6 +97,8 @@ const flushMicrotasks = async () => {
 };
 
 async function runOnce(response: Response): Promise<void> {
+  // The tab already holds its run principal: the run start is the only request.
+  window.sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
   globalThis.fetch = vi.fn().mockResolvedValue(response);
   const apiRef: { current: ((p: TriggerSpecDrivenPayload) => Promise<void>) | null } = { current: null };
   render(

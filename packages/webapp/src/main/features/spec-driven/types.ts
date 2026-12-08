@@ -127,6 +127,7 @@ export interface ModelUpdateEvent {
 
 export interface ToolCallEvent {
   event: 'tool_call';
+  callId?: string | null;
   turn: number;
   tool: string;
   status: SpecDrivenToolCallStatus;
@@ -135,11 +136,25 @@ export interface ToolCallEvent {
   detail?: string | null;
 }
 
+export interface ToolFinishedEvent {
+  event: 'tool_finished';
+  callId: string;
+  turn: number;
+  tool: string;
+  status: 'done' | 'error' | 'skipped';
+}
+
 export interface CostEvent {
   event: 'cost';
   usd: number;
   turns: number;
   elapsedSeconds: number;
+  /** Text deltas / cost ticks this stream left out because its reader fell
+   * behind (a running total). Absent from older backends and when none. */
+  droppedEvents?: number | null;
+  /** Progress events (tool/phase/findings) that could not be queued in time, a running total: the
+   * progress view may be incomplete. Absent from older backends and when none. */
+  lostEvents?: number | null;
 }
 
 /**
@@ -246,6 +261,19 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** How the run ended (`completed`, `completed_with_blockers`, `completed_unverified`, `cancelled`,
+   * `budget_stop`, `failed`). A run stopped because the request does not fit the model's context window
+   * arrives as `incomplete` with the backend's sentence in `incompleteReason`, not as its own value;
+   * `context_window` is listed so a backend that reports it is not read as success. Absent from older backends. */
+  outcome?:
+    | 'completed'
+    | 'completed_with_blockers'
+    | 'completed_unverified'
+    | 'cancelled'
+    | 'budget_stop'
+    | 'failed'
+    | 'context_window'
+    | (string & {});
   /** The user asked the run to finish now: it stopped working and ran its final checks. Absent from older backends. */
   finishedEarly?: boolean;
   /** Number of unresolved blocker-severity issues left by a run whose
@@ -264,7 +292,9 @@ export interface DoneEvent {
    * on the delivered app; `unverifiedReason` is the sentence to show. */
   unverified?: boolean;
   unverifiedReason?: string | null;
-  /** Classes of checks switched off on the server (e.g. "build"); never makes a run unverified. */
+  /** Classes of checks switched off on the server (e.g. "build"; also "build" when the server has no
+   * compiler for a language the app uses, such as Dart, whose finding counts in `notConfirmedCount`);
+   * never makes a run unverified. */
   [CHECKS_OFF_FIELD]?: string[];
   /** The three states `blockerCount` collapses into one number: what the run
    * verified, what it could not check, and what it delivered UNENFORCED.
@@ -296,6 +326,9 @@ export interface SpecDrivenErrorEvent {
   reason?: 'user' | 'abandoned';
   /** True only when the backend verified a checkpoint exists on disk. */
   resumeAvailable?: boolean;
+  /** Why the server process stopped the run (`INTERNAL` only): a SIGTERM ended it (`shutdown`), or the
+   *  next start found it without a terminal frame (`worker_lost`). Absent from older backends. */
+  cause?: 'shutdown' | 'worker_lost' | null;
 }
 
 export type SpecDrivenEvent = (
@@ -307,6 +340,7 @@ export type SpecDrivenEvent = (
   | TextDeltaEvent
   | ModelUpdateEvent
   | ToolCallEvent
+  | ToolFinishedEvent
   | CostEvent
   | FindingsEvent
   | DoneEvent
@@ -371,6 +405,8 @@ export interface TriggerSpecDrivenPayload {
 /* Run-card state rendered by the chat message card (chatbot-kit/ui/chat-message). */
 
 export interface SpecDrivenToolCallView {
+  callId?: string | null;
+  status?: SpecDrivenToolCallStatus | 'skipped';
   turn: number;
   tool: string;
   summary?: string | null;
@@ -524,6 +560,10 @@ export interface SpecDrivenMessageState {
    * back to the blocker-count summary.
    */
   verification?: SpecDrivenVerificationView;
+  /** Live text updates the backend skipped under backpressure (cost event `droppedEvents`); the final result is unaffected. */
+  droppedEvents?: number;
+  /** Must-deliver progress events the backend could not queue (cost event `lostEvents`); the progress view may be incomplete. */
+  lostEvents?: number;
   /** Live spend so far in USD (from the backend's 2s cost events). */
   costUsd?: number;
   /** Elapsed run time in seconds (from the backend's 2s cost events). */

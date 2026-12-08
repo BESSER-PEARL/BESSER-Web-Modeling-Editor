@@ -387,6 +387,18 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     expect(late.warnings[0].severity).toBe('warning');
   });
 
+  it('a run the server stopped ends resumable whatever its cause (frames as the backend stores them)', () => {
+    // Additive `cause` (S23): the card a shutdown or a lost worker leaves is the one a restart left before.
+    const restart = { event: 'error', code: 'INTERNAL', message: 'stopped', resumeAvailable: true, sequence: 7 };
+    const before = applySpecDrivenEvent(CARD, restart as SpecDrivenEvent);
+    for (const cause of ['shutdown', 'worker_lost'] as const) {
+      const next = applySpecDrivenEvent(CARD, { ...restart, cause } as SpecDrivenEvent);
+      expect(next).toEqual(before);
+      expect(next.status).toBe('error');
+      expect(next.resumable).toBe(true);
+    }
+  });
+
   it('COST_CAP is silent (no notice, status unchanged)', () => {
     const next = applySpecDrivenEvent(CARD, {
       event: 'error',
@@ -394,6 +406,23 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
       message: 'Cost cap reached ($1.01 > $1.00)',
     });
     expect(next).toEqual(CARD);
+  });
+
+  it('pairs concurrent calls across phases and tolerates replay of either frame', () => {
+    const start = { event: 'tool_call', turn: 1, tool: 'read_file', status: 'executing' } as const;
+    const finish = { event: 'tool_finished', turn: 1, tool: 'read_file', status: 'error', callId: 'b' } as const;
+    let card = applySpecDrivenEvent(CARD, { ...start, callId: 'a', detail: 'path=a.py' });
+    card = applySpecDrivenEvent(card, { ...start, callId: 'b', detail: 'path=b.py' });
+    card = applySpecDrivenEvent(card, { event: 'phase', phase: 'validate', message: 'Validating' });
+    card = applySpecDrivenEvent(card, finish);
+    card = applySpecDrivenEvent(card, finish);
+    card = applySpecDrivenEvent(card, { ...start, callId: 'b' });
+    card = applySpecDrivenEvent(card, { ...finish, callId: 'a', status: 'done' });
+    expect(card.phases[0].toolCalls.map((c) => [c.detail, c.status])).toEqual([
+      ['path=a.py', 'done'],
+      ['path=b.py', 'error'],
+    ]);
+    expect(card.phases[1].toolCalls).toEqual([]);
   });
 
   it('a tool_call before any phase gets an implicit Working phase', () => {
@@ -443,6 +472,89 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     });
     const row = next.phases.find((p) => p.phase === 'model');
     expect(row?.message).toContain('free daily quota was exhausted');
+  });
+
+  it('cost events: droppedEvents is kept as a running total and absent or 0 leaves the card untouched', () => {
+    const cost = (extra: object = {}) =>
+      ({ event: 'cost', usd: 0.1, turns: 1, elapsedSeconds: 2, ...extra }) as SpecDrivenEvent;
+    // Older backend: no field at all.
+    expect(applySpecDrivenEvent(CARD, cost()).droppedEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ droppedEvents: 0 })).droppedEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ droppedEvents: null })).droppedEvents).toBeUndefined();
+    let card = applySpecDrivenEvent(CARD, cost({ droppedEvents: 3 }));
+    expect(card.droppedEvents).toBe(3);
+    // A later tick without the field (or a lower one) never erases what was skipped.
+    card = applySpecDrivenEvent(card, cost());
+    card = applySpecDrivenEvent(card, cost({ droppedEvents: 1 }));
+    expect(card.droppedEvents).toBe(3);
+    expect(applySpecDrivenEvent(card, cost({ droppedEvents: 7 })).droppedEvents).toBe(7);
+  });
+
+  it('cost events: lostEvents is a never-shrinking running total, and an older backend leaves it unset', () => {
+    const cost = (extra: object = {}) =>
+      ({ event: 'cost', usd: 0.1, turns: 1, elapsedSeconds: 2, ...extra }) as SpecDrivenEvent;
+    expect(applySpecDrivenEvent(CARD, cost()).lostEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ lostEvents: 0 })).lostEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ lostEvents: null })).lostEvents).toBeUndefined();
+    let card = applySpecDrivenEvent(CARD, cost({ lostEvents: 2, droppedEvents: 5 }));
+    expect(card.lostEvents).toBe(2);
+    expect(card.droppedEvents).toBe(5);
+    card = applySpecDrivenEvent(card, cost());
+    card = applySpecDrivenEvent(card, cost({ lostEvents: 1 }));
+    expect(card.lostEvents).toBe(2);
+    expect(applySpecDrivenEvent(card, cost({ lostEvents: 6 })).lostEvents).toBe(6);
+  });
+
+  it('a context-window stop ends as an incomplete result with the backend sentence, not as success or an error', () => {
+    const reason =
+      "The customization loop stopped before all requested changes were applied: the next request does not fit the model's 32k context window; use a model with a larger window.";
+    let card = applySpecDrivenEvent(CARD, { event: 'error', code: 'INCOMPLETE', message: reason } as SpecDrivenEvent);
+    card = applySpecDrivenEvent(card, {
+      event: 'done',
+      downloadUrl: '/spec-driven/download/' + 'a'.repeat(32),
+      fileName: 'app.zip',
+      isZip: true,
+      recipe: {},
+      incomplete: true,
+      incompleteReason: reason,
+      outcome: 'completed_with_blockers',
+    } as SpecDrivenEvent);
+    expect(card.status).toBe('done');
+    expect(card.incomplete).toBe(true);
+    expect(card.incompleteReason).toBe(reason);
+    expect(card.warnings.some((w) => w.code === 'INCOMPLETE' && w.message === reason && w.severity !== 'error')).toBe(
+      true,
+    );
+    expect(card.warnings.some((w) => w.severity === 'error')).toBe(false);
+  });
+
+  it('older backend: a done event without outcome or droppedEvents still finishes cleanly', () => {
+    const card = applySpecDrivenEvent(CARD, {
+      event: 'done',
+      downloadUrl: '/spec-driven/download/' + 'a'.repeat(32),
+      fileName: 'app.zip',
+      isZip: true,
+      recipe: {},
+    } as SpecDrivenEvent);
+    expect(card.status).toBe('done');
+    expect(card.incomplete).toBe(false);
+    expect(card.droppedEvents).toBeUndefined();
+    expect(card.lostEvents).toBeUndefined();
+  });
+
+  it('an un-numbered step or error frame (a refused resume) leaves the card it is applied to unchanged except for its own notice', () => {
+    const base = applySpecDrivenEvent(CARD, {
+      event: 'phase',
+      phase: 'select',
+      message: 'Selecting',
+    } as SpecDrivenEvent);
+    const stepped = applySpecDrivenEvent(base, {
+      event: 'step',
+      phase: 'select',
+      message: 'Resuming from the saved checkpoint',
+    } as SpecDrivenEvent);
+    expect(stepped.step?.message).toBe('Resuming from the saved checkpoint');
+    expect(stepped.phases).toEqual(base.phases);
   });
 });
 

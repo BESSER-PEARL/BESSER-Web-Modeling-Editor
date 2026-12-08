@@ -30,7 +30,11 @@ import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
 import type { TriggerSpecDrivenPayload } from '../../types';
-import { sessionStorageLlmApiKey, sessionStorageLlmProvider } from '../../../../shared/constants/constant';
+import {
+  sessionStorageLlmApiKey,
+  sessionStorageLlmProvider,
+  sessionStorageRunPrincipal,
+} from '../../../../shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -128,6 +132,8 @@ describe('useSpecDrivenTrigger — dead mid-run transport (frozen card regressio
     window.localStorage?.clear();
     window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-test');
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
+    // The tab already holds its run principal: the run start is the only request.
+    window.sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
   });
 
   afterEach(() => {

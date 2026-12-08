@@ -32,7 +32,7 @@ import { peekSpecDrivenConfig } from '@/main/shared/services/specDrivenConfig';
 import { useRunLifetimes } from '@/components/chatbot-kit/hooks/use-download-ttl-minutes';
 import { useSpecDrivenRunExpired } from '@/main/shared/utils/specDrivenExpiry';
 import { MarkdownRenderer } from '@/components/chatbot-kit/ui/markdown-renderer';
-import { RunActivityStrip } from '@/components/chatbot-kit/ui/spec-driven-activity';
+import { RunActivityStrip, RunStreamGapNotes } from '@/components/chatbot-kit/ui/spec-driven-activity';
 import { useSpecDrivenCardActions } from '@/components/chatbot-kit/hooks/use-spec-driven-card-actions';
 import { RunControlsFooter } from '@/components/chatbot-kit/ui/spec-driven-run-footer';
 import { SpecDrivenChecklist } from '@/components/chatbot-kit/ui/spec-driven-checklist';
@@ -174,6 +174,8 @@ export function SpecDrivenCard({
     unverified,
     unverifiedReason,
     checksOff,
+    droppedEvents,
+    lostEvents,
     verification,
     costUsd,
     elapsedSeconds,
@@ -545,6 +547,7 @@ export function SpecDrivenCard({
           </p>
         ) : null}
 
+        <RunStreamGapNotes droppedEvents={droppedEvents} lostEvents={lostEvents} />
         {isIncomplete && incompleteReason && !warnings.some((warning) => warning.code === 'INCOMPLETE') ? (
           <p className="border-t border-border px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
             {incompleteReason}

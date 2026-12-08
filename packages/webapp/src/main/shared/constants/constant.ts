@@ -289,6 +289,8 @@ export const sessionStorageAssistantSessionId = 'besser-assistant-session-id';
 export const sessionStorageDemoToken = 'besser-demo-token';
 // Set when a stale lazy chunk forced one reload this tab (no reload loop).
 export const sessionStorageChunkReloaded = localStoragePrefix + 'chunkReloaded';
+// The tab's run principal (`X-BESSER-Principal`): it owns the Spec-Driven runs the tab starts or imports.
+export const sessionStorageRunPrincipal = localStoragePrefix + 'run_principal';
 
 // Semantic check backend endpoints (derived from BACKEND_URL), streamed as SSE.
 export const SEMANTIC_CHECK_ENDPOINT = `${BACKEND_URL}/semantic-consistency-check`;

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SMART_GEN_ENDPOINT, specDrivenRunEventsUrl } from '../../../../shared/constants/constant';
+import {
+  SMART_GEN_ENDPOINT,
+  sessionStorageRunPrincipal,
+  specDrivenRunEventsUrl,
+} from '../../../../shared/constants/constant';
 import { SseHttpError, streamSse } from '../../../../shared/api/sseClient';
 import {
   getOrCreateAssistantSessionId,
@@ -26,7 +30,11 @@ vi.mock('../../../../shared/services/telemetry/pilotTelemetry', () => ({
   getOrCreateAssistantSessionId: vi.fn(() => 'session-abc'),
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  // The tab already holds its run principal, so the run starts at once.
+  sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
+});
 
 describe('startSpecDrivenRun request serialization', () => {
   it('serializes the approved from-scratch choice in snake_case', () => {
@@ -175,6 +183,7 @@ describe('startSpecDrivenRun request serialization', () => {
     expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(2, specDrivenRunEventsUrl(runId, 2), undefined, {
       method: 'GET',
       signal: handle.controller.signal,
+      headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
       stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     });
@@ -233,6 +242,7 @@ describe('startSpecDrivenRun request serialization', () => {
     expect(vi.mocked(streamSse)).toHaveBeenNthCalledWith(2, specDrivenRunEventsUrl(runId, 0), undefined, {
       method: 'GET',
       signal: handle.controller.signal,
+      headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
       stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     });
@@ -245,6 +255,7 @@ describe('startSpecDrivenRun request serialization', () => {
     expect(vi.mocked(streamSse)).toHaveBeenCalledWith(specDrivenRunEventsUrl(runId, 17), undefined, {
       method: 'GET',
       signal: handle.controller.signal,
+      headers: { 'X-BESSER-Principal': 'p'.repeat(43) },
       stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     });
