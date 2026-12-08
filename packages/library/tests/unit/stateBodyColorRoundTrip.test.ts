@@ -8,8 +8,8 @@
 import { describe, it, expect } from "vitest"
 import {
   convertV3ToV4,
-  convertV4ToV3StateMachine,
 } from "@/utils/versionConverter"
+import { convertV4ToV3StateMachine } from "../support/v4ToV3"
 import type { V3UMLModel } from "@/utils/v3Typings"
 import type { StateNodeProps } from "@/types"
 

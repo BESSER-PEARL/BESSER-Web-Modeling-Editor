@@ -2455,7 +2455,8 @@
     },
     "storage": {
       "saveFailedFull": "Le stockage du navigateur est plein : vos modifications n'ont pas pu être enregistrées. Exportez vos projets et supprimez ceux dont vous n'avez plus besoin.",
-      "nearlyFull": "Le stockage du navigateur est plein à {{percent}} %. Exportez vos projets et supprimez ceux dont vous n'avez plus besoin pour ne pas perdre de modifications."
+      "nearlyFull": "Le stockage du navigateur est plein à {{percent}} %. Exportez vos projets et supprimez ceux dont vous n'avez plus besoin pour ne pas perdre de modifications.",
+      "oldEditorTabKept": "Une ancienne version de l'éditeur, ouverte dans un autre onglet, a tenté d'écraser des diagrammes qu'elle ne sait pas lire. Cet onglet a conservé vos diagrammes. Rechargez l'autre onglet de l'éditeur avant d'y travailler."
     },
     "byok": {
       "toast": {
@@ -4225,6 +4226,23 @@
       "element": "élément",
       "unnamedProfile": "profil sans nom",
       "conflict": "Conflit de personnalisation dans le profil {{profile}} : le champ \"{{field}}\" a des valeurs incompatibles : {{details}}."
+    },
+    "findings": {
+      "title": "Résultats du contrôle qualité",
+      "close": "Fermer les résultats",
+      "summary": "Le contrôle qualité a trouvé {{counts}}.",
+      "errorCount_one": "1 erreur",
+      "errorCount_other": "{{count}} erreurs",
+      "warningCount_one": "1 avertissement",
+      "warningCount_other": "{{count}} avertissements",
+      "showDetails": "Voir les détails",
+      "showOnCanvas": "Afficher sur le canevas",
+      "notOnCanvas": "Lié à aucun élément de ce diagramme",
+      "severity": {
+        "error": "Erreur",
+        "warning": "Avertissement",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

@@ -1,4 +1,4 @@
-import { UMLModel, UMLModelComponent, normalizeAgentComponents, normalizeAgentModel } from '@besser/wme';
+import { UMLModel, UMLModelComponent, normalizeAgentComponents, normalizeAgentModel, isV3Format } from '@besser/wme';
 import { toast } from 'react-toastify';
 import i18n from '../i18n';
 import {
@@ -8,7 +8,6 @@ import {
   getActiveDiagram,
   diagramHasContent,
   isUMLModel,
-  isV3UMLModel,
   publishesAssistantConversation,
   userProjectDescription,
 } from '../types/project';
@@ -197,7 +196,7 @@ export const buildProjectPayloadForBackend = (
   // the project file export but is left out of backend requests.
   const leftOut: string[] = [];
   for (const [type, diagrams] of Object.entries(payload.diagrams)) {
-    const kept = diagrams.filter((d) => !isV3UMLModel(d.model));
+    const kept = diagrams.filter((d) => !isV3Format(d.model, { projectModel: true }));
     if (kept.length === diagrams.length) continue;
     leftOut.push(...diagrams.filter((d) => !kept.includes(d)).map((d) => d.title || type));
     const key = type as SupportedDiagramType;

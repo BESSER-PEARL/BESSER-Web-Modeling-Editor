@@ -1,4 +1,4 @@
-import { AgentComponentType, BesserEditor, UMLDiagramType, UMLModel, diagramBridge } from '@besser/wme';
+import { AgentComponentType, BesserEditor, UMLDiagramType, UMLModel, diagramBridge, isV3Format } from '@besser/wme';
 import type { CanvasView, LineageProvider } from '@besser/wme';
 import React, { useEffect, useLayoutEffect, useRef, useContext, useCallback, useMemo } from 'react';
 import { useStore } from 'react-redux';
@@ -15,7 +15,7 @@ import {
   takePendingLineageSelection,
 } from './pendingLineageSelection';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { isUMLModel, isV3UMLModel, SupportedDiagramType } from '../../../shared/types/project';
+import { isUMLModel, SupportedDiagramType } from '../../../shared/types/project';
 import type { RootState } from '../../../app/store/store';
 import { consumeElementFocusRequest, focusElementOnCanvas } from '../../../shared/utils/elementFocusSignal';
 import {
@@ -369,7 +369,7 @@ export const BesserEditorComponent: React.FC = () => {
 
       // A v3 model that failed to migrate cannot be shown; open read-only
       // so no edit can replace it (the save thunk refuses too).
-      const legacyV3 = !!currentDiagram?.model && isV3UMLModel(currentDiagram.model);
+      const legacyV3 = !!currentDiagram?.model && isV3Format(currentDiagram.model, { projectModel: true });
       if (legacyV3) {
         reportError(t('editors.legacyDiagram.openedReadOnly', { title: currentDiagram?.title ?? '' }), {
           toastId: `legacy-v3-${currentDiagram?.id}`,
@@ -522,7 +522,8 @@ export const BesserEditorComponent: React.FC = () => {
 
   // The editor cannot draw a v3 model, so the read-only canvas is blank:
   // explain why and how to recover, after the toast has gone.
-  const legacyV3Title = reduxDiagram?.model && isV3UMLModel(reduxDiagram.model) ? (reduxDiagram.title ?? '') : null;
+  const legacyV3Title =
+    reduxDiagram?.model && isV3Format(reduxDiagram.model, { projectModel: true }) ? (reduxDiagram.title ?? '') : null;
 
   return (
     <div className="relative flex h-full min-h-0 w-full grow flex-col overflow-hidden">

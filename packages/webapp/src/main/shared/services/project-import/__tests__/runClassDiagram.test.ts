@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { createDefaultProject } from '../../../types/project';
 import { RunDiagramGoneError, RunDiagramInvalidError, withRunClassDiagram } from '../runClassDiagram';
 
-vi.mock('../../storage/migrate-uml-v3-to-v4', () => ({
-  migrateUMLModelV3ToV4: () => {
+vi.mock('@besser/wme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@besser/wme')>()),
+  liftV3ToV4: () => {
     throw new TypeError('cannot migrate');
   },
 }));

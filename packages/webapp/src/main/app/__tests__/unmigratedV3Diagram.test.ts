@@ -24,16 +24,16 @@ vi.mock('../../shared/api/github', async (importOriginal) => ({
 // A v3 model marked `failMe` makes the migrator throw, standing in for any
 // v3 data the converter still cannot lift.
 const failedAttempts = vi.hoisted(() => ({ count: 0 }));
-vi.mock('../../shared/services/storage/migrate-uml-v3-to-v4', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../shared/services/storage/migrate-uml-v3-to-v4')>();
+vi.mock('@besser/wme', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@besser/wme')>();
   return {
     ...actual,
-    migrateUMLModelV3ToV4: (model: any, ...rest: any[]) => {
+    liftV3ToV4: (model: any, ...rest: any[]) => {
       if (model?.failMe) {
         failedAttempts.count += 1;
         throw new Error('cannot migrate');
       }
-      return (actual.migrateUMLModelV3ToV4 as any)(model, ...rest);
+      return (actual.liftV3ToV4 as any)(model, ...rest);
     },
   };
 });

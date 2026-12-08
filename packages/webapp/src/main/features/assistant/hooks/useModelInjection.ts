@@ -11,7 +11,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { layoutModel } from '@besser/wme';
+import { layoutModel, isV3Format } from '@besser/wme';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
@@ -46,7 +46,7 @@ export function describeCollateralRemoval(classNames: string[]): string {
 }
 import { markTextEditable } from '../../../shared/utils/markTextEditable';
 import type { ProjectDiagram, SupportedDiagramType } from '../../../shared/types/project';
-import { getActiveDiagram, isV3UMLModel } from '../../../shared/types/project';
+import { getActiveDiagram } from '../../../shared/types/project';
 import i18n from '../../../shared/i18n';
 import type { MessageMeta, SuggestedAction } from './useAssistantLogic';
 import { stopTimer, startTimer } from './useStreamingResponse';
@@ -498,7 +498,7 @@ export function useModelInjection({
       if (!applied && targetIsUml) {
         const currentModel = currentModelRef.current;
         // An unmigrated v3 diagram is read-only; the agent must not replace it.
-        if (isV3UMLModel(currentModel)) {
+        if (isV3Format(currentModel, { projectModel: true })) {
           const title = currentProjectRef.current
             ? getActiveDiagram(currentProjectRef.current, targetDiagramType as SupportedDiagramType)?.title
             : undefined;

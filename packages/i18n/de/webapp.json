@@ -2455,7 +2455,8 @@
     },
     "storage": {
       "saveFailedFull": "Der Browserspeicher ist voll, daher konnten Ihre Änderungen nicht gespeichert werden. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen.",
-      "nearlyFull": "Der Browserspeicher ist zu {{percent}} % voll. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen, damit keine Änderungen verloren gehen."
+      "nearlyFull": "Der Browserspeicher ist zu {{percent}} % voll. Exportieren Sie Ihre Projekte und löschen Sie die, die Sie nicht mehr benötigen, damit keine Änderungen verloren gehen.",
+      "oldEditorTabKept": "Eine ältere Version des Editors in einem anderen Tab wollte Diagramme überschreiben, die sie nicht lesen kann. Dieser Tab hat Ihre Diagramme behalten. Laden Sie den anderen Editor-Tab neu, bevor Sie dort weiterarbeiten."
     },
     "byok": {
       "toast": {
@@ -4225,6 +4226,23 @@
       "element": "Element",
       "unnamedProfile": "unbenanntes Profil",
       "conflict": "Personalisierungskonflikt im Profil {{profile}}: Das Feld \"{{field}}\" hat inkompatible Werte: {{details}}."
+    },
+    "findings": {
+      "title": "Ergebnisse der Qualitätsprüfung",
+      "close": "Ergebnisse schließen",
+      "summary": "Die Qualitätsprüfung hat {{counts}} gefunden.",
+      "errorCount_one": "1 Fehler",
+      "errorCount_other": "{{count}} Fehler",
+      "warningCount_one": "1 Warnung",
+      "warningCount_other": "{{count}} Warnungen",
+      "showDetails": "Details anzeigen",
+      "showOnCanvas": "Auf der Zeichenfläche zeigen",
+      "notOnCanvas": "Mit keinem Element dieses Diagramms verknüpft",
+      "severity": {
+        "error": "Fehler",
+        "warning": "Warnung",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

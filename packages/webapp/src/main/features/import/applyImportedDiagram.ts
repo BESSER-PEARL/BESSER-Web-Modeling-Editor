@@ -2,6 +2,7 @@
 // backend diagram payload and apply it to a project, preserving the
 // schemaVersion >= 2 invariant that `project.diagrams[type]` is always a
 // `ProjectDiagram[]` array.
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import { reportError } from '../../shared/services/errors/reportError';
 import { uuid } from '../../shared/utils/uuid';
 import {
@@ -9,10 +10,8 @@ import {
   ProjectDiagram,
   SupportedDiagramType,
   isUMLModel,
-  isV3UMLModel,
   toSupportedDiagramType,
 } from '../../shared/types/project';
-import { migrateUMLModelV3ToV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 
 /** Shape of the backend's diagram-import responses (`/get-json-model-from-*`). */
 export interface ImportedDiagramData {
@@ -66,8 +65,8 @@ export function applyImportedDiagramToProject(
   opts: ApplyImportedDiagramOptions,
 ): ApplyImportedDiagramResult {
   let model = data.model;
-  if (isV3UMLModel(model)) {
-    model = migrateUMLModelV3ToV4(model);
+  if (isV3Format(model, { projectModel: true })) {
+    model = liftV3ToV4(model);
   }
   if (!isUMLModel(model)) {
     const msg = 'Imported model is not a valid v4 UMLModel (missing nodes/edges arrays).';

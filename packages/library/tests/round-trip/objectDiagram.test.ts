@@ -17,8 +17,8 @@ import { describe, it, expect, vi } from "vitest"
 import { log } from "@/logger"
 import {
   migrateObjectDiagramV3ToV4,
-  convertV4ToV3Class,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Class } from "../support/v4ToV3"
 import { formatObjectMember } from "@/utils/classifierMemberDisplay"
 import type { ObjectNodeProps } from "@/types"
 import objectDiagramV3 from "../fixtures/v3/objectDiagram.json"

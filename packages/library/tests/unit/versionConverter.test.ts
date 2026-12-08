@@ -12,6 +12,7 @@ import {
   importDiagram,
   migrateClassDiagramV3ToV4,
   migrateObjectDiagramV3ToV4,
+  liftV3ToV4,
 } from "@/utils/versionConverter"
 import { ClassType } from "@/types/nodes/enums"
 import type { V3DiagramFormat, V3UMLModel } from "@/utils/v3Typings"
@@ -1332,6 +1333,86 @@ describe("isV3Format", () => {
   it("returns true for version 3.1.5 (any 3.x)", () => {
     const d = makeV3Model({ version: "3.1.5" })
     expect(isV3Format(d)).toBe(true)
+  })
+
+  it("needs both tables and a 3.x version, and ignores a nodes array", () => {
+    const { relationships: _r, ...noRelationships } = makeV3Model()
+    expect(isV3Format(noRelationships)).toBe(false)
+    expect(isV3Format({ ...makeV3Model(), nodes: [], edges: [] })).toBe(true)
+  })
+})
+
+describe("isV3Format with projectModel", () => {
+  const project = { projectModel: true }
+
+  it("takes an elements table without relationships or version", () => {
+    const { relationships: _r, version: _v, ...model } = makeV3Model()
+    expect(isV3Format(model, project)).toBe(true)
+  })
+
+  it("takes an elements array only with a 3.x version", () => {
+    expect(isV3Format({ version: "3.0.0", elements: [] }, project)).toBe(true)
+    expect(isV3Format({ version: "2.4.0", elements: [] }, project)).toBe(false)
+  })
+
+  it("refuses a model with a nodes array, a wrapped model and non-objects", () => {
+    expect(isV3Format({ ...makeV3Model(), nodes: [] }, project)).toBe(false)
+    expect(isV3Format(makeV3Wrapped(), project)).toBe(false)
+    expect(isV3Format(null, project)).toBe(false)
+    expect(isV3Format({ pages: [] }, project)).toBe(false)
+  })
+})
+
+// ===========================================================================
+// liftV3ToV4
+// ===========================================================================
+describe("liftV3ToV4", () => {
+  // A composition drawn from the NN container: only the per-type migrator turns it around.
+  const nnModel = () =>
+    makeV3Model({
+      id: "nn1",
+      type: "NNDiagram",
+      elements: {
+        box: makeV3Element({ id: "box", name: "Net", type: "NNContainer" }),
+        cfg: makeV3Element({ id: "cfg", name: "Config", type: "Configuration" }),
+      },
+      relationships: {
+        r1: makeV3Relationship({
+          id: "r1",
+          type: "NNComposition",
+          source: { element: "box", direction: "Right" },
+          target: { element: "cfg", direction: "Left" },
+        }),
+      },
+    })
+  const ends = (model: { edges: { id: string; source: string; target: string }[] }) => {
+    const edge = model.edges.find((e) => e.id === "r1")
+    return [edge?.source, edge?.target]
+  }
+
+  it("picks the per-type migrator from the bucket type, BPMN included", () => {
+    const { type: _t, ...untyped } = makeV3Model()
+    expect(liftV3ToV4(untyped as V3UMLModel, { expectedType: "ClassDiagram" }).type).toBe("ClassDiagram")
+    expect(liftV3ToV4(makeV3Model({ type: "BPMN" }), { expectedType: "BPMN" }).type).toBe("BPMNDiagram")
+    expect(ends(liftV3ToV4(nnModel()))).toEqual(["cfg", "box"])
+  })
+
+  it("refuses a missing or non-UML type with the import error users see", () => {
+    const { type: _t, ...untyped } = makeV3Model()
+    expect(() => liftV3ToV4(untyped as V3UMLModel)).toThrow(
+      "[migrateUMLModelV3ToV4] Unsupported diagram type: undefined"
+    )
+    expect(() => liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }))).toThrow(
+      "[migrateUMLModelV3ToV4] Unsupported diagram type: KnowledgeGraphDiagram"
+    )
+  })
+
+  it("converts any type as it is with generic, which is what importDiagram runs", () => {
+    expect(liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }), { generic: true }).type).toBe(
+      "KnowledgeGraphDiagram"
+    )
+    expect(ends(liftV3ToV4(nnModel(), { generic: true }))).toEqual(["box", "cfg"])
+    expect(importDiagram(nnModel())).toEqual(liftV3ToV4(nnModel(), { generic: true }))
   })
 })
 

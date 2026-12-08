@@ -20,11 +20,11 @@
 import { describe, it, expect } from "vitest"
 import {
   migrateAgentDiagramV3ToV4,
-  convertV4ToV3Agent,
   importDiagram,
   normalizeAgentBodies,
   normalizeV4Model,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Agent } from "../support/v4ToV3"
 import type { AgentStateNodeProps, AgentIntentNodeProps } from "@/types"
 import type { BesserEdge } from "@/typings"
 import type { CustomBlock, PredefinedBlock } from "@/utils/normalizeAgentModel"

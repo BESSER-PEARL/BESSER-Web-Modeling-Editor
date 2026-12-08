@@ -2455,7 +2455,8 @@
     },
     "storage": {
       "saveFailedFull": "L'emmagatzematge del navegador és ple i no s'han pogut desar els canvis. Exporteu els projectes i elimineu els que ja no necessiteu.",
-      "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis."
+      "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis.",
+      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi."
     },
     "byok": {
       "toast": {
@@ -4225,6 +4226,23 @@
       "element": "element",
       "unnamedProfile": "perfil sense nom",
       "conflict": "Conflicte de personalització al perfil {{profile}}: el camp \"{{field}}\" té valors incompatibles: {{details}}."
+    },
+    "findings": {
+      "title": "Resultats del control de qualitat",
+      "close": "Tanca els resultats",
+      "summary": "El control de qualitat ha trobat {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errors",
+      "warningCount_one": "1 avís",
+      "warningCount_other": "{{count}} avisos",
+      "showDetails": "Mostra els detalls",
+      "showOnCanvas": "Mostra al llenç",
+      "notOnCanvas": "No vinculat a cap element d'aquest diagrama",
+      "severity": {
+        "error": "Error",
+        "warning": "Avís",
+        "info": "Informació"
+      }
     }
   },
   "quantum": {

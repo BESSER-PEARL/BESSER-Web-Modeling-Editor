@@ -25,8 +25,8 @@
 import { describe, it, expect } from "vitest"
 import {
   migrateStateMachineDiagramV3ToV4,
-  convertV4ToV3StateMachine,
 } from "@/utils/versionConverter"
+import { convertV4ToV3StateMachine } from "../support/v4ToV3"
 import type {
   StateNodeProps,
   StateObjectNodeProps,

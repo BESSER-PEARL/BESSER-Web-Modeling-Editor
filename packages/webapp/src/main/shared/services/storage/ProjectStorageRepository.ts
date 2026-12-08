@@ -1,3 +1,4 @@
+import { isV3Format } from '@besser/wme';
 import {
   ALL_DIAGRAM_TYPES,
   BesserProject,
@@ -8,10 +9,11 @@ import {
   createDefaultProject,
   createEmptyDiagram,
   DIAGRAM_KIND_BY_TYPE,
+  diagramHasContent,
   ensureProjectMigrated,
   getActiveDiagram,
   isProject,
-  isV3UMLModel,
+  isUMLModel,
   MAX_DIAGRAMS_PER_TYPE,
   PROJECT_SCHEMA_VERSION,
   SupportedDiagramType,
@@ -218,8 +220,41 @@ export class ProjectStorageRepository {
   private static needsMigration(project: BesserProject): boolean {
     if (!(project.schemaVersion >= PROJECT_SCHEMA_VERSION)) return true;
     return Object.values(project.diagrams).some((entry) =>
-      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3UMLModel(d.model)),
+      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3Format(d.model, { projectModel: true })),
     );
+  }
+
+  /**
+   * An editor older than 9.0, open in another tab, cannot read v4 models: it
+   * shows a migrated diagram as empty and autosaves it back as an empty v3
+   * model. Given such a save (`storedJson`) and this tab's copy (`held`),
+   * returns the saved project with `held`'s diagram wherever the save brings a
+   * v3 model for a diagram `held` has as a non-empty v4 model, or null when
+   * there is none (the save can be taken as it is).
+   */
+  static keepMigratedDiagrams(storedJson: string, held: BesserProject): BesserProject | null {
+    let incoming: unknown;
+    try {
+      incoming = JSON.parse(storedJson);
+    } catch {
+      return null;
+    }
+    if (!isProject(incoming) || incoming.id !== held.id) return null;
+    const keep = new Map<string, ProjectDiagram>();
+    for (const type of ALL_DIAGRAM_TYPES) {
+      const entry: unknown = incoming.diagrams[type];
+      for (const diagram of (Array.isArray(entry) ? entry : [entry]) as Array<ProjectDiagram | undefined>) {
+        if (!diagram || !isV3Format(diagram.model, { projectModel: true })) continue;
+        const ours = held.diagrams[type]?.find((d) => d.id === diagram.id);
+        if (ours && isUMLModel(ours.model) && diagramHasContent(ours)) keep.set(diagram.id, ours);
+      }
+    }
+    if (keep.size === 0) return null;
+    const merged = ensureProjectMigrated(incoming);
+    for (const type of ALL_DIAGRAM_TYPES) {
+      merged.diagrams[type] = merged.diagrams[type].map((d) => keep.get(d.id) ?? d);
+    }
+    return merged;
   }
 
   /**
@@ -239,7 +274,7 @@ export class ProjectStorageRepository {
     const key = this.v3BackupKey(projectId);
     if (localStorage.getItem(key) !== null) return;
     const hasV3Model = Object.values(project.diagrams).some((entry) =>
-      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3UMLModel(d.model)),
+      (Array.isArray(entry) ? entry : [entry]).some((d) => !!d && isV3Format(d.model, { projectModel: true })),
     );
     if (!hasV3Model) return;
     if (getLocalStorageUsageChars() + key.length + raw.length > LOCAL_STORAGE_WARNING_CHARS) {
@@ -287,7 +322,8 @@ export class ProjectStorageRepository {
     return this.loadProject(latestProjectId);
   }
 
-  private static readStoredProject(projectId: string): BesserProject | null {
+  /** The project exactly as stored: not migrated, so nothing is written (no pre-migration backup). */
+  static readStoredProject(projectId: string): BesserProject | null {
     try {
       const project = JSON.parse(localStorage.getItem(`${localStorageProjectPrefix}${projectId}`) ?? 'null');
       return isProject(project) ? project : null;

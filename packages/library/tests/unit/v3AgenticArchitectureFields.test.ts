@@ -1,10 +1,9 @@
 import { describe, it, expect } from "vitest"
 import {
   convertV3ToV4,
-  convertV4ToV3Agent,
-  convertV4ToV3User,
   importDiagram,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Agent, convertV4ToV3User } from "../support/v4ToV3"
 import type { V3DiagramFormat } from "@/utils/v3Typings"
 
 /**

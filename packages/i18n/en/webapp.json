@@ -2455,7 +2455,8 @@
     },
     "storage": {
       "saveFailedFull": "Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.",
-      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes."
+      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes.",
+      "oldEditorTabKept": "An older version of the editor, open in another tab, tried to save over diagrams it cannot read. This tab kept your diagrams. Reload the other editor tab before you edit there."
     },
     "byok": {
       "toast": {
@@ -4225,6 +4226,23 @@
       "failed": "Semantic check failed: {{error}}",
       "errorsLabel": "Errors:",
       "warningsLabel": "Warnings:"
+    },
+    "findings": {
+      "title": "Quality check findings",
+      "close": "Close the findings",
+      "summary": "The quality check found {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errors",
+      "warningCount_one": "1 warning",
+      "warningCount_other": "{{count}} warnings",
+      "showDetails": "Show details",
+      "showOnCanvas": "Show on the canvas",
+      "notOnCanvas": "Not linked to an element of this diagram",
+      "severity": {
+        "error": "Error",
+        "warning": "Warning",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

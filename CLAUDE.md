@@ -109,7 +109,7 @@ Webapp (`packages/webapp/src/main/`):
 | `shared/kg/` | Knowledge Graph code several features use (constraint catalog, node priority, focus registry) |
 | `shared/api/sseClient.ts` | Streaming client used by the spec-driven SSE path (bypasses `api-client`) |
 | `shared/constants/constant.ts` | Env vars, endpoint builders, every storage key |
-| `shared/services/storage/` | The only code that touches Web Storage: projects, GitHub, assistant, preferences, tab values, migrations; `migrate-uml-v3-to-v4.ts` lifts stored v3 diagram models to v4 on load and on import |
+| `shared/services/storage/` | The only code that touches Web Storage: projects, GitHub, assistant, preferences, tab values, migrations; `migrate-uml-v3-to-v4.ts` normalizes stored model snapshots; every v3 → v4 lift goes through the library's `liftV3ToV4` (`isV3Format` is the one v3 detector) |
 | `shared/types/project.ts` | `SupportedDiagramType`, `ALL_DIAGRAM_TYPES`, `BesserProject`, `PROJECT_SCHEMA_VERSION`, `ensureProjectMigrated` |
 | `shared/utils/lineageHash.ts` | Source-model hash on `derivedFrom`; a mismatch shows the "source changed" banner |
 | `shared/utils/user-profile-graph.ts`, `user-profile-split.ts` | User profiles (a `User` box and what it links to) and their personalization, read straight from the v4 `UserDiagram` (`{nodes, edges}`); `user-profile-split.ts` splits one canvas into per-profile sub-models (Users are walls) |

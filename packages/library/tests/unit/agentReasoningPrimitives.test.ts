@@ -25,10 +25,10 @@
 import { describe, it, expect } from "vitest"
 import {
   convertV3ToV4,
-  convertV4ToV3Agent,
   migrateAgentDiagramV3ToV4,
   normalizeV4Model,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Agent } from "../support/v4ToV3"
 import { resolveAgentEdgeType } from "@/utils/edgeUtils"
 import { dropElementConfigs } from "@/constants"
 import { UMLDiagramType } from "@/types"

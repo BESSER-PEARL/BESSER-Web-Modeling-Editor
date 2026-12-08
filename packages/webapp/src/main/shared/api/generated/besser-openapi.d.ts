@@ -1212,7 +1212,8 @@ export interface paths {
          *     1. Converts JSON to BUML (construction validation)
          *     2. Calls .validate() method on the model for structured metamodel validation
          *     3. For ClassDiagram/ObjectDiagram/UserDiagram: runs OCL constraint checks if conversion succeeded
-         *     4. Returns unified validation results with errors, warnings, and OCL results
+         *     4. Returns unified validation results with errors, warnings, and OCL results; ``findings``
+         *        repeats each message with the ids of the diagram elements it is about
          */
         post: operations["validate_diagram_besser_api_validate_diagram_post"];
         delete?: never;
@@ -4219,6 +4220,21 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * ValidationFinding
+         * @description One message of a validation response, with the diagram elements it is about.
+         */
+        ValidationFinding: {
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+            /** Elementids */
+            elementIds: string[];
+        };
+        /**
          * ValidationResponse
          * @description Response for validation endpoints.
          */
@@ -4260,6 +4276,11 @@ export interface components {
              * @default []
              */
             missing_user_name_fields: string[];
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["ValidationFinding"][];
         };
     };
     responses: never;

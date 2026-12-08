@@ -45,6 +45,7 @@ type ClassifierMember = {
   code?: string;
   implementationType?: string;
   isExternalId?: boolean;
+  isId?: boolean;
   [k: string]: unknown;
 };
 import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
@@ -294,6 +295,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       // A natural identifier ("identified by its room number"): the agent
       // marks it and the SQLAlchemy generator emits unique=True for it.
       if ((attrSpec as any).isExternalId) row.isExternalId = true;
+      if ((attrSpec as any).isId) row.isId = true;
       attrRows.push(row);
     }
     (node.data as any).attributes = attrRows;
@@ -416,6 +418,8 @@ export class ClassDiagramModifier implements DiagramModifier {
       row.defaultValue = (modification.changes as any).defaultValue;
     }
     if ((modification.changes as any).isOptional) row.isOptional = true;
+    if (modification.changes.isExternalId) row.isExternalId = true;
+    if (modification.changes.isId) row.isId = true;
 
     data.attributes.push(row);
     this.recalculateClassHeight(node);
@@ -520,6 +524,10 @@ export class ClassDiagramModifier implements DiagramModifier {
       row.defaultValue = (modification.changes as any).defaultValue;
     if (typeof (modification.changes as any).isOptional === 'boolean')
       row.isOptional = (modification.changes as any).isOptional;
+    // Patched like the class inspector's ID / External ID checkboxes: this row
+    // only (the agent clears a class's previous primary key with its own op).
+    if (typeof modification.changes.isId === 'boolean') row.isId = modification.changes.isId;
+    if (typeof modification.changes.isExternalId === 'boolean') row.isExternalId = modification.changes.isExternalId;
 
     return model;
   }

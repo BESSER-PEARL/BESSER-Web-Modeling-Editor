@@ -2455,7 +2455,8 @@
     },
     "storage": {
       "saveFailedFull": "De Browserspäicher ass voll, dofir konnten Är Ännerungen net gespäichert ginn. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht.",
-      "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren."
+      "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren.",
+      "oldEditorTabKept": "Eng méi al Versioun vum Editor an engem aneren Tab wollt Diagrammer iwwerschreiwen, déi se net liese kann. Dësen Tab huet Är Diagrammer behalen. Luet deen aneren Editor-Tab nei, ier Dir do weiderschafft."
     },
     "byok": {
       "toast": {
@@ -4225,6 +4226,23 @@
       "element": "Element",
       "unnamedProfile": "Profil ouni Numm",
       "conflict": "Personaliséierungskonflikt am Profil {{profile}}: D'Feld \"{{field}}\" huet inkompatibel Wäerter: {{details}}."
+    },
+    "findings": {
+      "title": "Resultater vun der Qualitéitskontroll",
+      "close": "Resultater zoumaachen",
+      "summary": "D'Qualitéitskontroll huet {{counts}} fonnt.",
+      "errorCount_one": "1 Feeler",
+      "errorCount_other": "{{count}} Feeler",
+      "warningCount_one": "1 Warnung",
+      "warningCount_other": "{{count}} Warnungen",
+      "showDetails": "Detailer weisen",
+      "showOnCanvas": "Op der Zeechefläch weisen",
+      "notOnCanvas": "Mat kengem Element vun dësem Diagramm verbonnen",
+      "severity": {
+        "error": "Feeler",
+        "warning": "Warnung",
+        "info": "Info"
+      }
     }
   },
   "quantum": {

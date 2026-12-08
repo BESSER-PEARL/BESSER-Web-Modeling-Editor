@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { BesserEdge, BesserNode, UMLModel } from "../../lib/typings"
 import {
-  convertV4ToV3Agent,
   normalizeV4Model,
 } from "../../lib/utils/versionConverter"
+import { convertV4ToV3Agent } from "../support/v4ToV3"
 
 /**
  * The agent's entry state is the initial-node marker wired to a state, as on
