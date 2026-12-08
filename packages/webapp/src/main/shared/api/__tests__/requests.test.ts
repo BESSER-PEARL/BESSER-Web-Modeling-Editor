@@ -40,6 +40,7 @@ import { checkRateLimit, resetRateLimit } from '../rateLimit';
 import {
   createRepoForProject,
   deployToGitHub,
+  fetchGitHubFile,
   fetchRawGitHubFile,
   getGitHubAuthStatus,
   getStarStatus,
@@ -505,5 +506,12 @@ describe('github sign-in and star', () => {
   it('fetches a raw GitHub file with a plain GET', async () => {
     await fetchRawGitHubFile('https://raw.githubusercontent.com/o/r/main/m.py');
     expect(fetchMock).toHaveBeenLastCalledWith('https://raw.githubusercontent.com/o/r/main/m.py');
+  });
+
+  it('reads a private file through the backend with the session header and the link as a query parameter', async () => {
+    await fetchGitHubFile('sess', 'https://github.com/o/r/blob/feat/x/buml/m.py');
+    const [url, init] = lastCall();
+    expect(url).toBe(`${BACKEND_URL}/github/file?url=${encodeURIComponent('https://github.com/o/r/blob/feat/x/buml/m.py')}`);
+    expect(init).toEqual({ method: 'GET', headers: { ...JSON_ONLY, 'X-GitHub-Session': 'sess' }, signal: SIGNAL });
   });
 });

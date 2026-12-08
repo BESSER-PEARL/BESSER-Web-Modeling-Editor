@@ -50,6 +50,23 @@ const project = (classes: string[]): BesserProject =>
     },
   }) as unknown as BesserProject;
 
+/** The same classes as the editor holds them once migrated to v4. */
+const projectV4 = (classes: string[]): BesserProject =>
+  ({
+    id: 'p1',
+    name: 'Shop',
+    diagrams: {
+      ClassDiagram: [{
+        id: 'cd1',
+        title: 'Class',
+        model: {
+          version: '4.0.0', type: 'ClassDiagram', assessments: {}, edges: [],
+          nodes: classes.map((name, i) => ({ id: `c${i}`, type: 'class', position: { x: 0, y: 0 }, data: { name, attributes: [], methods: [] } })),
+        },
+      }],
+    },
+  }) as unknown as BesserProject;
+
 const AT_RUN = project(['Product', 'Order']);
 const EDITED = project(['Product', 'Order', 'Payment']);
 
@@ -104,6 +121,14 @@ describe('readChangeTarget', () => {
   it('defaults to the app when it is not known what the run started from', () => {
     runFrom(null);
     expect(readChangeTarget(EDITED)?.target).toBe('app');
+  });
+
+  it('does not read an unedited model as edited when the seed was taken before the v3 -> v4 migration', () => {
+    // The seed is the v3 project the run started from; the editor holds the same model migrated.
+    runFrom(AT_RUN);
+    expect(readChangeTarget(projectV4(['Product', 'Order']))).toEqual({ target: 'app', chosen: false, runId: RUN });
+    // A real edit after the migration is still seen.
+    expect(readChangeTarget(projectV4(['Product', 'Order', 'Payment']))?.target).toBe('model');
   });
 
   it("follows the user's choice for this run, whatever the facts say", () => {

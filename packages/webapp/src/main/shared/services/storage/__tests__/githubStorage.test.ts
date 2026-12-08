@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  clearBumlImportIntent,
   clearContinueFromGithubIntent,
+  readBumlImportIntent,
+  writeBumlImportIntent,
   clearGitHubSession,
   clearSpecDrivenPushIntent,
   expireGitHubSession,
@@ -22,6 +25,7 @@ import {
   localStorageGitHubSessionExpired,
   localStorageGitHubSessionTimestamp,
   localStorageGitHubUsername,
+  sessionStorageBumlImportIntent,
   sessionStorageContinueFromGithubIntent,
   sessionStorageSpecDrivenPushIntent,
 } from '../../../constants/constant';
@@ -117,6 +121,22 @@ describe('Continue from GitHub intent', () => {
     expect(readSpecDrivenPushIntent()).toBeNull();
     expect(() => writeSpecDrivenPushIntent({ runId: 'r', projectId: 'p' })).not.toThrow();
     expect(() => clearSpecDrivenPushIntent()).not.toThrow();
+    expect(readBumlImportIntent()).toBeNull();
+    expect(() => writeBumlImportIntent('https://github.com/a/b/blob/main/m.py')).not.toThrow();
+    expect(() => clearBumlImportIntent()).not.toThrow();
+  });
+});
+
+describe('?buml= import intent', () => {
+  it('keeps the link in sessionStorage through the sign-in redirect', () => {
+    const link = 'https://github.com/ana/shop/blob/feat/x/buml/domain_model.py';
+    expect(readBumlImportIntent()).toBeNull();
+    writeBumlImportIntent(link);
+    expect(sessionStorage.getItem(sessionStorageBumlImportIntent)).toBe(link);
+    expect(localStorage.length).toBe(0);
+    expect(readBumlImportIntent()).toBe(link);
+    clearBumlImportIntent();
+    expect(readBumlImportIntent()).toBeNull();
   });
 });
 

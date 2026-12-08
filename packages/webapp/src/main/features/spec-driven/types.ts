@@ -542,6 +542,10 @@ export interface SpecDrivenMessageState {
   checklist?: SpecDrivenChecklistItem[];
   warnings: SpecDrivenWarningView[];
   text: string;
+  /** Where in `text` the agent's latest note starts: what it wrote since its last action. */
+  noteStart?: number;
+  /** An action ran since the last text: the next text starts a new note. */
+  noteBreak?: boolean;
   status: 'running' | 'done' | 'error';
   /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
   resumable?: boolean;

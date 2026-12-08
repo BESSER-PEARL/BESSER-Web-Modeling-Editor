@@ -46,21 +46,29 @@ export function useCircuitPersistence(
                 track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'no_project' });
                 return;
             }
-            
+
+            const activeDiagram = getActiveDiagram(project, 'QuantumCircuitDiagram');
+            if (!activeDiagram) {
+                console.error('[saveCircuit] No active QuantumCircuitDiagram slot found');
+                setSaveStatus('error');
+                track('editor_action_failed', { editor: 'quantum', action: 'save', reason: 'storage' });
+                return;
+            }
+
             // Serialize to Quirk format for compact storage
             const quirkData = serializeCircuit(circuitData);
-            
+
             // console.log('[saveCircuit] Saving circuit with', circuitData.columns.length, 'columns');
             // console.log('[saveCircuit] gateMetadata keys:', Object.keys(quirkData.gateMetadata || {}));
-            
+
             const quantumData: QuantumCircuitData = {
                 ...quirkData,
                 version: '1.0.0'
             };
 
-            const previous = getActiveDiagram(project, 'QuantumCircuitDiagram');
+            const previous = activeDiagram;
             const saved = {
-                ...(previous ?? {}),
+                ...previous,
                 model: quantumData,
                 lastUpdate: new Date().toISOString(),
             };
@@ -72,7 +80,7 @@ export function useCircuitPersistence(
 
             if (updated) {
                 // The circuit editor saves straight to storage: its edits are recorded here.
-                if (previous) recordDiagramUpdate(project, 'QuantumCircuitDiagram', { ...previous, ...saved }, previous.model, quantumData, 'user');
+                recordDiagramUpdate(project, 'QuantumCircuitDiagram', { ...previous, ...saved }, previous.model, quantumData, 'user');
                 // Redux sync happens automatically via useStorageSync
                 setSaveStatus('saved');
             } else {

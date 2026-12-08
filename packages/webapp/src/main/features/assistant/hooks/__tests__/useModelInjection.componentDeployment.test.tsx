@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import type { BesserEdge, InterfaceBinding } from '@besser/wme';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BESSERModel, ModelModification, UMLModelingService } from '../../services';
 import { useModelInjection } from '../useModelInjection';
@@ -52,10 +53,10 @@ const renderInjection = (
   return { result, appliedModel, setMessages };
 };
 
-const elementNames = (model: { elements: Record<string, { type: string; name: string }> } | undefined, type: string) =>
-  Object.values(model?.elements ?? {})
-    .filter((el) => el.type === type)
-    .map((el) => el.name);
+const nodeNames = (model: BESSERModel | undefined, type: string) =>
+  (model?.nodes ?? []).filter((n) => n.type === type).map((n) => n.data.name);
+
+const nameOf = (model: BESSERModel, id: string) => model.nodes.find((n) => n.id === id)?.data.name;
 
 const componentSpec = {
   subsystems: [{ id: 's1', name: 'Core' }],
@@ -99,26 +100,26 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
 
     const model = appliedModel()!;
     expect(model.type).toBe('ComponentDiagram');
-    const ids = Object.fromEntries(Object.values(model.elements).map((el) => [el.name, el.id]));
-    const relationships = Object.values(model.relationships);
-    expect(relationships.map((rel) => [rel.type, rel.source.element, rel.target.element])).toEqual(
+    const ids = Object.fromEntries(model.nodes.map((n) => [n.data.name as string, n.id]));
+    const edges = model.edges;
+    expect(edges.map((edge) => [edge.type, edge.source, edge.target])).toEqual(
       expect.arrayContaining([
-        ['ComponentInterfaceRequired', ids.Planner, ids.Query],
-        ['ComponentInterfaceProvided', ids.Lookup, ids.Read],
-        ['ComponentInterfaceProvided', ids.Lookup, ids.Write],
+        ['ComponentRequiredInterface', ids.Planner, ids.Query],
+        ['ComponentProvidedInterface', ids.Lookup, ids.Read],
+        ['ComponentProvidedInterface', ids.Lookup, ids.Write],
       ]),
     );
-    expect(relationships.find((rel) => rel.stereotype === 'knows')?.interfaceBinding).toEqual({
+    expect(edges.find((edge) => edge.data.stereotype === 'knows')?.data.interfaceBinding).toEqual({
       required: ids.Query,
       provided: ids.Read,
     });
-    expect(relationships.find((rel) => rel.stereotype === 'submits')).toMatchObject({
-      source: { element: ids.Planner },
-      target: { element: ids.Reviewer },
+    expect(edges.find((edge) => edge.data.stereotype === 'submits')).toMatchObject({
+      source: ids.Planner,
+      target: ids.Reviewer,
     });
-    const plain = relationships.find((rel) => rel.type === 'ComponentDependency' && rel.source.element === ids.Reviewer);
-    expect(plain?.target.element).toBe(ids.Planner);
-    expect(plain).not.toHaveProperty('stereotype');
+    const plain = edges.find((edge) => edge.type === 'ComponentDependency' && edge.source === ids.Reviewer);
+    expect(plain?.target).toBe(ids.Planner);
+    expect(plain?.data).not.toHaveProperty('stereotype');
   });
 
   it('preserves a directed collaboration in an injected Component spec', async () => {
@@ -135,14 +136,13 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
       });
     });
     const model = appliedModel()!;
-    const [edge] = Object.values(model.relationships);
+    const [edge] = model.edges;
     expect(edge).toMatchObject({
       type: 'ComponentDependency',
-      stereotype: 'collaborates',
-      collaborationDirection: 'directed',
+      data: { stereotype: 'collaborates', collaborationDirection: 'directed' },
     });
-    expect(model.elements[edge.source.element].name).toBe('Peer A');
-    expect(model.elements[edge.target.element].name).toBe('Peer B');
+    expect(nameOf(model, edge.source)).toBe('Peer A');
+    expect(nameOf(model, edge.target)).toBe('Peer B');
   });
 
   it('preserves bindings and their relationship IDs when editing a Component diagram', async () => {
@@ -162,8 +162,8 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
       });
     });
 
-    expect(elementNames(appliedModel(), 'Component').sort()).toEqual(['Knowledge search', 'Planner', 'Reviewer']);
-    expect(appliedModel()?.relationships).toEqual(current.relationships);
+    expect(nodeNames(appliedModel(), 'component').sort()).toEqual(['Knowledge search', 'Planner', 'Reviewer']);
+    expect(appliedModel()?.edges).toEqual(current.edges);
   });
 
   it('reinjects an existing Component snapshot with the same relationship and interface IDs', async () => {
@@ -190,7 +190,7 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
 
   it('keeps both interface bindings when adding a generated Component model alongside the open one', async () => {
     const model = new ComponentDiagramConverter().convertCompleteSystem(componentSpec);
-    const existing = Object.values(model.relationships).find((rel) => rel.interfaceBinding);
+    const existing = model.edges.find((edge: BesserEdge) => edge.data.interfaceBinding)!;
     const { result, appliedModel } = renderInjection('ComponentDiagram', model);
 
     await act(async () => {
@@ -204,13 +204,14 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
     });
 
     const merged = appliedModel()!;
-    expect(merged.relationships[existing.id]).toEqual(existing);
-    const added = Object.values(merged.relationships).find((rel) => rel.interfaceBinding && rel.id !== existing.id);
-    const { required, provided } = added.interfaceBinding;
-    expect(required).not.toBe(existing.interfaceBinding.required);
-    expect(provided).not.toBe(existing.interfaceBinding.provided);
-    expect(merged.elements[required].name).toBe('Query');
-    expect(merged.elements[provided].name).toBe('Read');
+    expect(merged.edges.find((edge) => edge.id === existing.id)).toEqual(existing);
+    const added = merged.edges.find((edge) => edge.data.interfaceBinding && edge.id !== existing.id)!;
+    const { required, provided } = added.data.interfaceBinding as InterfaceBinding;
+    const existingBinding = existing.data.interfaceBinding as InterfaceBinding;
+    expect(required).not.toBe(existingBinding.required);
+    expect(provided).not.toBe(existingBinding.provided);
+    expect(nameOf(merged, required)).toBe('Query');
+    expect(nameOf(merged, provided)).toBe('Read');
   });
 
   it('injects a complete Deployment diagram', async () => {
@@ -230,7 +231,7 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
     });
 
     expect(appliedModel()?.type).toBe('DeploymentDiagram');
-    expect(elementNames(appliedModel(), 'DeploymentNode')).toEqual(['Server']);
+    expect(nodeNames(appliedModel(), 'deploymentNode')).toEqual(['Server']);
   });
 
   it('modifies a Deployment diagram', async () => {
@@ -255,6 +256,6 @@ describe('useModelInjection for Component and Deployment diagrams', () => {
       });
     });
 
-    expect(elementNames(appliedModel(), 'DeploymentNode').sort()).toEqual(['Database host', 'Server']);
+    expect(nodeNames(appliedModel(), 'deploymentNode').sort()).toEqual(['Database host', 'Server']);
   });
 });

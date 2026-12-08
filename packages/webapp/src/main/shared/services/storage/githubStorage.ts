@@ -10,6 +10,7 @@ import {
   localStorageGitHubSessionExpired,
   localStorageGitHubSessionTimestamp,
   localStorageGitHubUsername,
+  sessionStorageBumlImportIntent,
   sessionStorageContinueFromGithubIntent,
   sessionStorageSpecDrivenPushIntent,
 } from '../../constants/constant';
@@ -91,6 +92,33 @@ export function writeContinueFromGithubIntent(value = CONTINUE_FROM_GITHUB_REPO_
 export function clearContinueFromGithubIntent(): void {
   try {
     sessionStorage.removeItem(sessionStorageContinueFromGithubIntent);
+  } catch {
+    // ignore
+  }
+}
+
+/* ---- `?buml=` import intent ---- */
+
+/** The `?buml=` link to import after the GitHub sign-in returns, or null. */
+export function readBumlImportIntent(): string | null {
+  try {
+    return sessionStorage.getItem(sessionStorageBumlImportIntent);
+  } catch {
+    return null;
+  }
+}
+
+export function writeBumlImportIntent(url: string): void {
+  try {
+    sessionStorage.setItem(sessionStorageBumlImportIntent, url);
+  } catch {
+    // sign-in still proceeds; the user opens the link again
+  }
+}
+
+export function clearBumlImportIntent(): void {
+  try {
+    sessionStorage.removeItem(sessionStorageBumlImportIntent);
   } catch {
     // ignore
   }

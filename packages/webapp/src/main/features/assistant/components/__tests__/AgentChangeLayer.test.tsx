@@ -12,25 +12,33 @@ import { readAgentChanges } from '../../../../shared/services/storage/agentChang
 
 const PROJECT_ID = 'p1';
 const DIAGRAM_ID = 'cd1';
-const bounds = (x: number) => ({ x, y: 0, width: 100, height: 60 });
+type Row = { id: string; name: string; attributeType?: string };
+const classNode = (id: string, name: string, x: number, attributes: Row[] = []) => ({
+  id,
+  type: 'class',
+  position: { x, y: 0 },
+  width: 100,
+  height: 60,
+  data: { name, attributes, methods: [] },
+});
 
-const model = (elements: Record<string, Record<string, unknown>>) => ({
-  version: '3.0.0',
+const model = (...nodes: ReturnType<typeof classNode>[]) => ({
+  version: '4.0.0',
+  id: 'm',
+  title: '',
   type: 'ClassDiagram',
-  size: { width: 0, height: 0 },
-  interactive: { elements: {}, relationships: {} },
-  elements,
-  relationships: {},
+  nodes,
+  edges: [],
   assessments: {},
 });
 
-const BOOK = { id: 'c1', type: 'Class', name: 'Book', owner: null, bounds: bounds(0), attributes: ['a1'] };
-const TITLE = { id: 'a1', type: 'ClassAttribute', name: '+ title: str', owner: 'c1', bounds: bounds(0) };
-const LOAN = { id: 'c2', type: 'Class', name: 'Loan', owner: null, bounds: bounds(200) };
-const MEMBER = { id: 'c3', type: 'Class', name: 'Member', owner: null, bounds: bounds(400) };
+const TITLE = { id: 'a1', name: 'title', attributeType: 'str' };
+const BOOK = classNode('c1', 'Book', 0, [TITLE]);
+const LOAN = classNode('c2', 'Loan', 200);
+const MEMBER = classNode('c3', 'Member', 400);
 
-const BEFORE = model({ c1: BOOK, a1: TITLE, c2: LOAN });
-const AFTER = model({ c1: BOOK, a1: { ...TITLE, name: '+ title: int' }, c3: MEMBER });
+const BEFORE = model(BOOK, LOAN);
+const AFTER = model(classNode('c1', 'Book', 0, [{ ...TITLE, attributeType: 'int' }]), MEMBER);
 
 const project = (diagramModel: unknown, currentDiagramType = 'ClassDiagram') => ({
   id: PROJECT_ID,
@@ -101,10 +109,11 @@ describe('AgentChangeLayer', () => {
   });
 
   it('draws an older edit fainter than the newest', async () => {
-    const middle = model({ c1: BOOK, a1: TITLE, c3: MEMBER });
-    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model({ c1: BOOK, a1: TITLE }), middle);
-    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, middle, model({ c1: { ...BOOK, name: 'Novel' }, a1: TITLE, c3: MEMBER }));
-    state.project = project(model({ c1: { ...BOOK, name: 'Novel' }, a1: TITLE, c3: MEMBER }));
+    const middle = model(BOOK, MEMBER);
+    const novel = classNode('c1', 'Novel', 0, [TITLE]);
+    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model(BOOK), middle);
+    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, middle, model(novel, MEMBER));
+    state.project = project(model(novel, MEMBER));
 
     renderBoth();
 
@@ -125,8 +134,8 @@ describe('AgentChangeLayer', () => {
   });
 
   it('drops the mark of an element that is gone since', () => {
-    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model({ c1: BOOK }), model({ c1: BOOK, c3: MEMBER }));
-    state.project = project(model({ c1: BOOK }));
+    recordAgentIteration(PROJECT_ID, DIAGRAM_ID, model(BOOK), model(BOOK, MEMBER));
+    state.project = project(model(BOOK));
 
     renderBoth();
 

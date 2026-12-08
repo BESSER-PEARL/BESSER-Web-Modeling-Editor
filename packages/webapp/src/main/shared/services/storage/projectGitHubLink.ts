@@ -34,7 +34,8 @@ import { localStorageGitHubLinkPrefix, localStorageLegacyGitHubLinkedRepos } fro
 import { bareMemberName, classModelIds } from '../github/modelAttribution';
 import { LocalStorageRepository } from './local-storage-repository';
 import type { RepoRecap } from '../../api/github';
-import type { BesserProject } from '../../types/project';
+import { isV3UMLModel, type BesserProject, type SupportedDiagramType } from '../../types/project';
+import { migrateUMLModelV3ToV4 } from './migrate-uml-v3-to-v4';
 
 /** What BESSER read in the code of a repo it did not create (backend CodeAnalysis). */
 export interface RepoCodeAnalysis {
@@ -265,7 +266,14 @@ export function modelFingerprint(project: BesserProject): string {
   const models: Record<string, unknown[]> = {};
   for (const [type, diagrams] of Object.entries(project.diagrams ?? {})) {
     const list = Array.isArray(diagrams) ? diagrams : [diagrams];
-    models[type] = list.map((d) => (d as { model?: unknown } | undefined)?.model ?? null);
+    // A v4 model's own `id` is left out: an empty diagram back-filled on load gets a
+    // fresh one every time, so the same stored project would fingerprint differently.
+    models[type] = list.map((d) => {
+      const model = (d as { model?: unknown } | undefined)?.model ?? null;
+      if (!model || typeof model !== 'object' || Array.isArray(model)) return model;
+      const { id: _id, ...rest } = model as Record<string, unknown>;
+      return rest;
+    });
   }
   const text = JSON.stringify(models);
   let hash = 5381;
@@ -273,7 +281,15 @@ export function modelFingerprint(project: BesserProject): string {
   return `${text.length}:${(hash >>> 0).toString(16)}`;
 }
 
-/** Whether the project's model changed since the commit its link records. */
+function asV4Model(model: Record<string, unknown> | undefined, type: string): Record<string, unknown> | undefined {
+  if (!model || !isV3UMLModel(model)) return model;
+  try {
+    return migrateUMLModelV3ToV4(model, type as SupportedDiagramType) as unknown as Record<string, unknown>;
+  } catch {
+    return model;
+  }
+}
+
 /**
  * What the project's models say, leaving out where things are drawn and how the
  * editor formats them: it rewrites a model it loads (`+ title: str` becomes
@@ -283,13 +299,24 @@ export function modelContentFingerprint(project: BesserProject): string {
   const lines: string[] = [];
   for (const [type, diagrams] of Object.entries(project.diagrams ?? {})) {
     for (const diagram of Array.isArray(diagrams) ? diagrams : [diagrams]) {
-      const model = (diagram as { model?: Record<string, unknown> } | undefined)?.model;
+      // Compared as v4: a seed taken from a project before it was migrated reads the same.
+      const model = asV4Model((diagram as { model?: Record<string, unknown> } | undefined)?.model, type);
       const parts = model ? [model.elements, model.relationships, model.nodes, model.edges] : [];
       const items = parts.flatMap((part) => (part && typeof part === 'object' ? Object.values(part) : [])) as Array<Record<string, unknown> | null>;
       if (items.length) {
         for (const item of items) {
           const data = (item?.data ?? {}) as Record<string, unknown>;
           lines.push(`${type}|${String(item?.id)}|${String(item?.type)}|${bareMemberName(String(item?.name ?? data.name ?? ''))}`);
+          // Members live inside a v4 node (attributes, methods, literals, state bodies, ...):
+          // each row counts by its id and name, as v3's separate member elements did.
+          for (const [key, rows] of Object.entries(data)) {
+            if (!Array.isArray(rows)) continue;
+            for (const row of rows) {
+              if (!row || typeof row !== 'object' || typeof (row as { id?: unknown }).id !== 'string') continue;
+              const { id, name } = row as { id: string; name?: unknown };
+              lines.push(`${type}|${id}|${key}|${bareMemberName(String(name ?? ''))}`);
+            }
+          }
         }
       } else if (model && !parts.some(Boolean)) {
         // Not a diagram of elements (a GUI, a circuit): nothing rewrites these on load.
@@ -300,9 +327,27 @@ export function modelContentFingerprint(project: BesserProject): string {
   return lines.sort().join('\n');
 }
 
+/** Whether the project's model changed since the commit its link records. */
 export function hasUnsyncedModelChanges(project: BesserProject, link: ProjectGitHubLink): boolean {
   if (link.baselinePending) return false;
   return !link.syncedModel || modelFingerprint(project) !== link.syncedModel;
+}
+
+/**
+ * Keep a linked project in sync across a format migration. `syncedModel` was
+ * taken over the stored models; when it equals `storedFingerprint` (the
+ * project as stored, before the load migrated it), the migration is the only
+ * difference, so the fingerprint of the migrated project replaces it. A
+ * project with real local changes does not match and stays "changed".
+ */
+export function restampMigratedGitHubLink(project: BesserProject, storedFingerprint: string): void {
+  const link = getProjectGitHubLink(project.id);
+  if (!link?.syncedModel || link.syncedModel !== storedFingerprint) return;
+  const migrated = modelFingerprint(project);
+  if (migrated === storedFingerprint) return;
+  writeLink(project.id, { ...link, syncedModel: migrated });
+  // Projects are loaded while components render, so listeners hear of it afterwards.
+  queueMicrotask(() => notify(project.id));
 }
 
 /**

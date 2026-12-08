@@ -90,6 +90,12 @@ handles read/write operations:
   that commit, a model BESSER proposed from the repo's code until it is
   accepted, and ``pendingChange``, a save or push waiting on its own branch for
   a pull request. Every GitHub path reads and writes this one record.
+* ``besser_test_app_<projectId>`` is the project's test link on the app host
+  (``shared/services/storage/testAppStorage.ts``): the app's ``name``, ``url``,
+  the ``key`` that proves the project deployed it, and its ``source``
+  (``generator`` or ``agent_run``, the app a Spec-Driven Agent run wrote). It is kept beside the
+  project, not in it, so no export, GitHub save or generation request carries
+  the key; deleting the project forgets it, and the app expires on its own.
 * ``besser_assistant_conversation_v2_<projectId>`` is the project's full
   assistant conversation in this browser (``shared/services/storage/assistantStorage.ts``):
   the latest 100 messages within 200K characters, run cards and message
@@ -114,10 +120,51 @@ handles read/write operations:
   ~5 MB. ``app/shell/StorageQuotaWarning.tsx`` turns it into a warning that says
   how to free space and opens the *Free up browser storage* dialog
   (``features/project/StorageCleanupDialog.tsx``). The dialog lists the saved
-  projects, least recently edited first, with their size, offers to export each
+  projects, least recently edited first, with their size (a pre-migration
+  backup included), read as stored so listing writes nothing, offers to export each
   one, and deletes the selected ones after a confirm through
   ``storageCleanup.ts``, which never deletes the open project (nor the one the
   next load opens) and deletes through ``ProjectStorageRepository.deleteProject``.
+
+Pre-migration backups and rolling back
+--------------------------------------
+
+The React Flow editor stores diagrams in the v4 model shape (``nodes`` /
+``edges``). Projects saved by the previous editor hold v3 models
+(``elements`` / ``relationships``) and are converted the first time they are
+loaded. The previous editor cannot read v4 models: it shows a converted
+project as empty, and its autosave then overwrites it with an empty v3 model.
+While a React Flow editor tab has that project open, it does not take such a
+save from the other tab: where it brings a v3 model for a diagram this tab holds
+as a non-empty v4 model, the tab keeps its own diagram, saves it back and asks
+the user to reload the other tab (``useStorageSync``).
+
+To make a rollback safe, ``ProjectStorageRepository.loadProject`` copies the
+stored JSON of any project that still contains v3 models to
+``besser_project_<id>_v3backup`` **before** converting it. The copy is written
+once and never overwritten, so it always holds the project exactly as the
+previous editor last saved it. It is not listed as a project, and it is removed
+when the project is deleted. If the browser storage quota is full the backup
+is skipped (a console warning is logged) and the project still opens.
+
+To restore after rolling back to the previous editor, close every editor tab
+except one, open the browser developer console on the editor's origin and run:
+
+.. code-block:: javascript
+
+   // One project (the id is the part after "besser_project_")
+   const id = '<project id>';
+   const backup = localStorage.getItem(`besser_project_${id}_v3backup`);
+   if (backup) localStorage.setItem(`besser_project_${id}`, backup);
+
+   // Or every project that has a backup
+   Object.keys(localStorage)
+     .filter((key) => key.startsWith('besser_project_') && key.endsWith('_v3backup'))
+     .forEach((key) => localStorage.setItem(key.slice(0, -'_v3backup'.length), localStorage.getItem(key)));
+
+Then reload the page. Changes made in the React Flow editor after the
+conversion are not part of the backup. Opening a restored project in the React
+Flow editor again converts it again and leaves the existing backup untouched.
 
 Redux slice
 -----------

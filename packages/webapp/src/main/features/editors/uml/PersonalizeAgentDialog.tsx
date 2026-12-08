@@ -23,18 +23,17 @@ import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
 import { useProject } from '../../../app/hooks/useProject';
-import { ApollonEditorContext } from './apollon-editor-context';
+import { BesserEditorContext } from './besser-editor-context';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
+import { buildAgentPersonalizationConfig } from './agentPersonalizationConfig';
 import type { StoredUserProfile, StoredAgentConfiguration } from '../../../shared/services/storage/local-storage-types';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
-import {
-  splitUserDiagramIntoProfiles,
-  mergeSingletonBoxes,
-  reinjectHiddenContainers,
-} from '../../../shared/utils/user-profile-graph';
+import { splitUserDiagramIntoProfiles } from '../../../shared/utils/user-profile-graph';
 import {
   type AgentModelVariantSnapshot,
   upsertVariantForProfile,
   readAgentVariants,
+  resolveAgentModelsForGeneration,
 } from '../../../shared/services/agent-variants/agent-variants-service';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import type { UMLModel } from '@besser/wme';
@@ -63,7 +62,7 @@ interface FlatProfileOption {
 export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ open, onOpenChange }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   const activeAgentDiagram = useAppSelector(selectActiveDiagram);
   const { currentProject } = useProject();
 
@@ -89,8 +88,10 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
 
     for (const profile of LocalStorageRepository.getUserProfiles()) {
       if (currentProject?.diagrams?.UserDiagram?.some((diagram) => diagram.id === profile.id)) continue;
-      if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-        addFromDiagram(profile.id, profile.name, profile.model as UMLModel);
+      // A profile stored before the v4 migration is lifted first.
+      const model = normalizeUmlModelSnapshot(profile.model);
+      if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+        addFromDiagram(profile.id, profile.name, model as UMLModel);
       }
     }
 
@@ -148,25 +149,13 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         Array.isArray(agentDiagramConfig.personalizedVariants) &&
         agentDiagramConfig.personalizedVariants.length > 0;
 
-      const storedBase = hasBeenPersonalized
-        ? LocalStorageRepository.getAgentBaseModel(activeAgentDiagram.id)
-        : null;
+      // The base as it is now: the live model when the base is open, else the stored base, with the live
+      // agent components (an LLM added while a variant was open must reach every new variant).
+      const resolvedBase: UMLModel = hasBeenPersonalized
+        ? resolveAgentModelsForGeneration(activeAgentDiagram)?.base ?? (activeAgentDiagram.model as UMLModel)
+        : (activeAgentDiagram.model as UMLModel);
 
-      const resolvedBase: UMLModel =
-        storedBase && isUMLModel(storedBase) && storedBase.type === UMLDiagramType.AgentDiagram
-          ? (storedBase as UMLModel)
-          : (activeAgentDiagram.model as UMLModel);
-
-      // Extract the flat agent config from the profile's per-element personalization
-      // specs (language, modality, interface style, etc.), then attach the raw
-      // user profile model so the backend's generate_user_profile_document can
-      // build the full profile document — same structure the old "Save & Apply" sent.
-      const mergedProfile = reinjectHiddenContainers(mergeSingletonBoxes(selected.model));
-      const { configuration } = aggregateProfilePersonalization(mergedProfile);
-      const config: Record<string, any> = {
-        ...configuration,
-        userProfileModel: structuredClone(mergedProfile),
-      };
+      const config = buildAgentPersonalizationConfig(selected.model);
 
       const payload = {
         id: activeAgentDiagram.id,
@@ -194,10 +183,12 @@ export const PersonalizeAgentDialog: React.FC<PersonalizeAgentDialogProps> = ({ 
         throw err;
       }
 
-      const snapshotModel: UMLModel | undefined =
+      const rawSnapshot: UMLModel | undefined =
         transformedModel && typeof transformedModel === 'object' && 'model' in transformedModel
           ? ((transformedModel as { model: UMLModel }).model)
           : (transformedModel as UMLModel | undefined);
+      // The editor and the stored variants are v4; lift a v3 reply.
+      const snapshotModel = rawSnapshot ? normalizeUmlModelSnapshot(rawSnapshot) : undefined;
 
       if (!snapshotModel || !currentProject) {
         track('agent_config_action_failed', { action: 'save', reason: 'invalid_response' });
