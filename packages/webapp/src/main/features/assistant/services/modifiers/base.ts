@@ -93,6 +93,8 @@ export interface ModificationChanges {
   isDerived?: boolean;
   defaultValue?: string | null;
   isOptional?: boolean;
+  isId?: boolean;
+  isExternalId?: boolean;
   // User-profile: metamodel class icon SVG for add_object (renders a UserModelIcon child)
   icon?: string;
   // User-profile criterion operator ('<' | '<=' | '==' | '>=' | '>')
@@ -109,6 +111,7 @@ export interface ModificationChanges {
     defaultValue?: string | null;
     isOptional?: boolean;
     isExternalId?: boolean;
+    isId?: boolean;
   }>;
   methods?: Array<{
     name: string;

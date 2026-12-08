@@ -27,6 +27,7 @@ type ClassifierMemberRow = {
   code?: string;
   implementationType?: string;
   isExternalId?: boolean;
+  isId?: boolean;
 };
 import { applyAssistantRelationshipType } from '../shared/relationshipMapping';
 
@@ -259,6 +260,7 @@ export class ClassDiagramConverter implements DiagramConverter {
       // A natural identifier ("identified by its room number"): the agent
       // marks it and the SQLAlchemy generator emits unique=True for it.
       if (attr.isExternalId) row.isExternalId = true;
+      if (attr.isId) row.isId = true;
 
       rows.push(row);
     });
