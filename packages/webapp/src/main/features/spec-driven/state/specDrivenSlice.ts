@@ -394,7 +394,20 @@ export function applySpecDrivenEvent(
     case 'checklist': {
       return { ...card, checklist: readChecklist(event.items) };
     }
+    case 'tool_finished':
     case 'tool_call': {
+      if (event.callId) {
+        for (const [phaseIndex, phase] of card.phases.entries()) {
+          const index = phase.toolCalls.findIndex(call => call.callId === event.callId);
+          if (index < 0) continue;
+          if (event.event === 'tool_call' || phase.toolCalls[index].status === event.status) return card;
+          const toolCalls = [...phase.toolCalls];
+          toolCalls[index] = { ...toolCalls[index], status: event.status };
+          const phases = [...card.phases];
+          phases[phaseIndex] = { ...phase, toolCalls };
+          return { ...card, phases };
+        }
+      }
       const phases = [...card.phases];
       if (phases.length === 0) {
         phases.push({ phase: 'working', label: 'Working', message: '', toolCalls: [] });
@@ -404,7 +417,11 @@ export function applySpecDrivenEvent(
         ...last,
         toolCalls: [
           ...last.toolCalls,
-          { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
+          {
+            turn: event.turn, tool: event.tool,
+            ...(event.callId && { callId: event.callId, status: event.status }),
+            ...(event.event === 'tool_call' && { summary: event.summary, detail: event.detail }),
+          },
         ],
       };
       return { ...card, phases, noteBreak: true };
@@ -434,6 +451,11 @@ export function applySpecDrivenEvent(
         costUsd: event.usd,
         elapsedSeconds: event.elapsedSeconds,
         turns: typeof event.turns === 'number' ? event.turns : card.turns,
+        // A running total from the backend; never shrinks, absent or 0 shows nothing.
+        ...(typeof event.droppedEvents === 'number' && event.droppedEvents > (card.droppedEvents ?? 0)
+          && { droppedEvents: Math.trunc(event.droppedEvents) }),
+        ...(typeof event.lostEvents === 'number' && event.lostEvents > (card.lostEvents ?? 0)
+          && { lostEvents: Math.trunc(event.lostEvents) }),
       };
     }
     case 'findings': {

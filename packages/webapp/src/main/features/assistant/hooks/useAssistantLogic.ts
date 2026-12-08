@@ -704,11 +704,12 @@ export function useAssistantLogic({
   /* ---- post-injection validate-and-repair loop ---- */
 
   // After an agent-applied ClassDiagram update lands on the canvas, run the
-  // backend validator silently. On errors, send ONE machine-tagged repair
+  // backend validator silently. On errors or contract warnings, send ONE machine-tagged repair
   // request back to the agent — the '[auto-fix]' marker routes it
   // deterministically to the modify flow — then re-validate the repaired
   // model. One attempt per user message (never a loop); any failure in the
-  // check itself fails open and leaves the model exactly as applied.
+  // check itself (including a `failure` result) fails open, sends nothing and
+  // leaves the model exactly as applied.
   // Function declaration (hoisted) so the injection hook above can reference it.
   function handleModelApplied(info: { action: string; diagramType: string; model: any }) {
     void (async () => {
@@ -720,17 +721,24 @@ export function useAssistantLogic({
           ...info.model,
           _suppressToasts: true,
         });
-        if (result?.checkFailed) {
-          // The validator could not be reached (or timed out): its `errors`
-          // describe that failure, not the model. Fail open — never ask the
-          // agent to "fix" a network error.
+        // The check itself could not run (timed out, request failed): its
+        // 'errors' are not model defects, so never spend a paid repair on them.
+        // A repair in flight is settled with its original issues, unverified.
+        if (result?.checkFailed || result?.failure) {
+          console.warn('[auto-fix] validation could not run; no repair sent:', result.failure);
           if (autoFixRef.current.fixInFlight) {
             autoFixRef.current.fixInFlight = false;
-            settleAutoFixProgress('Could not re-check the diagram — the validator is unavailable.');
+            settleAutoFixProgress(autoFixInterruptedMessage(autoFixRef.current.issues));
           }
           return;
         }
-        const errors: string[] = Array.isArray(result?.errors) ? result.errors : [];
+        // Errors, and the warnings code generation blocks on (a mandatory creation
+        // cycle, names that differ only in case): legal UML, so only warnings here,
+        // but no edit of the generated code can repair them later.
+        const contractWarnings: string[] = Array.isArray(result?.contract_warnings)
+          ? result.contract_warnings.map((warning: { message: string }) => warning.message)
+          : [];
+        const errors: string[] = [...(Array.isArray(result?.errors) ? result.errors : []), ...contractWarnings];
         const wasRepair = autoFixRef.current.fixInFlight;
         if (errors.length === 0) {
           if (wasRepair) {

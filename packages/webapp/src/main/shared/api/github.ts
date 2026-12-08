@@ -9,6 +9,7 @@ import { BACKEND_URL } from '../constants/constant';
 import { type BesserProject, userProjectDescription, withoutPlaceholderDescription } from '../types/project';
 import type { ProjectExportEnvelope } from '../utils/projectExportUtils';
 import { getDemoToken } from '../services/demoMode';
+import { runPrincipalHeaders, runPrincipalHeadersMinting } from './runPrincipal';
 
 /** `origin`: the commit's `BESSER-Origin` trailer as written (BESSER writes
  *  `spec-driven-agent` or `editor`); null when a person made it. */
@@ -166,8 +167,9 @@ export const createRepoForProject = (
  * Register the repo's code as a run the next Spec-Driven modify run can start from.
  * `allowAiReading`: the user agreed that an excerpt of the code goes to the server's AI model.
  * `modelPath`: the model file to read when the repo holds several (the first found otherwise).
+ * The run belongs to the tab's run principal.
  */
-export const importRepoAsRun = (
+export const importRepoAsRun = async (
   githubSession: string,
   owner: string,
   repo: string,
@@ -182,7 +184,11 @@ export const importRepoAsRun = (
       allow_ai_reading: allowAiReading, model_path: modelPath,
     },
     // The AI fallback reader can take up to 90 s on top of the download.
-    { ...session(githubSession), timeout: 150_000, signal },
+    {
+      headers: { ...session(githubSession).headers, ...(await runPrincipalHeadersMinting()) },
+      timeout: 150_000,
+      signal,
+    },
   );
 
 /** `POST /github/deploy-webapp` takes the project with `deploy_config` and `projectExport` as an open object. */
@@ -205,7 +211,7 @@ export type PushRunBody = Omit<components['schemas']['PushSmartToGitHubRequest']
 /** `POST /spec-driven/push-to-github`: commit a finished Spec-Driven run's stored code to a repo. */
 export const pushRunToGitHub = (githubSession: string, body: PushRunBody) =>
   apiClient.post<components['schemas']['PushSmartToGitHubResponse']>('/spec-driven/push-to-github', body, {
-    ...session(githubSession),
+    headers: { ...session(githubSession).headers, ...runPrincipalHeaders() },
     // Code generation plus several GitHub API calls, as for a deploy.
     timeout: 120_000,
   });
@@ -213,7 +219,8 @@ export const pushRunToGitHub = (githubSession: string, body: PushRunBody) =>
 /**
  * `POST /spec-driven/import-generated-code`: store a deterministic generator's
  * output (the ZIP or single file `/generate-output` returned) as a run, which
- * `pushRunToGitHub` then pushes. Resolves to the run id.
+ * `pushRunToGitHub` then pushes. Resolves to the run id. The run belongs to
+ * the tab's run principal.
  */
 export const importGeneratedCode = async (githubSession: string, file: Blob, fileName: string): Promise<string> => {
   const form = new FormData();
@@ -222,7 +229,7 @@ export const importGeneratedCode = async (githubSession: string, file: Blob, fil
     '/spec-driven/import-generated-code',
     form,
     // Up to the server's 50 MB request limit.
-    { ...session(githubSession), timeout: 120_000 },
+    { headers: { ...session(githubSession).headers, ...(await runPrincipalHeadersMinting()) }, timeout: 120_000 },
   );
   return run_id;
 };

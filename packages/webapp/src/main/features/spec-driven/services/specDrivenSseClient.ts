@@ -12,8 +12,10 @@ import {
   specDrivenRunEventsUrl,
 } from '../../../shared/constants/constant';
 import { getSpecDrivenRunEventsPage } from '../../../shared/api/specDriven';
+import { runPrincipalHeaders, runPrincipalHeadersMinting } from '../../../shared/api/runPrincipal';
 import {
   SseHttpError,
+  type StreamSseOptions,
   streamSse,
 } from '../../../shared/api/sseClient';
 
@@ -503,11 +505,29 @@ async function* withDurableReconnect(
           {
             method: 'GET',
             signal,
+            headers: runPrincipalHeaders(),
             stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
             responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
           },
         );
   }
+}
+
+/**
+ * `streamSse` for generate and resume, with the tab's run principal. The
+ * request goes at once when the tab holds one, else after minting it.
+ */
+function streamWithRunPrincipal(
+  url: string,
+  body: unknown,
+  options: StreamSseOptions,
+): AsyncGenerator<SpecDrivenEvent, void, void> {
+  const held = runPrincipalHeaders();
+  if (held) return streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...held } });
+  return (async function* () {
+    const minted = await runPrincipalHeadersMinting();
+    yield* streamSse<SpecDrivenEvent>(url, body, { ...options, headers: { ...options.headers, ...minted } });
+  })();
 }
 
 /** Attach to a run that survived a page reload or component restart. */
@@ -523,6 +543,7 @@ export function followSpecDrivenRun(
     {
       method: 'GET',
       signal: controller.signal,
+      headers: runPrincipalHeaders(),
       stallTimeoutMs: SPEC_DRIVEN_STREAM_STALL_TIMEOUT_MS,
       responseTimeoutMs: SPEC_DRIVEN_RESPONSE_TIMEOUT_MS,
     },
@@ -617,7 +638,7 @@ export function startSpecDrivenRun(
   const idempotencyKey = newIdempotencyKey();
 
   const attempt = () =>
-    streamSse<SpecDrivenEvent>(params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT, body, {
+    streamWithRunPrincipal(params.resumeRunId ? resumeSpecDrivenUrl(params.resumeRunId) : SMART_GEN_ENDPOINT, body, {
       signal: controller.signal,
       headers: { 'Idempotency-Key': idempotencyKey },
       onResponse: (response) => {

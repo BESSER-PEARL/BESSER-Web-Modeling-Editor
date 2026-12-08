@@ -255,6 +255,26 @@ export interface SpecDrivenRunResult {
   };
 }
 
+/**
+ * The backend's own sentence from a rejected run start (FastAPI `{"detail": "..."}`,
+ * e.g. the 422 for an Idempotency-Key reused with a different request), or
+ * undefined when the error is not an HTTP answer or carries no readable detail.
+ */
+function httpErrorDetail(err: unknown): string | undefined {
+  if (!(err instanceof SseHttpError)) return undefined;
+  try {
+    const detail = (JSON.parse(err.body) as { detail?: unknown }).detail;
+    if (typeof detail === 'string' && detail.trim()) return detail.trim();
+    if (Array.isArray(detail)) {
+      const msgs = detail.map((d) => (d as { msg?: unknown })?.msg).filter((m): m is string => typeof m === 'string');
+      if (msgs.length) return msgs.join('; ');
+    }
+  } catch {
+    /* not JSON: fall back to the generic message */
+  }
+  return undefined;
+}
+
 export interface UseSpecDrivenTriggerOptions {
   currentProjectRef: React.MutableRefObject<BesserProject | null | undefined>;
   setMessages: React.Dispatch<React.SetStateAction<ChatKitMessage[]>>;
@@ -474,14 +494,14 @@ export function useSpecDrivenTrigger(
    * best-effort: cancellation must never throw into a teardown path.
    *
    * Only ever called with THIS session's own runId (`currentRunIdRef`), so a
-   * run owned by another tab / user is never cancelled. `beacon` uses
-   * `navigator.sendBeacon` for the page-unload path (a normal fetch is killed
-   * when the document is torn down); every other path uses a keepalive fetch.
+   * run owned by another tab / user is never cancelled. A keepalive fetch,
+   * which outlives the page on unload and, unlike `navigator.sendBeacon`,
+   * carries the run principal header.
    */
   const cancelRunOnServer = useCallback(
-    (runId: string | undefined, opts: { beacon?: boolean } = {}) => {
+    (runId: string | undefined) => {
       if (!runId) return;
-      cancelSpecDrivenRun(runId, opts);
+      cancelSpecDrivenRun(runId);
     },
     [],
   );
@@ -489,9 +509,9 @@ export function useSpecDrivenTrigger(
   // Page unload (tab close, refresh, navigating away from the editor) would
   // otherwise ORPHAN a running Spec-Driven generation on the server — it keeps
   // running and billing the user's key with no one watching. Signal the backend
-  // to cancel via sendBeacon (a normal fetch is aborted when the document tears
-  // down). Guarded on THIS session's own active run, so another run is never
-  // touched.
+  // to cancel with a keepalive fetch (a normal fetch is aborted when the
+  // document tears down). Guarded on THIS session's own active run, so another
+  // run is never touched.
   // IMPORTANT: we deliberately do NOT auto-cancel a running generation on
   // pagehide/beforeunload. Those events fire on a plain REFRESH — which is
   // exactly what a user does after a transient "network error" — and cannot
@@ -652,6 +672,7 @@ export function useSpecDrivenTrigger(
         case 'step':
         case 'checklist':
         case 'tool_call':
+        case 'tool_finished':
         case 'findings':
         case 'text':
         case 'model_update': {
@@ -1659,7 +1680,7 @@ export function useSpecDrivenTrigger(
             ? `the live progress stream went quiet (no events for ${Math.round((err as SseStallError).silentMs / 1000)}s) and was closed. ` +
               `The run may still be finishing on the server — retry in a minute, or start the run again.` +
               (stallRunId ? ` (run ${stallRunId.slice(0, 8)})` : '')
-            : err instanceof Error ? err.message : String(err);
+            : httpErrorDetail(err) ?? (err instanceof Error ? err.message : String(err));
           if (isStall) {
             console.error('[useSpecDrivenTrigger] SSE stream stalled — closing the run card', {
               runId: currentRunIdRef.current,
