@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
-import { migrateAgentDiagramV3ToV4, convertV4ToV3Agent } from "@/utils/versionConverter"
+import { migrateAgentDiagramV3ToV4 } from "@/utils/versionConverter"
+import { convertV4ToV3Agent } from "../support/v4ToV3"
 import type { AgentStateNodeProps } from "@/types"
 
 // Develop added `ws_options_label` (the text shown with option buttons) to options replies.

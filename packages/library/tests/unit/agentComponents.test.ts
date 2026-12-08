@@ -19,9 +19,9 @@ import {
 } from "@/utils/agentComponents"
 import {
   convertV3ToV4,
-  convertV4ToV3Agent,
   liftAgentTransitionDataToV4,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Agent } from "../support/v4ToV3"
 import {
   normalizeAgentBodyRow,
   normalizeAgentModel,

@@ -1755,8 +1755,8 @@ export const ClassEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
 
       {/* Metadata fields (description / uri / icon) — mirror v3
           `uml-classifier-update.tsx` `StylePane`. Stored on
-          `data.description`, `data.uri`, `data.icon`; round-tripped by
-          `convertV4ToV3Class`. Collapsed when all three are empty so the
+          `data.description`, `data.uri`, `data.icon`; lifted from v3 by
+          `convertV3ToV4`. Collapsed when all three are empty so the
           panel doesn't spend space on fields most authors leave blank. */}
       <Accordion
         className="bp-disclosure"

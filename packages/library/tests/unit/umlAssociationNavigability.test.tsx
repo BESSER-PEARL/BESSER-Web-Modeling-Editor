@@ -17,9 +17,9 @@ import {
 } from "@/utils/uml-association-navigability"
 import {
   convertV3ToV4,
-  convertV4ToV3Class,
   importDiagram,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Class } from "../support/v4ToV3"
 import { getEdgeMarkerStyles } from "@/utils/edgeUtils"
 import {
   getUserMetaModelV4,
