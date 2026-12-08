@@ -469,7 +469,7 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     expect(row?.message).toBe('The primary model was unavailable.');
   });
 
-  it('model_update explains when the free daily quota is exhausted', () => {
+  it('model_update explains the free model usage limit without claiming it is daily', () => {
     const next = applySpecDrivenEvent(CARD, {
       event: 'model_update',
       model: 'qwen3-coder:30b',
@@ -477,7 +477,10 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
       reason: 'quota_exhausted',
     });
     const row = next.phases.find((p) => p.phase === 'model');
-    expect(row?.message).toContain('free daily quota was exhausted');
+    expect(row?.message).toBe(
+      "The free model's usage limit was reached, so the run continued on the fallback model.",
+    );
+    expect(row?.message).not.toMatch(/daily/i);
   });
 
   it('cost events: droppedEvents is kept as a running total and absent or 0 leaves the card untouched', () => {

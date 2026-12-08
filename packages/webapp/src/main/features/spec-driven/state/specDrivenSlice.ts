@@ -432,7 +432,7 @@ export function applySpecDrivenEvent(
     }
     case 'model_update': {
       const note = event.reason === 'quota_exhausted'
-        ? 'The free daily quota was exhausted, so the run continued on the fallback model.'
+        ? "The free model's usage limit was reached, so the run continued on the fallback model."
         : event.reason === 'primary_unavailable'
           ? 'The primary model was unavailable.'
           : 'The serving model changed mid-run.';
