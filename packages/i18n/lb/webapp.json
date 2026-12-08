@@ -2440,7 +2440,8 @@
     },
     "storage": {
       "saveFailedFull": "De Browserspäicher ass voll, dofir konnten Är Ännerungen net gespäichert ginn. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht.",
-      "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren."
+      "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren.",
+      "oldEditorTabKept": "Eng méi al Versioun vum Editor an engem aneren Tab wollt Diagrammer iwwerschreiwen, déi se net liese kann. Dësen Tab huet Är Diagrammer behalen. Luet deen aneren Editor-Tab nei, ier Dir do weiderschafft."
     },
     "byok": {
       "toast": {

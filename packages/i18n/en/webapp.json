@@ -2440,7 +2440,8 @@
     },
     "storage": {
       "saveFailedFull": "Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.",
-      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes."
+      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes.",
+      "oldEditorTabKept": "An older version of the editor, open in another tab, tried to save over diagrams it cannot read. This tab kept your diagrams. Reload the other editor tab before you edit there."
     },
     "byok": {
       "toast": {

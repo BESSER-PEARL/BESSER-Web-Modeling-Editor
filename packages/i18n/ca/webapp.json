@@ -2440,7 +2440,8 @@
     },
     "storage": {
       "saveFailedFull": "L'emmagatzematge del navegador és ple i no s'han pogut desar els canvis. Exporteu els projectes i elimineu els que ja no necessiteu.",
-      "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis."
+      "nearlyFull": "L'emmagatzematge del navegador és ple al {{percent}} %. Exporteu els projectes i elimineu els que ja no necessiteu per no perdre canvis.",
+      "oldEditorTabKept": "Una versió anterior de l'editor, oberta en una altra pestanya, ha intentat sobreescriure diagrames que no pot llegir. Aquesta pestanya ha conservat els vostres diagrames. Torneu a carregar l'altra pestanya de l'editor abans d'editar-hi."
     },
     "byok": {
       "toast": {

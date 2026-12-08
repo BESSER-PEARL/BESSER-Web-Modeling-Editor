@@ -120,7 +120,8 @@ handles read/write operations:
   ~5 MB. ``app/shell/StorageQuotaWarning.tsx`` turns it into a warning that says
   how to free space and opens the *Free up browser storage* dialog
   (``features/project/StorageCleanupDialog.tsx``). The dialog lists the saved
-  projects, least recently edited first, with their size, offers to export each
+  projects, least recently edited first, with their size (a pre-migration
+  backup included), read as stored so listing writes nothing, offers to export each
   one, and deletes the selected ones after a confirm through
   ``storageCleanup.ts``, which never deletes the open project (nor the one the
   next load opens) and deletes through ``ProjectStorageRepository.deleteProject``.
@@ -133,6 +134,10 @@ The React Flow editor stores diagrams in the v4 model shape (``nodes`` /
 (``elements`` / ``relationships``) and are converted the first time they are
 loaded. The previous editor cannot read v4 models: it shows a converted
 project as empty, and its autosave then overwrites it with an empty v3 model.
+While a React Flow editor tab has that project open, it does not take such a
+save from the other tab: where it brings a v3 model for a diagram this tab holds
+as a non-empty v4 model, the tab keeps its own diagram, saves it back and asks
+the user to reload the other tab (``useStorageSync``).
 
 To make a rollback safe, ``ProjectStorageRepository.loadProject`` copies the
 stored JSON of any project that still contains v3 models to

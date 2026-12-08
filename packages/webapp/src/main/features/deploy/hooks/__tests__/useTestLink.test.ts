@@ -392,6 +392,79 @@ describe('useTestLink', () => {
   });
 });
 
+describe('useTestLink: switching project', () => {
+  const other = createDefaultProject('Blog', '', 'me');
+  const OTHER = { name: 'zzz999yyy888', key: 'q'.repeat(64), url: 'https://zzz999yyy888.apps.example.org', source: 'generator' as const };
+  const otherReady = { ...ready, name: OTHER.name, url: OTHER.url };
+  const otherRunning = { ...running, url: OTHER.url };
+
+  const renderSwitchable = (previewOpen: boolean) =>
+    renderHook(({ current }) => useTestLink(current, { previewOpen }), {
+      initialProps: { current: project },
+    });
+
+  it("shows the new project's app in the open preview panel, not \"Get a test link\"", async () => {
+    setProjectTestApp(other.id, OTHER);
+    api.getTestAppStatus.mockResolvedValue(otherReady);
+    const hook = renderSwitchable(true);
+    expect(hook.result.current.view).toEqual({ kind: 'intro' });
+
+    await act(async () => hook.rerender({ current: other }));
+
+    expect(api.getTestAppStatus).toHaveBeenCalledWith(OTHER.name, OTHER.key);
+    expect(hook.result.current.view).toEqual({ kind: 'ready', ...otherRunning });
+  });
+
+  it("does so while the previous project's app is still being deployed", async () => {
+    setProjectTestApp(other.id, OTHER);
+    api.createTestApp.mockResolvedValue(deployAnswer);
+    api.getTestAppStatus.mockResolvedValue(otherReady);
+    const hook = renderSwitchable(true);
+    await act(() => hook.result.current.deploy());
+    expect(hook.result.current.view).toEqual({ kind: 'deploying' });
+
+    await act(async () => hook.rerender({ current: other }));
+
+    expect(api.getTestAppStatus).toHaveBeenCalledWith(OTHER.name, OTHER.key);
+    expect(hook.result.current.view).toEqual({ kind: 'ready', ...otherRunning });
+  });
+
+  it('asks for nothing while the preview panel is closed', async () => {
+    setProjectTestApp(other.id, OTHER);
+    const hook = renderSwitchable(false);
+
+    await act(async () => hook.rerender({ current: other }));
+
+    expect(api.getTestAppStatus).not.toHaveBeenCalled();
+    expect(hook.result.current.view).toEqual({ kind: 'intro' });
+  });
+
+  it("keeps the new project's app on screen when the previous project's removal finishes after the switch", async () => {
+    setProjectTestApp(project.id, STORED);
+    setProjectTestApp(other.id, OTHER);
+    let removed: (value: unknown) => void = () => {};
+    api.removeTestApp.mockReturnValue(new Promise((resolve) => (removed = resolve)));
+    const hook = renderSwitchable(false);
+
+    let removing: Promise<void> = Promise.resolve();
+    act(() => {
+      removing = hook.result.current.remove();
+    });
+    await act(async () => hook.rerender({ current: other }));
+    api.getTestAppStatus.mockResolvedValueOnce(otherReady);
+    await act(() => hook.result.current.refresh());
+    expect(hook.result.current.view).toEqual({ kind: 'ready', ...otherRunning });
+
+    await act(async () => {
+      removed(undefined);
+      await removing;
+    });
+
+    expect(getProjectTestApp(project.id)).toBeNull();
+    expect(hook.result.current.view).toEqual({ kind: 'ready', ...otherRunning });
+  });
+});
+
 describe('shouldDeployRun', () => {
   const open = { projectId: 'p1', hasApp: true };
   const finished = { automatic: true, clean: true, projectId: 'p1' };

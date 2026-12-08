@@ -8,9 +8,11 @@ import {
   createDefaultProject,
   createEmptyDiagram,
   DIAGRAM_KIND_BY_TYPE,
+  diagramHasContent,
   ensureProjectMigrated,
   getActiveDiagram,
   isProject,
+  isUMLModel,
   isV3UMLModel,
   MAX_DIAGRAMS_PER_TYPE,
   PROJECT_SCHEMA_VERSION,
@@ -224,6 +226,39 @@ export class ProjectStorageRepository {
   }
 
   /**
+   * An editor older than 9.0, open in another tab, cannot read v4 models: it
+   * shows a migrated diagram as empty and autosaves it back as an empty v3
+   * model. Given such a save (`storedJson`) and this tab's copy (`held`),
+   * returns the saved project with `held`'s diagram wherever the save brings a
+   * v3 model for a diagram `held` has as a non-empty v4 model, or null when
+   * there is none (the save can be taken as it is).
+   */
+  static keepMigratedDiagrams(storedJson: string, held: BesserProject): BesserProject | null {
+    let incoming: unknown;
+    try {
+      incoming = JSON.parse(storedJson);
+    } catch {
+      return null;
+    }
+    if (!isProject(incoming) || incoming.id !== held.id) return null;
+    const keep = new Map<string, ProjectDiagram>();
+    for (const type of ALL_DIAGRAM_TYPES) {
+      const entry: unknown = incoming.diagrams[type];
+      for (const diagram of (Array.isArray(entry) ? entry : [entry]) as Array<ProjectDiagram | undefined>) {
+        if (!diagram || !isV3UMLModel(diagram.model)) continue;
+        const ours = held.diagrams[type]?.find((d) => d.id === diagram.id);
+        if (ours && isUMLModel(ours.model) && diagramHasContent(ours)) keep.set(diagram.id, ours);
+      }
+    }
+    if (keep.size === 0) return null;
+    const merged = ensureProjectMigrated(incoming);
+    for (const type of ALL_DIAGRAM_TYPES) {
+      merged.diagrams[type] = merged.diagrams[type].map((d) => keep.get(d.id) ?? d);
+    }
+    return merged;
+  }
+
+  /**
    * Key of a project's pre-migration copy: the exact JSON the old (v3) editor
    * stored, kept so a rollback to that editor can restore it. Restore
    * procedure: docs/source/webapp/local-projects.rst ("Rolling back").
@@ -285,7 +320,8 @@ export class ProjectStorageRepository {
     return this.loadProject(latestProjectId);
   }
   
-  private static readStoredProject(projectId: string): BesserProject | null {
+  /** The project exactly as stored: not migrated, so nothing is written (no pre-migration backup). */
+  static readStoredProject(projectId: string): BesserProject | null {
     try {
       const project = JSON.parse(localStorage.getItem(`${localStorageProjectPrefix}${projectId}`) ?? 'null');
       return isProject(project) ? project : null;

@@ -1115,14 +1115,14 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const canGoLive = goLiveAvailable && !!repoSync.link && !!repoSync.githubSession && !!currentProject;
   // A project linked to a repo deploys that repo (the agent's app); others keep the classic deploy.
   const openDeployDialog = useStableCallback(() => (canGoLive ? setIsGoLiveOpen(true) : openClassicDeployDialog()));
-  const testLink = useTestLink(currentProject);
+  // The test app beside the canvas; open or closed for this session only.
+  const [isAppPreviewOpen, setIsAppPreviewOpen] = useState(false);
+  const testLink = useTestLink(currentProject, { previewOpen: isAppPreviewOpen });
   const [isTestLinkOpen, setIsTestLinkOpen] = useState(false);
   const openTestLink = useStableCallback(() => {
     setIsTestLinkOpen(true);
     void testLink.refresh();
   });
-  // The test app beside the canvas; open or closed for this session only.
-  const [isAppPreviewOpen, setIsAppPreviewOpen] = useState(false);
   const [hasRoomForAppPreview, setHasRoomForAppPreview] = useState(
     () => typeof window.matchMedia === 'function' && window.matchMedia(APP_PREVIEW_MEDIA).matches,
   );

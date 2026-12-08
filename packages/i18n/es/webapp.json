@@ -2440,7 +2440,8 @@
     },
     "storage": {
       "saveFailedFull": "El almacenamiento del navegador está lleno, así que no se pudieron guardar sus cambios. Exporte sus proyectos y elimine los que ya no necesite.",
-      "nearlyFull": "El almacenamiento del navegador está al {{percent}} %. Exporte sus proyectos y elimine los que ya no necesite para no perder cambios."
+      "nearlyFull": "El almacenamiento del navegador está al {{percent}} %. Exporte sus proyectos y elimine los que ya no necesite para no perder cambios.",
+      "oldEditorTabKept": "Una versión anterior del editor, abierta en otra pestaña, intentó sobrescribir diagramas que no puede leer. Esta pestaña ha conservado sus diagramas. Recargue la otra pestaña del editor antes de editar en ella."
     },
     "byok": {
       "toast": {
