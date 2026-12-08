@@ -5176,6 +5176,7 @@
       "leadConversation": "In der Unterhaltung arbeiten",
       "leadCanvas": "Auf der Modellfläche arbeiten",
       "unknownRepo": "Unbekanntes Repository: {{repo}}",
+      "mergeWaiting": "Das Zusammenführen von {{branch}} in {{repo}} wartet darauf, dass seine Konflikte gelöst werden.",
       "updateFrom": "{{repo}} von {{branch}} aktualisieren",
       "updateFromBranch": "Von {{branch}} aktualisieren",
       "updated": "Die Änderung ist auf dem Stand ihrer Basis.",

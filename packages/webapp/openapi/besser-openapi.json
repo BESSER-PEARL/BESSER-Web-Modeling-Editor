@@ -11063,6 +11063,10 @@
           "behind": {
             "type": "integer",
             "title": "Behind"
+          },
+          "merging": {
+            "type": "boolean",
+            "title": "Merging"
           }
         },
         "type": "object",
@@ -11072,7 +11076,8 @@
           "branch",
           "sha",
           "latest",
-          "behind"
+          "behind",
+          "merging"
         ],
         "title": "LabRepoBaseStatus",
         "description": "Where a change's repository started, and how far its base moved since."

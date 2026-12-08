@@ -5176,6 +5176,7 @@
       "leadConversation": "An der Konversatioun schaffen",
       "leadCanvas": "Op der Modellfläch schaffen",
       "unknownRepo": "Onbekannte Repository: {{repo}}",
+      "mergeWaiting": "D'Zesummeféiere vu {{branch}} an {{repo}} waart drop, datt seng Konflikter geléist ginn.",
       "updateFrom": "{{repo}} vun {{branch}} aktualiséieren",
       "updateFromBranch": "Vun {{branch}} aktualiséieren",
       "updated": "D’Ännerung ass um Stand vun hirer Basis.",

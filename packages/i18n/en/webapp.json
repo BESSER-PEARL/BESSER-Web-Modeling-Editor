@@ -5176,6 +5176,7 @@
       "leadConversation": "Work in the conversation",
       "leadCanvas": "Work on the model canvas",
       "unknownRepo": "Unknown repository: {{repo}}",
+      "mergeWaiting": "The merge of {{branch}} into {{repo}} waits for its conflicts to be resolved.",
       "updateFrom": "Update {{repo}} from {{branch}}",
       "updateFromBranch": "Update from {{branch}}",
       "updated": "The change is up to date with its base.",

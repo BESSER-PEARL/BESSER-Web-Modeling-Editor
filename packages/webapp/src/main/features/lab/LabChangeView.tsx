@@ -7,6 +7,7 @@ import {
   CircleAlert,
   Copy,
   GitBranch,
+  GitMerge,
   GitPullRequest,
   LayoutList,
   Loader2,
@@ -310,7 +311,9 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   const ready = state.change;
   const canDrop = ready.owner === user.login || user.isAdmin;
   const branch = labChangeBranch(Object.values(ready.branches).map((name) => ({ branch: name })));
-  const behind = ready.bases.filter((base) => base.behind > 0);
+  // A merge from the base left waiting on conflicts still counts as behind until it is committed: offer to resolve it.
+  const merging = ready.bases.filter((base) => base.merging);
+  const behind = ready.bases.filter((base) => base.behind > 0 && !base.merging);
   const changedFiles = (ready.view?.repoChanges ?? []).reduce((sum, repo) => sum + repo.files.length, 0);
   const pushed = ready.pullRequests.length > 0;
   const prBlocked = ready.status !== 'open' || ready.run !== null || changedFiles === 0 || busy !== null;
@@ -329,6 +332,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
       try {
         const result = await updateLabChangeFromBase(session, ready.changeId, repo);
         if (result.outcome === 'refused') reportError(result.message);
+        else if (result.outcome === 'conflict') toast.warning(result.message);
         else toast.info(result.message || t('lab.change.updated', { defaultValue: 'The change is up to date with its base.' }));
       } catch (error) {
         reportError(labRefusal(error).message, { error });
@@ -415,8 +419,32 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   );
 
   // Notices that concern every page of the change, above it.
-  const notices = (behind.length > 0 || state.error !== null) && (
+  const notices = (behind.length > 0 || merging.length > 0 || state.error !== null) && (
     <div className="shrink-0 space-y-1.5 px-3 pt-2">
+      {merging.length > 0 && (
+        <div data-testid="lab-change-merging" className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
+          {merging.map((base) => (
+            <p key={base.repo} className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                {t('lab.change.mergeWaiting', {
+                  defaultValue: 'The merge of {{branch}} into {{repo}} waits for its conflicts to be resolved.',
+                  branch: base.branch,
+                  repo: labRepoName(t, base.repo),
+                })}
+              </span>
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={busy !== null || ready.run !== null}
+                onClick={() => void logic.handleLabReviewAction(ready.changeId, { kind: 'resolveConflicts', repo: base.repo })}
+              >
+                <GitMerge aria-hidden />
+                {t('lab.review.resolveConflicts', { defaultValue: 'Resolve conflicts' })}
+              </Button>
+            </p>
+          ))}
+        </div>
+      )}
       {behind.length > 0 && (
         <div data-testid="lab-change-behind" className="space-y-1.5 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
           {behind.map((base) => (

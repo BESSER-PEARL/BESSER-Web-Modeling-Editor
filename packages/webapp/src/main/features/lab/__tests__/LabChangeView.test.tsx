@@ -524,3 +524,33 @@ describe('LabChangeView drop', () => {
     expect(dropLabChange).not.toHaveBeenCalled();
   });
 });
+
+describe('LabChangeView base notices', () => {
+  // Jordi's change on bootstrapped (2026-12-08): "Update from development" conflicted in one file, the banner kept
+  // offering the update, and every press was refused with "a merge from development is already in progress".
+  it('offers to resolve a waiting merge instead of updating again', async () => {
+    const base = {
+      repo: 'besser' as const,
+      upstream: 'BESSER-PEARL/BESSER',
+      branch: 'development',
+      sha: 'a'.repeat(40),
+      latest: 'b'.repeat(40),
+      behind: 36,
+      merging: true,
+    };
+    await renderView(change({ repos: ['besser'], branches: { besser: 'lab/value-ranges' }, bases: [base] }));
+
+    const notice = await screen.findByTestId('lab-change-merging');
+    expect(notice).toHaveTextContent('The merge of development into');
+    expect(screen.queryByTestId('lab-change-behind')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Update from development/ })).toBeNull();
+
+    fireEvent.click(within(notice).getByRole('button', { name: /Resolve conflicts/ }));
+
+    await waitFor(() => expect(startLabRun).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(startLabRun).mock.calls[0][0]).toMatchObject({
+      changeId: CHANGE_ID,
+      review: { task: 'resolve_conflicts', repo: 'besser' },
+    });
+  });
+});

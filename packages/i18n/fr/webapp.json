@@ -5176,6 +5176,7 @@
       "leadConversation": "Travailler dans la conversation",
       "leadCanvas": "Travailler sur le canevas du modèle",
       "unknownRepo": "Dépôt inconnu : {{repo}}",
+      "mergeWaiting": "La fusion de {{branch}} dans {{repo}} attend que ses conflits soient résolus.",
       "updateFrom": "Mettre à jour {{repo}} depuis {{branch}}",
       "updateFromBranch": "Mettre à jour depuis {{branch}}",
       "updated": "La modification est à jour avec sa base.",

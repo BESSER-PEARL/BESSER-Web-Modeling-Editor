@@ -4364,6 +4364,8 @@ export interface components {
             latest: string;
             /** Behind */
             behind: number;
+            /** Merging */
+            merging: boolean;
         };
         /**
          * LabRepoChange
