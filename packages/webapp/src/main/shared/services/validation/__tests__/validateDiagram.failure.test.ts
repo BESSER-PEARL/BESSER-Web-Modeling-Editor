@@ -14,7 +14,11 @@ vi.mock('../../../api/validation', () => ({ postValidateDiagram: vi.fn() }));
 import { postValidateDiagram } from '../../../api/validation';
 import { validateDiagram } from '../validateDiagram';
 
-const MODEL = { type: 'ClassDiagram', elements: { c: { id: 'c', type: 'Class', name: 'Book' } }, relationships: {} };
+const MODEL = {
+  type: 'ClassDiagram',
+  nodes: [{ id: 'c', type: 'class', position: { x: 0, y: 0 }, data: { name: 'Book' } }],
+  edges: [],
+};
 const RESPONSE = {
   isValid: true,
   errors: [],
