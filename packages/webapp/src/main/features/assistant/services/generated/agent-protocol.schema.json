@@ -3716,6 +3716,23 @@
           "description": "Deprecated and ignored; the model is read from projectSnapshot. Editors should stop sending it (it repeats the active model).",
           "title": "Activemodel"
         },
+        "changeTarget": {
+          "anyOf": [
+            {
+              "enum": [
+                "app",
+                "model"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the user's next change goes, from the editor's \"Changes go to\" indicator, sent only while the project has a generated app (2.5). Any other value is ignored.",
+          "title": "Changetarget"
+        },
         "currentDiagramIndices": {
           "anyOf": [
             {
@@ -3890,6 +3907,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.4",
+  "protocolVersion": "2.5",
   "title": "AgentProtocol"
 }

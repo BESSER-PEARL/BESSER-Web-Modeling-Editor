@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.3.0.
+ * BESSER's v4 diagram model (React Flow `{nodes, edges}`), schema version 1.4.0.
  * Generated from diagram-v4.schema.json by `npm run api:diagram-types`; do not edit.
  */
 
@@ -27,6 +27,10 @@ export interface ClassDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (ClassNode | PackageNode | OCLConstraintNode | NoteNode)[];
   size?: Size | null;
   timestamp?: string | null;
@@ -45,6 +49,10 @@ export interface ClassDiagram {
 export interface AssociationEdge {
   data?: AssociationData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -76,6 +84,10 @@ export interface Point {
 export interface ClassLinkEdge {
   data?: AssociationData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -86,6 +98,10 @@ export interface ClassLinkEdge {
 export interface CommentLinkEdge {
   data?: EdgeData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -107,6 +123,10 @@ export interface ClassNode {
   data: ClassData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -192,6 +212,10 @@ export interface PackageNode {
   data: _NamedData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -213,6 +237,10 @@ export interface OCLConstraintNode {
   data: OCLConstraintData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -246,6 +274,10 @@ export interface NoteNode {
   data?: NoteData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -277,6 +309,10 @@ export interface ObjectDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (ObjectNode | NoteNode)[];
   /**
    * The ClassDiagram model the objects instantiate.
@@ -296,6 +332,10 @@ export interface ObjectDiagram {
 export interface ObjectLinkEdge {
   data?: ObjectLinkData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -323,6 +363,10 @@ export interface ObjectNode {
   data: ObjectData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -428,6 +472,10 @@ export interface StateMachineDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (StateNode | StateMarkerNode | StateCodeBlockNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -441,6 +489,10 @@ export interface StateMachineDiagram {
 export interface StateTransitionEdge {
   data?: StateTransitionData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -469,6 +521,10 @@ export interface StateNode {
   data: StateData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -500,6 +556,10 @@ export interface StateMarkerNode {
   data?: StateMarkerData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -532,6 +592,10 @@ export interface StateCodeBlockNode {
   data: StateCodeBlockData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -572,6 +636,10 @@ export interface AgentDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (AgentStateNode | LegacyAgentComponentNode | StateNode | StateMarkerNode | StateCodeBlockNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -639,6 +707,10 @@ export interface AgentComponent {
 export interface AgentTransitionEdge {
   data?: AgentTransitionData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -695,6 +767,10 @@ export interface VariableCondition {
 export interface LegacyAgentInitEdge {
   data?: StateTransitionData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -709,6 +785,10 @@ export interface AgentStateNode {
   data: AgentStateData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -821,6 +901,10 @@ export interface LegacyAgentComponentNode {
   data: _NamedData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -837,6 +921,10 @@ export interface UserDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (ObjectNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -856,6 +944,10 @@ export interface NNDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (NNLayerNode | NNContainerNode | NNReferenceNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -869,6 +961,10 @@ export interface NNDiagram {
 export interface NNEdge {
   data?: EdgeData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -880,6 +976,10 @@ export interface NNLayerNode {
   data: NNLayerData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -924,6 +1024,10 @@ export interface NNContainerNode {
   data: NNContainerData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -950,6 +1054,10 @@ export interface NNReferenceNode {
   data: NNReferenceData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -980,6 +1088,10 @@ export interface BPMNDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (
     | BPMNTaskNode
     | BPMNActivityNode
@@ -1001,6 +1113,10 @@ export interface BPMNDiagram {
 export interface BPMNFlowEdge {
   data?: BPMNFlowData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -1023,6 +1139,10 @@ export interface BPMNTaskNode {
   data: BPMNTaskData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1060,6 +1180,10 @@ export interface BPMNActivityNode {
   data: BPMNActivityData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1083,6 +1207,10 @@ export interface BPMNEventNode {
   data: BPMNEventData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1105,6 +1233,10 @@ export interface BPMNGatewayNode {
   data: BPMNGatewayData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1140,6 +1272,10 @@ export interface BPMNSwimlaneNode {
   data: BPMNSwimlaneData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1172,6 +1308,10 @@ export interface BPMNPlainNode {
   data: _NamedData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1188,6 +1328,10 @@ export interface ComponentDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (ComponentNode | SubsystemNode | InterfaceNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -1201,6 +1345,10 @@ export interface ComponentDiagram {
 export interface ComponentEdge {
   data?: ComponentEdgeData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -1252,6 +1400,10 @@ export interface ComponentNode {
   data: ComponentData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1294,6 +1446,10 @@ export interface SubsystemNode {
   data: SubsystemData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1317,6 +1473,10 @@ export interface InterfaceNode {
   data: _NamedData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1333,6 +1493,10 @@ export interface DeploymentDiagram {
   interactive?: {
     [k: string]: unknown;
   } | null;
+  /**
+   * Editor state, not B-UML: the whole diagram is read-only; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   nodes: (DeploymentNodeNode | DeploymentArtifactNode | InterfaceNode | NoteNode)[];
   size?: Size | null;
   title?: string | null;
@@ -1346,6 +1510,10 @@ export interface DeploymentDiagram {
 export interface DeploymentEdge {
   data?: StereotypedEdgeData;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be reconnected, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   source: string;
   sourceHandle?: string | null;
   target: string;
@@ -1374,6 +1542,10 @@ export interface DeploymentNodeNode {
   data: DeploymentNodeData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;
@@ -1403,6 +1575,10 @@ export interface DeploymentArtifactNode {
   data: ComponentData;
   height?: number | null;
   id: string;
+  /**
+   * Editor state, not B-UML: cannot be moved, resized, edited or deleted; absent when unlocked. The backend neither reads nor writes it.
+   */
+  locked?: boolean | null;
   measured?: Measured | null;
   parentId?: string | null;
   position: Point;

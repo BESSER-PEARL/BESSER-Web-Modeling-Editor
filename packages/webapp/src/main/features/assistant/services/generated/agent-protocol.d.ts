@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.4.
+ * The modeling agent's WebSocket protocol, version 2.5.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -126,6 +126,10 @@ export interface WorkspaceContext {
    */
   activeDiagramType?: string | null;
   activeModel?: unknown;
+  /**
+   * Where the user's next change goes, from the editor's "Changes go to" indicator, sent only while the project has a generated app (2.5). Any other value is ignored.
+   */
+  changeTarget?: ('app' | 'model') | null;
   currentDiagramIndices?: {
     [k: string]: number;
   } | null;
