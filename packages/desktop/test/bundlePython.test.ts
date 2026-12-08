@@ -74,10 +74,10 @@ describe('bundle-python: source selection', () => {
   const besserSha = 'f5639ec779d0e44ab9e4cbfeffc642236f71e5de';
   const agentSha = 'ee315539fd5746bad5aa9bce089a48aff6e46930';
 
-  it('defaults development builds to the React Flow branches, not the pre-React Flow releases', () => {
+  it('defaults development builds to the integration branches (React Flow since 9.0.0), not the pre-React Flow releases', () => {
     const sources = bundle.selectSources({});
-    expect(sources.besser).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/BESSER', ref: 'feature/migration-react-flow-sync' });
-    expect(sources.agent).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/modeling-agent', ref: 'feature/react-flow-v4-context' });
+    expect(sources.besser).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/BESSER', ref: 'development' });
+    expect(sources.agent).toEqual({ src: undefined, repo: 'https://github.com/BESSER-PEARL/modeling-agent', ref: 'develop' });
     expect(Object.values(bundle.DEV_DEFAULT_REFS)).not.toContain('v8.9.4');
     expect(Object.values(bundle.DEV_DEFAULT_REFS)).not.toContain('v8.1.5');
   });

@@ -18,7 +18,8 @@
 //
 // Sources. The editor on this line speaks the v4 (React Flow) diagram format and agent protocol 2.x,
 // so the backend and the agent must come from their React Flow line too (checked after checkout).
-//   Development (default): the React Flow branches (DEV_DEFAULT_REFS), or
+//   Development (default): the integration branches, which carry the React Flow line since 9.0.0
+//     (DEV_DEFAULT_REFS), or
 //     BESSER_SRC=/path/to/BESSER        AGENT_SRC=/path/to/modeling-agent   (local checkouts)
 //     BESSER_REF=<branch|tag|sha>       AGENT_REF=<branch|tag|sha>          (git refs)
 //   Release (--release or BUNDLE_RELEASE=1): no default and no local checkout. Both sources must be
@@ -65,12 +66,14 @@ export const SOURCE_REPOS = {
 };
 
 /**
- * Development defaults: the React Flow (v4) branches this editor talks to. Branches move, so a
- * release never uses them (see selectSources).
+ * Development defaults: the integration branches this editor talks to. Upstream released React Flow
+ * as 9.0.0 by merging its feature branches (BESSER feature/migration-react-flow-sync, modeling-agent
+ * feature/react-flow-v4-context) into them. Branches move, so a release never uses them (see
+ * selectSources).
  */
 export const DEV_DEFAULT_REFS = {
-  besser: 'feature/migration-react-flow-sync',
-  agent: 'feature/react-flow-v4-context',
+  besser: 'development',
+  agent: 'develop',
 };
 
 /** The reviewed release pins: `{ "besser": { "commit": "<sha>" }, "agent": { "commit": "<sha>" } }`. */
