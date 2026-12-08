@@ -198,6 +198,9 @@ export function agentEnv(options: {
     // A single local user: let the assistant's "local" provider reach an OpenAI-compatible
     // server on this machine (Ollama, LM Studio...).
     BESSER_AGENT_ALLOW_CUSTOM_BASE_URL: '1',
+    // The agent's chat caps guard a shared server key; here an OpenAI key from Settings is the
+    // agent's "server key" but the user's own, so 0 turns the caps off.
+    BESSER_AGENT_CHAT_CAP_WINDOW_SECONDS: '0',
   });
   if (options.runtime.agent?.nltkData) env.NLTK_DATA = options.runtime.agent.nltkData;
   if (options.backendBaseUrl) env.BESSER_BACKEND_URL = options.backendBaseUrl;

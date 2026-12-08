@@ -124,6 +124,8 @@ describe('sidecar command lines', () => {
     });
     const keyed = agentEnv({ base: {}, runtime, dataDir: '/d', key: { provider: 'openai', key: 'sk-1' } });
     expect(keyed).toMatchObject({ BESSER_DESKTOP_LLM_PROVIDER: 'openai', BESSER_DESKTOP_LLM_KEY: 'sk-1' });
+    // The user's own OpenAI key becomes the agent's server key: the shared-key chat caps stay off.
+    expect(keyed.BESSER_AGENT_CHAT_CAP_WINDOW_SECONDS).toBe('0');
   });
 
   it('agent config.yaml: local host, port, allowed origins, no key', () => {
