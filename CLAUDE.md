@@ -561,5 +561,6 @@ Documented so they are not rediscovered as bugs:
   English in every language.
 - Desktop with a CLI engine: the assistant chats through the CLI, but the Spec-Driven Agent (generation) still
   needs an API key in the editor; the key chip says so in its tooltip.
-- Desktop: macOS and Windows builds, signing and notarization have never run; the CLI engines were exercised only
+- Desktop: macOS and Windows builds, signing and notarization have never run (an Apple Silicon zip was built on Linux,
+  ad-hoc signed and checked statically only, never launched); the CLI engines were exercised only
   with fake CLIs (`packages/desktop/README.md`, "Follow-ups").

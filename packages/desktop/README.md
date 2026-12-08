@@ -59,7 +59,7 @@ Per platform, `npm run dist:desktop` produces:
 
 | OS      | Output (in `release/`)                                           | Notes                                             |
 | ------- | ---------------------------------------------------------------- | ------------------------------------------------- |
-| macOS   | `BESSER-<v>-mac-arm64.dmg`, `…-x64.dmg` (+ zips for updates)     | build on a Mac; unsigned unless `CSC_LINK` is set |
+| macOS   | `BESSER-<v>-mac-arm64.dmg`, `…-x64.dmg` (+ zips for updates)     | build on a Mac; unsigned unless `CSC_LINK` is set (an arm64 zip can be built on Linux: _Building the macOS app on Linux_) |
 | Windows | `BESSER-<v>-win-x64.exe` (NSIS, per-user, choosable directory)   | build on Windows (or Linux with Wine)             |
 | Linux   | `BESSER-<v>-linux-x86_64.AppImage`, `BESSER-<v>-linux-amd64.deb` |                                                   |
 
@@ -79,6 +79,7 @@ without it the app still builds and uses the user's Python or the hosted backend
 BESSER_SRC=/path/to/BESSER AGENT_SRC=/path/to/modeling-agent node scripts/bundle-python.mjs
 BESSER_REF=<branch|tag|sha> AGENT_REF=<branch|tag|sha> node scripts/bundle-python.mjs
 node scripts/bundle-python.mjs --arch x64               # on an arm64 Mac: cross-installs x64 wheels
+node scripts/bundle-python.mjs --target-platform darwin-arm64   # on Linux: the Apple Silicon runtime
 ```
 
 A **release** bundle (`--release`, or `BUNDLE_RELEASE=1`; the release workflow always passes it)
@@ -98,9 +99,9 @@ match a hash in the lock. BESSER itself is then installed from the pinned checko
 `--no-deps` (the agent is not pip-installed; its tree is copied). A release refuses to start
 installing when a bundled source has no lock (both sources are checked before pip runs). A
 development build without a lock falls back to the repository's own `requirements.txt` and says
-so in its log. Cross-installing macOS x64 on arm64 takes the locked step binary-only from PyPI
-(a wheel built locally from an sdist would not match the lock's hash); a dependency that has
-only an sdist then needs a wheel added upstream. `runtime.json` records `hashLocked` per source.
+so in its log. A cross build (macOS x64 on arm64, or macOS on Linux: _Building the macOS app on
+Linux_ below) takes the locked step binary-only from PyPI, except the reviewed pure-Python sdists
+in `PURE_PYTHON_SDISTS`. `runtime.json` records `hashLocked` per source.
 
 | Path             | What                                                                                                                                                           |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,6 +172,51 @@ tools for the apps it builds, found on the `PATH` the app inherited:
   `PATH`, not the shell profile's (nvm, Homebrew on macOS): `node`, `npm` and a browser installed
   there are not found, and Chrome in `/Applications` never is on macOS. Not fixed here (see
   Follow-ups).
+
+## Building the macOS app on Linux
+
+**Never launched.** The Apple Silicon build below was made on Linux x64 (2026-12-08) and checked
+only statically: no Mac has started it, so whether the sidecars and the editor come up on macOS is
+unknown. It is ad-hoc signed, not with a Developer ID, and not notarized.
+
+1. **Runtime**: `node scripts/bundle-python.mjs --target-platform darwin-arm64` (same sources and
+   locks as a native build). `bundle-python.mjs` runs pip with the host's python-build-standalone
+   interpreter and `--platform macosx_13_0_arm64 --python-version 3.11.14 --only-binary=:all:`
+   (13 is Electron 45's `LSMinimumSystemVersion`; the full Python version matters because pip
+   checks `Requires-Python` against it, and the lock pins soupsieve 4.1.1, which needs 3.11.5).
+   pip would evaluate the lock's environment markers for the host, so the script evaluates them
+   for the target first (pip's own `packaging`) and installs a copy of the lock without the false
+   entries, every hash kept. For darwin-arm64 that drops colorama, django 6.1.3, httpx2-jsfetch,
+   pywin32, soupsieve 2.10, tzdata (backend) and colorama, **greenlet** (not on arm64),
+   httpx2-jsfetch, networkx 3.7, numpy 2.5.5, soupsieve 2.10, sqlalchemy 2.0.58, **watchdog** (not on
+   macOS) (agent): the macOS runtime has 73 backend and 167 agent distributions, the Linux one 73
+   and 169, at the same versions. Two locked packages publish no wheel any target can use,
+   `langdetect` 1.0.9 (an sdist and a `py2` wheel) and `text2num` 2.5.0 (an sdist): both are pure
+   Python, so pip builds them on the host from their hash-checked sdist (`--no-binary`), and the
+   script refuses the runtime unless each installed as a `py3-none-any` wheel with no native file.
+   NLTK's tokenizers are fetched with a host copy of NLTK and its dependencies from the agent's lock
+   (the target's `regex` cannot load on Linux). The script fails if any ELF file is left. Checked on
+   the 2026-12-08 build: 181 Mach-O files, each with an arm64 slice (some universal2), none needs
+   more than macOS 13 (only pypdfium2's `libpdfium.dylib` needs 13; the rest 11 or 12), every
+   `@rpath`/`@loader_path` dependency resolves inside the runtime, and the extension modules match
+   the Linux runtime's one for one except the platform ones (psutil `_psutil_osx`, pypdfium2's dylib,
+   numpy's OpenBLAS in `.dylibs`).
+2. **App**: `CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config electron-builder.yml
+   --mac dir --arm64 --publish never` gives `release/mac-arm64/besser.app` (named after
+   `executableName`; the menu and Dock say BESSER). The runtime is taken from
+   `build/python/darwin-${arch}` (`mac.extraResources`; electron-builder's `${platform}` is the build
+   host's, so the shared list cannot name it). Fuses as on Linux (RunAsNode, NODE_OPTIONS and
+   `--inspect` off), `Info.plist` 9.0.0, minimum macOS 13. electron-builder skips signing on
+   Linux, and the dmg target needs a Mac.
+3. **Signing**: Apple Silicon runs no unsigned arm64 code, and flipping the fuses breaks Electron's
+   own signature. `rcodesign sign release/mac-arm64/besser.app` (apple-codesign 0.29.0, Linux
+   build) signs ad hoc every nested bundle and Mach-O file, the runtime's included, then the app.
+   `rcodesign verify` does not handle ad-hoc signatures (it reports a CMS error); instead each
+   arm64 slice's page hashes and each bundle's `CodeResources` were checked against the files.
+4. **Zip**: `zip -r -y` (keeps the framework and Python symlinks) of the signed app. On the Mac,
+   unpack it with `ditto -x -k`, clear the quarantine (`xattr -cr`), re-sign ad hoc
+   (`codesign --force --deep --sign -`) and open it. Auto-update does not apply to such a build (no
+   `app-update.yml`, no Developer ID).
 
 ## Modes
 
@@ -660,7 +706,9 @@ back; then set `ELECTRON_SKIP_BINARY_DOWNLOAD=1` in the Dockerfile and the non-d
   GitHub to use recommendations."
 
 - **Bundled runtime, untested here**: the macOS (arm64, and x64 cross-installed on arm64) and
-  Windows runtimes are only built by `desktop-release.yml`; their first run needs checking. On
+  Windows runtimes are only built by `desktop-release.yml`; their first run needs checking. An
+  Apple Silicon app was built on Linux and checked statically (_Building the macOS app on Linux_),
+  never launched. On
   macOS, notarization signs every Mach-O file in `resources/runtime` under the hardened runtime
   with `build-resources/entitlements.mac.plist` (JIT, unsigned executable memory, library
   validation off for the wheels' native modules, microphone); **untested** without an Apple
