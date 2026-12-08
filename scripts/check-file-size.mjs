@@ -64,7 +64,7 @@ const ALLOWLIST = {
   'packages/webapp/src/main/features/knowledge-graph/refine/KgRefineModal.tsx': 1012,
   'packages/webapp/src/main/features/project/ProjectHubDialog.tsx': 1212,
   'packages/webapp/src/main/features/spec-driven/hooks/__tests__/useSpecDrivenTrigger.test.tsx': 2064,
-  'packages/webapp/src/main/features/spec-driven/hooks/useSpecDrivenTrigger.ts': 1821,
+  'packages/webapp/src/main/features/spec-driven/hooks/useSpecDrivenTrigger.ts': 1822,
   'packages/webapp/src/main/shared/components/byok/LlmKeyDialog.tsx': 1031,
   'packages/webapp/src/main/shared/components/byok/__tests__/LlmKeyDialog.test.tsx': 905,
   'packages/webapp/src/main/shared/services/project-import/projectImport.ts': 888,

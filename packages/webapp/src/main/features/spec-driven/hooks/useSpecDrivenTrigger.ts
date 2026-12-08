@@ -908,7 +908,8 @@ export function useSpecDrivenTrigger(options: UseSpecDrivenTriggerOptions): UseS
             }
             return;
           }
-          if (event.code === 'INVALID_KEY') {
+          // On the local engine it means "not signed in": the stored key was not used.
+          if (event.code === 'INVALID_KEY' && readRunTier(false).tier !== 'local') {
             clearLlmKey();
             dispatch(setApiKeyPresent(false));
           }

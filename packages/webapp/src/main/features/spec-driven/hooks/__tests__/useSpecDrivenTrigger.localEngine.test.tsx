@@ -16,7 +16,12 @@ import type { SpecDrivenEvent, TriggerSpecDrivenPayload } from '@/main/features/
 import type { BesserProject } from '@/main/shared/types/project';
 import * as sseClient from '@/main/features/spec-driven/services/specDrivenSseClient';
 import * as configModule from '@/main/shared/services/specDrivenConfig';
-import { readFreeTierSelected, writeLlmKey, writeLocalEngineSelected } from '@/main/shared/services/llmKeyStorage';
+import {
+  readFreeTierSelected,
+  readLlmKey,
+  writeLlmKey,
+  writeLocalEngineSelected,
+} from '@/main/shared/services/llmKeyStorage';
 
 vi.mock('react-toastify', () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -73,7 +78,15 @@ function useConfig(config: configModule.SpecDrivenConfig) {
   vi.mocked(configModule.peekServerSpecDrivenConfig).mockReturnValue(config);
 }
 
-async function trigger() {
+const DONE = {
+  event: 'done',
+  runId: RUN,
+  downloadUrl: `/x/${RUN}`,
+  fileName: 'app.zip',
+  isZip: true,
+} as SpecDrivenEvent;
+
+async function trigger(end: SpecDrivenEvent = DONE) {
   vi.mocked(sseClient.startSpecDrivenRun).mockImplementation((params) => {
     params.onRunAccepted?.(RUN);
     return {
@@ -81,13 +94,7 @@ async function trigger() {
       abort: () => {},
       events: (async function* () {
         yield { event: 'start', runId: RUN, provider: params.provider, llmModel: params.provider } as SpecDrivenEvent;
-        yield {
-          event: 'done',
-          runId: RUN,
-          downloadUrl: `/x/${RUN}`,
-          fileName: 'app.zip',
-          isZip: true,
-        } as SpecDrivenEvent;
+        yield end;
       })(),
     } as ReturnType<typeof sseClient.startSpecDrivenRun>;
   });
@@ -150,6 +157,19 @@ describe('a run on the local engine', () => {
     await trigger();
     const params = await startedWith();
     expect(params).toMatchObject({ provider: 'claude-code', apiKey: '' });
+  });
+
+  it('keeps the stored key when the engine is not signed in (INVALID_KEY): the run never used it', async () => {
+    useConfig(WITH_LOCAL_ENGINE);
+    writeLlmKey('anthropic', 'sk-ant-test');
+    writeLocalEngineSelected(true);
+    await trigger({
+      event: 'error',
+      code: 'INVALID_KEY',
+      message: 'Claude Code (your installed CLI) is not signed in. Run `claude auth login` in a terminal.',
+    } as SpecDrivenEvent);
+    await startedWith();
+    expect(readLlmKey()?.apiKey).toBe('sk-ant-test');
   });
 
   it('asks for a key as before when the server offers no local engine', async () => {
