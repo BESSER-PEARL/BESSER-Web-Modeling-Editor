@@ -1,6 +1,7 @@
 /**
  * Which engine answers the local assistant, and the environment that hands the choice to the
- * agent sidecar (the modeling agent's `llm/cli_engine.py` reads it).
+ * agent sidecar (the modeling agent's `llm/cli_engine.py` reads it) and, for Claude Code, to the
+ * backend sidecar (code generation).
  *
  *   Settings › Assistant engine ─┬─ API key            → BESSER_DESKTOP_LLM_KEY (as before)
  *                                ├─ Claude Code (CLI)   → BESSER_LLM_PROVIDER=claude-code + the path found
@@ -109,6 +110,24 @@ export function applyEngineEnv(
   // The agent's caches are redirected into the app's data folder; the CLI keeps the user's.
   if (base.XDG_CACHE_HOME) env.BESSER_CLI_ENV_XDG_CACHE_HOME = base.XDG_CACHE_HOME;
   else if (platform === 'linux' && base.HOME) env.BESSER_CLI_ENV_XDG_CACHE_HOME = path.posix.join(base.HOME, '.cache');
+}
+
+/** The engines the backend's Spec-Driven Agent can run on (BESSER has no Codex provider). */
+export const BACKEND_ENGINES: readonly CliEngine[] = ['claude-code'];
+
+/**
+ * The same engine environment for the backend sidecar, so code generation runs on the CLI too
+ * (BESSER's `spec_driven_agent/providers/cli_client.py`). Only for an engine the backend has;
+ * otherwise the engine variables inherited from the app's environment are cleared.
+ */
+export function applyBackendEngineEnv(
+  env: NodeJS.ProcessEnv,
+  base: NodeJS.ProcessEnv,
+  choice: EngineChoice | null | undefined,
+  platform: NodeJS.Platform = process.platform,
+): void {
+  const supported = choice && isCliEngine(choice.engine) && BACKEND_ENGINES.includes(choice.engine);
+  applyEngineEnv(env, base, supported ? choice : null, platform);
 }
 
 export interface EngineDetectorOptions {

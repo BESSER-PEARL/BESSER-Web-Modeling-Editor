@@ -53,7 +53,7 @@ import { LOCAL_TOKEN_ENV, localTokenHeaders, withLocalToken } from './localToken
 import { isAgentReady } from './agentReadiness';
 import { splitSecrets } from './stdinSecrets';
 import { localOAuthEnv, type GitHubOAuthApp } from '../github/githubAuthFlow';
-import type { EngineChoice } from '../engines/engineChoice';
+import { applyBackendEngineEnv, type EngineChoice } from '../engines/engineChoice';
 
 export interface SidecarConfig {
   mode: BackendMode;
@@ -196,6 +196,14 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
       mode: config.mode,
       envBackendUrl: env.BESSER_DESKTOP_BACKEND_URL,
     };
+    // One detection per start, before the backend: a local backend runs code generation on it
+    // (Claude Code only), the bundled agent the assistant.
+    const runsLocally = plan.backend.kind === 'bundled' || plan.backend.kind === 'python' || plan.agent.kind === 'bundled';
+    this.engine =
+      runsLocally && this.options.getEngine ? await this.options.getEngine() : { engine: 'api-key' };
+    if (this.engine.status) {
+      this.options.logs.agent.log('desktop', `Assistant engine: ${this.engine.status.label} - ${this.engine.status.state}`);
+    }
 
     // --- backend -----------------------------------------------------------------------
     let runtime: DesktopRuntime;
@@ -235,11 +243,7 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     const key = this.options.getLlmKey();
     const keyInfo = { keyConfigured: !!key, keyProvider: key?.provider };
     if (plan.agent.kind === 'bundled' && bundled?.agent) {
-      const engine: EngineChoice = this.options.getEngine ? await this.options.getEngine() : { engine: 'api-key' };
-      this.engine = engine;
-      if (engine.status) {
-        this.options.logs.agent.log('desktop', `Assistant engine: ${engine.status.label} - ${engine.status.state}`);
-      }
+      const engine = this.engine;
       const port = await pickFreePort({ host: LOCAL_HOST, preferred: this.options.preferredAgentPorts ?? [] });
       const wsUrl = localAgentWsUrl(port);
       runtime = {
@@ -398,6 +402,9 @@ export class SidecarManager extends EventEmitter<SidecarManagerEvents> {
     // the user's OpenAI key from Settings; without one, a key in the shell the app inherited stays.
     const key = this.options.getLlmKey();
     if (key?.provider === 'openai') env.OPENAI_API_KEY = key.key;
+    // Code generation on the user's installed Claude Code (engines/engineChoice.ts); any other
+    // choice clears the engine variables the app inherited.
+    applyBackendEngineEnv(env, this.options.env ?? process.env, this.engine, this.options.platform);
     // The token goes on the launcher's stdin, not in its environment (stdinSecrets.ts).
     const { env: publicEnv, secrets } = splitSecrets(env);
     const launch = (): LaunchSpec => ({

@@ -3,7 +3,13 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { EngineDetector, applyEngineEnv, engineAllowed, requestedEngine } from '../src/engines/engineChoice';
+import {
+  EngineDetector,
+  applyBackendEngineEnv,
+  applyEngineEnv,
+  engineAllowed,
+  requestedEngine,
+} from '../src/engines/engineChoice';
 import { agentEnv, type BundledRuntime } from '../src/backend/bundledRuntime';
 import { assistantNotice } from '../src/backend/modes';
 import type { EngineStatus } from '../src/shared/contract';
@@ -154,6 +160,57 @@ describe('the agent environment for an engine', () => {
     expect(env.BESSER_LLM_PROVIDER).toBe('codex');
     expect(env.BESSER_ENABLE_CODEX_PROVIDER).toBe('1');
     expect(env.BESSER_CLI_ENV_XDG_CACHE_HOME).toBeUndefined();
+  });
+});
+
+describe('the backend environment for an engine (code generation)', () => {
+  const base = {
+    PATH: '/usr/bin',
+    HOME: '/home/u',
+    ANTHROPIC_API_KEY: 'user-shell-key',
+    CLAUDE_CONFIG_DIR: '/home/u/.claude-work',
+  };
+
+  it('Claude Code: the same variables the agent gets, so the backend offers the local engine', () => {
+    const env: NodeJS.ProcessEnv = { ...base };
+    applyBackendEngineEnv(
+      env,
+      base,
+      { engine: 'claude-code', status: status(), model: 'my-model', configDir: '/home/u/.claude-alt' },
+      'linux',
+    );
+    expect(env).toMatchObject({
+      BESSER_LLM_PROVIDER: 'claude-code',
+      BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '1',
+      BESSER_LLM_CLI_PATH: '/home/u/.local/bin/claude',
+      BESSER_LLM_MODEL: 'my-model',
+      PATH: '/home/u/.local/bin:/usr/bin',
+      BESSER_CLI_ENV_ANTHROPIC_API_KEY: 'user-shell-key',
+      BESSER_CLI_ENV_CLAUDE_CONFIG_DIR: '/home/u/.claude-alt',
+      HOME: '/home/u',
+    });
+    expect(env.BESSER_ENABLE_CODEX_PROVIDER).toBeUndefined();
+  });
+
+  it('Codex: nothing, the backend has no Codex provider', () => {
+    const env: NodeJS.ProcessEnv = { ...base };
+    applyBackendEngineEnv(env, base, { engine: 'codex', status: status({ engine: 'codex', path: '/usr/local/bin/codex' }) }, 'linux');
+    expect(env).toEqual(base);
+  });
+
+  it('API key, or no choice: inherited engine variables are cleared', () => {
+    const inherited = {
+      ...base,
+      BESSER_LLM_PROVIDER: 'claude-code',
+      BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '1',
+      BESSER_LLM_CLI_PATH: '/x/claude',
+      BESSER_CLI_ENV_ANTHROPIC_API_KEY: 'k',
+    };
+    for (const choice of [{ engine: 'api-key' as const }, null]) {
+      const env: NodeJS.ProcessEnv = { ...inherited };
+      applyBackendEngineEnv(env, inherited, choice, 'linux');
+      expect(env).toEqual(base);
+    }
   });
 });
 

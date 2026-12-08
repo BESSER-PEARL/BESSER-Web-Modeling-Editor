@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SidecarManager, type SidecarManagerOptions } from '../src/backend/SidecarManager';
 import type { LaunchSpec } from '../src/backend/Sidecar';
 import type { BundledRuntime } from '../src/backend/bundledRuntime';
+import type { EngineChoice } from '../src/engines/engineChoice';
 import { LOCAL_AGENT_NEEDS_KEY } from '../src/backend/modes';
 import { RotatingLog } from '../src/logging/RotatingLog';
 import type { BackendStatus, DesktopRuntime } from '../src/shared/contract';
@@ -268,6 +269,50 @@ describe('SidecarManager, bundled runtime', () => {
     expect(agent.spec.env.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
     expect(agent.spec.stdinSecrets?.BESSER_DESKTOP_LLM_KEY).toBeUndefined();
     expect(await manager.waitForAgent(10_000)).toBe(true);
+  });
+
+  it('runs code generation on Claude Code: the backend gets the engine too, and a restart applies a new choice', async () => {
+    const claude = {
+      engine: 'claude-code' as const,
+      label: 'Claude Code (your installed CLI)',
+      state: 'ready' as const,
+      path: '/home/u/.local/bin/claude',
+      message: 'ok',
+      signInCommand: 'claude auth login',
+      checkedAt: '',
+    };
+    let choice: EngineChoice = { engine: 'claude-code', status: claude, model: 'my-model' };
+    const { manager, spawned } = makeManager(
+      { getEngine: async () => choice },
+      {},
+      { ANTHROPIC_API_KEY: 'user-shell-key', BESSER_LLM_PROVIDER: 'stale', BESSER_ENABLE_CODEX_PROVIDER: '1' },
+    );
+    await manager.prepare();
+    const backend = spawned.find((s) => s.role === 'backend')!;
+    expect(backend.spec.env).toMatchObject({
+      BESSER_LLM_PROVIDER: 'claude-code',
+      BESSER_ENABLE_CLAUDE_CODE_PROVIDER: '1',
+      BESSER_LLM_CLI_PATH: '/home/u/.local/bin/claude',
+      BESSER_LLM_MODEL: 'my-model',
+    });
+    expect(backend.spec.env.PATH?.split(path.delimiter)[0]).toBe('/home/u/.local/bin');
+    expect(backend.spec.env.BESSER_ENABLE_CODEX_PROVIDER).toBeUndefined();
+    // The forwarded shell key goes on stdin, never in the environment.
+    expect(backend.spec.env.BESSER_CLI_ENV_ANTHROPIC_API_KEY).toBeUndefined();
+    expect(backend.spec.stdinSecrets?.BESSER_CLI_ENV_ANTHROPIC_API_KEY).toBe('user-shell-key');
+    expect(await manager.waitUntilReady(10_000)).toBe(true);
+
+    // Settings › Assistant engine → Codex: the restart starts a backend without any engine.
+    choice = { engine: 'codex', status: { ...claude, engine: 'codex', path: '/usr/local/bin/codex' }, model: '' };
+    await manager.restart();
+    const restarted = spawned.filter((s) => s.role === 'backend').at(-1)!;
+    expect(restarted).not.toBe(backend);
+    for (const name of ['BESSER_LLM_PROVIDER', 'BESSER_ENABLE_CLAUDE_CODE_PROVIDER', 'BESSER_ENABLE_CODEX_PROVIDER', 'BESSER_LLM_CLI_PATH']) {
+      expect(restarted.spec.env[name]).toBeUndefined();
+    }
+    expect(restarted.spec.stdinSecrets?.BESSER_CLI_ENV_ANTHROPIC_API_KEY).toBeUndefined();
+    // The agent still runs on Codex.
+    expect(spawned.filter((s) => s.role === 'agent').at(-1)!.spec.env.BESSER_LLM_PROVIDER).toBe('codex');
   });
 
   it('keeps the backend up when the agent keeps crashing, then offers the hosted assistant', async () => {
