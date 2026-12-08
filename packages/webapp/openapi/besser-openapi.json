@@ -7157,6 +7157,47 @@
         "title": "LoadProjectResponse",
         "description": "Response for project load."
       },
+      "LocalEngineResponse": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "claude-code"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "description": "The request's ``provider`` value for it."
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "Its name for the UI, e.g. 'Claude Code (your installed CLI)'."
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "provider",
+          "label"
+        ],
+        "title": "LocalEngineResponse",
+        "description": "The user's own installed AI CLI a run may use instead of an API key (desktop app only)."
+      },
       "LogoutRequest": {
         "properties": {
           "session_id": {
@@ -8664,7 +8705,8 @@
               "free",
               "sponsored",
               "pia",
-              "gateway"
+              "gateway",
+              "claude-code"
             ],
             "title": "Provider",
             "default": "anthropic"
@@ -9222,6 +9264,17 @@
           },
           "free_tier": {
             "$ref": "#/components/schemas/FreeTierResponse"
+          },
+          "local_engine": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalEngineResponse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Available only on a desktop app's own backend that enables it; older servers send none."
           }
         },
         "type": "object",
@@ -9235,7 +9288,8 @@
           "supported_providers",
           "providers",
           "default_models",
-          "free_tier"
+          "free_tier",
+          "local_engine"
         ],
         "title": "SpecDrivenConfigResponse",
         "description": "Response of ``GET /besser_api/spec-driven/config``: public caps and feature flags."

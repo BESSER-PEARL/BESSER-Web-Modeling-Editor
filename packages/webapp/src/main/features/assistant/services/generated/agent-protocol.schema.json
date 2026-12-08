@@ -647,6 +647,19 @@
     "GenerationKey": {
       "description": "What the next Spec-Driven run would use; never the key itself.",
       "properties": {
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The local engine's name, as the server labels it (tier local).",
+          "title": "Label"
+        },
         "model": {
           "anyOf": [
             {
@@ -672,10 +685,12 @@
           "title": "Provider"
         },
         "tier": {
+          "description": "own: the user's key; free: the keyless tier; none: no key and no free tier; local: an engine on the user's computer (the desktop app's installed CLI, 2.6).",
           "enum": [
             "own",
             "free",
-            "none"
+            "none",
+            "local"
           ],
           "title": "Tier",
           "type": "string"
@@ -3907,6 +3922,6 @@
     }
   ],
   "description": "The WebSocket contract between the BESSER modeling agent and the Web Modeling Editor. Generated from src/protocol/wire.py by scripts/export_protocol_schema.py; do not edit.",
-  "protocolVersion": "2.5",
+  "protocolVersion": "2.6",
   "title": "AgentProtocol"
 }

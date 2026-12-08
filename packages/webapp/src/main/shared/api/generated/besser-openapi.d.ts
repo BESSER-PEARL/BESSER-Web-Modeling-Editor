@@ -3163,6 +3163,24 @@ export interface components {
             sha: string;
         };
         /**
+         * LocalEngineResponse
+         * @description The user's own installed AI CLI a run may use instead of an API key (desktop app only).
+         */
+        LocalEngineResponse: {
+            /** Available */
+            available: boolean;
+            /**
+             * Provider
+             * @description The request's ``provider`` value for it.
+             */
+            provider: "claude-code" | null;
+            /**
+             * Label
+             * @description Its name for the UI, e.g. 'Claude Code (your installed CLI)'.
+             */
+            label: string | null;
+        };
+        /**
          * LogoutRequest
          * @description Body of ``POST /auth/logout``, as the editor sends it.
          */
@@ -3832,7 +3850,7 @@ export interface components {
              * @default anthropic
              * @enum {string}
              */
-            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway";
+            provider: "anthropic" | "openai" | "mistral" | "nebius" | "free" | "sponsored" | "pia" | "gateway" | "claude-code";
             /** Llm Model */
             llm_model?: string | null;
             /** Base Url */
@@ -4046,6 +4064,8 @@ export interface components {
                 [key: string]: string;
             };
             free_tier: components["schemas"]["FreeTierResponse"];
+            /** @description Available only on a desktop app's own backend that enables it; older servers send none. */
+            local_engine: components["schemas"]["LocalEngineResponse"] | null;
         };
         /** SpecDrivenFeaturesResponse */
         SpecDrivenFeaturesResponse: {

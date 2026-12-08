@@ -1,6 +1,6 @@
 /* eslint-disable */
 /**
- * The modeling agent's WebSocket protocol, version 2.5.
+ * The modeling agent's WebSocket protocol, version 2.6.
  * Generated from agent-protocol.schema.json by `npm run api:agent-types`; do not edit.
  */
 
@@ -171,9 +171,16 @@ export interface DiagramSummary {
  * What the next Spec-Driven run would use; never the key itself.
  */
 export interface GenerationKey {
+  /**
+   * The local engine's name, as the server labels it (tier local).
+   */
+  label?: string | null;
   model?: string | null;
   provider?: string | null;
-  tier: 'own' | 'free' | 'none';
+  /**
+   * own: the user's key; free: the keyless tier; none: no key and no free tier; local: an engine on the user's computer (the desktop app's installed CLI, 2.6).
+   */
+  tier: 'own' | 'free' | 'none' | 'local';
 }
 /**
  * The GitHub repo the project is linked to.
