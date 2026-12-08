@@ -84,7 +84,9 @@
       "unknown": "{{repo}}: GitHub net erreechbar",
       "unlinked": "Dëse Projet mat engem GitHub-Repository verbannen",
       "not-in-tab": "{{repo}}: GitHub ass an dësem Tab net verbonnen"
-    }
+    },
+    "baseGuiPage": "Basissäit",
+    "selectGuiVariant": "Säitevariant auswielen"
   },
   "nav": {
     "editors": "Editoren",
@@ -113,7 +115,8 @@
       "agentComponents": "Komponenten",
       "kgSettings": "KG-Astellungen",
       "traceability": "Réckverfolgbarkeet"
-    }
+    },
+    "workspace": "Aarbechtsberäich"
   },
   "menu": {
     "file": {
@@ -196,7 +199,8 @@
       "howItWorks": "Wéi funktionéiert dësen Editor?",
       "startTutorial": "Tutorial starten",
       "keyboardShortcuts": "Tastekombinatiounen",
-      "aboutBesser": "Iwwer BESSER"
+      "aboutBesser": "Iwwer BESSER",
+      "tutorials": "Tutorialen"
     }
   },
   "agentConfig": {
@@ -601,7 +605,6 @@
       "unknownDeploymentError": "Onbekannte Feeler beim Deployment opgetrueden",
       "noProjectAvailable": "Kee Projet fir d'Code-Generéierung verfügbar",
       "codeGenerationCompleted": "Code-Generéierung erfollegräich ofgeschloss",
-      "traceNotRecorded": "De Code gouf generéiert, awer säin Trace gouf net opgeholl: De Backend konnt dës Generéierung net nospueren.",
       "requestTimedOut": "Ufro huet d'Grenzzäit iwwerschratt. Probéiert w.e.g. nach eng Kéier.",
       "unknownError": "Onbekannte Feeler opgetrueden",
       "createOrLoadProject": "Erstellt oder lued e Projet ier Dir Code generéiert.",
@@ -626,7 +629,10 @@
       "springAppNameInvalid": "Den Applikatiounsnumm muss e valabelen Java-Klassennumm sinn.",
       "springPackageNameInvalid": "De Paketnumm muss e valabelt Java-Paket sinn, z. B. com.example.",
       "openUmlBeforeDeploy": "Maacht en UML-Diagramm op ier Dir deployt.",
-      "noValidPersonalizationMappings": "Keng gülteg Personaliséierungsmappings fonnt. Erstellt Mappings a späichert fir d'éischt personaliséiert Varianten."
+      "noValidPersonalizationMappings": "Keng gülteg Personaliséierungsmappings fonnt. Erstellt Mappings a späichert fir d'éischt personaliséiert Varianten.",
+      "openBpmnEditor": "Maacht e BPMN-Diagramm op, ier Dir BPMN 2.0 XML exportéiert.",
+      "qualityCheckUnavailable": "D'Qualitéitskontroll ass fir dësen Editor nach net disponibel.",
+      "traceNotRecorded": "De Code gouf generéiert, awer säin Trace gouf net opgeholl: De Backend konnt dës Generéierung net nospueren."
     },
     "context": {
       "djangoGeneration": "Django-Generéierung",
@@ -653,6 +659,11 @@
       "invalidGovernance": "Kontrolléiert d'Governance-Politik um Gateway „{{gateway}}“. Detailer an der Browser-Konsol.",
       "deploymentDiagramRequired": "Keen Inhalt am Deployment-Diagramm fonnt – setzt op d'mannst een Element derbäi, ier Dir generéiert.",
       "noLinkedAgents": "Nach keen Agent ass mat engem Artefakt verlinkt. Leet d'Deployment-Diagramm iwwer BPMN → Komponent of, fir d'Agent-Kontexter ze verbannen."
+    },
+    "readAloudAudio": {
+      "title": "Ouni Audio generéieren?",
+      "description": "Den Audio fir d'Virliesstexter konnt net erstallt ginn: {{reason}} Soll d'Webapplikatioun trotzdem ouni Audio generéiert ginn? D'Texter bleiwen als einfachen Text erhalen.",
+      "confirm": "Ouni Audio generéieren"
     }
   },
   "project": {
@@ -853,7 +864,9 @@
         "propertiesPanel": "Eegeschafte-Panel",
         "propertiesPanelDesc": "Benotzt de rietse Panel amplaz vum schwiewende Popover",
         "classNotation": "Klassendiagramm-Notatioun",
-        "classNotationDesc": "UML (Standard) weist Standard-UML-Klassen; ER weist eng Chen-Stil Entitéit/Relatioun-Duerstellung"
+        "classNotationDesc": "UML (Standard) weist Standard-UML-Klassen; ER weist eng Chen-Stil Entitéit/Relatioun-Duerstellung",
+        "iconView": "Ikonenusiicht",
+        "iconViewDesc": "Objeten mat hirem Klassen-Ikon amplaz vun der Attributtabell uweisen"
       },
       "diagrams": {
         "title": "Diagrammer",
@@ -904,7 +917,7 @@
           "ObjectDiagram": "Instanzen vun engem Klassendiagramm, benotzt fir Tester an OCL-Validéierung.",
           "StateMachineDiagram": "Zoustandsbaséiert Verhalensmodelléierung.",
           "AgentDiagram": "Konversatiouns- / KI-Agent-Spezifikatioun.",
-          "UserDiagram": "Akteuren an hir Interaktiounen.",
+          "UserDiagram": "Benotzerprofiler (Demografie, Barrièrefräiheet, Kompetenzen, Kultur) fir d'Personaliséierung.",
           "GUINoCodeDiagram": "Grafesch Benotzerinterface-Gestaltung (IFML-inspiréiert).",
           "QuantumCircuitDiagram": "Quanteprogramm-Spezifikatioun.",
           "BPMN": "Business Process Model a Notatiounsdiagramm.",
@@ -946,7 +959,8 @@
         "Quantum Circuit": "Quantekreeslaf",
         "Neural Network": "Neuronaalt Netzwierk",
         "Full Project": "Ganze Projet",
-        "Multi-agent": "Multi-Agenten"
+        "Multi-agent": "Multi-Agenten",
+        "BPMN Diagram": "BPMN-Diagramm"
       },
       "confirm": {
         "title": "Bestoenden Diagramm festgestallt",
@@ -1553,34 +1567,33 @@
     "chat": {
       "newChat": "Neie Chat",
       "newConversationTitle": "En neit Gespréich ufänken",
+      "newChatConfirm": "En neie Chat ufänken? Är aktuell Konversatioun gëtt geläscht.",
+      "newChatConfirmWithRun": "En neie Chat ufänken? Är aktuell Konversatioun gëtt geläscht an déi lafend Generatioun gëtt gestoppt.",
+      "explainModel": "Dëse Modell erklären",
+      "explainModelTitle": "Kritt eng einfach Iwwersiicht vun Ärem Modell — wat en haaptsächlech beschreift a wéi dat zesummenhänkt",
       "moreActions": "Méi Aktiounen",
       "yourModel": "Däi Modell",
-      "autoScroll": "Automatesch scrollen",
-      "autoScrollOn": "Automatescht Scrollen ass un: nei Messagen ginn ugewisen",
-      "autoScrollOff": "Automatescht Scrollen ass aus: de Chat bleift, wou Dir sidd",
       "hideYourModel": "Däi Modell verstoppen",
       "apiKeySet": "API-Schlëssel gesat",
       "useOwnApiKey": "Däin eegene API-Schlëssel benotzen",
       "reportIssue": "Problem mellen",
       "addApiKey": "Däin API-Schlëssel derbäisetzen",
-      "openTrace": "Trace opmaachen",
-      "newChatConfirm": "Neie Chat ufänken? Deng aktuell Konversatioun gëtt geläscht.",
-      "newChatConfirmWithRun": "Neie Chat ufänken? Deng aktuell Konversatioun gëtt geläscht an déi lafend Generatioun gestoppt.",
-      "explainModel": "Dëse Modell erklären",
-      "explainModelTitle": "Kréi en einfachen Iwwerbléck iwwer däi Modell – wat en haaptsächlech duerstellt a wéi et zesummenhänkt"
+      "autoScroll": "Automatesch scrollen",
+      "autoScrollOn": "Automatescht Scrollen ass un: nei Messagen ginn ugewisen",
+      "autoScrollOff": "Automatescht Scrollen ass aus: de Chat bleift, wou Dir sidd",
+      "openTrace": "Trace opmaachen"
     },
     "drawer": {
       "pushToClose": "No ënne drécke fir den Assistent zouzemaachen",
       "pullToOpen": "No uewen zéie fir den Assistent opzemaachen",
       "pushUp": "No uewen drécken",
       "pullDown": "Assistent no ënnen zéien",
-      "labelClosed": "Beschreif deng App",
-      "labelOpen": "Spezifikatioune kucken"
+      "labelClosed": "Beschreift Är App",
+      "labelOpen": "Spezifikatiounen uweisen"
     },
     "generationCompleted": "Generéierung erfollegräich ofgeschloss.",
     "exportingProject": "Projet gëtt als {{format}} exportéiert…",
     "startingDeployment": "Deployment gëtt gestart…",
-    "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "generatingGui": "GUI gëtt aus Ärem Klassendiagramm generéiert…",
     "guiGenerated": "✓ GUI erfollegräich aus Ärem Klassendiagramm generéiert!",
     "convertThisFile": "Dës Datei ëmwandelen",
@@ -1677,6 +1690,32 @@
         "footer": "Verifizéiert heescht, datt en Opruff vun der lafender App et ausgefouert huet. Am Code fonnt heescht, datt seng Quell uginn ass, mä näischt et ausgefouert huet. Konnt net verifizéiert ginn heescht, datt et kee Beweis an déi eng oder aner Richtung gëtt — dat ass kee Bestoen."
       }
     },
+    "modelOverview": {
+      "title": "Äre Modell",
+      "close": "Modelliwwersiicht zoumaachen",
+      "empty": "Nach näischt modelléiert — frot den Assistent, e System ze erstellen, an de Bauplang erschéngt hei.",
+      "dataModel": "Datemodell",
+      "relationships": "Bezéiungen",
+      "screens": "Ecranen",
+      "constraints": "Aschränkungen",
+      "unnamed": "Ouni Numm",
+      "page": "Säit",
+      "kinds": {
+        "class": "Klass",
+        "enum": "Enum",
+        "interface": "Interface",
+        "abstract": "abstrakt"
+      },
+      "relationKinds": {
+        "association": "Associatioun",
+        "inheritance": "Ierfschaft",
+        "composition": "Kompositioun",
+        "aggregation": "Aggregatioun",
+        "realization": "Realisatioun",
+        "dependency": "Ofhängegkeet"
+      }
+    },
+    "openingGitHubSave": "„Op GitHub späicheren“ gëtt opgemaach.",
     "generationKey": {
       "own": "{{provider}} · {{model}}",
       "defaultModel": "Standardmodell",
@@ -1739,7 +1778,8 @@
         "updated": "Ären Diagramm enthält elo dat, wat de Laf dem Modell bäigesat huet.",
         "expired": "De Modell vum Laf ass net méi um Server. Generéiert nach eng Kéier, fir en ze kréien.",
         "failed": "De Modell vum Laf konnt net geluede ginn.",
-        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet."
+        "diagramGone": "D'Klassendiagramm, dat dëse Laf geännert huet, ass net méi am Projet.",
+        "invalidModel": "De Modell vum Laf konnt net gelies ginn."
       }
     },
     "runFinished": {
@@ -2398,6 +2438,10 @@
       "backOnline": "Erëm online.",
       "dismiss": "Offline-Warnung ofweisen"
     },
+    "storage": {
+      "saveFailedFull": "De Browserspäicher ass voll, dofir konnten Är Ännerungen net gespäichert ginn. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht.",
+      "nearlyFull": "De Browserspäicher ass zu {{percent}} % voll. Exportéiert Är Projeten a läscht déi, déi Der net méi braucht, fir keng Ännerungen ze verléieren."
+    },
     "byok": {
       "toast": {
         "keySaved": "Schlëssel gespäichert. Generatioune benotzen {{provider}} mat {{model}}.",
@@ -2480,9 +2524,6 @@
       "renameDiagram": "Diagramm ëmbenennen",
       "closeTabLabel": "Diagramm {{title}} läschen",
       "closeTab": "Diagramm läschen",
-      "deleteConfirmTitle": "Dëst Diagramm läschen?",
-      "deleteConfirmDescription": "„{{title}}“ an säin ganzen Inhalt ginn aus dem Projet geläscht. Dat kann net réckgängeg gemaach ginn.",
-      "deleteConfirmAction": "Diagramm läschen",
       "addNewDiagram": "Nei Diagramm bäifügen",
       "expandLinkedDiagrams": "Verlinkten Diagrammer opklappen",
       "collapseLinkedDiagrams": "Verlinkten Diagrammer zouklappen",
@@ -2496,15 +2537,14 @@
       "referenceEmpty": "De referenzéierten Klassendiagramm ass eidel (keng Klassen oder Bezéiungen).",
       "generateObjectsTooltip": "Erstellt eng Objet-Instanz pro Klass am referenzéierten Diagramm, mat Standardwäerter fir all Attribut.",
       "generate": "Generéieren",
-      "generateFromConstraints": "Semantesch Generatioun",
-      "generateFromConstraintsTooltip": "Ersetzt dësen Objetdiagramm duerch eng Instanz vum referenzéierte Klassendiagramm, déi seng OCL-Constrainten erfëllt.",
-      "searchingInstance": "Sich no enger Instanz, déi d'Constrainten erfëllt…",
-      "replaceConfirmTitle": "Objetdiagramm ersetzen?",
-      "replaceConfirmDescription": "Déi generéiert Instanz ersetzt d'Objeten an d'Linke vun dësem Diagramm.",
-      "replaceConfirmAction": "Ersetzen",
-      "payloadMissing": "Eng Instanz gouf fonnt, mee de Server huet hiren Objetdiagramm net geschéckt.",
-      "generationDiscarded": "Semantesch Generatioun gestoppt: Dir hutt den Diagramm gewiesselt.",
       "noClassDiagramsAvailable": "Keng Klassendiagrammer verfügbar",
+      "profileFormOpen": "Als Formulaire beaarbechten",
+      "profileFormClose": "Formulaire zoumaachen",
+      "profileFormOpenTitle": "Dëse Profil mat engem geféierte Formulaire beaarbechten",
+      "profileFormCloseTitle": "De Formulaire vum Benotzerprofil zoumaachen",
+      "deleteConfirmTitle": "Dëst Diagramm läschen?",
+      "deleteConfirmDescription": "„{{title}}“ an säin ganzen Inhalt ginn aus dem Projet geläscht. Dat kann net réckgängeg gemaach ginn.",
+      "deleteConfirmAction": "Diagramm läschen",
       "tablistLabel": "Diagrammer",
       "editAsForm": "Als Formulaire beaarbechten",
       "closeForm": "Formulaire zoumaachen",
@@ -2518,7 +2558,15 @@
         "implementationOf": "← Ëmsetzung vun <em>{{lane}}</em>",
         "unnamedLane": "(Bunn ouni Numm)",
         "openFailed": "D'Quelldiagramm konnt net opgemaach ginn."
-      }
+      },
+      "generateFromConstraints": "Semantesch Generatioun",
+      "generateFromConstraintsTooltip": "Ersetzt dësen Objetdiagramm duerch eng Instanz vum referenzéierte Klassendiagramm, déi seng OCL-Constrainten erfëllt.",
+      "searchingInstance": "Sich no enger Instanz, déi d'Constrainten erfëllt…",
+      "replaceConfirmTitle": "Objetdiagramm ersetzen?",
+      "replaceConfirmDescription": "Déi generéiert Instanz ersetzt d'Objeten an d'Linke vun dësem Diagramm.",
+      "replaceConfirmAction": "Ersetzen",
+      "payloadMissing": "Eng Instanz gouf fonnt, mee de Server huet hiren Objetdiagramm net geschéckt.",
+      "generationDiscarded": "Semantesch Generatioun gestoppt: Dir hutt den Diagramm gewiesselt."
     },
     "charts": {
       "loadingChart": "Diagramm gëtt gelueden…",
@@ -2914,7 +2962,27 @@
         "regenerateWithAi": "Mat KI nei generéieren",
         "replaceWithBase": "Duerch Basis ersetzen",
         "untitledPage": "Säit ouni Titel",
-        "copySuffix": "Kopie"
+        "copySuffix": "Kopie",
+        "definedGuiRules": "Definéiert GUI-Personaliséierungsreegelen",
+        "definedGuiRulesDescription": "D'Säit gëtt mat den GUI-Inhalts-, Text- a Gestaltungsreegele vun dësem Profil ugepasst. Fir d'Upassung vun Inhalter an Texter gëtt e LLM benotzt.",
+        "pagesLabel": "Säiten",
+        "allPages": "All Säiten",
+        "guiSettings_one": "{{count}} GUI-Astellung fir dëse Profil definéiert.",
+        "guiSettings_other": "{{count}} GUI-Astellunge fir dëse Profil definéiert.",
+        "readAloudHint": " Virliesen füügt ënner den Textblöck Ofspill-Elementer derbäi.",
+        "noGuiRules": "Fir dëse Profil sinn keng GUI-Reegele definéiert. Setzt se als éischt am Benotzerprofil ënner GUI ? Duerstellung, Inhalt oder Modalitéit derbäi.",
+        "translatePage": "Säitentext gëtt iwwersat",
+        "personalizePageText": "Säitentext gëtt personaliséiert",
+        "visualFallbackText": "Nëmme mat de visuelle Reegele weiderfueren? D'Textpersonaliséierung ass feelgeschloen, dofir bleift den originale Wuertlaut erhalen.",
+        "visualFallbackRules": "Weiderfueren an déi definéiert GUI-Reegele op d'Basissäit uwenden?",
+        "visualFallbackCopy": "Wëllt Dir trotzdem eng Kopie erstellen, fir se manuell ze personaliséieren?",
+        "applyVisualRules": "Visuell Reegele uwenden",
+        "applyRules": "Reegele uwenden",
+        "variantExistsRulesDescription": "Et gëtt schonn eng personaliséiert Variant fir \"{{name}}\". Wann Dir se nach eng Kéier erstellt, gëtt hiren aktuellen Inhalt duerch d'Basissäit ersat an déi definéiert GUI-Reegele ginn ugewannt. Weiderfueren?",
+        "regenerateAi": "Mat KI nei generéieren",
+        "createVariantsTitle": "Säitevarianten erstellen",
+        "createVariantsDescription": "Wielt e Benotzerprofil an d'Säiten, déi personaliséiert solle ginn.",
+        "createVariants": "Varianten erstellen"
       },
       "columnsManager": {
         "title": "Tabellekolonnen",
@@ -3103,6 +3171,30 @@
         "hint": "Klick op eng Säit fir se opzemaachen",
         "summary": "Säiten: {{pages}} · Links op de Säiten: {{links}}",
         "canvasLabel": "Navigatiounskaart. Säiten: {{pages}}. Links op de Säiten: {{links}}."
+      },
+      "readAloud": {
+        "play": "Ofspillen",
+        "playSummary": "Zesummefaassung ofspillen",
+        "listenText": "Dësen Text nolauschteren",
+        "listenSummary": "Zesummefaassung nolauschteren",
+        "summaryAudio": "Audio vun der Zesummefaassung",
+        "textAudio": "Audio vum Text",
+        "stop": "Stopp",
+        "pause": "Paus",
+        "generating": "Gëtt generéiert…",
+        "generatingAudio": "Audio gëtt generéiert…",
+        "aiVoice": "KI-generéiert Stëmm",
+        "previewFailed": "D'Audiovirschau ass feelgeschloen. Dréckt op Ofspillen, fir et nach eng Kéier ze probéieren.",
+        "playbackFailed": "Den Audio konnt net ofgespillt ginn. Dréckt op Ofspillen, fir en nach eng Kéier ze generéieren.",
+        "errors": {
+          "unexpectedResponse": "D'Audiodéngscht huet eng onerwaart Äntwert zeréckginn. Probéiert et méi spéit nach eng Kéier.",
+          "noReadableText": "Dësen Element huet kee liesbaren Text fir d'Virschau.",
+          "oneBlockAtATime": "Kuckt Iech émmer just een Textblock an der Virschau un.",
+          "invalidClip": "D'Audiodéngscht huet e ongëltege Clip zeréckginn. Probéiert et nach eng Kéier.",
+          "unavailable": "D'Audiovirschau ass op dësem Server net disponibel.",
+          "timeout": "D'Audiogeneréierung huet d'Zäitlimit iwwerschratt. Probéiert et mat engem méi kuerzen Textblock nach eng Kéier.",
+          "canceled": "Virschau ofgebrach"
+        }
       }
     },
     "loadingGuiEditor": "GUI-Editor gëtt gelueden…",
@@ -3550,7 +3642,8 @@
       },
       "palette": {
         "heading": "Knuetpunkt-Zorten",
-        "hint": "Zitt eng Knuetpunkt-Zort op d'Zeechefläch, fir en neie Knuetpunkt ze erstellen. Fir eng Relatioun tëscht bestehende Knuetpunkten ze erstellen, klickt <action>{{addRelation}}</action> an der Zeechefläch-Symbolleescht, a klickt dann op de Quellknuetpunkt an duerno op den Zilknuetpunkt."
+        "hint": "Zitt eng Knuetpunkt-Zort op d'Zeechefläch, fir en neie Knuetpunkt ze erstellen. Fir eng Relatioun tëscht bestehende Knuetpunkten ze erstellen, klickt <action>{{addRelation}}</action> an der Zeechefläch-Symbolleescht, a klickt dann op de Quellknuetpunkt an duerno op den Zilknuetpunkt.",
+        "canvasHint": "Zitt op der eideler Zeechefläch, fir méi op eemol auszewielen. Haalt d'Espace-Tast, fir ze verschéiwen."
       },
       "toolbar": {
         "addRelation": "Relatioun derbäisetzen",
@@ -3576,7 +3669,8 @@
         "autoLayout": "Automatesch Uerdnung",
         "fitToView": "Un d'Usiicht upassen",
         "zoomIn": "Erazoomen",
-        "zoomOut": "Erauszoomen"
+        "zoomOut": "Erauszoomen",
+        "resetZoom": "Zoom op 100% zrécksetzen"
       },
       "nodeList": {
         "heading": "Knuetpunkten ({{count}})",
@@ -3742,7 +3836,17 @@
         "resetToDefaults": "Op Standard zerécksetzen"
       }
     },
-    "loadingKgEditor": "Knowledge-Graph-Editor gëtt gelueden..."
+    "loadingKgEditor": "Knowledge-Graph-Editor gëtt gelueden...",
+    "userProfileForm": {
+      "locked": "Dësen Diagramm oder ee vu sengen Elementer ass gespaart. Spärt en op der Zeechefläch op, fir de Profil hei ze beaarbechten."
+    },
+    "legacyDiagram": {
+      "openedReadOnly": "D'Diagramm „{{title}}“ konnt net an dat aktuellt Format konvertéiert ginn. Et ass just ze liesen opgemaach an Är gespäichert Versioun bleift onverännert.",
+      "saveRefused": "D'Diagramm „{{title}}“ ass an engem alen Format, dat net konvertéiert konnt ginn, dofir kann et net geännert ginn.",
+      "readOnlyTitle": "Dëst Diagramm ass just ze liesen",
+      "readOnlyBody": "„{{title}}“ gouf an engem ale Format gespäichert, dat net konvertéiert konnt ginn, dofir kann et hei weder ugewise nach geännert ginn. Är gespäichert Versioun bleift onverännert.",
+      "readOnlyRecover": "Fir et erëmzekréien, importéiert d'Originaldatei nach eng Kéier. E Projet, deen beim Lueden konvertéiert gouf, behält och eng Sécherheetskopie vu virun der Migratioun am Späicher vun dësem Browser."
+    }
   },
   "feedback": {
     "feedbackPlaceholder": "Sot eis, wat funktionéiert, wat net, a wat Dir als Nächst wëllt.",
@@ -3807,6 +3911,7 @@
       "exportPngWhite": "PNG exportéieren (wäiss)",
       "currentDescription": "Exportéiert dat aktuellt UML-Diagramm als Biller.",
       "diagramCount": "{{count}} Diagrammer: {{titles}}",
+      "unmigratedDiagram": "Dëst Diagramm ass an engem alen Format, dat net konvertéiert konnt ginn. Nëmmen dat gespäichert JSON kann exportéiert ginn.",
       "traceability": "Réckverfolgbarkeet",
       "traceabilityDescription_one": "De Projet-Trace ({{count}} opgeholl Operatioun)",
       "traceabilityDescription_other": "De Projet-Trace ({{count}} opgeholl Operatiounen)"
@@ -3822,16 +3927,17 @@
       "bumlExportSuccess": "B-UML-Export erfollegräich ofgeschloss",
       "noProjectData": "Keng Projetsdate fir z'exportéiere verfügbar",
       "projectExportedAs": "Projet als {{filename}} exportéiert",
-      "projectExportFailed": "De Projet konnt net exportéiert ginn: {{error}}"
+      "projectExportFailed": "De Projet konnt net exportéiert ginn: {{error}}",
+      "unmigratedLeftOut": "Net dobäi, well se an engem alen Format sinn, dat net konvertéiert konnt ginn: {{titles}}"
     },
     "diagramLabels": {
       "ClassDiagram": "Klassendiagramm",
-      "ObjectDiagram": "Objetdiagramm",
+      "ObjectDiagram": "Objektdiagramm",
       "StateMachineDiagram": "Zoustandsdiagramm",
       "AgentDiagram": "Agentendiagramm",
       "UserDiagram": "Benotzerdiagramm",
       "GUINoCodeDiagram": "Ecranen (GUI)",
-      "QuantumCircuitDiagram": "Quanteschaltung",
+      "QuantumCircuitDiagram": "Quanteschaltkrees",
       "NNDiagram": "Diagramm vun engem neuronalen Netz",
       "BPMN": "BPMN-Prozess",
       "ComponentDiagram": "Komponentendiagramm",
@@ -3868,12 +3974,14 @@
     "success": {
       "diagram": "{{diagramType}}-Diagramm erfollegräich importéiert an zum Projet \"{{projectName}}\" derbäigesat. Dësen Diagramm gouf vum {{fileType}}-Format an dat neit Projetformat ëmgewandelt.",
       "kg": "{{diagramType}}-Diagramm erfollegräich vum Knowledge Graph importéiert an zum Projet \"{{projectName}}\" derbäigesat.",
-      "image": "{{diagramType}}-Diagramm erfollegräich vun engem Bild importéiert an zum Projet \"{{projectName}}\" derbäigesat."
+      "image": "{{diagramType}}-Diagramm erfollegräich vun engem Bild importéiert an zum Projet \"{{projectName}}\" derbäigesat.",
+      "diagramImported": "{{diagramType}}-Diagramm an de Projet \"{{projectName}}\" importéiert."
     },
     "descriptions": {
       "imported": "Importéiert {{diagramType}}-Diagramm",
       "importedFromKg": "Importéiert {{diagramType}}-Diagramm vum Knowledge Graph",
-      "importedFromImage": "Importéiert {{diagramType}}-Diagramm vun engem Bild"
+      "importedFromImage": "Importéiert {{diagramType}}-Diagramm vun engem Bild",
+      "importedFromBpmnXml": "Aus BPMN 2.0 XML importéiert"
     },
     "errors": {
       "title": "Import feelgeschloen",
@@ -3889,11 +3997,18 @@
       "couldNotImportFromKg": "Diagramm konnt net vum Knowledge Graph importéiert ginn: {{message}}",
       "couldNotImportFromImage": "Diagramm konnt net vun engem Bild importéiert ginn: {{message}}",
       "readFileFailed": "Datei konnt net gelies ginn",
-      "invalidFromBackend": "Ongëltege Diagramm vum Backend zréckginn"
+      "invalidFromBackend": "Ongëltege Diagramm vum Backend zréckginn",
+      "couldNotParseError": "D'Feeleräntwert konnt net analyséiert ginn",
+      "unsupportedFileTypeBpmn": "Net ënnerstëtzten Dateityp. Wielt w.e.g. eng .json-, .py- oder .bpmn-Datei.",
+      "invalidJson": "D'Datei ass kee gültege JSON.",
+      "unsupportedProjectFile": "D'Datei ass keen Export vun engem BESSER-Projet oder -Diagramm.",
+      "projectUnreadable": "De Projet an dëser Datei konnt net gelies ginn.",
+      "projectInvalid": "D'Datei ass kee gültege BESSER-Projet."
     },
     "warnings": {
       "danglingAgentRef": "D'Element „{{name}}“ verweist op en Agentverhalen, dat net an dësem Projet ass. Benotzt „Agentverhalen definéieren“ drop, fir en neit ze erstellen.",
-      "unnamedElement": "(ouni Numm)"
+      "unnamedElement": "(ouni Numm)",
+      "diagramReadOnly": "D'Diagramm „{{title}}“ konnt net an dat aktuellt Format konvertéiert ginn. Et gouf just ze liesen importéiert; Äre Fichier bleift onverännert."
     },
     "kg": {
       "owl": {
@@ -3931,6 +4046,15 @@
         "timedOut": "D'Ufro huet ze laang gedauert an ass ofgebrach ginn. Probéiert w.e.g. nach eng Kéier.",
         "configUnavailable": "D'Limitte fir de Knowledge Graph konnten net vum Server geluede ginn. Kontrolléiert, ob de Backend erreechbar ass, a probéiert nach eng Kéier."
       }
+    },
+    "toasts": {
+      "migratedFromV3": "Diagramm beim Import vum v3-Schema op v4 migréiert.",
+      "migratedFromV3Many": "Diagrammer beim Import vum v3-Schema op v4 migréiert."
+    },
+    "bpmn": {
+      "defaultTitle": "Importéiert BPMN",
+      "warningsSummary": "BPMN mat {{count}} Validatiouns-Warnung(en) importéiert:",
+      "moreWarnings": "…an nach {{count}}"
     }
   },
   "knowledgeGraph": {
@@ -4087,6 +4211,12 @@
       "failed": "Semantesch Prüfung feelgeschloen: {{error}}",
       "errorsLabel": "Feeler:",
       "warningsLabel": "Warnungen:"
+    },
+    "personalization": {
+      "profileLevel": "Benotzer (Profilniveau)",
+      "element": "Element",
+      "unnamedProfile": "Profil ouni Numm",
+      "conflict": "Personaliséierungskonflikt am Profil {{profile}}: D'Feld \"{{field}}\" huet inkompatibel Wäerter: {{details}}."
     }
   },
   "quantum": {
@@ -4213,7 +4343,10 @@
       "embeddingBaseUrl": "Aibindungs-Basis-URL",
       "embeddingBaseUrlPlaceholder": "http://localhost:11434",
       "embeddingModel": "Aibindungsmodell",
-      "embeddingModelPlaceholder": "e.g. nomic-embed-text"
+      "embeddingModelPlaceholder": "e.g. nomic-embed-text",
+      "hybridRag": "Hybridd RAG (BM25)",
+      "bm25Weight": "BM25-Gewiicht",
+      "bm25WeightDescription": "Undeel vum Schlësselwuert-Score (BM25) um hybride Ranking, tëscht 0 an 1."
     },
     "guis": {
       "title": "GUIs",
@@ -4958,7 +5091,24 @@
     "noProfilesTitle": "Keng Benotzerprofile fonnt",
     "noProfilesGuide": "Fir dës Funktioun ze notzen, modelléiert éischt Är Endbenotzer an der Benotzermodellierungs-Perspektiv. Füügt en User Diagram bäi, definéiert do Är Benotzerprofile an kommt dann hei zréck, fir Äre Agenten ze personaliséieren.",
     "applyingLabel": "Äert Agent-Modell gëtt personaliséiert…",
-    "applyingHint": "Dat kann bis zu enger Minutt daueren. Wannechgelift waarden."
+    "applyingHint": "Dat kann bis zu enger Minutt daueren. Wannechgelift waarden.",
+    "title": "Personaliséieren",
+    "description": "Erstellt mat engem Benotzerprofil eng personaliséiert Variant vum Agentmodell",
+    "selectProfile": "E Benotzerprofil auswielen",
+    "selectProfilePlaceholder": "E Profil auswielen...",
+    "noProfiles": "Keng Benotzerprofiler disponibel",
+    "noAgentDiagram": "Momentan ass kee Agentdiagramm aktiv",
+    "notAgentDiagram": "Dat aktivt Diagramm ass kee Agentdiagramm",
+    "profileNotFound": "Dat ausgewielte Profil gouf net fonnt",
+    "noValidBase": "De Basis-Agentmodell konnt net opgeléist ginn",
+    "noValidProfiles": "Am ausgewielten Diagramm goufe keng gëlteg Profiler fonnt",
+    "applying": "Personaliséierung gëtt ugewannt...",
+    "apply": "Personaliséierung uwenden",
+    "success": "Personaliséierung erfollegräich ugewannt",
+    "transformFailed": "Personaliséierung ass feelgeschloen: {{message}}",
+    "transformTimeout": "Zäitiwwerschreidung bei der Personaliséierungsufro (>10 Minutten)",
+    "error": "Personaliséierung konnt net ugewannt ginn",
+    "unnamedUser": "Benotzer ouni Numm"
   },
   "recommendPersonalization": {
     "title": "Personaliséierung recommandéieren",
@@ -4983,6 +5133,124 @@
     "applied": "Personaliséierungsrecommandatioune erfollegräich applizéiert.",
     "failed": "Recommandatioun konnt net geholl ginn: {{message}}",
     "validating": "Validéierung...",
-    "validationFailed": "D'Diagramm huet Validéierungsfehler. Wannechgelift korrigéiert se ier Dir d'Recommandatioune applizéiert."
+    "validationFailed": "D'Diagramm huet Validéierungsfehler. Wannechgelift korrigéiert se ier Dir d'Recommandatioune applizéiert.",
+    "methodRag": "RAG",
+    "applySelected_one": "Applizéieren ({{count}} Ännerung)",
+    "fields": {
+      "language": "Sprooch",
+      "conversationalTone": "Gespréichston",
+      "explanationStyle": "Erklärungsstil",
+      "languageComplexity": "Sproochekomplexitéit",
+      "sentenceLength": "Saazlängt",
+      "useAbbreviations": "Ofkierzunge benotzen",
+      "fontSize": "Schrëftgréisst",
+      "fontFamily": "Schrëftfamill",
+      "lineSpacing": "Zeilenofstand",
+      "alignment": "Ausriichtung",
+      "textColor": "Textfaarf",
+      "contrast": "Kontrast",
+      "voiceGender": "Stëmmgeschlecht",
+      "voiceSpeed": "Schwätzgeschwindegkeet",
+      "inputModalities": "Entréemodalitéiten",
+      "outputModalities": "Ausgabemodalitéiten",
+      "adaptContent": "Inhalt upassen"
+    }
+  },
+  "personalizationOverview": {
+    "title": "Personaliséierungsiwwersiicht",
+    "description": "Kuckt Är Benotzermodeller, Är Standard-Agenten a Weboberflächen an déi scho ugewannte Personaliséierungen.",
+    "step1": "1. Benotzermodeller",
+    "step2": "2. Standardprodukter an ugewannte Personaliséierung",
+    "noProfiles": "Kee Benotzerprofil fonnt. Setzt als éischt en User-Element an en Benotzerdiagramm derbäi.",
+    "settings_one": "{{count}} Astellung definéiert",
+    "settings_other": "{{count}} Astellunge definéiert",
+    "noSettings": "Feelt: keng Personaliséierungsreegelen",
+    "noSettingsHint": "Personaliséierungsreegele feelen: Et ass e Benotzermodell definéiert, awer keng Reegelen, déi festleeën, wéi Agenten a Weboberflächen dofir ugepasst ginn. Duebelklickt op en Profilelement oder -attribut, fir Reegelen derbäi ze setzen, oder benotzt Personaliséierung recommandéieren.",
+    "noTargets": "An dësem Projet gëtt et nach keen Agent a keng Weboberfläch. Erstellt eng dovun, fir se ze personaliséieren.",
+    "defaultAgent": "Standard-Agent",
+    "defaultWebUi": "Standard-Weboberfläch",
+    "open": "Opmaachen",
+    "applied": "personaliséiert",
+    "notApplied": "nach net personaliséiert",
+    "personalize": "Personaliséieren",
+    "reapply": "Nach eng Kéier uwenden",
+    "howTo": "E Klick op eng Knäppchen mécht den Agent- respektiv Weboberflächen-Editor op; benotzt do d'Knäppchen Personaliséieren, fir dat ausgewielt Profil unzewenden.",
+    "close": "Zoumaachen"
+  },
+  "userProfileForm": {
+    "title": "Benotzerprofil-Formulaire",
+    "closeAria": "Benotzerprofil-Formulaire zoumaachen",
+    "metamodelUnavailable": "D'Benotzer-Metamodell ass nach net disponibel. Mécht dëst an engem Benotzerprofil-Diagramm op, soubal den Editor komplett gelueden ass.",
+    "addProfile": "Profil derbäisetzen",
+    "footerHint": "All Profil besteet aus engem User an den domat verbonnenen Elementer. Ännerunge ginn live mam Diagramm synchroniséiert; gitt e Wäert an, fir e Feld an e Match-Critère ëmzewandelen.",
+    "profile": "Profil",
+    "profileName": "Profilnumm",
+    "profileNamePlaceholder": "Dëse Profil benennen…",
+    "removeProfile": "Profil ewechhuelen",
+    "removeNamed": "{{name}} ewechhuelen",
+    "profilePersonalization": "Profilpersonaliséierung",
+    "attributes": "Attributer",
+    "noParts": "Am Metamodell sinn keng Deeler definéiert.",
+    "include": "Abezéien",
+    "add": "Derbäisetzen",
+    "addNamed": "{{name}} derbäisetzen",
+    "notIncluded": "Net abezunn.",
+    "noneAdded": "Nach keng Androongen fir {{name}} derbäigesat.",
+    "comparisonOperatorAria": "Vergläichsoperateur fir {{name}}",
+    "valueAria": "Wäert fir {{name}}",
+    "valuePlaceholder": "Wäert"
+  },
+  "tutorials": {
+    "pageTitle": "Tutorialen",
+    "pageDescription": "Praktesch Ureiung, mat deenen Dir dat Bescht aus dem Editor erausholt.",
+    "listHeading": "Tutorialen",
+    "docsLink": "BESSER-Dokumentatioun opmaachen",
+    "personalization": {
+      "label": "Personaliséierung",
+      "summary": "Mënschen ënnerscheeden sech a hire Bedierfnesser, Fäegkeeten, Virléiften an Erwaardungen. D'Standardapplikatioun ass vläicht net inklusiv, barrièrefräi oder benotzerfrëndlech genuch fir jiddereen. A BESSER fuert Dir vun enger eenzeger Basisapplikatioun aus a beschreift d'Gruppe vu Leit, déi se benotzen. D'Tool generéiert dann automatesch eng ugepasste Versioun pro Grupp a behält dobäi d'Kärverhale fir all gemeinsam. Dëst Tutorial fänkt mam Benotzermodell un, dee fir all Zieler dee selwechte ass, a weist dann, wéi Dir en Agent an wéi Dir eng GUI upasst.",
+      "modelUsers": {
+        "title": "Modelléiert Är Benotzer",
+        "body": "<p>Mécht d'Säitenleist op a wiesselt op de <strong>Benotzerdiagramm</strong>. Hei beschreift Dir d'Leit, fir déi Ären System geduecht ass, egal ob Dir en Agent oder eng GUI upasst.</p><p>Zitt fir all Grupp, déi Dir ënnerstëtze wëllt, en <strong>User</strong>-Element op d'Zeechefläch, zum Beispill <code>YoungParaplegic</code> an <code>OlderAdult</code>. All Element steet fir eng Kategorie vu Benotzer, net fir eng eenzel Persoun. Fir all Zieler ginn déiselwecht Profiler benotzt: deen eenzegen Ënnerscheed ass dat Modell, dat Dir duerno personaliséiert.</p>"
+      },
+      "defineSpecs": {
+        "title": "Beschreift, wat all Grupp ausmécht",
+        "imageAlt": "Benotzerdiagramm mat engem Benotzer ParaplegicYoung, deen mat engem Disability-Element an engem Alterattribut (ënner 14) verbonne ass, engem Benotzer Elderly mat engem Alterattribut (iwwer 65) an dem Personaliséierungs-Eegeschaftepanel riets opgemaach",
+        "body": "<p>Klickt op en User-Element, fir seng Eegeschaften opzemaachen. Fëllt d'Attributer aus, déi dës Grupp beschreiwen. Fir <code>YoungParaplegic</code> kënnt Dir e jonken Alterberäich, eng kierperlech Behënnerung an de Besoin u Trainingsunleedung ugi, déi un eng ageschränkt Beweglechkeet vun der ënneschter Kierperhällefte ugepasst ass. Fir <code>OlderAdult</code> kënnt Dir en eelere Alterberäich, eng Virléift fir einfach an ermutegend Sprooch an e méi lues Interaktiounstempo ugi.</p><p>Zu den disponibelen Attributer gehéieren Alter, Kompetenzen, Sprooch, Ausbildung a Barrièrefräiheetsbedierfnesser. Dir musst net alles ausfëllen. Konzentréiert Iech op d'Ënnerscheeder, déi wierklech dofir wichteg sinn, wéi sech Ären System géigeniwwer all Grupp soll verhalen.</p>"
+      },
+      "createVariants": {
+        "title": "Déi ugepasste Varianten generéieren",
+        "imageAlt": "Agentdiagramm mat engem Fitness-Chatbot an opgemaachtem Varianten-Auswielmenü, dat Basis-Agentmodell, ParaplegicYoung an Elderly als disponibel Varianten opléist",
+        "body": "<p>Soubal Är Benotzer beschriwwe sinn, mécht de Modell op, dee Dir upasse wëllt. Wiesselt op Ären <strong>Agentdiagramm</strong> a klickt an der ieweschter Leist op de Knäppchen <strong>Personaliséieren</strong> (d'Personensymbol). Wielt d'Benotzergruppen aus, déi Dir ukucke wëllt, a bestätegt.</p><p>Den Editor erstellt pro ausgewielter Grupp eng ugepasste Variant vun Ärem Agent. Fir de Fitness-Chatbot kritt Dir eng YoungParaplegic-Variant an eng OlderAdult-Variant, jeweils un d'Grupp ugepasst, bei datselwecht Gespréichsstruktur. Dir kënnt iwwer d'Auswiel an der ieweschter Leist tëscht hinne wiesselen an all eenzel bearbeiten, ier Dir se deployéiert.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Optional: D'Tool Upassunge virschloe loossen",
+        "body": "<p>Wann Dir net sécher sidd, wéi sech Ären Agent fir all Benotzergrupp anescht soll verhalen, kann BESSER Iech dobäi hëllefen. Klickt an Ärem <strong>Benotzerdiagramm</strong> an der ieweschter Leist op de Knäppchen <strong>Recommandéieren</strong> (d'Funkesymbol). D'Tool kuckt Är Benotzerbeschreiwungen un a schléit vir, wéi eng Upassunge fir all Grupp Sënn maachen.</p><p>Dir kënnt dës Virschléi préiwen, alles upasse, wat net passt, an se dann uwenden, fir Är Varianten ze generéieren. Dat funktionéiert gutt als Ausgangspunkt, wann Dir Är Benotzer beschriwwen hutt, awer nach driwwer nodenkt, wat d'Ënnerscheeder an der Praxis solle bedeiten.</p>"
+      },
+      "jumpTo": "Sprange bei:",
+      "sections": {
+        "agent": "En Agent upassen",
+        "gui": "Eng GUI upassen"
+      },
+      "gui": {
+        "base": {
+          "title": "Mat der Basissäit ufänken",
+          "imageAlt": "GUI-Editor mat der Säit „Meldebescheinigung Madrid“ a senger Originalversioun mat normaler Textgréisst a normalem Ofstand",
+          "body": "<p>Entwerft d'Säit eng Kéier am <strong>GUI-Diagramm</strong>. Dat ass d'<strong>Basis</strong>-Versioun, déi all Benotzer gemeinsam hunn. D'Beispill ass eng Säit vun enger Stadverwaltung.</p>"
+        },
+        "rules": {
+          "title": "D'GUI-Reegele vum Profil definéieren",
+          "body": "<p>Mécht am <strong>Benotzerdiagramm</strong> d'Personaliséierungsastellunge vum Profil (hei <code>Elderly</code>) op a leet d'GUI-Reegele fest:</p><ul><li>eng <strong>méi grouss Textgréisst</strong></li><li>e <strong>méi grousse Zeilenofstand</strong></li><li>eng <strong>méi einfach Sproochekomplexitéit</strong> a méi kuerz Sätz</li></ul>"
+        },
+        "apply": {
+          "title": "D'Säit personaliséieren",
+          "body": "<p>Klickt am <strong>GUI-Diagramm</strong> an der ieweschter Leist op <strong>Personaliséieren</strong> a wielt de Profil (an d'Säiten, déi ugepasst solle ginn) aus. Déi definéiert GUI-Reegele vum Profil ginn op eng Kopie vun der Säit ugewannt. D'Basissäit bleift onverännert.</p>"
+        },
+        "result": {
+          "title": "D'Variant préiwen",
+          "imageAlt": "GUI-Editor mat der Elderly-Variant vun där selwechter Säit, mat méi grousse Text, méi Ofstand a méi kuerze, méi einfache Sätz",
+          "body": "<p>Benotzt den Dropdown <strong>Variant</strong> an der ieweschter Leist (hei <code>Elderly</code>), fir tëscht der Basissäit an der Variant vun der ausgewielter Säit ze wiesselen: méi grousse Text, méi Ofstand, méi einfach a méi kuerz Formuléierungen. Dir kënnt d'Variant weiderhin vun Hand bearbeiten.</p><p>Deployéiert oder generéiert d'App, fir eng Versioun pro Profil ze kréien.</p>"
+        }
+      }
+    }
   }
 }

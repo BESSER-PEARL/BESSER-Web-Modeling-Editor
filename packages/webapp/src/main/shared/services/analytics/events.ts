@@ -203,7 +203,19 @@ export interface AnalyticsEvents {
     generator_type: string;
     diagram_type?: string;
     source?: 'menu' | 'assistant';
-    reason: 'no_project' | 'wrong_context' | 'no_editor' | 'gui_empty' | 'auto_gui' | 'invalid_input' | 'validation' | 'request' | 'exception';
+    reason:
+      | 'no_project'
+      | 'wrong_context'
+      | 'no_editor'
+      | 'gui_empty'
+      | 'auto_gui'
+      | 'invalid_input'
+      | 'validation'
+      | 'request'
+      | 'exception'
+      // A personalized web app whose read-aloud audio could not be made, and the user did not go on without it.
+      | 'read_aloud_audio_unavailable'
+      | 'read_aloud_audio_declined';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
   /** The user chose not to run a generator: fix the validation warnings first. Not a failure. */

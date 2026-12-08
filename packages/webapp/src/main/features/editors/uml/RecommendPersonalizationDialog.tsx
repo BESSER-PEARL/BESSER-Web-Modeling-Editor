@@ -7,7 +7,7 @@ import {
   updateDiagramModelThunk,
 } from '../../../app/store/workspaceSlice';
 import { toast } from 'react-toastify';
-import { ApollonEditorContext } from './apollon-editor-context';
+import { BesserEditorContext } from './besser-editor-context';
 import { reportError } from '../../../shared/services/errors/reportError';
 import { track, trackFailure } from '../../../shared/services/analytics/events';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ import {
   reinjectHiddenContainers,
 } from '../../../shared/utils/user-profile-graph';
 import type {
+  UMLModel,
   UserPersonalizationSpec,
   UserPresentationSpec,
   UserModalitySpec,
@@ -133,7 +134,7 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
 }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   const { githubSession } = useGitHubAuth();
   const activeDiagram = useAppSelector(selectActiveDiagram);
 
@@ -266,25 +267,22 @@ export const RecommendPersonalizationDialog: React.FC<RecommendPersonalizationDi
     if (!activeDiagram?.model) return;
 
     setIsApplying(true);
-    const updatedModel = structuredClone(activeDiagram.model) as any;
-    const elements = (updatedModel.elements ?? {}) as Record<string, any>;
+    const updatedModel = structuredClone(activeDiagram.model) as UMLModel;
 
     try {
       for (const { profile, changes } of profileRecommendations) {
-        if (elements[profile.rootBoxId]) {
-          const root = elements[profile.rootBoxId];
-          const merged = mergeRecommendedChanges(root.personalization, changes);
-          if (merged !== undefined) root.personalization = merged;
+        const root = updatedModel.nodes.find((node) => node.id === profile.rootBoxId);
+        if (root) {
+          const merged = mergeRecommendedChanges(root.data.personalization as UserPersonalizationSpec | undefined, changes);
+          if (merged !== undefined) root.data = { ...root.data, personalization: merged };
         }
       }
 
       await dispatch(updateDiagramModelThunk({ model: updatedModel })).unwrap();
-      // Push the model to the live editor; remounting it (bumpEditorRevision)
-      // would clear the undo history for a plain model update.
+      // One undoable step in the live editor (the `model` setter is a load that wipes undo history).
       if (editor) {
-        await editor.nextRender;
-        editor.model = { ...updatedModel };
-        await editor.nextRender;
+        await editor.ready;
+        editor.applyModel({ ...updatedModel });
       }
       toast.success(t('recommendPersonalization.applied'));
       onOpenChange(false);

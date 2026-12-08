@@ -34,8 +34,9 @@ describe('gym example profiles', () => {
       expect.objectContaining({ name: 'affects', value: 'Mobility' }),
     ]));
     const rebuilt = buildUserDiagramModel(profiles, tree, diagram.model as any);
-    expect(Object.values(rebuilt.elements).some((e: any) => e.className === 'Disability')).toBe(true);
-    expect(Object.values(flattenUserDiagramForBackend(rebuilt).elements).some((e: any) => e.className === 'Accessibility')).toBe(true);
+    const classNames = (model: any) => (model.nodes as any[]).map((n) => n.data?.className);
+    expect(classNames(rebuilt)).toContain('Disability');
+    expect(classNames(flattenUserDiagramForBackend(rebuilt))).toContain('Accessibility');
   });
 
 });
