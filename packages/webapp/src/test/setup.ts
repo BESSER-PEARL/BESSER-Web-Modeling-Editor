@@ -123,3 +123,8 @@ if (!globalThis.CSS?.escape) {
       value.replace(/[\n\r\f]/g, (char) => `\${char.charCodeAt(0).toString(16)} `).replace(/["\'\]]/g, '\$&'),
   };
 }
+
+// Radix FocusScope dispatches its unmount event from a 0 ms timer. When a file's last dialog unmounts in
+// cleanup, that timer could fire after the jsdom environment was torn down ("parameter 1 is not of type
+// 'Event'"). Give it one macrotask while jsdom is still alive.
+afterAll(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
