@@ -1718,7 +1718,8 @@
         "aggregation": "agrégation",
         "realization": "réalisation",
         "dependency": "dépendance"
-      }
+      },
+      "showInDiagram": "Afficher {{name}} dans le diagramme"
     },
     "generationKey": {
       "own": "{{provider}} · {{model}}",

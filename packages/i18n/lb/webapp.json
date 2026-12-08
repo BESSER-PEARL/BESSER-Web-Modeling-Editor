@@ -1718,7 +1718,8 @@
         "aggregation": "Aggregatioun",
         "realization": "Realisatioun",
         "dependency": "Ofhängegkeet"
-      }
+      },
+      "showInDiagram": "{{name}} am Diagramm weisen"
     },
     "generationKey": {
       "own": "{{provider}} · {{model}}",

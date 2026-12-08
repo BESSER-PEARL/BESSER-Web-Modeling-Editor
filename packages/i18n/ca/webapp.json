@@ -1718,7 +1718,8 @@
         "aggregation": "agregació",
         "realization": "realització",
         "dependency": "dependència"
-      }
+      },
+      "showInDiagram": "Mostra {{name}} al diagrama"
     },
     "generationKey": {
       "own": "{{provider}} · {{model}}",
