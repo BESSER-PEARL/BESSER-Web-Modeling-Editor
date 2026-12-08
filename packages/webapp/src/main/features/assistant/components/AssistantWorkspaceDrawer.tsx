@@ -31,7 +31,7 @@ import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType } from '../../../app/store/workspaceSlice';
 import { ApollonEditorContext } from '../../editors';
 import { clearElementFocusRequest, focusElementOnCanvas, requestElementFocusOnNextSetup } from '../../../shared/utils/elementFocusSignal';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
 import {
   claimAssistantHandleHint,
   clearPendingAssistantPrompt,
@@ -384,13 +384,15 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // dialog is a pure dispatch — the dialog is mounted app-level
   // (SpecDrivenPushDialogHost) and driven by Redux.
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
+  const testApp = useRunTestApp();
   const messageOptions = useCallback(
     (message: ChatKitMessage) => ({
       onPushToGithub: handlePushToGithub,
       onGenerateAgain: message.specDriven?.runId === latestRunId ? generateAgain : undefined,
       onResume: canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined,
+      testApp,
     }),
-    [handlePushToGithub, generateAgain, latestRunId, resumeRun],
+    [handlePushToGithub, generateAgain, latestRunId, resumeRun, testApp],
   );
   const closeOverview = useCallback(() => setOverviewOpen(false), []);
 
