@@ -83,8 +83,8 @@ const enableScroll = () => {
  * `parameters`) / `attributes` / `bodies` / `fallbackBodies` /
  * `training_phrases` / `entity_slots` / `oclConstraints` / ... (upstream
  * Apollon `instantiatePaletteData`, shared with paste via
- * `remintNestedChildIds`). Row ids become top-level v3 element ids on
- * export (e.g. `convertV4ToV3Agent` emits `elements[row.id]`), so two
+ * `remintNestedChildIds`). Row ids become top-level v3 element ids when
+ * the modeling agent converts the model to v3 (`elements[row.id]`), so two
  * drops of the same pre-populated palette card would collide without this.
  *
  * NN-layer palette entries store `attributes` as a slug→value dict

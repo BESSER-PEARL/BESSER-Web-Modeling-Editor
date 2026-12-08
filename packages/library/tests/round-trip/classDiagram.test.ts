@@ -19,10 +19,10 @@
 import { describe, it, expect } from "vitest"
 import {
   migrateClassDiagramV3ToV4,
-  convertV4ToV3Class,
   importDiagram,
   normalizeV4Model,
 } from "@/utils/versionConverter"
+import { convertV4ToV3Class } from "../support/v4ToV3"
 import {
   canConnectEndpoints,
   isEnumerationClassNode,
