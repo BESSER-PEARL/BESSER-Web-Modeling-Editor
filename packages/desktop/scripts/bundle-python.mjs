@@ -3,6 +3,7 @@
 //
 //   node scripts/bundle-python.mjs [--platform linux|darwin|win32] [--arch x64|arm64] [--release]
 //                                  [--no-agent] [--no-compile] [--keep-pip]
+//   node scripts/bundle-python.mjs --target-platform darwin-arm64   (= --platform darwin --arch arm64)
 //   node scripts/bundle-python.mjs --release --check-sources   (print the release sources, or fail)
 //
 // Output: packages/desktop/build/python/<platform>-<arch>/
@@ -29,6 +30,11 @@
 // dependencies are installed from it with `pip --require-hashes --no-deps`, then BESSER itself from the
 // pinned checkout with `--no-deps`.
 // A release (--release) refuses to build without the lock of every source it bundles.
+// Cross builds: a macOS runtime can be built on another macOS architecture or on Linux (no Mac
+// needed); every other target is built on its own OS. A cross build runs pip with the host's own
+// python-build-standalone interpreter and `--platform` (binary wheels only), and evaluates the lock's
+// environment markers for the target first (pip would evaluate them for the host). See README.md,
+// "Building the macOS runtime on Linux".
 // Other environment variables:
 //   BUNDLE_CACHE_DIR    downloads, clones and wheels (default packages/desktop/build/cache)
 //   PIP_CACHE_DIR       reuse pip's download cache (CI caches it); without it pip caches nothing
@@ -161,10 +167,15 @@ const TRIPLES = {
   'linux-arm64': 'aarch64-unknown-linux-gnu',
 };
 
-/** pip `--platform` tags for installing another architecture's wheels (macOS x64 on arm64). */
+/**
+ * pip `--platform` tags for a cross build. For macOS this is the app's minimum macOS, 13 (Electron
+ * 45's LSMinimumSystemVersion): pip also accepts every older macOS tag and universal2 from it, never a
+ * wheel for a newer macOS. The agent's pypdfium2 5.15.2 publishes only macOS 13 wheels, so 13 is
+ * also the lowest tag that installs the lock.
+ */
 const PIP_PLATFORMS = {
-  'darwin-arm64': ['macosx_11_0_arm64'],
-  'darwin-x64': ['macosx_11_0_x86_64'],
+  'darwin-arm64': ['macosx_13_0_arm64'],
+  'darwin-x64': ['macosx_13_0_x86_64'],
   'win32-x64': ['win_amd64'],
   'linux-x64': ['manylinux_2_28_x86_64'],
   'linux-arm64': ['manylinux_2_28_aarch64'],
@@ -198,6 +209,113 @@ export function pythonExecutable(platform) {
 
 export function pipPlatforms(platform, arch) {
   return PIP_PLATFORMS[`${platform}-${arch}`] ?? [];
+}
+
+/**
+ * Whether this host can build the runtime for that target: its own target always; a macOS target
+ * also from the other macOS architecture or from Linux (only wheels are installed, and the host's
+ * interpreter runs pip, the NLTK download and compileall, which write no native code).
+ */
+export function crossBuildSupported(platform, arch, hostPlatform, hostArch) {
+  if (platform === hostPlatform && arch === hostArch) return true;
+  return platform === 'darwin' && (hostPlatform === 'darwin' || hostPlatform === 'linux') && !!TRIPLES[`${hostPlatform}-${hostArch}`];
+}
+
+/** PEP 508 marker environment of the bundled CPython on a target (what the target's pip would see). */
+export function markerEnvironment(platform, arch) {
+  targetTriple(platform, arch);
+  const [major, minor] = PYTHON_VERSION.split('.');
+  const machine = { 'darwin-arm64': 'arm64', 'darwin-x64': 'x86_64', 'linux-x64': 'x86_64', 'linux-arm64': 'aarch64', 'win32-x64': 'AMD64' }[
+    `${platform}-${arch}`
+  ];
+  return {
+    implementation_name: 'cpython',
+    implementation_version: PYTHON_VERSION,
+    os_name: platform === 'win32' ? 'nt' : 'posix',
+    platform_machine: machine,
+    platform_python_implementation: 'CPython',
+    platform_release: '',
+    platform_system: { darwin: 'Darwin', linux: 'Linux', win32: 'Windows' }[platform],
+    platform_version: '',
+    python_full_version: PYTHON_VERSION,
+    python_version: `${major}.${minor}`,
+    sys_platform: platform,
+  };
+}
+
+/**
+ * The entries of a hash lock (`uv pip compile --generate-hashes` output): one per requirement,
+ * with its marker (or null) and its `--hash=` options. Continuation lines are joined; comments and
+ * blank lines are dropped. Throws on a line it does not understand rather than guess.
+ */
+export function parseLock(text) {
+  const logical = [];
+  let current = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+#.*$/, '');
+    if (!current && /^\s*(#|$)/.test(line)) continue;
+    if (/\\\s*$/.test(line)) {
+      current += `${line.replace(/\\\s*$/, '')} `;
+      continue;
+    }
+    logical.push(`${current}${line}`.trim());
+    current = '';
+  }
+  if (current.trim()) logical.push(current.trim());
+  return logical.map((line) => {
+    const hashAt = line.search(/\s--hash[=\s]/);
+    const head = (hashAt >= 0 ? line.slice(0, hashAt) : line).trim();
+    const hashes = hashAt >= 0 ? [...line.slice(hashAt).matchAll(/--hash[=\s]+(\S+)/g)].map((m) => m[1]) : [];
+    const rest = hashAt >= 0 ? line.slice(hashAt).replace(/--hash[=\s]+\S+/g, '').trim() : '';
+    if (rest || head.startsWith('-')) throw new Error(`Unsupported line in the lock: ${line}`);
+    const semi = head.indexOf(';');
+    const requirement = (semi >= 0 ? head.slice(0, semi) : head).trim();
+    const marker = semi >= 0 ? head.slice(semi + 1).trim() || null : null;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*===?\s*\S+$/.test(requirement)) {
+      throw new Error(`The lock pins no exact version here: ${line}`);
+    }
+    return { requirement, marker, hashes };
+  });
+}
+
+/**
+ * The lock as the target's pip would install it: entries whose marker is false on the target are
+ * dropped, and the others lose their marker (the host's pip would evaluate it for the host). Every
+ * kept entry keeps all its hashes. `evaluate(marker)` says whether a marker holds on the target.
+ */
+export function lockForTarget(text, evaluate) {
+  const kept = [];
+  const dropped = [];
+  for (const entry of parseLock(text)) {
+    if (entry.marker && !evaluate(entry.marker)) {
+      dropped.push(entry);
+      continue;
+    }
+    if (!entry.hashes.length) throw new Error(`The lock has no hash for ${entry.requirement}`);
+    kept.push(entry);
+  }
+  return { text: lockText(kept, 'markers evaluated for the target'), kept, dropped };
+}
+
+function lockText(entries, why) {
+  const body = entries.map((e) => [e.requirement, ...e.hashes.map((h) => `    --hash=${h}`)].join(' \\\n')).join('\n');
+  return `# Generated by bundle-python.mjs for a cross build: ${why}.\n${body}\n`;
+}
+
+/** The distributions NLTK needs to run (its downloader), as the agent's lock pins them. */
+export const NLTK_RUNTIME = ['nltk', 'click', 'defusedxml', 'joblib', 'regex', 'tqdm'];
+
+/**
+ * The lock entries of `names` only (all their hashes, markers dropped): a cross build installs
+ * these for the host to run NLTK's downloader, since the target's copies (regex) cannot load here.
+ */
+export function lockSubset(text, names) {
+  const norm = (n) => n.toLowerCase().replace(/[-_.]+/g, '-');
+  const wanted = new Set(names.map(norm));
+  const entries = parseLock(text).filter((e) => wanted.has(norm(e.requirement.split(/[=[\s]/)[0])));
+  const missing = [...wanted].filter((n) => !entries.some((e) => norm(e.requirement.split(/[=[\s]/)[0]) === n));
+  if (missing.length) throw new Error(`The lock pins no ${missing.join(', ')}`);
+  return lockText(entries, `only ${names.join(', ')}, for the host`);
 }
 
 /**
@@ -251,6 +369,60 @@ export function installSteps({ lock, requirements, project }) {
   return [{ args: [...(project ? [project] : []), '-r', requirements], hashed: false }];
 }
 
+/**
+ * Locked packages that publish no wheel any target can use (only an sdist, or only a `py2` wheel),
+ * reviewed to be pure Python. A cross build lets pip build just these from their hash-checked sdist
+ * on the host (`--no-binary`); `checkPureWheels` then refuses the runtime if one of them installed
+ * anything but pure Python. A package with native code never belongs here: it needs a wheel.
+ */
+export const PURE_PYTHON_SDISTS = ['langdetect', 'text2num'];
+
+/** Problems with the source-built packages in `site` (empty when each is pure Python). */
+export function checkPureWheels(site, names, { readdir = fs.readdirSync, read = (p) => fs.readFileSync(p, 'utf8') } = {}) {
+  const problems = [];
+  const entries = readdir(site);
+  for (const name of names) {
+    const norm = (n) => n.toLowerCase().replace(/[-_.]+/g, '_');
+    const info = entries.find((e) => e.endsWith('.dist-info') && norm(e.replace(/-[^-]+\.dist-info$/, '')) === norm(name));
+    if (!info) continue;
+    const wheel = read(path.join(site, info, 'WHEEL'));
+    const tags = [...wheel.matchAll(/^Tag:\s*(\S+)/gm)].map((m) => m[1]);
+    if (!/^Root-Is-Purelib:\s*true\s*$/im.test(wheel) || !tags.length || tags.some((t) => !t.endsWith('-none-any'))) {
+      problems.push(`${info}: not a pure-Python wheel (${tags.join(', ') || 'no tag'})`);
+      continue;
+    }
+    const native = read(path.join(site, info, 'RECORD'))
+      .split(/\r?\n/)
+      .map((line) => line.split(',')[0])
+      .filter((file) => /\.(so|dylib|pyd|dll)$/i.test(file));
+    if (native.length) problems.push(`${info}: installs native code (${native.join(', ')})`);
+  }
+  return problems;
+}
+
+/** Files under `dir` that are ELF binaries (none may be in a macOS runtime). */
+export function findElfFiles(dir) {
+  const found = [];
+  const header = Buffer.alloc(4);
+  const stack = [dir];
+  while (stack.length) {
+    const current = stack.pop();
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.isFile()) {
+        const fd = fs.openSync(full, 'r');
+        try {
+          if (fs.readSync(fd, header, 0, 4, 0) === 4 && header.equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) found.push(full);
+        } finally {
+          fs.closeSync(fd);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 /** Parses argv + env into options. `pins` defaults to the pin file (read only for a release). */
 export function parseOptions(argv, env = process.env, pins) {
   const flag = (name) => argv.includes(`--${name}`);
@@ -264,8 +436,14 @@ export function parseOptions(argv, env = process.env, pins) {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 ? argv[i + 1] : undefined;
   };
-  const platform = value('platform') ?? process.platform;
-  const arch = value('arch') ?? process.arch;
+  const target = value('target-platform');
+  if (target !== undefined && (value('platform') !== undefined || value('arch') !== undefined)) {
+    throw new Error('Give either --target-platform <platform>-<arch> or --platform/--arch, not both.');
+  }
+  const [targetPlatform, targetArch] = target !== undefined ? (/^([a-z0-9]+)-([a-z0-9]+)$/.exec(target) ?? []).slice(1) : [];
+  if (target !== undefined && !targetPlatform) throw new Error(`--target-platform takes <platform>-<arch>, e.g. darwin-arm64; got ${target}`);
+  const platform = targetPlatform ?? value('platform') ?? process.platform;
+  const arch = targetArch ?? value('arch') ?? process.arch;
   targetTriple(platform, arch);
   const release = flag('release') || env.BUNDLE_RELEASE === '1';
   const sources = selectSources(env, { release, pins: release ? (pins === undefined ? readPins() : pins) : null });
@@ -396,7 +574,9 @@ function pipInstall(toolPython, target, args, cross) {
   if (cross) {
     // Another architecture's wheels: binary only, pure-Python sdists were prebuilt into the wheelhouse
     // (not for a hash-locked step: locally built wheels never match the lock's hashes).
-    base.push('--only-binary=:all:', '--implementation', 'cp', '--python-version', PYTHON_VERSION.split('.').slice(0, 2).join('.'),
+    // The full version: pip checks Requires-Python against it, and "3.11" would mean 3.11.0
+    // (the lock pins packages that require >= 3.11.5).
+    base.push('--only-binary=:all:', '--implementation', 'cp', '--python-version', PYTHON_VERSION,
       '--abi', `cp${PYTHON_VERSION.split('.').slice(0, 2).join('')}`);
     if (cross.wheelhouse) base.push('--find-links', cross.wheelhouse);
     for (const tag of cross.platforms) base.push('--platform', tag);
@@ -410,12 +590,30 @@ function installSite(toolPython, target, steps, crossFor, crossProjectArgs) {
     if (!crossFor) {
       pipInstall(toolPython, target, step.args);
     } else if (step.hashed) {
-      pipInstall(toolPython, target, step.args, { platforms: crossFor.platforms });
+      // The same lock with its markers evaluated for the target; hashes unchanged.
+      // The reviewed pure-Python sdists are built from their hash-checked sdist (pip allows a
+      // source build with --platform because the step has --no-deps).
+      const args = step.args.map((a, i) => (step.args[i - 1] === '-r' ? crossFor.lockFor(a) : a));
+      pipInstall(toolPython, target, [`--no-binary=${PURE_PYTHON_SDISTS.join(',')}`, ...args], { platforms: crossFor.platforms });
+      const problems = checkPureWheels(target, PURE_PYTHON_SDISTS);
+      if (problems.length) throw new Error(`A package built from source for another platform is not pure Python:\n  ${problems.join('\n  ')}`);
     } else {
       const wheelhouse = crossFor.prepare(step.args);
       pipInstall(toolPython, target, crossProjectArgs(step.args), { wheelhouse, platforms: crossFor.platforms });
     }
   }
+}
+
+/** Evaluate PEP 508 markers for another environment with pip's own `packaging`. */
+function evaluateMarkers(toolPython, markers, environment) {
+  if (!markers.length) return {};
+  const code = `import json, sys
+from pip._vendor.packaging.markers import Marker
+env = json.loads(sys.argv[2])
+print(json.dumps({m: Marker(m).evaluate(env) for m in json.loads(sys.argv[1])}))`;
+  const result = spawnSync(toolPython, ['-I', '-c', code, JSON.stringify(markers), JSON.stringify(environment)], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`evaluating the lock's markers failed: ${result.stderr}`);
+  return JSON.parse(result.stdout);
 }
 
 /** Size of a directory in bytes. */
@@ -526,8 +724,11 @@ async function main() {
   const hostPlatform = process.platform;
   const hostArch = process.arch;
   const cross = platform !== hostPlatform || arch !== hostArch;
-  if (cross && !(platform === 'darwin' && hostPlatform === 'darwin')) {
-    throw new Error(`Cross-building ${platform}-${arch} on ${hostPlatform}-${hostArch} is only supported between macOS architectures.`);
+  if (!crossBuildSupported(platform, arch, hostPlatform, hostArch)) {
+    throw new Error(
+      `Cross-building ${platform}-${arch} on ${hostPlatform}-${hostArch} is not supported: a macOS runtime can be built on ` +
+        'macOS or Linux, every other target only on its own OS.',
+    );
   }
   const started = Date.now();
   log(`target ${platform}-${arch} (${targetTriple(platform, arch)}), out ${outDir}`);
@@ -556,6 +757,18 @@ async function main() {
         prepare: (args) => {
           run(toolPython, ['-I', '-m', 'pip', 'wheel', '--disable-pip-version-check', ...pipCacheArgs(), '--wheel-dir', wheelhouse, ...args]);
           return wheelhouse;
+        },
+        lockFor: (lock) => {
+          const text = fs.readFileSync(lock, 'utf8');
+          const markers = [...new Set(parseLock(text).map((e) => e.marker).filter(Boolean))];
+          const truth = evaluateMarkers(toolPython, markers, markerEnvironment(platform, arch));
+          const result = lockForTarget(text, (m) => truth[m]);
+          const out = path.join(cacheDir, 'locks', `${path.basename(path.dirname(lock))}-${platform}-${arch}.lock`);
+          fs.mkdirSync(path.dirname(out), { recursive: true });
+          fs.writeFileSync(out, result.text);
+          log(`${lock}: ${result.kept.length} entries for ${platform}-${arch}, ${result.dropped.length} dropped by their marker ` +
+            `(${result.dropped.map((e) => e.requirement).join(', ') || 'none'})`);
+          return out;
         },
       }
     : undefined;
@@ -587,11 +800,25 @@ async function main() {
     // BAF downloads these at every start when they are missing (offline: an error each time).
     const nltkDir = path.join(outDir, 'nltk_data');
     const env = { ...process.env, NLTK_ALLOW_PROXIED_URLOPEN: process.env.HTTPS_PROXY ? '1' : process.env.NLTK_ALLOW_PROXIED_URLOPEN };
+    // NLTK from the target's site, or, in a cross build, the same locked versions for the host.
+    let nltkSite = path.join(outDir, 'sites', 'agent');
+    if (cross) {
+      nltkSite = path.join(cacheDir, `nltk-host-${hostPlatform}-${hostArch}`);
+      fs.rmSync(nltkSite, { recursive: true, force: true });
+      if (agentLock) {
+        const subset = path.join(cacheDir, 'locks', 'nltk-host.lock');
+        fs.mkdirSync(path.dirname(subset), { recursive: true });
+        fs.writeFileSync(subset, lockSubset(fs.readFileSync(agentLock, 'utf8'), NLTK_RUNTIME));
+        pipInstall(toolPython, nltkSite, ['--require-hashes', '--no-deps', '-r', subset]);
+      } else {
+        pipInstall(toolPython, nltkSite, ['nltk']);
+      }
+    }
     run(
       toolPython,
       ['-I', '-c', `import sys; sys.path.insert(0, sys.argv[1]); import nltk
 for p in ("punkt", "punkt_tab"):
-    assert nltk.download(p, download_dir=sys.argv[2], quiet=True), p`, path.join(outDir, 'sites', 'agent'), nltkDir],
+    assert nltk.download(p, download_dir=sys.argv[2], quiet=True), p`, nltkSite, nltkDir],
       { env },
     );
     // Keep the extracted English models only (the agent's NLP language is English).
@@ -610,6 +837,11 @@ for p in ("punkt", "punkt_tab"):
         for (const name of fs.readdirSync(py3)) if (!/^(english|README)/i.test(name)) fs.rmSync(path.join(py3, name), { recursive: true, force: true });
       }
     }
+  }
+
+  if (platform === 'darwin' && cross) {
+    const elf = findElfFiles(outDir);
+    if (elf.length) throw new Error(`The macOS runtime contains ELF binaries built for the host:\n  ${elf.slice(0, 20).join('\n  ')}`);
   }
 
   const sizeBeforePrune = dirSize(outDir);
