@@ -24,3 +24,18 @@ describe('macOS hardened runtime (untested without an Apple identity)', () => {
     expect(plist).not.toContain('com.apple.security.app-sandbox');
   });
 });
+
+describe('bundled runtime per target', () => {
+  it("ships build/python/<target platform>-<arch>, not the build host's (${platform})", () => {
+    expect(builder).not.toMatch(/build\/python\/\$\{platform\}/);
+    for (const [section, platform] of [
+      ['mac', 'darwin'],
+      ['win', 'win32'],
+      ['linux', 'linux'],
+    ]) {
+      const block = builder.split(new RegExp(`^${section}:\\n`, 'm'))[1]?.split(/^\S/m)[0] ?? '';
+      expect(block).toContain(`- from: build/python/${platform}-\${arch}\n      to: runtime`);
+    }
+    expect(builder).toMatch(/^extraResources:\n {2}- from: python\n {4}to: sidecar/m);
+  });
+});

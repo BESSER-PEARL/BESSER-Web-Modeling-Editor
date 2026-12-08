@@ -28,10 +28,9 @@ files:
 # The Python runtime (scripts/bundle-python.mjs → build/python/<platform>-<arch>) and the sidecar
 # launcher ship next to the asar, unpacked: Python must read and execute them from disk.
 # Without a runtime the app still builds and uses the user's Python or the hosted backend.
+# The runtime is named per target in mac/win/linux below (added to this list): electron-builder's
+# ${platform} is the *build host's* platform, so a macOS app built on Linux would get the Linux runtime.
 extraResources:
-  - from: build/python/${platform}-${arch}
-    to: runtime
-    filter: ['**/*']
   - from: python
     to: sidecar
     filter: ['*.py']
@@ -60,6 +59,10 @@ publish:
   releaseType: draft
 
 mac:
+  extraResources:
+    - from: build/python/darwin-${arch}
+      to: runtime
+      filter: ['**/*']
   category: public.app-category.developer-tools
   icon: build-resources/icon.png
   target:
@@ -82,6 +85,10 @@ dmg:
   sign: false
 
 win:
+  extraResources:
+    - from: build/python/win32-${arch}
+      to: runtime
+      filter: ['**/*']
   icon: build-resources/icon.ico
   target:
     - target: nsis
@@ -95,6 +102,10 @@ nsis:
   shortcutName: BESSER
 
 linux:
+  extraResources:
+    - from: build/python/linux-${arch}
+      to: runtime
+      filter: ['**/*']
   icon: build-resources/icons
   category: Development
   synopsis: BESSER Web Modeling Editor
