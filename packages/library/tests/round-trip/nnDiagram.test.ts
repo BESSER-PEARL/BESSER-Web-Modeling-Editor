@@ -20,9 +20,7 @@
  *     v3 → v4 cycle preserves the canonical `attributes` dict.
  */
 import { describe, it, expect } from "vitest"
-import {
-  migrateNNDiagramV3ToV4,
-} from "@/utils/versionConverter"
+import { migrateNNDiagramV3ToV4 } from "@/utils/versionConverter"
 import { convertV4ToV3NN } from "../support/v4ToV3"
 import type { NNLayerNodeProps, NNContainerNodeProps } from "@/types"
 import { nextUniqueNNLayerName } from "@/nodes/nnDiagram/_NNLayerBase"

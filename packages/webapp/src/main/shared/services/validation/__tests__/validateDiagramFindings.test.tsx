@@ -21,9 +21,17 @@ const model = {
   edges: [],
 };
 
-const ERROR = { message: "Duplicate attribute name 'title' found in class 'Book'", severity: 'error', elementIds: ['a2', 'c1'] };
+const ERROR = {
+  message: "Duplicate attribute name 'title' found in class 'Book'",
+  severity: 'error',
+  elementIds: ['a2', 'c1'],
+};
 const WARNING = { message: "Isolated class: 'Empty' has no attributes", severity: 'warning', elementIds: ['c2'] };
-const INFO = { message: "✅ [Book inv a] 'context Book inv a: self.title <> ''x'''", severity: 'info', elementIds: ['k1', 'c1'] };
+const INFO = {
+  message: "✅ [Book inv a] 'context Book inv a: self.title <> ''x'''",
+  severity: 'info',
+  elementIds: ['k1', 'c1'],
+};
 
 const shownToasts = () =>
   (['success', 'error', 'warning', 'info'] as const).flatMap((kind) =>
@@ -31,7 +39,10 @@ const shownToasts = () =>
   );
 
 const run = async (result: Record<string, unknown>, options?: { onlyProblems?: boolean }) => {
-  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => result })));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, json: async () => result })),
+  );
   return validateDiagram(null, 'D', { ...model }, options);
 };
 

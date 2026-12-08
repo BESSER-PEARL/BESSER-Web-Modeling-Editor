@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BesserEdge, BesserNode, UMLModel } from "../../lib/typings"
-import {
-  normalizeV4Model,
-} from "../../lib/utils/versionConverter"
+import { normalizeV4Model } from "../../lib/utils/versionConverter"
 import { convertV4ToV3Agent } from "../support/v4ToV3"
 
 /**

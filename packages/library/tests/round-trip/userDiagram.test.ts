@@ -14,9 +14,7 @@
  */
 import { describe, it, expect } from "vitest"
 import type { Node } from "@xyflow/react"
-import {
-  migrateUserDiagramV3ToV4,
-} from "@/utils/versionConverter"
+import { migrateUserDiagramV3ToV4 } from "@/utils/versionConverter"
 import { convertV4ToV3User } from "../support/v4ToV3"
 import {
   getUserMetaModelClasses,

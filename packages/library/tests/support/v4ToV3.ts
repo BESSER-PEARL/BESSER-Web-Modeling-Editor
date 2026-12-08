@@ -94,7 +94,9 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
           : {}),
         ...(data.italic !== undefined && { italic: !!data.italic }),
         ...(data.underline !== undefined && { underline: !!data.underline }),
-        ...(data.description !== undefined && { description: data.description }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
         ...(data.uri !== undefined && { uri: data.uri }),
         ...(data.icon !== undefined && { icon: data.icon }),
       }
@@ -113,19 +115,23 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
           type: "ClassOCLConstraint",
           owner: node.id,
           bounds: { x: 0, y: 0, width: 0, height: 0 },
-          ...(ocl.expression !== undefined && {
-            expression: ocl.expression,
-          } as { expression?: string }),
-          ...(ocl.description && { description: ocl.description } as {
-            description?: string
-          }),
-          ...(ocl.kind && { kind: ocl.kind } as { kind?: string }),
-          ...(ocl.constraintName && {
-            constraintName: ocl.constraintName,
-          } as { constraintName?: string }),
-          ...(ocl.targetMethodId && {
-            targetMethodId: ocl.targetMethodId,
-          } as { targetMethodId?: string }),
+          ...(ocl.expression !== undefined &&
+            ({
+              expression: ocl.expression,
+            } as { expression?: string })),
+          ...(ocl.description &&
+            ({ description: ocl.description } as {
+              description?: string
+            })),
+          ...(ocl.kind && ({ kind: ocl.kind } as { kind?: string })),
+          ...(ocl.constraintName &&
+            ({
+              constraintName: ocl.constraintName,
+            } as { constraintName?: string })),
+          ...(ocl.targetMethodId &&
+            ({
+              targetMethodId: ocl.targetMethodId,
+            } as { targetMethodId?: string })),
         } as V3UMLElement & {
           expression?: string
           description?: string
@@ -169,16 +175,23 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
       elements[node.id] = v3Element
 
       for (const attr of data.attributes) {
-        const child = childRowToV3(attr, node.id, "ObjectAttribute") as
-          V3UMLElement & {
-            attributeId?: string
-            attributeType?: string
-          }
+        const child = childRowToV3(
+          attr,
+          node.id,
+          "ObjectAttribute"
+        ) as V3UMLElement & {
+          attributeId?: string
+          attributeType?: string
+        }
         if (attr.attributeId) child.attributeId = attr.attributeId
         // Preserve the v3 "name = value" wire form when the row carries a
         // structured `value`. The collapse on the v4 side stripped `=
         // value` into a separate field; recombine on emit.
-        if (attr.value !== undefined && attr.value !== null && attr.value !== "") {
+        if (
+          attr.value !== undefined &&
+          attr.value !== null &&
+          attr.value !== ""
+        ) {
           child.name = `${attr.name} = ${attr.value}`
         }
         elements[attr.id] = child
@@ -223,7 +236,9 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
         ...(data.expression !== undefined && {
           constraint: data.expression,
         }),
-        ...(data.description !== undefined && { description: data.description }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
         ...(data.kind !== undefined && { kind: data.kind }),
         ...(data.constraintName && { constraintName: data.constraintName }),
         ...(data.targetMethodId && { targetMethodId: data.targetMethodId }),
@@ -273,9 +288,10 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
           data.sourceMultiplicity && {
             multiplicity: data.sourceMultiplicity as string,
           }),
-        ...(typeof data.sourceRole === "string" && data.sourceRole && {
-          role: data.sourceRole as string,
-        }),
+        ...(typeof data.sourceRole === "string" &&
+          data.sourceRole && {
+            role: data.sourceRole as string,
+          }),
         // v4 `data.sourceNavigable` → v3 end `navigable`.
         ...(typeof data.sourceNavigable === "boolean" && {
           navigable: data.sourceNavigable,
@@ -288,9 +304,10 @@ export function convertV4ToV3Class(v4: UMLModel): V3UMLModel {
           data.targetMultiplicity && {
             multiplicity: data.targetMultiplicity as string,
           }),
-        ...(typeof data.targetRole === "string" && data.targetRole && {
-          role: data.targetRole as string,
-        }),
+        ...(typeof data.targetRole === "string" &&
+          data.targetRole && {
+            role: data.targetRole as string,
+          }),
         ...(typeof data.targetNavigable === "boolean" && {
           navigable: data.targetNavigable,
         }),
@@ -359,7 +376,12 @@ function childRowToV3(
     // `parameters[]` + `returnType`. Persist both back to v3 so a
     // round-trip cycle never loses data even though the legacy v3
     // inspector cannot edit them out of band.
-    parameters?: { id: string; name: string; parameterType?: string; defaultValue?: unknown }[]
+    parameters?: {
+      id: string
+      name: string
+      parameterType?: string
+      defaultValue?: unknown
+    }[]
     returnType?: string
   } = {
     id: row.id,
@@ -390,7 +412,9 @@ function childRowToV3(
       out.parameters = row.parameters.map((p) => ({
         id: p.id,
         name: p.name,
-        ...(p.parameterType !== undefined && { parameterType: p.parameterType }),
+        ...(p.parameterType !== undefined && {
+          parameterType: p.parameterType,
+        }),
         ...(p.defaultValue !== undefined && { defaultValue: p.defaultValue }),
       }))
     }
@@ -659,9 +683,7 @@ export function convertV4ToV3StateMachine(v4: UMLModel): V3UMLModel {
       | undefined
     let paramsOut: string | string[] | { [k: string]: string } | undefined
     if (Array.isArray(rawParams)) {
-      const values = rawParams.filter(
-        (p): p is string => typeof p === "string"
-      )
+      const values = rawParams.filter((p): p is string => typeof p === "string")
       paramsOut =
         values.length === 0
           ? undefined
@@ -693,13 +715,15 @@ export function convertV4ToV3StateMachine(v4: UMLModel): V3UMLModel {
         direction: invertHandle(edge.targetHandle),
       },
       ...(paramsOut !== undefined && { params: paramsOut }),
-      ...(typeof data.guard === "string" && data.guard && {
-        guard: data.guard,
-      }),
+      ...(typeof data.guard === "string" &&
+        data.guard && {
+          guard: data.guard,
+        }),
       ...(typeof data.code === "string" && data.code && { code: data.code }),
-      ...(typeof data.eventName === "string" && data.eventName && {
-        eventName: data.eventName,
-      }),
+      ...(typeof data.eventName === "string" &&
+        data.eventName && {
+          eventName: data.eventName,
+        }),
     } as V3UMLRelationship & {
       params?: string | string[] | { [k: string]: string }
       guard?: string
@@ -1203,7 +1227,8 @@ export function convertV4ToV3Agent(model: UMLModel): V3UMLModel {
   }
 
   for (const edge of v4.edges) {
-    const data = (edge.data ?? {}) as Record<string, unknown> & AgentTransitionV4
+    const data = (edge.data ?? {}) as Record<string, unknown> &
+      AgentTransitionV4
     const points = (data.points as { x: number; y: number }[]) ?? []
     const minX = points.length ? Math.min(...points.map((p) => p.x)) : 0
     const minY = points.length ? Math.min(...points.map((p) => p.y)) : 0

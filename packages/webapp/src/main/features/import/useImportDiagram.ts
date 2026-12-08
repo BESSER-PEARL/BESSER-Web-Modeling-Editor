@@ -5,12 +5,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../shared/i18n';
 import { useAppDispatch } from '../../app/store/hooks';
 import { uuid } from '../../shared/utils/uuid';
-import {
-  ProjectDiagram,
-  isUMLModel,
-  toSupportedDiagramType,
-  MAX_DIAGRAMS_PER_TYPE,
-} from '../../shared/types/project';
+import { ProjectDiagram, isUMLModel, toSupportedDiagramType, MAX_DIAGRAMS_PER_TYPE } from '../../shared/types/project';
 import { bumpEditorRevision, loadProjectThunk } from '../../app/store/workspaceSlice';
 import { displayError } from '../../app/store/errorManagementSlice';
 import { useNavigate } from 'react-router-dom';

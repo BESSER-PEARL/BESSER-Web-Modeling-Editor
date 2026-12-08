@@ -15,7 +15,16 @@ import {
 // Issue #896: a finding of the quality check selects and centres the elements it is about.
 const editor = {
   getNodes: () => [
-    { id: 'c1', data: { name: 'Book', attributes: [{ id: 'a1', name: 'title' }, { id: 'a2', name: 'title' }] } },
+    {
+      id: 'c1',
+      data: {
+        name: 'Book',
+        attributes: [
+          { id: 'a1', name: 'title' },
+          { id: 'a2', name: 'title' },
+        ],
+      },
+    },
     { id: 'c2', data: { name: 'Empty' } },
   ],
   getEdges: () => [{ id: 'e1', source: 'c1', target: 'c2' }],

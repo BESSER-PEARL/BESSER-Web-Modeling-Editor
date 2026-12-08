@@ -22,22 +22,24 @@ function bookModel(rows: Row[]): BESSERModel {
     id: 'library',
     title: 'Library',
     type: 'ClassDiagram',
-    nodes: [{
-      id: 'c-book',
-      type: 'class',
-      position: { x: 0, y: 0 },
-      width: 220,
-      height: 120,
-      measured: { width: 220, height: 120 },
-      data: { name: 'Book', attributes: rows, methods: [] },
-    }],
+    nodes: [
+      {
+        id: 'c-book',
+        type: 'class',
+        position: { x: 0, y: 0 },
+        width: 220,
+        height: 120,
+        measured: { width: 220, height: 120 },
+        data: { name: 'Book', attributes: rows, methods: [] },
+      },
+    ],
     edges: [],
     assessments: {},
   } as unknown as BESSERModel;
 }
 
 function rowsOf(model: BESSERModel): Row[] {
-  return ((model as any).nodes[0].data.attributes) as Row[];
+  return (model as any).nodes[0].data.attributes as Row[];
 }
 
 function row(model: BESSERModel, name: string): Row {
@@ -136,7 +138,10 @@ describe('ClassDiagramModifier identifier flags', () => {
         target: { className: 'Author' },
         changes: {
           className: 'Author',
-          attributes: [{ name: 'id', type: 'int', isId: true }, { name: 'name', type: 'str' }],
+          attributes: [
+            { name: 'id', type: 'int', isId: true },
+            { name: 'name', type: 'str' },
+          ],
         },
       } as unknown as ModelModification);
       const author = (result as any).nodes.find((n: any) => n.data?.name === 'Author');
@@ -149,11 +154,16 @@ describe('ClassDiagramModifier identifier flags', () => {
   it('a built class keeps the primary key the agent marks', () => {
     const model = new ClassDiagramConverter().convertCompleteSystem({
       systemName: 'Library',
-      classes: [{
-        className: 'Book',
-        attributes: [{ name: 'id', type: 'int', isId: true }, { name: 'title', type: 'str' }],
-        methods: [],
-      }],
+      classes: [
+        {
+          className: 'Book',
+          attributes: [
+            { name: 'id', type: 'int', isId: true },
+            { name: 'title', type: 'str' },
+          ],
+          methods: [],
+        },
+      ],
       relationships: [],
     });
     const book = (model as any).nodes.find((n: any) => n.data?.name === 'Book');

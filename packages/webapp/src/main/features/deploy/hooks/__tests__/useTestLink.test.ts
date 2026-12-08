@@ -394,7 +394,12 @@ describe('useTestLink', () => {
 
 describe('useTestLink: switching project', () => {
   const other = createDefaultProject('Blog', '', 'me');
-  const OTHER = { name: 'zzz999yyy888', key: 'q'.repeat(64), url: 'https://zzz999yyy888.apps.example.org', source: 'generator' as const };
+  const OTHER = {
+    name: 'zzz999yyy888',
+    key: 'q'.repeat(64),
+    url: 'https://zzz999yyy888.apps.example.org',
+    source: 'generator' as const,
+  };
   const otherReady = { ...ready, name: OTHER.name, url: OTHER.url };
   const otherRunning = { ...running, url: OTHER.url };
 
@@ -403,7 +408,7 @@ describe('useTestLink: switching project', () => {
       initialProps: { current: project },
     });
 
-  it("shows the new project's app in the open preview panel, not \"Get a test link\"", async () => {
+  it('shows the new project\'s app in the open preview panel, not "Get a test link"', async () => {
     setProjectTestApp(other.id, OTHER);
     api.getTestAppStatus.mockResolvedValue(otherReady);
     const hook = renderSwitchable(true);

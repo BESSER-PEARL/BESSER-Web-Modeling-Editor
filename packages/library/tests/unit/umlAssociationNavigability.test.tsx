@@ -15,10 +15,7 @@ import {
   normalizeModelAssociationNavigability,
   resolveAssociationNavigability,
 } from "@/utils/uml-association-navigability"
-import {
-  convertV3ToV4,
-  importDiagram,
-} from "@/utils/versionConverter"
+import { convertV3ToV4, importDiagram } from "@/utils/versionConverter"
 import { convertV4ToV3Class } from "../support/v4ToV3"
 import { getEdgeMarkerStyles } from "@/utils/edgeUtils"
 import { getUserMetaModelV4 } from "@/services/userMetaModel"

@@ -4,12 +4,7 @@ import type { UMLModel } from '@besser/wme';
 import { isV3Format } from '@besser/wme';
 import { ApiError } from '../../shared/api/api-client';
 import { uuid } from '../../shared/utils/uuid';
-import {
-  ProjectDiagram,
-  isUMLModel,
-  toSupportedDiagramType,
-  toUMLDiagramType,
-} from '../../shared/types/project';
+import { ProjectDiagram, isUMLModel, toSupportedDiagramType, toUMLDiagramType } from '../../shared/types/project';
 import { reportImportRepairs } from '../../shared/services/project-import/reportImportRepairs';
 
 /**

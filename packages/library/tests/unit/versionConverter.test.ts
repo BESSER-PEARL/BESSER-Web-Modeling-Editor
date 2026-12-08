@@ -1374,7 +1374,11 @@ describe("liftV3ToV4", () => {
       type: "NNDiagram",
       elements: {
         box: makeV3Element({ id: "box", name: "Net", type: "NNContainer" }),
-        cfg: makeV3Element({ id: "cfg", name: "Config", type: "Configuration" }),
+        cfg: makeV3Element({
+          id: "cfg",
+          name: "Config",
+          type: "Configuration",
+        }),
       },
       relationships: {
         r1: makeV3Relationship({
@@ -1385,15 +1389,21 @@ describe("liftV3ToV4", () => {
         }),
       },
     })
-  const ends = (model: { edges: { id: string; source: string; target: string }[] }) => {
+  const ends = (model: {
+    edges: { id: string; source: string; target: string }[]
+  }) => {
     const edge = model.edges.find((e) => e.id === "r1")
     return [edge?.source, edge?.target]
   }
 
   it("picks the per-type migrator from the bucket type, BPMN included", () => {
     const { type: _t, ...untyped } = makeV3Model()
-    expect(liftV3ToV4(untyped as V3UMLModel, { expectedType: "ClassDiagram" }).type).toBe("ClassDiagram")
-    expect(liftV3ToV4(makeV3Model({ type: "BPMN" }), { expectedType: "BPMN" }).type).toBe("BPMNDiagram")
+    expect(
+      liftV3ToV4(untyped as V3UMLModel, { expectedType: "ClassDiagram" }).type
+    ).toBe("ClassDiagram")
+    expect(
+      liftV3ToV4(makeV3Model({ type: "BPMN" }), { expectedType: "BPMN" }).type
+    ).toBe("BPMNDiagram")
     expect(ends(liftV3ToV4(nnModel()))).toEqual(["cfg", "box"])
   })
 
@@ -1402,17 +1412,26 @@ describe("liftV3ToV4", () => {
     expect(() => liftV3ToV4(untyped as V3UMLModel)).toThrow(
       "[migrateUMLModelV3ToV4] Unsupported diagram type: undefined"
     )
-    expect(() => liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }))).toThrow(
+    expect(() =>
+      liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }))
+    ).toThrow(
       "[migrateUMLModelV3ToV4] Unsupported diagram type: KnowledgeGraphDiagram"
     )
   })
 
   it("converts any type as it is with generic, which is what importDiagram runs", () => {
-    expect(liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }), { generic: true }).type).toBe(
-      "KnowledgeGraphDiagram"
+    expect(
+      liftV3ToV4(makeV3Model({ type: "KnowledgeGraphDiagram" }), {
+        generic: true,
+      }).type
+    ).toBe("KnowledgeGraphDiagram")
+    expect(ends(liftV3ToV4(nnModel(), { generic: true }))).toEqual([
+      "box",
+      "cfg",
+    ])
+    expect(importDiagram(nnModel())).toEqual(
+      liftV3ToV4(nnModel(), { generic: true })
     )
-    expect(ends(liftV3ToV4(nnModel(), { generic: true }))).toEqual(["box", "cfg"])
-    expect(importDiagram(nnModel())).toEqual(liftV3ToV4(nnModel(), { generic: true }))
   })
 })
 

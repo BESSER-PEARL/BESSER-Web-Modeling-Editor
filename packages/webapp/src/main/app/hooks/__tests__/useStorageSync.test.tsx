@@ -31,7 +31,14 @@ const v3Class = (elements: Record<string, unknown>) => ({
 const V3_BOOK = {
   c1: { id: 'c1', name: 'Book', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 } },
 };
-const V4_NODE = { id: 'n1', type: 'class', position: { x: 0, y: 0 }, width: 160, height: 100, data: { name: 'Order', attributes: [], methods: [] } };
+const V4_NODE = {
+  id: 'n1',
+  type: 'class',
+  position: { x: 0, y: 0 },
+  width: 160,
+  height: 100,
+  data: { name: 'Order', attributes: [], methods: [] },
+};
 
 const classModel = (project: BesserProject) => project.diagrams.ClassDiagram[0].model as Record<string, any>;
 
