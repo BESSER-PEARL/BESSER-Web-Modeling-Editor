@@ -14,3 +14,14 @@ export const BesserEditorContext = createContext<BesserEditorContextType>({
 });
 
 export const { Consumer: BesserEditorConsumer, Provider: BesserEditorProvider } = BesserEditorContext;
+
+const shownDiagramIds = new WeakMap<object, string>();
+
+/** Records the diagram an editor instance was loaded with. */
+export const markDiagramShown = (editor: BesserEditor, diagramId: string): void => {
+  shownDiagramIds.set(editor, diagramId);
+};
+
+/** Id of the diagram `editor` was loaded with, if the editor component loaded it. */
+export const diagramShownBy = (editor: unknown): string | undefined =>
+  editor && typeof editor === 'object' ? shownDiagramIds.get(editor) : undefined;
