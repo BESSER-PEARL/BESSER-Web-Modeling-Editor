@@ -86,7 +86,12 @@
       "not-in-tab": "{{repo}}: GitHub no està connectat en aquesta pestanya"
     },
     "baseGuiPage": "Pàgina base",
-    "selectGuiVariant": "Selecciona la variant de pàgina"
+    "selectGuiVariant": "Selecciona la variant de pàgina",
+    "view": {
+      "label": "Vista",
+      "model": "Model",
+      "describe": "Descriure"
+    }
   },
   "nav": {
     "editors": "Editors",
@@ -1504,8 +1509,7 @@
       "headlineEmphasis": "modelar",
       "headlinePost": "avui?",
       "subtitle": "Descriu el teu sistema en llenguatge natural. Obtén models, interfícies i codi.",
-      "pressEscPre": "Prem",
-      "pressEscPost": "per tancar",
+      "try": "Prova",
       "freeTier": "Gratuït amb el nostre model allotjat.",
       "changeModel": "Canvia el model"
     },
@@ -1535,7 +1539,6 @@
       "understand": "Ho entenc"
     },
     "pilotNotice": "El mode d'estudi de recerca està activat. Aquesta pestanya registra, per a un estudi de recerca, les teves peticions, què n'ha fet l'assistent, els resultats de les generacions i les baixades o accions de GitHub. Només està actiu perquè has obert un enllaç d'estudi. Tanca aquesta pestanya per aturar-lo.",
-    "poweredWithBaf": "Funciona amb BAF",
     "capabilities": {
       "systemDesign": {
         "title": "Disseny de sistemes",
@@ -1564,6 +1567,20 @@
       "libraryPlatform": "Construeix una plataforma completa de gestió de biblioteca amb models i interfície",
       "taskApp": "Construeix una aplicació de gestió de tasques amb models i interfície"
     },
+    "starterLabels": {
+      "ecommerce": "Comerç electrònic",
+      "university": "Matrícula universitària",
+      "hospital": "Hospital",
+      "library": "Biblioteca",
+      "banking": "Banca",
+      "social": "Xarxa social",
+      "restaurant": "Comandes de restaurant",
+      "project": "Gestió de projectes",
+      "hotel": "Reserva d'hotel",
+      "dashboard": "Tauler d'inventari",
+      "libraryPlatform": "Plataforma de biblioteca",
+      "taskApp": "App de tasques"
+    },
     "chat": {
       "newChat": "Xat nou",
       "newConversationTitle": "Inicia una conversa nova",
@@ -1589,7 +1606,7 @@
       "pushUp": "Empeny cap amunt",
       "pullDown": "Estira l'assistent cap avall",
       "labelClosed": "Descriu la teva aplicació",
-      "labelOpen": "Mostra les especificacions"
+      "labelOpen": "Torna al model"
     },
     "generationCompleted": "Generació completada correctament.",
     "exportingProject": "S'està exportant el projecte com a {{format}}…",

@@ -86,7 +86,12 @@
     },
     "linkToGithub": "Link to GitHub",
     "baseGuiPage": "Base page",
-    "selectGuiVariant": "Select page variant"
+    "selectGuiVariant": "Select page variant",
+    "view": {
+      "label": "View",
+      "model": "Model",
+      "describe": "Describe"
+    }
   },
   "nav": {
     "editors": "Editors",
@@ -1470,10 +1475,9 @@
       "headlineEmphasis": "create",
       "headlinePost": "today?",
       "subtitle": "Describe your app in natural language. Get specs, screens, and code.",
+      "try": "Try",
       "freeTier": "Free to use with our hosted model.",
-      "changeModel": "Change the model",
-      "pressEscPre": "Press",
-      "pressEscPost": "to close"
+      "changeModel": "Change the model"
     },
     "composer": {
       "placeholder": "Describe what you want to create or modify…"
@@ -1501,7 +1505,6 @@
       "understand": "I Understand"
     },
     "pilotNotice": "Research study mode is on. This tab records your prompts, what the assistant did with them, generation-run results, and downloads or GitHub actions, for a research study. It is on only because you opened a study link. Close this tab to stop.",
-    "poweredWithBaf": "Powered by BAF",
     "capabilities": {
       "systemDesign": {
         "title": "System Design",
@@ -1529,6 +1532,20 @@
       "dashboard": "Design a dashboard for inventory management",
       "libraryPlatform": "Build a complete library management platform with models and UI",
       "taskApp": "Build a task management application with models and UI"
+    },
+    "starterLabels": {
+      "ecommerce": "E-commerce",
+      "university": "University enrollment",
+      "hospital": "Hospital",
+      "library": "Library",
+      "banking": "Banking",
+      "social": "Social network",
+      "restaurant": "Restaurant orders",
+      "project": "Project management",
+      "hotel": "Hotel booking",
+      "dashboard": "Inventory dashboard",
+      "libraryPlatform": "Library platform",
+      "taskApp": "Task app"
     },
     "chat": {
       "newChat": "New Chat",
@@ -1585,7 +1602,7 @@
     },
     "drawer": {
       "labelClosed": "Describe your app",
-      "labelOpen": "See the Specs",
+      "labelOpen": "Back to the model",
       "pushToClose": "Push down to close assistant",
       "pullToOpen": "Pull up to open assistant",
       "pushUp": "Push up",

@@ -86,7 +86,12 @@
       "not-in-tab": "{{repo}}: GitHub ist in diesem Tab nicht verbunden"
     },
     "baseGuiPage": "Basisseite",
-    "selectGuiVariant": "Seitenvariante auswählen"
+    "selectGuiVariant": "Seitenvariante auswählen",
+    "view": {
+      "label": "Ansicht",
+      "model": "Modell",
+      "describe": "Beschreiben"
+    }
   },
   "nav": {
     "editors": "Editoren",
@@ -1504,8 +1509,7 @@
       "headlineEmphasis": "modellieren",
       "headlinePost": "?",
       "subtitle": "Beschreiben Sie Ihr System in natürlicher Sprache. Erhalten Sie Modelle, Oberflächen und Code.",
-      "pressEscPre": "Drücken Sie",
-      "pressEscPost": "zum Schließen",
+      "try": "Ausprobieren",
       "freeTier": "Kostenlos mit unserem gehosteten Modell.",
       "changeModel": "Modell wechseln"
     },
@@ -1535,7 +1539,6 @@
       "understand": "Ich verstehe"
     },
     "pilotNotice": "Der Forschungsstudienmodus ist aktiv. Dieser Tab zeichnet für eine Forschungsstudie Ihre Eingaben, die daraufhin ausgeführten Aktionen des Assistenten, die Ergebnisse von Generierungsläufen sowie Downloads und GitHub-Aktionen auf. Er ist nur aktiv, weil Sie einen Studienlink geöffnet haben. Schließen Sie diesen Tab, um ihn zu beenden.",
-    "poweredWithBaf": "Unterstützt durch BAF",
     "capabilities": {
       "systemDesign": {
         "title": "Systemdesign",
@@ -1564,6 +1567,20 @@
       "libraryPlatform": "Eine komplette Bibliotheksverwaltungsplattform mit Modellen und UI erstellen",
       "taskApp": "Eine Aufgabenverwaltungsanwendung mit Modellen und UI erstellen"
     },
+    "starterLabels": {
+      "ecommerce": "E-Commerce",
+      "university": "Uni-Einschreibung",
+      "hospital": "Krankenhaus",
+      "library": "Bibliothek",
+      "banking": "Bank",
+      "social": "Soziales Netzwerk",
+      "restaurant": "Restaurant-Bestellungen",
+      "project": "Projektmanagement",
+      "hotel": "Hotelbuchung",
+      "dashboard": "Lager-Dashboard",
+      "libraryPlatform": "Bibliotheksplattform",
+      "taskApp": "Aufgaben-App"
+    },
     "chat": {
       "newChat": "Neuer Chat",
       "newConversationTitle": "Ein neues Gespräch beginnen",
@@ -1589,7 +1606,7 @@
       "pushUp": "Nach oben schieben",
       "pullDown": "Assistent nach unten ziehen",
       "labelClosed": "Beschreiben Sie Ihre App",
-      "labelOpen": "Spezifikationen ansehen"
+      "labelOpen": "Zurück zum Modell"
     },
     "generationCompleted": "Generierung erfolgreich abgeschlossen.",
     "exportingProject": "Projekt wird als {{format}} exportiert…",

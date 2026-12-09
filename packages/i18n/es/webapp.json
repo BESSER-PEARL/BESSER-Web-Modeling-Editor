@@ -86,7 +86,12 @@
       "not-in-tab": "{{repo}}: GitHub no está conectado en esta pestaña"
     },
     "baseGuiPage": "Página base",
-    "selectGuiVariant": "Seleccionar la variante de página"
+    "selectGuiVariant": "Seleccionar la variante de página",
+    "view": {
+      "label": "Vista",
+      "model": "Modelo",
+      "describe": "Describir"
+    }
   },
   "nav": {
     "editors": "Editores",
@@ -1504,8 +1509,7 @@
       "headlineEmphasis": "modelar",
       "headlinePost": "hoy?",
       "subtitle": "Describe tu sistema en lenguaje natural. Obtén modelos, interfaces y código.",
-      "pressEscPre": "Pulsa",
-      "pressEscPost": "para cerrar",
+      "try": "Probar",
       "freeTier": "Gratis con nuestro modelo alojado.",
       "changeModel": "Cambiar el modelo"
     },
@@ -1535,7 +1539,6 @@
       "understand": "Entendido"
     },
     "pilotNotice": "El modo de estudio de investigación está activado. Esta pestaña registra, para un estudio de investigación, tus peticiones, lo que el asistente hizo con ellas, los resultados de las generaciones y las descargas o acciones de GitHub. Solo está activo porque abriste un enlace de estudio. Cierra esta pestaña para detenerlo.",
-    "poweredWithBaf": "Impulsado por BAF",
     "capabilities": {
       "systemDesign": {
         "title": "Diseño de sistemas",
@@ -1564,6 +1567,20 @@
       "libraryPlatform": "Construir una plataforma completa de gestión de biblioteca con modelos e interfaz",
       "taskApp": "Construir una aplicación de gestión de tareas con modelos e interfaz"
     },
+    "starterLabels": {
+      "ecommerce": "Comercio electrónico",
+      "university": "Matrícula universitaria",
+      "hospital": "Hospital",
+      "library": "Biblioteca",
+      "banking": "Banca",
+      "social": "Red social",
+      "restaurant": "Pedidos de restaurante",
+      "project": "Gestión de proyectos",
+      "hotel": "Reserva de hotel",
+      "dashboard": "Panel de inventario",
+      "libraryPlatform": "Plataforma de biblioteca",
+      "taskApp": "App de tareas"
+    },
     "chat": {
       "newChat": "Nuevo chat",
       "newConversationTitle": "Iniciar una nueva conversación",
@@ -1589,7 +1606,7 @@
       "pushUp": "Empujar hacia arriba",
       "pullDown": "Tirar del asistente hacia abajo",
       "labelClosed": "Describe tu aplicación",
-      "labelOpen": "Ver las especificaciones"
+      "labelOpen": "Volver al modelo"
     },
     "generationCompleted": "Generación completada correctamente.",
     "exportingProject": "Exportando el proyecto como {{format}}…",

@@ -86,7 +86,12 @@
       "not-in-tab": "{{repo}}: GitHub ass an dësem Tab net verbonnen"
     },
     "baseGuiPage": "Basissäit",
-    "selectGuiVariant": "Säitevariant auswielen"
+    "selectGuiVariant": "Säitevariant auswielen",
+    "view": {
+      "label": "Usiicht",
+      "model": "Modell",
+      "describe": "Beschreiwen"
+    }
   },
   "nav": {
     "editors": "Editoren",
@@ -1504,8 +1509,7 @@
       "headlineEmphasis": "modelléieren",
       "headlinePost": "?",
       "subtitle": "Beschreift Äre System a natierlecher Sprooch. Kritt Modeller, Interfaces a Code.",
-      "pressEscPre": "Dréckt",
-      "pressEscPost": "fir zouzemaachen",
+      "try": "Ausprobéieren",
       "freeTier": "Gratis mat eisem gehoste Modell.",
       "changeModel": "Modell wiesselen"
     },
@@ -1535,7 +1539,6 @@
       "understand": "Ech verstinn"
     },
     "pilotNotice": "De Fuerschungsstudie-Modus ass aktiv. Dësen Tab registréiert fir eng Fuerschungsstudie Är Ufroen, wat den Assistent domat gemaach huet, d'Resultater vun de Generatiounen an d'Downloads oder GitHub-Aktiounen. En ass nëmmen aktiv, well Dir e Studie-Link opgemaach hutt. Maacht dësen Tab zou, fir en ze stoppen.",
-    "poweredWithBaf": "Ugedriwwe mat BAF",
     "capabilities": {
       "systemDesign": {
         "title": "System-Design",
@@ -1564,6 +1567,20 @@
       "libraryPlatform": "Baut eng komplett Bibliothéiksverwaltungsplattform mat Modeller an UI",
       "taskApp": "Baut eng Aufgaben-Managementapplikatioun mat Modeller an UI"
     },
+    "starterLabels": {
+      "ecommerce": "E-Commerce",
+      "university": "Uni-Aschreiwung",
+      "hospital": "Spidol",
+      "library": "Bibliothéik",
+      "banking": "Bank",
+      "social": "Sozialt Netzwierk",
+      "restaurant": "Restaurant-Bestellungen",
+      "project": "Projet-Management",
+      "hotel": "Hotelbuchung",
+      "dashboard": "Lager-Dashboard",
+      "libraryPlatform": "Bibliothéiksplattform",
+      "taskApp": "Aufgaben-App"
+    },
     "chat": {
       "newChat": "Neie Chat",
       "newConversationTitle": "En neit Gespréich ufänken",
@@ -1589,7 +1606,7 @@
       "pushUp": "No uewen drécken",
       "pullDown": "Assistent no ënnen zéien",
       "labelClosed": "Beschreift Är App",
-      "labelOpen": "Spezifikatiounen uweisen"
+      "labelOpen": "Zréck bei de Modell"
     },
     "generationCompleted": "Generéierung erfollegräich ofgeschloss.",
     "exportingProject": "Projet gëtt als {{format}} exportéiert…",

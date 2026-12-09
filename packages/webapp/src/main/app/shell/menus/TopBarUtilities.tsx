@@ -112,7 +112,7 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
   const qualityButtonContent = (
     <>
       <CheckCircle className="size-4" aria-hidden="true" />
-      <span className="hidden 2xl:inline">{t('topbar.quality.title')}</span>
+      <span className={showXlLabels !== undefined ? (showXlLabels ? '' : 'hidden') : 'hidden xl:inline'}>{t('topbar.quality.title')}</span>
       {qualityStateLabel && (
         <span
           aria-hidden="true"
