@@ -123,7 +123,8 @@ const outcome = ({ is_redeployment, source, automatic, startedAt }: PendingDeplo
   duration_ms: elapsedMs(startedAt),
 });
 
-export function useTestLink(project: BesserProject | null) {
+/** `previewOpen`: the preview panel is open, so a switch to another project shows that project's app. */
+export function useTestLink(project: BesserProject | null, { previewOpen = false }: { previewOpen?: boolean } = {}) {
   const { t } = useTranslation();
   const projectId = project?.id ?? null;
   const [available, setAvailable] = useState(false);
@@ -137,6 +138,8 @@ export function useTestLink(project: BesserProject | null) {
   const currentProjectId = useRef(projectId);
   // The deploy this page started, until its outcome is known.
   const pendingDeploy = useRef<PendingDeploy | null>(null);
+  const previewOpenRef = useRef(previewOpen);
+  previewOpenRef.current = previewOpen;
 
   useEffect(() => {
     let cancelled = false;
@@ -244,24 +247,41 @@ export function useTestLink(project: BesserProject | null) {
     };
   }, [view, projectId, applyStatus, fail, forget, t]);
 
+  /** Read the stored app's status and show it. */
+  const check = useCallback(
+    async (forProject: string) => {
+      const app = getProjectTestApp(forProject);
+      if (!app) {
+        // A first deploy that failed stays on screen until the user tries again.
+        setView((current) => (current.kind === 'failed' ? current : { kind: 'intro' }));
+        return;
+      }
+      // An app on screen stays there while it is checked, so the preview panel does not reload it.
+      setView((current) => (shownApp(current) ? current : { kind: 'checking' }));
+      try {
+        applyStatus(forProject, await getTestAppStatus(app.name, app.key));
+      } catch (error) {
+        forget(forProject, error);
+        if (currentProjectId.current === forProject) fail(describeNetworkError(error, t));
+      }
+    },
+    [applyStatus, fail, forget, t],
+  );
+
   /** Show the stored app's current state; called when the dialog or the panel opens. */
   const refresh = useCallback(async () => {
     if (!projectId || view.kind === 'checking' || view.kind === 'starting' || view.kind === 'deploying') return;
-    const app = getProjectTestApp(projectId);
-    if (!app) {
-      // A first deploy that failed stays on screen until the user tries again.
-      setView((current) => (current.kind === 'failed' ? current : { kind: 'intro' }));
-      return;
-    }
-    // An app on screen stays there while it is checked, so the preview panel does not reload it.
-    setView((current) => (shownApp(current) ? current : { kind: 'checking' }));
-    try {
-      applyStatus(projectId, await getTestAppStatus(app.name, app.key));
-    } catch (error) {
-      forget(projectId, error);
-      if (currentProjectId.current === projectId) fail(describeNetworkError(error, t));
-    }
-  }, [projectId, view.kind, applyStatus, fail, forget, t]);
+    await check(projectId);
+  }, [projectId, view.kind, check]);
+
+  // The open preview panel shows the new project's app after a switch. Not through `refresh`:
+  // its `view` is still the previous project's here, and may be a deploy in progress.
+  const checkedProjectId = useRef(projectId);
+  useEffect(() => {
+    if (checkedProjectId.current === projectId) return; // `check` changed (language), not the project
+    checkedProjectId.current = projectId;
+    if (projectId && previewOpenRef.current) void check(projectId);
+  }, [projectId, check]);
 
   /** Upload a new version with `request`: a new app the first time, then a replacement of it. */
   const startDeploy = useCallback(
@@ -346,12 +366,13 @@ export function useTestLink(project: BesserProject | null) {
       await removeTestApp(app.name, app.key);
       clearProjectTestApp(projectId);
       track('test_link_removed', {});
-      setView({ kind: 'intro' });
+      // Another project may be on screen by now.
+      if (currentProjectId.current === projectId) setView({ kind: 'intro' });
       toast.success(t('deploy.testLink.removed'));
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         clearProjectTestApp(projectId);
-        setView({ kind: 'expired' });
+        if (currentProjectId.current === projectId) setView({ kind: 'expired' });
       } else {
         reportError(describeNetworkError(error, t), { error });
       }

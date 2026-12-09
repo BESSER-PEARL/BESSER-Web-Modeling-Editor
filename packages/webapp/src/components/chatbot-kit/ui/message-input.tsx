@@ -31,6 +31,8 @@ interface MessageInputBaseProps
   lastSentMessage?: string
   /** Optional: callback to set the input value externally (for keyboard shortcuts). */
   onValueChange?: (value: string) => void
+  /** Optional: a bar inside the box, bottom left; the action buttons then sit bottom right. */
+  footer?: React.ReactNode
 }
 
 interface MessageInputWithoutAttachmentProps extends MessageInputBaseProps {
@@ -59,6 +61,7 @@ export function MessageInput({
   onVoiceSend,
   lastSentMessage,
   onValueChange,
+  footer,
   ...props
 }: MessageInputProps) {
   const { t } = useTranslation()
@@ -256,8 +259,11 @@ export function MessageInput({
             onPaste={onPaste}
             onKeyDown={onKeyDown}
             className={cn(
-              "relative z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 pr-32 text-sm ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:shadow-[0_0_0_3px_hsl(var(--brand)/0.15)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
-              showFileList && "pb-16",
+              "relative z-10 w-full grow resize-none rounded-xl border border-input bg-background p-3 text-sm ring-offset-background transition-[color,border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-brand focus-visible:shadow-[0_0_0_3px_hsl(var(--brand)/0.15)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+              // block: an inline textarea leaves a line-height gap under it, which would
+              // drop the bar's controls off its bottom edge.
+              footer ? "block pb-14" : "pr-32",
+              showFileList && (footer ? "pb-28" : "pb-16"),
               className
             )}
             {...(props.allowAttachments
@@ -266,7 +272,7 @@ export function MessageInput({
           />
 
           {showFileList && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-0 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <div className={cn("pointer-events-none absolute inset-x-3 z-20 overflow-x-auto py-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]", footer ? "bottom-11" : "bottom-0")}>
               <div className="flex space-x-3 [&>*]:pointer-events-auto">
                 <AnimatePresence mode="popLayout">
                   {props.files?.map((file) => {
@@ -295,13 +301,19 @@ export function MessageInput({
         </div>
       </div>
 
-      <div className="absolute right-3 top-3 z-20 flex gap-2">
+      {footer && (
+        <div className="absolute bottom-3 left-3 z-20 flex h-8 min-w-0 max-w-[calc(100%-9rem)] items-center gap-2">
+          {footer}
+        </div>
+      )}
+
+      <div className={cn("absolute right-3 z-20 flex gap-2", footer ? "bottom-3" : "top-3")}>
         {props.allowAttachments && (
           <Button
             type="button"
             size="icon"
-            variant="outline"
-            className="h-8 w-8 hover:border-primary/40 hover:text-primary"
+            variant={footer ? "ghost" : "outline"}
+            className={cn("h-8 w-8 hover:border-primary/40 hover:text-primary", footer && "text-muted-foreground")}
             aria-label={t("assistant.chatKit.attachFile")}
             onClick={async () => {
               const files = await showFileUploadDialog()
@@ -314,8 +326,8 @@ export function MessageInput({
         {isSpeechSupported && (
           <Button
             type="button"
-            variant="outline"
-            className="h-8 w-8 hover:border-primary/40 hover:text-primary"
+            variant={footer ? "ghost" : "outline"}
+            className={cn("h-8 w-8 hover:border-primary/40 hover:text-primary", footer && "text-muted-foreground")}
             aria-label={isListening ? t("assistant.chatKit.stopAndSendVoice") : t("assistant.chatKit.startVoiceRecording")}
             title={isListening ? t("assistant.chatKit.pressAgainToStop") : t("assistant.chatKit.startVoiceRecording")}
             size="icon"
@@ -338,11 +350,16 @@ export function MessageInput({
           <Button
             type="submit"
             size="icon"
-            className="h-8 w-8 bg-brand text-brand-foreground transition-opacity hover:bg-brand-dark disabled:opacity-40"
+            className={cn(
+              "h-8 w-8 bg-brand text-brand-foreground hover:bg-brand-dark",
+              footer
+                ? "rounded-lg transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+                : "transition-opacity disabled:opacity-40"
+            )}
             aria-label={t("assistant.chatKit.sendMessage")}
             disabled={props.value === "" || isGenerating}
           >
-            <ArrowUp className="h-5 w-5" />
+            <ArrowUp className={footer ? "h-4 w-4" : "h-5 w-5"} />
           </Button>
         )}
       </div>

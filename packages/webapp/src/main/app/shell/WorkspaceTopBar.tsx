@@ -4,6 +4,7 @@ import { FolderKanban, Menu, Users, LayoutGrid } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { GUI_PERSONALIZE_EVENT } from '../../shared/constants/gui-personalize-event';
+import { AssistantViewSwitch } from './AssistantViewSwitch';
 import { LanguageSelector } from './LanguageSelector';
 import { DeployMenu } from './menus/DeployMenu';
 import { FileMenu } from './menus/FileMenu';
@@ -75,6 +76,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   projectNameDraft,
   onProjectNameDraftChange,
   onProjectRename,
+  isAssistantOpen,
+  onAssistantOpenChange,
   isMobileNavOpen,
   onOpenMobileNav,
   mobileNavTriggerRef,
@@ -162,6 +165,13 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               placeholder={t('topbar.projectName')}
             />
           </div>
+          {onAssistantOpenChange && (
+            <AssistantViewSwitch
+              isAssistantOpen={!!isAssistantOpen}
+              onAssistantOpenChange={onAssistantOpenChange}
+              className="ml-1 hidden shrink-0 md:inline-flex"
+            />
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1 xl:gap-1.5">

@@ -13,7 +13,7 @@ import type { AssistantWorkspaceContext, SendStatus } from '../../services/assis
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
-import { ApollonEditorProvider } from '../../../editors';
+import { BesserEditorProvider } from '../../../editors';
 import { createDefaultProject } from '../../../../shared/types/project';
 import type { BesserProject } from '../../../../shared/types/project';
 
@@ -97,9 +97,9 @@ async function renderWith(project: BesserProject, editor?: unknown) {
   }
   render(
     <Provider store={store}>
-      <ApollonEditorProvider value={{ editor: editor as never, setEditor: () => {} }}>
+      <BesserEditorProvider value={{ editor: editor as never, setEditor: () => {} }}>
         <Surface />
-      </ApollonEditorProvider>
+      </BesserEditorProvider>
     </Provider>,
   );
   await waitFor(() => expect(api.current).not.toBeNull());
@@ -136,7 +136,7 @@ describe('the trace digest of a typed message', () => {
   });
 
   it('is given the elements and relationships selected on the canvas, its focus when the message names none', async () => {
-    const editor = { selection: { elements: { book: true, gone: false }, relationships: { owns: true } } };
+    const editor = { getSelectedElements: () => ['book', 'owns'] };
     const submit = await renderWith(recording(true), editor);
     digest.buildAssistantTraceDigest.mockClear();
     await submit('What is the impact if I change this?');

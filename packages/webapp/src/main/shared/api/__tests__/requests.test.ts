@@ -295,23 +295,12 @@ describe('spec-driven', () => {
     expect(init).toEqual({ signal, headers: { Accept: 'application/json' } });
   });
 
-  it('cancels with a keepalive POST, or a beacon on unload', () => {
+  it('cancels with a keepalive POST (on unload too: a beacon cannot carry the run principal)', () => {
     cancelSpecDrivenRun('run1');
     expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`, {
       method: 'POST',
       keepalive: true,
     });
-
-    const sendBeacon = vi.fn(() => true);
-    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
-    try {
-      fetchMock.mockClear();
-      cancelSpecDrivenRun('run1', { beacon: true });
-      expect(sendBeacon).toHaveBeenCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`);
-      expect(fetchMock).not.toHaveBeenCalled();
-    } finally {
-      delete (navigator as { sendBeacon?: unknown }).sendBeacon;
-    }
   });
 
   it('never throws when the cancel request fails', () => {

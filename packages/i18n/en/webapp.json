@@ -86,7 +86,12 @@
     },
     "linkToGithub": "Link to GitHub",
     "baseGuiPage": "Base page",
-    "selectGuiVariant": "Select page variant"
+    "selectGuiVariant": "Select page variant",
+    "view": {
+      "label": "View",
+      "model": "Model",
+      "describe": "Describe"
+    }
   },
   "nav": {
     "editors": "Editors",
@@ -115,7 +120,8 @@
       "agentComponents": "Components",
       "kgSettings": "KG Settings",
       "traceability": "Traceability"
-    }
+    },
+    "workspace": "Workspace"
   },
   "menu": {
     "file": {
@@ -427,11 +433,6 @@
     }
   },
   "generation": {
-    "readAloudAudio": {
-      "title": "Generate without audio?",
-      "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
-      "confirm": "Generate without audio"
-    },
     "generate": "Generate",
     "deploy": "Deploy",
     "defaultDiagramTitle": "Diagram",
@@ -609,7 +610,6 @@
       "unknownDeploymentError": "Unknown error occurred during deployment",
       "noProjectAvailable": "No project available for code generation",
       "codeGenerationCompleted": "Code generation completed successfully",
-      "traceNotRecorded": "The code was generated, but its trace was not recorded: the backend could not trace this generation.",
       "requestTimedOut": "Request timed out. Please try again.",
       "unknownError": "Unknown error occurred",
       "createOrLoadProject": "Create or load a project before generating code.",
@@ -619,6 +619,7 @@
       "guiDiagramEmpty": "Cannot generate web application: GUI diagram is empty.",
       "openQuantumEditor": "Open the Quantum editor before generating Qiskit code.",
       "openNnEditor": "Open the NN Diagram editor before generating neural network code.",
+      "openBpmnEditor": "Open a BPMN diagram before exporting BPMN 2.0 XML.",
       "switchToUmlDiagram": "Switch to a UML diagram to use this generator.",
       "noUmlEditor": "No UML editor instance available. Open a UML diagram first.",
       "switchToObjectOrUserDiagram": "Switch to an Object Diagram or User Diagram to use the JSON Object generator.",
@@ -634,7 +635,9 @@
       "springAppNameInvalid": "Application name must be a valid Java class name.",
       "springPackageNameInvalid": "Package name must be a valid Java package, e.g. com.example.",
       "openUmlBeforeDeploy": "Open a UML diagram before deploying.",
-      "noValidPersonalizationMappings": "No valid personalization mappings found. Create mappings and save personalized variants first."
+      "noValidPersonalizationMappings": "No valid personalization mappings found. Create mappings and save personalized variants first.",
+      "qualityCheckUnavailable": "Quality check is not available for this editor yet.",
+      "traceNotRecorded": "The code was generated, but its trace was not recorded: the backend could not trace this generation."
     },
     "context": {
       "djangoGeneration": "Django generation",
@@ -661,6 +664,11 @@
       "invalidGovernance": "Check the governance policy on gateway “{{gateway}}”. See the browser console for details.",
       "deploymentDiagramRequired": "No Deployment diagram content found — add at least one element before generating.",
       "noLinkedAgents": "No agent is linked to an artifact yet. Derive the Deployment diagram from BPMN → Component to wire the agent contexts."
+    },
+    "readAloudAudio": {
+      "title": "Generate without audio?",
+      "description": "The audio for the read-aloud texts could not be created: {{reason}} Generate the web app anyway, without the audio? The texts stay as plain text.",
+      "confirm": "Generate without audio"
     }
   },
   "project": {
@@ -855,7 +863,9 @@
         "title": "Display",
         "description": "Configure how diagrams are rendered",
         "showInstancedObjects": "Show Instanced Objects",
-        "showInstancedObjectsDesc": "Toggle object instance visibility",
+        "showInstancedObjectsDesc": "Show one draggable instance per class in the Object Diagram palette",
+        "iconView": "Icon View",
+        "iconViewDesc": "Render objects with their class icon instead of the attribute table",
         "showAssociationNames": "Show Association Names",
         "showAssociationNamesDesc": "Toggle association name visibility",
         "propertiesPanel": "Properties Panel",
@@ -912,7 +922,7 @@
           "ObjectDiagram": "Instances of a class diagram, used for tests and OCL validation.",
           "StateMachineDiagram": "State-based behavior modeling.",
           "AgentDiagram": "Conversational / AI agent model.",
-          "UserDiagram": "Actors and their interactions.",
+          "UserDiagram": "User profiles (demographics, accessibility, skills, culture) used for personalization.",
           "GUINoCodeDiagram": "Graphical user interface design (IFML-inspired).",
           "QuantumCircuitDiagram": "Quantum program model.",
           "BPMN": "Business Process Model and Notation.",
@@ -951,6 +961,7 @@
         "Behavioral": "Behavioral",
         "Agent Diagram": "Agent Diagram",
         "State Machine Diagram": "State Machine Diagram",
+        "BPMN Diagram": "BPMN Diagram",
         "Quantum Circuit": "Quantum Circuit",
         "Neural Network": "Neural Network",
         "Full Project": "Full Project",
@@ -1464,10 +1475,9 @@
       "headlineEmphasis": "create",
       "headlinePost": "today?",
       "subtitle": "Describe your app in natural language. Get specs, screens, and code.",
+      "try": "Try",
       "freeTier": "Free to use with our hosted model.",
-      "changeModel": "Change the model",
-      "pressEscPre": "Press",
-      "pressEscPost": "to close"
+      "changeModel": "Change the model"
     },
     "composer": {
       "placeholder": "Describe what you want to create or modify…"
@@ -1495,7 +1505,6 @@
       "understand": "I Understand"
     },
     "pilotNotice": "Research study mode is on. This tab records your prompts, what the assistant did with them, generation-run results, and downloads or GitHub actions, for a research study. It is on only because you opened a study link. Close this tab to stop.",
-    "poweredWithBaf": "Powered by BAF",
     "capabilities": {
       "systemDesign": {
         "title": "System Design",
@@ -1523,6 +1532,20 @@
       "dashboard": "Design a dashboard for inventory management",
       "libraryPlatform": "Build a complete library management platform with models and UI",
       "taskApp": "Build a task management application with models and UI"
+    },
+    "starterLabels": {
+      "ecommerce": "E-commerce",
+      "university": "University enrollment",
+      "hospital": "Hospital",
+      "library": "Library",
+      "banking": "Banking",
+      "social": "Social network",
+      "restaurant": "Restaurant orders",
+      "project": "Project management",
+      "hotel": "Hotel booking",
+      "dashboard": "Inventory dashboard",
+      "libraryPlatform": "Library platform",
+      "taskApp": "Task app"
     },
     "chat": {
       "newChat": "New Chat",
@@ -1579,7 +1602,7 @@
     },
     "drawer": {
       "labelClosed": "Describe your app",
-      "labelOpen": "See the Specs",
+      "labelOpen": "Back to the model",
       "pushToClose": "Push down to close assistant",
       "pullToOpen": "Pull up to open assistant",
       "pushUp": "Push up",
@@ -1588,7 +1611,6 @@
     "generationCompleted": "Generation completed successfully.",
     "exportingProject": "Exporting project as {{format}}…",
     "startingDeployment": "Starting deployment…",
-    "openingGitHubSave": "Opening Save to GitHub.",
     "generatingGui": "Generating GUI from your Class Diagram…",
     "guiGenerated": "✓ GUI generated successfully from your Class Diagram!",
     "convertThisFile": "Convert this file",
@@ -1685,6 +1707,32 @@
         "footer": "Verified means a call to the running app exercised it. Found in the code means its source is cited, but nothing ran it. Could not verify means there is no evidence either way — it is not a pass."
       }
     },
+    "modelOverview": {
+      "title": "Your model",
+      "close": "Close model overview",
+      "empty": "Nothing modeled yet — ask the assistant to create a system and the blueprint will appear here.",
+      "dataModel": "Data model",
+      "relationships": "Relationships",
+      "screens": "Screens",
+      "constraints": "Constraints",
+      "unnamed": "Unnamed",
+      "page": "Page",
+      "kinds": {
+        "class": "class",
+        "enum": "enum",
+        "interface": "interface",
+        "abstract": "abstract"
+      },
+      "relationKinds": {
+        "association": "association",
+        "inheritance": "inheritance",
+        "composition": "composition",
+        "aggregation": "aggregation",
+        "realization": "realization",
+        "dependency": "dependency"
+      }
+    },
+    "openingGitHubSave": "Opening Save to GitHub.",
     "generationKey": {
       "own": "{{provider}} · {{model}}",
       "defaultModel": "default model",
@@ -1713,6 +1761,8 @@
       "introModify": "Applying your requested changes to your application…",
       "introGenerate": "Generating your application from your specs…",
       "rebuildAfterExpiry": "The previous run can no longer be edited in place, so the application is rebuilt from the model and the original request.",
+      "droppedEvents": "Some live text updates were skipped. The final result is not affected.",
+      "lostEvents": "Some progress updates could not be shown. The final result and the download are not affected; reopen the run to see its recorded outcome.",
       "downloadUntil": "Download available until {{time}}.",
       "downloadAndGithubUntil": "Download available until {{download}}; save to GitHub until {{github}}.",
       "expiredNoLifetime": "This result is no longer available on the server. Generate again to get a new copy.",
@@ -1747,7 +1797,8 @@
         "updated": "Your diagram now includes what the run added to the model.",
         "expired": "The run's model is no longer on the server. Generate again to get it.",
         "failed": "Could not load the run's model.",
-        "diagramGone": "The class diagram this run changed is no longer in the project."
+        "diagramGone": "The class diagram this run changed is no longer in the project.",
+        "invalidModel": "The run's model could not be read."
       }
     },
     "runFinished": {
@@ -1778,6 +1829,12 @@
       "unknownKey": "the key or free tier set up for generations"
     },
     "runTrace": {
+      "toolStatus": {
+        "executing": "Started",
+        "done": "Done",
+        "error": "Failed",
+        "skipped": "Skipped"
+      },
       "firstCheck": "First check",
       "recheck": "Re-check after fix attempt {{attempt}}",
       "restored": "Delivered the best earlier version",
@@ -2041,7 +2098,7 @@
         },
         "associationClass": {
           "title": "Association Class",
-          "body": "<p>Create an association class by linking a class element to an existing association center point. You can define attributes like a regular class. Note: current generators do not support association classes.</p>",
+          "body": "<p>Create an association class by selecting an association, choosing the attach-association-class action from its floating toolbar, and then clicking the class to attach (press Escape to cancel). The link renders as a dashed line to the association's midpoint, and the attached class can define attributes like a regular class. Note: current generators do not support association classes.</p>",
           "alt": "Association class help"
         }
       },
@@ -2406,6 +2463,11 @@
       "backOnline": "Back online.",
       "dismiss": "Dismiss offline warning"
     },
+    "storage": {
+      "saveFailedFull": "Browser storage is full, so your changes could not be saved. Export your projects and delete the ones you no longer need.",
+      "nearlyFull": "Browser storage is {{percent}}% full. Export your projects and delete the ones you no longer need to avoid losing changes.",
+      "oldEditorTabKept": "An older version of the editor, open in another tab, tried to save over diagrams it cannot read. This tab kept your diagrams. Reload the other editor tab before you edit there."
+    },
     "byok": {
       "toast": {
         "keySaved": "Key saved. Generations will use {{provider}} with {{model}}.",
@@ -2492,6 +2554,10 @@
       "deleteConfirmDescription": "“{{title}}” and everything in it will be removed from the project. This cannot be undone.",
       "deleteConfirmAction": "Delete diagram",
       "addNewDiagram": "Add a new diagram tab",
+      "profileFormOpen": "Edit as Form",
+      "profileFormClose": "Close Form",
+      "profileFormOpenTitle": "Edit this profile with a guided form",
+      "profileFormCloseTitle": "Close the user profile form",
       "expandLinkedDiagrams": "Expand linked diagrams",
       "collapseLinkedDiagrams": "Collapse linked diagrams",
       "showLinkedDiagrams": "Show linked diagrams",
@@ -2504,14 +2570,6 @@
       "referenceEmpty": "The referenced Class Diagram is empty (no classes or relationships).",
       "generateObjectsTooltip": "Create one Object instance per Class in the referenced diagram, with default values for each attribute.",
       "generate": "Generate",
-      "generateFromConstraints": "Semantic generation",
-      "generateFromConstraintsTooltip": "Replace this object diagram with an instance of the referenced class diagram that satisfies its OCL constraints.",
-      "searchingInstance": "Searching for an instance that satisfies the constraints…",
-      "replaceConfirmTitle": "Replace the object diagram?",
-      "replaceConfirmDescription": "The generated instance replaces the objects and links of this diagram.",
-      "replaceConfirmAction": "Replace",
-      "payloadMissing": "An instance was found, but the server did not send its object diagram.",
-      "generationDiscarded": "Semantic generation stopped: you switched diagrams.",
       "noClassDiagramsAvailable": "No Class Diagrams available",
       "tablistLabel": "Diagrams",
       "editAsForm": "Edit as form",
@@ -2526,7 +2584,15 @@
         "implementationOf": "← Implementation of <em>{{lane}}</em>",
         "unnamedLane": "(unnamed lane)",
         "openFailed": "Could not open the source diagram."
-      }
+      },
+      "generateFromConstraints": "Semantic generation",
+      "generateFromConstraintsTooltip": "Replace this object diagram with an instance of the referenced class diagram that satisfies its OCL constraints.",
+      "searchingInstance": "Searching for an instance that satisfies the constraints…",
+      "replaceConfirmTitle": "Replace the object diagram?",
+      "replaceConfirmDescription": "The generated instance replaces the objects and links of this diagram.",
+      "replaceConfirmAction": "Replace",
+      "payloadMissing": "An instance was found, but the server did not send its object diagram.",
+      "generationDiscarded": "Semantic generation stopped: you switched diagrams."
     },
     "charts": {
       "loadingChart": "Loading chart…",
@@ -2915,29 +2981,29 @@
         "autoPersonalize": "Auto-personalize with AI",
         "autoPersonalizeDescription": "Use an LLM to adapt the page's content and style to this profile. Leave unchecked to copy the page as-is.",
         "definedGuiRules": "Defined GUI personalization rules",
-      "definedGuiRulesDescription": "The page is adapted with this profile's GUI content, text and styling rules. Content adaptation and text changes use an LLM.",
-      "pagesLabel": "Pages",
-      "allPages": "All pages",
-      "guiSettings_one": "{{count}} GUI setting defined for this profile.",
-      "guiSettings_other": "{{count}} GUI settings defined for this profile.",
-      "readAloudHint": " Read aloud adds Play controls below text blocks.",
-      "noGuiRules": "No GUI rules defined for this profile. Add them under GUI ? Presentation, Content, or Modality in the user profile first.",
-      "translatePage": "Translating page text",
-      "personalizePageText": "Personalizing page text",
-      "requestTimedOut": "The request timed out.",
-      "visualFallbackText": "Continue with visual rules only? Text personalization failed, so the original wording will be kept.",
-      "visualFallbackRules": "Continue by applying the defined GUI rules to the Base page?",
-      "visualFallbackCopy": "Do you still want to create a copy to manually personalize?",
-      "applyVisualRules": "Apply visual rules",
-      "applyRules": "Apply rules",
-      "createCopy": "Create copy",
-      "variantExistsRulesDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page and apply its defined GUI rules. Continue?",
-      "regenerateAi": "Regenerate with AI",
-      "replaceWithBase": "Replace with Base",
-      "createVariantsTitle": "Create page variants",
-      "createVariantsDescription": "Choose a user profile and the pages to personalize.",
-      "createVariants": "Create variants",
-      "userProfile": "User profile",
+        "definedGuiRulesDescription": "The page is adapted with this profile's GUI content, text and styling rules. Content adaptation and text changes use an LLM.",
+        "pagesLabel": "Pages",
+        "allPages": "All pages",
+        "guiSettings_one": "{{count}} GUI setting defined for this profile.",
+        "guiSettings_other": "{{count}} GUI settings defined for this profile.",
+        "readAloudHint": " Read aloud adds Play controls below text blocks.",
+        "noGuiRules": "No GUI rules defined for this profile. Add them under GUI ? Presentation, Content, or Modality in the user profile first.",
+        "translatePage": "Translating page text",
+        "personalizePageText": "Personalizing page text",
+        "requestTimedOut": "The request timed out.",
+        "visualFallbackText": "Continue with visual rules only? Text personalization failed, so the original wording will be kept.",
+        "visualFallbackRules": "Continue by applying the defined GUI rules to the Base page?",
+        "visualFallbackCopy": "Do you still want to create a copy to manually personalize?",
+        "applyVisualRules": "Apply visual rules",
+        "applyRules": "Apply rules",
+        "createCopy": "Create copy",
+        "variantExistsRulesDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page and apply its defined GUI rules. Continue?",
+        "regenerateAi": "Regenerate with AI",
+        "replaceWithBase": "Replace with Base",
+        "createVariantsTitle": "Create page variants",
+        "createVariantsDescription": "Choose a user profile and the pages to personalize.",
+        "createVariants": "Create variants",
+        "userProfile": "User profile",
         "active": "active",
         "deleteVariantDescription": "\"{{name}}\" has personalized variants. Choose what to delete.",
         "basePage": "Base page",
@@ -2957,17 +3023,14 @@
         "createVariant": "Create variant",
         "personalizingTitle": "Personalizing page with AI",
         "personalizingDescription": "Adapting \"{{pageName}}\" for {{profileName}}…",
-        "requestTimedOut": "The request timed out.",
         "personalized": "✓ Personalized \"{{pageName}}\" for {{profileName}}.",
         "personalizationFailed": "AI personalization failed",
         "personalizationFailedDescription": "{{error}}\n\nDo you still want to create a copy to manually personalize?",
         "somethingWentWrong": "Something went wrong.",
-        "createCopy": "Create copy",
         "variantExists": "Variant already exists",
         "variantExistsAiDescription": "A variant for \"{{name}}\" already exists. Continue to regenerate it with AI? This replaces its current content.",
         "variantExistsBaseDescription": "A personalized variant for \"{{name}}\" already exists. Creating it again will replace its current content with the Base page. Continue?",
         "regenerateWithAi": "Regenerate with AI",
-        "replaceWithBase": "Replace with Base",
         "untitledPage": "Untitled page",
         "copySuffix": "Copy"
       },
@@ -3605,7 +3668,8 @@
       },
       "palette": {
         "heading": "Node types",
-        "hint": "Drag a node type onto the canvas to create a new node. To create a relation between existing nodes, click <action>{{addRelation}}</action> in the canvas toolbar, then click the source node followed by the target node."
+        "hint": "Drag a node type onto the canvas to create a new node. To create a relation between existing nodes, click <action>{{addRelation}}</action> in the canvas toolbar, then click the source node followed by the target node.",
+        "canvasHint": "Drag on empty canvas to box-select multiple. Hold Space to pan."
       },
       "toolbar": {
         "addRelation": "Add relation",
@@ -3631,7 +3695,8 @@
         "autoLayout": "Auto layout",
         "fitToView": "Fit to view",
         "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out"
+        "zoomOut": "Zoom out",
+        "resetZoom": "Reset zoom to 100%"
       },
       "nodeList": {
         "heading": "Nodes ({{count}})",
@@ -3797,7 +3862,17 @@
         "resetToDefaults": "Reset to defaults"
       }
     },
-    "loadingKgEditor": "Loading knowledge graph editor..."
+    "loadingKgEditor": "Loading knowledge graph editor...",
+    "userProfileForm": {
+      "locked": "This diagram or one of its elements is locked. Unlock it on the canvas to edit the profile here."
+    },
+    "legacyDiagram": {
+      "openedReadOnly": "Diagram \"{{title}}\" could not be converted to the current format. It is open read-only and your saved version is kept unchanged.",
+      "saveRefused": "Diagram \"{{title}}\" is in an old format that could not be converted, so it cannot be changed.",
+      "readOnlyTitle": "This diagram is read-only",
+      "readOnlyBody": "\"{{title}}\" was saved in an older format that could not be converted, so it cannot be shown or edited here. Your saved version is kept unchanged.",
+      "readOnlyRecover": "To recover it, import the original file again. A project converted on load also keeps a pre-migration backup in this browser's storage."
+    }
   },
   "feedback": {
     "feedbackPlaceholder": "Tell us what works, what does not, and what you want next.",
@@ -3862,6 +3937,7 @@
       "exportPngWhite": "Export PNG (White)",
       "currentDescription": "Export the current UML diagram as image assets.",
       "diagramCount": "{{count}} diagrams: {{titles}}",
+      "unmigratedDiagram": "This diagram is in an old format that could not be converted. Only its saved JSON can be exported.",
       "traceability": "Traceability",
       "traceabilityDescription_one": "The project trace ({{count}} recorded operation)",
       "traceabilityDescription_other": "The project trace ({{count}} recorded operations)"
@@ -3877,7 +3953,8 @@
       "bumlExportSuccess": "BUML export completed successfully",
       "noProjectData": "No project data available to export",
       "projectExportedAs": "Project exported as {{filename}}",
-      "projectExportFailed": "Failed to export project: {{error}}"
+      "projectExportFailed": "Failed to export project: {{error}}",
+      "unmigratedLeftOut": "Not included, because they are in an old format that could not be converted: {{titles}}"
     },
     "diagramLabels": {
       "ClassDiagram": "Class Diagram",
@@ -3923,16 +4000,28 @@
     "success": {
       "diagram": "{{diagramType}} diagram imported successfully and added to project \"{{projectName}}\". This diagram has been converted from {{fileType}} format to the new project format.",
       "kg": "{{diagramType}} diagram imported successfully from Knowledge Graph and added to project \"{{projectName}}\".",
-      "image": "{{diagramType}} diagram imported successfully from image and added to project \"{{projectName}}\"."
+      "image": "{{diagramType}} diagram imported successfully from image and added to project \"{{projectName}}\".",
+      "diagramImported": "{{diagramType}} diagram imported into project \"{{projectName}}\"."
     },
     "descriptions": {
       "imported": "Imported {{diagramType}} diagram",
       "importedFromKg": "Imported {{diagramType}} diagram from Knowledge Graph",
-      "importedFromImage": "Imported {{diagramType}} diagram from image"
+      "importedFromImage": "Imported {{diagramType}} diagram from image",
+      "importedFromBpmnXml": "Imported from BPMN 2.0 XML"
+    },
+    "toasts": {
+      "migratedFromV3": "Diagram migrated from v3 schema to v4 on import.",
+      "migratedFromV3Many": "Diagrams migrated from v3 schema to v4 on import."
+    },
+    "bpmn": {
+      "defaultTitle": "Imported BPMN",
+      "warningsSummary": "BPMN imported with {{count}} validation warning(s):",
+      "moreWarnings": "…and {{count}} more"
     },
     "errors": {
       "title": "Import failed",
       "unsupportedFileType": "Unsupported file type. Please select a .json or .py file.",
+      "unsupportedFileTypeBpmn": "Unsupported file type. Please select a .json, .py, or .bpmn file.",
       "invalidMissingType": "Invalid diagram: missing model or type information",
       "invalidFormat": "Invalid diagram format: missing model or type",
       "noProjectOpen": "No project is currently open. Please create or open a project first.",
@@ -3944,11 +4033,17 @@
       "couldNotImportFromKg": "Could not import diagram from Knowledge Graph: {{message}}",
       "couldNotImportFromImage": "Could not import diagram from image: {{message}}",
       "readFileFailed": "Failed to read file",
-      "invalidFromBackend": "Invalid diagram returned from backend"
+      "invalidFromBackend": "Invalid diagram returned from backend",
+      "couldNotParseError": "Could not parse error response",
+      "invalidJson": "The file is not valid JSON.",
+      "unsupportedProjectFile": "The file is not a BESSER project or diagram export.",
+      "projectUnreadable": "The project in this file could not be read.",
+      "projectInvalid": "The file is not a valid BESSER project."
     },
     "warnings": {
       "danglingAgentRef": "Element '{{name}}' links an agent behavior that is not in this project. Use 'Define agent behavior' on it to create a new one.",
-      "unnamedElement": "(unnamed)"
+      "unnamedElement": "(unnamed)",
+      "diagramReadOnly": "Diagram \"{{title}}\" could not be converted to the current format. It was imported read-only; your file is unchanged."
     },
     "kg": {
       "owl": {
@@ -4148,6 +4243,23 @@
       "failed": "Semantic check failed: {{error}}",
       "errorsLabel": "Errors:",
       "warningsLabel": "Warnings:"
+    },
+    "findings": {
+      "title": "Quality check findings",
+      "close": "Close the findings",
+      "summary": "The quality check found {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errors",
+      "warningCount_one": "1 warning",
+      "warningCount_other": "{{count}} warnings",
+      "showDetails": "Show details",
+      "showOnCanvas": "Show on the canvas",
+      "notOnCanvas": "Not linked to an element of this diagram",
+      "severity": {
+        "error": "Error",
+        "warning": "Warning",
+        "info": "Info"
+      }
     }
   },
   "quantum": {
@@ -4274,7 +4386,10 @@
       "embeddingBaseUrl": "Embedding base URL",
       "embeddingBaseUrlPlaceholder": "http://localhost:11434",
       "embeddingModel": "Embedding model",
-      "embeddingModelPlaceholder": "e.g. nomic-embed-text"
+      "embeddingModelPlaceholder": "e.g. nomic-embed-text",
+      "hybridRag": "Hybrid RAG (BM25)",
+      "bm25Weight": "BM25 weight",
+      "bm25WeightDescription": "Share of the keyword (BM25) score in the hybrid ranking, between 0 and 1."
     },
     "guis": {
       "title": "GUIs",

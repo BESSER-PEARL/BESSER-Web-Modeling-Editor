@@ -14,6 +14,7 @@ import {
   sessionStorageContinueFromGithubIntent,
   sessionStorageSpecDrivenPushIntent,
 } from '../../constants/constant';
+import { forgetRunPrincipal } from './runPrincipalStorage';
 
 /* ---- Sign-in ---- */
 
@@ -54,11 +55,16 @@ export const readGitHubUsername = (): string | null => localStorage.getItem(loca
 export const writeGitHubUsername = (username: string): void =>
   localStorage.setItem(localStorageGitHubUsername, username);
 
-/** Sign-out: forget the session, the expired mark and the username. */
+/**
+ * Sign-out: forget the session, the expired mark, the username and the run
+ * principal (a signed-in user's principal owns all of that user's runs, from
+ * any session, so it must not outlive the sign-in in this tab).
+ */
 export function forgetGitHubSignIn(): void {
   clearGitHubSession();
   localStorage.removeItem(localStorageGitHubSessionExpired);
   localStorage.removeItem(localStorageGitHubUsername);
+  forgetRunPrincipal();
 }
 
 /* ---- "Continue from GitHub" (Project Hub) intent ---- */

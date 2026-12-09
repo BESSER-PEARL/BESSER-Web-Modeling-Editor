@@ -4,18 +4,44 @@
  * (lineage, diagram descriptions, agent config forms), so only its class diagram is taken:
  * by the run card's offer and by a push that takes the run's model alike.
  */
+import { isV3Format, liftV3ToV4 } from '@besser/wme';
 import i18n from '../../i18n';
-import type { BesserProject, ProjectDiagram } from '../../types/project';
+import { type BesserProject, type ProjectDiagram } from '../../types/project';
 
 /** The class diagram the run changed is not in the project any more. */
 export class RunDiagramGoneError extends Error {}
 
-type ModelElements = Record<string, Record<string, unknown>>;
-type ClassModel = Record<string, unknown> & { elements?: ModelElements; relationships?: ModelElements };
+/** The run's exported model is malformed. A kind of "gone": callers that cannot take the run's diagram handle both alike. */
+export class RunDiagramInvalidError extends RunDiagramGoneError {}
 
-/** `run`'s elements, each keeping what the server's round trip leaves out of it (its colours). */
-const withLocalExtras = (local: ModelElements | undefined, run: ModelElements | undefined): ModelElements =>
-  Object.fromEntries(Object.entries(run ?? {}).map(([id, element]) => [id, { ...local?.[id], ...element }]));
+type V4Item = Record<string, unknown> & { id?: string; data?: Record<string, unknown> };
+type ClassModel = Record<string, unknown> & { nodes?: V4Item[]; edges?: V4Item[] };
+
+/** A diagram model as v4 (a v3 export, or a project not migrated yet, is migrated first). */
+const asV4 = (model: unknown): ClassModel => {
+  if (!model || typeof model !== 'object') return {};
+  if (!isV3Format(model, { projectModel: true })) return model as ClassModel;
+  try {
+    return liftV3ToV4(model, { expectedType: 'ClassDiagram' }) as unknown as ClassModel;
+  } catch {
+    throw new RunDiagramInvalidError(i18n.t('assistant.runCard.modelOffer.invalidModel', {
+      defaultValue: "The run's model could not be read.",
+    }));
+  }
+};
+
+/**
+ * `run`'s nodes or edges, each keeping what the server's round trip leaves out of it
+ * (its colours): the editor's own fields underneath, the run's on top.
+ */
+const withLocalExtras = (local: V4Item[] | undefined, run: V4Item[] | undefined): V4Item[] => {
+  const mine = new Map((local ?? []).map((item) => [item.id, item]));
+  return (run ?? []).map((item) => {
+    const before = mine.get(item.id);
+    if (!before) return item;
+    return { ...before, ...item, data: { ...before.data, ...item.data } };
+  });
+};
 
 /**
  * `project` with the class diagram the run's model sync changed replaced by the run's,
@@ -34,15 +60,16 @@ export function withRunClassDiagram(project: BesserProject, runExport: Record<st
     }));
   }
   const merge = (diagram: ProjectDiagram): ProjectDiagram => {
-    const mine = (diagram.model ?? {}) as ClassModel;
-    const theirs = runDiagram.model as ClassModel;
+    const mine = asV4(diagram.model);
+    const theirs = asV4(runDiagram.model);
+    // Never carry v3 tables over into a v4 model.
+    const { elements: _e, relationships: _r, interactive: _i, assessments: _a, ...rest } = { ...mine, ...theirs } as Record<string, unknown>;
     const model = {
-      ...mine,
-      ...theirs,
-      elements: withLocalExtras(mine.elements, theirs.elements),
-      relationships: withLocalExtras(mine.relationships, theirs.relationships),
+      ...rest,
+      nodes: withLocalExtras(mine.nodes, theirs.nodes),
+      edges: withLocalExtras(mine.edges, theirs.edges),
     };
-    return { ...diagram, model } as ProjectDiagram;
+    return { ...diagram, model } as unknown as ProjectDiagram;
   };
   return {
     ...project,

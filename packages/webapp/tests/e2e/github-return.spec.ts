@@ -13,21 +13,34 @@ const HEAD = 'c'.repeat(40);
 const ANA = { addedBy: 'ana', addedAt: '2026-11-01T12:00:00Z' };
 const BEN = { addedBy: 'ben', addedAt: '2026-11-04T12:00:00Z' };
 
-const classElement = (id: string, name: string, x: number) => ({
+// A v4 class node and association, as the editor stores them.
+const classNode = (id: string, name: string, x: number, attributes: Record<string, unknown>[] = []) => ({
   id,
-  name,
-  type: 'Class',
-  owner: null,
-  attributes: [],
-  methods: [],
-  bounds: { x, y: 0, width: 200, height: 100 },
+  type: 'class',
+  position: { x, y: 0 },
+  width: 200,
+  height: 100,
+  measured: { width: 200, height: 100 },
+  data: { name, attributes, methods: [] },
 });
+
+const association = (id: string, source: string, target: string) => ({
+  id,
+  type: 'ClassBidirectional',
+  source,
+  target,
+  sourceHandle: 'right',
+  targetHandle: 'left',
+  data: { name: '', isManuallyLayouted: false, points: [] },
+});
+
+const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
 
 const SSE_STREAM =
   `data: ${JSON.stringify({ event: 'start', runId: RUN_ID, provider: 'anthropic', llmModel: 'm', maxCost: 1, maxRuntime: 60 })}\n\n` +
   `data: ${JSON.stringify({ event: 'done', runId: RUN_ID, downloadUrl: `/besser_api/download/${RUN_ID}`, fileName: 'app.zip', isZip: true, generatorUsed: 'x', recipe: {} })}\n\n`;
 
-async function openLinkedProject(page: Page, link: Record<string, unknown>, relationships: Record<string, unknown> = {}) {
+async function openLinkedProject(page: Page, link: Record<string, unknown>, edges: Record<string, unknown>[] = []) {
   await page.route('**/besser_api/github/auth/status**', (route) =>
     route.fulfill({
       status: 200,
@@ -65,25 +78,25 @@ async function openLinkedProject(page: Page, link: Record<string, unknown>, rela
   await expect(dialog).toBeHidden({ timeout: 10_000 });
 
   await page.evaluate(
-    ({ elements, relationships, attribution, stored }) => {
+    ({ nodes, edges, attribution, stored }) => {
       const id = localStorage.getItem('besser_latest_project');
       const key = `besser_project_${id}`;
       const project = JSON.parse(localStorage.getItem(key) as string);
-      project.diagrams.ClassDiagram[0].model.elements = elements;
-      project.diagrams.ClassDiagram[0].model.relationships = relationships;
+      project.diagrams.ClassDiagram[0].model.nodes = nodes;
+      project.diagrams.ClassDiagram[0].model.edges = edges;
       project.attribution = attribution;
       localStorage.setItem(key, JSON.stringify(project));
       localStorage.setItem(`besser_github_link_${id}`, JSON.stringify(stored));
     },
     {
-      elements: { 'el-1': classElement('el-1', 'Book', 100), 'el-2': classElement('el-2', 'Loan', 400) },
-      relationships,
-      attribution: { 'el-1': ANA, 'el-2': BEN, ...Object.fromEntries(Object.keys(relationships).map((id) => [id, BEN])) },
+      nodes: [classNode('el-1', 'Book', 100), classNode('el-2', 'Loan', 400)],
+      edges,
+      attribution: { 'el-1': ANA, 'el-2': BEN, ...Object.fromEntries(edges.map((edge) => [edge.id as string, BEN])) },
       stored: { owner: 'ana', repo: 'library', branch: 'main', baseCommitSha: HEAD, ...link },
     },
   );
   await page.reload();
-  await expect(page.locator('svg[data-id="el-2"]')).toBeVisible({ timeout: 30_000 });
+  await expect(node(page, 'el-2')).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe('a project linked to GitHub', () => {
@@ -96,13 +109,12 @@ test.describe('a project linked to GitHub', () => {
     await expect(page.getByRole('region', { name: /new since your last sync/i })).toContainText('Loan');
 
     // The tint sits on the element, in every browser.
-    const element = page.locator('svg[data-id="el-2"] > g').first();
-    const elementBox = await element.boundingBox();
+    const elementBox = await node(page, 'el-2').boundingBox();
     const tintBox = await tint.boundingBox();
     expect(Math.abs((tintBox?.x ?? 0) - (elementBox?.x ?? 0))).toBeLessThan(6);
     expect(Math.abs((tintBox?.y ?? 0) - (elementBox?.y ?? 0))).toBeLessThan(6);
 
-    const other = await page.locator('svg[data-id="el-1"] > g').first().boundingBox();
+    const other = await node(page, 'el-1').boundingBox();
     await page.mouse.move((other?.x ?? 0) + 20, (other?.y ?? 0) + 20);
     await expect(page.getByRole('tooltip')).toContainText('@ana');
 
@@ -111,15 +123,7 @@ test.describe('a project linked to GitHub', () => {
   });
 
   test('marks a relationship a pull brought in, along its line, with its author', async ({ page }) => {
-    await openLinkedProject(page, { newFromRepo: ['rel-1'] }, {
-      'rel-1': {
-        id: 'rel-1', name: '', type: 'ClassBidirectional', owner: null,
-        bounds: { x: 300, y: 40, width: 100, height: 10 },
-        path: [{ x: 0, y: 5 }, { x: 100, y: 5 }],
-        source: { element: 'el-1', direction: 'Right' },
-        target: { element: 'el-2', direction: 'Left' },
-      },
-    });
+    await openLinkedProject(page, { newFromRepo: ['rel-1'] }, [association('rel-1', 'el-1', 'el-2')]);
 
     const mark = page.getByTestId('new-relationship-mark');
     await expect(mark).toHaveCount(1);
@@ -128,9 +132,10 @@ test.describe('a project linked to GitHub', () => {
     await expect(page.getByRole('region', { name: /new since your last sync/i })).toContainText('Book – Loan');
 
     // The mark runs along the line, and hovering the line says who added it.
-    const line = page.locator('svg[data-id="rel-1"] polyline').first();
+    // The path the marks layer samples: React Flow's visible edge path.
+    const line = page.locator('.react-flow__edge[data-id="rel-1"] path.react-flow__edge-path').first();
     const [markBox, lineBox] = await Promise.all([mark.boundingBox(), line.boundingBox()]);
-    // Centres: the editor's line carries a wide invisible stroke for picking it up.
+    // Centres: the edge also carries a wide invisible stroke for picking it up.
     const centre = (box: typeof markBox) => ({ x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 });
     expect(Math.abs(centre(markBox).x - centre(lineBox).x)).toBeLessThan(2);
     expect(Math.abs(centre(markBox).y - centre(lineBox).y)).toBeLessThan(2);
@@ -210,27 +215,13 @@ test.describe('a project linked to GitHub', () => {
     const NEXT = 'd'.repeat(40);
 
     // Ben adds Spa and a relationship to it, adds an attribute to Book, and removes Loan.
-    const { 'el-2': _removed, ...kept } = diagram.model.elements;
-    const headElements = {
-      ...kept,
-      'el-1': { ...kept['el-1'], attributes: ['attr-1'], bounds: { x: 100, y: 0, width: 200, height: 140 } },
-      'attr-1': {
-        id: 'attr-1', name: '+ title: str', type: 'ClassAttribute', owner: 'el-1',
-        bounds: { x: 100, y: 40, width: 200, height: 30 },
-      },
-      'el-3': classElement('el-3', 'Spa', 700),
-    };
-    const headRelationships = {
-      ...diagram.model.relationships,
-      'rel-new': {
-        id: 'rel-new', name: '', type: 'ClassBidirectional', owner: null,
-        bounds: { x: 300, y: 40, width: 400, height: 10 },
-        path: [{ x: 0, y: 5 }, { x: 400, y: 5 }],
-        source: { element: 'el-1', direction: 'Right' },
-        target: { element: 'el-3', direction: 'Left' },
-      },
-    };
-    const version = (elements: unknown, relationships: unknown = diagram.model.relationships) => ({
+    const book = diagram.model.nodes.find((n: { id: string }) => n.id === 'el-1');
+    const headNodes = [
+      { ...book, height: 140, measured: { width: 200, height: 140 }, data: { ...book.data, attributes: [{ id: 'attr-1', name: 'title', attributeType: 'str', visibility: 'public' }] } },
+      classNode('el-3', 'Spa', 700),
+    ];
+    const headEdges = [...diagram.model.edges, association('rel-new', 'el-1', 'el-3')];
+    const version = (nodes: unknown, edges: unknown = diagram.model.edges) => ({
       success: true,
       commit_sha: NEXT,
       commit_message: '',
@@ -240,7 +231,7 @@ test.describe('a project linked to GitHub', () => {
         project: {
           ...before,
           attribution: { 'el-3': BEN },
-          diagrams: { ClassDiagram: [{ ...diagram, model: { ...diagram.model, elements, relationships } }] },
+          diagrams: { ClassDiagram: [{ ...diagram, model: { ...diagram.model, nodes, edges } }] },
         },
       },
     });
@@ -249,7 +240,7 @@ test.describe('a project linked to GitHub', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(
-          route.request().url().includes(NEXT) ? version(headElements, headRelationships) : version(diagram.model.elements),
+          route.request().url().includes(NEXT) ? version(headNodes, headEdges) : version(diagram.model.nodes),
         ),
       }),
     );
@@ -279,16 +270,17 @@ test.describe('a project linked to GitHub', () => {
     await expect(bar).toContainText('@ben added Book.title, Spa, Book – Spa');
     await expect(bar).toContainText('@ben removed Loan');
 
-    // A new class is ringed where it will land, 600 to the right of Book. On Book, only the new row is.
+    // A new class is ringed where it will land, 600 model units to the right of Book. On Book, only the new row is.
     const rings = page.getByTestId('incoming-ring');
     await expect(rings).toHaveCount(1);
     await expect(page.getByTestId('incoming-row')).toHaveCount(1);
     await expect(page.getByTestId('incoming-removed')).toHaveCount(1);
-    const book = await page.locator('svg[data-id="el-1"] > g').first().boundingBox();
+    const bookBox = await node(page, 'el-1').boundingBox();
+    const scale = (bookBox?.width ?? 0) / 200;
     const boxes = await Promise.all((await rings.all()).map((ring) => ring.boundingBox()));
-    const spa = boxes.find((box) => Math.abs((box?.x ?? 0) - (book?.x ?? 0)) > 300);
-    expect(Math.abs((spa?.x ?? 0) - ((book?.x ?? 0) + 600))).toBeLessThan(6);
-    expect(Math.abs((spa?.y ?? 0) - (book?.y ?? 0))).toBeLessThan(6);
+    const spa = boxes.find((box) => Math.abs((box?.x ?? 0) - (bookBox?.x ?? 0)) > 300 * scale);
+    expect(Math.abs((spa?.x ?? 0) - ((bookBox?.x ?? 0) + 600 * scale))).toBeLessThan(6);
+    expect(Math.abs((spa?.y ?? 0) - (bookBox?.y ?? 0))).toBeLessThan(6);
 
     // Book's mark is its new row alone, inside the class, and the new relationship is marked too.
     const row = await page.getByTestId('incoming-row').boundingBox();
@@ -315,8 +307,8 @@ test.describe('a project linked to GitHub', () => {
     // Nothing came in, and Escape leaves it as it was.
     await page.keyboard.press('Escape');
     await expect(bar).toHaveCount(0);
-    const after = JSON.parse((await storedProject()) as string).diagrams.ClassDiagram[0].model.elements;
-    expect(Object.keys(after).sort()).toEqual(['el-1', 'el-2']);
-    expect(after['el-1'].attributes).toEqual([]);
+    const after = JSON.parse((await storedProject()) as string).diagrams.ClassDiagram[0].model.nodes;
+    expect(after.map((n: { id: string }) => n.id).sort()).toEqual(['el-1', 'el-2']);
+    expect(after.find((n: { id: string }) => n.id === 'el-1').data.attributes).toEqual([]);
   });
 });

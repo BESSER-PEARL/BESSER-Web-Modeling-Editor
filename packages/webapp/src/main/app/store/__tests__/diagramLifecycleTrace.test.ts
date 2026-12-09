@@ -16,9 +16,11 @@ import type { ModelArtifact } from '../../../shared/types/traceability';
 import { changesOf } from '../../../shared/types/traceability';
 
 const book = {
-  version: '3.0.0', type: 'ClassDiagram', size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} },
-  elements: { c1: { id: 'c1', type: 'Class', name: 'Book', owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 } } },
-  relationships: {}, assessments: {},
+  version: '4.0.0', id: 'library', title: 'Library', type: 'ClassDiagram', assessments: {}, edges: [],
+  nodes: [{
+    id: 'c1', type: 'class', position: { x: 0, y: 0 }, width: 100, height: 60, measured: { width: 100, height: 60 },
+    data: { name: 'Book', attributes: [], methods: [] },
+  }],
 };
 
 /** A project that records traces, with one class diagram the trace knows (Book was drawn on it). */

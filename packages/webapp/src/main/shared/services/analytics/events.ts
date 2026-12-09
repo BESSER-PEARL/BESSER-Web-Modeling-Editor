@@ -203,7 +203,19 @@ export interface AnalyticsEvents {
     generator_type: string;
     diagram_type?: string;
     source?: 'menu' | 'assistant';
-    reason: 'no_project' | 'wrong_context' | 'no_editor' | 'gui_empty' | 'auto_gui' | 'invalid_input' | 'validation' | 'request' | 'exception';
+    reason:
+      | 'no_project'
+      | 'wrong_context'
+      | 'no_editor'
+      | 'gui_empty'
+      | 'auto_gui'
+      | 'invalid_input'
+      | 'validation'
+      | 'request'
+      | 'exception'
+      // A personalized web app whose read-aloud audio could not be made, and the user did not go on without it.
+      | 'read_aloud_audio_unavailable'
+      | 'read_aloud_audio_declined';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
   /** The user chose not to run a generator: fix the validation warnings first. Not a failure. */
@@ -218,6 +230,8 @@ export interface AnalyticsEvents {
     diagram_type?: string;
     reason: 'no_project' | 'not_supported' | 'no_diagram' | 'empty_diagram' | 'exception';
   } & Partial<ErrorProperties>;
+  /** A finding of the quality-check panel clicked: its elements selected and centred. */
+  quality_check_finding_focused: { severity: 'error' | 'warning' | 'info'; element_count: number };
   /** Local deploy refused before it started (no diagram open, invalid names). */
   local_deploy_blocked: { generator_type: string; reason: 'no_diagram' | 'invalid_input' | 'validation' | 'warnings_declined' | 'request' };
   local_deploy_succeeded: { duration_ms: number };

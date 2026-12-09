@@ -140,7 +140,8 @@ export function buildProjectsBackup(): ProjectsBackup {
   };
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (!key?.startsWith(localStorageProjectPrefix)) continue;
+    // The `_v3backup` copies are pre-migration snapshots of projects stored under their own key.
+    if (!key?.startsWith(localStorageProjectPrefix) || key.endsWith('_v3backup')) continue;
     const raw = localStorage.getItem(key) ?? '';
     let project: unknown;
     try {
