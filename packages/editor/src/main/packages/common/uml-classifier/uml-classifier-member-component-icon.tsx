@@ -72,7 +72,9 @@ const resolveChipIcon = (element: UMLClassifierMember, elements: ModelState['ele
   return resolveUserModelChipIcon({
     className: owner.className,
     displayLabel: owner.displayLabel,
-    fallbackIcon: owner.icon || (element as any).icon,
+    // The parent stores the icon child ID after deserialization; the child
+    // contains the SVG needed to compose a value cue.
+    fallbackIcon: (element as any).icon || owner.icon,
     attributeNames,
   });
 };

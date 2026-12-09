@@ -330,6 +330,33 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
       }),
     );
 
+  it('exports the Team Card as TeamDiagram while preserving user profiles and reimports it', async () => {
+    const project = createDefaultProject('Team and users', '', 'owner');
+    const userDiagram = createNonEmptyUMLDiagram('User Profile', UMLDiagramType.UserDiagram);
+    project.diagrams.UserDiagram = [userDiagram];
+    project.teamCardModel = {
+      ...(userDiagram.model as UMLModel),
+      elements: { team: { id: 'team', type: 'UserModelName', className: 'Group', name: 'Team' } },
+    } as unknown as UMLModel;
+    const envelope = buildProjectExportEnvelope(project, undefined, { includePersonalization: false });
+    expect(envelope.project.diagrams.TeamDiagram[0].model).toMatchObject({ type: 'TeamDiagram', elements: { team: { className: 'Group' } } });
+    expect(envelope.project.diagrams.UserDiagram[0].model).toMatchObject({ type: 'UserDiagram' });
+    expect(envelope.project.teamCardModel).toBeUndefined();
+    expect(project.teamCardModel.type).toBe('UserDiagram');
+    const imported = await importProjectFromJson(new File([JSON.stringify(envelope)], 'team.json', { type: 'application/json' }));
+    expect(imported.teamCardModel).toMatchObject({ type: 'UserDiagram', elements: { team: { className: 'Group' } } });
+    expect(imported.diagrams.UserDiagram[0].model).toMatchObject({ type: 'UserDiagram' });
+    expect((imported.diagrams as Record<string, unknown>).TeamDiagram).toBeUndefined();
+  });
+
+  it('still imports earlier project JSON with a teamCardModel', async () => {
+    const project = createDefaultProject('Old card', '', 'owner');
+    project.teamCardModel = createNonEmptyUMLDiagram('Team', UMLDiagramType.UserDiagram).model as UMLModel;
+    const file = new File([JSON.stringify({ project })], 'old-team.json', { type: 'application/json' });
+    const imported = await importProjectFromJson(file);
+    expect(imported.teamCardModel).toEqual(project.teamCardModel);
+  });
+
   it('export excludes empty diagrams, import restores all types', async () => {
     // 1. Create a project with only ClassDiagram having content
     const project = createDefaultProject('Round Trip', 'test', 'owner');

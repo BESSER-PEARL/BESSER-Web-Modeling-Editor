@@ -1,4 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { downloadFile } from '../../shared/utils/download';
 import { ApollonEditor, ApollonMode, Locale, UMLDiagramType, diagramBridge } from '@besser/wme';
 import { apiClient } from '../../shared/api/api-client';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
@@ -17,6 +21,8 @@ export const TeamCardPage: React.FC = () => {
   const projectId = project?.id;
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const [generated, setGenerated] = useState<{ document: unknown; markdown: string } | null>(null);
+  const [previewFormat, setPreviewFormat] = useState<'markdown' | 'json'>('markdown');
 
   useEffect(() => {
     if (!container.current || !projectId) return;
@@ -61,26 +67,42 @@ export const TeamCardPage: React.FC = () => {
     };
   }, [dispatch, projectId]);
 
-  const download = async (format: 'json' | 'markdown') => {
+  const generate = async (format: 'json' | 'markdown' | 'preview') => {
     if (!project || !editor.current) return;
     setError(null); setGenerating(true);
     try {
-      const model = editor.current.model;
-      const teamCard = teamCardFromModel(model);
+      const teamCard = teamCardFromModel(editor.current.model);
       const result = await apiClient.post<{ document: unknown; markdown: string }>('/generate-team-card', { name: project.name, description: project.description, teamCard });
-      const content = format === 'json' ? JSON.stringify(result.document, null, 2) : result.markdown;
-      const url = URL.createObjectURL(new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown;charset=utf-8' }));
-      const a = document.createElement('a'); a.href = url; a.download = format === 'json' ? 'team-card.json' : 'team-card.md'; a.click(); URL.revokeObjectURL(url);
+      if (format === 'preview') {
+        setPreviewFormat('markdown');
+        setGenerated(result);
+      } else {
+        downloadFile(format === 'json' ? JSON.stringify(result.document, null, 2) : result.markdown,
+          format === 'json' ? 'team-card.json' : 'team-card.md',
+          format === 'json' ? 'application/json' : 'text/markdown;charset=utf-8');
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not generate the Team Card.'); } finally { setGenerating(false); }
   };
   if (!project) return <div className="p-8">Open a project to create a Team Card.</div>;
   return <main className="flex h-full min-h-0 flex-col overflow-hidden">
     <header className="flex flex-wrap items-center gap-2 border-b px-4 py-2"><h1 className="mr-auto text-lg font-semibold">Team Card</h1>
-      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={generating} onClick={() => void download('json')}>Export JSON</button>
-      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={generating} onClick={() => void download('markdown')}>Export Markdown</button>
+      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={generating} onClick={() => void generate('preview')}>Preview card</button>
+      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={generating} onClick={() => void generate('json')}>Export JSON</button>
+      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={generating} onClick={() => void generate('markdown')}>Export Markdown</button>
     </header>
     {error && <p role="alert" className="border-b p-2 text-sm text-destructive">{error}</p>}
     {project.teamCard && !project.teamCardModel && <p className="border-b p-2 text-sm">Your earlier Team Card data remains saved in the project; it is not yet represented on this canvas.</p>}
     <div ref={container} className="flex min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ backgroundColor: 'var(--apollon-background, #ffffff)' }} />
+    <Dialog open={generated !== null} onOpenChange={(open) => { if (!open) setGenerated(null); }}>
+      <DialogContent className="max-w-5xl">
+        <DialogHeader><DialogTitle>Generated Team Card</DialogTitle><DialogDescription>Generated from the current diagram.</DialogDescription></DialogHeader>
+        <div className="flex gap-2">
+          <button type="button" className="rounded border px-3 py-1 text-sm" aria-pressed={previewFormat === 'markdown'} onClick={() => setPreviewFormat('markdown')}>Card</button>
+          <button type="button" className="rounded border px-3 py-1 text-sm" aria-pressed={previewFormat === 'json'} onClick={() => setPreviewFormat('json')}>JSON</button>
+        </div>
+        {generated && (previewFormat === 'json' ? <pre className="max-h-[60vh] overflow-auto rounded bg-muted p-4 text-xs">{JSON.stringify(generated.document, null, 2)}</pre> :
+          <div className="max-h-[60vh] overflow-auto text-sm [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mb-2 [&_h3]:mt-4 [&_h3]:font-semibold [&_h4]:mt-3 [&_h4]:font-medium [&_li]:ml-5 [&_li]:list-disc [&_table]:w-full [&_table]:text-left [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2"><Markdown remarkPlugins={[remarkGfm]}>{generated.markdown}</Markdown></div>)}
+      </DialogContent>
+    </Dialog>
   </main>;
 };

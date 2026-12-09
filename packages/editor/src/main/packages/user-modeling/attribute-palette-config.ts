@@ -223,6 +223,29 @@ export const resolveUserModelChipIcon = (params: {
     return glyph;
   }
 
+  // One distribution element records a self-described gender and a count.
+  if (className === 'Gender_Distribution' && fallbackIcon) {
+    const criteria = attributeNames.map(parseCriterion);
+    const read = (name: string) => criteria.find((criterion) => criterion.name === name)?.value ?? '';
+    const gender = read('gender');
+    const count = read('count');
+    if (gender || count) return composeIconWithValue(fallbackIcon, `${gender}${count ? `${gender ? ' ' : ''}#${count}` : ''}`);
+    // Older cards can contain the previous percentage fields; keep their cue.
+    const parts = [['femalePercentage', 'F'], ['malePercentage', 'M'], ['otherPercentage', 'Other']]
+      .flatMap(([name, label]) => read(name) ? [`${label}: ${read(name)}%`] : []);
+    return parts.length ? composeIconWithValue(fallbackIcon, parts.join(' / ')) : null;
+  }
+
+  // Age ranges carry two related values. Show partial bounds explicitly rather
+  // than implying an unset bound has a value.
+  if (className === 'Age_Range' && fallbackIcon) {
+    const criteria = attributeNames.map(parseCriterion);
+    const minimum = criteria.find((criterion) => criterion.name === 'minimum')?.value ?? '';
+    const maximum = criteria.find((criterion) => criterion.name === 'maximum')?.value ?? '';
+    const label = minimum && maximum ? `${minimum}\u2013${maximum}` : minimum ? `\u2265 ${minimum}` : maximum ? `\u2264 ${maximum}` : '';
+    return label ? composeIconWithValue(fallbackIcon, label) : null;
+  }
+
   // Case 2: grouping box with a configured value cue (e.g. Language.iso693_3).
   const cueAttribute = BOX_VALUE_ATTRIBUTE[className];
   if (cueAttribute && fallbackIcon) {

@@ -169,6 +169,18 @@ function migrateOldWebappProject(data: any): BesserProject {
 
 // Fill missing diagrams with empty ones
 function fillMissingDiagrams(project: BesserProject): BesserProject {
+  // Project files use a separate TeamDiagram type; the shared Apollon editor
+  // currently consumes its internal UserDiagram notation. Older project files
+  // already carrying teamCardModel continue to load unchanged.
+  const teamDiagrams = (project.diagrams as Record<string, unknown>).TeamDiagram;
+  if (Array.isArray(teamDiagrams) && teamDiagrams.length > 0) {
+    const model = teamDiagrams[0]?.model;
+    if (!project.teamCardModel && model && typeof model === 'object' && model.type === 'TeamDiagram' && model.elements && model.relationships) {
+      project.teamCardModel = { ...model, type: UMLDiagramType.UserDiagram } as UMLModel;
+      // Leave additional diagrams in place until the editor supports them.
+      if (teamDiagrams.length === 1) delete (project.diagrams as Record<string, unknown>).TeamDiagram;
+    }
+  }
   const allDiagramTypes: SupportedDiagramType[] = [
     'ClassDiagram',
     'ObjectDiagram',

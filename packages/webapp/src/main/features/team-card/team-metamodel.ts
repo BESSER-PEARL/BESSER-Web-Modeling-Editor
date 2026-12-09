@@ -50,6 +50,8 @@ export function createTeamMetamodel(): UMLModel {
     elements[id] = { id, name: attr, type: 'ClassAttribute', owner: user.id, bounds: { x: 0, y: 0, width: 160, height: 30 }, attributeType: 'str', visibility: 'public' };
     user.attributes.push(id);
   }
+  const genderDistribution = addClass('Gender_Distribution', ['gender', 'count', 'populationNote']);
+  elements[genderDistribution].icon = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1587d1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21v-8h3v8M11 21V8h3v13M16 21V3h3v18"/></svg>`;
   const organization = addClass('Organization', ['name', 'description']);
   elements[organization].icon = user.icon;
   // One node represents one characteristic or range; several nodes may be
@@ -93,6 +95,9 @@ export function createTeamMetamodel(): UMLModel {
       elements[literalIds[index]] = { id: literalIds[index], type: 'ClassAttribute', name: value, owner: enumId, bounds: { x: 0, y: 0, width: 160, height: 30 }, attributeType: 'str', visibility: 'public' };
     });
   }
+  for (const owner of ['Group', 'Participant']) {
+    for (const field of ['startDate', 'endDate']) elements[`team-card-${owner}-${field}`].attributeType = 'date';
+  }
   elements['team-card-Group-kind'].attributeType = 'TeamType';
   elements['team-card-Participant-roles'].attributeType = 'ProjectRole';
   elements['team-card-Workplace_Type-value'].attributeType = 'WorkplaceType';
@@ -102,6 +107,8 @@ export function createTeamMetamodel(): UMLModel {
     model.relationships[id] = { id, name, type: 'ClassBidirectional', source: { element: source, multiplicity: '0..*', role: elements[source].name, navigable: true }, target: { element: target, multiplicity: '0..*', role: elements[target].name, navigable: true } };
   };
   association(user.id, participant, 'Group_Participant');
+  association(user.id, genderDistribution, 'Group_Gender_Distribution');
+  association(organization, genderDistribution, 'Organization_Gender_Distribution');
   association(user.id, characteristic, 'Group_Characteristic');
   association(organization, participant, 'Organization_Participant');
   association(organization, characteristic, 'Organization_Characteristic');
@@ -140,7 +147,7 @@ export function updateGroupIcons(model: UMLModel, teamMetamodel: UMLModel): UMLM
   // Saved nodes predate newer fields. Add missing blank slots without changing
   // any existing values or IDs, so older cards can use the expanded palette.
   for (const element of Object.values(elements) as any[]) {
-    if (element.type !== 'UserModelName' || !['Group', 'Participant', 'Organization'].includes(element.className)) continue;
+    if (element.type !== 'UserModelName' || !['Group', 'Participant', 'Organization', 'Gender_Distribution'].includes(element.className)) continue;
     const classInfo = Object.values(teamMetamodel.elements).find((item: any) => item.type === 'Class' && item.name === element.className) as any;
     if (!classInfo) continue;
     const attributeIds: string[] = element.attributes ?? (element.attributes = []);
@@ -155,11 +162,11 @@ export function updateGroupIcons(model: UMLModel, teamMetamodel: UMLModel): UMLM
       names.add(attr.name);
     }
   }
-  // Older instances can lack attributeId. Rebind the four enum-backed fields
+  // Older instances can lack attributeId. Rebind enum and date fields
   // by class and name while leaving their stored values untouched.
   const enumFields: Record<string, Record<string, string>> = {
-    Group: { kind: 'team-card-Group-kind' },
-    Participant: { roles: 'team-card-Participant-roles' },
+    Group: { kind: 'team-card-Group-kind', startDate: 'team-card-Group-startDate', endDate: 'team-card-Group-endDate' },
+    Participant: { roles: 'team-card-Participant-roles', startDate: 'team-card-Participant-startDate', endDate: 'team-card-Participant-endDate' },
     Workplace_Type: { value: 'team-card-Workplace_Type-value' },
     Socioeconomic_Status: { value: 'team-card-Socioeconomic_Status-value' },
   };

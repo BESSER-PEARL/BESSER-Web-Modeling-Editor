@@ -279,6 +279,19 @@ export function buildProjectExportEnvelope(
     ...versionMetadata(),
   };
 
+  // Team Card uses the UserDiagram renderer internally, but is a distinct
+  // diagram in the portable project format. Never relabel actual user profiles.
+  const teamModel = envelope.project.teamCardModel;
+  if (teamModel) {
+    envelope.project.diagrams.TeamDiagram = [{
+      id: `${project.id}-team-diagram`,
+      title: 'Team Diagram',
+      lastUpdate: project.createdAt,
+      model: { ...teamModel, type: 'TeamDiagram' } as unknown as UMLModel,
+    }];
+    delete envelope.project.teamCardModel;
+  }
+
   if (options.includeTrace) envelope.trace = loadedTrace(project.id, envelope.project, diagramTypes);
 
   if (includePersonalization) {

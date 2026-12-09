@@ -142,6 +142,42 @@ describe('Team Card shared user modeling', () => {
     expect(result.groups.find(g => g.id === 'org')?.kind).toBe('organization');
     expect(result.groups.find(g => g.id === 'generic')?.kind).toBe('');
   });
+  it('connects and exports separate open gender counts', () => {
+    const meta = createTeamMetamodel() as any;
+    const bridge = new DiagramBridgeService();
+    bridge.setClassDiagramData(meta);
+    const id = (name: string) => (Object.values(meta.elements).find((x: any) => x.type === 'Class' && x.name === name) as any).id;
+    expect(bridge.getAvailableAssociations(id('Group'), id('Gender_Distribution'), true).length).toBeGreaterThan(0);
+    expect(meta.elements['team-card-Gender_Distribution-gender'].attributeType).toBe('str');
+    const elements: any = {
+      group: { id: 'group', type: 'UserModelName', className: 'Group', attributes: [] },
+      d1: { id: 'd1', type: 'UserModelName', className: 'Gender_Distribution', attributes: ['g1', 'c1'] },
+      g1: { id: 'g1', name: 'gender = Male' }, c1: { id: 'c1', name: 'count = 20' },
+      d2: { id: 'd2', type: 'UserModelName', className: 'Gender_Distribution', attributes: ['g2', 'c2'] },
+      g2: { id: 'g2', name: 'gender = Non-binary' }, c2: { id: 'c2', name: 'count = 0' },
+    };
+    const link = (target: string) => ({ source: { element: 'group' }, target: { element: target } });
+    const relationships: any = { one: link('d1'), two: link('d2') };
+    const result = teamCardFromModel({ elements, relationships } as UMLModel);
+    expect(result.groups[0].characteristics).toEqual([
+      { id: 'd1', dimension: 'gender', aggregation: 'countDistribution', values: 'Male #20', populationNote: '' },
+      { id: 'd2', dimension: 'gender', aggregation: 'countDistribution', values: 'Non-binary #0', populationNote: '' },
+    ]);
+    elements.c1.name = 'count = -2';
+    expect(() => teamCardFromModel({ elements, relationships } as UMLModel)).toThrow('nonnegative integer');
+  });
+  it('keeps earlier percentage distributions and adds new fields without deleting values', () => {
+    const elements: any = {
+      group: { id: 'group', type: 'UserModelName', className: 'Group', attributes: [] },
+      d: { id: 'd', type: 'UserModelName', className: 'Gender_Distribution', attributes: ['old'] },
+      old: { id: 'old', type: 'UserModelAttribute', owner: 'd', name: 'femalePercentage = 40' },
+    };
+    const relationships: any = { link: { source: { element: 'group' }, target: { element: 'd' } } };
+    const updated: any = updateGroupIcons({ elements, relationships } as UMLModel, createTeamMetamodel());
+    expect(updated.elements.old.name).toBe('femalePercentage = 40');
+    expect(updated.elements.d.attributes.map((id: string) => updated.elements[id].name)).toContain('gender = ');
+    expect(teamCardFromModel(updated).groups[0].characteristics).toEqual([{ id: 'd', dimension: 'gender', aggregation: 'percentageDistribution', values: 'Female: 40%', populationNote: '' }]);
+  });
   it('exports separate connected characteristics as distinct group observations', () => {
     const elements: any = {
       group: { id: 'group', type: 'UserModelName', className: 'Group', attributes: [] },

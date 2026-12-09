@@ -69,6 +69,25 @@ export function teamCardFromModel(model: UMLModel): TeamCard {
       if (node.className === 'Participant') {
         group.participants.push(participantFromNode(node));
         continue;
+      } else if (node.className === 'Gender_Distribution') {
+        const gender = value.gender || '';
+        const count = value.count || '';
+        if (count && !/^\d+$/.test(count)) throw new Error('Gender distribution count must be a nonnegative integer.');
+        if (gender || count) {
+          group.characteristics.push({ id, dimension: 'gender', aggregation: 'countDistribution', values: `${gender}${count ? `${gender ? ' ' : ''}#${count}` : ''}`, populationNote: value.populationNote || '' });
+        }
+        // Preserve and export values from cards created with the earlier
+        // percentage-based element, including when a new count is also set.
+        const parts = [['femalePercentage', 'Female'], ['malePercentage', 'Male'], ['otherPercentage', 'Other']]
+          .flatMap(([key, label]) => {
+            const percentage = value[key];
+            if (!percentage) return [];
+            const numeric = Number(percentage);
+            if (!Number.isFinite(numeric) || numeric < 0 || numeric > 100) throw new Error(`${label} percentage must be between 0 and 100.`);
+            return [`${label}: ${percentage}%`];
+          });
+        if (parts.length) group.characteristics.push({ id: gender || count ? `${id}:percentages` : id, dimension: 'gender', aggregation: 'percentageDistribution', values: parts.join(', '), populationNote: value.populationNote || '' });
+        continue;
       } else if (node.className === 'Group_Characteristic') {
         group.characteristics.push({ id, dimension: value.dimension || '', aggregation: value.aggregation || 'observedValues', values: value.values || '', populationNote: value.populationNote || '' });
       } else {

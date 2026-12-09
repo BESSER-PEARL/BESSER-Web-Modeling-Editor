@@ -48,6 +48,26 @@ const ValueTextfield = styled(Textfield)`
   min-width: 60px;
 `;
 
+const DateInput = styled.input`
+  flex-grow: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+`;
+
+/** A calendar date, without timezone conversion or normalization of invalid dates. */
+const isCalendarDate = (value: string): boolean => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+};
+
 const ComparatorDropdown = styled(Dropdown)`
   margin-right: 6px;
 `;
@@ -189,6 +209,8 @@ const UMLUserModelAttributeUpdate = ({ id, onRefChange, value, onChange, onSubmi
   const renderComparatorInput = Boolean(baseAttributeName) && isIntegerType();
   const enumValues = getEnumerationValues();
   const isEnumerationType = enumValues.length > 0;
+  const isDateType = ['date', 'localdate'].includes(getAttributeType());
+  const hasLegacyDate = isDateType && attributeValue !== '' && !isCalendarDate(attributeValue);
 
   const labelText = resolvedAttributeName || attributeName;
 
@@ -213,7 +235,18 @@ const UMLUserModelAttributeUpdate = ({ id, onRefChange, value, onChange, onSubmi
                 ))}
               </ComparatorDropdown>
             )}
-            {isEnumerationType ? (
+            {isDateType ? (
+              <>
+                {hasLegacyDate && <span title="Existing value">{attributeValue}</span>}
+                <DateInput
+                  aria-label={labelText}
+                  type="date"
+                  value={isCalendarDate(attributeValue) ? attributeValue : ''}
+                  onChange={(event) => handleValueChange(event.currentTarget.value)}
+                />
+                {hasLegacyDate && <button type="button" onClick={() => handleValueChange('')}>Clear</button>}
+              </>
+            ) : isEnumerationType ? (
               <Dropdown value={attributeValue} onChange={handleValueChange} placeholder="" size="sm">
                 {['', ...(attributeValue && !enumValues.includes(attributeValue) ? [attributeValue] : []), ...enumValues].map((enumValue) => (
                   <Dropdown.Item key={enumValue} value={enumValue}>
