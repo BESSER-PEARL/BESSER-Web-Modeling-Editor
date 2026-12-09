@@ -7,13 +7,12 @@
 
 import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowDownToLine, Boxes, Bot, ChevronDown, MessageSquarePlus, Layers, Palette, Code2, Sparkles, Flag, KeyRound, Check } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, Boxes, Bot, ChevronDown, MessageSquarePlus, Flag, KeyRound, Check } from 'lucide-react';
 import { ChatForm } from '@/components/chatbot-kit/ui/chat';
 import { MessageInput } from '@/components/chatbot-kit/ui/message-input';
 import { MessageList } from '@/components/chatbot-kit/ui/message-list';
 import type { Message as ChatKitMessage } from '@/components/chatbot-kit/ui/chat-message';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/lib/utils';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -73,29 +72,27 @@ interface DragState {
 
 const FALLBACK_CLOSED_OFFSET = 640;
 
-/** Toggle floating decoration cards on the sides of the welcome screen. */
-const SHOW_FLOATING_CARDS = false;
-
-/** All available starter prompt i18n keys — a random subset is displayed each session. */
-const ALL_STARTER_PROMPT_KEYS = [
+/** Starter ideas: a short label (`assistant.starterLabels.*`) that fills in the full prompt
+ * (`assistant.starterPrompts.*`). A random subset is displayed each session. */
+const ALL_STARTER_KEYS = [
   // Class Diagrams
-  'assistant.starterPrompts.ecommerce',
-  'assistant.starterPrompts.university',
-  'assistant.starterPrompts.hospital',
-  'assistant.starterPrompts.library',
-  'assistant.starterPrompts.banking',
-  'assistant.starterPrompts.social',
-  'assistant.starterPrompts.restaurant',
-  'assistant.starterPrompts.project',
+  'ecommerce',
+  'university',
+  'hospital',
+  'library',
+  'banking',
+  'social',
+  'restaurant',
+  'project',
   // GUI
-  'assistant.starterPrompts.hotel',
-  'assistant.starterPrompts.dashboard',
+  'hotel',
+  'dashboard',
   // Multi-diagram
-  'assistant.starterPrompts.libraryPlatform',
-  'assistant.starterPrompts.taskApp',
+  'libraryPlatform',
+  'taskApp',
 ];
 
-/** Pick N random prompt keys from the pool, deterministic per session. */
+/** Pick N random keys from the pool, deterministic per session. */
 function pickRandomPrompts(pool: string[], count: number): string[] {
   const shuffled = [...pool];
   let seed = Math.floor(Date.now() / 60_000);
@@ -107,7 +104,7 @@ function pickRandomPrompts(pool: string[], count: number): string[] {
   return shuffled.slice(0, count);
 }
 
-const STARTER_PROMPT_KEYS = pickRandomPrompts(ALL_STARTER_PROMPT_KEYS, 3);
+const STARTER_KEYS = pickRandomPrompts(ALL_STARTER_KEYS, 3);
 
 /* ------------------------------------------------------------------ */
 /*  Helper functions                                                   */
@@ -186,7 +183,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   /* ---- i18n ---- */
 
   const { t } = useTranslation();
-  const starterPrompts = useMemo(() => STARTER_PROMPT_KEYS.map((key) => t(key)), [t]);
+  const starters = useMemo(
+    () => STARTER_KEYS.map((key) => ({ label: t(`assistant.starterLabels.${key}`), prompt: t(`assistant.starterPrompts.${key}`) })),
+    [t],
+  );
 
   /* ---- BYOK dialog ---- */
 
@@ -237,6 +237,31 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
     void el.offsetWidth;
     el.classList.add('animate-fade-up');
   }, [entranceKey]);
+
+  // Each time the welcome screen opens, the example prompt types itself into the
+  // composer's placeholder (as on the landing's "Describe it" card). A placeholder
+  // shows with the cursor in the field, which the drawer focuses on open.
+  const samplePrompt = t('project.landing.agent.samplePrompt');
+  const [typedChars, setTypedChars] = useState(0);
+  useEffect(() => {
+    if (!sheetVisible) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+      setTypedChars(samplePrompt.length);
+      return;
+    }
+    setTypedChars(0);
+    let typed = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const step = () => {
+      typed += 1;
+      setTypedChars(typed);
+      if (typed < samplePrompt.length) timer = setTimeout(step, 70);
+    };
+    timer = setTimeout(step, 450);
+    return () => clearTimeout(timer);
+    // Replays on each open (entranceKey), not on every visibility flicker.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entranceKey, samplePrompt]);
 
   // One-time "you can drag me" hint on the handle. Plays at most once per tab
   // (sessionStorage-gated) and only when the drawer starts closed, so a
@@ -701,13 +726,45 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
   // Composer for both the welcome screen and the chat view. Mirrors the
   // widget's MessageInput wiring exactly so voice recording + transcription
   // behaves identically here (mic button is gated on `onVoiceSend`).
-  const renderComposer = (className: string) => (
+  // The composer's bar: the model the next run uses, what a change goes to (once
+  // there is an app), and the connection only while it is down.
+  const composerFooter = (
+    <>
+      <GenerationKeyChip onClick={() => setByokOpen(true)} className="h-7 min-w-0 px-2.5 text-xs" />
+      <ChangeTargetChip className="h-7 min-w-0 px-2.5 text-xs" />
+      {connectionStatus !== 'connected' && (
+        <span
+          role="status"
+          className={cn(
+            'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-medium',
+            connectionStatus === 'disconnected' || connectionStatus === 'closed'
+              ? 'bg-red-500/10 text-red-700 dark:text-red-400'
+              : 'bg-amber-500/10 text-amber-800 dark:text-amber-300',
+          )}
+        >
+          <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
+          {t(getConnectionLabelKey(connectionStatus))}
+        </span>
+      )}
+    </>
+  );
+
+  const renderComposer = (
+    className: string,
+    {
+      placeholder = t('assistant.composer.placeholder'),
+      inputClassName,
+      footer,
+    }: { placeholder?: string; inputClassName?: string; footer?: React.ReactNode } = {},
+  ) => (
     <ChatForm className={className} isPending={isGenerating} handleSubmit={handleSubmit}>
       {({ files, setFiles }) => (
         <MessageInput
           value={inputValue}
           onChange={(event) => setInputValue(event.target.value)}
-          placeholder={t('assistant.composer.placeholder')}
+          placeholder={placeholder}
+          className={inputClassName}
+          footer={footer}
           onVoiceSend={(blob) => sendVoiceMessage(blob)}
           allowAttachments
           files={files}
@@ -778,6 +835,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
           <span className="truncate">
             {showOpenFace ? t('assistant.drawer.labelOpen') : t('assistant.drawer.labelClosed')}
           </span>
+          {showOpenFace && <Kbd className="-mr-2 shrink-0 [@media(pointer:coarse)]:hidden">Esc</Kbd>}
         </div>
       </div>
 
@@ -808,7 +866,7 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
         {/* Content area */}
         <div
           className={cn(
-            'relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background shadow-[0_-12px_40px_-16px_hsl(var(--shadow-color)/calc(var(--shadow-strength)*0.2))] transition-opacity duration-300',
+            'relative mt-10 flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-[20px] border-t border-border/70 bg-background shadow-[0_-12px_40px_-16px_hsl(var(--shadow-color)/calc(var(--shadow-strength)*0.35))] transition-opacity duration-300',
             (open || isDragging) ? 'pointer-events-auto' : 'pointer-events-none',
             !open && !isDragging && 'opacity-0',
           )}
@@ -827,235 +885,85 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
             /* ================================================================ */
             /*  Welcome Screen — Main Landing                                    */
             /* ================================================================ */
-            <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden overscroll-contain pb-14">
-              {/* ---- Floating side decorations (hidden on small screens) ---- */}
-              {SHOW_FLOATING_CARDS && <div className="pointer-events-none absolute inset-0 hidden lg:block">
-                {/* Left floating cards */}
-                <div className="floating-card absolute left-[4%] top-[18%] rotate-[-6deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/30" style={{ '--float-duration': '7s', '--float-delay': '0s', '--float-rotate': '-6deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <Layers className="size-3 text-brand" />
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Class Diagram</span>
-                  </div>
-                  <div className="mt-2 flex flex-col gap-1">
-                    <div className="h-1.5 w-20 rounded-full bg-brand/10" />
-                    <div className="h-1.5 w-14 rounded-full bg-brand/7" />
-                  </div>
-                </div>
-
-                <div className="floating-card absolute left-[6%] top-[48%] rotate-[-3deg] rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/25" style={{ '--float-duration': '8s', '--float-delay': '1.5s', '--float-rotate': '-3deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <svg className="size-3 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">State Machine</span>
-                  </div>
-                  <div className="mt-2 flex gap-1.5">
-                    <div className="size-4 rounded-full border border-brand/15 bg-brand/5" />
-                    <div className="h-1.5 w-10 self-center rounded-full bg-brand/10" />
-                    <div className="size-4 rounded border border-brand/15 bg-brand/5" />
-                  </div>
-                </div>
-
-                <div className="floating-card absolute bottom-[22%] left-[3%] rotate-[2deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/20" style={{ '--float-duration': '9s', '--float-delay': '3s', '--float-rotate': '2deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <Code2 className="size-3 text-brand" />
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Django</span>
-                  </div>
-                  <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
-                    <div>class Model:</div>
-                    <div className="pl-2">name = CharField()</div>
-                  </div>
-                </div>
-
-                {/* Right floating cards */}
-                <div className="floating-card absolute right-[4%] top-[15%] rotate-[5deg] rounded-xl border border-brand/15 bg-white/40 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/30" style={{ '--float-duration': '8s', '--float-delay': '0.5s', '--float-rotate': '5deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <Palette className="size-3 text-brand" />
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">GUI Design</span>
-                  </div>
-                  <div className="mt-2 flex gap-1">
-                    <div className="h-6 w-10 rounded border border-brand/12 bg-brand/5" />
-                    <div className="h-6 flex-1 rounded border border-brand/12 bg-brand/3" />
-                  </div>
-                </div>
-
-                <div className="floating-card absolute right-[5%] top-[44%] rotate-[3deg] rounded-xl border border-brand/12 bg-white/35 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/25" style={{ '--float-duration': '7s', '--float-delay': '2s', '--float-rotate': '3deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <svg className="size-3 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">Object Diagram</span>
-                  </div>
-                  <div className="mt-2 space-y-1">
-                    <div className="h-1.5 w-16 rounded-full bg-brand/10" />
-                    <div className="h-1.5 w-12 rounded-full bg-brand/7" />
-                  </div>
-                </div>
-
-                <div className="floating-card absolute bottom-[20%] right-[3%] rotate-[-4deg] rounded-xl border border-brand/10 bg-white/30 px-4 py-3 shadow-elevation-1 backdrop-blur-sm dark:bg-slate-800/20" style={{ '--float-duration': '9s', '--float-delay': '3.5s', '--float-rotate': '-4deg' } as React.CSSProperties}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-brand/[0.12]">
-                      <Sparkles className="size-3 text-brand" />
-                    </div>
-                    <span className="text-[11px] font-semibold text-foreground/60">React App</span>
-                  </div>
-                  <div className="mt-2 flex flex-col gap-1 font-mono text-[9px] text-muted-foreground/40">
-                    <div>{'<Dashboard />'}</div>
-                    <div>{'<UserTable />'}</div>
-                  </div>
-                </div>
-              </div>}
+            <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden overscroll-contain pb-16">
+              {/* Dot field and glow at the top: the landing's "Describe it" ground. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(hsl(var(--brand)/0.2)_1.3px,transparent_1.6px)] [background-size:22px_22px] [mask-image:radial-gradient(55%_100%_at_50%_0%,#000,transparent_75%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-56 left-1/2 h-[440px] w-[640px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle_at_center,hsl(var(--brand)/0.14),transparent_65%)]"
+              />
 
               {/* Top spacer — pushes content to vertical center */}
-              <div className="flex-[1_1_10%] min-h-6" />
+              <div className="min-h-6 flex-[1_1_10%]" />
 
-              {/* Welcome content column — was max-w-2xl, now max-w-5xl (1024px) for wider screens */}
               {/* The fade-up replays each time the sheet opens: the text wrappers
                   are keyed on entranceKey (remount restarts the animation); the
                   composer wrapper restarts via a ref so draft + files survive. */}
-              <div className="relative z-10 w-full max-w-5xl px-6 sm:px-8">
+              <div className="relative z-10 w-full max-w-3xl px-6 text-center sm:px-8">
+                <p key={`entrance-kicker-${entranceKey}`} className="ui-kicker animate-fade-up tracking-[0.26em] text-brand" style={entrance(0)}>
+                  {t('project.landing.agent.kicker')}
+                </p>
 
-                {/* Brand mark + AI badge */}
-                <div key={`entrance-logo-${entranceKey}`} className="animate-fade-up flex items-center justify-center gap-3" style={entrance(0)}>
-                  <img
-                    src="/images/logo.png"
-                    alt="BESSER"
-                    className="h-9 w-auto brightness-0 opacity-70 dark:invert sm:h-10"
-                  />
-                  <a
-                    href="https://besser-agentic-framework.readthedocs.io/latest/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 rounded-full bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground ring-1 ring-border transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <Sparkles className="size-3" />
-                    {t('assistant.poweredWithBaf')}
-                  </a>
-                </div>
-
-                {/* Headline */}
                 <h1
                   key={`entrance-headline-${entranceKey}`}
-                  className="animate-fade-up mt-7 text-center font-display text-[2.25rem] leading-[1.12] tracking-tight sm:text-[2.75rem] lg:text-5xl"
+                  className="animate-fade-up mt-4 text-balance font-display text-[2.25rem] leading-[1.08] tracking-tight sm:text-[2.75rem] lg:text-5xl"
                   style={entrance(1)}
                 >
                   {t('assistant.welcome.headlinePre')}{' '}
                   <em className="text-brand">{t('assistant.welcome.headlineEmphasis')}</em> {t('assistant.welcome.headlinePost')}
                 </h1>
 
-                {/* Subtitle + connection status */}
                 <p
                   key={`entrance-subtitle-${entranceKey}`}
-                  className="animate-fade-up mt-4 text-center text-sm leading-relaxed text-muted-foreground sm:text-[15px]"
+                  className="animate-fade-up mt-4 text-sm leading-relaxed text-muted-foreground sm:text-[15px]"
                   style={entrance(2)}
                 >
                   {t('assistant.welcome.subtitle')}
-                  <span className="ml-2.5 inline-flex items-center gap-1.5 text-xs font-medium">
-                    <span className={cn('inline-block size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
-                    <span className="text-muted-foreground">{t(getConnectionLabelKey(connectionStatus))}</span>
-                  </span>
                 </p>
 
-                {/* Chat input — one bordered field (no outer panel), capped at max-w-2xl */}
+                {/* Composer: a card whose placeholder types out an example prompt (see
+                    typedChars); its bar holds the model for the next run, and the
+                    connection only when it is down. */}
                 <div
                   ref={composerEntranceRef}
-                  className="animate-fade-up mx-auto mt-9 max-w-2xl"
+                  className="animate-fade-up mx-auto mt-8 max-w-2xl text-left"
                   style={entrance(3)}
                 >
-                  <div className="rounded-xl shadow-elevation-2">
-                    {renderComposer('w-full')}
-                  </div>
-                  {/* Free-tier promo — no API key needed; link opens the shared BYOK dialog */}
-                  <p className="mt-2.5 text-center text-xs text-muted-foreground">
-                    {t('assistant.welcome.freeTier')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => setByokOpen(true)}
-                      className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:decoration-foreground"
-                    >
-                      {t('assistant.welcome.changeModel')}
-                    </button>
-                  </p>
+                  {renderComposer('w-full', {
+                    placeholder: samplePrompt.slice(0, typedChars),
+                    inputClassName: 'min-h-[8.5rem] bg-card px-4 pt-4 text-[15px] shadow-elevation-2',
+                    footer: composerFooter,
+                  })}
                 </div>
 
-                {/* Starter prompt pills */}
+                {/* Starter ideas: a short label that fills in the full prompt. */}
                 <div
-                  key={`entrance-pills-${entranceKey}`}
-                  className="animate-fade-up mt-5 flex flex-wrap justify-center gap-2"
+                  key={`entrance-starters-${entranceKey}`}
+                  className="animate-fade-up mt-6 flex flex-wrap items-center justify-center gap-2"
                   style={entrance(4)}
                 >
-                  {starterPrompts.map((prompt) => (
+                  <span className="ui-kicker mr-1 tracking-[0.2em]">{t('assistant.welcome.try')}</span>
+                  {starters.map((starter) => (
                     <button
-                      key={prompt}
+                      key={starter.label}
                       type="button"
-                      onClick={() => setInputValue(prompt)}
-                      className="rounded-full border border-brand/15 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:border-brand/30 hover:bg-brand/5 hover:text-foreground hover:shadow-sm [@media(hover:hover)]:hover:-translate-y-px"
+                      title={starter.prompt}
+                      onClick={() => setInputValue(starter.prompt)}
+                      className="h-9 rounded-lg border border-border bg-card/60 px-3.5 text-[13px] text-muted-foreground transition-[color,background-color,border-color,transform] duration-150 ease-out hover:border-brand/40 hover:bg-brand/5 hover:text-foreground active:scale-[0.97] [@media(pointer:coarse)]:h-11"
                     >
-                      {prompt}
+                      {starter.label}
                     </button>
                   ))}
                 </div>
-
-                {/* Capability cards — three branded cards (hidden; set to true to show) */}
-                {false && (
-                <div
-                  className="animate-fade-up mt-10 grid grid-cols-3 gap-3"
-                  style={entrance(5)}
-                >
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-sm dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, hsl(var(--brand) / 0.06) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Layers className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.systemDesign.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.systemDesign.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-sm dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, hsl(var(--brand) / 0.06) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Palette className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.visualInterfaces.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.visualInterfaces.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                  <Card className="capability-card group relative overflow-hidden border-brand/12 bg-white/50 backdrop-blur-sm dark:bg-slate-800/30">
-                    <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" style={{ background: 'linear-gradient(135deg, hsl(var(--brand) / 0.06) 0%, transparent 100%)' }} />
-                    <CardContent className="p-4 text-center">
-                      <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/15">
-                        <Code2 className="size-4" />
-                      </div>
-                      <p className="mt-2.5 text-xs font-medium text-muted-foreground">{t('assistant.capabilities.codeGeneration.title')}</p>
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground/60">
-                        {t('assistant.capabilities.codeGeneration.body')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-                )}
               </div>
 
-              {/* Bottom spacer + footer */}
-              <div className="flex-[1_1_8%] min-h-4" />
+              {/* Bottom spacer */}
+              <div className="min-h-4 flex-[1_1_8%]" />
               {/* Study-mode notice (regular sessions render nothing) */}
-              <PilotSessionNotice className="pb-1.5" />
-              {/* Keyboard hint: hidden on touch screens, which have no Esc key. */}
-              <p key={`entrance-hint-${entranceKey}`} className="animate-fade-up pb-4 text-center text-[11px] text-muted-foreground [@media(pointer:coarse)]:hidden" style={entrance(5)}>
-                {t('assistant.welcome.pressEscPre')} <Kbd>Esc</Kbd> {t('assistant.welcome.pressEscPost')}
-              </p>
+              <PilotSessionNotice className="relative pb-1.5" />
             </div>
           ) : (
             /* ================================================================ */
@@ -1120,17 +1028,11 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
               </div>
 
               {/* Bottom bar — kept at max-w-4xl (896px) to match messages */}
-              <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 pb-14 pt-3 backdrop-blur-md sm:px-8">
+              <div className="shrink-0 border-t border-border/40 bg-background/85 px-4 pb-[4.5rem] pt-3 backdrop-blur-md sm:px-8">
                 <div className="mx-auto w-full max-w-4xl">
                   {/* Wraps instead of overlapping on a phone; below sm the buttons show icons only. */}
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <div className="flex min-w-0 items-center gap-2 text-[11px] text-muted-foreground">
-                      <span className={cn('size-1.5 shrink-0 rounded-full', getConnectionDotClass(connectionStatus))} />
-                      <span className="shrink-0 font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
-                      <GenerationKeyChip onClick={() => setByokOpen(true)} className="min-w-0" />
-                      <ChangeTargetChip />
-                    </div>
-                    <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1208,7 +1110,10 @@ export const AssistantWorkspaceDrawer: React.FC<AssistantWorkspaceDrawerProps> =
                       </Button>
                     </div>
                   </div>
-                  {renderComposer('w-full')}
+                  {renderComposer('w-full', {
+                    inputClassName: 'min-h-[6.5rem] bg-card px-4 pt-3.5 shadow-elevation-2',
+                    footer: composerFooter,
+                  })}
                 </div>
               </div>
             </>

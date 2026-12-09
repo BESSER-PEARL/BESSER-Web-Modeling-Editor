@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Megaphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -65,7 +65,8 @@ export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ outlineButtonClass, 
       <HeaderTooltip label={triggerLabel}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`relative px-2.5 ${outlineButtonClass}`} aria-label={triggerLabel}>
-            <Sparkles className="size-4" aria-hidden="true" />
+            {/* Not a sparkle: in this app the sparkle stands for the AI assistant. */}
+            <Megaphone className="size-4" aria-hidden="true" />
             {unread > 0 && (
               <span
                 aria-hidden="true"

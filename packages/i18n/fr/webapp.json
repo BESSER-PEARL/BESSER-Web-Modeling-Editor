@@ -86,7 +86,12 @@
       "not-in-tab": "{{repo}} : GitHub n’est pas connecté dans cet onglet"
     },
     "baseGuiPage": "Page de base",
-    "selectGuiVariant": "Sélectionner la variante de page"
+    "selectGuiVariant": "Sélectionner la variante de page",
+    "view": {
+      "label": "Vue",
+      "model": "Modèle",
+      "describe": "Décrire"
+    }
   },
   "nav": {
     "editors": "Éditeurs",
@@ -1504,8 +1509,7 @@
       "headlineEmphasis": "modéliser",
       "headlinePost": "aujourd'hui ?",
       "subtitle": "Décrivez votre système en langage naturel. Obtenez des modèles, des interfaces et du code.",
-      "pressEscPre": "Appuyez sur",
-      "pressEscPost": "pour fermer",
+      "try": "Essayer",
       "freeTier": "Gratuit avec notre modèle hébergé.",
       "changeModel": "Changer de modèle"
     },
@@ -1535,7 +1539,6 @@
       "understand": "J'ai compris"
     },
     "pilotNotice": "Le mode étude de recherche est activé. Cet onglet enregistre, pour une étude de recherche, vos requêtes, ce que l'assistant en a fait, les résultats des générations ainsi que les téléchargements et actions GitHub. Il n'est actif que parce que vous avez ouvert un lien d'étude. Fermez cet onglet pour l'arrêter.",
-    "poweredWithBaf": "Propulsé par BAF",
     "capabilities": {
       "systemDesign": {
         "title": "Conception de système",
@@ -1564,6 +1567,20 @@
       "libraryPlatform": "Construire une plateforme complète de gestion de bibliothèque avec modèles et interface",
       "taskApp": "Construire une application de gestion de tâches avec modèles et interface"
     },
+    "starterLabels": {
+      "ecommerce": "E-commerce",
+      "university": "Inscriptions universitaires",
+      "hospital": "Hôpital",
+      "library": "Bibliothèque",
+      "banking": "Banque",
+      "social": "Réseau social",
+      "restaurant": "Commandes de restaurant",
+      "project": "Gestion de projet",
+      "hotel": "Réservation d'hôtel",
+      "dashboard": "Tableau de bord des stocks",
+      "libraryPlatform": "Plateforme de bibliothèque",
+      "taskApp": "Application de tâches"
+    },
     "chat": {
       "newChat": "Nouvelle conversation",
       "newConversationTitle": "Démarrer une nouvelle conversation",
@@ -1589,7 +1606,7 @@
       "pushUp": "Pousser vers le haut",
       "pullDown": "Tirer l'assistant vers le bas",
       "labelClosed": "Décrivez votre application",
-      "labelOpen": "Voir les spécifications"
+      "labelOpen": "Retour au modèle"
     },
     "generationCompleted": "Génération terminée avec succès.",
     "exportingProject": "Exportation du projet au format {{format}}…",
