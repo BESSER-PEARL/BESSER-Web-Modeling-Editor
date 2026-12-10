@@ -243,8 +243,9 @@ describe('lab run card: plan', () => {
     expect(items[0].textContent).toContain('Start here');
     expect(items[1].textContent).toContain('Offer it in the editor');
     expect(items[1].textContent).not.toContain('Start here');
-    // The whole plan can still be built as one change.
-    expect(screen.getByRole('button', { name: /Build this plan/ })).toBeTruthy();
+    // The whole plan can still be built as one change, and the button says so.
+    expect(screen.queryByRole('button', { name: /Build this plan/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Build all 2 parts as one change' })).toBeTruthy();
     fireEvent.click(split.getByRole('button', { name: 'Split into 2 issues' }));
     expect(onSplitPlan).toHaveBeenCalledWith('c2');
 

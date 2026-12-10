@@ -584,6 +584,59 @@ describe('what a lab message asks for', () => {
     expect(sent.message).toContain('(#102)');
   });
 
+  it('opens the issues itself when the plan says the user accepted the split in a message', async () => {
+    // Jordi on bootstrapped (2026-12-06): "Split in the three parts and start building" opened no issue, and his
+    // pull request of 2026-12-10 went out with Part 3 forgotten.
+    const parts = [
+      { title: 'Add value ranges to the metamodel', summary: 's', steps: ['a'], repos: ['besser'] },
+      { title: 'Enforce them in the generators', summary: 's', steps: ['b'], repos: ['besser'] },
+    ];
+    const planDone = (splitAccepted: boolean) => ({
+      event: 'done',
+      runId: RUN,
+      downloadUrl: '',
+      mode: 'modify',
+      lab: {
+        step: 'plan', changeId: CHANGE_A, title: 'Value ranges', kind: 'metamodel',
+        plan: { kind: 'metamodel', title: 'Value ranges', summary: 's', steps: ['a', 'b'], repos: ['besser'], questions: [], parts, splitAccepted },
+        modelProposal: null, repoChanges: [], checks: [], checklist: [], summary: '', stopReason: 'completed',
+        finalText: '', report: null, pullRequests: [], cost: { usd: 0, turns: 0, elapsedSeconds: 0, runs: 1 },
+        issues: [], noteProposals: [],
+      },
+    });
+    const planRun = (splitAccepted: boolean) => ({
+      controller: new AbortController(),
+      abort: () => {},
+      events: (async function* () {
+        yield { event: 'start', runId: RUN, provider: 'anthropic' };
+        yield planDone(splitAccepted);
+      })(),
+    });
+    vi.mocked(splitLabChange).mockResolvedValue({
+      issues: [
+        { repo: 'besser', number: 101, title: parts[0].title, url: 'https://github.com/o/r/issues/101' },
+        { repo: 'besser', number: 102, title: parts[1].title, url: 'https://github.com/o/r/issues/102' },
+      ],
+    });
+    vi.mocked(startLabRun).mockImplementationOnce(() => planRun(false) as never).mockImplementation(() => emptyRun() as never);
+    const api = renderHarness();
+    await openChange(CHANGE_A);
+
+    // A plan that only proposes the split leaves the choice to the user.
+    await submit(api, 'Fix issue #883');
+    await waitFor(() => expect(startLabRun).toHaveBeenCalledTimes(1));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(splitLabChange).not.toHaveBeenCalled();
+
+    vi.mocked(startLabRun).mockImplementationOnce(() => planRun(true) as never);
+    await submit(api, 'Split in the three parts and start building');
+    await waitFor(() => expect(splitLabChange).toHaveBeenCalledWith('gh-session-0123456789', CHANGE_A));
+    await waitFor(() => expect(startLabRun).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(startLabRun).mock.calls[2][0]).toMatchObject({
+      action: 'plan', changeId: CHANGE_A, issue: { repo: 'besser', number: 101 },
+    });
+  });
+
   it('says why a split failed and starts no run', async () => {
     const api = await onChange();
     act(() => labCard('plan', CHANGE_A));

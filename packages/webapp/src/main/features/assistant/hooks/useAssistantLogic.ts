@@ -783,10 +783,18 @@ export function useAssistantLogic({
   // the downstream useCallback deps in `useSpecDrivenTrigger`.
   // (`onRunFinished` is exempt: the hook stores it in a ref, so the
   // inline arrow's changing identity is harmless.)
+  // Set once `splitLabPlan` is defined below; the trigger's lab callback reads it.
+  const splitLabPlanRef = useRef<(changeId: string) => Promise<void>>(async () => {});
   const specDriven = useSpecDrivenTrigger({
     currentProjectRef,
     setMessages,
     setIsGenerating: streaming.setIsGenerating,
+    // The user accepted the plan's split in a message: open the issues as the plan card's button does.
+    onLabDone: (lab) => {
+      if (lab.step === 'plan' && lab.plan?.splitAccepted && lab.plan.parts.length > 0) {
+        void splitLabPlanRef.current(lab.changeId);
+      }
+    },
     onRunFinished: (result) => {
       // Close the agent loop: report the spec-driven run outcome back to the
       // modeling agent exactly like the deterministic trigger_generator
@@ -2310,6 +2318,7 @@ export function useAssistantLogic({
     },
     [labSignInPrompt, setMessages, t],
   );
+  splitLabPlanRef.current = splitLabPlan;
 
   // A lab review card's actions. A build step goes as a lab message whose `review` the server turns into the agent's
   // task; updating and closing change the change on the server, which writes a notice into its thread.

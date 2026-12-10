@@ -165,10 +165,12 @@ const PROJECT = {
 function Surface({
   apiRef,
   onRunFinished,
+  onLabDone,
   project = PROJECT,
 }: {
   apiRef: { current: UseSpecDrivenTriggerReturn | null };
   onRunFinished?: () => void;
+  onLabDone?: (lab: LabDone) => void;
   project?: unknown;
 }) {
   const [, setIsGenerating] = React.useState(false);
@@ -178,15 +180,16 @@ function Surface({
     setMessages: conversationStore.setMessages,
     setIsGenerating,
     onRunFinished,
+    onLabDone,
   });
   return null;
 }
 
-function mount(onRunFinished?: () => void) {
+function mount(onRunFinished?: () => void, onLabDone?: (lab: LabDone) => void) {
   const api: { current: UseSpecDrivenTriggerReturn | null } = { current: null };
   render(
     <Provider store={store}>
-      <Surface apiRef={api} onRunFinished={onRunFinished} />
+      <Surface apiRef={api} onRunFinished={onRunFinished} onLabDone={onLabDone} />
     </Provider>,
   );
   return api;
@@ -209,6 +212,20 @@ afterEach(() => {
 });
 
 describe('a lab run', () => {
+  it('hands a finished lab run to the surface, once, after the lab feature', async () => {
+    vi.mocked(startLabRun).mockReturnValue(scriptedHandle([start, labDoneEvent()]));
+    const onLabDone = vi.fn();
+    const api = mount(undefined, onLabDone);
+
+    await act(async () => {
+      await api.current!.handleLabMessage({ message: 'Add a note element', githubSession: SESSION, changeId: CHANGE });
+    });
+
+    await waitFor(() => expect(onLabDone).toHaveBeenCalledWith(LAB_DONE));
+    expect(onLabDone).toHaveBeenCalledTimes(1);
+    expect(labFeature.handleLabDone.mock.invocationCallOrder[0]).toBeLessThan(onLabDone.mock.invocationCallOrder[0]);
+  });
+
   it('streams into one run card and hands the done payload to the lab feature, with no key and no app messages', async () => {
     vi.mocked(startLabRun).mockReturnValue(scriptedHandle([start, labDoneEvent()]));
     const onRunFinished = vi.fn();
@@ -427,7 +444,7 @@ describe('a lab run', () => {
       repoChanges: [],
       checks: [],
       checklist: [],
-      plan: { kind: 'editor_element', title: 'Note', summary: 's', steps: [], repos: ['frontend'], questions: [], parts: [] },
+      plan: { kind: 'editor_element', title: 'Note', summary: 's', steps: [], repos: ['frontend'], questions: [], parts: [], splitAccepted: false },
       cost: { usd: 0.4, turns: 3, elapsedSeconds: 20, runs: 1 },
     });
     vi.mocked(startLabRun).mockImplementation(() => scriptedHandle([start, labDoneEvent(plan())]));

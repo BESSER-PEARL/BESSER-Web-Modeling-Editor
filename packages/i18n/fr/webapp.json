@@ -5446,6 +5446,7 @@
     "runCard": {
       "agentAccount": "Selon l’agent du lab",
       "answerHint": "Répondez-y ; l’agent du lab planifie ensuite la modification.",
+      "buildAllParts": "Construire les {{parts}} parties en une seule modification",
       "buildPlan": "Construire ce plan",
       "buildPlanMessage": "Construis ce plan.",
       "splitTitle": "Découpage proposé : {{parts}} modifications, dans cet ordre",

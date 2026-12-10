@@ -368,6 +368,8 @@ export interface UseSpecDrivenTriggerOptions {
    * error event, or on user abort (errorCode 'CANCELLED').
    */
   onRunFinished?: (result: SpecDrivenRunResult) => void;
+  /** A lab run finished while this tab followed it live (not when a thread is read back after a reload). */
+  onLabDone?: (lab: LabDone) => void;
 }
 
 /** One chat message for BESSER Lab. */
@@ -442,6 +444,8 @@ export function useSpecDrivenTrigger(
   // caller doesn't thrash the useCallback dep chains below.
   const onRunFinishedRef = useRef(options.onRunFinished);
   onRunFinishedRef.current = options.onRunFinished;
+  const onLabDoneRef = useRef(options.onLabDone);
+  onLabDoneRef.current = options.onLabDone;
   // `true` until a run starts, then flipped back to `true` at the first
   // terminal report — guaranteeing exactly-once semantics even when
   // overlapping terminal paths fire (e.g. abortActive + AbortError catch).
@@ -825,6 +829,7 @@ export function useSpecDrivenTrigger(
                 return prev.map((m) => (m.id === run.streamingId ? { ...m, labRun: labRunDetails(lab, planVersion) } : m));
               });
               await applyLabDone(lab, run.labSentModel);
+              onLabDoneRef.current?.(lab);
             }
             return;
           }

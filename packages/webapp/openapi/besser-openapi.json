@@ -10407,6 +10407,11 @@
             },
             "type": "array",
             "title": "Parts"
+          },
+          "splitAccepted": {
+            "type": "boolean",
+            "title": "Splitaccepted",
+            "default": false
           }
         },
         "type": "object",
@@ -10417,7 +10422,8 @@
           "steps",
           "repos",
           "questions",
-          "parts"
+          "parts",
+          "splitAccepted"
         ],
         "title": "LabPlan"
       },

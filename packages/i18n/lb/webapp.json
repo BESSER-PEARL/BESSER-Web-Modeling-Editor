@@ -5446,6 +5446,7 @@
     "runCard": {
       "agentAccount": "A de Wierder vum Lab-Agent",
       "answerHint": "Äntwer drop; de Lab-Agent plangt dann d’Ännerung.",
+      "buildAllParts": "All {{parts}} Deeler als eng Ännerung bauen",
       "buildPlan": "Dëse Plang bauen",
       "buildPlanMessage": "Bau dëse Plang.",
       "splitTitle": "Virgeschloen Opdeelung: {{parts}} Ännerungen, an dëser Reiefolleg",

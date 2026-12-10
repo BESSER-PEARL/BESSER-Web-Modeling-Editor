@@ -168,16 +168,21 @@ function usePending(action?: () => void | Promise<void>): [boolean, () => Promis
   return [pending, run]
 }
 
-/** "Build this plan", disabled while any run is in flight: the lab runs one at a time. */
-function BuildPlanButton({ changeId, onBuildPlan }: { changeId: string; onBuildPlan: LabChangeAction }) {
+/**
+ * "Build this plan", disabled while any run is in flight: the lab runs one at a time. On a plan that proposes a
+ * split it says it builds every part as one change, and gives way to "Split into N issues".
+ */
+function BuildPlanButton({ changeId, parts, onBuildPlan }: { changeId: string; parts: number; onBuildPlan: LabChangeAction }) {
   const { t } = useTranslation()
   const [building, buildPlan] = usePending(() => onBuildPlan(changeId))
   const runInFlight = useAppSelector((s) => s.specDriven.runStatus !== "idle" || selectHasLiveSpecDrivenRun(s))
   return (
     <div className="flex justify-end">
-      <Button type="button" size="xs" onClick={() => void buildPlan()} disabled={building || runInFlight}>
+      <Button type="button" size="xs" variant={parts > 0 ? "outline" : "default"} onClick={() => void buildPlan()} disabled={building || runInFlight}>
         {building ? <Loader2 className="animate-spin" /> : <Hammer />}
-        {t("lab.runCard.buildPlan", { defaultValue: "Build this plan" })}
+        {parts > 0
+          ? t("lab.runCard.buildAllParts", { defaultValue: "Build all {{parts}} parts as one change", parts })
+          : t("lab.runCard.buildPlan", { defaultValue: "Build this plan" })}
       </Button>
     </div>
   )
@@ -226,7 +231,7 @@ function PlanSplit({ lab, parts, onSplitPlan }: { lab: SpecDrivenLabView; parts:
       </p>
       {onSplitPlan ? (
         <div className="mt-1.5 flex justify-end">
-          <Button type="button" size="xs" variant="outline" onClick={() => void splitPlan()} disabled={splitting || runInFlight}>
+          <Button type="button" size="xs" onClick={() => void splitPlan()} disabled={splitting || runInFlight}>
             {splitting ? <Loader2 className="animate-spin" /> : <Split />}
             {t("lab.runCard.splitPlan", { defaultValue: "Split into {{parts}} issues", parts: parts.length })}
           </Button>
@@ -346,7 +351,7 @@ function PlanView({ lab, onBuildPlan, onSplitPlan }: { lab: SpecDrivenLabView; o
           {t("lab.runCard.answerHint", { defaultValue: "Reply to answer it; the lab agent then plans the change." })}
         </p>
       ) : null}
-      {plan && onBuildPlan && !changesNothing(lab) ? <BuildPlanButton changeId={lab.changeId} onBuildPlan={onBuildPlan} /> : null}
+      {plan && onBuildPlan && !changesNothing(lab) ? <BuildPlanButton changeId={lab.changeId} parts={plan.parts.length} onBuildPlan={onBuildPlan} /> : null}
     </section>
   )
 }

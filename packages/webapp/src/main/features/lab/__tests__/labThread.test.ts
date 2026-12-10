@@ -16,7 +16,7 @@ const done = (step: 'plan' | 'build', extra: Partial<LabDone> = {}): LabDone => 
   kind: 'editor_element',
   plan:
     step === 'plan'
-      ? { kind: 'editor_element', title: 'Note element', summary: 'Add it.', steps: ['Register it'], repos: ['frontend'], questions: [], parts: [] }
+      ? { kind: 'editor_element', title: 'Note element', summary: 'Add it.', steps: ['Register it'], repos: ['frontend'], questions: [], parts: [], splitAccepted: false }
       : null,
   modelProposal: { title: 'Note', diagramType: 'ClassDiagram', model: { type: 'ClassDiagram' } },
   repoChanges: [],

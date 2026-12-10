@@ -4121,6 +4121,11 @@ export interface components {
             questions: string[];
             /** Parts */
             parts: components["schemas"]["LabPlanPart"][];
+            /**
+             * Splitaccepted
+             * @default false
+             */
+            splitAccepted: boolean;
         };
         /**
          * LabPlanPart
