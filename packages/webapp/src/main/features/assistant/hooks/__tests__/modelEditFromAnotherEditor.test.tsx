@@ -23,7 +23,7 @@ import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { InjectionCommand } from '../../services';
-import { switchDiagramTypeThunk, workspaceReducer } from '../../../../app/store/workspaceSlice';
+import { switchDiagramIndexThunk, switchDiagramTypeThunk, workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
 import { BesserEditorProvider } from '../../../editors';
@@ -37,6 +37,7 @@ import { ModifierFactory } from '../../services/modifiers/factory';
 import '../../services/modifiers/base';
 import '../../services/converters';
 import { conversationStore } from '../assistantConversationStore';
+import { clearUndoStack, getUndoStackSize } from '../../services/undoStack';
 
 /* ---- fakes: canvas engine and WebSocket client ---- */
 
@@ -245,7 +246,8 @@ function renderWorkspace(project: BesserProject, openType: 'ClassDiagram' | 'GUI
 
   const storedClassModel = (tab = 0) =>
     ProjectStorageRepository.loadProject(project.id)!.diagrams.ClassDiagram[tab].model;
-  return { store, storedClassModel, visible: () => visibleEditor };
+  const storedGuiModel = () => ProjectStorageRepository.loadProject(project.id)!.diagrams.GUINoCodeDiagram[0].model;
+  return { store, storedClassModel, storedGuiModel, visible: () => visibleEditor };
 }
 
 const addGenre = (diagramId: string): InjectionCommand =>
@@ -420,4 +422,83 @@ describe('assistant class-diagram edit while another editor is open', () => {
     await nextCanvasEventSaved(shown);
     expect(classNames(storedClassModel())).toEqual(expect.arrayContaining(['Book', 'Genre']));
   });
+});
+
+// The edit waits up to ~3 s for the editor that shows the target diagram. A
+// tab switch by the user in that time must not send it to another diagram.
+describe('assistant class-diagram edit when the user leaves the target diagram during the wait', () => {
+  beforeEach(() => clearUndoStack());
+
+  /** GUI open after the Class editor; the class editor the assistant's switch mounts never finishes loading. */
+  async function editWhileTargetLoads(project: BesserProject) {
+    const workspace = renderWorkspace(project);
+    const { store, visible } = workspace;
+    await waitFor(() => expect(visible()).toBeDefined());
+    await act(async () => {
+      await store.dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
+    });
+    await waitFor(() => expect(visible()).toBeUndefined());
+    engine.nextReady = deferred().promise;
+
+    await waitFor(() => expect(client.onInjection).toBeDefined());
+    await act(async () => {
+      client.onInjection!(addGenre(project.diagrams.ClassDiagram[0].id));
+    });
+    // Switched, modification computed (its undo snapshot is pushed), now waiting.
+    await waitFor(() => expect(getUndoStackSize()).toBe(1));
+    expect(store.getState().workspace.activeDiagramType).toBe('ClassDiagram');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    return workspace;
+  }
+
+  async function settled() {
+    await waitFor(() => expect(replyShown() || errorShown()).toBeTruthy(), { timeout: 5000 });
+  }
+
+  it('does not write the edit into the class tab the user opens', async () => {
+    const project = libraryProject();
+    const loans = { ...createEmptyDiagram('Loans', UMLDiagramType.ClassDiagram), id: 'loans-tab' };
+    loans.model = ModifierFactory.getModifier('ClassDiagram').applyModification(loans.model as any, {
+      action: 'add_class',
+      target: { className: 'Loan' },
+      changes: { className: 'Loan' },
+    } as any) as any;
+    project.diagrams.ClassDiagram.push(loans);
+    const { store, storedClassModel, visible } = await editWhileTargetLoads(project);
+
+    await act(async () => {
+      await store.dispatch(switchDiagramIndexThunk({ diagramType: 'ClassDiagram', index: 1 })).unwrap();
+    });
+    await settled();
+
+    expect(store.getState().workspace.activeDiagram?.id).toBe('loans-tab');
+    expect(classNames(storedClassModel(1))).toEqual(['Loan']);
+    expect(classNames(storedClassModel(0))).toEqual(['Book']);
+    await waitFor(() => expect(visible()).toBeDefined());
+    expect(classNames(visible()!.model)).toEqual(['Loan']);
+    await nextCanvasEventSaved(visible()!);
+    expect(classNames(storedClassModel(1))).toEqual(['Loan']);
+    expect(errorShown()).toMatch(/nothing was changed/);
+    // Undo must not write the first tab's model into the tab now open.
+    expect(getUndoStackSize()).toBe(0);
+  }, 10000);
+
+  it('does not write the edit into the diagram of another type the user opens', async () => {
+    const project = libraryProject();
+    const guiBefore = JSON.stringify(project.diagrams.GUINoCodeDiagram[0].model);
+    const { store, storedClassModel, storedGuiModel } = await editWhileTargetLoads(project);
+
+    await act(async () => {
+      await store.dispatch(switchDiagramTypeThunk({ diagramType: 'GUINoCodeDiagram' })).unwrap();
+    });
+    await settled();
+
+    expect(store.getState().workspace.activeDiagramType).toBe('GUINoCodeDiagram');
+    expect(JSON.stringify(storedGuiModel())).toBe(guiBefore);
+    expect(classNames(storedClassModel(0))).toEqual(['Book']);
+    expect(errorShown()).toMatch(/nothing was changed/);
+    expect(getUndoStackSize()).toBe(0);
+  }, 10000);
 });
