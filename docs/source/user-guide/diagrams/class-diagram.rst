@@ -53,6 +53,25 @@ Attributes can be defined using the following format:
 *   ``address`` (defaults to public string)
 *   ``state: StateList``
 
+**Value range (int and float only):**
+
+An ``int`` or ``float`` attribute can have an optional value range, such as an
+``age`` between 0 and 130. Open the attribute's options (the sliders button on
+its row) and fill in **Min**, **Max** or both. Both fields are optional and an
+empty field means no bound. The fields only appear for ``int`` and ``float``
+attributes. On an ``int`` attribute the bounds must be whole numbers; ``1.5``
+is refused. The minimum cannot be greater than the maximum. Changing the
+attribute's type to a non-numeric one clears the range, and changing it to
+``int`` clears a bound that is not a whole number.
+
+The range is shown on the attribute row, next to the ``{id}`` markers:
+
+*   ``+ age: int {0..130}`` (both bounds)
+*   ``+ age: int {>= 0}`` or ``+ age: int {<= 130}`` (one bound)
+*   ``+ code: int {id, 1..999}`` (an identifier with a range)
+
+The generators enforce the range, as they do a simple OCL invariant.
+
 Method Format
 ~~~~~~~~~~~~~
 

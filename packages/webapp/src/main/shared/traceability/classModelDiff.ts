@@ -32,6 +32,9 @@ const PROPERTY_FIELDS: Record<string, { feature: string; absent: unknown }> = {
   isId: { feature: 'isId', absent: false },
   isExternalId: { feature: 'isExternalId', absent: false },
   defaultValue: { feature: 'defaultValue', absent: '' },
+  // The optional value range of an int or float attribute: no bound is the empty value.
+  minValue: { feature: 'minValue', absent: '' },
+  maxValue: { feature: 'maxValue', absent: '' },
 };
 
 /** A constraint name made from the start of its OCL is cut at this length. */

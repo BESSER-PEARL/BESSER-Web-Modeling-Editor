@@ -32,6 +32,10 @@ export interface ClassifierMemberLike {
   isDerived?: boolean
   isId?: boolean
   isExternalId?: boolean
+  /** Optional lower bound of an int / float attribute (inclusive). */
+  minValue?: number | null
+  /** Optional upper bound of an int / float attribute (inclusive). */
+  maxValue?: number | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   defaultValue?: any
   /**
@@ -98,6 +102,71 @@ export const parseLegacyNameFormat = (
   return { visibility, name: parsedName, attributeType }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Attribute value range (int / float only)                                    */
+/* -------------------------------------------------------------------------- */
+
+/** Only int and float attributes can carry a value range. */
+export const isRangeType = (attributeType: string | undefined): boolean =>
+  attributeType === "int" || attributeType === "float"
+
+const isBound = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value)
+
+/**
+ * The range as shown on the attribute row: `0..130` with both bounds,
+ * `>= 0` / `<= 130` with one, `null` when the type is not int / float or
+ * no bound is set.
+ */
+export const formatValueRange = (member: ClassifierMemberLike): string | null => {
+  if (!isRangeType(member.attributeType)) return null
+  const hasMin = isBound(member.minValue)
+  const hasMax = isBound(member.maxValue)
+  if (hasMin && hasMax) return `${member.minValue}..${member.maxValue}`
+  if (hasMin) return `>= ${member.minValue}`
+  if (hasMax) return `<= ${member.maxValue}`
+  return null
+}
+
+/**
+ * Read what the user typed into a Min / Max field.
+ * Returns `undefined` for an empty field (the bound is cleared), `null`
+ * for an entry that is not accepted (not a number, or a fractional number
+ * on an `int` attribute) and the number otherwise.
+ */
+export const parseRangeBound = (
+  raw: string,
+  attributeType: string | undefined
+): number | null | undefined => {
+  const text = raw.trim()
+  if (text === "") return undefined
+  const pattern =
+    attributeType === "int"
+      ? /^[+-]?\d+$/
+      : /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
+  if (!pattern.test(text)) return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : null
+}
+
+/**
+ * Patch to apply with a type change: the bounds that no longer fit the
+ * new type are cleared (`undefined`). A non-numeric type clears both, a
+ * change to `int` clears a fractional bound. Empty when nothing changes.
+ */
+export const rangePatchForTypeChange = (
+  member: Pick<ClassifierMemberLike, "minValue" | "maxValue">,
+  nextType: string | undefined
+): { minValue?: undefined; maxValue?: undefined } => {
+  const patch: { minValue?: undefined; maxValue?: undefined } = {}
+  const fits = (value: number | null | undefined) =>
+    isRangeType(nextType) &&
+    (nextType !== "int" || !isBound(value) || Number.isInteger(value))
+  if (isBound(member.minValue) && !fits(member.minValue)) patch.minValue = undefined
+  if (isBound(member.maxValue) && !fits(member.maxValue)) patch.maxValue = undefined
+  return patch
+}
+
 /**
  * Format an Object-diagram attribute row for canvas rendering.
  *
@@ -142,7 +211,11 @@ export const formatObjectMember = (
  *
  * `mode === 'ER'` — Chen-style: drops the visibility symbol and the
  *   `{id, external id}` suffix. Identifying attributes are marked with
- *   an underline at render time.
+ *   an underline at render time. An int / float attribute's value range
+ *   stays: `age: int {0..130}`.
+ *
+ * An int / float attribute with a value range gets it in the brace suffix:
+ *   `+ age: int {0..130}`, `{>= 0}`, `{<= 130}`, `{id, 0..130}`.
  *
  * When the parent class' `stereotype` is
  * `'Enumeration'`, attribute rows are enumeration *literals* — emit just
@@ -203,9 +276,12 @@ export const formatDisplayName = (
     return bareName
   }
 
+  const valueRange = formatValueRange(member)
+
   if (mode === "ER") {
     if (bareName && member.attributeType) {
-      return `${derivedPrefix}${bareName}${optionalMarker}: ${member.attributeType}${defaultSuffix}`
+      const rangeSuffix = valueRange ? ` {${valueRange}}` : ""
+      return `${derivedPrefix}${bareName}${optionalMarker}: ${member.attributeType}${defaultSuffix}${rangeSuffix}`
     }
     return `${derivedPrefix}${bareName}${optionalMarker}${defaultSuffix}`
   }
@@ -219,9 +295,12 @@ export const formatDisplayName = (
   // canonical UML display string here. This matches v3
   // `UMLClassifierMember.displayName` (`uml-classifier-member.ts:111`).
   if (bareName && member.attributeType) {
+    // The value range rides in the same brace suffix as the id markers:
+    // `{id, 0..130}`, or `{0..130}` alone.
     const idMarkers = [
       member.isId ? "id" : null,
       member.isExternalId ? "external id" : null,
+      valueRange,
     ].filter(Boolean)
     const idSuffix = idMarkers.length > 0 ? ` {${idMarkers.join(", ")}}` : ""
     return `${visSymbol} ${derivedPrefix}${bareName}${optionalMarker}: ${member.attributeType}${defaultSuffix}${idSuffix}`

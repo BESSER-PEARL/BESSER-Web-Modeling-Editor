@@ -14,6 +14,7 @@
 import type { BesserEdge, BesserNode } from '@besser/wme';
 import { DiagramConverter, PositionGenerator, generateUniqueId } from './base';
 import { normalizeType } from '../shared/typeNormalization';
+import { applyValueRange } from '../shared/valueRange';
 import { CLASS_STEREOTYPE, buildClassNode, classNodeHeight, createEmptyV4Model, directionToHandle } from '../shared/v4Builders';
 
 type ClassifierMemberRow = {
@@ -28,6 +29,8 @@ type ClassifierMemberRow = {
   implementationType?: string;
   isExternalId?: boolean;
   isId?: boolean;
+  minValue?: number;
+  maxValue?: number;
 };
 import { applyAssistantRelationshipType } from '../shared/relationshipMapping';
 
@@ -261,6 +264,8 @@ export class ClassDiagramConverter implements DiagramConverter {
       // marks it and the SQLAlchemy generator emits unique=True for it.
       if (attr.isExternalId) row.isExternalId = true;
       if (attr.isId) row.isId = true;
+      // Optional value range, only on int / float (a plain bound like "age >= 18").
+      applyValueRange(row, attr);
 
       rows.push(row);
     });

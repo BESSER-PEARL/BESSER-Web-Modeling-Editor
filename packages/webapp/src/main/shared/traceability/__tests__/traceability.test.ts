@@ -66,6 +66,29 @@ describe('diffClassModel', () => {
     expect(change).toMatchObject({ kind: 'UPDATED', elementType: 'Property', feature: 'type', oldValue: 'str', newValue: 'int' });
   });
 
+  it('reports a value range set, changed and cleared on an attribute, one bound at a time', () => {
+    const plain = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int' })]);
+    const ranged = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int', minValue: 0, maxValue: 130 })]);
+    const setChanges = diffClassModel(plain, ranged);
+    expect(setChanges.map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([
+      ['minValue', '', '0'],
+      ['maxValue', '', '130'],
+    ]);
+    const onlyMax = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int', minValue: 0, maxValue: 120 })]);
+    expect(diffClassModel(ranged, onlyMax).map((c) => [c.feature, c.oldValue, c.newValue])).toEqual([['maxValue', '130', '120']]);
+    const cleared = diffClassModel(ranged, plain);
+    expect(cleared.map((c) => [c.elementType, c.feature, c.oldValue, c.newValue])).toEqual([
+      ['Property', 'minValue', '0', ''],
+      ['Property', 'maxValue', '130', ''],
+    ]);
+  });
+
+  it('treats a bound of zero as a value, not as no bound', () => {
+    const plain = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int' })]);
+    const zero = model([cls('c1', 'Person'), attr('a1', 'c1', 'age', { attributeType: 'int', minValue: 0 })]);
+    expect(diffClassModel(plain, zero).map((c) => [c.feature, c.newValue])).toEqual([['minValue', '0']]);
+  });
+
   it('does not report associations when a class they connect is renamed', () => {
     const before = model([cls('c1', 'Library'), cls('c2', 'Book')], [assoc('r1', 'c2', 'c1')]);
     const after = model([cls('c1', 'Library'), cls('c2', 'Novel')], [assoc('r1', 'c2', 'c1')]);
