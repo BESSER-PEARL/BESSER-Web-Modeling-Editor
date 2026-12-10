@@ -5,44 +5,24 @@ import type { ElementChange, FeatureValue, Snapshot } from './modelDiff';
  * What changed between two versions of a class diagram, element by element (compared in `modelDiff.ts`).
  *
  * Only what reaches the B-UML model is compared: layout (position, size,
- * colours, paths) is ignored. A reference to
+ * colours, edge points) is ignored. A reference to
  * another element (an attribute's owner, an association end) is compared by
  * id and reported by name, so renaming a class does not show up as a change of
  * every association attached to it.
  */
 
-/** Minimal view of an Apollon model: the fields read here. */
-interface EditorElement {
-  id: string;
-  type: string;
-  name?: string;
-  owner?: string | null;
-  [field: string]: unknown;
-}
+type Data = Record<string, unknown>;
+/** A row of a classifier: an attribute, a method or an enumeration literal. */
+type Row = Data & { id?: unknown; name?: unknown };
 
-interface EditorRelationshipEnd {
-  element: string;
-  role?: string;
-  multiplicity?: string;
-  navigable?: boolean;
-}
-
-interface EditorRelationship {
-  id: string;
-  type: string;
-  name?: string;
-  source: EditorRelationshipEnd;
-  target: EditorRelationshipEnd;
-}
-
+/** Minimal view of a class diagram (v4 `{nodes, edges}`): the fields read here. */
 export interface ClassModelLike {
-  elements?: Record<string, EditorElement>;
-  relationships?: Record<string, EditorRelationship>;
+  nodes?: Array<{ id: string; type: string; data?: Data }>;
+  edges?: Array<{ id: string; type: string; source: string; target: string; data?: Data }>;
 }
 
-const CLASS_TYPES = new Set(['Class', 'AbstractClass', 'Interface']);
 const ASSOCIATION_TYPES = new Set(['ClassBidirectional', 'ClassUnidirectional', 'ClassComposition', 'ClassAggregation']);
-/** Editor field -> recorded feature, with the value the editor assumes when the field is absent
+/** Row field -> recorded feature, with the value the editor assumes when the field is absent
  *  (a model written by the assistant may omit what the canvas fills in, and that is not a change). */
 const PROPERTY_FIELDS: Record<string, { feature: string; absent: unknown }> = {
   attributeType: { feature: 'type', absent: 'str' },
@@ -75,72 +55,107 @@ const reference = (id: string | null | undefined, names: Map<string, string>): F
   display: (id && names.get(id)) || '',
 });
 
-/** The class diagram's elements that reach the B-UML model, by editor element id. */
-export function snapshotClassModel(model: ClassModelLike | null | undefined): Map<string, Snapshot> {
-  const elements = model?.elements ?? {};
-  const names = new Map(Object.values(elements).map((e) => [e.id, e.name ?? '']));
-  const result = new Map<string, Snapshot>();
+const text = (raw: unknown): string => (typeof raw === 'string' ? raw : '');
+const rowsOf = (data: Data | undefined, field: string): Row[] =>
+  (Array.isArray(data?.[field]) ? (data![field] as unknown[]) : []).filter(
+    (row): row is Row => !!row && typeof row === 'object' && typeof (row as Row).id === 'string',
+  );
+/** A class node's kind (`data.stereotype`, compared case-insensitively like the backend). */
+const kindOf = (data: Data | undefined): string => text(data?.stereotype).trim().toLowerCase();
 
-  for (const element of Object.values(elements)) {
-    const name = element.name ?? '';
-    const ownerType = element.owner ? elements[element.owner]?.type : undefined;
-    if (CLASS_TYPES.has(element.type)) {
-      result.set(element.id, {
+function constraintSnapshot(name: string, ocl: unknown): Snapshot {
+  return {
+    elementType: 'Constraint', name: constraintName(name, ocl), parentElementId: null, rank: 1,
+    features: { name: value(name), constraint: value(ocl) },
+  };
+}
+
+/**
+ * The class diagram's elements that reach the B-UML model, by the id the backend gives them: a class or
+ * enumeration node's id, an attribute, method, literal or constraint row's id, a constraint node's id, an edge's id.
+ */
+export function snapshotClassModel(model: ClassModelLike | null | undefined): Map<string, Snapshot> {
+  const nodes = Array.isArray(model?.nodes) ? model!.nodes : [];
+  const classes = nodes.filter((node) => node?.type === 'class');
+  const names = new Map<string, string>();
+  for (const node of nodes) names.set(node.id, text(node.data?.name));
+  for (const node of classes) {
+    for (const row of [...rowsOf(node.data, 'attributes'), ...rowsOf(node.data, 'methods')]) names.set(row.id as string, text(row.name));
+  }
+  const result = new Map<string, Snapshot>();
+  const members: Array<[string, Snapshot]> = [];
+
+  for (const node of nodes) {
+    if (node?.type === 'ClassOCLConstraint') {
+      result.set(node.id, constraintSnapshot(text(node.data?.name), node.data?.expression ?? node.data?.constraint));
+      continue;
+    }
+    if (node?.type !== 'class') continue;
+    const name = text(node.data?.name);
+    const kind = kindOf(node.data);
+    const isEnumeration = kind === 'enumeration';
+    result.set(node.id, isEnumeration
+      ? { elementType: 'Enumeration', name, parentElementId: null, rank: 0, features: { name: value(name) } }
+      : {
         elementType: 'Class', name, parentElementId: null, rank: 0,
-        features: { name: value(name), isAbstract: value(element.type === 'AbstractClass') },
+        features: { name: value(name), isAbstract: value(kind === 'abstract') },
       });
-    } else if (element.type === 'Enumeration') {
-      result.set(element.id, { elementType: 'Enumeration', name, parentElementId: null, rank: 0, features: { name: value(name) } });
-    } else if (element.type === 'ClassAttribute' && ownerType === 'Enumeration') {
-      result.set(element.id, {
-        elementType: 'EnumerationLiteral', name, parentElementId: element.owner ?? null, rank: 1,
-        features: { name: value(name), owner: reference(element.owner, names) },
-      });
-    } else if (element.type === 'ClassAttribute') {
-      const features: Record<string, FeatureValue> = { name: value(name), owner: reference(element.owner, names) };
-      for (const [field, { feature, absent }] of Object.entries(PROPERTY_FIELDS)) {
-        features[feature] = value(element[field], absent);
+    const owner = reference(node.id, names);
+    for (const row of rowsOf(node.data, 'attributes')) {
+      const rowName = text(row.name);
+      if (isEnumeration) {
+        members.push([row.id as string, {
+          elementType: 'EnumerationLiteral', name: rowName, parentElementId: node.id, rank: 1,
+          features: { name: value(rowName), owner },
+        }]);
+        continue;
       }
-      result.set(element.id, { elementType: 'Property', name, parentElementId: element.owner ?? null, rank: 1, features });
-    } else if (element.type === 'ClassMethod') {
-      result.set(element.id, {
-        elementType: 'Method', name, parentElementId: element.owner ?? null, rank: 1,
-        features: {
-          name: value(name), owner: reference(element.owner, names),
-          visibility: value(element.visibility, 'public'), code: value(element.code),
-        },
-      });
-    } else if (element.type === 'ClassOCLConstraint') {
-      result.set(element.id, {
-        elementType: 'Constraint', name: constraintName(name, element.constraint), parentElementId: null, rank: 1,
-        features: { name: value(name), constraint: value(element.constraint) },
-      });
+      const features: Record<string, FeatureValue> = { name: value(rowName), owner };
+      for (const [field, { feature, absent }] of Object.entries(PROPERTY_FIELDS)) features[feature] = value(row[field], absent);
+      members.push([row.id as string, { elementType: 'Property', name: rowName, parentElementId: node.id, rank: 1, features }]);
+    }
+    if (!isEnumeration) {
+      for (const row of rowsOf(node.data, 'methods')) {
+        const rowName = text(row.name);
+        members.push([row.id as string, {
+          elementType: 'Method', name: rowName, parentElementId: node.id, rank: 1,
+          features: { name: value(rowName), owner, visibility: value(row.visibility, 'public'), code: value(row.code) },
+        }]);
+      }
+    }
+    for (const row of rowsOf(node.data, 'oclConstraints')) {
+      members.push([row.id as string, constraintSnapshot(text(row.name), row.expression ?? row.constraint)]);
     }
   }
+  for (const [id, snapshot] of members) result.set(id, snapshot);
 
-  for (const rel of Object.values(model?.relationships ?? {})) {
-    const source = names.get(rel.source.element) ?? '';
-    const target = names.get(rel.target.element) ?? '';
-    if (ASSOCIATION_TYPES.has(rel.type)) {
-      result.set(rel.id, {
-        elementType: 'BinaryAssociation', name: rel.name || `${source} – ${target}`, parentElementId: null, rank: 2,
+  for (const edge of Array.isArray(model?.edges) ? model!.edges : []) {
+    if (!edge) continue;
+    const data = edge.data ?? {};
+    const source = names.get(edge.source) ?? '';
+    const target = names.get(edge.target) ?? '';
+    if (ASSOCIATION_TYPES.has(edge.type)) {
+      // A legacy unidirectional association's source end is not navigable unless it says so.
+      const sourceDefault = edge.type !== 'ClassUnidirectional';
+      result.set(edge.id, {
+        elementType: 'BinaryAssociation', name: text(data.name) || `${source} – ${target}`, parentElementId: null, rank: 2,
         features: {
-          name: value(rel.name),
-          associationKind: value(rel.type),
-          source: reference(rel.source.element, names),
-          target: reference(rel.target.element, names),
-          sourceRole: value(rel.source.role),
-          sourceMultiplicity: value(rel.source.multiplicity),
-          sourceNavigable: value(rel.source.navigable, true),
-          targetRole: value(rel.target.role),
-          targetMultiplicity: value(rel.target.multiplicity),
-          targetNavigable: value(rel.target.navigable, true),
+          name: value(data.name),
+          associationKind: value(edge.type),
+          source: reference(edge.source, names),
+          target: reference(edge.target, names),
+          sourceRole: value(data.sourceRole),
+          sourceMultiplicity: value(data.sourceMultiplicity),
+          sourceNavigable: value(data.sourceNavigable, sourceDefault),
+          targetRole: value(data.targetRole),
+          targetMultiplicity: value(data.targetMultiplicity),
+          targetNavigable: value(data.targetNavigable, true),
         },
       });
-    } else if (rel.type === 'ClassInheritance') {
-      result.set(rel.id, {
+    } else if (edge.type === 'ClassInheritance') {
+      result.set(edge.id, {
         elementType: 'Generalization', name: `${source} → ${target}`, parentElementId: null, rank: 2,
-        features: { specific: reference(rel.source.element, names), general: reference(rel.target.element, names) },
+        features: { specific: reference(edge.source, names), general: reference(edge.target, names) },
       });
     }
   }
@@ -167,7 +182,7 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\
 
 function namesElement(found: Snapshot, ref: NamedElementRef, snapshots: Map<string, Snapshot>): boolean {
   switch (found.elementType) {
-    case 'Method': // the editor names a method by its signature, `checkOut(day: int)`
+    case 'Method': // a method row is named bare; an older one by its signature, `checkOut(day: int)`
       return found.name.replace(/\(.*$/, '').trim() === ref.name && ownerMatches(found, ref, snapshots);
     case 'Constraint': // one box holds every invariant of a context: find it by the invariant's name
       return new RegExp(`\\binv\\s+${escapeRegExp(ref.name)}\\s*:`).test(found.features.constraint?.key ?? '');

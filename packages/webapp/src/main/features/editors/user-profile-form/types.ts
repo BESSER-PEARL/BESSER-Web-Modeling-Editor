@@ -4,8 +4,10 @@
  * A user profile is modelled graphically as a `UserDiagram` (boxes + attribute
  * criteria + links). The form is a second view over that exact model. These
  * types describe the in-memory shape the form manipulates before it is
- * serialised back into an Apollon `UMLModel`.
+ * serialised back into a v4 `UMLModel` (`UserModelName` nodes + `UserModelLink` edges).
  */
+
+import type { UserPersonalizationSpec } from '@besser/wme';
 
 /** Comparison operators available for an attribute criterion (mirror the editor). */
 export const OPERATORS = ['<', '<=', '==', '>=', '>'] as const;
@@ -26,6 +28,8 @@ export interface AttrValue {
   enumValues?: string[];
   operator: Operator;
   value: string;
+  /** Attribute-level personalization spec (content/presentation/modality). */
+  personalization?: UserPersonalizationSpec;
 }
 
 /** Primitive numeric types whose criteria support comparison operators. */
@@ -48,4 +52,15 @@ export interface Instance {
   icon?: string;
   attributes: AttrValue[];
   children: Record<string, Instance[]>;
+  /** Instance-level personalization spec; on the root `User` this is the profile-level spec. */
+  personalization?: UserPersonalizationSpec;
+  /**
+   * Id of the `UserModelName` node backing this instance (from the model, or
+   * minted when the instance is created in the form). Keeps node identity across
+   * a build → parse round-trip, so later writes update that box in place and a
+   * box shared by two `User` roots is emitted once.
+   */
+  boxId?: string;
+  /** Hidden container box (e.g. `Accessibility`) this instance was parsed through, if any. */
+  viaBoxId?: string;
 }

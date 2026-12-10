@@ -4,13 +4,16 @@
  * assistant) still has the application's description after a vague
  * follow-up, a failed run or a reload.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  closeRunModelOffer,
   MAX_RUN_REQUEST_LENGTH,
   readProjectLastRun,
   readProjectRunRequest,
+  readRunModelOutcome,
   recordProjectRunRequest,
+  recordRunResultModel,
   runRequestFromInstructions,
   writeProjectLastRun,
 } from '../specDrivenRunRecords';
@@ -18,6 +21,12 @@ import { localStorageSpecDrivenLastRunPrefix } from '../../../constants/constant
 import { writeLlmKey } from '../../llmKeyStorage';
 
 const RUN = 'a'.repeat(32);
+
+const serverConfig = vi.hoisted(() => ({ current: null as null | Record<string, unknown> }));
+vi.mock('../../specDrivenConfig', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../specDrivenConfig')>()),
+  peekServerSpecDrivenConfig: () => serverConfig.current,
+}));
 
 /** Instructions as the assistant frames them. */
 const framed = (original: string) =>
@@ -54,6 +63,14 @@ describe('runRequestFromInstructions', () => {
     expect(runRequestFromInstructions(framed(`${ORIGINAL}\n\n${fixNote}\n\n${FOLLOW_UP_SECTION}`))).toBe(WITH_FOLLOW_UP);
   });
 
+  it('drops the newest section when the assistant says it states nothing new', () => {
+    const retry = '## Subsequent user request, verbatim\n\nThis later request takes precedence.\n\ntry again';
+    const instructions = framed(`${WITH_FOLLOW_UP}\n\n${retry}`);
+    expect(runRequestFromInstructions(instructions, false)).toBe(WITH_FOLLOW_UP);
+    // An agent that does not send the field: kept, as before.
+    expect(runRequestFromInstructions(instructions)).toBe(`${WITH_FOLLOW_UP}\n\n${retry}`);
+  });
+
   it("keeps the user's own headings", () => {
     const described = `${ORIGINAL}\n\n## Screens\n\nA list of orders.`;
     expect(runRequestFromInstructions(framed(described))).toBe(described);
@@ -80,6 +97,13 @@ describe('the recorded run request', () => {
     recordProjectRunRequest('p1', framed(ORIGINAL));
     recordProjectRunRequest('p1', 'regenerate with fixes.');
     recordProjectRunRequest('p1', 'Generate a backend with an orders table and token login.');
+    expect(readProjectRunRequest('p1')).toBe(ORIGINAL);
+  });
+
+  it('does not keep a retry the assistant did not remember', () => {
+    // The record is sent back as the request once the assistant has lost its memory of the project.
+    const retry = '## Subsequent user request, verbatim\n\nThis later request takes precedence.\n\nfix it';
+    recordProjectRunRequest('p1', framed(`${ORIGINAL}\n\n${retry}`), false);
     expect(readProjectRunRequest('p1')).toBe(ORIGINAL);
   });
 
@@ -121,5 +145,38 @@ describe('the last-run record', () => {
       JSON.stringify({ runId: RUN, at: 1000, request: 'Build a task board.' }),
     );
     expect(readProjectLastRun('p1')).toEqual({ runId: RUN, at: 1000 });
+  });
+});
+
+describe("what became of a run's model", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const OTHER = 'b'.repeat(32);
+
+  beforeEach(() => {
+    serverConfig.current = null;
+    vi.useRealTimers();
+  });
+
+  it('is kept for a run whose seed this browser never recorded', () => {
+    recordRunResultModel(RUN, 'the run model');
+    closeRunModelOffer(OTHER);
+    expect(readRunModelOutcome(RUN)).toEqual({ resultContent: 'the run model' });
+    expect(readRunModelOutcome(OTHER)).toEqual({ closed: true });
+  });
+
+  it('is dropped once the server no longer keeps the run, and kept while that lifetime is unknown', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+    closeRunModelOffer(RUN);
+    vi.setSystemTime(new Date(Date.now() + 3 * DAY));
+
+    recordRunResultModel(OTHER, 'the run model');
+    expect(readRunModelOutcome(RUN)).toEqual({ closed: true });
+
+    serverConfig.current = { download_ttl_seconds: 3600, archive_ttl_seconds: 2 * 24 * 3600 };
+    recordRunResultModel(OTHER, 'the run model');
+    expect(readRunModelOutcome(RUN)).toEqual({});
+    expect(readRunModelOutcome(OTHER)).toEqual({ resultContent: 'the run model' });
+    vi.useRealTimers();
   });
 });

@@ -24,6 +24,13 @@ export interface ProjectMetadata {
 export interface AssistantWorkspaceContext {
   activeDiagramType: string;
   activeDiagramId?: string;
+  /**
+   * The active diagram's live model (UMLModel / GrapesJSProjectData /
+   * QuantumCircuitData depending on diagram type), read straight from the
+   * editor/modeling service when available so it never lags a render behind
+   * a just-applied change. Consumers narrow by diagram type before use.
+   */
+  activeModel?: unknown;
   projectSnapshot?: any;
   projectName?: string;
   diagramSummaries?: DiagramSummary[];
@@ -47,6 +54,8 @@ export interface AssistantWorkspaceContext {
   generationKey?: GenerationKey;
   /** The project's last Spec-Driven run known to this browser. */
   lastGeneration?: LastGeneration;
+  /** Where the next change goes, the generated app or the model; only while the project has a generated app. */
+  changeTarget?: 'app' | 'model';
 }
 
 export interface AssistantGitHubRepo {
@@ -70,11 +79,13 @@ export type AssistantActionName =
   | 'inject_complete_system'
   | 'modify_model'
   | 'switch_diagram'
+  | 'create_diagram_tab'
   | 'trigger_generator'
   | 'trigger_smart_generator'
   | 'trigger_github_import'
   | 'trigger_export'
   | 'trigger_deploy'
+  | 'trigger_github_save'
   | 'auto_generate_gui'
   | 'agent_error'
   | 'progress'
@@ -102,6 +113,9 @@ export interface AssistantLlmUsage {
   provider: string;
   inputTokens: number;
   outputTokens: number;
+  cachedTokens?: number;
+  /** Absent when a call of the turn had no price. */
+  costUsd?: number;
 }
 
 export interface ChatMessage {
@@ -111,6 +125,8 @@ export interface ChatMessage {
   isUser: boolean;
   timestamp: Date;
   diagramType?: string;
+  /** Quick-reply chips the agent attached to this message (assistant_message). */
+  suggestedActions?: unknown[];
 }
 
 export interface AgentResponse {

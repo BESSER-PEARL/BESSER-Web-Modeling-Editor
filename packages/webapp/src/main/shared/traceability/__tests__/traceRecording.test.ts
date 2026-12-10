@@ -40,8 +40,11 @@ import type { BesserProject, ProjectDiagram } from '../../types/project';
 
 const at = (second: number) => new Date(Date.UTC(2026, 10, 1, 10, 0, second)).toISOString();
 
-const el = (id: string, type: string, name: string, owner: string | null = null) => ({ id, type, name, owner, bounds: { x: 0, y: 0, width: 1, height: 1 } });
-const apollon = (...elements: ReturnType<typeof el>[]) => ({ elements: Object.fromEntries(elements.map((e) => [e.id, e])), relationships: {} });
+const el = (id: string, type: string, name: string, data: Record<string, unknown> = {}) =>
+  ({ id, type, position: { x: 0, y: 0 }, width: 1, height: 1, data: { name, ...data } });
+const uml = (...nodes: ReturnType<typeof el>[]) => ({ nodes, edges: [] });
+const classes = (...names: Array<[string, string]>) =>
+  uml(...names.map(([id, name]) => el(id, 'class', name, { attributes: [], methods: [] })));
 
 function projectWith(diagrams: Partial<Record<string, ProjectDiagram[]>>, id = `p-${Math.random()}`): BesserProject {
   return { id, name: 'P', owner: 'Ada', settings: { traceabilityEnabled: true }, currentDiagramIndices: {}, diagrams } as unknown as BesserProject;
@@ -62,7 +65,7 @@ describe('recording edits of any diagram type', () => {
   it('records an object diagram edit as a session of the editor, under an ObjectModel', async () => {
     const diagram = { id: 'od', title: 'Objects', lastUpdate: at(0) } as ProjectDiagram;
     const project = projectWith({ ObjectDiagram: [diagram] });
-    recordDiagramUpdate(project, 'ObjectDiagram', diagram, apollon(), apollon(el('o1', 'ObjectName', 'b : Book')), 'user');
+    recordDiagramUpdate(project, 'ObjectDiagram', diagram, uml(), uml(el('o1', 'objectName', 'b : Book', { attributes: [], methods: [] })), 'user');
     const trace = await traceOf(project);
     const root = trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 'od');
     expect(root).toMatchObject({ elementType: 'ObjectModel', name: 'Objects' });
@@ -73,9 +76,9 @@ describe('recording edits of any diagram type', () => {
   it('records a model generator’s write as its own session, not merged with the user’s next edit', async () => {
     const diagram = { id: 'sm', title: 'Flow', lastUpdate: at(0) } as ProjectDiagram;
     const project = projectWith({ StateMachineDiagram: [diagram] });
-    const template = apollon(el('s1', 'State', 'Idle'));
-    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, apollon(), template, { generator: MODEL_GENERATORS.template });
-    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, template, apollon(el('s1', 'State', 'Ready')), 'user');
+    const template = uml(el('s1', 'State', 'Idle', { bodies: [], fallbackBodies: [] }));
+    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, uml(), template, { generator: MODEL_GENERATORS.template });
+    recordDiagramUpdate(project, 'StateMachineDiagram', diagram, template, uml(el('s1', 'State', 'Ready', { bodies: [], fallbackBodies: [] })), 'user');
     const trace = await traceOf(project);
     expect(trace.operations.map((o) => toolNamesOf(trace, o))).toEqual([[MODEL_GENERATORS.template], ['BESSER Web Modeling Editor']]);
     expect(trace.tools.find((t) => t.name === MODEL_GENERATORS.template)?.type).toBe('ModelGenerator');
@@ -92,15 +95,15 @@ describe('recording edits of any diagram type', () => {
   });
 
   it('links derived elements from their source elements (the element lineage) through the generator’s session', async () => {
-    const bpmn = { id: 'bp', title: 'Order', lastUpdate: at(0), model: apollon(el('task', 'BPMNTask', 'Pay')) } as ProjectDiagram;
-    const derivedModel = apollon(el('comp', 'Component', 'Payment'));
+    const bpmn = { id: 'bp', title: 'Order', lastUpdate: at(0), model: uml(el('task', 'bpmnTask', 'Pay')) } as unknown as ProjectDiagram;
+    const derivedModel = uml(el('comp', 'component', 'Payment'));
     const components = {
       id: 'cp', title: 'Order — Components', lastUpdate: at(0), model: derivedModel,
       derivedFrom: { sourceDiagramId: 'bp', sourceDiagramType: 'BPMN', derivationKind: 'bpmn-to-component', derivedAt: at(0), sourceModelHash: 'h' },
-    } as ProjectDiagram;
+    } as unknown as ProjectDiagram;
     const project = projectWith({ BPMN: [bpmn], ComponentDiagram: [components] });
     const generator = MODEL_GENERATORS.bpmnToComponent;
-    recordDiagramUpdate(project, 'ComponentDiagram', components, apollon(), derivedModel, { generator });
+    recordDiagramUpdate(project, 'ComponentDiagram', components, uml(), derivedModel, { generator });
     recordElementLineage(project, 'cp', { comp: 'task' }, generator);
     const trace = await traceOf(project);
     const [session] = trace.operations;
@@ -120,8 +123,8 @@ describe('recording edits of any diagram type', () => {
     const kg = { id: 'kg', title: 'Graph', lastUpdate: at(0), model: { nodes: [{ id: 'n1', nodeType: 'class', label: 'Book' }], edges: [] } } as unknown as ProjectDiagram;
     const cd = { id: 'cd', title: 'Graph (classes)', lastUpdate: at(0) } as ProjectDiagram;
     const project = projectWith({ KnowledgeGraphDiagram: [kg], ClassDiagram: [cd] });
-    const classes = { elements: { c: { id: 'c', type: 'Class', name: 'Book' } }, relationships: {} };
-    recordDiagramUpdate(project, 'ClassDiagram', cd, undefined, classes, { generator: MODEL_GENERATORS.kgToClass, source: { diagramId: 'kg', elements: { c: 'n1' } } });
+    const books = classes(['c', 'Book']);
+    recordDiagramUpdate(project, 'ClassDiagram', cd, undefined, books, { generator: MODEL_GENERATORS.kgToClass, source: { diagramId: 'kg', elements: { c: 'n1' } } });
     const trace = await traceOf(project);
     const node = trace.artifacts.find((a) => isModelArtifact(a) && a.elementId === 'n1');
     expect(node).toMatchObject({ elementType: 'KGClass' });
@@ -156,10 +159,10 @@ describe('an assistant turn', () => {
     const project = projectWith({ ClassDiagram: [diagram] });
     await recordAssistantRequest(project, 'add a Book class');
     recordAssistantReply(project, 'answer', 'Done.');
-    const book = { elements: { b: { id: 'b', type: 'Class', name: 'Book' } }, relationships: {} };
+    const book = classes(['b', 'Book']);
     recordDiagramUpdate(project, 'ClassDiagram', diagram, {}, book, 'assistant'); // part of the turn
     vi.setSystemTime(new Date(Date.parse(at(0)) + TURN_GRACE_MS + 1000));
-    const author = { elements: { ...book.elements, a: { id: 'a', type: 'Class', name: 'Author' } }, relationships: {} };
+    const author = classes(['b', 'Book'], ['a', 'Author']);
     recordDiagramUpdate(project, 'ClassDiagram', diagram, book, author, 'assistant');
     const trace = await traceOf(project);
     const promptLinks = trace.traceLinks.filter((l) => trace.artifacts.find((a) => a.id === l.sourceId)?.type === 'PromptArtifact');
@@ -186,6 +189,25 @@ describe('an assistant turn', () => {
     expect(readLlmUsage({ model: ' m ', provider: 'openai', inputTokens: 3.4, outputTokens: -1, extra: 1 })).toEqual({ model: 'm', provider: 'openai', inputTokens: 3 });
     expect(readLlmUsage({ provider: 'openai' })).toBeUndefined();
     expect(readLlmUsage('gpt')).toBeUndefined();
+  });
+
+  it('reads the cached tokens and the cost the agent reports, when it reports them', () => {
+    // modeling-agent@b9bf297 TurnUsage.snapshot: cachedTokens always, costUsd only when every call had a price.
+    expect(readLlmUsage({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6.2, costUsd: 0.00125 }))
+      .toEqual({ model: 'm', inputTokens: 10, outputTokens: 2, cachedTokens: 6, costUsd: 0.00125 });
+    expect(readLlmUsage({ model: 'm', cachedTokens: 'x', costUsd: -1 })).toEqual({ model: 'm' });
+  });
+
+  it("reads each model's own usage when several served the turn", () => {
+    // modeling-agent TurnUsage.snapshot adds `models` when more than one model served the turn.
+    const luna = { model: 'gpt-6-luna', provider: 'openai', inputTokens: 1100, outputTokens: 100, cachedTokens: 0, costUsd: 0.00016 };
+    const sol = { model: 'gpt-6-sol', provider: 'openai', inputTokens: 3000, outputTokens: 1200, cachedTokens: 2000, costUsd: 0.0144 };
+    const report = { ...sol, inputTokens: 4100, outputTokens: 1300, costUsd: 0.01456 };
+    expect(readLlmUsage({ ...report, models: [luna, sol] })).toEqual({ ...report, models: [luna, sol] });
+    // A row that does not parse drops the breakdown (the rows must add up to the turn), not the turn.
+    expect(readLlmUsage({ ...report, models: [luna, { provider: 'openai' }] })).toEqual(report);
+    expect(readLlmUsage({ ...report, models: 'gpt-6-luna' })).toEqual(report);
+    expect(readLlmUsage({ ...report, models: [] })).toEqual(report);
   });
 });
 

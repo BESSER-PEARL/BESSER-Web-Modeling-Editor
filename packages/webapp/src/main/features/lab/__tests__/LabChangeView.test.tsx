@@ -136,14 +136,20 @@ const HOME = (login: string, isAdmin = false): LabHomeResponse => ({
 });
 
 const classModel = (...classNames: string[]) => ({
-  version: '3.0.0',
+  version: '4.0.0',
+  id: 'model',
+  title: '',
   type: 'ClassDiagram',
-  size: { width: 0, height: 0 },
-  interactive: { elements: {}, relationships: {} },
-  elements: Object.fromEntries(
-    classNames.map((name) => [`id-${name}`, { id: `id-${name}`, name, type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] }]),
-  ),
-  relationships: {},
+  nodes: classNames.map((name) => ({
+    id: `id-${name}`,
+    type: 'class',
+    position: { x: 0, y: 0 },
+    width: 160,
+    height: 100,
+    measured: { width: 160, height: 100 },
+    data: { name, stereotype: null, attributes: [], methods: [] },
+  })),
+  edges: [],
   assessments: {},
 });
 
@@ -348,7 +354,7 @@ describe('LabChangeView model', () => {
     const project = ProjectStorageRepository.loadProject(labProjectId(CHANGE_ID))!;
     const [diagram] = project.diagrams.ClassDiagram;
     expect(labProposalChangeId(diagram)).toBe(CHANGE_ID);
-    expect(Object.keys((diagram.model as { elements: object }).elements)).toEqual(['id-Note', 'id-Page']);
+    expect((diagram.model as { nodes: { id: string }[] }).nodes.map((node) => node.id)).toEqual(['id-Note', 'id-Page']);
     expect(store.getState().workspace.project?.id).toBe(labProjectId(CHANGE_ID));
     // The project is named after the change, and the proposal banner sits above the canvas.
     expect(project.name).toBe('Note element');

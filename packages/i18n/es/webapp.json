@@ -84,6 +84,13 @@
       "unknown": "{{repo}}: no se pudo acceder a GitHub",
       "unlinked": "Vincular este proyecto a un repositorio de GitHub",
       "not-in-tab": "{{repo}}: GitHub no está conectado en esta pestaña"
+    },
+    "baseGuiPage": "Página base",
+    "selectGuiVariant": "Seleccionar la variante de página",
+    "view": {
+      "label": "Vista",
+      "model": "Modelo",
+      "describe": "Describir"
     }
   },
   "nav": {
@@ -99,7 +106,7 @@
       "bpmn": "BPMN",
       "component": "Componente",
       "deployment": "Despliegue",
-      "user": "Usuario",
+      "user": "Perfil de usuario",
       "neuralNet": "Red neuronal",
       "gui": "GUI",
       "quantum": "Cuántico",
@@ -107,13 +114,14 @@
     },
     "route": {
       "settings": "Configuración",
-      "agentCustomization": "Personalización del agente",
+      "agentCustomization": "Configuración del agente",
       "agentPersonalization": "Personalización avanzada del agente",
       "agentMappings": "Asignaciones de agente",
       "agentComponents": "Componentes",
       "kgSettings": "Configuración de KG",
       "traceability": "Trazabilidad"
-    }
+    },
+    "workspace": "Espacio de trabajo"
   },
   "menu": {
     "file": {
@@ -177,7 +185,11 @@
       "connectGitHub": "Conectar GitHub para desplegar",
       "publishToRender": "Publicar en Render…",
       "connectGitHubFirstHint": "Conecta GitHub primero",
-      "goLive": "Publicar en línea desde GitHub"
+      "goLive": "Publicar en línea desde GitHub",
+      "testLink": "Obtener un enlace de prueba",
+      "testLinkNeedsWebApp": "Requiere un diagrama de clases y una GUI",
+      "showTestApp": "Mostrar la aplicación de prueba en el editor",
+      "hideTestApp": "Ocultar la aplicación de prueba"
     },
     "community": {
       "title": "Comunidad",
@@ -192,65 +204,20 @@
       "howItWorks": "¿Cómo funciona este editor?",
       "startTutorial": "Iniciar tutorial",
       "keyboardShortcuts": "Atajos de teclado",
-      "aboutBesser": "Acerca de BESSER"
+      "aboutBesser": "Acerca de BESSER",
+      "tutorials": "Tutoriales"
     }
   },
   "agentConfig": {
     "loadingTitle": "Trabajando en ello…",
-    "loadingTitle_comment": "",
     "loading": {
-      "preparing": "Preparando tu configuración…",
       "rules": "Aplicando la correspondencia predefinida basada en la literatura para recomendar una configuración adecuada.",
-      "llm": "Esto puede tardar un poco en elaborar la mejor configuración basada en LLM para el perfil de usuario seleccionado.",
-      "transform": "Esto puede tardar un poco en elaborar la mejor configuración de agente transformada y aplicarla a tu diagrama."
+      "llm": "Esto puede tardar un poco en elaborar la mejor configuración basada en LLM para el perfil de usuario seleccionado."
     },
-    "title": "Personalización del agente",
-    "subtitle": "Adapta tu agente a un perfil de usuario específico del diagrama de usuario. Ajusta cómo habla, se ve y se comporta para coincidir con esa audiencia, y luego guarda el resultado como una configuración con nombre entre las que podrás alternar más tarde.",
-    "tabsAriaLabel": "Secciones de configuración del agente",
-    "tab": {
-      "runtime": "Ejecución del agente",
-      "personalization": "Personalización"
-    },
-    "loadSavedLabel": "Cargar una personalización guardada",
-    "activeBadgeTitleFallback": "Personalización sin nombre",
-    "activeLabel": "Activa: {{name}}",
-    "unnamedShort": "Sin nombre",
-    "selectAriaLabel": "Cargar una personalización guardada",
-    "noSavedYet": "Aún no hay personalizaciones guardadas",
-    "selectSaved": "Seleccionar una personalización guardada",
-    "load": "Cargar",
-    "section": {
-      "show": "Mostrar",
-      "hide": "Ocultar"
-    },
-    "profileMapping": {
-      "title": "Asignación de perfil de usuario",
-      "description": "Selecciona el perfil de usuario que debe guiar la personalización y las propuestas de configuración automáticas.",
-      "label": "Asignación de perfil de usuario",
-      "noTabs": "Aún no hay pestañas de diagrama de usuario con modelos disponibles",
-      "selectProfile": "Seleccionar un perfil de usuario",
-      "createFirst": "Primero crea o carga una pestaña de diagrama de usuario.",
-      "statusLine": "Estado del diagrama de usuario del proyecto actual: {{status}}.",
-      "statusAvailable": "disponible",
-      "statusMissing": "falta"
-    },
-    "propose": {
-      "rules": "Proponer automáticamente la configuración usando reglas predefinidas",
-      "llm": "Proponer automáticamente la configuración usando LLMs",
-      "rag": "Proponer automáticamente la configuración basada en RAG"
-    },
-    "recommendation": {
-      "title": "Última recomendación basada en reglas predefinidas",
-      "matched_one": "{{count}} regla basada en la literatura coincide.",
-      "matched_other": "{{count}} reglas basadas en la literatura coinciden.",
-      "none": "No coincide ninguna regla específica de la literatura. Se conservaron los valores predeterminados de referencia.",
-      "signals": "Señales detectadas: edad {{age}}, idiomas {{languages}}, multilingüe {{multilingual}}.",
-      "na": "n/d",
-      "matchedRuleFallback": "Regla coincidente"
-    },
+    "title": "Configuración del agente",
+    "subtitle": "Configura la ejecución, las plataformas y las conexiones del agente.",
     "runtime": {
       "title": "Ejecución del agente",
-      "description": "Configuración de ejecución del diagrama de agente activo (plataforma, reconocimiento de intención, proveedor/modelo de LLM). Estos valores se almacenan en el propio diagrama de agente, no en el almacenamiento global.",
       "platform": "Plataforma",
       "platformWebSocket": "WebSocket",
       "platformTelegram": "Telegram",
@@ -260,8 +227,7 @@
       "intentLlmBased": "Basado en LLM",
       "llm": "LLM",
       "useDefault": "(usar predeterminado)",
-      "defineLlmHint": "Define un LLM en la sección LLMs de abajo para usarlo aquí.",
-      "defineLlmsHint": "Define los LLMs en la página <strong>Componentes del Agente</strong>.",
+      "defineLlmsHint": "Define los LLMs en la página <components>Componentes del Agente</components>.",
       "enabled": "Habilitado",
       "boolTrue": "Verdadero",
       "boolFalse": "Falso",
@@ -370,199 +336,9 @@
       },
       "enablePlatform": "Activar {{platform}}"
     },
-    "llms": {
-      "title": "LLMs",
-      "description": "LLMs disponibles para el agente.",
-      "empty": "Aún no hay LLM definidos. Haz clic en \"Agregar LLM\" para crear uno.",
-      "add": "Agregar LLM"
-    },
     "row": {
       "default": "Predeterminado",
-      "name": "Nombre",
-      "namePlaceholder": "p. ej. gpt-4o-mini",
-      "provider": "Proveedor",
-      "numPrevMessages": "Número de mensajes anteriores",
-      "ollamaBaseUrl": "URL base",
-      "ollamaModel": "Modelo",
-      "ollamaModelPlaceholder": "p.ej. llama3, mistral, qwen2.5",
-      "parameters": "Parámetros (JSON)",
-      "globalContext": "Contexto global (opcional)",
-      "globalContextPlaceholder": "Contexto a nivel de sistema añadido a cada prompt",
-      "setDefault": "Establecer como predeterminado",
-      "remove": "Eliminar",
-      "unnamedLlm": "(LLM sin nombre)",
-      "errors": {
-        "notObject": "Los parámetros deben ser un objeto JSON",
-        "invalidJson": "JSON no válido"
-      }
-    },
-    "overview": {
-      "title": "Resumen de personalización",
-      "description": "Abre una sección a la vez para mantener el mismo flujo de edición enfocado que en la versión anterior."
-    },
-    "presentation": {
-      "title": "Presentación",
-      "subtitle": "Idioma, estilo, legibilidad, voz y avatar."
-    },
-    "field": {
-      "language": "Idioma",
-      "style": "Estilo",
-      "languageComplexity": "Complejidad del lenguaje",
-      "sentenceLength": "Longitud de las frases"
-    },
-    "language": {
-      "original": "Original",
-      "english": "Inglés",
-      "spanish": "Español",
-      "french": "Francés",
-      "german": "Alemán",
-      "portuguese": "Portugués",
-      "luxembourgish": "Luxemburgués",
-      "italian": "Italiano"
-    },
-    "style": {
-      "original": "Original",
-      "formal": "Formal",
-      "informal": "Informal",
-      "friendly": "Amable",
-      "technical": "Técnico"
-    },
-    "complexity": {
-      "original": "Original",
-      "simple": "Simple",
-      "medium": "Medio",
-      "complex": "Complejo"
-    },
-    "sentence": {
-      "original": "Original",
-      "concise": "Conciso",
-      "verbose": "Extenso"
-    },
-    "useAbbreviations": "Usar abreviaturas",
-    "interface": {
-      "heading": "Estilo del texto en la interfaz",
-      "size": "Tamaño",
-      "font": "Fuente",
-      "lineSpacing": "Interlineado",
-      "alignment": "Alineación",
-      "contrast": "Contraste"
-    },
-    "font": {
-      "sans": "Sans",
-      "serif": "Serif",
-      "monospace": "Monospace",
-      "neutral": "Neutra",
-      "grotesque": "Grotesca",
-      "condensed": "Condensada"
-    },
-    "alignment": {
-      "left": "Izquierda",
-      "center": "Centro",
-      "justify": "Justificado"
-    },
-    "contrast": {
-      "low": "Bajo",
-      "medium": "Medio",
-      "high": "Alto"
-    },
-    "color": {
-      "label": "Color",
-      "help": "Elige un preajuste adecuado a distintas necesidades de accesibilidad. La muestra refleja el color realmente renderizado.",
-      "radiogroupAria": "Preajuste de color del texto",
-      "customPrefix": "Valor actual:",
-      "customSuffix": "(personalizado — elige un preajuste de arriba para reemplazarlo).",
-      "options": {
-        "default": {
-          "label": "Predeterminado (tema)",
-          "description": "Sigue el tema activo — se adapta al modo claro u oscuro."
-        },
-        "black": {
-          "label": "Negro — contraste alto",
-          "description": "Máxima legibilidad sobre fondos claros (WCAG AAA)."
-        },
-        "darkSlate": {
-          "label": "Pizarra oscura — contraste alto suave",
-          "description": "Contraste alto con menor fatiga visual para lecturas largas."
-        },
-        "slate": {
-          "label": "Pizarra — contraste medio",
-          "description": "Contraste más bajo, más suave para usuarios con baja visión en pantallas brillantes."
-        },
-        "blue": {
-          "label": "Azul — seguro para daltonismo",
-          "description": "Distinguible en la visión del color protán y deután."
-        },
-        "teal": {
-          "label": "Verde azulado — seguro para daltonismo",
-          "description": "Se percibe como un tono claro en todos los tipos comunes de visión del color."
-        },
-        "white": {
-          "label": "Blanco — para fondos oscuros",
-          "description": "Máximo contraste cuando el agente se renderiza sobre una superficie oscura."
-        }
-      }
-    },
-    "voice": {
-      "gender": "Género de la voz",
-      "male": "Masculino",
-      "female": "Femenino",
-      "ambiguous": "Ambiguo",
-      "speed": "Velocidad de la voz"
-    },
-    "avatar": {
-      "label": "Avatar",
-      "remove": "Eliminar avatar"
-    },
-    "modality": {
-      "title": "Modalidad",
-      "subtitle": "Configura texto más entrada/salida de voz opcional.",
-      "input": "Modalidades de entrada",
-      "inputAlways": "La entrada de texto siempre está habilitada.",
-      "enableSpeechInput": "Habilitar entrada de voz",
-      "output": "Modalidades de salida",
-      "outputAlways": "La salida de texto siempre está habilitada.",
-      "enableSpeechOutput": "Habilitar salida de voz"
-    },
-    "content": {
-      "title": "Contenido",
-      "subtitle": "Adapta las respuestas usando la asignación de perfil de usuario seleccionada.",
-      "adapt": "Adaptar el contenido al perfil de usuario",
-      "profileNote": "El perfil utilizado para la adaptación se selecciona en la Asignación de perfil de usuario.",
-      "enableNote": "Habilita esta opción para adaptar las respuestas generadas al perfil seleccionado y sus atributos."
-    },
-    "behavior": {
-      "title": "Comportamiento",
-      "subtitle": "Define el tiempo de respuesta y el estilo de entrega.",
-      "responseTiming": "Tiempo de respuesta"
-    },
-    "timing": {
-      "instant": "Instantáneo",
-      "delayed": "Pensamiento simulado"
-    },
-    "save": {
-      "title": "Guardar esta personalización",
-      "defaultName": "Configuración de agente predeterminada",
-      "description": "Cuando hayas terminado de rellenar el formulario de arriba, da un nombre a tu personalización y guárdala aquí. Las personalizaciones guardadas aparecen en el selector \"Cargar una personalización guardada\" en la parte superior de la página para que puedas alternar entre ellas más tarde.",
-      "nameLabel": "Nombre de la personalización",
-      "namePlaceholder": "Da un nombre a esta configuración",
-      "activeBadge": "Activa",
-      "unnamed": "Personalización sin nombre",
-      "notLinked": "Aún no está vinculada a una personalización guardada.",
-      "savedLabel": "Personalizaciones guardadas",
-      "selectCustomization": "Seleccionar una personalización",
-      "lastUpdated": "Última actualización {{date}}",
-      "loadSelected": "Cargar la seleccionada",
-      "applying": "Aplicando…",
-      "saveAndApply": "Guardar y aplicar configuración",
-      "resetDefaults": "Restablecer valores predeterminados",
-      "errors": {
-        "generic": "No se pudo guardar la configuración."
-      }
-    },
-    "yaml": {
-      "title": "Archivo de configuración del agente (config.yaml)",
-      "description": "Edite el archivo config.yaml que se incluirá al generar el agente.",
-      "linkText": "Referencia de propiedades de configuración ↗"
+      "unnamedLlm": "(LLM sin nombre)"
     },
     "yamlEditor": {
       "tab": {
@@ -650,72 +426,10 @@
         "monitoring": "monitoring"
       }
     },
-    "importExport": {
-      "title": "Importar / Exportar",
-      "description": "Descargar o subir archivos de configuración.",
-      "downloadJson": "Descargar JSON",
-      "uploadJson": "Subir JSON",
-      "uploadNote": "Subir un archivo reemplaza los valores actuales del formulario, pero no guarda automáticamente."
-    },
-    "confirm": {
-      "replace": "Reemplazar",
-      "deleteConfig": "¿Eliminar la configuración \"{{name}}\"?",
-      "overwrite": {
-        "title": "¿Reemplazar la configuración existente?",
-        "description": "Ya existe una configuración llamada \"{{name}}\". Al guardar se reemplazará."
-      },
-      "profile": {
-        "title": "¿Reemplazar la asignación de perfil de usuario existente?",
-        "description": "El perfil de usuario \"{{profile}}\" ya está asignado a la configuración \"{{existing}}\". Al guardar se reemplazará esa asignación por \"{{next}}\"."
-      },
-      "removeLlm": {
-        "title": "¿Eliminar este LLM?",
-        "description": "«{{name}}» se eliminará. Todo lo que lo use pasará al LLM predeterminado."
-      },
-      "reset": {
-        "title": "¿Restablecer los valores predeterminados?",
-        "description": "Todos los cambios sin guardar de este formulario se sustituirán por los valores predeterminados."
-      },
-      "upload": {
-        "title": "¿Reemplazar la configuración actual?",
-        "description": "Cargar «{{name}}» sobrescribirá los valores actuales del formulario."
-      }
-    },
     "noActiveDiagram": "No hay un diagrama de agente activo. Abre primero un diagrama de agente.",
     "toasts": {
-      "persistFailed": "No se pudo actualizar el diagrama de agente.",
-      "noActiveDiagram": "No hay un diagrama de agente activo.",
-      "nameBeforeDefault": "Da un nombre al LLM antes de marcarlo como predeterminado.",
-      "selectToLoad": "Selecciona una configuración para cargar.",
-      "notFound": "No se pudo encontrar la configuración seleccionada.",
-      "loaded": "Configuración \"{{name}}\" cargada.",
-      "selectToDelete": "Selecciona una configuración para eliminar.",
-      "deleted": "Configuración eliminada.",
-      "selectProfileFirst": "Primero selecciona una asignación de perfil de usuario.",
-      "profileUnavailable": "El perfil de usuario seleccionado no está disponible. Selecciona un perfil de usuario guardado válido.",
       "signInGitHub": "Inicia sesión en GitHub para usar las recomendaciones.",
-      "invalidMappingResponse": "Se recibió una respuesta de recomendación de asignación no válida del backend.",
-      "ruleRecApplied_one": "Recomendación basada en reglas aplicada ({{count}} regla coincide).",
-      "ruleRecApplied_other": "Recomendación basada en reglas aplicada ({{count}} reglas coinciden).",
-      "ruleRecAppliedNone": "Recomendación basada en reglas aplicada. No coincide ninguna regla específica, por lo que se conservaron los valores predeterminados.",
-      "mappingRecFailed": "No se pudo obtener la recomendación basada en asignación: {{message}}",
-      "mappingRecUnexpected": "Ocurrió un error inesperado al solicitar una recomendación basada en reglas predefinidas.",
-      "ragSoon": "La propuesta de configuración automática basada en RAG estará disponible pronto.",
-      "invalidRecResponse": "Se recibió una respuesta de recomendación no válida del backend.",
-      "llmRecApplied": "Recomendación basada en LLM aplicada a la configuración actual.",
-      "llmRecFailed": "No se pudo obtener la recomendación de LLM: {{message}}",
-      "llmRecUnexpected": "Ocurrió un error inesperado al solicitar una recomendación basada en LLM.",
-      "resetToDefaults": "Configuración restablecida a los valores predeterminados.",
-      "nameBeforeSave": "Proporciona un nombre de configuración antes de guardar.",
-      "openDiagramFirst": "Abre un diagrama de agente antes de guardar y aplicar.",
-      "selectProfileBeforeApply": "Selecciona un perfil de usuario para asignar antes de guardar y aplicar.",
-      "transformFailed": "No se pudo transformar el modelo de agente: {{message}}",
-      "transformTimeout": "La personalización está tardando más de lo esperado. Inténtalo de nuevo con un agente más corto o menos transformaciones.",
-      "transformApplied": "Configuración transformada, guardada y aplicada correctamente.",
-      "saveLocalFailed": "No se pudo guardar la configuración localmente.",
-      "transformUnexpected": "Ocurrió un error inesperado al transformar el modelo de agente.",
-      "uploadLoaded": "Configuración cargada desde el archivo. Recuerda guardarla si quieres tenerla en tu biblioteca.",
-      "invalidFile": "Archivo de configuración no válido."
+      "ragSoon": "La propuesta de configuración automática basada en RAG estará disponible pronto."
     }
   },
   "generation": {
@@ -771,8 +485,9 @@
       "regular": "JSON Schema estándar"
     },
     "agent": {
-      "title": "Seleccionar idiomas del agente",
-      "description": "Configura los idiomas de origen y destino para la traducción del agente.",
+      "title": "Generar agente",
+      "description": "Revisa la configuración del agente y elige las variantes personalizadas que deseas generar.",
+      "usingDefaultConfig": "Este agente usa la configuración predeterminada. Puedes cambiarla en Configuración del agente.",
       "noSavedConfig": "No se encontró ninguna configuración guardada. El agente se generará con la configuración predeterminada.",
       "configureTechnologies": "Configurar tecnologías del agente",
       "sourceLanguage": "Idioma de origen (opcional)",
@@ -782,8 +497,8 @@
       "translatedToAll": "El agente se traducirá a todos los idiomas hablados seleccionados.",
       "warningAriaLabel": "advertencia",
       "moreLanguagesWarning": "Agregar más idiomas aumentará el tiempo de generación.",
-      "systemConfiguration": "Configuración del sistema",
-      "editInAgentConfig": "Editar en Agent Config",
+      "systemConfiguration": "Configuración del agente",
+      "editInAgentConfig": "Editar configuración",
       "platform": "Plataforma",
       "platformStreamlit": "WebSocket con interfaz Streamlit",
       "platformWebSocket": "WebSocket",
@@ -792,7 +507,7 @@
       "intentRecognition": "Reconocimiento de intención",
       "classical": "Clásico",
       "llmBased": "Basado en LLM",
-      "systemConfigHint": "Estos valores provienen de la pestaña Configuración del sistema en Agent Config y se utilizan en cada generación.",
+      "systemConfigHint": "Estos ajustes provienen de la configuración del agente.",
       "personalizationStrategy": "Estrategia de personalización",
       "none": "Ninguna",
       "personalizationAll": "Personalización (todas)",
@@ -895,7 +610,6 @@
       "unknownDeploymentError": "Se produjo un error desconocido durante el despliegue",
       "noProjectAvailable": "No hay ningún proyecto disponible para la generación de código",
       "codeGenerationCompleted": "Generación de código completada con éxito",
-      "traceNotRecorded": "El código se generó, pero su traza no se registró: el backend no pudo trazar esta generación.",
       "requestTimedOut": "Se agotó el tiempo de espera de la solicitud. Vuelve a intentarlo.",
       "unknownError": "Se produjo un error desconocido",
       "createOrLoadProject": "Cree o cargue un proyecto antes de generar código.",
@@ -920,7 +634,10 @@
       "springAppNameInvalid": "El nombre de la aplicación debe ser un nombre de clase Java válido.",
       "springPackageNameInvalid": "El nombre del paquete debe ser un paquete Java válido, p. ej. com.example.",
       "openUmlBeforeDeploy": "Abre un diagrama UML antes de desplegar.",
-      "noValidPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Cree asignaciones y guarde variantes personalizadas primero."
+      "noValidPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Cree asignaciones y guarde variantes personalizadas primero.",
+      "openBpmnEditor": "Abre un diagrama BPMN antes de exportar a BPMN 2.0 XML.",
+      "qualityCheckUnavailable": "La comprobación de calidad aún no está disponible para este editor.",
+      "traceNotRecorded": "El código se generó, pero su traza no se registró: el backend no pudo trazar esta generación."
     },
     "context": {
       "djangoGeneration": "Generación de Django",
@@ -947,6 +664,11 @@
       "invalidGovernance": "Revise la política de gobernanza de la compuerta «{{gateway}}». Consulte la consola del navegador para más detalles.",
       "deploymentDiagramRequired": "No se encontró contenido en el diagrama de despliegue: añada al menos un elemento antes de generar.",
       "noLinkedAgents": "Todavía no hay ningún agente vinculado a un artefacto. Derive el diagrama de despliegue mediante BPMN → Componente para conectar los contextos de agente."
+    },
+    "readAloudAudio": {
+      "title": "¿Generar sin audio?",
+      "description": "No se pudo crear el audio de los textos de lectura en voz alta: {{reason}} ¿Desea generar la aplicación web de todos modos, sin el audio? Los textos se mantienen como texto sin formato.",
+      "confirm": "Generar sin audio"
     }
   },
   "project": {
@@ -974,6 +696,7 @@
           "toasts": {
             "failed": "Tu proyecto se creó, pero no se pudo guardar en GitHub: {{error}}",
             "saved": "Guardado en GitHub como {{repo}}.",
+            "linkedElsewhere": "{{name}} está vinculado al repositorio que eligió, así que no se guardó en uno nuevo.",
             "saving": "Guardando {{name}} en GitHub…"
           },
           "privateRepo": "Un repositorio privado llamado <repo>{{repo}}</repo> guarda tu modelo y tu código."
@@ -1146,7 +869,9 @@
         "propertiesPanel": "Panel de propiedades",
         "propertiesPanelDesc": "Usar el panel lateral derecho en lugar del cuadro emergente flotante",
         "classNotation": "Notación del diagrama de clases",
-        "classNotationDesc": "UML (predeterminado) muestra clases UML estándar; ER muestra una representación entidad/relación al estilo Chen"
+        "classNotationDesc": "UML (predeterminado) muestra clases UML estándar; ER muestra una representación entidad/relación al estilo Chen",
+        "iconView": "Vista de iconos",
+        "iconViewDesc": "Mostrar los objetos con el icono de su clase en lugar de la tabla de atributos"
       },
       "diagrams": {
         "title": "Diagramas",
@@ -1197,7 +922,7 @@
           "ObjectDiagram": "Instancias de un diagrama de clases, usadas para pruebas y validación OCL.",
           "StateMachineDiagram": "Modelado de comportamiento basado en estados.",
           "AgentDiagram": "Especificación de agente conversacional / de IA.",
-          "UserDiagram": "Actores y sus interacciones.",
+          "UserDiagram": "Perfiles de usuario (datos demográficos, accesibilidad, competencias, cultura) para la personalización.",
           "GUINoCodeDiagram": "Diseño de interfaz gráfica de usuario (inspirado en IFML).",
           "QuantumCircuitDiagram": "Especificación de programa cuántico.",
           "BPMN": "Notación de Modelo y Proceso de Negocio.",
@@ -1239,7 +964,8 @@
         "Quantum Circuit": "Circuito cuántico",
         "Neural Network": "Red neuronal",
         "Full Project": "Proyecto completo",
-        "Multi-agent": "Multiagente"
+        "Multi-agent": "Multiagente",
+        "BPMN Diagram": "Diagrama BPMN"
       },
       "confirm": {
         "title": "Diagrama existente detectado",
@@ -1284,7 +1010,36 @@
         "pitch": "Guarda tus proyectos en tus propios repositorios de GitHub",
         "connectedAs": "Conectado como {{username}}",
         "connected": "Conectado a GitHub",
-        "connect": "Conectar GitHub"
+        "connect": "Conectar GitHub",
+        "fromCode": "¿Ya tienes código? Abre un repositorio de GitHub y BESSER propone un diagrama de clases a partir de sus clases de datos.",
+        "openRepository": "Abrir un repositorio"
+      }
+    },
+    "storageCleanup": {
+      "title": "Liberar almacenamiento del navegador",
+      "description": "Los proyectos se guardan en el almacenamiento local de este navegador, que admite unos 5 MB. Selecciona proyectos antiguos para eliminarlos. Exporta antes cualquier proyecto que quieras conservar.",
+      "usage": "{{used}} usados de unos {{limit}}",
+      "empty": "No hay proyectos guardados.",
+      "openBadge": "Abierto",
+      "lastModified": "Editado el {{date}}",
+      "selectAria": "Seleccionar el proyecto {{name}} para eliminarlo",
+      "export": "Exportar",
+      "exportAria": "Exportar el proyecto {{name}} como JSON",
+      "hint": "El proyecto abierto no se puede eliminar aquí. También puedes eliminar proyectos uno a uno desde Archivo › Abrir proyecto… (icono de papelera de cada tarjeta).",
+      "deleteNone": "Eliminar selección",
+      "deleteSelected_one": "Eliminar {{count}} proyecto ({{size}})",
+      "deleteSelected_other": "Eliminar {{count}} proyectos ({{size}})",
+      "confirm": {
+        "title_one": "¿Eliminar {{count}} proyecto?",
+        "title_other": "¿Eliminar {{count}} proyectos?",
+        "description_one": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalo antes si quieres conservar una copia.",
+        "description_other": "¿Eliminar {{names}} de este navegador? Se liberan unos {{size}} y no se puede deshacer. Expórtalos antes si quieres conservar una copia."
+      },
+      "toasts": {
+        "deleted_one": "{{count}} proyecto eliminado, {{size}} liberados.",
+        "deleted_other": "{{count}} proyectos eliminados, {{size}} liberados.",
+        "deleteFailed": "No se pudieron eliminar los proyectos seleccionados.",
+        "exportFailed": "No se pudo exportar el proyecto «{{name}}»."
       }
     }
   },
@@ -1354,7 +1109,9 @@
       "repoCreationFailed": "No se pudo crear el repositorio",
       "invalidGitHubUrl": "URL de GitHub no válida. Proporciona una URL válida de un repositorio de GitHub.",
       "fetchingFromGitHub": "Obteniendo {{filename}} de GitHub…",
-      "fileNotFound": "Archivo no encontrado en GitHub. Comprueba la URL e inténtalo de nuevo.",
+      "fileNotFound": "Archivo no encontrado en GitHub, o tu cuenta de GitHub no tiene acceso a él. Comprueba la URL e inténtalo de nuevo.",
+      "privateFileConnect": "Puede que este archivo esté en un repositorio privado. Conéctate a GitHub para abrirlo.",
+      "connectToOpenFile": "Conectar con GitHub",
       "fetchFileFailed": "No se pudo obtener el archivo de GitHub: {{status}}",
       "importProjectSuccess": "Proyecto importado correctamente: {{name}}",
       "importModelFailed": "No se pudo importar el modelo de GitHub",
@@ -1378,6 +1135,17 @@
       "noRepositories": "No se cargó ningún repositorio. Es posible que la solicitud haya fallado.",
       "privateRepoOption": "{{name}} (privado)",
       "publicWarning": "Este repositorio será público. Cualquiera podrá ver el código generado y el modelo.",
+      "chatInRepo": "Guardar la conversación con el asistente en el repositorio",
+      "chatInRepoHint_one": "La conversación ({{count}} mensaje) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Desmarca para dejarla fuera de los guardados de este proyecto; su traza, que contiene las peticiones de la conversación, también se deja fuera. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "chatInRepoHint_other": "La conversación ({{count}} mensajes) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Desmarca para dejarla fuera de los guardados de este proyecto; su traza, que contiene las peticiones de la conversación, también se deja fuera. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "chatAndTraceInRepo": "Guardar la conversación con el asistente y la traza del proyecto en el repositorio",
+      "traceInRepo": "Guardar la traza del proyecto en el repositorio",
+      "traceInRepoHint_one": "La traza del proyecto ({{count}} paso registrado) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores. Desmarca para dejarla fuera de los guardados de este proyecto. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "traceInRepoHint_other": "La traza del proyecto ({{count}} pasos registrados) se guarda con el modelo en buml/diagrams.json, donde cualquiera que vea el repositorio puede leerla. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores. Desmarca para dejarla fuera de los guardados de este proyecto. Los totales de uso (modelos, tokens y coste) se siguen guardando.",
+      "traceAlsoHint_one": "La traza del proyecto ({{count}} paso registrado) también se guarda allí. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores.",
+      "traceAlsoHint_other": "La traza del proyecto ({{count}} pasos registrados) también se guarda allí. Contiene todas las peticiones enviadas al asistente, también las de conversaciones anteriores.",
+      "defaultProjectName": "El proyecto aún tiene el nombre predeterminado \"{{name}}\", que el repositorio conserva. Cambia el nombre del proyecto para darle uno propio.",
+      "defaultDiagramTitle": "El diagrama de clases aún tiene el título predeterminado \"{{title}}\", que la aplicación generada usa para nombrar su archivo de base de datos. Cambia el nombre del diagrama y genera de nuevo.",
       "pushUpdate": "Subir actualización",
       "repushHint": "Volver a subir actualiza este repositorio.",
       "selectRepository": "Selecciona un repositorio…",
@@ -1661,6 +1429,10 @@
       "signInHint": "Conecta GitHub en esta pestaña para enviar el código generado al repositorio.",
       "connectFirst": "Conecta GitHub en esta pestaña para enviar el código generado; la tarjeta de la ejecución puede enviarlo más tarde.",
       "commitMessage": "Añadir el código generado por el Spec-Driven Agent de BESSER"
+    },
+    "generatedCode": {
+      "offer": "¿Guardar también este código en GitHub?",
+      "save": "Guardar en GitHub"
     }
   },
   "assistant": {
@@ -1737,8 +1509,7 @@
       "headlineEmphasis": "modelar",
       "headlinePost": "hoy?",
       "subtitle": "Describe tu sistema en lenguaje natural. Obtén modelos, interfaces y código.",
-      "pressEscPre": "Pulsa",
-      "pressEscPost": "para cerrar",
+      "try": "Probar",
       "freeTier": "Gratis con nuestro modelo alojado.",
       "changeModel": "Cambiar el modelo"
     },
@@ -1768,7 +1539,6 @@
       "understand": "Entendido"
     },
     "pilotNotice": "El modo de estudio de investigación está activado. Esta pestaña registra, para un estudio de investigación, tus peticiones, lo que el asistente hizo con ellas, los resultados de las generaciones y las descargas o acciones de GitHub. Solo está activo porque abriste un enlace de estudio. Cierra esta pestaña para detenerlo.",
-    "poweredWithBaf": "Impulsado por BAF",
     "capabilities": {
       "systemDesign": {
         "title": "Diseño de sistemas",
@@ -1797,9 +1567,27 @@
       "libraryPlatform": "Construir una plataforma completa de gestión de biblioteca con modelos e interfaz",
       "taskApp": "Construir una aplicación de gestión de tareas con modelos e interfaz"
     },
+    "starterLabels": {
+      "ecommerce": "Comercio electrónico",
+      "university": "Matrícula universitaria",
+      "hospital": "Hospital",
+      "library": "Biblioteca",
+      "banking": "Banca",
+      "social": "Red social",
+      "restaurant": "Pedidos de restaurante",
+      "project": "Gestión de proyectos",
+      "hotel": "Reserva de hotel",
+      "dashboard": "Panel de inventario",
+      "libraryPlatform": "Plataforma de biblioteca",
+      "taskApp": "App de tareas"
+    },
     "chat": {
       "newChat": "Nuevo chat",
       "newConversationTitle": "Iniciar una nueva conversación",
+      "newChatConfirm": "¿Iniciar un nuevo chat? Se borrará la conversación actual.",
+      "newChatConfirmWithRun": "¿Iniciar un nuevo chat? Se borrará la conversación actual y se detendrá la generación en curso.",
+      "explainModel": "Explicar este modelo",
+      "explainModelTitle": "Obtén un resumen en lenguaje sencillo de tu modelo: los elementos principales que describe y cómo se relacionan",
       "moreActions": "Más acciones",
       "yourModel": "Tu modelo",
       "hideYourModel": "Ocultar tu modelo",
@@ -1807,11 +1595,10 @@
       "useOwnApiKey": "Usar tu propia clave API",
       "reportIssue": "Informar de un problema",
       "addApiKey": "Añadir tu clave API",
-      "openTrace": "Abrir la traza",
-      "newChatConfirm": "¿Iniciar un chat nuevo? Se borrará la conversación actual.",
-      "newChatConfirmWithRun": "¿Iniciar un chat nuevo? Se borrará la conversación actual y se detendrá la generación en curso.",
-      "explainModel": "Explicar este modelo",
-      "explainModelTitle": "Obtén un resumen claro de tu modelo: lo que representa y cómo se relaciona"
+      "autoScroll": "Desplazamiento automático",
+      "autoScrollOn": "Desplazamiento automático activado: los mensajes nuevos se muestran",
+      "autoScrollOff": "Desplazamiento automático desactivado: el chat se queda donde está",
+      "openTrace": "Abrir la traza"
     },
     "drawer": {
       "pushToClose": "Empuja hacia abajo para cerrar el asistente",
@@ -1819,7 +1606,7 @@
       "pushUp": "Empujar hacia arriba",
       "pullDown": "Tirar del asistente hacia abajo",
       "labelClosed": "Describe tu aplicación",
-      "labelOpen": "Ver las especificaciones"
+      "labelOpen": "Volver al modelo"
     },
     "generationCompleted": "Generación completada correctamente.",
     "exportingProject": "Exportando el proyecto como {{format}}…",
@@ -1901,14 +1688,63 @@
         "filesChanged_other": "{{count}} archivos modificados",
         "showAll": "Mostrar los {{count}}",
         "more": "y {{count}} más"
+      },
+      "verification": {
+        "summaryFoundInCode": "{{count}} encontrados en el código",
+        "foundInCode": {
+          "label": "Encontrado en el código, no ejecutado",
+          "blurb": "Su fuente está citada, pero ninguna llamada a la aplicación en ejecución lo alcanzó.",
+          "empty": "Nada se apoya solo en una cita de la fuente."
+        },
+        "summaryFailed": "{{count}} ejecutados y fallidos",
+        "failed": {
+          "label": "Ejecutado y fallido",
+          "blurb": "Una prueba escrita por el agente se ejecutó contra la aplicación y falló; la prueba o la aplicación pueden estar mal.",
+          "empty": "Ninguna prueba ejecutada contra la aplicación falló."
+        },
+        "checksOff": "No se comprueba en este servidor: {{checks}}",
+        "verifiedBlurb": "Ejercitado por una llamada a la aplicación en ejecución, con la evidencia.",
+        "footer": "Verificado significa que una llamada a la aplicación en ejecución lo ejercitó. Encontrado en el código significa que su fuente está citada, pero nada lo ejecutó. No se pudo verificar significa que no hay evidencia en ningún sentido — no es un aprobado."
       }
     },
+    "modelOverview": {
+      "title": "Tu modelo",
+      "close": "Cerrar la vista general del modelo",
+      "empty": "Aún no hay nada modelado: pide al asistente que cree un sistema y el plano aparecerá aquí.",
+      "dataModel": "Modelo de datos",
+      "relationships": "Relaciones",
+      "screens": "Pantallas",
+      "constraints": "Restricciones",
+      "unnamed": "Sin nombre",
+      "page": "Página",
+      "kinds": {
+        "class": "clase",
+        "enum": "enumeración",
+        "interface": "interfaz",
+        "abstract": "abstracta"
+      },
+      "relationKinds": {
+        "association": "asociación",
+        "inheritance": "herencia",
+        "composition": "composición",
+        "aggregation": "agregación",
+        "realization": "realización",
+        "dependency": "dependencia"
+      }
+    },
+    "openingGitHubSave": "Abriendo «Guardar en GitHub».",
     "generationKey": {
       "own": "{{provider}} · {{model}}",
       "defaultModel": "modelo predeterminado",
       "free": "Modelo gratuito",
       "none": "Sin clave API",
       "title": "Próxima generación: {{label}}. Haz clic para cambiar."
+    },
+    "changeTarget": {
+      "app": "Los cambios van a: la aplicación",
+      "model": "Los cambios van a: el modelo",
+      "appTitle": "Tu próximo cambio va a la aplicación generada (su código). Haz clic para cambiar los diagramas en su lugar.",
+      "modelTitle": "Tu próximo cambio va al modelo (los diagramas). Haz clic para cambiar la aplicación generada en su lugar."
     },
     "runCard": {
       "notifyMe": "Avisarme cuando termine",
@@ -1920,25 +1756,68 @@
       "lifetimeHours_one": "{{count}} hora",
       "lifetimeHours_other": "{{count}} horas",
       "generateAgain": "Generar de nuevo",
+      "resume": "Reanudar",
+      "resumeHint": "El servidor ha conservado el progreso de esta ejecución: puede continuar desde el último paso guardado.",
+      "introModify": "Aplicando los cambios solicitados a tu aplicación…",
+      "introGenerate": "Generando tu aplicación a partir de tus especificaciones…",
       "rebuildAfterExpiry": "La ejecución anterior ya no se puede editar sobre sí misma, así que la aplicación se reconstruye a partir del modelo y de la petición original.",
+      "droppedEvents": "Se omitieron algunas actualizaciones de texto en vivo. El resultado final no se ve afectado.",
+      "lostEvents": "No se pudieron mostrar algunas actualizaciones de progreso. El resultado final y la descarga no se ven afectados; vuelve a abrir la ejecución para ver su resultado registrado.",
       "downloadUntil": "Descarga disponible hasta las {{time}}.",
       "downloadAndGithubUntil": "Descarga disponible hasta las {{download}}; guardar en GitHub hasta las {{github}}.",
-      "expiredNoLifetime": "Este resultado ya no está disponible en el servidor. Vuelve a generar para obtener una nueva copia."
+      "expiredNoLifetime": "Este resultado ya no está disponible en el servidor. Vuelve a generar para obtener una nueva copia.",
+      "checklist": "Lista de tareas: {{done}} de {{total}} hechas",
+      "checklistBlocked": "{{count}} bloqueadas",
+      "checklistState": {
+        "open": "Pendiente",
+        "done": "Hecha",
+        "blocked": "Bloqueada",
+        "dropped": "Descartada, no se pidió"
+      },
+      "stoppedTitle": "Detenido — archivos conservados",
+      "stoppedBeforeChecks": "Detuviste esta ejecución antes de sus comprobaciones finales: los archivos que escribió se conservan, pero no se compiló, arrancó ni comprobó nada. Una edición posterior parte de ellos.",
+      "stoppedDuringChecks": "Detuviste esta ejecución durante sus comprobaciones finales: los archivos que escribió se conservan y solo se listan las comprobaciones que terminaron. Una edición posterior parte de ellos.",
+      "finishNow": "Terminar ahora",
+      "finishing": "Terminando…",
+      "showEarlierNotes": "Mostrar las notas anteriores",
+      "hideEarlierNotes": "Ocultar las notas anteriores",
+      "finishNowHint": "Dejar de trabajar y ejecutar las comprobaciones finales sobre lo que ha hecho el agente, para obtener un resultado comprobado.",
+      "finishNowChecksBegun": "Las comprobaciones finales ya han empezado.",
+      "finishingNote": "El agente se detiene en su próximo paso y ejecuta las comprobaciones finales sobre lo que tiene.",
+      "finishNowFailed": "No se pudo contactar con la ejecución; sigue trabajando. Vuelve a intentarlo o detenla.",
+      "finishedEarly": "Pediste que esta ejecución terminara antes: dejó de trabajar y ejecutó sus comprobaciones finales sobre lo que tenía. Los puntos de la lista que quedaron pendientes no se hicieron.",
+      "modelOffer": {
+        "title": "La ejecución añadió al modelo",
+        "intro": "Tu diagrama aún no lo muestra.",
+        "editedWarning": "Tu diagrama cambió después de que empezara esta ejecución, o el editor no puede saberlo. Reemplazarlo pone el diagrama de clases de la ejecución en lugar del tuyo: se pierden los cambios que le hiciste desde que empezó la ejecución.",
+        "update": "Actualizar mi diagrama",
+        "replace": "Reemplazar mi diagrama",
+        "notNow": "Ahora no",
+        "show": "Mostrar lo que la ejecución añadió al modelo",
+        "updated": "Tu diagrama ahora incluye lo que la ejecución añadió al modelo.",
+        "expired": "El modelo de la ejecución ya no está en el servidor. Genera de nuevo para obtenerlo.",
+        "failed": "No se pudo cargar el modelo de la ejecución.",
+        "diagramGone": "El diagrama de clases que cambió esta ejecución ya no está en el proyecto.",
+        "invalidModel": "No se pudo leer el modelo de la ejecución."
+      }
     },
     "runFinished": {
       "titleMarker": {
         "success": "(Listo)",
         "incomplete": "(Incompleto)",
+        "unresolved": "(Bloqueos pendientes)",
         "failed": "(Error)"
       },
       "notificationTitle": {
         "success": "Generación terminada",
         "incomplete": "Generación incompleta",
+        "unresolved": "Generación terminada con bloqueos",
         "failed": "La generación falló"
       },
       "notificationBody": {
         "success": "{{project}}: la aplicación está lista para descargar.",
         "incomplete": "{{project}}: la ejecución se detuvo antes de tiempo. Su resultado se puede revisar.",
+        "unresolved": "{{project}}: la ejecución terminó con bloqueos sin resolver. Su resultado se puede revisar.",
         "failed": "{{project}}: la ejecución falló. Abre la pestaña para ver los detalles."
       },
       "untitledProject": "Tu proyecto"
@@ -1950,6 +1829,12 @@
       "unknownKey": "la clave o el nivel gratuito configurado para las generaciones"
     },
     "runTrace": {
+      "toolStatus": {
+        "executing": "Iniciada",
+        "done": "Completada",
+        "error": "Fallida",
+        "skipped": "Omitida"
+      },
       "firstCheck": "Primera comprobación",
       "recheck": "Nueva comprobación tras el intento de corrección {{attempt}}",
       "restored": "Se entregó la mejor versión anterior",
@@ -1969,7 +1854,21 @@
       "turns_one": "{{count}} turno",
       "turns_other": "{{count}} turnos",
       "stats": "Duración, turnos del LLM y coste estimado de este paso",
-      "costEstimate": "Estimado a partir de los tokens a precios de lista. Aproximado, no es una factura."
+      "costEstimate": "Estimado a partir de los tokens a precios de lista. Aproximado, no es una factura.",
+      "stepElapsed": "{{duration}} en este paso"
+    },
+    "changes": {
+      "title": "Cambiado por el asistente",
+      "added": "Añadido: {{items}}",
+      "modified": "Cambiado: {{items}}",
+      "deleted": "Eliminado: {{items}}",
+      "earlier": "Los cambios anteriores del asistente se marcan más tenues.",
+      "clear": "Borrar marcas",
+      "chip": {
+        "added": "Nuevo",
+        "modified": "Cambiado",
+        "deleted": "Eliminado"
+      }
     }
   },
   "deploy": {
@@ -2025,6 +1924,7 @@
       "manualSyncBody": ". Eso redespliega cada servicio del blueprint (backend, frontend, agentes) desde el último commit con un solo clic. El autodespliegue de Render puede pasar por alto los envíos cuando la app de GitHub no tiene acceso al repositorio, por lo que Manual Sync es la vía fiable.",
       "manualSyncBodyAgent": ". Eso redespliega cada servicio del blueprint desde el último commit con un solo clic. El autodespliegue de Render puede pasar por alto los envíos cuando la app de GitHub no tiene acceso al repositorio, por lo que Manual Sync es la vía fiable.",
       "openLiveAgent": "Abrir agente en vivo",
+      "liveAfterApply": "Estará en línea unos minutos después de hacer clic en Apply en Render.",
       "openLiveApp": "Abrir aplicación en vivo",
       "openRenderDeployment": "Abrir despliegue de Render",
       "openBlueprint": "Abrir Blueprint de Render",
@@ -2039,7 +1939,67 @@
       "noProjectAvailable": "No hay ningún proyecto disponible para desplegar.",
       "githubSessionNotFound": "No se encontró la sesión de GitHub. Vuelve a conectarte.",
       "repoNameRequired": "El nombre del repositorio es obligatorio.",
-      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción."
+      "noPersonalizationMappings": "No se encontraron asignaciones de personalización válidas. Guarda las variantes personalizadas antes de activar esta opción.",
+      "personalizationInvalid": "No se pudo preparar la personalización para el despliegue. Revisa que los perfiles de usuario no tengan ajustes contradictorios e inténtalo de nuevo."
+    },
+    "testLink": {
+      "title": "Enlace de prueba",
+      "description": "La aplicación web de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
+      "anyone": "Cualquiera que tenga el enlace puede abrir la aplicación.",
+      "testDataOnly": "Use solo datos de prueba inventados: nada personal ni confidencial.",
+      "noData": "La aplicación empieza sin datos.",
+      "removedAfter": "Se elimina después de {{duration}}.",
+      "removedLater": "Se elimina automáticamente después de un tiempo limitado.",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} horas",
+      "get": "Obtener un enlace de prueba",
+      "checking": "Comprobando el enlace de prueba…",
+      "deploying": "Desplegando la aplicación web…",
+      "deployingHint": "Tarda unos 20 segundos. Puede cerrar esta ventana; el despliegue continúa.",
+      "ready": "Su enlace de prueba está listo.",
+      "open": "Abrir la aplicación",
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "expires": "En línea hasta el {{date}}",
+      "redeployHint": "Volver a desplegar sustituye la aplicación por la aplicación web generada a partir del modelo.",
+      "deployAgain": "Volver a desplegar",
+      "remove": "Eliminar",
+      "removed": "Se ha eliminado el enlace de prueba.",
+      "failedFallback": "No se ha podido desplegar la aplicación.",
+      "expired": "Este enlace de prueba ha caducado o se ha eliminado. Uno nuevo tendrá una dirección nueva.",
+      "dataOnUpdate": "Tras una actualización, la aplicación conserva sus datos si solo ha cambiado su aspecto, y empieza vacía si ha cambiado su modelo de datos o su backend.",
+      "fromGenerator": "Generada a partir del modelo",
+      "fromAgentRun": "Escrita por el Spec-Driven Agent",
+      "errorDetails": "Detalles",
+      "previousStillOnline": "La versión anterior sigue en línea.",
+      "tryApp": "Probar la aplicación",
+      "updateAnyway": "Actualizar la aplicación de prueba de todos modos",
+      "updateAnywayHint": "Esta ejecución ha informado de problemas, por lo que la aplicación de prueba no se ha actualizado automáticamente.",
+      "replaceAgentAppTitle": "¿Sustituir la aplicación del agente?",
+      "replaceAgentApp": "La aplicación que escribió el Spec-Driven Agent se sustituirá por la aplicación web generada a partir del modelo.",
+      "replace": "Sustituir"
+    },
+    "appPreview": {
+      "title": "Aplicación de prueba",
+      "show": "Mostrar en el editor",
+      "frameTitle": "La aplicación de prueba del proyecto",
+      "reload": "Recargar la aplicación",
+      "openInNewTab": "Abrir en una pestaña nueva",
+      "close": "Cerrar el panel",
+      "noApp": "Este proyecto aún no tiene una aplicación de prueba.",
+      "noAppHint": "Obtenga un enlace de prueba para desplegar la aplicación web generada a partir de este proyecto y pruébela aquí, junto al modelo.",
+      "deployingHint": "Tarda unos 20 segundos. La aplicación aparece aquí cuando está lista.",
+      "loading": "Cargando la aplicación…",
+      "resize": "Cambiar el tamaño del panel de la aplicación de prueba",
+      "updating": "Actualizando la aplicación de prueba…",
+      "updatingHint": "La versión actual sigue en línea hasta que la nueva esté lista.",
+      "updateFailed": "La actualización ha fallado. La versión anterior sigue funcionando.",
+      "remove": "Eliminar la aplicación de prueba",
+      "removeTitle": "¿Eliminar la aplicación de prueba?",
+      "removeDescription": "El enlace deja de funcionar y los datos de la aplicación se eliminan. Puede volver a desplegarla más tarde.",
+      "dismissWarning": "Descartar el aviso"
     }
   },
   "diagramTypes": {
@@ -2400,7 +2360,22 @@
     "appErrorBoundary": {
       "title": "Algo salió mal",
       "description": "Ha ocurrido un error inesperado. Por favor, intenta recargar la aplicación.",
-      "reload": "Recargar aplicación"
+      "reload": "Recargar aplicación",
+      "downloadBackup": "Descargar una copia de seguridad de mis proyectos",
+      "backupFailed": "No se pudo crear la copia de seguridad: este navegador no permite al editor leer su almacenamiento.",
+      "resetLink": "Restablecer los datos locales…",
+      "confirmTitle": "¿Eliminar todo lo que el editor guarda en este navegador?",
+      "confirmBody": "Esto elimina todos los proyectos guardados en este navegador, con sus conversaciones con el asistente, enlaces de GitHub, configuraciones de agentes y perfiles de usuario. El editor guarda una copia de seguridad en este navegador y ofrece restaurarla en la próxima carga; una vez eliminada esa copia, o si se borran los datos del sitio del navegador, no se puede deshacer. Descarga primero una copia de seguridad si quizá quieras recuperarlos.",
+      "confirmReset": "Eliminar los datos locales y recargar",
+      "cancel": "Cancelar",
+      "noRoomForCopy": "El editor no pudo guardar una copia de seguridad interna en este navegador (probablemente su almacenamiento está lleno), así que esta eliminación no se podría deshacer. Descarga la copia de seguridad antes de continuar.",
+      "recoveryNotice": "Tus datos locales se han restablecido. El editor guardó en este navegador una copia de seguridad de lo que eliminó.",
+      "restore": "Restaurar mis datos",
+      "restoreFailed": "No se pudo restaurar la copia de seguridad: el almacenamiento de este navegador está lleno. Libera espacio y vuelve a intentarlo.",
+      "discard": "Eliminar la copia de seguridad",
+      "discardConfirm": "¿Eliminar definitivamente la copia de seguridad? Los proyectos que contiene no se podrán recuperar después.",
+      "discardConfirmButton": "Eliminar la copia definitivamente",
+      "openWithoutLastProject": "Abrir sin cargar el último proyecto"
     },
     "cookie": {
       "toggleEnable": "Activar analíticas",
@@ -2488,6 +2463,11 @@
       "backOnline": "De nuevo en línea.",
       "dismiss": "Descartar aviso de sin conexión"
     },
+    "storage": {
+      "saveFailedFull": "El almacenamiento del navegador está lleno, así que no se pudieron guardar sus cambios. Exporte sus proyectos y elimine los que ya no necesite.",
+      "nearlyFull": "El almacenamiento del navegador está al {{percent}} %. Exporte sus proyectos y elimine los que ya no necesite para no perder cambios.",
+      "oldEditorTabKept": "Una versión anterior del editor, abierta en otra pestaña, intentó sobrescribir diagramas que no puede leer. Esta pestaña ha conservado sus diagramas. Recargue la otra pestaña del editor antes de editar en ella."
+    },
     "byok": {
       "toast": {
         "keySaved": "Clave guardada. Las generaciones usarán {{provider}} con {{model}}.",
@@ -2497,6 +2477,11 @@
         "freeDefaultModel": "el modelo gratuito incluido",
         "keyRemoved": "Clave API eliminada de esta pestaña."
       }
+    },
+    "storageQuota": {
+      "title": "El almacenamiento del navegador está casi lleno ({{used}} MB de {{limit}} MB).",
+      "instructions": "Tus proyectos se guardan en este navegador, así que debes eliminar los proyectos que ya no uses para liberar espacio; si no, es posible que los cambios nuevos no se guarden. Haz clic en «Liberar espacio» para ver el tamaño de cada proyecto y eliminar los más antiguos, o abre Archivo › Abrir proyecto… y usa el icono de papelera de una tarjeta de proyecto. Exporta antes un proyecto (Archivo › Exportar proyecto…) para conservar una copia.",
+      "action": "Liberar espacio"
     }
   },
   "shell": {
@@ -2565,9 +2550,6 @@
       "renameDiagram": "Renombrar diagrama",
       "closeTabLabel": "Eliminar diagrama {{title}}",
       "closeTab": "Eliminar diagrama",
-      "deleteConfirmTitle": "¿Eliminar este diagrama?",
-      "deleteConfirmDescription": "«{{title}}» y todo su contenido se quitarán del proyecto. Esta acción no se puede deshacer.",
-      "deleteConfirmAction": "Eliminar diagrama",
       "addNewDiagram": "Añadir nuevo diagrama",
       "expandLinkedDiagrams": "Expandir diagramas vinculados",
       "collapseLinkedDiagrams": "Contraer diagramas vinculados",
@@ -2581,15 +2563,14 @@
       "referenceEmpty": "El diagrama de clases referenciado está vacío (sin clases ni relaciones).",
       "generateObjectsTooltip": "Crea una instancia de objeto por cada clase del diagrama referenciado, con valores predeterminados para cada atributo.",
       "generate": "Generar",
-      "generateFromConstraints": "Generación semántica",
-      "generateFromConstraintsTooltip": "Reemplaza este diagrama de objetos por una instancia del diagrama de clases referenciado que cumpla sus restricciones OCL.",
-      "searchingInstance": "Buscando una instancia que cumpla las restricciones…",
-      "replaceConfirmTitle": "¿Reemplazar el diagrama de objetos?",
-      "replaceConfirmDescription": "La instancia generada reemplaza los objetos y enlaces de este diagrama.",
-      "replaceConfirmAction": "Reemplazar",
-      "payloadMissing": "Se encontró una instancia, pero el servidor no envió su diagrama de objetos.",
-      "generationDiscarded": "Generación semántica detenida: cambió de diagrama.",
       "noClassDiagramsAvailable": "No hay diagramas de clases disponibles",
+      "profileFormOpen": "Editar como formulario",
+      "profileFormClose": "Cerrar formulario",
+      "profileFormOpenTitle": "Editar este perfil con un formulario guiado",
+      "profileFormCloseTitle": "Cerrar el formulario del perfil de usuario",
+      "deleteConfirmTitle": "¿Eliminar este diagrama?",
+      "deleteConfirmDescription": "«{{title}}» y todo su contenido se quitarán del proyecto. Esta acción no se puede deshacer.",
+      "deleteConfirmAction": "Eliminar diagrama",
       "tablistLabel": "Diagramas",
       "editAsForm": "Editar como formulario",
       "closeForm": "Cerrar formulario",
@@ -2603,7 +2584,15 @@
         "implementationOf": "← Implementación de <em>{{lane}}</em>",
         "unnamedLane": "(carril sin nombre)",
         "openFailed": "No se pudo abrir el diagrama de origen."
-      }
+      },
+      "generateFromConstraints": "Generación semántica",
+      "generateFromConstraintsTooltip": "Reemplaza este diagrama de objetos por una instancia del diagrama de clases referenciado que cumpla sus restricciones OCL.",
+      "searchingInstance": "Buscando una instancia que cumpla las restricciones…",
+      "replaceConfirmTitle": "¿Reemplazar el diagrama de objetos?",
+      "replaceConfirmDescription": "La instancia generada reemplaza los objetos y enlaces de este diagrama.",
+      "replaceConfirmAction": "Reemplazar",
+      "payloadMissing": "Se encontró una instancia, pero el servidor no envió su diagrama de objetos.",
+      "generationDiscarded": "Generación semántica detenida: cambió de diagrama."
     },
     "charts": {
       "loadingChart": "Cargando gráfico…",
@@ -2977,9 +2966,11 @@
         "defaultHome": "Inicio",
         "defaultAbout": "Acerca de",
         "defaultContact": "Contacto",
-        "switchVariant": "Cambiar variante",
+        "enableReadAloud": "Activar la lectura en voz alta",
+        "disableReadAloud": "Desactivar la lectura en voz alta",
+        "toggleReadAloud": "Activar/desactivar la lectura en voz alta",
+        "readAloudEnabledHint": "Lectura en voz alta activada · Usa «Play» en el lienzo",
         "addPersonalizedVariant": "Añadir variante personalizada",
-        "base": "Base",
         "createVariantTitle": "Crear variante de página",
         "createVariantDescription": "Elija un perfil de usuario para crear una variante personalizada de \"{{name}}\".",
         "createVariant": "Crear variante",
@@ -2997,7 +2988,27 @@
         "regenerateWithAi": "Regenerar con IA",
         "replaceWithBase": "Reemplazar con base",
         "untitledPage": "Página sin título",
-        "copySuffix": "Copia"
+        "copySuffix": "Copia",
+        "definedGuiRules": "Reglas de personalización de la GUI definidas",
+        "definedGuiRulesDescription": "La página se adapta con las reglas de contenido, texto y estilo de la GUI de este perfil. La adaptación del contenido y los cambios de texto usan un LLM.",
+        "pagesLabel": "Páginas",
+        "allPages": "Todas las páginas",
+        "guiSettings_one": "{{count}} ajuste de GUI definido para este perfil.",
+        "guiSettings_other": "{{count}} ajustes de GUI definidos para este perfil.",
+        "readAloudHint": " La lectura en voz alta añade controles de reproducción debajo de los bloques de texto.",
+        "noGuiRules": "No hay reglas de GUI definidas para este perfil. Añádalas primero en el perfil de usuario, en GUI ? Presentación, Contenido o Modalidad.",
+        "translatePage": "Traduciendo el texto de la página",
+        "personalizePageText": "Personalizando el texto de la página",
+        "visualFallbackText": "¿Continuar solo con las reglas visuales? La personalización del texto falló, por lo que se mantendrá la redacción original.",
+        "visualFallbackRules": "¿Continuar aplicando las reglas de GUI definidas a la página base?",
+        "visualFallbackCopy": "¿Aun así desea crear una copia para personalizarla manualmente?",
+        "applyVisualRules": "Aplicar reglas visuales",
+        "applyRules": "Aplicar reglas",
+        "variantExistsRulesDescription": "Ya existe una variante personalizada para \"{{name}}\". Si la crea de nuevo, su contenido actual se reemplazará por la página base y se aplicarán las reglas de GUI definidas. ¿Continuar?",
+        "regenerateAi": "Regenerar con IA",
+        "createVariantsTitle": "Crear variantes de página",
+        "createVariantsDescription": "Elija un perfil de usuario y las páginas que desea personalizar.",
+        "createVariants": "Crear variantes"
       },
       "columnsManager": {
         "title": "Columnas de la tabla",
@@ -3186,6 +3197,30 @@
         "hint": "Haz clic en una página para abrirla",
         "summary": "Páginas: {{pages}} · Enlaces en las páginas: {{links}}",
         "canvasLabel": "Mapa de navegación. Páginas: {{pages}}. Enlaces en las páginas: {{links}}."
+      },
+      "readAloud": {
+        "play": "Reproducir",
+        "playSummary": "Reproducir el resumen",
+        "listenText": "Escuchar este texto",
+        "listenSummary": "Escuchar el resumen",
+        "summaryAudio": "Audio del resumen",
+        "textAudio": "Audio del texto",
+        "stop": "Detener",
+        "pause": "Pausa",
+        "generating": "Generando…",
+        "generatingAudio": "Generando audio…",
+        "aiVoice": "Voz generada por IA",
+        "previewFailed": "Falló la vista previa del audio. Pulse Reproducir para intentarlo de nuevo.",
+        "playbackFailed": "No se pudo reproducir el audio. Pulse Reproducir para generarlo de nuevo.",
+        "errors": {
+          "unexpectedResponse": "El servicio de audio devolvió una respuesta inesperada. Inténtelo de nuevo más tarde.",
+          "noReadableText": "Este elemento no tiene texto legible para previsualizar.",
+          "oneBlockAtATime": "Previsualice un solo bloque de texto a la vez.",
+          "invalidClip": "El servicio de audio devolvió un clip no válido. Inténtelo de nuevo.",
+          "unavailable": "La vista previa de audio no está disponible en este servidor.",
+          "timeout": "La generación de audio agotó el tiempo de espera. Inténtelo de nuevo con un bloque de texto más corto.",
+          "canceled": "Vista previa cancelada"
+        }
       }
     },
     "loadingGuiEditor": "Cargando el editor de GUI…",
@@ -3633,7 +3668,8 @@
       },
       "palette": {
         "heading": "Tipos de nodo",
-        "hint": "Arrastra un tipo de nodo al lienzo para crear un nodo nuevo. Para crear una relación entre nodos existentes, haz clic en <action>{{addRelation}}</action> en la barra de herramientas y luego en el nodo origen seguido del nodo destino."
+        "hint": "Arrastra un tipo de nodo al lienzo para crear un nodo nuevo. Para crear una relación entre nodos existentes, haz clic en <action>{{addRelation}}</action> en la barra de herramientas y luego en el nodo origen seguido del nodo destino.",
+        "canvasHint": "Arrastra sobre el lienzo vacío para seleccionar varios. Mantén Espacio para desplazarte."
       },
       "toolbar": {
         "addRelation": "Añadir relación",
@@ -3659,7 +3695,8 @@
         "autoLayout": "Diseño automático",
         "fitToView": "Ajustar a la vista",
         "zoomIn": "Acercar",
-        "zoomOut": "Alejar"
+        "zoomOut": "Alejar",
+        "resetZoom": "Restablecer el zoom al 100%"
       },
       "nodeList": {
         "heading": "Nodos ({{count}})",
@@ -3825,7 +3862,17 @@
         "resetToDefaults": "Restablecer los valores predeterminados"
       }
     },
-    "loadingKgEditor": "Cargando el editor de grafo de conocimiento..."
+    "loadingKgEditor": "Cargando el editor de grafo de conocimiento...",
+    "userProfileForm": {
+      "locked": "Este diagrama o uno de sus elementos está bloqueado. Desbloquéalo en el lienzo para editar aquí el perfil."
+    },
+    "legacyDiagram": {
+      "openedReadOnly": "No se pudo convertir el diagrama «{{title}}» al formato actual. Se ha abierto en modo de solo lectura y tu versión guardada no se modifica.",
+      "saveRefused": "El diagrama «{{title}}» tiene un formato antiguo que no se pudo convertir, por lo que no se puede modificar.",
+      "readOnlyTitle": "Este diagrama es de solo lectura",
+      "readOnlyBody": "«{{title}}» se guardó en un formato antiguo que no se pudo convertir, por lo que no se puede mostrar ni editar aquí. Tu versión guardada no se modifica.",
+      "readOnlyRecover": "Para recuperarlo, vuelve a importar el archivo original. Un proyecto convertido al cargarse también conserva una copia de seguridad previa a la migración en el almacenamiento de este navegador."
+    }
   },
   "feedback": {
     "feedbackPlaceholder": "Cuéntanos qué funciona, qué no y qué te gustaría a continuación.",
@@ -3890,6 +3937,7 @@
       "exportPngWhite": "Exportar PNG (blanco)",
       "currentDescription": "Exporta el diagrama UML actual como recursos de imagen.",
       "diagramCount": "{{count}} diagramas: {{titles}}",
+      "unmigratedDiagram": "Este diagrama está en un formato antiguo que no se pudo convertir. Solo se puede exportar su JSON guardado.",
       "traceability": "Trazabilidad",
       "traceabilityDescription_one": "La traza del proyecto ({{count}} operación registrada)",
       "traceabilityDescription_other": "La traza del proyecto ({{count}} operaciones registradas)"
@@ -3905,7 +3953,8 @@
       "bumlExportSuccess": "Exportación de B-UML completada correctamente",
       "noProjectData": "No hay datos de proyecto disponibles para exportar",
       "projectExportedAs": "Proyecto exportado como {{filename}}",
-      "projectExportFailed": "No se pudo exportar el proyecto: {{error}}"
+      "projectExportFailed": "No se pudo exportar el proyecto: {{error}}",
+      "unmigratedLeftOut": "No incluidos, porque están en un formato antiguo que no se pudo convertir: {{titles}}"
     },
     "diagramLabels": {
       "ClassDiagram": "Diagrama de clases",
@@ -3951,12 +4000,14 @@
     "success": {
       "diagram": "Diagrama {{diagramType}} importado correctamente y añadido al proyecto «{{projectName}}». Este diagrama se ha convertido del formato {{fileType}} al nuevo formato de proyecto.",
       "kg": "Diagrama {{diagramType}} importado correctamente desde Knowledge Graph y añadido al proyecto «{{projectName}}».",
-      "image": "Diagrama {{diagramType}} importado correctamente desde una imagen y añadido al proyecto «{{projectName}}»."
+      "image": "Diagrama {{diagramType}} importado correctamente desde una imagen y añadido al proyecto «{{projectName}}».",
+      "diagramImported": "Diagrama {{diagramType}} importado en el proyecto \"{{projectName}}\"."
     },
     "descriptions": {
       "imported": "Diagrama {{diagramType}} importado",
       "importedFromKg": "Diagrama {{diagramType}} importado desde Knowledge Graph",
-      "importedFromImage": "Diagrama {{diagramType}} importado desde una imagen"
+      "importedFromImage": "Diagrama {{diagramType}} importado desde una imagen",
+      "importedFromBpmnXml": "Importado desde BPMN 2.0 XML"
     },
     "errors": {
       "title": "Error en la importación",
@@ -3972,11 +4023,18 @@
       "couldNotImportFromKg": "No se pudo importar el diagrama desde Knowledge Graph: {{message}}",
       "couldNotImportFromImage": "No se pudo importar el diagrama desde una imagen: {{message}}",
       "readFileFailed": "No se pudo leer el archivo",
-      "invalidFromBackend": "El backend devolvió un diagrama no válido"
+      "invalidFromBackend": "El backend devolvió un diagrama no válido",
+      "couldNotParseError": "No se pudo analizar la respuesta de error",
+      "unsupportedFileTypeBpmn": "Tipo de archivo no compatible. Selecciona un archivo .json, .py o .bpmn.",
+      "invalidJson": "El archivo no es un JSON válido.",
+      "unsupportedProjectFile": "El archivo no es una exportación de proyecto o diagrama de BESSER.",
+      "projectUnreadable": "No se pudo leer el proyecto de este archivo.",
+      "projectInvalid": "El archivo no es un proyecto de BESSER válido."
     },
     "warnings": {
       "danglingAgentRef": "El elemento «{{name}}» enlaza un comportamiento de agente que no está en este proyecto. Use «Definir comportamiento del agente» en él para crear uno nuevo.",
-      "unnamedElement": "(sin nombre)"
+      "unnamedElement": "(sin nombre)",
+      "diagramReadOnly": "No se pudo convertir el diagrama «{{title}}» al formato actual. Se ha importado en modo de solo lectura; tu archivo no se modifica."
     },
     "kg": {
       "owl": {
@@ -4014,6 +4072,15 @@
         "timedOut": "La solicitud tardó demasiado y se canceló. Inténtalo de nuevo.",
         "configUnavailable": "No se pudieron cargar los límites del grafo de conocimiento desde el servidor. Comprueba que el backend esté accesible e inténtalo de nuevo."
       }
+    },
+    "toasts": {
+      "migratedFromV3": "Diagrama migrado del esquema v3 al v4 durante la importación.",
+      "migratedFromV3Many": "Diagramas migrados del esquema v3 a v4 al importar."
+    },
+    "bpmn": {
+      "defaultTitle": "BPMN importado",
+      "warningsSummary": "BPMN importado con {{count}} advertencia(s) de validación:",
+      "moreWarnings": "…y {{count}} más"
     }
   },
   "knowledgeGraph": {
@@ -4150,7 +4217,8 @@
       "invalidConstraintsLabel": "Restricciones no válidas:",
       "diagramValid": "El diagrama es válido",
       "validationErrorGeneric": "Error de validación: {{error}}",
-      "unknownError": "Error desconocido"
+      "unknownError": "Error desconocido",
+      "unnamedUserProfile": "Uno o más perfiles de usuario no tienen nombre. Por favor, asigne un nombre a cada usuario; se utiliza para identificar el perfil en el diálogo de personalización."
     },
     "warningsConfirm": {
       "title_one": "El modelo tiene una advertencia de validación",
@@ -4169,6 +4237,29 @@
       "failed": "Falló la comprobación semántica: {{error}}",
       "errorsLabel": "Errores:",
       "warningsLabel": "Advertencias:"
+    },
+    "personalization": {
+      "profileLevel": "Usuario (nivel de perfil)",
+      "element": "elemento",
+      "unnamedProfile": "perfil sin nombre",
+      "conflict": "Conflicto de personalización en el perfil {{profile}}: el campo \"{{field}}\" tiene valores incompatibles: {{details}}."
+    },
+    "findings": {
+      "title": "Resultados del control de calidad",
+      "close": "Cerrar los resultados",
+      "summary": "El control de calidad encontró {{counts}}.",
+      "errorCount_one": "1 error",
+      "errorCount_other": "{{count}} errores",
+      "warningCount_one": "1 advertencia",
+      "warningCount_other": "{{count}} advertencias",
+      "showDetails": "Ver detalles",
+      "showOnCanvas": "Mostrar en el lienzo",
+      "notOnCanvas": "No vinculado a ningún elemento de este diagrama",
+      "severity": {
+        "error": "Error",
+        "warning": "Advertencia",
+        "info": "Información"
+      }
     }
   },
   "quantum": {
@@ -4295,7 +4386,10 @@
       "embeddingBaseUrl": "URL base de embedding",
       "embeddingBaseUrlPlaceholder": "http://localhost:11434",
       "embeddingModel": "Modelo de embedding",
-      "embeddingModelPlaceholder": "e.g. nomic-embed-text"
+      "embeddingModelPlaceholder": "e.g. nomic-embed-text",
+      "hybridRag": "RAG híbrido (BM25)",
+      "bm25Weight": "Peso BM25",
+      "bm25WeightDescription": "Peso de la puntuación por palabras clave (BM25) en la clasificación híbrida, entre 0 y 1."
     },
     "guis": {
       "title": "GUIs",
@@ -4516,7 +4610,7 @@
     "loading": "Cargando las trazas del proyecto…",
     "noProject": "Abre un proyecto para ver sus trazas.",
     "emptyEnabled": "Todavía no se ha registrado nada. Edita un diagrama de clases o genera código SQLAlchemy y las trazas aparecerán aquí.",
-    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo arriba para registrar las ediciones de modelado y la generación de código.",
+    "emptyDisabled": "El registro de trazas está desactivado para este proyecto. Actívalo abajo, o marca «{{label}}» arriba, para registrar las ediciones de modelado y la generación de código.",
     "redactedCodeNote": "Los secretos están ocultados en la copia guardada de este código.",
     "toggle": {
       "label": "Registrar trazas de este proyecto",
@@ -4619,7 +4713,7 @@
       },
       "empty": "Todavía no hay enlaces de traza. Genera código a partir de un diagrama, o deriva un diagrama de otro, para ver su linaje.",
       "history": "Mostrar historial",
-      "historyHint": "Mostrar también generaciones anteriores y elementos eliminados, con sus enlaces de traza",
+      "historyHint": "Desactivado: solo el proyecto tal como está ahora (la ejecución más reciente de cada generador). Activado: también las generaciones anteriores y los elementos eliminados, con sus enlaces de traza.",
       "file": "Archivo generado",
       "code": "código",
       "prompt": "prompt",
@@ -4669,6 +4763,8 @@
       "moreLinks": "y {{count}} más",
       "historyCapped": "Las últimas {{shown}} de {{total}} modificaciones. Abrir en Diagramas las muestra todas.",
       "expandBundle": "{{count}} enlaces: haz clic para mostrarlos uno a uno",
+      "pillOutOfDate_one": "{{count}} desactualizado",
+      "pillOutOfDate_other": "{{count}} desactualizados",
       "confidence": "Confianza",
       "confidenceNotAssessedNote": "Sin evaluar: la operación que creó este enlace no informó de ninguna confianza.",
       "evidence": "Evidencia",
@@ -4695,6 +4791,13 @@
         "upstreamChanged": "Cambió lo anterior",
         "aiLabelled": "Decisión de la IA (su etiqueta dice «IA»)",
         "width": "Más grueso: más confianza"
+      },
+      "legendHints": {
+        "rule": "Creado por una regla determinista de la plantilla de un generador: el mismo modelo siempre da este enlace.",
+        "aiLabelled": "Creado por una decisión de la IA (el asistente o un generador basado en IA). Su etiqueta dice «IA» y muestra su confianza.",
+        "outOfDate": "Un extremo del enlace cambió después de crearlo, así que puede que el código o el modelo al que apunta ya no coincida.",
+        "upstreamChanged": "Ningún extremo cambió, pero sí algo de lo que se derivó el origen (por ejemplo, el diagrama a partir del que se generó). Puede que haya que volver a generar el origen, y este enlace con él.",
+        "width": "Cuanto más grueso el trazo, más confianza en el enlace. Un enlace sin confianza total la muestra en su etiqueta."
       },
       "connectors": "Conectores ({{count}})",
       "derivedTo": "Derivado en",
@@ -4961,18 +5064,26 @@
       "label": "Resumen de la traza",
       "operations_one": "operación registrada",
       "operations_other": "operaciones registradas",
+      "operationsHint": "Todo lo registrado para este proyecto: sesiones de modelado, conversaciones con el asistente, extracciones de requisitos y generaciones de código.",
       "artifacts_one": "artefacto",
       "artifacts_other": "artefactos",
-      "links_one": "enlace de traza actual",
-      "links_other": "enlaces de traza actuales",
-      "linksHint": "Los enlaces del proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
+      "artifactsHint": "Lo que la traza conoce: los diagramas y sus elementos, los prompts, los requisitos y los archivos generados.",
+      "links_one": "enlace de traza entre artefactos",
+      "links_other": "enlaces de traza entre artefactos",
+      "linksHint": "Enlaces entre dos artefactos distintos, como una clase y el código generado a partir de ella; las ediciones dentro de un mismo diagrama no son enlaces. Contados para el proyecto tal como está ahora: la ejecución más reciente de cada generador, sin los elementos eliminados.",
       "outOfDate_one": "enlace puede estar desactualizado",
       "outOfDate_other": "enlaces pueden estar desactualizados",
+      "outOfDateHint": "Enlaces de traza entre artefactos cuyo origen, destino o algo de lo que se derivó el origen ha cambiado después de crear el enlace. Vuelve a generar el código para actualizarlos. Las filas de abajo desglosan el número: una por generador y otra para los enlaces que no llevan a código.",
       "staleFiles_one": "{{generator}}: {{count}} archivo desactualizado",
       "staleFiles_other": "{{generator}}: {{count}} archivos desactualizados",
       "regenerate": "vuelve a generar para actualizar el código generado el {{time}}",
       "unknownGenerator": "Un generador",
-      "showCoverage": "Ver cobertura"
+      "showCoverage": "Ver cobertura",
+      "staleLinks_one": "{{count}} enlace desactualizado",
+      "staleLinks_other": "{{count}} enlaces desactualizados",
+      "otherStale_one": "{{count}} enlace desactualizado une requisitos y modelos, no código",
+      "otherStale_other": "{{count}} enlaces desactualizados unen requisitos y modelos, no código",
+      "showLineage": "Ver el linaje"
     },
     "recordingOff": {
       "title": "El registro de trazas está desactivado",
@@ -4985,7 +5096,7 @@
       "unusable": "No se pudo leer la traza guardada de este proyecto (puede estar dañada o escrita por una versión más reciente). Se conserva tal cual y no se registra nada de este proyecto en esta sesión; borra la traza para empezar una nueva."
     },
     "requirements": {
-      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: los requisitos que extraiga aparecerán aquí, con los elementos del modelo y el código que los realizan.",
+      "empty": "Todavía no se ha registrado ningún requisito. Describe una aplicación al asistente: registra los requisitos que tu descripción enuncia, como «los huéspedes reservan habitaciones» o «cada habitación tiene un número único», con los elementos del modelo y el código que los realizan. Una petición que solo nombra la aplicación, como «una aplicación de hotel», no enuncia ninguno.",
       "statusFilter": "Cobertura",
       "filters": {
         "all": "Todos ({{count}})",
@@ -5017,6 +5128,172 @@
     "entry": {
       "showTraceability": "Mostrar trazabilidad",
       "viewTrace": "Ver traza"
+    }
+  },
+  "personalize": {
+    "noProfilesTitle": "No se encontraron perfiles de usuario",
+    "noProfilesGuide": "Para usar esta función, primero modele a sus usuarios finales en la perspectiva de modelado de usuarios. Añada un diagrama de usuario, defina sus perfiles allí y luego vuelva aquí para personalizar su agente.",
+    "applyingLabel": "Personalizando el modelo de agente…",
+    "applyingHint": "Esto puede tardar hasta un minuto. Por favor, espere.",
+    "title": "Personalizar",
+    "description": "Cree una variante personalizada del modelo de agente a partir de un perfil de usuario",
+    "selectProfile": "Seleccionar un perfil de usuario",
+    "selectProfilePlaceholder": "Elegir un perfil...",
+    "noProfiles": "No hay perfiles de usuario disponibles",
+    "noAgentDiagram": "Actualmente no hay ningún diagrama de agente activo",
+    "notAgentDiagram": "El diagrama activo no es un diagrama de agente",
+    "profileNotFound": "No se encontró el perfil seleccionado",
+    "noValidBase": "No se pudo resolver el modelo de agente base",
+    "noValidProfiles": "No se encontraron perfiles válidos en el diagrama seleccionado",
+    "applying": "Aplicando la personalización...",
+    "apply": "Aplicar personalización",
+    "success": "Personalización aplicada correctamente",
+    "transformFailed": "Falló la personalización: {{message}}",
+    "transformTimeout": "La solicitud de personalización agotó el tiempo de espera (>10 minutos)",
+    "error": "No se pudo aplicar la personalización",
+    "unnamedUser": "Usuario sin nombre"
+  },
+  "recommendPersonalization": {
+    "title": "Recomendar personalización",
+    "description": "Obtenga configuraciones de personalización recomendadas basadas en el modelo de perfil de usuario.",
+    "reviewDescription": "Revise los cambios recomendados a continuación. Desmarque los que no desee aplicar.",
+    "chooseMethod": "Elegir método de recomendación",
+    "methodRules": "Reglas predefinidas",
+    "methodLlm": "LLM (IA)",
+    "selectProfilesHint": "Elija los perfiles de usuario para los que obtener recomendaciones.",
+    "noProfiles": "No se encontraron perfiles de usuario en este diagrama.",
+    "noProfilesSelected": "Seleccione al menos un perfil de usuario.",
+    "invalidResponse": "Respuesta no válida recibida del backend.",
+    "noChanges": "No se recomiendan cambios para este perfil.",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "getRecommendations": "Obtener recomendaciones",
+    "fetching": "Cargando…",
+    "selectAll": "Seleccionar todo",
+    "deselectAll": "Deseleccionar todo",
+    "apply": "Aplicar recomendaciones",
+    "applySelected_other": "Aplicar ({{count}} cambio(s))",
+    "applied": "Recomendaciones de personalización aplicadas correctamente.",
+    "failed": "No se pudo obtener la recomendación: {{message}}",
+    "validating": "Validando...",
+    "validationFailed": "El diagrama tiene errores de validación. Por favor, corrígelos antes de aplicar las recomendaciones.",
+    "methodRag": "RAG",
+    "applySelected_one": "Aplicar ({{count}} cambio)",
+    "fields": {
+      "language": "Idioma",
+      "conversationalTone": "Tono conversacional",
+      "explanationStyle": "Estilo de explicación",
+      "languageComplexity": "Complejidad del lenguaje",
+      "sentenceLength": "Longitud de las frases",
+      "useAbbreviations": "Usar abreviaturas",
+      "fontSize": "Tamaño de fuente",
+      "fontFamily": "Familia de fuente",
+      "lineSpacing": "Interlineado",
+      "alignment": "Alineación",
+      "textColor": "Color del texto",
+      "contrast": "Contraste",
+      "voiceGender": "Género de la voz",
+      "voiceSpeed": "Velocidad de la voz",
+      "inputModalities": "Modalidades de entrada",
+      "outputModalities": "Modalidades de salida",
+      "adaptContent": "Adaptar contenido"
+    }
+  },
+  "personalizationOverview": {
+    "title": "Resumen de personalización",
+    "description": "Consulte sus modelos de usuario, sus agentes e interfaces web predeterminados y las personalizaciones que se han aplicado.",
+    "step1": "1. Modelos de usuario",
+    "step2": "2. Productos predeterminados y personalización aplicada",
+    "noProfiles": "No se encontró ningún perfil de usuario. Añada primero un elemento User a un diagrama de usuario.",
+    "settings_one": "{{count}} ajuste definido",
+    "settings_other": "{{count}} ajustes definidos",
+    "noSettings": "Falta: sin reglas de personalización",
+    "noSettingsHint": "Faltan reglas de personalización: hay un modelo de usuario definido, pero ninguna regla indica cómo adaptar los agentes y las interfaces web para él. Haga doble clic en un elemento o atributo del perfil para añadir reglas, o use Recomendar personalización.",
+    "noTargets": "Este proyecto aún no tiene ningún agente ni interfaz web. Cree uno para personalizarlo.",
+    "defaultAgent": "Agente predeterminado",
+    "defaultWebUi": "Interfaz web predeterminada",
+    "open": "Abrir",
+    "applied": "personalizado",
+    "notApplied": "aún no personalizado",
+    "personalize": "Personalizar",
+    "reapply": "Volver a aplicar",
+    "howTo": "Al hacer clic en un botón se abre el editor de agentes o de interfaces web; use su botón Personalizar para aplicar el perfil seleccionado.",
+    "close": "Cerrar"
+  },
+  "userProfileForm": {
+    "title": "Formulario de perfil de usuario",
+    "closeAria": "Cerrar el formulario de perfil de usuario",
+    "metamodelUnavailable": "El metamodelo de usuario aún no está disponible. Ábralo en un diagrama de perfil de usuario cuando el editor haya terminado de cargarse.",
+    "addProfile": "Añadir perfil",
+    "footerHint": "Cada perfil es un User junto con sus elementos conectados. Los cambios se sincronizan en vivo con el diagrama; rellene un valor para convertir un campo en un criterio de coincidencia.",
+    "profile": "Perfil",
+    "profileName": "Nombre del perfil",
+    "profileNamePlaceholder": "Ponga nombre a este perfil…",
+    "removeProfile": "Quitar perfil",
+    "removeNamed": "Quitar {{name}}",
+    "profilePersonalization": "Personalización del perfil",
+    "attributes": "Atributos",
+    "noParts": "No hay partes definidas en el metamodelo.",
+    "include": "Incluir",
+    "add": "Añadir",
+    "addNamed": "Añadir {{name}}",
+    "notIncluded": "No incluido.",
+    "noneAdded": "Aún no se ha añadido ningún elemento de {{name}}.",
+    "comparisonOperatorAria": "Operador de comparación de {{name}}",
+    "valueAria": "Valor de {{name}}",
+    "valuePlaceholder": "valor"
+  },
+  "tutorials": {
+    "pageTitle": "Tutoriales",
+    "pageDescription": "Guías prácticas para sacar el máximo partido al editor.",
+    "listHeading": "Tutoriales",
+    "docsLink": "Abrir la documentación de BESSER",
+    "personalization": {
+      "label": "Personalización",
+      "summary": "Las personas difieren en sus necesidades, capacidades, preferencias y expectativas. Es posible que la aplicación predeterminada no sea lo bastante inclusiva, accesible o fácil de usar para todos. En BESSER, usted parte de una única aplicación base y describe los grupos de personas que la usarán. La herramienta genera entonces automáticamente una versión adaptada por grupo, manteniendo el comportamiento central compartido por todas. Este tutorial empieza con el modelo de usuarios, común a todos los destinos, y luego muestra cómo adaptar un agente y cómo adaptar una GUI.",
+      "modelUsers": {
+        "title": "Modele a sus usuarios",
+        "body": "<p>Abra la barra lateral y cambie al <strong>diagrama de usuarios</strong>. Aquí describe a las personas a las que va dirigido su sistema, tanto si adapta un agente como una GUI.</p><p>Arrastre un elemento <strong>User</strong> al lienzo por cada grupo que quiera atender, por ejemplo <code>YoungParaplegic</code> y <code>OlderAdult</code>. Cada elemento representa una categoría de usuarios, no a una persona concreta. Se usan los mismos perfiles para todos los destinos: la única diferencia es el modelo que personaliza después.</p>"
+      },
+      "defineSpecs": {
+        "title": "Describa qué distingue a cada grupo",
+        "imageAlt": "Diagrama de usuarios con un usuario ParaplegicYoung conectado a un elemento Disability y a un atributo de edad establecido en menos de 14, un usuario Elderly con un atributo de edad establecido en más de 65, y el panel de propiedades de personalización abierto a la derecha",
+        "body": "<p>Haga clic en un elemento User para abrir sus propiedades. Rellene los atributos que describen a ese grupo. Para <code>YoungParaplegic</code>, podría indicar un rango de edad joven, una discapacidad física y la necesidad de orientación para el ejercicio adaptada a una movilidad reducida de la parte inferior del cuerpo. Para <code>OlderAdult</code>, podría indicar un rango de edad mayor, una preferencia por un lenguaje sencillo y alentador, y un ritmo de interacción más lento.</p><p>Los atributos disponibles incluyen edad, habilidades, idioma, educación y necesidades de accesibilidad. No es necesario rellenarlo todo. Céntrese en las diferencias que realmente importan para cómo debe comportarse su sistema con cada grupo.</p>"
+      },
+      "createVariants": {
+        "title": "Genere las variantes adaptadas",
+        "imageAlt": "Diagrama de agente que muestra un chatbot de gimnasio con el desplegable de variantes abierto, que lista el modelo de agente base, ParaplegicYoung y Elderly como variantes disponibles",
+        "body": "<p>Una vez descritos sus usuarios, abra el modelo que quiere adaptar. Cambie a su <strong>diagrama de agente</strong> y haga clic en el botón <strong>Personalizar</strong> de la barra superior (el icono de personas). Seleccione los grupos de usuarios a los que se dirige y confirme.</p><p>El editor crea una variante adaptada de su agente por cada grupo seleccionado. Para el chatbot de gimnasio, obtiene una variante YoungParaplegic y una variante OlderAdult, cada una ajustada a su grupo y con la misma estructura de conversación. Puede alternar entre ellas con el selector de la barra superior y editar cada una de forma independiente antes de desplegarla.</p>"
+      },
+      "agentRecommendation": {
+        "title": "Opcional: deje que la herramienta sugiera adaptaciones",
+        "body": "<p>Si no está seguro de cómo debería comportarse su agente de forma diferente para cada grupo de usuarios, BESSER puede ayudarle a averiguarlo. Mientras ve su <strong>diagrama de usuarios</strong>, haga clic en el botón <strong>Recomendar</strong> de la barra superior (el icono de destellos). La herramienta analiza las descripciones de sus usuarios y sugiere qué adaptaciones tendrían sentido para cada grupo.</p><p>Puede revisar esas sugerencias, ajustar lo que no encaje y luego aplicarlas para generar sus variantes. Funciona bien como punto de partida cuando ya ha descrito a sus usuarios pero aún está pensando qué deben significar las diferencias en la práctica.</p>"
+      },
+      "jumpTo": "Ir a:",
+      "sections": {
+        "agent": "Adaptar un agente",
+        "gui": "Adaptar una GUI"
+      },
+      "gui": {
+        "base": {
+          "title": "Empezar con la página base",
+          "imageAlt": "Editor de GUI que muestra la página del Certificado de residencia de Madrid en su versión original, con tamaño de texto y espaciado normales",
+          "body": "<p>Diseñe la página una sola vez en el <strong>diagrama de GUI</strong>. Esta es la versión <strong>base</strong>, compartida por todos los usuarios. El ejemplo es una página de un ayuntamiento.</p>"
+        },
+        "rules": {
+          "title": "Definir las reglas de GUI del perfil",
+          "body": "<p>En el <strong>diagrama de usuarios</strong>, abra los ajustes de personalización del perfil (aquí <code>Elderly</code>) y defina las reglas de GUI:</p><ul><li>un <strong>tamaño de texto mayor</strong></li><li>un <strong>interlineado mayor</strong></li><li>una <strong>complejidad del lenguaje más sencilla</strong> y frases más cortas</li></ul>"
+        },
+        "apply": {
+          "title": "Personalizar la página",
+          "body": "<p>En el <strong>diagrama de GUI</strong>, haga clic en <strong>Personalizar</strong> en la barra superior y elija el perfil (y las páginas que desea adaptar). Las reglas de GUI definidas del perfil se aplican a una copia de la página. La página base permanece sin cambios.</p>"
+        },
+        "result": {
+          "title": "Revisar la variante",
+          "imageAlt": "Editor de GUI que muestra la variante Elderly de la misma página, con texto más grande, más espaciado y frases más cortas y sencillas",
+          "body": "<p>Use el desplegable <strong>Variante</strong> de la barra superior (aquí <code>Elderly</code>) para alternar entre la página base y la variante de la página seleccionada: texto más grande, más espaciado, redacción más sencilla y corta. Aún puede editar la variante a mano.</p><p>Despliegue o genere la aplicación para obtener una versión por perfil.</p>"
+        }
+      }
     }
   },
   "lab": {

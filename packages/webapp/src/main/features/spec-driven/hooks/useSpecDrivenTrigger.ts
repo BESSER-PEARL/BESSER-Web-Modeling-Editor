@@ -91,15 +91,18 @@ import {
   openByokDialog,
   readLiveSpecDrivenRun,
   releaseRunSlot,
+  requestTestApp,
   resetRun,
   setApiKeyPresent,
   setLastRunForProject,
   tryClaimRunSlot,
+  unresolvedBlockerCount,
 } from '../state/specDrivenSlice';
 import { resolveLinkedRepoBase, type LinkedRepoBase } from '../linkedRepoBase';
 import { loadProjectThunk } from '../../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import {
+  claimSpecDrivenProjectRun,
   claimSpecDrivenRunOwnership,
   clearActiveSpecDrivenRun,
   readActiveSpecDrivenRun,
@@ -123,6 +126,7 @@ import {
   type StartSpecDrivenRunParams,
 } from '../services/specDrivenSseClient';
 import {
+  archiveTtlSeconds,
   getSpecDrivenConfig,
   resolveFreeRunModel,
 } from '../../../shared/services/specDrivenConfig';
@@ -135,6 +139,7 @@ import { isPilotSession } from '@/main/shared/services/telemetry/pilotTelemetry'
 import type {
   SpecDrivenEvent,
   SpecDrivenMessageState,
+  SpecDrivenMode,
   SpecDrivenProvider,
   SpecDrivenWarningView,
   TriggerSpecDrivenPayload,
@@ -210,6 +215,8 @@ interface RunContext {
   labSentModel?: unknown;
   /** A lab run: the lab user's session, which the lab's cancel route needs. */
   githubSession?: string;
+  /** What a Spec-Driven run does ("modify" edits an existing app), for the card's wording; absent when unknown. */
+  mode?: SpecDrivenMode;
 }
 
 /**
@@ -288,6 +295,17 @@ const emptyCard = (liveKey: string): SpecDrivenMessageState => ({
 });
 
 /**
+ * The request of this page's latest run, kept in memory only, so an
+ * interrupted run can be resumed: the server accepts a resume only with the
+ * run's own instructions and model, which the editor does not store.
+ */
+let resumableRun: { runId: string; projectId: string; params: StartSpecDrivenRunParams } | null = null;
+
+/** Whether this page can resume run `runId` (its card must also say the server kept it). */
+export const canResumeSpecDrivenRun = (runId: string | undefined): boolean =>
+  !!runId && resumableRun?.runId === runId;
+
+/**
  * Whether the user's Stop ended the run, so its output is partial: the server
  * says so on `done`; an older server only tells by this tab's accepted stop
  * request together with an incomplete result.
@@ -335,6 +353,8 @@ export interface SpecDrivenRunResult {
   fileName?: string;
   costUsd?: number;
   generatorUsed?: string;
+  /** What the run did, from its done event: "modify" when it edited an existing app. */
+  mode?: 'create' | 'modify';
   /** Set on a successful run that was nonetheless cut short — the output
    * may be missing requested changes. Carried so the modeling agent can
    * report the outcome honestly instead of an unqualified success. */
@@ -347,15 +367,47 @@ export interface SpecDrivenRunResult {
    * agent report "finished with N unresolved issues" instead of the
    * misleading "stopped early". */
   blockerCount?: number;
+  /** From the done event, absent from older backends: findings not confirmed
+   * (counted in a complete run's `blockerCount`), and whether a whole class of
+   * checks left no evidence, with the sentence that says which. */
+  notConfirmedCount?: number;
+  /** The backend's real unresolved blockers, on every run; absent from older backends. */
+  unresolvedBlockerCount?: number;
+  unverified?: boolean;
+  unverifiedReason?: string;
   /** TRUE totals from the done event's verification report — what the run
-   * verified, could not verify, and delivered UNENFORCED. `blockerCount` is
-   * the same evidence collapsed to one number; `shippedUnenforced` is the
-   * one the agent must not round off to "success". */
+   * ran, only found in the code, could not verify, and delivered UNENFORCED.
+   * `blockerCount` is the same evidence collapsed to one number;
+   * `shippedUnenforced` is the one the agent must not round off to "success". */
   verificationCounts?: {
     verified: number;
+    /** Absent when the backend does not report this state. */
+    foundInCode?: number;
     notVerified: number;
     shippedUnenforced: number;
+    /** Test workflows that ran and failed; absent when the backend does not report them. */
+    failed?: number;
   };
+}
+
+/**
+ * The backend's own sentence from a rejected run start (FastAPI `{"detail": "..."}`,
+ * e.g. the 422 for an Idempotency-Key reused with a different request), or
+ * undefined when the error is not an HTTP answer or carries no readable detail.
+ */
+function httpErrorDetail(err: unknown): string | undefined {
+  if (!(err instanceof SseHttpError)) return undefined;
+  try {
+    const detail = (JSON.parse(err.body) as { detail?: unknown }).detail;
+    if (typeof detail === 'string' && detail.trim()) return detail.trim();
+    if (Array.isArray(detail)) {
+      const msgs = detail.map((d) => (d as { msg?: unknown })?.msg).filter((m): m is string => typeof m === 'string');
+      if (msgs.length) return msgs.join('; ');
+    }
+  } catch {
+    /* not JSON: fall back to the generic message */
+  }
+  return undefined;
 }
 
 export interface UseSpecDrivenTriggerOptions {
@@ -408,6 +460,8 @@ export interface UseSpecDrivenTriggerReturn {
   /** Follow a lab run in progress through its durable event log: a live card that ends as the run does. */
   followLabRun: (run: LabRunToFollow) => Promise<void>;
   abortActive: () => void;
+  /** Resume an interrupted run this page started; offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
   /**
    * Stop following the run in progress here without stopping it on the server, and drop its live card: the lab's
    * open change changed, and the run goes on for its own change's chat.
@@ -486,7 +540,13 @@ export function useSpecDrivenTrigger(
     if (result.errorCode !== 'CANCELLED' && !result.stoppedByUser) {
       announceRunFinished(
         runProjectNameRef.current,
-        result.ok ? (result.incomplete ? 'incomplete' : 'success') : 'failed',
+        !result.ok
+          ? 'failed'
+          : result.incomplete
+            ? 'incomplete'
+            : (result.unresolvedBlockerCount ?? 0) > 0
+              ? 'unresolved'
+              : 'success',
       );
     }
     try {
@@ -620,14 +680,14 @@ export function useSpecDrivenTrigger(
    * best-effort: cancellation must never throw into a teardown path.
    *
    * Only ever called with THIS session's own runId (`currentRunIdRef`), so a
-   * run owned by another tab / user is never cancelled. `beacon` uses
-   * `navigator.sendBeacon` for the page-unload path (a normal fetch is killed
-   * when the document is torn down); every other path uses a keepalive fetch.
+   * run owned by another tab / user is never cancelled. A keepalive fetch,
+   * which outlives the page on unload and, unlike `navigator.sendBeacon`,
+   * carries the run principal header.
    */
   const cancelRunOnServer = useCallback(
-    (runId: string | undefined, opts: { beacon?: boolean } = {}) => {
+    (runId: string | undefined) => {
       if (!runId) return;
-      cancelSpecDrivenRun(runId, labSessionRef.current ? { ...opts, githubSession: labSessionRef.current } : opts);
+      cancelSpecDrivenRun(runId, { githubSession: labSessionRef.current });
     },
     [],
   );
@@ -635,9 +695,9 @@ export function useSpecDrivenTrigger(
   // Page unload (tab close, refresh, navigating away from the editor) would
   // otherwise ORPHAN a running Spec-Driven generation on the server — it keeps
   // running and billing the user's key with no one watching. Signal the backend
-  // to cancel via sendBeacon (a normal fetch is aborted when the document tears
-  // down). Guarded on THIS session's own active run, so another run is never
-  // touched.
+  // to cancel with a keepalive fetch (a normal fetch is aborted when the
+  // document tears down). Guarded on THIS session's own active run, so another
+  // run is never touched.
   // IMPORTANT: we deliberately do NOT auto-cancel a running generation on
   // pagehide/beforeunload. Those events fire on a plain REFRESH — which is
   // exactly what a user does after a transient "network error" — and cannot
@@ -668,7 +728,7 @@ export function useSpecDrivenTrigger(
     (
       liveKey: string,
       messageId: string,
-      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number } = {},
+      opts: { statusIfRunning?: 'done' | 'error'; finishedAt?: number; stoppedByUser?: boolean } = {},
     ) => {
       const live = dispatch(readLiveSpecDrivenRun(liveKey));
       if (!live) return;
@@ -676,6 +736,7 @@ export function useSpecDrivenTrigger(
       const snapshot: SpecDrivenMessageState = {
         ...live,
         ...(opts.finishedAt ? { finishedAt: opts.finishedAt } : {}),
+        ...(opts.stoppedByUser ? { stoppedByUser: true } : {}),
         liveKey: undefined,
         status:
           live.status === 'running'
@@ -797,7 +858,10 @@ export function useSpecDrivenTrigger(
           return;
         }
         case 'phase_update':
+        case 'step':
+        case 'checklist':
         case 'tool_call':
+        case 'tool_finished':
         case 'findings':
         case 'text':
         case 'model_update': {
@@ -871,15 +935,37 @@ export function useSpecDrivenTrigger(
           const verificationCounts = vCounts
             ? {
                 verified: Math.max(0, Math.round(vCounts.verified ?? 0)),
+                foundInCode:
+                  typeof vCounts.foundInCode === 'number'
+                    ? Math.max(0, Math.round(vCounts.foundInCode))
+                    : undefined,
                 notVerified: Math.max(0, Math.round(vCounts.notVerified ?? 0)),
                 shippedUnenforced: Math.max(
                   0,
                   Math.round(vCounts.shippedUnenforced ?? 0),
                 ),
+                ...(typeof vCounts.failed === 'number' && {
+                  failed: Math.max(0, Math.round(vCounts.failed)),
+                }),
               }
             : undefined;
           const unenforcedCount = verificationCounts?.shippedUnenforced ?? 0;
           const incomplete = dispatch(readLiveSpecDrivenRun(run.liveKey))?.incomplete === true;
+          // Absent from older backends, whose blockerCount keeps its old meaning.
+          const notConfirmedCount =
+            typeof event.notConfirmedCount === 'number'
+              ? Math.max(0, Math.round(event.notConfirmedCount))
+              : undefined;
+          // The backend's real blockers; its blockerCount is padded for released editors.
+          const realBlockerCount =
+            typeof event.unresolvedBlockerCount === 'number'
+              ? Math.max(0, Math.round(event.unresolvedBlockerCount))
+              : undefined;
+          const unverified = event.unverified === true && !incomplete;
+          const unverifiedReason =
+            unverified && typeof event.unverifiedReason === 'string' && event.unverifiedReason.trim()
+              ? event.unverifiedReason.trim()
+              : undefined;
           const stoppedByUser = wasStoppedByUser(event, doneRunId);
           const finishedAt = Date.now();
           // Record this output as the base for a future
@@ -887,12 +973,26 @@ export function useSpecDrivenTrigger(
           // slice (same-session fast path) and localStorage (survives a
           // reload). The next `startRun` reads this back and, while still
           // within the download TTL, sends `mode:'modify'` + base_run_id.
-          // A run the user stopped is not a base: the previous record stays.
-          if (doneRunId && run.projectId && !stoppedByUser) {
+          // A run the user stopped is a base too: its files are kept and the next edit builds on them.
+          if (doneRunId && run.projectId) {
             dispatch(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
+            // The shell updates the project's test app with this run's app, if it has one and the run is clean.
+            dispatch(
+              requestTestApp({
+                runId: doneRunId,
+                projectId: run.projectId,
+                automatic: true,
+                // The run card's own count where the backend tells them apart: `blockerCount` also holds
+                // findings that are only not confirmed.
+                clean:
+                  !incomplete &&
+                  (unresolvedBlockerCount({ blockerCount, notConfirmedCount, unresolvedBlockerCount: realBlockerCount, unverified }) ??
+                    blockerCount) === 0,
+              }),
+            );
           }
           // A whole result of a project: a linked one may push it to GitHub.
           if (doneRunId && run.projectId && !stoppedByUser && !incomplete) {
@@ -904,7 +1004,7 @@ export function useSpecDrivenTrigger(
           // Download button instead, and the backend keeps the file for
           // ~30 min. Snapshot the finished card into the chat message
           // and drop the live entry.
-          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt });
+          finalizeLiveRun(run.liveKey, run.streamingId, { finishedAt, stoppedByUser });
           {
             // Concrete "what was generated" summary from the backend done
             // event: how many files, which generator, and the top-level
@@ -916,6 +1016,16 @@ export function useSpecDrivenTrigger(
             const withGen = generatorUsed
               ? ` with BESSER's \`${generatorUsed}\` generator`
               : '';
+            // An edit of an existing app says what it changed, not what it generated.
+            const edited = event.mode === 'modify';
+            const changed = event.changedFileCount;
+            const whatPhrase = !edited
+              ? `Generated ${filesPhrase}${withGen}`
+              : typeof changed !== 'number'
+                ? 'Updated your application'
+                : changed === 0
+                  ? 'Changed no files of your application'
+                  : `Updated **${changed}** file${changed === 1 ? '' : 's'} of your application`;
             // Only list top-level entries when they actually say something —
             // "Top level: .gitignore, web_app" is noise. Drop the phrase when it
             // would just echo a wrapper dir and dotfiles.
@@ -949,32 +1059,53 @@ export function useSpecDrivenTrigger(
             //     error, cancellation) — "stopped early" is accurate.
             const incompleteMessage =
               blockerCount > 0
-                ? `⚠️ Generated ${filesPhrase}${withGen}, but the run **finished with ${blockerCount} unresolved implementation or verification issue${blockerCount === 1 ? '' : 's'}**. The generated app is **not verified complete**.${topPhrase} Start a follow-up generation to address ${blockerCount === 1 ? 'it' : 'them'}, or use the **Download** button on the run card to save the code as-is.`
-                : `⚠️ Generated ${filesPhrase}${withGen}, but the run **stopped early — the output may be incomplete**.${event.incompleteReason ? ` ${event.incompleteReason}` : ``}${topPhrase} Start another generation to finish the remaining changes, or use the **Download** button on the run card to save it.`;
+                ? `⚠️ ${whatPhrase}, but the run **finished with ${blockerCount} unresolved implementation or verification issue${blockerCount === 1 ? '' : 's'}**. The ${edited ? 'updated' : 'generated'} app is **not verified complete**.${topPhrase} Start a follow-up ${edited ? 'run' : 'generation'} to address ${blockerCount === 1 ? 'it' : 'them'}, or use the **Download** button on the run card to save the code as-is.`
+                : `⚠️ ${whatPhrase}, but the run **stopped early — the output may be incomplete**.${event.incompleteReason ? ` ${event.incompleteReason}` : ``}${topPhrase} Start another ${edited ? 'run' : 'generation'} to finish the remaining changes, or use the **Download** button on the run card to save it.`;
             // Stated separately from the blocker count: the app was
             // delivered and these rules are NOT in it.
             const unenforcedPhrase =
               unenforcedCount > 0
                 ? `**${unenforcedCount} rule${unenforcedCount === 1 ? '' : 's'} you asked for ${unenforcedCount === 1 ? 'is' : 'are'} not enforced in the delivered code** — the run card lists ${unenforcedCount === 1 ? 'it' : 'each of them'} and why.`
                 : '';
-            // A complete run's blockerCount is unverified findings only.
-            const unverifiedPhrase =
-              !incomplete && blockerCount > 0
+            // An older backend's complete-run blockerCount is findings it could not verify.
+            const legacyPhrase =
+              notConfirmedCount === undefined && !incomplete && blockerCount > 0
                 ? ` ${blockerCount} check${blockerCount === 1 ? '' : 's'} could not be verified.`
                 : '';
+            const unresolved = incomplete
+              ? 0
+              : unresolvedBlockerCount({ blockerCount, notConfirmedCount, unresolvedBlockerCount: realBlockerCount, unverified }) ?? 0;
+            const unresolvedPhrase = `**${unresolved} unresolved implementation or verification issue${unresolved === 1 ? '' : 's'}** remain${unresolved === 1 ? 's' : ''}.`;
+            const notConfirmedPhrase =
+              !incomplete && !unverified && (notConfirmedCount ?? 0) > 0
+                ? ` ${notConfirmedCount} check${notConfirmedCount === 1 ? '' : 's'} could not be confirmed.`
+                : '';
+            const checksPhrase = `${unresolved > 0 ? ` ${unresolvedPhrase}` : ''}${notConfirmedPhrase}${legacyPhrase}`;
+            const appNoun = `${edited ? 'updated' : 'generated'} app`;
+            const reasonPhrase = unverifiedReason ? ` ${unverifiedReason}` : '';
             appendAssistantMessage(
               incomplete
                 ? `${incompleteMessage}${unenforcedPhrase ? ` ${unenforcedPhrase}` : ''}`
                 : unenforcedCount > 0
-                  ? `⚠️ Generated ${filesPhrase}${withGen}, but ${unenforcedPhrase}${unverifiedPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
-                  : `✅ Generated ${filesPhrase}${withGen}.${unverifiedPhrase}${splitPhrase}${topPhrase} Use the **Download** button on the run card to save it.`,
+                  ? `⚠️ ${whatPhrase}, but ${unenforcedPhrase}${checksPhrase}${unverified ? ` The ${appNoun} is also **not verified**.${reasonPhrase}` : ''}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                  : unverified
+                    ? `⚠️ ${whatPhrase}, but the ${appNoun} is **not verified**.${reasonPhrase}${unresolved > 0 ? ` ${unresolvedPhrase}` : ''}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                    : unresolved > 0
+                      ? `⚠️ ${whatPhrase}, but ${unresolvedPhrase}${notConfirmedPhrase}${topPhrase} Use the **Download** button on the run card to save the code as-is.`
+                      : `✅ ${whatPhrase}.${checksPhrase}${splitPhrase}${topPhrase} Use the **Download** button on the run card to save it.`,
             );
             if (unenforcedCount > 0) {
               toast.warning(
                 `Delivered — ${unenforcedCount} rule${unenforcedCount === 1 ? '' : 's'} not enforced`,
               );
+            } else if (unverified) {
+              toast.warning(`${edited ? 'Update' : 'Generation'} not verified — output available to inspect`);
             } else if (incomplete) {
-              toast.warning('Generation incomplete — output available to inspect');
+              toast.warning(`${edited ? 'Update' : 'Generation'} incomplete — output available to inspect`);
+            } else if (realBlockerCount !== undefined && unresolved > 0) {
+              toast.warning(
+                `${edited ? 'Update' : 'Generation'} finished with ${unresolved} unresolved blocker${unresolved === 1 ? '' : 's'} — output available to inspect`,
+              );
             } else {
               toast.success('Spec-Driven Agent finished -- ready to download');
             }
@@ -987,10 +1118,15 @@ export function useSpecDrivenTrigger(
             fileName: event.fileName,
             costUsd: lastCostRef.current,
             generatorUsed,
+            mode: event.mode,
             incomplete,
             incompleteReason: event.incompleteReason,
             stoppedByUser,
             blockerCount: blockerCount > 0 ? blockerCount : undefined,
+            notConfirmedCount,
+            unresolvedBlockerCount: realBlockerCount,
+            unverified: unverified || undefined,
+            unverifiedReason,
             verificationCounts,
           }, {
             stats: {
@@ -1064,8 +1200,9 @@ export function useSpecDrivenTrigger(
           // the user can see the run failed without scrolling to the toast.
           finalizeLiveRun(run.liveKey, run.streamingId);
           if (event.code === 'CANCELLED' && event.reason === 'abandoned') {
-            appendAssistantMessage(`⏹ Generation stopped after disconnect. ${event.message}`);
-            toast.warning('Generation stopped after the disconnect grace period');
+            const what = run.mode === 'modify' ? 'Update' : 'Generation';
+            appendAssistantMessage(`⏹ ${what} stopped after disconnect. ${event.message}`);
+            toast.warning(`${what} stopped after the disconnect grace period`);
           } else if (run.kind === 'lab') {
             const line = labLine('runError', 'BESSER Bootstrapped error ({{code}}): {{message}}', {
               code: event.code,
@@ -1124,24 +1261,46 @@ export function useSpecDrivenTrigger(
   const recoveryProjectId = currentProjectRef.current?.id;
 
   /**
-   * Recreate a live card for `target` and replay its durable event log from
-   * the start. The run is adopted only when no live tab still owns it (a
-   * reload or a closed tab releases ownership) and the run slot is free: two
-   * assistant surfaces mount this hook, and exactly one becomes the subscriber.
+   * Show a run the server already holds on a new card, until it ends: one that survived a page reload, a lab run
+   * followed from its change's thread, or an interrupted run the user resumes. `open` opens its stream (by default
+   * the run's events replayed from the start); `resumed` is a resumed run's request. The run is adopted only when
+   * no live tab still owns it (a reload or a closed tab releases ownership) and the run slot is free: two assistant
+   * surfaces mount this hook, and exactly one becomes the subscriber.
    */
   const followRun = useCallback(
-    async (target: FollowedRun): Promise<void> => {
+    async (target: FollowedRun, open?: () => SpecDrivenRunHandle, resumed?: StartSpecDrivenRunParams): Promise<void> => {
       const isLab = target.kind === 'lab';
       const releaseOwnership = await claimSpecDrivenRunOwnership(target.runId, {
         ifAvailable: true,
       });
-      if (!releaseOwnership) return;
+      if (!releaseOwnership) {
+        if (resumed) {
+          appendErrorToChat(
+            'Spec-Driven Agent is already running on this project in another tab — please wait for it to finish there.',
+          );
+        }
+        return;
+      }
+      // The adopted run is this project's run: no other tab starts one meanwhile. A lab run belongs to its change,
+      // on which the lab itself refuses a second run.
+      const releaseProject = isLab ? () => undefined : await claimSpecDrivenProjectRun(target.projectId);
       if (
         isRunningRef.current ||
         (currentProjectRef.current?.id ?? '') !== target.projectId ||
         !dispatch(tryClaimRunSlot())
       ) {
         releaseOwnership();
+        releaseProject?.();
+        return;
+      }
+      // Another tab started a run on this project while this one reloaded:
+      // adopting this run too would make two runs the project's base.
+      if (!releaseProject) {
+        dispatch(releaseRunSlot());
+        releaseOwnership();
+        appendErrorToChat(
+          'Spec-Driven Agent is already running on this project in another tab — please wait for it to finish there.',
+        );
         return;
       }
 
@@ -1167,7 +1326,11 @@ export function useSpecDrivenTrigger(
           properties: runProperties({ ...tier, explicitMode: false, reattached: true }),
           startedAt: target.startedAt,
         };
-        track('spec_run_reattached', { ...runAnalyticsRef.current.properties, age_ms: Date.now() - target.startedAt });
+        if (resumed) {
+          runTraceRef.current = newRunTraceState((resumed.requirements ?? []).map((r) => r.id));
+        } else {
+          track('spec_run_reattached', { ...runAnalyticsRef.current.properties, age_ms: Date.now() - target.startedAt });
+        }
       }
       // The running card itself is intentionally not persisted. Replay from the
       // beginning so the new card reconstructs every phase and tool entry.
@@ -1177,17 +1340,16 @@ export function useSpecDrivenTrigger(
 
       // A lab's run routes need the lab user's session; it is known while the sign-in is still checked.
       labSessionRef.current = isLab ? target.githubSession ?? getGitHubAuthState().session : null;
-      const handle = labSessionRef.current
-        ? followSpecDrivenRun(target.runId, 0, labSessionRef.current)
-        : followSpecDrivenRun(target.runId, 0);
+      const session = labSessionRef.current;
+      const handle = open ? open() : session ? followSpecDrivenRun(target.runId, 0, session) : followSpecDrivenRun(target.runId, 0);
       abortRef.current = handle.abort;
       const runCtx: RunContext = {
         kind: target.kind,
         liveKey,
         streamingId,
         projectId: target.projectId,
+        mode: resumed?.mode,
       };
-
       let terminalEventSeen = false;
       // As in `driveRun`: a stream the unloading page cut is followed again after the reload.
       let leftToReload = false;
@@ -1247,8 +1409,8 @@ export function useSpecDrivenTrigger(
             appendErrorToChat(line);
             reportError(line, { error });
           } else {
-            appendErrorToChat(`Could not reconnect to generation ${target.runId.slice(0, 8)}: ${message}`);
-            reportError('Could not reconnect to the active generation', { error });
+            appendErrorToChat(`Could not ${resumed ? 'resume' : 'reconnect to'} generation ${target.runId.slice(0, 8)}: ${message}`);
+            reportError(resumed ? 'Could not resume the generation' : 'Could not reconnect to the active generation', { error });
           }
           reportRunFinished({
             ok: false,
@@ -1265,6 +1427,7 @@ export function useSpecDrivenTrigger(
         activeCardRef.current = null;
         dispatch(releaseRunSlot());
         releaseOwnership();
+        releaseProject();
         if (mountedRef.current) setIsGenerating(false);
       }
     },
@@ -1299,6 +1462,37 @@ export function useSpecDrivenTrigger(
   }, [followRun, recoveryProjectId]);
 
   /**
+   * Resume the interrupted run `runId` on a new card (see
+   * `canResumeSpecDrivenRun`), sending the request it was started with.
+   */
+  const resumeRun = useCallback(
+    (runId: string) => {
+      const resumable = resumableRun;
+      if (resumable?.runId !== runId) return;
+      if (isRunningRef.current || dispatch(isSpecDrivenRunActive())) {
+        appendErrorToChat(
+          'Spec-Driven Agent is already running — please wait for it to finish or click Stop.',
+        );
+        return;
+      }
+      // The new card carries the run from here; the old one stops offering Resume.
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.specDriven?.runId === runId && m.specDriven.resumable
+            ? { ...m, specDriven: { ...m.specDriven, resumable: false } }
+            : m,
+        ),
+      );
+      void followRun(
+        { runId, projectId: resumable.projectId, startedAt: Date.now(), kind: 'spec' },
+        () => startSpecDrivenRun({ ...resumable.params, onRunAccepted: undefined, resumeRunId: runId }),
+        resumable.params,
+      );
+    },
+    [appendErrorToChat, dispatch, followRun, setMessages],
+  );
+
+  /**
    * Open a run's live card and reset the per-run refs. The caller holds the
    * run slot. Client-generated run key: created BEFORE the backend assigns
    * its run id, it links the card message (`specDriven.liveKey`) to the
@@ -1312,6 +1506,7 @@ export function useSpecDrivenTrigger(
       projectName?: string;
       introText?: string;
       notice?: SpecDrivenWarningView;
+      mode?: SpecDrivenMode;
     }): RunContext => {
       if (opts.introText) appendAssistantMessage(opts.introText);
       const liveKey = createMessageId();
@@ -1337,7 +1532,7 @@ export function useSpecDrivenTrigger(
       // The run card is the progress surface from here on — CLEAR the
       // chat's typing indicator instead of pinning it for the whole run.
       setIsGenerating(false);
-      return { kind: opts.kind, liveKey, streamingId, projectId: opts.projectId };
+      return { kind: opts.kind, liveKey, streamingId, projectId: opts.projectId, mode: opts.mode };
     },
     [appendAssistantMessage, dispatch, setIsGenerating],
   );
@@ -1402,7 +1597,7 @@ export function useSpecDrivenTrigger(
         if (!abortRequestedRef.current && !terminalEventSeen) {
           const message = isLab
             ? labLine('streamClosed', 'The lab run stream closed before reporting a result.')
-            : 'The generation stream closed before reporting a final result.';
+            : `The ${run.mode === 'modify' ? 'update' : 'generation'} stream closed before reporting a final result.`;
           // Synthetic terminal event through the SAME single write path
           // as real SSE errors — the card gets the red status + notice.
           dispatch(
@@ -1472,7 +1667,7 @@ export function useSpecDrivenTrigger(
             ? `the live progress stream went quiet (no events for ${Math.round((err as SseStallError).silentMs / 1000)}s) and was closed. ` +
               `The run may still be finishing on the server — retry in a minute, or start the run again.` +
               (stallRunId ? ` (run ${stallRunId.slice(0, 8)})` : '')
-            : err instanceof Error ? err.message : String(err);
+            : httpErrorDetail(err) ?? (err instanceof Error ? err.message : String(err));
           if (isStall) {
             console.error('[useSpecDrivenTrigger] SSE stream stalled — closing the run card', {
               runId: currentRunIdRef.current,
@@ -1655,6 +1850,17 @@ export function useSpecDrivenTrigger(
         );
         return;
       }
+      // Held until this run ends or the tab closes: another tab's run on this
+      // project would start from the same base.
+      const releaseProject = await claimSpecDrivenProjectRun(project.id);
+      if (!releaseProject) {
+        dispatch(releaseRunSlot());
+        track('spec_run_blocked', { reason: 'already_running' });
+        appendErrorToChat(
+          'Spec-Driven Agent is already running on this project in another tab — please wait for it to finish there.',
+        );
+        return;
+      }
 
       // Settle the run mode before any run card, so the model-change question
       // never sits under "Starting…". The typing indicator and its Stop
@@ -1684,8 +1890,8 @@ export function useSpecDrivenTrigger(
       // fallback), so the values below are always defined.
       const cfg = await getSpecDrivenConfig();
       // Incremental modify decision. Look up the previous successful
-      // run for THIS project and, if it's still within the backend's
-      // download-TTL window, edit that app in place (`mode:'modify'` +
+      // run for THIS project and, if the backend can still edit it,
+      // edit that app in place (`mode:'modify'` +
       // baseRunId) instead of rebuilding. The decision is automatic; an
       // explicit `mode` on the trigger payload overrides it.
       let runDecision: RunModeDecision | null = null;
@@ -1734,6 +1940,8 @@ export function useSpecDrivenTrigger(
                 lastRun,
                 nowMs: Date.now(),
                 ttlSeconds,
+                // An edit from a run's download does not know the GitHub commit it started from.
+                baseTtlSeconds: getProjectGitHubLink(project.id) ? ttlSeconds : archiveTtlSeconds(cfg),
                 explicitMode: payload.mode,
                 explicitBaseRunId: payload.baseRunId,
               },
@@ -1746,6 +1954,7 @@ export function useSpecDrivenTrigger(
         // Stopped (or failed) before the run: free the slot in every exit path.
         if (!runDecision || check.signal.aborted) {
           dispatch(releaseRunSlot());
+          releaseProject();
           if (mountedRef.current) setIsGenerating(false);
         }
       }
@@ -1759,17 +1968,14 @@ export function useSpecDrivenTrigger(
       // Point of no return: the slot now holds a running run.
       dispatch(claimRunSlot());
 
-      // The free-tier / BYOK choice was already conveyed by the agent's
-      // confirmation copy before the run, so the intro line below is enough.
-      const introText =
-        typeof payload.message === 'string' && payload.message.trim().length > 0
-          ? payload.message
-          : 'Starting the Spec-Driven Agent…';
       const run = beginRun({
         kind: 'spec',
         projectId: runProject.id,
         projectName: runProject.name,
-        introText,
+        // Worded from the mode settled above, not from the agent's banner: the
+        // agent sends the trigger before this decision is made.
+        introText: i18n.t(runDecision.mode === 'modify' ? 'assistant.runCard.introModify' : 'assistant.runCard.introGenerate'),
+        mode: runDecision.mode,
         // Said on the run card rather than as a chat line, so it never
         // repeats what the assistant's own confirmation already said.
         notice: runDecision.baseExpired
@@ -1838,8 +2044,10 @@ export function useSpecDrivenTrigger(
         primaryKindOverride: payload.primaryKindOverride,
         targetGeneratorOverride: payload.targetGeneratorOverride,
         skipDeterministicGenerator: payload.skipDeterministicGenerator,
+        followupStatesNothingNew: payload.rememberNewest === false,
         onRunAccepted: (runId) => {
           currentRunIdRef.current = runId;
+          resumableRun = { runId, projectId: project.id, params: runParams };
           recordRunSeedModel(runId, seedModel, seedContext());
           ownership.claim = claimSpecDrivenRunOwnership(runId);
           writeActiveSpecDrivenRun({
@@ -1859,10 +2067,12 @@ export function useSpecDrivenTrigger(
 
       // Kept from the start, so a run that fails, is stopped or outlives the
       // tab still leaves the application's description behind.
-      recordProjectRunRequest(project.id, payload.instructions);
+      recordProjectRunRequest(project.id, payload.instructions, payload.rememberNewest !== false);
 
+      resumableRun = null;
       await driveRun(run, () => startSpecDrivenRun(runParams), () => {
         void ownership.claim?.then((release) => release?.());
+        releaseProject();
       });
     },
     [
@@ -2111,5 +2321,5 @@ export function useSpecDrivenTrigger(
   // invoke the same abort logic without circular deps.
   abortActiveInternalRef.current = abortActive;
 
-  return { handleTrigger, handleLabMessage, followLabRun, abortActive, detachActive };
+  return { handleTrigger, handleLabMessage, followLabRun, abortActive, detachActive, resumeRun };
 }

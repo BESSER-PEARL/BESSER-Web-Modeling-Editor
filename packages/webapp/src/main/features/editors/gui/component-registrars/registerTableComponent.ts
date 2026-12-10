@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import i18n from '@/main/shared/i18n';
 import { TableConfig } from '../configs/tableConfig';
 import { getAttributeOptionsByClassId, getDisplayAttribute, getEndsByClassId, getClassOptions, getClassMetadata, getInheritedAttributeOptionsByClassId, getInheritedEndsByClassId } from '../diagram-helpers';
+import { unmountReactRootLater } from './unmountReactRootLater';
 
 /**
  * Build table props from attributes
@@ -77,7 +78,7 @@ const buildTableProps = (attrs: Record<string, any>, config: TableConfig): any =
 export const registerTableComponent = (editor: any, config: TableConfig) => {
   // Build trait values inside the attributes object
   const traitAttributes: Record<string, any> = { class: `${config.id}-component` };
-  let traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
+  const traitsList = Array.isArray(config.traits) ? [...config.traits] : [];
   
   // Add the trait for action buttons
   traitsList.push({
@@ -282,10 +283,7 @@ export const registerTableComponent = (editor: any, config: TableConfig) => {
         (this as any).__reactRoot.render(React.createElement(config.component, props));
       },
       removed() {
-        if ((this as any).__reactRoot) {
-          (this as any).__reactRoot.unmount();
-          (this as any).__reactRoot = null;
-        }
+        unmountReactRootLater(this as any);
       },
     },
     isComponent: (el: any) => {

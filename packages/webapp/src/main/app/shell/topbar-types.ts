@@ -34,6 +34,9 @@ export interface WorkspaceTopBarProps {
   onOpenAssistantImportKg: () => void;
   onImportOwl: () => void;
   onGenerate: (type: GeneratorType, config?: Record<string, any>) => void;
+  onOpenPersonalizeDialog?: () => void;
+  onOpenRecommendPersonalizationDialog?: () => void;
+  onOpenPersonalizationOverview?: () => void;
   onQualityCheck: () => Promise<QualityCheckResult>;
   /** When set, the quality check becomes a menu offering this semantic check too. */
   onSemanticCheck?: () => Promise<void>;
@@ -51,6 +54,13 @@ export interface WorkspaceTopBarProps {
   starLoading: boolean;
   onToggleStar: () => void;
   onOpenDeployDialog: () => void;
+  /** Opens the test-link dialog; undefined when the server offers no test links. */
+  onOpenTestLink?: () => void;
+  /** The project has a web app to put on a test link. */
+  canGetTestLink?: boolean;
+  /** Shows or hides the test app beside the canvas; undefined when there is no room or no test links. */
+  onToggleAppPreview?: () => void;
+  isAppPreviewOpen?: boolean;
   onOpenHelpDialog: () => void;
   onOpenAboutDialog: () => void;
   onOpenFeedback: () => void;
@@ -64,6 +74,10 @@ export interface WorkspaceTopBarProps {
   projectNameDraft: string;
   onProjectNameDraftChange: (value: string) => void;
   onProjectRename: () => void;
+  /** Whether the assistant drawer is open (the "Describe" view). */
+  isAssistantOpen?: boolean;
+  /** Opens or closes the assistant drawer; undefined hides the Model | Describe switch. */
+  onAssistantOpenChange?: (open: boolean) => void;
   /** Mobile navigation drawer (below md). */
   isMobileNavOpen: boolean;
   onOpenMobileNav: () => void;

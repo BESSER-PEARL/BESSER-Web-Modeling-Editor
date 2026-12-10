@@ -25,7 +25,9 @@
  */
 
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
+import { CHECKS_OFF_FIELD } from '../types';
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
   SpecDrivenEvent,
   SpecDrivenLabView,
@@ -94,6 +96,8 @@ export const extractSpecDrivenRunId = (downloadUrl: string): string | null => {
  *    matches the event's phase name; if none exists yet (out-of-order
  *    events) it is skipped — the chevron only opens when there's
  *    something to show.
+ *  - `step` replaces the card's current step when it names the phase
+ *    running now; a new phase or the run's terminal event clears it.
  *  - `tool_call` before any phase gets an implicit "Working" phase so
  *    the row still has a home in the timeline.
  *  - `model_update` swaps the header model and adds a visible step note.
@@ -164,7 +168,7 @@ const readVerificationItems = (raw: unknown): SpecDrivenVerificationItem[] => {
 
 /**
  * Normalise the done event's `verification` report into what the card
- * renders. The three lists are CAPPED by the backend while `counts` carries
+ * renders. The four lists are CAPPED by the backend while `counts` carries
  * the true totals, so a count below its own list length is a backend bug —
  * clamp up rather than render "showing 12 of 3".
  *
@@ -178,8 +182,14 @@ export function extractVerification(
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
   const verified = readVerificationItems(r.verified);
+  // Absent from backends that still list source citations under verified.
+  const foundInCode = Array.isArray(r.foundInCode)
+    ? readVerificationItems(r.foundInCode)
+    : undefined;
   const notVerified = readVerificationItems(r.notVerified);
   const shippedUnenforced = readVerificationItems(r.shippedUnenforced);
+  // Absent from backends that list a failed test workflow under notVerified.
+  const failed = Array.isArray(r.failed) ? readVerificationItems(r.failed) : undefined;
   const rawCounts =
     r.counts && typeof r.counts === 'object'
       ? (r.counts as Record<string, unknown>)
@@ -194,17 +204,28 @@ export function extractVerification(
   };
   const counts = {
     verified: count('verified', verified.length),
+    ...(foundInCode && { foundInCode: count('foundInCode', foundInCode.length) }),
     notVerified: count('notVerified', notVerified.length),
     shippedUnenforced: count('shippedUnenforced', shippedUnenforced.length),
+    ...(failed && { failed: count('failed', failed.length) }),
   };
   if (
     counts.verified === 0 &&
+    !counts.foundInCode &&
     counts.notVerified === 0 &&
-    counts.shippedUnenforced === 0
+    counts.shippedUnenforced === 0 &&
+    !counts.failed
   ) {
     return undefined;
   }
-  return { verified, notVerified, shippedUnenforced, counts };
+  return {
+    verified,
+    ...(foundInCode && { foundInCode }),
+    notVerified,
+    shippedUnenforced,
+    ...(failed && { failed }),
+    counts,
+  };
 }
 
 const labRecords = (raw: unknown): Record<string, unknown>[] =>
@@ -285,6 +306,49 @@ export function extractLabRun(raw: unknown): SpecDrivenLabView | undefined {
   };
 }
 
+/** The non-empty names in a done event's list of checks switched off, or undefined. */
+const readChecksOff = (raw: unknown): string[] | undefined => {
+  const names = Array.isArray(raw)
+    ? raw.filter((name): name is string => typeof name === 'string' && name.trim() !== '').map((name) => name.trim())
+    : [];
+  return names.length > 0 ? names : undefined;
+};
+
+/**
+ * The unresolved blockers of a finished run. On a run that is not incomplete
+ * the backend's `blockerCount` is padded for released editors (findings not
+ * confirmed, notes of checks switched off, classes of checks that never ran),
+ * so its own `unresolvedBlockerCount` is read there. A backend without it gets
+ * the findings not confirmed subtracted; undefined when even that is unknown.
+ */
+export function unresolvedBlockerCount(run: {
+  incomplete?: boolean;
+  blockerCount?: number;
+  notConfirmedCount?: number;
+  unresolvedBlockerCount?: number;
+  unverified?: boolean;
+}): number | undefined {
+  if (run.incomplete) return run.blockerCount ?? 0;
+  if (typeof run.unresolvedBlockerCount === 'number') return run.unresolvedBlockerCount;
+  if (typeof run.notConfirmedCount !== 'number' || run.unverified) return undefined;
+  return Math.max(0, (run.blockerCount ?? 0) - run.notConfirmedCount);
+}
+
+const CHECKLIST_STATES: ReadonlySet<string> = new Set(['open', 'done', 'blocked', 'dropped']);
+
+/** The well-formed items of a `checklist` event. */
+const readChecklist = (raw: unknown): SpecDrivenChecklistItem[] =>
+  Array.isArray(raw)
+    ? raw.filter(
+        (item): item is SpecDrivenChecklistItem =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof item.id === 'number' &&
+          typeof item.text === 'string' &&
+          CHECKLIST_STATES.has(item.state),
+      )
+    : [];
+
 /** A phase event's run totals at its start, or undefined from an older backend. */
 const readRunTotals = (event: {
   usd?: number | null;
@@ -363,6 +427,7 @@ export function applySpecDrivenEvent(
           : defaultLabel;
       return {
         ...card,
+        step: undefined,
         phases: [
           ...card.phases,
           {
@@ -392,7 +457,42 @@ export function applySpecDrivenEvent(
       }
       return { ...card, phases };
     }
+    case 'step': {
+      // A step belongs to the phase running now (the latest backend row, past
+      // client-side rows such as a model switch); one naming another is stale.
+      const current = [...card.phases].reverse().find((p) => isValidSpecDrivenPhase(p.phase));
+      if (current?.phase !== event.phase) return card;
+      const startedAt =
+        typeof event.elapsedSeconds === 'number' && Number.isFinite(event.elapsedSeconds)
+          ? event.elapsedSeconds
+          : undefined;
+      return {
+        ...card,
+        step: {
+          message: event.message,
+          startedAt,
+          toolCallsBefore: card.phases.reduce((n, p) => n + p.toolCalls.length, 0),
+          textBefore: card.text.length,
+        },
+      };
+    }
+    case 'checklist': {
+      return { ...card, checklist: readChecklist(event.items) };
+    }
+    case 'tool_finished':
     case 'tool_call': {
+      if (event.callId) {
+        for (const [phaseIndex, phase] of card.phases.entries()) {
+          const index = phase.toolCalls.findIndex(call => call.callId === event.callId);
+          if (index < 0) continue;
+          if (event.event === 'tool_call' || phase.toolCalls[index].status === event.status) return card;
+          const toolCalls = [...phase.toolCalls];
+          toolCalls[index] = { ...toolCalls[index], status: event.status };
+          const phases = [...card.phases];
+          phases[phaseIndex] = { ...phase, toolCalls };
+          return { ...card, phases };
+        }
+      }
       const phases = [...card.phases];
       if (phases.length === 0) {
         phases.push({ phase: 'working', label: 'Working', message: '', toolCalls: [] });
@@ -402,17 +502,22 @@ export function applySpecDrivenEvent(
         ...last,
         toolCalls: [
           ...last.toolCalls,
-          { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
+          {
+            turn: event.turn, tool: event.tool,
+            ...(event.callId && { callId: event.callId, status: event.status }),
+            ...(event.event === 'tool_call' && { summary: event.summary, detail: event.detail }),
+          },
         ],
       };
-      return { ...card, phases };
+      return { ...card, phases, noteBreak: true };
     }
     case 'text': {
-      return { ...card, text: card.text + event.delta };
+      const noteStart = card.noteBreak ? card.text.length : card.noteStart;
+      return { ...card, text: card.text + event.delta, noteStart, noteBreak: false };
     }
     case 'model_update': {
       const note = event.reason === 'quota_exhausted'
-        ? 'The free daily quota was exhausted, so the run continued on the fallback model.'
+        ? "The free model's usage limit was reached, so the run continued on the fallback model."
         : event.reason === 'primary_unavailable'
           ? 'The primary model was unavailable.'
           : 'The serving model changed mid-run.';
@@ -431,6 +536,11 @@ export function applySpecDrivenEvent(
         costUsd: event.usd,
         elapsedSeconds: event.elapsedSeconds,
         turns: typeof event.turns === 'number' ? event.turns : card.turns,
+        // A running total from the backend; never shrinks, absent or 0 shows nothing.
+        ...(typeof event.droppedEvents === 'number' && event.droppedEvents > (card.droppedEvents ?? 0)
+          && { droppedEvents: Math.trunc(event.droppedEvents) }),
+        ...(typeof event.lostEvents === 'number' && event.lostEvents > (card.lostEvents ?? 0)
+          && { lostEvents: Math.trunc(event.lostEvents) }),
       };
     }
     case 'findings': {
@@ -463,6 +573,7 @@ export function applySpecDrivenEvent(
       return { ...card, phases };
     }
     case 'done': {
+      const checksOff = readChecksOff(event[CHECKS_OFF_FIELD]);
       return {
         ...card,
         runId: event.runId || extractSpecDrivenRunId(event.downloadUrl) || card.runId,
@@ -477,6 +588,20 @@ export function applySpecDrivenEvent(
         )),
         incompleteReason: event.incompleteReason ?? undefined,
         blockerCount: event.blockerCount,
+        // Additive: an older backend sends none of these, and its card keeps none.
+        ...(typeof event.notConfirmedCount === 'number' && {
+          notConfirmedCount: Math.max(0, Math.round(event.notConfirmedCount)),
+        }),
+        ...(typeof event.unresolvedBlockerCount === 'number' && {
+          unresolvedBlockerCount: Math.max(0, Math.round(event.unresolvedBlockerCount)),
+        }),
+        ...(event.unverified === true && {
+          unverified: true,
+          ...(typeof event.unverifiedReason === 'string' &&
+            event.unverifiedReason.trim() && { unverifiedReason: event.unverifiedReason.trim() }),
+        }),
+        ...(checksOff && { checksOff }),
+        ...(event.finishedEarly === true && { finishedEarly: true }),
         generatorUsed:
           typeof event.recipe?.generator_used === 'string'
             ? event.recipe.generator_used
@@ -516,7 +641,7 @@ export function applySpecDrivenEvent(
         // context as a secondary throughput number — instead of the
         // misleading cumulative total that re-counts re-sent context.
         tokenUsage: extractTokenUsage(event.recipe),
-        // The three states the blocker count collapses. Undefined for older
+        // The four states the blocker count collapses. Undefined for older
         // backends — the card keeps its blocker-count summary then.
         verification: extractVerification(event.verification),
         runMode: event.mode,
@@ -524,7 +649,11 @@ export function applySpecDrivenEvent(
         changedFileCount: typeof event.changedFileCount === 'number' ? event.changedFileCount : undefined,
         modelChanges: Array.isArray(event.modelChanges) ? event.modelChanges : undefined,
         lab: extractLabRun(event.lab),
+        ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
+          updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
+        }),
         status: 'done',
+        step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card
         // surfaces an explicit Download button instead.
         needsDownload: true,
@@ -551,6 +680,9 @@ export function applySpecDrivenEvent(
       return {
         ...card,
         status: 'error',
+        step: undefined,
+        // Only a run the server lost (restart) or gave up on (disconnect) carries it.
+        ...(event.resumeAvailable === true ? { resumable: true } : {}),
         warnings: [
           ...card.warnings,
           { code: event.code, message: event.message, severity: 'error' as const },
@@ -602,6 +734,28 @@ export interface SpecDrivenState {
    * survives a reload; this in-memory copy is the same-session fast path.
    */
   lastRunByProject: Record<string, { runId: string; at: number }>;
+  /**
+   * The project's test app as the shell publishes it, so a run card can offer
+   * "Try the app" (no app yet) or "Update the test app anyway"; null while
+   * test links are off.
+   */
+  testApp: { hasApp: boolean } | null;
+  /** A finished run's app to deploy as the test app, until the shell takes it. */
+  testAppRequest: TestAppRequest | null;
+}
+
+/**
+ * Deploy run `runId`'s app as the test app. `automatic`: sent by every finished
+ * run; the shell updates an existing test app with it only when the run was
+ * `clean` (no blockers, not incomplete), and never creates the first one, whose
+ * public link must come from a click. Otherwise a click on the run card.
+ */
+export interface TestAppRequest {
+  runId: string;
+  automatic: boolean;
+  clean: boolean;
+  /** The run's project (automatic requests); a click is for the open project. */
+  projectId?: string;
 }
 
 /** Initial card state for a freshly started live run. */
@@ -621,6 +775,8 @@ const initialState: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
 };
 
 /** Error codes that are non-terminal warnings — the stream continues. */
@@ -768,6 +924,15 @@ const specDrivenSlice = createSlice({
       if (!projectId || !runId) return;
       state.lastRunByProject[projectId] = { runId, at };
     },
+    setTestApp(state, action: PayloadAction<SpecDrivenState['testApp']>) {
+      state.testApp = action.payload;
+    },
+    requestTestApp(state, action: PayloadAction<TestAppRequest>) {
+      state.testAppRequest = action.payload;
+    },
+    clearTestAppRequest(state) {
+      state.testAppRequest = null;
+    },
   },
 });
 
@@ -787,6 +952,9 @@ export const {
   liveRunEnded,
   resetRun,
   setLastRunForProject,
+  setTestApp,
+  requestTestApp,
+  clearTestAppRequest,
 } = specDrivenSlice.actions;
 
 export const specDrivenReducer = specDrivenSlice.reducer;

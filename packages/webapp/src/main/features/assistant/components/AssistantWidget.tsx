@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -33,6 +33,7 @@ import { useOpenTraceability } from '../../traceability';
 import { shouldOpenGuiTab, isReviewSpecAction, traceTargetOf, type GuiActionRouteInput } from '../hooks/suggestedActionRouting';
 import { AssistantByokDialog } from './AssistantByokDialog';
 import { GenerationKeyChip } from './GenerationKeyChip';
+import { ChangeTargetChip } from './ChangeTargetChip';
 import { QuickActions } from './QuickActions';
 import { Z_INDEX } from '../../../shared/constants/z-index';
 import { readAssistantDrawerOpen } from '../../../shared/services/storage/assistantStorage';
@@ -149,6 +150,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     handleSubmit,
     generateAgain,
     latestRunId,
+    resumeRun,
     sendVoiceMessage,
     stopGenerating,
     reportIssue,
@@ -224,6 +226,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   /* ---- Per-message options (stable so memoised messages skip re-render) ---- */
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
+  const testApp = useRunTestApp();
   const messageOptions = useCallback((message: ChatKitMessage) => {
     const meta = messageMeta[message.id];
     // onPushToGithub is always threaded so SpecDrivenCards can push;
@@ -231,15 +234,16 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // Opening the push dialog is a pure dispatch — it's mounted
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
     const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
-    if (!meta?.badge) {
-      return { onPushToGithub: handlePushToGithub, onGenerateAgain };
-    }
+    const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
+    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume, testApp };
     return {
       onPushToGithub: handlePushToGithub,
       onGenerateAgain,
+      onResume,
+      testApp,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId]);
+  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun, testApp]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0
@@ -289,14 +293,15 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
   return (
     <>
       {/* ── Floating widget container ── */}
-      {/* Clear of the canvas zoom controls (right edge); in the GUI editor, left of the
-          GrapesJS side panel (15% of the editor width) and its save-status badge. */}
-      <div ref={containerRef} className={cn('fixed bottom-5', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-16')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
+      {/* Bottom-right of the canvas, centred on the same line as the controls bar
+          (phones: above it); in the GUI editor, left of the GrapesJS side panel
+          (15% of the editor width) and its save-status badge. */}
+      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'calc(var(--besser-properties-panel-width, 0px) + var(--app-preview-width, 0px))', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
           className={cn(
-            'absolute bottom-[74px] right-0 flex h-[min(78vh,700px)] w-[min(96vw,520px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border/40 bg-background shadow-elevation-3 transition-[transform,opacity] duration-200 ease-out sm:w-[480px] lg:w-[520px]',
+            'absolute bottom-[56px] right-0 flex h-[min(78vh,700px)] w-[min(96vw,520px)] origin-bottom-right flex-col overflow-hidden rounded-2xl border border-border/40 bg-background shadow-elevation-3 transition-[transform,opacity] duration-200 ease-out sm:w-[480px] lg:w-[520px]',
             isVisible ? 'translate-y-0 scale-100 opacity-100' : 'pointer-events-none translate-y-4 scale-95 opacity-0',
           )}
           aria-hidden={!isVisible}
@@ -363,7 +368,8 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
           {/* Message list */}
           <div className="relative min-h-0 flex-1">
-          <div ref={messageListContainerRef} className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
+          {/* relative: the screen-reader announcer is absolute and must stay inside this scroll box */}
+          <div ref={messageListContainerRef} className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-muted/10 via-background to-muted/5 p-4">
             {messages.length === 0 && !isGenerating ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 px-4 text-center">
                 <div className="flex size-14 items-center justify-center rounded-2xl bg-brand/8 ring-1 ring-brand/10">
@@ -460,6 +466,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
                 <span className={cn('size-1.5 rounded-full', getConnectionDotClass(connectionStatus))} />
                 <span className="font-medium">{t(getConnectionLabelKey(connectionStatus))}</span>
               </div>
+              <ChangeTargetChip />
             </div>
             <ChatForm className="w-full" isPending={isGenerating} handleSubmit={handleSubmit}>
               {({ files, setFiles }) => (
@@ -488,21 +495,23 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
           aria-expanded={isVisible}
           aria-controls="assistant-widget-panel"
           className={cn(
-            'group relative size-14 rounded-2xl border bg-card/70 text-foreground shadow-elevation-2 backdrop-blur-sm transition-[color,background-color,border-color,box-shadow,transform] duration-200 hover:shadow-elevation-3 active:scale-95',
+            // Same surface as the "Describe your app" pill: one family of AI entry points.
+            'group relative size-11 rounded-full border text-foreground shadow-elevation-2 backdrop-blur-md transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none',
+            'focus-visible:ring-2 focus-visible:ring-brand/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
             isVisible
-              ? 'border-brand/20 ring-1 ring-brand/15'
-              // Phones: the drawer's "Describe your app" pill is the entry point; the FAB would sit on top of it.
-              : 'border-border/40 hover:border-brand/25 hover:bg-brand/5 max-sm:hidden',
+              ? 'border-brand/40 bg-background hover:bg-background'
+              : 'border-border/70 bg-background/85 hover:border-brand/40 hover:bg-background',
           )}
           onClick={() => setIsVisible((p) => !p)}
           title={isVisible ? t('assistant.fab.close') : t('assistant.fab.open')}
           aria-label={isVisible ? t('assistant.fab.close') : t('assistant.fab.open')}
         >
           {isVisible ? (
-            <X className="size-5 transition-transform duration-200 [@media(hover:hover)]:group-hover:rotate-90" />
+            <X className="size-4 transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover:rotate-90" />
           ) : (
             <>
-              <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-10 rounded-xl transition-transform duration-200 dark:invert [@media(hover:hover)]:group-hover:scale-110" />
+              {/* Line-art on transparent: inverted in dark so it reads on the dark surface. */}
+              <img src={AGENT_AVATAR_SRC} alt={t('assistant.agentAvatarAlt')} className="size-7 transition-transform duration-150 ease-out dark:invert [@media(hover:hover)]:group-hover:scale-105" />
               {connectionStatus === 'connected' && (
                 <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-emerald-500" />
               )}

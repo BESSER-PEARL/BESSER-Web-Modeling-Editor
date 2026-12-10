@@ -4,12 +4,12 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { createLabProject, deleteLabProject, labProjectId, latestThreadModel, loadLabProject } from '../labProject';
 
 const classModel = (type = 'ClassDiagram') => ({
-  version: '3.0.0',
+  version: '4.0.0',
+  id: 'model',
+  title: '',
   type,
-  size: { width: 0, height: 0 },
-  interactive: { elements: {}, relationships: {} },
-  elements: {},
-  relationships: {},
+  nodes: [],
+  edges: [],
   assessments: {},
 });
 

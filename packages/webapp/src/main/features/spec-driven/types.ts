@@ -96,6 +96,34 @@ export interface PhaseUpdateEvent {
   message?: string | null;
 }
 
+/**
+ * What the current phase is doing now, while one of its steps runs (during
+ * `validate`: a check round, a requirement judge call, a fix attempt; one can
+ * take minutes). Lasts until the next step, phase or terminal event.
+ * `elapsedSeconds` is the run's elapsed time when the step started.
+ */
+export interface StepEvent {
+  event: 'step';
+  phase: SpecDrivenPhase;
+  message: string;
+  elapsedSeconds?: number | null;
+}
+
+/** One item of the agent's checklist (the `task_list` tool's items). */
+export type SpecDrivenChecklistState = 'open' | 'done' | 'blocked' | 'dropped';
+
+export interface SpecDrivenChecklistItem {
+  id: number;
+  text: string;
+  state: SpecDrivenChecklistState;
+}
+
+/** The agent's whole checklist, sent each time it changes. Absent from older backends. */
+export interface ChecklistEvent {
+  event: 'checklist';
+  items: SpecDrivenChecklistItem[];
+}
+
 export interface TextDeltaEvent {
   event: 'text';
   delta: string;
@@ -117,6 +145,7 @@ export interface ModelUpdateEvent {
 
 export interface ToolCallEvent {
   event: 'tool_call';
+  callId?: string | null;
   turn: number;
   tool: string;
   status: SpecDrivenToolCallStatus;
@@ -125,11 +154,25 @@ export interface ToolCallEvent {
   detail?: string | null;
 }
 
+export interface ToolFinishedEvent {
+  event: 'tool_finished';
+  callId: string;
+  turn: number;
+  tool: string;
+  status: 'done' | 'error' | 'skipped';
+}
+
 export interface CostEvent {
   event: 'cost';
   usd: number;
   turns: number;
   elapsedSeconds: number;
+  /** Text deltas / cost ticks this stream left out because its reader fell
+   * behind (a running total). Absent from older backends and when none. */
+  droppedEvents?: number | null;
+  /** Progress events (tool/phase/findings) that could not be queued in time, a running total: the
+   * progress view may be incomplete. Absent from older backends and when none. */
+  lostEvents?: number | null;
 }
 
 /**
@@ -171,27 +214,36 @@ export interface SpecDrivenVerificationItem {
   traceRef?: string;
   /** What the thing is, in the user's terms. */
   what: string;
-  /** Set on a VERIFIED item: what was actually run or re-checked. */
+  /** Set on a verified item (what was run) and a found-in-code item (the cited source). */
   how?: string;
   /** Set on the other two: why nothing reached it, or what is missing. */
   why?: string;
 }
 
 export interface SpecDrivenVerificationReport {
-  /** We checked and it works. */
+  /** A call to the running app exercised it and it works. */
   verified: SpecDrivenVerificationItem[];
+  /** Its source is cited, but nothing ran it. Absent from older backends. */
+  foundInCode?: SpecDrivenVerificationItem[];
   /** We could not check — unknown, not absent. */
   notVerified: SpecDrivenVerificationItem[];
   /** We checked and it is MISSING from the delivered code. */
   shippedUnenforced: SpecDrivenVerificationItem[];
+  /** A test the agent wrote ran against the app and failed. Absent from older backends. */
+  failed?: SpecDrivenVerificationItem[];
   /** TRUE totals. The three lists above are capped by the backend, so a
    * count may exceed its list length — the UI says "showing N of M". */
   counts: {
     verified: number;
+    foundInCode?: number;
     notVerified: number;
     shippedUnenforced: number;
+    failed?: number;
   };
 }
+
+/** The done event's field listing classes of checks the server has switched off. */
+export const CHECKS_OFF_FIELD = 'checksOff';
 
 export interface DoneEvent {
   event: 'done';
@@ -231,11 +283,33 @@ export interface DoneEvent {
   incompleteReason?: string;
   /** True exactly when a request to stop the run was honoured; absent from older backends. */
   cancelled?: boolean;
+  /** How the run ended (`completed`, `completed_with_blockers`, `completed_unverified`, `cancelled`,
+   * `budget_stop`, `failed`). A run stopped because the request does not fit the model's context window
+   * arrives as `incomplete` with the backend's sentence in `incompleteReason`, not as its own value;
+   * `context_window` is listed so a backend that reports it is not read as success. Absent from older backends. */
+  outcome?: 'completed' | 'completed_with_blockers' | 'completed_unverified' | 'cancelled' | 'budget_stop' | 'failed' | 'context_window' | (string & {});
+  /** The user asked the run to finish now: it stopped working and ran its final checks. Absent from older backends. */
+  finishedEarly?: boolean;
   /** Number of unresolved blocker-severity issues left by a run whose
    * loop COMPLETED (0 for runs that were genuinely cut short). Drives
    * "finished with N unresolved issues" framing instead of the
-   * misleading "stopped early" copy. */
+   * misleading "stopped early" copy. On a run that is not incomplete it is
+   * padded for released editors: it also counts `notConfirmedCount`, notes of
+   * checks switched off, and on an unverified run at least one per class of
+   * checks that never ran. */
   blockerCount?: number;
+  /** Findings where a check reached no conclusion; never blockers. Absent from older backends. */
+  notConfirmedCount?: number;
+  /** The real unresolved blockers, on every run. Absent from older backends. */
+  unresolvedBlockerCount?: number;
+  /** The run is not incomplete, but a whole class of checks left no evidence
+   * on the delivered app; `unverifiedReason` is the sentence to show. */
+  unverified?: boolean;
+  unverifiedReason?: string | null;
+  /** Classes of checks switched off on the server (e.g. "build"; also "build" when the server has no
+   * compiler for a language the app uses, such as Dart, whose finding counts in `notConfirmedCount`);
+   * never makes a run unverified. */
+  [CHECKS_OFF_FIELD]?: string[];
   /** The three states `blockerCount` collapses into one number: what the run
    * verified, what it could not check, and what it delivered UNENFORCED.
    * Additive — absent on older/interrupted runs, in which case the card
@@ -248,6 +322,9 @@ export interface DoneEvent {
   changedFileCount?: number;
   /** How the model differs from the one the base app was built from (modify runs). */
   modelChanges?: string[];
+  /** Set only when the run's model sync changed the project model: where to fetch it
+   *  (`GET`, see `fetchSpecDrivenRunModel`) and what it adds. Absent from older backends. */
+  updatedModel?: { url: string; changes: string[] } | null;
   /** The trace of the run (a trace file fragment, `projectId` null): its generator and LLM calls, the files the
    *  LLM wrote, and requirement -> code links whose requirements are the RequirementArtifact ids the editor sent.
    *  Absent from an older backend; untrusted, checked and migrated before it is merged (cross-repo traceability
@@ -265,15 +342,21 @@ export interface SpecDrivenErrorEvent {
   reason?: 'user' | 'abandoned';
   /** True only when the backend verified a checkpoint exists on disk. */
   resumeAvailable?: boolean;
+  /** Why the server process stopped the run (`INTERNAL` only): a SIGTERM ended it (`shutdown`), or the
+   *  next start found it without a terminal frame (`worker_lost`). Absent from older backends. */
+  cause?: 'shutdown' | 'worker_lost' | null;
 }
 
 export type SpecDrivenEvent = (
   | StartEvent
   | PhaseEvent
   | PhaseUpdateEvent
+  | StepEvent
+  | ChecklistEvent
   | TextDeltaEvent
   | ModelUpdateEvent
   | ToolCallEvent
+  | ToolFinishedEvent
   | CostEvent
   | FindingsEvent
   | DoneEvent
@@ -315,6 +398,13 @@ export interface TriggerSpecDrivenPayload {
   /** Deterministic Phase-1 generator selected by the approved preview plan. */
   targetGeneratorOverride?: string;
   /**
+   * `false` (the agent's `remember_newest`) when the last "## Subsequent user
+   * request, verbatim" section of `instructions` states nothing new (a retry,
+   * a fix): it is not kept as part of the project's request, and the run is
+   * told so.
+   */
+  rememberNewest?: boolean;
+  /**
    * Internal UI attestation that the approved preview explicitly selected an
    * LLM-from-scratch run. Incoming agent payloads are rebuilt by
    * `useAssistantLogic` and never copy this field.
@@ -331,6 +421,8 @@ export interface TriggerSpecDrivenPayload {
 /* Run-card state rendered by the chat message card (chatbot-kit/ui/chat-message). */
 
 export interface SpecDrivenToolCallView {
+  callId?: string | null;
+  status?: SpecDrivenToolCallStatus | 'skipped';
   turn: number;
   tool: string;
   summary?: string | null;
@@ -372,6 +464,17 @@ export interface SpecDrivenPhaseView {
   details?: string;
 }
 
+/** The step a running phase is on (from the latest `step` event). */
+export interface SpecDrivenStepView {
+  message: string;
+  /** Run elapsed seconds when the step started; absent if unstamped. */
+  startedAt?: number;
+  /** Tool calls on the card when the step started: later ones belong to it. */
+  toolCallsBefore: number;
+  /** Prose length when the step started: later text was written during it. */
+  textBefore: number;
+}
+
 export interface SpecDrivenWarningView {
   code: string;
   message: string;
@@ -397,7 +500,7 @@ export interface SpecDrivenVerificationItemView {
   /** Requirement items only: the requirement's artifact id in the project trace. */
   traceRef?: string;
   what: string;
-  /** VERIFIED items: what was actually run or re-checked. */
+  /** Verified items: what was run; found-in-code items: the cited source. */
   how?: string;
   /** The other two: why nothing reached it, or what is missing. */
   why?: string;
@@ -410,12 +513,18 @@ export interface SpecDrivenVerificationItemView {
  */
 export interface SpecDrivenVerificationView {
   verified: SpecDrivenVerificationItemView[];
+  /** Absent on cards saved before this state existed. */
+  foundInCode?: SpecDrivenVerificationItemView[];
   notVerified: SpecDrivenVerificationItemView[];
   shippedUnenforced: SpecDrivenVerificationItemView[];
+  /** Absent on cards saved before this state existed. */
+  failed?: SpecDrivenVerificationItemView[];
   counts: {
     verified: number;
+    foundInCode?: number;
     notVerified: number;
     shippedUnenforced: number;
+    failed?: number;
   };
 }
 
@@ -485,13 +594,32 @@ export interface SpecDrivenMessageState {
   provider?: string;
   model?: string;
   phases: SpecDrivenPhaseView[];
+  /** What the run is doing now; cleared when a phase starts or the run ends. */
+  step?: SpecDrivenStepView;
+  /** The agent's checklist as last sent; absent from older backends. */
+  checklist?: SpecDrivenChecklistItem[];
   warnings: SpecDrivenWarningView[];
   text: string;
+  /** Where in `text` the agent's latest note starts: what it wrote since its last action. */
+  noteStart?: number;
+  /** An action ran since the last text: the next text starts a new note. */
+  noteBreak?: boolean;
   status: 'running' | 'done' | 'error';
+  /** The server kept a checkpoint of this interrupted run (`resumeAvailable`): it can be resumed. */
+  resumable?: boolean;
   /** Finished transport/artifact does not imply the generated app passed validation. */
   incomplete?: boolean;
   incompleteReason?: string;
   blockerCount?: number;
+  /** Absent on cards from a backend that does not split findings not confirmed out. */
+  notConfirmedCount?: number;
+  /** The backend's real unresolved blockers; absent from older backends. */
+  unresolvedBlockerCount?: number;
+  /** A whole class of checks left no evidence; absent unless the backend said so. */
+  unverified?: boolean;
+  unverifiedReason?: string;
+  /** Classes of checks the server has switched off; absent when none or not reported. */
+  checksOff?: string[];
   /**
    * What the run verified, could not verify, and shipped UNENFORCED. This is
    * the field a human reads; `blockerCount` is the same evidence collapsed to
@@ -499,6 +627,10 @@ export interface SpecDrivenMessageState {
    * back to the blocker-count summary.
    */
   verification?: SpecDrivenVerificationView;
+  /** Live text updates the backend skipped under backpressure (cost event `droppedEvents`); the final result is unaffected. */
+  droppedEvents?: number;
+  /** Must-deliver progress events the backend could not queue (cost event `lostEvents`); the progress view may be incomplete. */
+  lostEvents?: number;
   /** Live spend so far in USD (from the backend's 2s cost events). */
   costUsd?: number;
   /** Elapsed run time in seconds (from the backend's 2s cost events). */
@@ -530,6 +662,8 @@ export interface SpecDrivenMessageState {
   changedFileCount?: number;
   /** How the model changed against the app's base model (modify runs). */
   modelChanges?: string[];
+  /** The run's model sync changed the project model, which the card offers; `changes` is what it adds. */
+  updatedModel?: { changes: string[] };
   /** Total LLM tokens this run consumed. NOT shown as a headline number —
    * it is a cumulative sum that re-counts context re-sent each turn, so it
    * overstates effort. Kept only for the deterministic-split badge's tooltip. */
@@ -561,6 +695,10 @@ export interface SpecDrivenMessageState {
   };
   /** Epoch ms at which a successful run finished; the server keeps its output for the download lifetime from then. */
   finishedAt?: number;
+  /** The user's Stop ended the run; its files are kept and are the base of the next edit. */
+  stoppedByUser?: boolean;
+  /** The user's "Finish now" ended its work; its final checks ran on what it had. */
+  finishedEarly?: boolean;
   /**
    * Generation succeeded and the artifact is ready, but it has NOT been
    * saved to the user's disk yet. The run no longer auto-downloads —

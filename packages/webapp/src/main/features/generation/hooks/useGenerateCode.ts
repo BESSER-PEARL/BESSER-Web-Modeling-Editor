@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ApollonEditor, UMLModel } from '@besser/wme';
+import { BesserEditor, UMLModel } from '@besser/wme';
 import { useFileDownload } from '../../../shared/services/file-download/useFileDownload';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
@@ -13,6 +13,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { normalizeProjectName } from '../../../shared/utils/projectName';
 import { promptForGitHubStarOnce } from '../../../shared/services/githubStarPrompt';
 import { buildProjectPayloadForBackend, prepareAgentModelForBackend } from '../../../shared/utils/projectExportUtils';
+import { flattenUserDiagramForBackend } from '../../../shared/utils/user-profile-graph';
 import {
   restoreBaseAgentModels,
   stripAgentConfigToSystem,
@@ -32,6 +33,7 @@ import {
   traceActorName,
 } from '../../../shared/traceability/traceStore';
 import { toastTraced, type TraceabilityTarget } from '../../traceability';
+import { offerGeneratedCodeOnGitHub } from '../../github';
 import type { AgentConfigurationPayload } from '../../../shared/types/agent-config';
 
 // Add type definitions
@@ -172,6 +174,9 @@ export type GeneratorConfig = {
   [key: string]: any;
 };
 
+/** The backend's answer when read-aloud audio cannot be produced; the caller asks whether to go on without it. */
+const READ_ALOUD_AUDIO_STATUS = 409;
+
 /** Statuses whose server `detail` explains a generation failure to the user. */
 const DETAIL_STATUSES = new Set([400, 422, 500]);
 
@@ -180,6 +185,10 @@ function reportGenerationFailure(error: unknown, t: TFunction, opts?: Generation
   if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     reportError(t('generation.toasts.requestTimedOut'), { error });
     return { ok: false, error: 'Request timed out', cause: error };
+  }
+  if (error instanceof ApiError && error.status === READ_ALOUD_AUDIO_STATUS) {
+    // No toast: the caller explains it and offers to generate without audio.
+    return { ok: false, error: error.detail ?? error.message, reason: 'read_aloud_audio_unavailable', cause: error };
   }
   if (error instanceof ApiError) {
     console.error('Response not OK:', error.status, error.message);
@@ -327,7 +336,7 @@ export const useGenerateCode = () => {
         ...flatProject,
         name: normalizeProjectName(currentProject.name || 'project'),
         settings: {
-          ...flatProject.settings,
+          ...(flatProject.settings as Record<string, unknown> | undefined),
           generator: generatorType,
           config: config
         }
@@ -354,6 +363,7 @@ export const useGenerateCode = () => {
           // auto-saving. The menu path leaves autoDownload at its default (true).
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
           downloadFile({ file: blob, filename });
+          offerGeneratedCodeOnGitHub(blob, filename);
           return { ok: true, filename };
         },
         (traced) => {
@@ -368,7 +378,7 @@ export const useGenerateCode = () => {
 
   const runGeneration = useCallback(
     async (
-      editor: ApollonEditor | null,
+      editor: BesserEditor | null,
       generatorType: string,
       diagramTitle: string,
       config?: GeneratorConfig[keyof GeneratorConfig],
@@ -416,7 +426,9 @@ export const useGenerateCode = () => {
       // structurally during generation. The model actually being sent is
       // what gets validated.
       if (editor) {
-        const validationResult = await validateDiagram(null, diagramTitle, modelForGeneration);
+        const validationResult = modelOverride
+          ? await validateDiagram(null, diagramTitle, modelForGeneration, { onlyProblems: true })
+          : await validateDiagram(editor, diagramTitle, undefined, { onlyProblems: true });
         if (!validationResult.isValid) {
           reportError(validationResult.message || t('generation.toasts.validationFailed'));
           return {
@@ -437,10 +449,11 @@ export const useGenerateCode = () => {
       // Prepare body for single diagram generation. modelOverride is used by
       // agent personalization to ship the un-personalized base instead of
       // whatever variant happens to be active in the editor — see
-      // handleAgentGenerate in useGeneratorExecution.
+      // handleAgentGenerate in useGeneratorExecution. Validation above still
+      // runs against the live editor model.
       const body: DiagramInput = {
         title: diagramTitle,
-        model: generatorType === 'agent' ? prepareAgentModelForBackend(modelForGeneration) : modelForGeneration,
+        model: generatorType === 'agent' ? prepareAgentModelForBackend(modelForGeneration) : flattenUserDiagramForBackend(modelForGeneration),
         generator: generatorType,
         config: config,
         ...(referenceDiagramData ? { referenceDiagramData } : {}),
@@ -474,6 +487,7 @@ export const useGenerateCode = () => {
         (blob, filename) => {
           if (opts?.autoDownload === false) return { ok: true, filename, blob };
           downloadFile({ file: blob, filename });
+          offerGeneratedCodeOnGitHub(blob, filename);
           return { ok: true, filename };
         },
         (traced) => {

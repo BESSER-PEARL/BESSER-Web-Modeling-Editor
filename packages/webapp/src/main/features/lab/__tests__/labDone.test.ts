@@ -10,7 +10,6 @@ import {
 import type { LabDone, LabThreadItem } from '../../../shared/api/lab';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
 import { MAX_DIAGRAMS_PER_TYPE, type BesserProject } from '../../../shared/types/project';
-import { consumeAutoLayoutRequest } from '../../../shared/utils/autoLayoutSignal';
 import {
   applyLabRevision,
   discardLabProposal,
@@ -24,19 +23,38 @@ import {
 } from '../labDone';
 import { createLabProject, labProjectId } from '../labProject';
 
+// ELK itself is the library's own test: here, whether a placed proposal was handed to it.
+const layout = vi.hoisted(() => ({ calls: 0 }));
+vi.mock('@besser/wme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@besser/wme')>()),
+  layoutModel: vi.fn(async (model: unknown) => {
+    layout.calls += 1;
+    return model;
+  }),
+}));
+/** Whether a proposal was laid out since the last call. */
+const laidOutSince = (): boolean => {
+  const any = layout.calls > 0;
+  layout.calls = 0;
+  return any;
+};
+
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn(), update: vi.fn() },
 }));
 
-/** An editor class diagram as the backend's class-diagram converter returns it. */
+/** An editor class diagram (v4) as the backend's class-diagram converter returns it. */
 function classModel(...classNames: string[]) {
-  const elements = Object.fromEntries(
-    classNames.map((name) => [
-      `id-${name}`,
-      { id: `id-${name}`, name, type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] },
-    ]),
-  );
-  return { version: '3.0.0', type: 'ClassDiagram', size: { width: 0, height: 0 }, interactive: { elements: {}, relationships: {} }, elements, relationships: {}, assessments: {} };
+  const nodes = classNames.map((name) => ({
+    id: `id-${name}`,
+    type: 'class',
+    position: { x: 0, y: 0 },
+    width: 160,
+    height: 100,
+    measured: { width: 160, height: 100 },
+    data: { name, stereotype: null, attributes: [], methods: [] },
+  }));
+  return { version: '4.0.0', id: 'model', title: '', type: 'ClassDiagram', nodes, edges: [], assessments: {} };
 }
 
 function labDone(changeId: string, proposal: LabDone['modelProposal']): LabDone {
@@ -69,7 +87,7 @@ const proposalOf = (title: string, ...classNames: string[]): LabDone['modelPropo
 
 const stored = (): BesserProject => ProjectStorageRepository.loadProject(store.getState().workspace.project!.id)!;
 const classNamesOf = (model: unknown): string[] =>
-  Object.values((model as { elements: Record<string, { name: string }> }).elements).map((element) => element.name);
+  (model as { nodes: { data: { name: string } }[] }).nodes.map((node) => node.data.name);
 
 describe('handleLabDone in a browser without the change project', () => {
   it("makes the change's own project and puts the proposal in its empty class diagram", async () => {
@@ -94,7 +112,7 @@ describe('handleLabDone', () => {
   beforeEach(async () => {
     localStorage.clear();
     vi.mocked(toast.error).mockClear();
-    consumeAutoLayoutRequest();
+    laidOutSince();
     const project = createLabProject('c1', 'Note element', 'ana');
     // A diagram the user drew in the change's project: a proposal never replaces it.
     project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], model: classModel('Mine') as never };
@@ -105,7 +123,7 @@ describe('handleLabDone', () => {
     await store.dispatch(switchDiagramTypeThunk({ diagramType: 'StateMachineDiagram' })).unwrap();
   });
 
-  it('opens the proposal as a new class diagram tab, makes it active and asks for a layout', async () => {
+  it('opens the proposal as a new class diagram tab, makes it active and lays it out', async () => {
     const revision = store.getState().workspace.editorRevision;
     await handleLabDone(labDone('c1', proposalOf('Note metamodel', 'Note', 'Page')));
 
@@ -120,7 +138,7 @@ describe('handleLabDone', () => {
     expect(workspace.activeDiagramIndex).toBe(1);
     expect(workspace.activeDiagram?.id).toBe(diagrams[1].id);
     expect(workspace.editorRevision).toBeGreaterThan(revision);
-    expect(consumeAutoLayoutRequest()).toBe(true);
+    expect(laidOutSince()).toBe(true);
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -212,7 +230,7 @@ describe('handleLabDone', () => {
     const sent = stored().diagrams.ClassDiagram[1].model;
     // Moving a class is not an edit.
     const moved = classModel('Note', 'Mine');
-    moved.elements['id-Note'].bounds = { x: 400, y: 300, width: 160, height: 100 };
+    moved.nodes[0].position = { x: 400, y: 300 };
     await store.dispatch(updateDiagramModelThunk({ model: moved as never })).unwrap();
 
     await handleLabDone(labDone('c1', proposalOf('Note metamodel v2', 'Note', 'Mine', 'Tag')), sent);
@@ -248,21 +266,21 @@ describe('handleLabDone', () => {
     expect(labProposalChangeId(proposal)).toBe('c1');
 
     await handleLabDone(labDone('c1', proposalOf('Note metamodel v3', 'Note', 'Tag')), sent);
-    consumeAutoLayoutRequest();
+    laidOutSince();
     await applyLabRevision(id);
     proposal = stored().diagrams.ClassDiagram[1];
     expect(proposal).toMatchObject({ id, title: 'Note metamodel v3' });
     expect(classNamesOf(proposal.model)).toEqual(['Note', 'Tag']);
     expect(labRevisionOf(proposal)).toBeNull();
     expect(labProposalChangeId(proposal)).toBe('c1');
-    expect(consumeAutoLayoutRequest()).toBe(true);
+    expect(laidOutSince()).toBe(true);
   });
 
   it('changes nothing when the run proposes no model', async () => {
     const before = JSON.stringify(stored());
     await handleLabDone(labDone('c1', null));
     expect(JSON.stringify(stored())).toBe(before);
-    expect(consumeAutoLayoutRequest()).toBe(false);
+    expect(laidOutSince()).toBe(false);
   });
 
   it('refuses a model that is not a class diagram', async () => {
@@ -337,7 +355,7 @@ describe('openLabChangeProject', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    consumeAutoLayoutRequest();
+    laidOutSince();
   });
 
   it("rebuilds the last plan's proposal, pending, when it is newer than the last message's model", async () => {
@@ -348,7 +366,7 @@ describe('openLabChangeProject', () => {
     expect(classNamesOf(diagram.model)).toEqual(['Note', 'Tag']);
     expect(labProposalChangeId(diagram)).toBe('c1');
     expect(store.getState().workspace.project?.id).toBe(labProjectId('c1'));
-    expect(consumeAutoLayoutRequest()).toBe(true);
+    expect(laidOutSince()).toBe(true);
   });
 
   it("rebuilds the last message's model, as the change's kept model, when it is newer", async () => {

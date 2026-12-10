@@ -41,7 +41,9 @@ vi.mock('../../../../shared/services/storage/ProjectStorageRepository', () => ({
     withoutNotify: (write: () => void) => write(),
   },
 }));
-vi.mock('../../../../shared/utils/projectExportUtils', () => ({ buildProjectExportEnvelope: () => ({}) }));
+vi.mock('../../../../shared/utils/projectExportUtils', () => ({
+  buildGitHubExportEnvelope: async (project: { id: string }) => ({ builtForGitHub: project.id }),
+}));
 const pullRepoIntoProject = vi.hoisted(() => vi.fn());
 vi.mock('../../../../shared/services/github/pullRepoIntoProject', () => ({ pullRepoIntoProject }));
 
@@ -272,6 +274,8 @@ describe('useRepoSync', () => {
       await result.current.save('First save');
     });
     expect(api.saveModel.mock.calls[0][1]).toMatchObject({ legacy_file_path: 'models/library.json' });
+    // The project file built for GitHub: BESSER version, trace, chat choice (G14, G40, G41).
+    expect(api.saveModel.mock.calls[0][1]).toMatchObject({ project_export: { builtForGitHub: 'p1' } });
     expect(getProjectGitHubLink('p1')?.legacyFilePath).toBeUndefined();
 
     await act(async () => {

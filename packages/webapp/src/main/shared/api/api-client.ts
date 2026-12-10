@@ -91,9 +91,6 @@ async function errorFromResponse(response: Response, fallback: string): Promise<
   );
 }
 
-/** HTTP 204 No Content: a success without a body. */
-const NO_CONTENT = 204;
-
 /**
  * Centralized API client for all backend communication.
  *
@@ -143,8 +140,8 @@ class ApiClient {
         throw await errorFromResponse(response, 'Request failed');
       }
 
-      // A 204 has no body to parse; its callers type the result `void`.
-      if (response.status === NO_CONTENT) return undefined as T;
+      // 204 No Content has no body to parse.
+      if (response.status === 204) return undefined as T;
       return response.json();
     } finally {
       dispose();

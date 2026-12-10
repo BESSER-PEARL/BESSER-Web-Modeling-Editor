@@ -28,14 +28,22 @@ const PROPOSAL: LabDone = {
     title: 'Note metamodel',
     diagramType: 'ClassDiagram',
     model: {
-      version: '3.0.0',
+      version: '4.0.0',
+      id: 'model',
+      title: '',
       type: 'ClassDiagram',
-      size: { width: 0, height: 0 },
-      interactive: { elements: {}, relationships: {} },
-      elements: {
-        n: { id: 'n', name: 'Note', type: 'Class', owner: null, bounds: { x: 0, y: 0, width: 160, height: 100 }, attributes: [], methods: [] },
-      },
-      relationships: {},
+      nodes: [
+        {
+          id: 'n',
+          type: 'class',
+          position: { x: 0, y: 0 },
+          width: 160,
+          height: 100,
+          measured: { width: 160, height: 100 },
+          data: { name: 'Note', stereotype: null, attributes: [], methods: [] },
+        },
+      ],
+      edges: [],
       assessments: {},
     },
   },
@@ -69,8 +77,8 @@ beforeEach(async () => {
   confirm.answer = true;
   // The change's project, with a diagram the user drew: the proposal opens next to it.
   const project = createLabProject('c1', 'Note element', 'ana');
-  const drawn = structuredClone(PROPOSAL.modelProposal!.model) as { elements: Record<string, { name: string }> };
-  drawn.elements.n.name = 'Mine';
+  const drawn = structuredClone(PROPOSAL.modelProposal!.model) as unknown as { nodes: { data: { name: string } }[] };
+  drawn.nodes[0].data.name = 'Mine';
   project.diagrams.ClassDiagram[0] = { ...project.diagrams.ClassDiagram[0], model: drawn as never };
   ProjectStorageRepository.saveProject(project);
   await store.dispatch(loadProjectThunk(project.id)).unwrap();
@@ -101,7 +109,7 @@ describe('LabModelProposalBanner', () => {
     const diagrams = classDiagrams();
     expect(diagrams.map((diagram) => diagram.title)).toEqual(['Class Diagram', 'Note metamodel']);
     expect(labProposalChangeId(diagrams[1])).toBeNull();
-    expect(Object.keys((diagrams[1].model as { elements: object }).elements)).toEqual(['n']);
+    expect((diagrams[1].model as { nodes: { id: string }[] }).nodes.map((node) => node.id)).toEqual(['n']);
   });
 
   it('Discard asks first and changes nothing when the user says no', async () => {
@@ -120,18 +128,18 @@ describe('LabModelProposalBanner', () => {
     renderBanner();
     await act(() => handleLabDone(PROPOSAL));
     const sent = classDiagrams()[1].model;
-    const edited = structuredClone(sent) as { elements: Record<string, { name: string }> };
-    edited.elements.n.name = 'Memo';
+    const edited = structuredClone(sent) as unknown as { nodes: { data: { name: string } }[] };
+    edited.nodes[0].data.name = 'Memo';
     await act(async () => {
       await store.dispatch(updateDiagramModelThunk({ model: edited as never })).unwrap();
     });
     const revision = structuredClone(PROPOSAL);
-    (revision.modelProposal!.model as { elements: Record<string, { name: string }> }).elements.n.name = 'Notice';
+    (revision.modelProposal!.model as unknown as { nodes: { data: { name: string } }[] }).nodes[0].data.name = 'Notice';
     await act(() => handleLabDone(revision, sent));
 
     expect(screen.getByText('The agent revised its proposal while you were editing')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Discard/ })).toBeNull();
-    const nameOnCanvas = () => (classDiagrams()[1].model as { elements: Record<string, { name: string }> }).elements.n.name;
+    const nameOnCanvas = () => (classDiagrams()[1].model as unknown as { nodes: { data: { name: string } }[] }).nodes[0].data.name;
     expect(nameOnCanvas()).toBe('Memo');
 
     fireEvent.click(screen.getByRole('button', { name: /Use the revision/ }));
@@ -143,8 +151,8 @@ describe('LabModelProposalBanner', () => {
     renderBanner();
     await act(() => handleLabDone(PROPOSAL));
     const sent = classDiagrams()[1].model;
-    const edited = structuredClone(sent) as { elements: Record<string, { name: string }> };
-    edited.elements.n.name = 'Memo';
+    const edited = structuredClone(sent) as unknown as { nodes: { data: { name: string } }[] };
+    edited.nodes[0].data.name = 'Memo';
     await act(async () => {
       await store.dispatch(updateDiagramModelThunk({ model: edited as never })).unwrap();
     });
@@ -152,7 +160,7 @@ describe('LabModelProposalBanner', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Keep mine/ }));
     await waitFor(() => expect(screen.getByText(BANNER_TEXT)).toBeTruthy());
-    expect((classDiagrams()[1].model as { elements: Record<string, { name: string }> }).elements.n.name).toBe('Memo');
+    expect((classDiagrams()[1].model as unknown as { nodes: { data: { name: string } }[] }).nodes[0].data.name).toBe('Memo');
   });
 
   it("Discard closes the proposal's tab", async () => {

@@ -26,6 +26,7 @@ import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { getSpecDrivenConfig } from '../../../shared/services/specDrivenConfig';
 import { toast } from 'react-toastify';
 import { reportError } from '../../../shared/services/errors/reportError';
+import { countModelElements } from '../../../shared/utils/modelElementCount';
 import type {
   LabReviewAction,
   LabReviewActionHandler,
@@ -33,13 +34,17 @@ import type {
 } from '@/components/chatbot-kit/ui/chat-message';
 import { errorProperties, track } from '../../../shared/services/analytics/events';
 import { isAssistantKeyProvider, readLlmKey } from '../../../shared/services/llmKeyStorage';
+import { readAssistantAutoScroll, writeAssistantAutoScroll } from '../../../shared/services/storage/preferencesStorage';
 import { markMessageSent, takeReplyLatency } from './replyLatency';
+import { AT_BOTTOM_TOLERANCE_PX, followsAfterScroll } from './scrollFollow';
 import { recentHistoryFrom } from './recentHistory';
 import {
   messagesFromProjectConversation,
   projectConversationTurns,
+  sameStoredTurns,
   sameTurns,
   toProjectConversation,
+  withExchangeUsage,
 } from './projectConversation';
 import {
   autoFixFailedMessage,
@@ -67,12 +72,12 @@ import {
   selectProject,
   selectProjectId,
   loadProjectThunk,
-  addDiagramThunk,
-  switchDiagramIndexThunk,
+  addAndSwitchDiagramThunk,
   bumpEditorRevision,
   setProjectConversation,
+  recordAssistantTurnUsage,
 } from '../../../app/store/workspaceSlice';
-import { ApollonEditorContext } from '../../editors';
+import { BesserEditorContext } from '../../editors';
 import {
   UMLModelingService,
   RateLimiterService,
@@ -81,7 +86,7 @@ import {
   type InjectionCommand,
   formatErrorForUser,
 } from '../services';
-import { isUMLModel, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
+import { isUMLModel, type AssistantTurnUsage, type ProjectDiagram, type SupportedDiagramType } from '../../../shared/types/project';
 import {
   endAssistantConversation,
   expectAssistantRequirements,
@@ -96,6 +101,7 @@ import type { GenerationResult } from '../../generation';
 
 import { readShowTrace } from './suggestedActionRouting';
 import { buildAssistantTraceDigest } from '../services/traceDigestContext';
+import { readChangeTarget } from '../services/changeTarget';
 import { useWebSocketConnection, type ConnectionStatus } from './useWebSocketConnection';
 import { useStreamingResponse, startTimer, stopTimer } from './useStreamingResponse';
 import { useModelInjection } from './useModelInjection';
@@ -107,8 +113,10 @@ import {
   readLastGeneration,
   setLastRunForProject,
   selectHasLiveSpecDrivenRun,
+  unresolvedBlockerCount,
 } from '../../spec-driven';
 import type { TriggerSpecDrivenPayload } from '../../spec-driven';
+import { openSaveToGitHub } from '../../github';
 import {
   continueFromGithubRepo,
   describeOpenedRepo,
@@ -248,6 +256,9 @@ export interface UseAssistantLogicReturn {
   /** Smooth-scroll the message list to the bottom and re-enable
    * auto-follow. */
   scrollMessagesToBottom: () => void;
+  /** Whether new messages scroll the list (a per-browser preference). */
+  autoScroll: boolean;
+  toggleAutoScroll: () => void;
 
   /* actions */
   handleSubmit: (
@@ -274,6 +285,8 @@ export interface UseAssistantLogicReturn {
   syncLabThread: (detail: LabChangeDetail) => Promise<void>;
   /** BESSER Lab: a review card's actions (fix CI, address comments, resolve conflicts, update, close). */
   handleLabReviewAction: LabReviewActionHandler;
+  /** Resume an interrupted run (the run card's "Resume"); offered when `canResumeSpecDrivenRun`. */
+  resumeRun: (runId: string) => void;
   sendVoiceMessage: (audioBlob: Blob) => Promise<void>;
   stopGenerating: () => void;
   clearConversation: () => void;
@@ -461,6 +474,8 @@ export function useAssistantLogic({
   const messageListContainerRef = useRef<HTMLDivElement>(null);
   const operationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const isSendingRef = useRef(false);
+  /** Each agent turn's last usage report, so a report arriving after its exchange is gone still counts once. */
+  const reportedTurnsRef = useRef(new Map<string, AssistantTurnUsage>());
 
   /**
    * Id of the optimistic "🎤 Transcribing…" user bubble appended the moment a
@@ -475,7 +490,7 @@ export function useAssistantLogic({
 
   /* ---- external deps ---- */
   const dispatch = useAppDispatch();
-  const { editor } = useContext(ApollonEditorContext);
+  const { editor } = useContext(BesserEditorContext);
   // Project/diagram state is only read inside callbacks, so read it from the
   // store on demand instead of subscribing: every model edit would otherwise
   // re-render both assistant surfaces. Only the project id drives rendering.
@@ -493,6 +508,7 @@ export function useAssistantLogic({
 
   /* ---- stable refs for callbacks ---- */
   const modelingServiceRef = useRef<UMLModelingService | null>(null);
+  const editorRef = useRef(editor);
   const onGenerateRef = useRef(onGenerate);
   const switchDiagramRef = useRef(switchDiagram);
   const [{ currentProjectRef, currentDiagramTypeRef, currentModelRef }] = useState(() => ({
@@ -501,6 +517,7 @@ export function useAssistantLogic({
     currentModelRef: liveRef<any>(() => selectActiveDiagram(store.getState())?.model),
   }));
 
+  editorRef.current = editor;
   onGenerateRef.current = onGenerate;
   switchDiagramRef.current = switchDiagram;
 
@@ -598,7 +615,8 @@ export function useAssistantLogic({
       const model = selectActiveDiagram(store.getState())?.model;
       if (model === lastModel) return;
       lastModel = model;
-      if (model && isUMLModel(model)) modelingService.updateCurrentModel(model);
+      // The stored model is v4, the same format the modeling service works on.
+      if (model && isUMLModel(model)) modelingService.updateCurrentModel(model as any);
     };
     syncModel();
     return store.subscribe(syncModel);
@@ -609,26 +627,62 @@ export function useAssistantLogic({
   // Streaming runs mutate `messages` on every SSE/WS delta; forcing
   // scrollTop on each one made it impossible to scroll up and read
   // while a generation was running. Follow the bottom only while the
-  // user is already there (within a small tolerance); otherwise leave
-  // their position alone and surface a "scroll to bottom" button.
+  // user is already there (within a small tolerance) and has not turned
+  // following off (BESSER#854); otherwise leave their position alone and
+  // surface a "scroll to bottom" button.
   const isAtBottomRef = useRef(true);
   const [showScrollToBottom, setShowScrollToBottom] = useState(false);
+  const [autoScroll, setAutoScroll] = useState(readAssistantAutoScroll);
+  const autoScrollRef = useRef(autoScroll);
+  autoScrollRef.current = autoScroll;
   // The surfaces (widget / drawer) attach the container ref in their
-  // own JSX, possibly after mount — so the scroll listener is attached
+  // own JSX, possibly after mount — so the listeners are attached
   // lazily from the messages effect, re-attaching if the element changes.
   const scrollListenerTargetRef = useRef<HTMLDivElement | null>(null);
 
+  const followBottom = useCallback(() => {
+    const el = messageListContainerRef.current;
+    if (!el) return;
+    if (autoScrollRef.current && isAtBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
+    isAtBottomRef.current = atBottom;
+    setShowScrollToBottom(!atBottom);
+  }, []);
+
+  // A live Spec-Driven run card grows from the store, not from `messages`:
+  // follow the content's height too. The content element changes when the
+  // widget swaps its empty state for the list, so it is re-observed.
+  const contentObserverRef = useRef<ResizeObserver | null>(null);
+  const observedContentRef = useRef<Element | null>(null);
+  useEffect(() => () => contentObserverRef.current?.disconnect(), []);
+
   const ensureScrollListener = useCallback(() => {
     const el = messageListContainerRef.current;
-    if (!el || scrollListenerTargetRef.current === el) return;
+    if (!el) return;
+    const content = el.firstElementChild;
+    if (content && content !== observedContentRef.current && typeof ResizeObserver !== 'undefined') {
+      contentObserverRef.current ??= new ResizeObserver(followBottom);
+      contentObserverRef.current.disconnect();
+      contentObserverRef.current.observe(content);
+      observedContentRef.current = content;
+    }
+    if (scrollListenerTargetRef.current === el) return;
     scrollListenerTargetRef.current = el;
+    let lastScrollTop = el.scrollTop;
     const onScroll = () => {
-      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 40;
-      isAtBottomRef.current = atBottom;
-      setShowScrollToBottom(!atBottom);
+      const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_TOLERANCE_PX;
+      const scrolledUp = el.scrollTop < lastScrollTop;
+      lastScrollTop = el.scrollTop;
+      isAtBottomRef.current = followsAfterScroll({ following: isAtBottomRef.current, atBottom, scrolledUp });
+      setShowScrollToBottom(!isAtBottomRef.current);
+      // Our scroll landed short because content grew in the same frame: finish it.
+      if (isAtBottomRef.current && !atBottom && autoScrollRef.current) el.scrollTop = el.scrollHeight;
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-  }, []);
+  }, [followBottom]);
 
   const scrollMessagesToBottom = useCallback(() => {
     const el = messageListContainerRef.current;
@@ -638,13 +692,33 @@ export function useAssistantLogic({
     setShowScrollToBottom(false);
   }, []);
 
+  const toggleAutoScroll = useCallback(() => {
+    const on = !autoScrollRef.current;
+    autoScrollRef.current = on;
+    setAutoScroll(on);
+    writeAssistantAutoScroll(on);
+    if (on) scrollMessagesToBottom();
+  }, [scrollMessagesToBottom]);
+
+  // Sending a message brings the chat back to the bottom, wherever the user
+  // had scrolled; so does opening the surface (BESSER#854).
+  const lastUserMessageIdRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     ensureScrollListener();
-    const el = messageListContainerRef.current;
-    if (el && isAtBottomRef.current) {
-      el.scrollTop = el.scrollHeight;
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user');
+    if (lastUserMessage && lastUserMessage.id !== lastUserMessageIdRef.current) {
+      lastUserMessageIdRef.current = lastUserMessage.id;
+      isAtBottomRef.current = true;
     }
-  }, [messages, ensureScrollListener]);
+    followBottom();
+  }, [messages, ensureScrollListener, followBottom]);
+
+  useEffect(() => {
+    if (!isActive) return;
+    isAtBottomRef.current = true;
+    const frame = requestAnimationFrame(followBottom);
+    return () => cancelAnimationFrame(frame);
+  }, [isActive, followBottom]);
 
   // When the user dismisses the API-key box (clicks outside / Cancel) without
   // a key while a Spec-Driven run was pending, the run cannot start — the
@@ -698,11 +772,12 @@ export function useAssistantLogic({
   /* ---- post-injection validate-and-repair loop ---- */
 
   // After an agent-applied ClassDiagram update lands on the canvas, run the
-  // backend validator silently. On errors, send ONE machine-tagged repair
+  // backend validator silently. On errors or contract warnings, send ONE machine-tagged repair
   // request back to the agent — the '[auto-fix]' marker routes it
   // deterministically to the modify flow — then re-validate the repaired
   // model. One attempt per user message (never a loop); any failure in the
-  // check itself fails open and leaves the model exactly as applied.
+  // check itself (including a `failure` result) fails open, sends nothing and
+  // leaves the model exactly as applied.
   // Function declaration (hoisted) so the injection hook above can reference it.
   function handleModelApplied(info: { action: string; diagramType: string; model: any }) {
     void (async () => {
@@ -714,7 +789,24 @@ export function useAssistantLogic({
           ...info.model,
           _suppressToasts: true,
         });
-        const errors: string[] = Array.isArray(result?.errors) ? result.errors : [];
+        // The check itself could not run (timed out, request failed): its
+        // 'errors' are not model defects, so never spend a paid repair on them.
+        // A repair in flight is settled with its original issues, unverified.
+        if (result?.checkFailed || result?.failure) {
+          console.warn('[auto-fix] validation could not run; no repair sent:', result.failure);
+          if (autoFixRef.current.fixInFlight) {
+            autoFixRef.current.fixInFlight = false;
+            settleAutoFixProgress(autoFixInterruptedMessage(autoFixRef.current.issues));
+          }
+          return;
+        }
+        // Errors, and the warnings code generation blocks on (a mandatory creation
+        // cycle, names that differ only in case): legal UML, so only warnings here,
+        // but no edit of the generated code can repair them later.
+        const contractWarnings: string[] = Array.isArray(result?.contract_warnings)
+          ? result.contract_warnings.map((warning: { message: string }) => warning.message)
+          : [];
+        const errors: string[] = [...(Array.isArray(result?.errors) ? result.errors : []), ...contractWarnings];
         const wasRepair = autoFixRef.current.fixInFlight;
         if (errors.length === 0) {
           if (wasRepair) {
@@ -810,6 +902,9 @@ export function useAssistantLogic({
           unenforced > 0
             ? ` ${unenforced} rule${unenforced === 1 ? '' : 's'} the user asked for ${unenforced === 1 ? 'is' : 'are'} NOT enforced in the delivered code; the run card lists ${unenforced === 1 ? 'it' : 'them'} with the reason.`
             : '';
+        // The real blockers of a complete run of a newer backend (its blockerCount is padded).
+        const unresolved = unresolvedBlockerCount(result) ?? 0;
+        const readyFor = result.fileName ? `; ${result.fileName} is ready for the user to download` : '';
         const messageText = result.ok
           ? result.incomplete
             ? typeof result.blockerCount === 'number' && result.blockerCount > 0
@@ -818,11 +913,28 @@ export function useAssistantLogic({
                 // not say it did.
                 `Spec-Driven Agent produced output, but ${result.blockerCount} unresolved implementation or verification issue${result.blockerCount === 1 ? '' : 's'} remain${result.blockerCount === 1 ? 's' : ''}${result.incompleteReason ? ` (${result.incompleteReason})` : ''}. The generated app is not verified complete. The user can resume the run to address ${result.blockerCount === 1 ? 'it' : 'them'} or download the output as-is.`
               : `Spec-Driven Agent produced output, but the run stopped early so it may be incomplete${result.incompleteReason ? `: ${result.incompleteReason}` : ''}.`
-            : `Spec-Driven Agent finished successfully${result.fileName ? ` — ${result.fileName} is ready for the user to download` : ''}.${
-                typeof result.blockerCount === 'number' && result.blockerCount > 0
-                  ? ` ${result.blockerCount} check${result.blockerCount === 1 ? '' : 's'} could not be verified.`
-                  : ''
-              }`
+            : result.unverified
+              ? // A whole class of checks left no evidence: not a success.
+                `Spec-Driven Agent ${result.mode === 'modify' ? 'updated the app, but the update' : 'generated the app, but it'} is NOT verified${readyFor}.${result.unverifiedReason ? ` ${result.unverifiedReason}` : ''}${
+                  unresolved > 0
+                    ? ` ${unresolved} unresolved implementation or verification issue${unresolved === 1 ? '' : 's'} remain${unresolved === 1 ? 's' : ''}.`
+                    : ''
+                }`
+              : typeof result.notConfirmedCount !== 'number'
+                ? `Spec-Driven Agent finished successfully${result.fileName ? ` — ${result.fileName} is ready for the user to download` : ''}.${
+                    typeof result.blockerCount === 'number' && result.blockerCount > 0
+                      ? ` ${result.blockerCount} check${result.blockerCount === 1 ? '' : 's'} could not be verified.`
+                      : ''
+                  }`
+                : `${
+                    unresolved > 0
+                      ? `Spec-Driven Agent produced output, but ${unresolved} unresolved implementation or verification issue${unresolved === 1 ? '' : 's'} remain${unresolved === 1 ? 's' : ''}${readyFor}.`
+                      : `Spec-Driven Agent finished successfully${result.fileName ? ` — ${result.fileName} is ready for the user to download` : ''}.`
+                  }${
+                    result.notConfirmedCount > 0
+                      ? ` ${result.notConfirmedCount} check${result.notConfirmedCount === 1 ? '' : 's'} could not be confirmed.`
+                      : ''
+                  }`
           : result.errorCode === 'CANCELLED'
             ? 'Spec-Driven Agent run was cancelled by the user.'
             : `Spec-Driven Agent failed (${result.errorCode ?? 'UNKNOWN'}).`;
@@ -834,10 +946,15 @@ export function useAssistantLogic({
             runId: result.runId,
             costUsd: result.costUsd,
             generator_used: result.generatorUsed,
+            mode: result.mode,
             errorCode: result.errorCode,
             incomplete: result.incomplete,
             incompleteReason: result.incompleteReason,
             blockerCount: result.blockerCount,
+            notConfirmedCount: result.notConfirmedCount,
+            unresolvedBlockerCount: result.unresolvedBlockerCount,
+            unverified: result.unverified,
+            unverifiedReason: result.unverifiedReason,
             verification: result.verificationCounts,
           },
         });
@@ -850,10 +967,17 @@ export function useAssistantLogic({
   /* ---- workspace context builder ---- */
 
   /** The workspace context the client sends with a message (its context provider), with the trace digest built
-   *  from that message (its focus); the digest is left out unless the project records traces and has recorded
-   *  something. */
+   *  from that message (its focus, else the elements selected on the canvas); the digest is left out unless the
+   *  project records traces and has recorded something. */
   function buildWorkspaceContext(message?: string) {
-    return { ...workspaceContextWithoutDigest(), traceDigest: buildAssistantTraceDigest(currentProjectRef.current, message) };
+    const traceDigest = buildAssistantTraceDigest(currentProjectRef.current, message, selectedElementIds());
+    return { ...workspaceContextWithoutDigest(), traceDigest };
+  }
+
+  /** The ids of the elements and relationships selected on the UML canvas, or none when another editor is shown. */
+  function selectedElementIds(): string[] {
+    if (!isUmlDiagramType(currentDiagramTypeRef.current)) return [];
+    return editorRef.current?.getSelectedElements() ?? [];
   }
 
   /** The context a send passes as its override: without the digest, which the client's provider builds once, from the
@@ -902,6 +1026,7 @@ export function useAssistantLogic({
       githubRepo: githubRepoContext(project?.id),
       traceabilityEnabled: isTraceabilityEnabled(project),
       ...readGenerationContext(project?.id),
+      changeTarget: readChangeTarget(project)?.target,
     };
   }
 
@@ -960,8 +1085,22 @@ export function useAssistantLogic({
     }
   };
 
+  /** Keep a terminal reply's `llmUsage` on its exchange of the project conversation and in the project's total,
+   *  whether or not the project records traces. */
+  const recordUsage = (raw: unknown, turnId: unknown) => {
+    const usage = readLlmUsage(raw);
+    const project = selectProject(store.getState());
+    if (!usage || !project || project.id !== conversationStore.getProjectId()) return;
+    const id = typeof turnId === 'string' ? turnId : undefined;
+    const { messages, previous } = withExchangeUsage(conversationStore.getMessages(), id, usage, id ? reportedTurnsRef.current.get(id) : undefined);
+    if (id) reportedTurnsRef.current.set(id, usage);
+    setMessages(messages);
+    dispatch(recordAssistantTurnUsage({ projectId: project.id, previous, usage, at: new Date().toISOString() }));
+  };
+
   const handleAction = async (payload: AssistantActionPayload) => {
     recordReply(payload);
+    recordUsage(payload.llmUsage, payload.turnId);
     // Let the streaming sub-hook handle streaming/progress actions first
     if (streaming.handleStreamingAction(payload, setMessages)) {
       if (payload.action === 'stream_done') trackReply('stream', payload.diagramType);
@@ -982,17 +1121,9 @@ export function useAssistantLogic({
       settleAutoFixProgress(autoFixFailedMessage(autoFixRef.current.issues), true);
     }
 
-    // Extract suggestedActions from assistant_message payloads before returning.
+    // assistant_message is rendered by onMessage, which also attaches its
+    // suggestedActions (carried on the ChatMessage) to that very message.
     if (payload.action === 'assistant_message') {
-      if (Array.isArray(payload.suggestedActions) && (payload.suggestedActions as unknown[]).length > 0) {
-        setMessages((prev) => {
-          const lastAssistant = [...prev].reverse().find((m) => m.role === 'assistant');
-          if (lastAssistant) {
-            attachMetaFromPayload(lastAssistant.id, payload as Record<string, unknown>);
-          }
-          return prev;
-        });
-      }
       return;
     }
     if (
@@ -1026,20 +1157,17 @@ export function useAssistantLogic({
       try {
         await injection.ensureTargetDiagramReady(diagramType);
 
+        // Use the combined add+switch thunk so the
+        // BesserEditor is reinitialized exactly once for a single
+        // user-visible create-tab action (previously add + switch
+        // produced two reinits in a tight render window).
         const title = typeof payload.title === 'string' ? payload.title : undefined;
-        const result = await dispatch(addDiagramThunk({
+        await dispatch(addAndSwitchDiagramThunk({
           diagramType: diagramType as SupportedDiagramType,
           title,
           traceSource: 'assistant',
         })).unwrap();
-
-        if (result?.index !== undefined) {
-          await dispatch(switchDiagramIndexThunk({
-            diagramType: diagramType as SupportedDiagramType,
-            index: result.index,
-          })).unwrap();
-          await waitForSwitchRender();
-        }
+        await waitForSwitchRender();
       } catch (error) {
         console.error('[useAssistantLogic] Failed to create diagram tab:', error);
         const errorMsg = error instanceof Error ? error.message : t('assistant.errors.unknownError');
@@ -1226,6 +1354,7 @@ export function useAssistantLogic({
           payload.targetGeneratorOverride.trim()
             ? payload.targetGeneratorOverride.trim()
             : undefined,
+        rememberNewest: payload.remember_newest === false ? false : undefined,
       };
       if (!smartPayload.instructions) {
         setMessages((prev) => [
@@ -1270,6 +1399,15 @@ export function useAssistantLogic({
           config: payload.config ?? {},
         },
       }));
+      return;
+    }
+
+    if (payload.action === 'trigger_github_save') {
+      const msg = typeof payload.message === 'string' && payload.message.trim()
+        ? payload.message
+        : t('assistant.openingGitHubSave', { defaultValue: 'Opening Save to GitHub.' });
+      setMessages((prev) => [...prev, toKitMessage('assistant', msg)]);
+      openSaveToGitHub(dispatch, selectProjectId(store.getState()) ?? null);
       return;
     }
 
@@ -1386,10 +1524,11 @@ export function useAssistantLogic({
      * surfaces); wireConversationDispatchers attaches them to the shared client
      * exactly once. The generating/progress clear lives in the PER-SURFACE
      * handler below since that is local UI state owned per surface. */
-    const onMessage = (message: ChatMessage) => {
-      const responseTiming = stopTimer('response');
-      const totalTiming = stopTimer('total');
-
+    const appendIncomingMessage = (
+      message: ChatMessage,
+      responseTiming: string | null,
+      totalTiming: string | null,
+    ) => {
       const role = message.isUser ? 'user' : 'assistant';
 
       // Voice transcription echo: the backend transcribes the audio (whisper)
@@ -1465,8 +1604,24 @@ export function useAssistantLogic({
       }
     };
 
+    const onMessage = (message: ChatMessage) => {
+      const responseTiming = stopTimer('response');
+      const totalTiming = stopTimer('total');
+      if (message.isUser) {
+        appendIncomingMessage(message, responseTiming, totalTiming);
+        return;
+      }
+      // An agent reply joins the same queue as injections and actions, so it
+      // is shown in arrival order. Appended directly, a message that follows an
+      // injection overtakes the injection's own message (which posts only after
+      // the model is converted, laid out and rendered), and its suggested
+      // actions land on a message that is no longer the last one — hidden.
+      enqueueAssistantTask(() => appendIncomingMessage(message, responseTiming, totalTiming));
+    };
+
     const onInjection = (command: InjectionCommand) => {
       const usage = readLlmUsage(command.llmUsage);
+      recordUsage(command.llmUsage, command.turnId);
       if (typeof command.message === 'string' && command.message !== INJECTION_FALLBACK_MESSAGE) {
         recordAssistantReply(currentProjectRef.current, 'answer', command.message, usage);
       } else if (usage) {
@@ -1852,8 +2007,19 @@ export function useAssistantLogic({
       }
 
       const activeModel = modelSnapshot as any;
-      const elementsCount = activeModel?.elements ? Object.keys(activeModel.elements).length : 0;
-      const relationshipsCount = activeModel?.relationships ? Object.keys(activeModel.relationships).length : 0;
+      // Accept either v4 (nodes/edges) or legacy v3 (elements/relationships)
+      // shape — everything is v4-native now, but stale stored models may
+      // still be v3 until the storage migration touches them.
+      const elementsCount = Array.isArray(activeModel?.nodes)
+        ? countModelElements(activeModel)
+        : activeModel?.elements
+        ? Object.keys(activeModel.elements).length
+        : 0;
+      const relationshipsCount = Array.isArray(activeModel?.edges)
+        ? activeModel.edges.length
+        : activeModel?.relationships
+        ? Object.keys(activeModel.relationships).length
+        : 0;
       track('assistant_message', {
         input: 'text',
         send_result: sendResult,
@@ -2191,6 +2357,17 @@ export function useAssistantLogic({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentProjectId]);
 
+  // A pull from GitHub ("Load the repository model", "Get latest") replaces the
+  // open project's saved conversation without a project switch: show it when
+  // this chat is empty (the restore keeps a chat that has messages).
+  const savedConversation = useAppSelector((s) => selectProject(s)?.assistantConversation);
+  useEffect(() => {
+    if (currentProjectId !== undefined && conversationStore.getProjectId() === currentProjectId) {
+      restoreProjectConversation();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedConversation]);
+
   // Another tab added turns or started a new chat: this session's agent memory is stale.
   useEffect(
     () => conversationStore.onRemoteTurns(() => assistantClient.restartWithHistoryOnNextMessage()),
@@ -2206,7 +2383,7 @@ export function useAssistantLogic({
       // Only the project this conversation belongs to (a switch rebinds it first).
       if (!project || project.id !== conversationStore.getProjectId()) return;
       const turns = projectConversationTurns(conversationStore.getMessages());
-      if (sameTurns(turns, project.assistantConversation?.turns)) return;
+      if (sameStoredTurns(turns, project.assistantConversation?.turns)) return;
       dispatch(setProjectConversation({ projectId: project.id, conversation: toProjectConversation(turns) }));
     };
     const unsubscribe = conversationStore.subscribe(() => {
@@ -2394,6 +2571,8 @@ export function useAssistantLogic({
     messageListContainerRef: messageListContainerRef as React.RefObject<HTMLDivElement>,
     showScrollToBottom,
     scrollMessagesToBottom,
+    autoScroll,
+    toggleAutoScroll,
     handleSubmit,
     generateAgain,
     latestRunId,
@@ -2402,6 +2581,7 @@ export function useAssistantLogic({
     splitLabPlan,
     syncLabThread,
     handleLabReviewAction,
+    resumeRun: specDriven.resumeRun,
     sendVoiceMessage,
     stopGenerating,
     clearConversation,

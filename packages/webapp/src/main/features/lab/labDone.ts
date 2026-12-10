@@ -9,7 +9,7 @@
  * for the banner. Once kept, the diagram is the user's (`config.labChangeId` remembers its
  * change) and a later proposal opens a new tab.
  */
-import { UMLDiagramType } from '@besser/wme';
+import { layoutModel, UMLDiagramType, type UMLModel } from '@besser/wme';
 import { store } from '../../app/store/store';
 import { loadProjectThunk, refreshProjectStateThunk, removeDiagramThunk } from '../../app/store/workspaceSlice';
 import type { LabDone, LabThreadItem } from '../../shared/api/lab';
@@ -25,7 +25,6 @@ import {
   type BesserProject,
   type ProjectDiagram,
 } from '../../shared/types/project';
-import { requestAutoLayoutOnNextSetup } from '../../shared/utils/autoLayoutSignal';
 import { buildProjectPayloadForBackend } from '../../shared/utils/projectExportUtils';
 import { createLabProject, latestThreadModel, loadLabProject } from './labProject';
 
@@ -55,30 +54,38 @@ export function labRevisionOf(diagram: ProjectDiagram | null | undefined): Model
   return revision && typeof revision === 'object' && isUMLModel(revision.model) ? revision : null;
 }
 
-const ELEMENT_FIELDS = ['type', 'name', 'owner', 'visibility', 'attributeType', 'isOptional', 'isId', 'isDerived', 'defaultValue'];
-const END_FIELDS = ['element', 'role', 'multiplicity'];
+/** Where a node or edge is drawn (React Flow), which is not what it says. */
+const LAYOUT_KEYS = new Set(['position', 'width', 'height', 'measured', 'selected', 'dragging', 'points',
+  'sourceHandle', 'targetHandle', 'isManuallyLayouted', 'zIndex']);
+
+/** `value` with layout keys left out and missing or empty values dropped, keys sorted: one text per meaning. */
+function meaning(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(meaning);
+  if (!value || typeof value !== 'object') return value;
+  const kept = Object.entries(value as Record<string, unknown>)
+    .filter(([key, item]) => !LAYOUT_KEYS.has(key) && item !== undefined && item !== null && item !== '')
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, item]) => [key, meaning(item)]);
+  return Object.fromEntries(kept);
+}
 
 /**
  * What a class diagram says, without where it is drawn: moving or laying out classes
  * is not an edit. Missing and empty values count the same.
  */
 function modelContent(model: unknown): string {
-  type Item = Record<string, unknown> & { source?: Record<string, unknown>; target?: Record<string, unknown> };
-  const { elements = {}, relationships = {} } = (model ?? {}) as { elements?: Record<string, Item>; relationships?: Record<string, Item> };
-  const pick = (item: Record<string, unknown> | undefined, fields: string[]) => fields.map((field) => item?.[field] || '');
-  return [
-    ...Object.values(elements).map((element) => JSON.stringify([element.id, ...pick(element, ELEMENT_FIELDS)])),
-    ...Object.values(relationships).map((relationship) =>
-      JSON.stringify([
-        relationship.id,
-        ...pick(relationship, ['type', 'name']),
-        ...pick(relationship.source, END_FIELDS),
-        ...pick(relationship.target, END_FIELDS),
-      ]),
-    ),
-  ]
-    .sort()
-    .join('\n');
+  const { nodes = [], edges = [] } = (model ?? {}) as { nodes?: unknown[]; edges?: unknown[] };
+  return [...nodes, ...edges].map((item) => JSON.stringify(meaning(item))).sort().join('\n');
+}
+
+/** `proposal` laid out by ELK, as the assistant lays out a generated class diagram; as it came if layout fails. */
+async function laidOut(proposal: ModelProposal): Promise<ModelProposal> {
+  try {
+    return { ...proposal, model: await layoutModel(proposal.model as UMLModel) };
+  } catch (error) {
+    console.warn('[lab] the proposed model could not be laid out:', error);
+    return proposal;
+  }
 }
 
 /** `diagram` without the proposal's markers (and without `config` when nothing else was in it). */
@@ -159,7 +166,7 @@ function openProject(): BesserProject | null {
  * Handles the `lab` payload of a lab run's `done` event: a model proposal opens in the
  * change's project (made when this browser has none) as a ClassDiagram tab titled with its
  * title (the same change's earlier proposal is replaced; an empty, unmarked only diagram
- * is reused), becomes the active diagram and is laid out when the canvas opens. When the
+ * is reused), laid out by ELK first, and becomes the active diagram. When the
  * user edited that tab while the run was in progress, their version stays and the
  * proposal waits as a revision the banner offers. `sentModel` is the change's model
  * the run's request carried, when known. Failures are reported to the user; this never throws.
@@ -199,7 +206,7 @@ export async function handleLabDone(lab: LabDone, sentModel?: unknown): Promise<
     index = diagrams.length - 1;
   }
   try {
-    await openProposal(project, index, placed(diagrams[index], proposal, lab.changeId), previous);
+    await openProposal(project, index, placed(diagrams[index], await laidOut(proposal), lab.changeId), previous);
   } catch (error) {
     console.error('[lab] could not open the proposed model:', error);
     reportError(
@@ -209,7 +216,7 @@ export async function handleLabDone(lab: LabDone, sentModel?: unknown): Promise<
   }
 }
 
-/** Saves `proposal` as diagram `index` of `project`, makes it active and lays it out when the canvas opens. */
+/** Saves `proposal` as diagram `index` of `project` and makes it active. */
 async function openProposal(
   project: BesserProject,
   index: number,
@@ -226,8 +233,6 @@ async function openProposal(
   } else {
     recordDiagramCreated(project, 'ClassDiagram', proposal, 'assistant');
   }
-  // The proposal has no layout of its own: ELK arranges it when the canvas opens.
-  requestAutoLayoutOnNextSetup();
   await store.dispatch(loadProjectThunk(project.id)).unwrap();
 }
 
@@ -256,13 +261,13 @@ export async function openLabChangeProject(
   // A project this browser already has takes the thread's model only into an empty first diagram that is older
   // than that model: the change was opened here before a plan made elsewhere. A diagram the user drew in, or
   // emptied by discarding a proposal (stamped when the proposal was placed), is left alone.
-  const empty = Object.keys((blank?.model as { elements?: object } | undefined)?.elements ?? {}).length === 0;
+  const empty = !blank || !diagramHasContent(blank);
   const found = blank && empty && !changeDiagram(project, change.changeId) ? latestThreadModel(thread) : null;
   if (blank && found && (isNew || found.at * 1000 > Date.parse(blank.lastUpdate ?? ''))) {
     created = true;
     project.diagrams.ClassDiagram[0] =
       found.source === 'proposal'
-        ? placed(blank, found.proposal, change.changeId)
+        ? placed(blank, await laidOut(found.proposal), change.changeId)
         : {
             ...blank,
             title: change.title || blank.title,
@@ -272,8 +277,6 @@ export async function openLabChangeProject(
           };
     const saved = project;
     ProjectStorageRepository.withoutNotify(() => ProjectStorageRepository.saveProject(saved));
-    // A proposal has no layout of its own; a message's model keeps the user's.
-    if (found.source === 'proposal') requestAutoLayoutOnNextSetup();
   }
   // A page load starts with the last project already in the store and no editor set up for it yet
   // (`editorRevision` 0): loading it is what mounts the canvas, as the editor's own start-up does.
@@ -319,7 +322,7 @@ export async function applyLabRevision(diagramId: string): Promise<void> {
   const revision = labRevisionOf(previous);
   const changeId = labProposalChangeId(previous);
   if (!revision || !changeId) return;
-  await openProposal(project, index, placed(previous, revision, changeId), previous);
+  await openProposal(project, index, placed(previous, await laidOut(revision), changeId), previous);
 }
 
 /** Drops the revision waiting on diagram `diagramId`: the user's version stays the proposal. */

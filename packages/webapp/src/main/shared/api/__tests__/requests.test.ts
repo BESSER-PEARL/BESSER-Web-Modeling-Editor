@@ -40,6 +40,7 @@ import { checkRateLimit, resetRateLimit } from '../rateLimit';
 import {
   createRepoForProject,
   deployToGitHub,
+  fetchGitHubFile,
   fetchRawGitHubFile,
   getGitHubAuthStatus,
   getStarStatus,
@@ -294,43 +295,25 @@ describe('spec-driven', () => {
     expect(init).toEqual({ signal, headers: { Accept: 'application/json' } });
   });
 
-  it('cancels with a keepalive POST, or a beacon on unload', () => {
+  it('cancels with a keepalive POST (on unload too: a beacon cannot carry the run principal)', () => {
     cancelSpecDrivenRun('run1');
     expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`, {
       method: 'POST',
       keepalive: true,
     });
-
-    const sendBeacon = vi.fn(() => true);
-    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
-    try {
-      fetchMock.mockClear();
-      cancelSpecDrivenRun('run1', { beacon: true });
-      expect(sendBeacon).toHaveBeenCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`);
-      expect(fetchMock).not.toHaveBeenCalled();
-    } finally {
-      delete (navigator as { sendBeacon?: unknown }).sendBeacon;
-    }
   });
 
-  it("sends a lab run's session on its run routes, and never as a beacon, which cannot carry it", async () => {
+  it("sends a lab run's session on its run routes", async () => {
     const signal = new AbortController().signal;
     await getSpecDrivenRunEventsPage('run1', 7, signal, 'gh-session-1');
     expect(lastCall()[1]).toEqual({ signal, headers: { Accept: 'application/json', 'X-GitHub-Session': 'gh-session-1' } });
 
-    const sendBeacon = vi.fn(() => true);
-    Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
-    try {
-      cancelSpecDrivenRun('run1', { beacon: true, githubSession: 'gh-session-1' });
-      expect(sendBeacon).not.toHaveBeenCalled();
-      expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`, {
-        method: 'POST',
-        keepalive: true,
-        headers: { 'X-GitHub-Session': 'gh-session-1' },
-      });
-    } finally {
-      delete (navigator as { sendBeacon?: unknown }).sendBeacon;
-    }
+    cancelSpecDrivenRun('run1', { githubSession: 'gh-session-1' });
+    expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'X-GitHub-Session': 'gh-session-1' },
+    });
   });
 
   it('never throws when the cancel request fails', () => {
@@ -536,5 +519,12 @@ describe('github sign-in and star', () => {
   it('fetches a raw GitHub file with a plain GET', async () => {
     await fetchRawGitHubFile('https://raw.githubusercontent.com/o/r/main/m.py');
     expect(fetchMock).toHaveBeenLastCalledWith('https://raw.githubusercontent.com/o/r/main/m.py');
+  });
+
+  it('reads a private file through the backend with the session header and the link as a query parameter', async () => {
+    await fetchGitHubFile('sess', 'https://github.com/o/r/blob/feat/x/buml/m.py');
+    const [url, init] = lastCall();
+    expect(url).toBe(`${BACKEND_URL}/github/file?url=${encodeURIComponent('https://github.com/o/r/blob/feat/x/buml/m.py')}`);
+    expect(init).toEqual({ method: 'GET', headers: { ...JSON_ONLY, 'X-GitHub-Session': 'sess' }, signal: SIGNAL });
   });
 });

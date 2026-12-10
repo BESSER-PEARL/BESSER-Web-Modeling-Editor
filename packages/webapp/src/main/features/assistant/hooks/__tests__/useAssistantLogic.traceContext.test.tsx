@@ -13,7 +13,7 @@ import type { AssistantWorkspaceContext, SendStatus } from '../../services/assis
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { specDrivenReducer } from '../../../../features/spec-driven';
-import { ApollonEditorProvider } from '../../../editors';
+import { BesserEditorProvider } from '../../../editors';
 import { createDefaultProject } from '../../../../shared/types/project';
 import type { BesserProject } from '../../../../shared/types/project';
 
@@ -68,7 +68,7 @@ vi.mock('../useModelInjection', () => ({
 }));
 
 const digest = vi.hoisted(() => ({
-  buildAssistantTraceDigest: vi.fn((_project: unknown, message?: string) => ({ focus: message ?? null })),
+  buildAssistantTraceDigest: vi.fn((_project: unknown, message?: string, _selected?: string[]) => ({ focus: message ?? null })),
 }));
 vi.mock('../../services/traceDigestContext', () => digest);
 
@@ -86,7 +86,7 @@ vi.mock('../../../../shared/services/analytics/events', () => ({
 
 import { useAssistantLogic } from '../useAssistantLogic';
 
-async function renderWith(project: BesserProject) {
+async function renderWith(project: BesserProject, editor?: unknown) {
   const workspace = { ...workspaceReducer(undefined, { type: 'init' }), project };
   const reducer = combineReducers({ workspace: workspaceReducer, errors: errorReducer, specDriven: specDrivenReducer });
   const store = configureStore({ reducer, preloadedState: { workspace } as never });
@@ -97,9 +97,9 @@ async function renderWith(project: BesserProject) {
   }
   render(
     <Provider store={store}>
-      <ApollonEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
+      <BesserEditorProvider value={{ editor: editor as never, setEditor: () => {} }}>
         <Surface />
-      </ApollonEditorProvider>
+      </BesserEditorProvider>
     </Provider>,
   );
   await waitFor(() => expect(api.current).not.toBeNull());
@@ -133,6 +133,23 @@ describe('the trace digest of a typed message', () => {
     expect(override?.traceDigest).toBeUndefined();
     expect(base?.traceDigest).toEqual({ focus: 'Who created Book?' });
     expect(digest.buildAssistantTraceDigest.mock.calls.map(([, message]) => message)).toEqual(['Who created Book?']);
+  });
+
+  it('is given the elements and relationships selected on the canvas, its focus when the message names none', async () => {
+    const editor = { getSelectedElements: () => ['book', 'owns'] };
+    const submit = await renderWith(recording(true), editor);
+    digest.buildAssistantTraceDigest.mockClear();
+    await submit('What is the impact if I change this?');
+
+    expect(digest.buildAssistantTraceDigest.mock.calls.map(([, , selected]) => selected)).toEqual([['book', 'owns']]);
+  });
+
+  it('is given no selection without a canvas', async () => {
+    const submit = await renderWith(recording(true));
+    digest.buildAssistantTraceDigest.mockClear();
+    await submit('What is out of date?');
+
+    expect(digest.buildAssistantTraceDigest.mock.calls.map(([, , selected]) => selected)).toEqual([[]]);
   });
 });
 

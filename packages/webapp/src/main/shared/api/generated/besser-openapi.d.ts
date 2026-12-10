@@ -85,10 +85,7 @@ export interface paths {
         put?: never;
         /**
          * Github Logout
-         * @description End the BESSER session and revoke its GitHub token.
-         *
-         *     The session comes in the JSON body; for one release the deprecated
-         *     ``session_id`` query parameter is read too, with a warning.
+         * @description End the BESSER session (sent in the JSON body) and revoke its GitHub token.
          */
         post: operations["github_logout_besser_api_github_auth_logout_post"];
         delete?: never;
@@ -223,6 +220,30 @@ export interface paths {
          * @description Check if a file exists in a GitHub repository.
          */
         get: operations["check_file_exists_besser_api_github_file_exists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/github/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Github File
+         * @description A repository file read with the user's GitHub sign-in, so a ``?buml=`` link opens a private repo's model.
+         *
+         *     A branch name may hold slashes, so the link's ``<ref>/<path>`` is split
+         *     from the shortest ref on, up to ``MAX_FILE_REF_SPLITS`` tries. 404 when no
+         *     split names a file the user can read.
+         */
+        get: operations["read_github_file_besser_api_github_file_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -567,11 +588,34 @@ export interface paths {
          *         userProfileModel: <UserDiagram UML model JSON>
          *         pageName: str (optional)
          *         model: str (optional OpenAI model id)
+         *         guiPersonalization: {presentation: {language: "french", languageComplexity: "simple", sentenceLength: "concise"}, content: {adaptContentToUserProfile: true, summarizeLongContent: true}} (optional)
+         *         adaptFromProfile: bool (optional, default true). False uses only explicit
+         *             text rules, without a general LLM rewrite of the page model.
          *
          *     Returns the same ``{components, css}`` shape adapted in style and content,
          *     ready to be imported back into the editor as a page variant.
          */
         post: operations["personalize_gui_page_besser_api_personalize_gui_page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/generate-gui-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Gui Audio Endpoint
+         * @description Explicit design-time generation; provider and credentials come only from server env.
+         */
+        post: operations["generate_gui_audio_endpoint_besser_api_generate_gui_audio_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -741,6 +785,12 @@ export interface paths {
          * Get Single Json Model
          * @description Convert a BUML Python file to JSON format for single diagram import.
          *     This endpoint handles both full project files and single diagram files.
+         *
+         *     When `existing_model` is provided (as a stringified v4 diagram JSON of the
+         *     diagram the file updates), the imported diagram is laid out like it:
+         *     matched elements keep their id, position and size, new ones are placed
+         *     next to a neighbour. `warnings` then reports what was kept, added and not
+         *     in the file. Class, Agent and State Machine diagrams only.
          */
         post: operations["get_single_json_model_besser_api_get_json_model_post"];
         delete?: never;
@@ -763,7 +813,7 @@ export interface paths {
          * @description Convert a B-UML class-diagram file to an auto-laid-out SVG image.
          *
          *     Pipeline: parse the B-UML to a DomainModel, convert it to the editor JSON
-         *     model, then delegate rendering to the WME Node server (Apollon, headless),
+         *     model, then delegate rendering to the WME Node server (headless editor),
          *     which runs ELK auto-layout and exports SVG. The Node server base URL is read
          *     from the WME_NODE_SERVER_URL env var (default http://localhost:8080).
          */
@@ -1159,7 +1209,11 @@ export interface paths {
          *     1. Converts JSON to BUML (construction validation)
          *     2. Calls .validate() method on the model for structured metamodel validation
          *     3. For ClassDiagram/ObjectDiagram/UserDiagram: runs OCL constraint checks if conversion succeeded
-         *     4. Returns unified validation results with errors, warnings, and OCL results
+         *     4. Returns unified validation results with errors, warnings, and OCL results; ``findings``
+         *        repeats each message with the ids of the diagram elements it is about
+         *
+         *     ``contract_warnings`` repeats, with a code, the warnings the Spec-Driven Agent turns
+         *     into blockers. ``failure`` is set when a check could not run to the end.
          */
         post: operations["validate_diagram_besser_api_validate_diagram_post"];
         delete?: never;
@@ -1317,13 +1371,20 @@ export interface paths {
          *     ``phase`` / ``tool_call`` / ``text`` / ``cost`` / ``model_update``
          *     (mid-run outage-fallback model switch) → optional
          *     ``error(COST_CAP|TIMEOUT)`` warning → terminal ``done`` (carrying a
-         *     one-time ``downloadUrl``) or terminal ``error``.
+         *     ``downloadUrl``) or terminal ``error``.
          *
          *     The ``api_key`` field in the request body is a ``SecretStr`` and is
          *     never logged, never echoed in events, and never stored. The download
-         *     URL returned in the ``done`` event is single-use — the first GET
-         *     against ``/spec-driven/download/{runId}`` serves the file; subsequent GETs
-         *     return 404.
+         *     URL returned in the ``done`` event can be fetched repeatedly until the
+         *     archive TTL sweep removes the output (``BESSER_LLM_ARCHIVE_TTL_SECONDS``);
+         *     after that ``/spec-driven/download/{runId}`` returns 404.
+         *
+         *     A retry carrying the same ``Idempotency-Key`` replays the run the key
+         *     started, but only for the same request body and API key; the key reused
+         *     for a different request is refused with 422.
+         *
+         *     The run belongs to the ``X-BESSER-Principal`` of this request; a modify
+         *     run's ``base_run_id`` must belong to it too (``BESSER_RUN_ACCESS_MODE``).
          */
         post: operations["smart_generate_besser_api_spec_driven_generate_post"];
         delete?: never;
@@ -1471,10 +1532,12 @@ export interface paths {
          *           "estimated_duration_seconds": 195,
          *           "notes": [...],
          *           "model_summary": {"primary": "class", "present": [...]},
-         *           "model_change": {"verdict": "large", "gone": 0.54, ...}  # modify only
+         *           "model_change": {"verdict": "large", "gone": 0.54, ...},  # modify only
+         *           "base_available": true  # modify only; false: the run builds from scratch
          *         }
          *
          *     Errors are mapped by ``handle_endpoint_errors`` (``ValueError`` -> 400).
+         *     A modify's ``base_run_id`` must belong to the request's ``X-BESSER-Principal``.
          */
         post: operations["smart_preview_besser_api_spec_driven_preview_post"];
         delete?: never;
@@ -1505,6 +1568,10 @@ export interface paths {
          *     Returns 404 when the run_id has no recoverable workspace (either
          *     never existed, was swept, or completed cleanly — in which case its
          *     checkpoint was intentionally deleted on success).
+         *
+         *     A resume refused after the stream opened (changed project or
+         *     instructions, unreadable checkpoint, rejected key) streams its error to
+         *     this caller only: the stored run keeps its status, events and outcome.
          *
          *     The run_id path pattern matches hex[32] to keep malformed IDs out
          *     of the filesystem scan performed by ``_locate_run_temp_dir``.
@@ -1550,6 +1617,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/spec-driven/finish/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Smart Gen
+         * @description Ask a live spec-driven run to stop working and run its final checks on what it has.
+         *
+         *     At its next turn boundary the run's work phase hands off to validation, which checks and
+         *     packages the result as usual; the run ends with a ``done`` event carrying
+         *     ``finishedEarly: true``. Once validation has started the request changes nothing.
+         *
+         *     Returns ``{"status": "finishing"}`` when a live run was found and asked,
+         *     ``{"status": "not_found"}`` when none is live under that ID.
+         */
+        post: operations["finish_smart_gen_besser_api_spec_driven_finish__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/spec-driven/download/{run_id}": {
         parameters: {
             query?: never;
@@ -1571,6 +1665,55 @@ export interface paths {
         get: operations["download_smart_besser_api_spec_driven_download__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/spec-driven/download/{run_id}/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Smart Model
+         * @description The project model a modify run's model sync changed, for the editor to offer.
+         *
+         *     The same export the GitHub push writes for the run, kept as long as its
+         *     download. 404 when the run is unknown or expired, or changed no model.
+         */
+        get: operations["download_smart_model_besser_api_spec_driven_download__run_id__model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/run-principal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint Run Principal
+         * @description Mint the principal a client sends as ``X-BESSER-Principal`` on its spec-driven requests.
+         *
+         *     Signed in to GitHub (``X-GitHub-Session``): the GitHub user's principal,
+         *     the same for every session of that user. Otherwise a new random one, which
+         *     the client keeps. A run belongs to the principal that started or imported
+         *     it. Outside ``/spec-driven/`` on purpose: the backend serves it, since it
+         *     holds the GitHub sessions and the key; the worker only compares hashes.
+         */
+        post: operations["mint_run_principal_besser_api_run_principal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1608,6 +1751,9 @@ export interface paths {
          *       6. Commit what the run changed relative to the commit it started from:
          *          files the run never held (build output, ``*.db``, symlinks, secret
          *          files) stay as they are in the repo.
+         *
+         *     The run must belong to the request's ``X-BESSER-Principal``; a run the
+         *     push creates for merged commits (``base_run_id``) belongs to it too.
          */
         post: operations["push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post"];
         delete?: never;
@@ -1634,7 +1780,7 @@ export interface paths {
          *     ``/spec-driven/push-to-github`` to push. The editor uploads the file it
          *     received; the returned ``run_id`` is then pushed like any other run.
          *     Only a session signed in to GitHub, the one thing the run is for, may
-         *     store one.
+         *     store one. The run belongs to the request's ``X-BESSER-Principal``.
          */
         post: operations["import_generated_code_run_besser_api_spec_driven_import_generated_code_post"];
         delete?: never;
@@ -1670,7 +1816,8 @@ export interface paths {
          *       4. Register that code tree as a run in the run registry under a
          *          fresh ``run_id``. A later ``/spec-driven/generate`` with
          *          ``mode="modify"`` and ``base_run_id=run_id`` seeds its workspace from
-         *          exactly this tree, in whichever container runs it.
+         *          exactly this tree, in whichever container runs it. The run belongs
+         *          to the request's ``X-BESSER-Principal``.
          *       5. Read ``buml/diagrams.json`` (the re-importable model) if present.
          *
          *     Returns ``{ run_id, project, has_model, owner, repo, branch, commit_sha,
@@ -1836,6 +1983,95 @@ export interface paths {
          * @description Stop one of the caller's simulation sessions.
          */
         delete: operations["stop_simulation_session_besser_api_simulation_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App
+         * @description Deploy the project's web app under a new name; the answer carries its ``key``.
+         */
+        post: operations["deploy_test_app_besser_api_app_host_apps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Test App Status */
+        get: operations["get_test_app_status_besser_api_app_host_apps__name__get"];
+        /**
+         * Redeploy Test App
+         * @description Replace the app ``name`` with the project's current web app.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
+         */
+        put: operations["redeploy_test_app_besser_api_app_host_apps__name__put"];
+        post?: never;
+        /** Remove Test App */
+        delete: operations["remove_test_app_besser_api_app_host_apps__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deploy Test App From Run
+         * @description Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.
+         *
+         *     ``warnings`` says what may not work behind the test link; the app is deployed anyway.
+         *     Whoever holds the run id may deploy the run, as they may download it or push it to GitHub.
+         */
+        post: operations["deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/besser_api/app-host/apps/{name}/from-run/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Redeploy Test App From Run
+         * @description Replace the app ``name`` with the app a Spec-Driven Agent run wrote.
+         *
+         *     The app host keeps its data only when ``backend/`` is unchanged.
+         */
+        put: operations["redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2512,6 +2748,50 @@ export interface components {
         AppCapabilitiesResponse: {
             /** Go Live */
             go_live: boolean;
+            /** App Host */
+            app_host: boolean;
+        };
+        /**
+         * AppHostDeployResponse
+         * @description A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project.
+         */
+        AppHostDeployResponse: {
+            /** Name */
+            name: string;
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "deploying";
+            /** Lifetime Hours */
+            lifetime_hours: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /**
+         * AppHostStatusResponse
+         * @description A test app's state on the app host; ``not_found`` once it expired or was removed.
+         */
+        AppHostStatusResponse: {
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "deploying" | "ready" | "failed" | "not_found";
+            /** Url */
+            url: string | null;
+            /** Expires */
+            expires: number | null;
+            /** Deployed At */
+            deployed_at: number | null;
+            /** Error */
+            error: string | null;
         };
         /** Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post */
         Body_csv_to_domain_model_endpoint_besser_api_csv_to_domain_model_post: {
@@ -2546,6 +2826,8 @@ export interface components {
         Body_get_single_json_model_besser_api_get_json_model_post: {
             /** Buml File */
             buml_file: string;
+            /** Existing Model */
+            existing_model?: string;
         };
         /** Body_get_svg_besser_api_get_svg_post */
         Body_get_svg_besser_api_get_svg_post: {
@@ -2610,6 +2892,19 @@ export interface components {
             ai: boolean;
             /** Skipped Relationships */
             skipped_relationships: string[];
+        };
+        /**
+         * ContractWarning
+         * @description A warning the Spec-Driven Agent turns into a blocker that no code edit can repair.
+         */
+        ContractWarning: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "mandatory_creation_cycle" | "class_names_differ_in_case" | "attribute_names_differ_in_case";
+            /** Message */
+            message: string;
         };
         /**
          * CreateGistRequest
@@ -2950,6 +3245,27 @@ export interface components {
         GitHubContentsResponse: {
             /** Contents */
             contents: components["schemas"]["GitHubContentItem"][];
+        };
+        /**
+         * GitHubFileContentResponse
+         * @description Response of ``GET /github/file``: a repository file read with the user's GitHub sign-in.
+         */
+        GitHubFileContentResponse: {
+            /**
+             * Path
+             * @description The file's path in the repository.
+             */
+            path: string;
+            /**
+             * Ref
+             * @description The branch, tag or commit the file was read at.
+             */
+            ref: string;
+            /**
+             * Content
+             * @description The file's text.
+             */
+            content: string;
         };
         /**
          * GitHubOAuthResponse
@@ -5034,7 +5350,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "rolled_back" | "missing" | "not_checked" | "left_out";
+            kind: "rolled_back" | "missing" | "failing" | "seen" | "not_checked" | "left_out";
             /** Text */
             text: string;
         };
@@ -5126,6 +5442,13 @@ export interface components {
              * @default []
              */
             model_paths: string[];
+            /**
+             * Legacy Format
+             * @default false
+             */
+            legacy_format: boolean;
+            /** Message */
+            message: string | null;
         };
         /**
          * RequirementInput
@@ -5141,6 +5464,8 @@ export interface components {
             /** Text */
             text: string;
             kind: components["schemas"]["RequirementKind"];
+            /** Met By */
+            met_by?: ("declaration" | "type" | "check") | null;
         };
         /**
          * RequirementKind
@@ -5151,6 +5476,31 @@ export interface components {
          * @enum {string}
          */
         RequirementKind: "data" | "uniqueness" | "validation" | "rule" | "computed" | "transition" | "action" | "ui" | "integration" | "quality" | "technical";
+        /**
+         * RunModelResponse
+         * @description Body of ``GET /besser_api/spec-driven/download/{run_id}/model``.
+         */
+        RunModelResponse: {
+            /** Run Id */
+            run_id: string;
+            /** Project Export */
+            project_export: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * RunPrincipalResponse
+         * @description Response of ``POST /besser_api/run-principal``.
+         */
+        RunPrincipalResponse: {
+            /** Principal */
+            principal: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "github" | "anonymous";
+        };
         /**
          * SaveProjectRequest
          * @description Request to save project to GitHub.
@@ -5387,6 +5737,10 @@ export interface components {
          *         user's request. When given, the requirements ledger is built from
          *         them instead of extracting its own, and each verdict names its
          *         requirement's trace id. Left out, the run extracts them.
+         *     followup_states_nothing_new
+         *         True when the modeling assistant judged that the newest message of
+         *         ``instructions`` (a retry, a fix) states nothing new: it does not stop
+         *         ``requirements`` from being used for the request before it.
          *     actorName
          *         Optional name of the person starting the run (the project owner), the
          *         Person the run's trace (``done.trace``) records besides the agent.
@@ -5402,6 +5756,11 @@ export interface components {
             instructions: string;
             /** Requirements */
             requirements?: components["schemas"]["RequirementInput"][] | null;
+            /**
+             * Followup States Nothing New
+             * @default false
+             */
+            followup_states_nothing_new: boolean;
             /** Actorname */
             actorName?: string | null;
             /**
@@ -5539,6 +5898,8 @@ export interface components {
             notes: string[];
             model_summary: components["schemas"]["SmartPreviewModelSummaryResponse"];
             model_change: components["schemas"]["ModelChangeResponse"] | null;
+            /** Base Available */
+            base_available: boolean | null;
         };
         /**
          * SmartPushDeployConfig
@@ -5652,6 +6013,11 @@ export interface components {
             cancel_abandoned_runs: boolean;
             /** Disconnected Grace Seconds */
             disconnected_grace_seconds: number;
+            /**
+             * Finish Now Enabled
+             * @description POST /spec-driven/finish/{run_id} is served: a run can be told to finish now.
+             */
+            finish_now_enabled: boolean;
         };
         /** SpecDrivenLabResponse */
         SpecDrivenLabResponse: {
@@ -5806,6 +6172,21 @@ export interface components {
             ctx?: Record<string, never>;
         };
         /**
+         * ValidationFinding
+         * @description One message of a validation response, with the diagram elements it is about.
+         */
+        ValidationFinding: {
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning" | "info";
+            /** Elementids */
+            elementIds: string[];
+        };
+        /**
          * ValidationResponse
          * @description Response for validation endpoints.
          */
@@ -5842,6 +6223,23 @@ export interface components {
              * @default
              */
             ocl_message: string;
+            /**
+             * Missing User Name Fields
+             * @default []
+             */
+            missing_user_name_fields: string[];
+            /**
+             * Contract Warnings
+             * @default []
+             */
+            contract_warnings: components["schemas"]["ContractWarning"][];
+            /** Failure */
+            failure: ("timeout" | "busy" | "unavailable" | "internal_error") | null;
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["ValidationFinding"][];
         };
     };
     responses: never;
@@ -5918,10 +6316,7 @@ export interface operations {
     };
     get_auth_status_besser_api_github_auth_status_get: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -5952,17 +6347,14 @@ export interface operations {
     };
     github_logout_besser_api_github_auth_logout_post: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["LogoutRequest"] | null;
+                "application/json": components["schemas"]["LogoutRequest"];
             };
         };
         responses: {
@@ -5988,10 +6380,7 @@ export interface operations {
     };
     get_star_status_besser_api_github_star_status_get: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -6022,10 +6411,7 @@ export interface operations {
     };
     star_besser_repo_besser_api_github_star_put: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -6056,10 +6442,7 @@ export interface operations {
     };
     unstar_besser_repo_besser_api_github_star_delete: {
         parameters: {
-            query?: {
-                /** @deprecated */
-                session_id?: string | null;
-            };
+            query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
             };
@@ -6219,6 +6602,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileExistsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_github_file_besser_api_github_file_get: {
+        parameters: {
+            query: {
+                /** @description A github.com /blob/ or raw.githubusercontent.com file link */
+                url: string;
+            };
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GitHubFileContentResponse"];
                 };
             };
             /** @description Validation Error */
@@ -6735,6 +7152,41 @@ export interface operations {
         };
     };
     personalize_gui_page_besser_api_personalize_gui_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_gui_audio_endpoint_besser_api_generate_gui_audio_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7738,6 +8190,8 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -7771,6 +8225,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path: {
                 run_id: string;
@@ -7809,6 +8265,8 @@ export interface operations {
             };
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path: {
                 run_id: string;
@@ -7847,6 +8305,8 @@ export interface operations {
             header?: {
                 "Last-Event-ID"?: string | null;
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path: {
                 run_id: string;
@@ -7896,7 +8356,10 @@ export interface operations {
     smart_preview_besser_api_spec_driven_preview_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -7929,7 +8392,10 @@ export interface operations {
     resume_smart_gen_besser_api_spec_driven_resume__run_id__post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -7963,7 +8429,46 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
                 "X-GitHub-Session"?: string | null;
+            };
+            path: {
+                /** @description Hex run ID returned in the `start` SSE event */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finish_smart_gen_besser_api_spec_driven_finish__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path: {
                 /** @description Hex run ID returned in the `start` SSE event */
@@ -7998,7 +8503,10 @@ export interface operations {
     download_smart_besser_api_spec_driven_download__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
             path: {
                 /** @description Hex run ID returned in the `done` SSE event */
                 run_id: string;
@@ -8025,11 +8533,79 @@ export interface operations {
             };
         };
     };
+    download_smart_model_besser_api_spec_driven_download__run_id__model_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
+            };
+            path: {
+                /** @description Hex run ID of a `done` SSE event that carried `updatedModel` */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunModelResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mint_run_principal_besser_api_run_principal_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPrincipalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     push_spec_driven_to_github_besser_api_spec_driven_push_to_github_post: {
         parameters: {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8065,6 +8641,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8100,6 +8678,8 @@ export interface operations {
             query?: never;
             header?: {
                 "X-GitHub-Session"?: string | null;
+                /** @description The principal POST /besser_api/run-principal minted for this client */
+                "X-BESSER-Principal"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -8349,6 +8929,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimulationSessionStopResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_besser_api_app_host_apps_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_app_status_besser_api_app_host_apps__name__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostStatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_besser_api_app_host_apps__name__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_test_app_besser_api_app_host_apps__name__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    redeploy_test_app_from_run_besser_api_app_host_apps__name__from_run__run_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Key"?: string | null;
+            };
+            path: {
+                name: string;
+                /** @description Hex run ID of a finished Spec-Driven Agent run */
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppHostDeployResponse"];
                 };
             };
             /** @description Validation Error */

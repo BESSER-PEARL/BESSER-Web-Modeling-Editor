@@ -5,7 +5,8 @@ A project that records traces (``settings.traceabilityEnabled``: opt-in, off for
 the user turns it on on the Traceability page) keeps a *trace file* next to it (see :doc:`local-projects` for where it is stored). Its format
 mirrors the backend's traceability metamodel (``besser/BUML/metamodel/traceability``) and is typed in
 ``shared/types/traceability.ts``: actors, tools, artifacts, operations and the trace links between
-artifacts. This page lists what is recorded, by whom, and how the trace is kept bounded.
+artifacts. This page lists what is recorded, by whom, and how the trace is kept bounded. How to
+turn recording on and read the Traceability page: :doc:`../user-guide/traceability`.
 
 Schema version
 --------------
@@ -35,26 +36,31 @@ a change. The comparison reduces each version to a snapshot of the elements that
 model, named by their B-UML metaclass (``Class``, ``State``, ``Task``, ``Conv2D``, ``Qubit``, ``KGClass``,
 ...):
 
-* class diagrams: ``classModelDiff.ts``;
+* class diagrams: ``classModelDiff.ts`` (a class or enumeration node, its attribute, method and literal rows,
+  constraint nodes and rows, associations and generalizations);
 * GUI diagrams: ``guiModelDiff.ts`` (with the class-diagram elements each component is bound to);
 * object, user, state machine, agent, BPMN, neural network, component and deployment diagrams: one
-  generic builder, ``snapshotApollonModel`` in ``diagramModelDiff.ts``, driven by a table per type
-  (``APOLLON_TABLES``: element type to metaclass, and members folded into their owner, such as an
-  intent's training sentences or a layer's attribute elements);
+  generic builder over the v4 ``{nodes, edges}`` model, ``snapshotUmlModel`` in ``diagramModelDiff.ts``,
+  driven by a table per type (``UML_TABLES``: node, edge and agent component type to metaclass, and the
+  ``data`` rows that are elements of their own, such as an object's attribute rows, or folded into their node,
+  such as a state's bodies, with an agent intent's training sentences and an NN layer's ``attributes``);
 * quantum circuits and knowledge graphs: their own builders in the same file (a gate is known by its
   cell, so moving it is a deletion and a creation).
 
 What is recorded follows what the backend's ``json_to_buml`` processors build, since a generation's trace refers
-to model elements by the editor's element id and B-UML metaclass:
+to model elements by the editor's element id and B-UML metaclass. That id is a node's id (a class, an object, a
+state, a layer, a task, a component), a row's id (an attribute, a method, an enumeration literal, a constraint
+row) or an edge's id (an association, a link, a transition, a flow):
 
 * an agent state whose ``stateType`` is ``reasoning`` is a ``ReasoningState``; its actions and fallback actions,
   which the backend builds into one id-less ``Body`` each, are list features of the state (``actions``,
   ``fallbackActions``), so editing an action is a change of the state, which code is linked to;
-* a transition from an initial node is no transition: its target state gets ``initial`` (one to a state machine's
-  final node marks its source ``final``); a state machine state's bodies (references to code blocks) are features
-  of the state; a code block is the ``Body``;
-* BPMN: ``data association`` flows are ``DataAssociation``; an ``isAgentic`` task, gateway or lane is an
-  ``AgenticTask``, ``AgenticGateway`` or ``AgenticLane``;
+* an agent's initial state is its ``data.initial`` flag (feature ``initial``); in a state machine a transition from
+  an initial node is no transition: its target state gets ``initial`` (one to a final node marks its source
+  ``final``); a state machine state's bodies (references to code blocks) are features of the state; a code block
+  is the ``Body``;
+* BPMN: each flow edge type is its metaclass (``BPMNDataAssociationFlow`` is a ``DataAssociation``); an
+  ``isAgentic`` task, gateway or lane is an ``AgenticTask``, ``AgenticGateway`` or ``AgenticLane``;
 * deployment: an association between two nodes is a ``CommunicationPath``, one from an artifact or component to a
   node a ``DeploymentRelation``; component: the stereotype makes a component a ``Skill``, ``Tool``, ``LLM``,
   ``Database``, ``RAG`` or ``AgenticComponent`` and a dependency an ``AgenticEdge``, read as the backend reads it;
@@ -65,7 +71,7 @@ to model elements by the editor's element id and B-UML metaclass:
 
 Some elements have no backend counterpart, so code can never be linked to them: an agent's LLM
 (``LLMWrapper``), fork, merge, action and object nodes, an NN ``Configuration`` and ``NNReference``, NN edges,
-qubits, GUI table columns. They are marked ``traceable: false`` in ``APOLLON_TABLES`` and listed in
+qubits, GUI table columns. They are marked ``traceable: false`` in ``UML_TABLES`` and listed in
 ``UNTRACEABLE_METACLASSES``; they are recorded as history (the Diagrams and Timeline views show their changes), but
 the Coverage view has no row for them (the gates a qubit holds are rows in its place), so they never show as
 elements without code. Requirements are realized by class-diagram elements, all traceable.
@@ -127,8 +133,8 @@ The assistant can answer questions about the trace ("why does Book have an isbn?
 (``context.traceDigest``, built by ``shared/traceability/traceDigest.ts``; the wire format is section 3 of the
 cross-repo traceability contract). It is sent **only when the project records traces and its trace holds at
 least one operation**; otherwise the field is left out and the assistant answers that nothing is recorded and
-how to turn recording on. A voice message carries the digest too, with an empty focus (its transcript is not
-known when the context is sent). The digest is built on the main thread, so its cost per message is kept to the
+how to turn recording on. A voice message carries the digest too, its focus taken from the canvas selection
+only (its transcript is not known when the context is sent). The digest is built on the main thread, so its cost per message is kept to the
 message: the trace's index and the parts that do not depend on the message are computed once per trace revision
 (``traceIndexOf``), and the focus is found by looking the message's runs of words up in the model's names,
 indexed once per revision, rather than by searching the message for every name.
@@ -141,7 +147,10 @@ The digest is a bounded summary, at most about 12,000 characters, never the trac
   and the 10 newest generations (files and out-of-date files);
 * a *focus* of at most 5 model elements whose name, or qualified ``Owner.member`` name, the message mentions as
   a whole word: their change history, what they were derived from (requirements, prompts, models, with the kind
-  of evidence) and the code derived from them (path, lines, why it may be out of date).
+  of evidence) and the code derived from them (path, lines, why it may be out of date). When the message names
+  none, the elements and relationships selected on the UML canvas are the focus (in selection order, a selected
+  attribute beating its class), so "what does changing this affect?" or "who changed this?" is answered about
+  the selection.
 
 Generated file contents and prompt texts are never sent; a requirement's statement and quote are cut at 500
 characters.
@@ -222,3 +231,15 @@ part about them (``traceOfDiagrams`` in ``traceSubset.ts``): their elements, the
 read them, the prompts and requirements they come from, and the operations, links, actors and tools
 about those. Importing a project checks its trace first and stores it only once the project itself
 is stored.
+
+A save or push to GitHub (``buildGitHubExportEnvelope``) bundles the whole trace of a project that
+records one into ``buml/diagrams.json``, beside ``project``, only once the user said yes to "Save the
+assistant chat in the repository" in the push dialog (``settings.publishAssistantConversation`` is
+``true``): the trace holds every request sent to the assistant, those of discarded chats too, and the
+other ways to GitHub (save, autosave, creating the repository, deploy) show no choice. Pushing from the
+dialog with the box left ticked records that yes. The dialog offers the choice, and names the trace,
+whenever the trace has operations, also when a new chat left the project with no conversation. A pull merges the
+repository's trace into the project trace (``mergeRepoTrace``, as a generation fragment is merged), so the
+next push, which the backend merges three ways, keeps the operations others recorded. A project that does
+not record traces takes none on a pull. With recording on, a pull after "Clear trace" brings the
+repository's operations back: there is no record of what was cleared.

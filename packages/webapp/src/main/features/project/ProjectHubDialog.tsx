@@ -425,6 +425,19 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
     }));
     try {
       const link = await saveProjectOnGithub(session, project);
+      if (!link) {
+        // The user linked the project to an existing repository meanwhile.
+        toast.update(toastId, {
+          render: t('project.hub.create.github.toasts.linkedElsewhere', {
+            defaultValue: '{{name}} is linked to the repository you chose, so it was not saved to a new one.',
+            name: project.name,
+          }),
+          type: 'info',
+          isLoading: false,
+          autoClose: 5000,
+        });
+        return;
+      }
       toast.update(toastId, {
         render: t('project.hub.create.github.toasts.saved', {
           defaultValue: 'Saved on GitHub as {{repo}}.',
@@ -479,7 +492,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
       trackProjectCreated(pendingPreferredInterface ?? 'model', 'form');
       refreshProjects();
       closeWithProject();
-      toast.success(t('project.hub.toasts.created', { name }));
+      toast.success(t('project.hub.toasts.created', { name }), { autoClose: 2500 });
       if (githubTarget && created) {
         void saveCreatedProjectOnGithub(githubTarget, created);
       }
@@ -1021,7 +1034,16 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-      <DialogContent className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}>
+      <DialogContent
+        className={cn('max-h-[92vh] overflow-hidden p-0', step === 'welcome' && 'sm:max-w-4xl', !canClose && '[&>button]:hidden')}
+        // Radix would focus the first tabbable control, the header's Language
+        // button, whose tooltip opens on focus and swallows the first Escape.
+        // Start on the dialog itself; Tab reaches every control as before.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement | null)?.focus?.();
+        }}
+      >
         {step === 'welcome' && (
           <FirstRunLanding
             onChoose={handleChooseInterface}
@@ -1031,6 +1053,7 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
               connected: isGithubAuthenticated,
               username: githubUsername ?? null,
               onConnect: handleConnectGithubFromLanding,
+              onOpenRepository: handleOpenGithubStep,
             }}
           />
         )}
@@ -1231,10 +1254,13 @@ export const ProjectHubDialog: React.FC<ProjectHubDialogProps> = ({ open, onOpen
                 </CardContent>
               </Card>
 
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Layers3 className="size-3" />
-                {t('project.hub.create.tip')}
-              </p>
+              {/* The tip points at the perspective picker, shown only on the modeling path. */}
+              {(pendingPreferredInterface ?? 'model') === 'model' && (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Layers3 className="size-3" />
+                  {t('project.hub.create.tip')}
+                </p>
+              )}
             </div>
           )}
 

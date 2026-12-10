@@ -51,7 +51,7 @@ describe('WorkspaceSidebar', () => {
     expect(screen.getByText('State')).toBeInTheDocument();
     expect(screen.getByText('Agent')).toBeInTheDocument();
     expect(screen.getByText('BPMN')).toBeInTheDocument();
-    expect(screen.getByText('User')).toBeInTheDocument();
+    expect(screen.getByText('User Profile')).toBeInTheDocument();
     expect(screen.getByText('Neural Net')).toBeInTheDocument();
 
     // Non-UML items
@@ -89,7 +89,7 @@ describe('WorkspaceSidebar', () => {
     expect(screen.getByText('State')).toBeInTheDocument();
     expect(screen.getByText('Agent')).toBeInTheDocument();
     expect(screen.getByText('BPMN')).toBeInTheDocument();
-    expect(screen.getByText('User')).toBeInTheDocument();
+    expect(screen.getByText('User Profile')).toBeInTheDocument();
     expect(screen.getByText('Neural Net')).toBeInTheDocument();
     expect(screen.getByText('GUI')).toBeInTheDocument();
     expect(screen.getByText('Quantum')).toBeInTheDocument();
@@ -189,14 +189,15 @@ describe('WorkspaceSidebar', () => {
       title: 'Class Diagram 2',
       lastUpdate: new Date().toISOString(),
       model: {
-        version: '3.0.0' as const,
+        version: '4.0.0' as const,
+        id: 'second-class',
+        title: 'Class Diagram 2',
         type: UMLDiagramType.ClassDiagram,
-        size: { width: 1400, height: 740 },
-        elements: {},
-        relationships: {},
+        nodes: [],
+        edges: [],
         interactive: { elements: {}, relationships: {} },
         assessments: {},
-      },
+      } as any,
     });
 
     render(<WorkspaceSidebar {...defaultProps(fromProject(project))} />);
@@ -271,5 +272,17 @@ describe('WorkspaceSidebar', () => {
 
     const settings = within(nav).getByRole('button', { name: 'Settings' });
     expect(settings.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // BESSER #831: on a laptop-height window the list was cut off below the fold with no way to reach
+  // Traceability and Settings. The list scrolls; the collapse toggle sits outside it and stays visible.
+  it('scrolls the navigation list and keeps the collapse toggle outside it', () => {
+    render(<WorkspaceSidebar {...defaultProps()} />);
+
+    const nav = screen.getByRole('navigation');
+    expect(nav).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+    expect(within(nav).getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Collapse sidebar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
   });
 });

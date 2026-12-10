@@ -3,10 +3,14 @@
     "modeling": "Modélisation",
     "interactive": "Interactif",
     "highlight": "Afficher les éléments interactifs",
-    "iconMode": "Afficher le diagramme d'objets en mode icône"
+    "iconMode": "Afficher le diagramme d'objets en mode icône",
+    "model": "Modèle",
+    "selectElements": "Sélectionner des éléments",
+    "highlightHint": "Cliquez sur des éléments ou des relations pour indiquer s'ils sont interactifs."
   },
   "popup": {
     "nn": {
+      "optionalAttributes": "attributs optionnels",
       "container": {
         "inputVariable": "Variable d'entrée",
         "returnVariables": "Variables de retour",
@@ -42,7 +46,8 @@
         "slice": "tranche",
         "startPlaceholder": "début",
         "stopPlaceholder": "fin",
-        "stepPlaceholder": "pas"
+        "stepPlaceholder": "pas",
+        "reverted": "Rétabli à {{value}}."
       },
       "help": {
         "split_sizes": "Soit un entier (nombre de parts égales, p. ex. 3), soit une liste (taille de chaque part, p. ex. [2,3,5])",
@@ -69,6 +74,11 @@
         "typeIntegers": "entiers",
         "typeString": "chaîne",
         "typeStrings": "chaînes"
+      },
+      "reference": {
+        "references": "référence",
+        "noContainer": "— aucun conteneur —",
+        "noOtherContainer": "Ce diagramme ne contient pas encore d'autre conteneur NN."
       }
     },
     "attributes": "Attributs",
@@ -159,7 +169,9 @@
         "anyGuiInteraction": "Toute interaction GUI",
         "event": "Événement",
         "conditions": "Conditions",
-        "addCondition": "Ajouter une condition"
+        "addCondition": "Ajouter une condition",
+        "missingIntentTag": "manquant",
+        "missingIntent": "L'intention « {{name}} » n'existe pas. Choisissez une intention ou ajoutez-la dans la page Composants."
       },
       "intent": {
         "name": "Nom de l'intention",
@@ -216,7 +228,31 @@
       "definedInBal": "Méthode définie en code BESSER Action Language",
       "showEditor": "Afficher l'éditeur",
       "implementation": "Implémentation",
-      "hideCodeEditor": "Masquer l'éditeur de code"
+      "hideCodeEditor": "Masquer l'éditeur de code",
+      "implNone": "Aucune (UML)",
+      "implCode": "Code Python",
+      "implStateMachine": "Machine à états",
+      "implQuantumCircuit": "Circuit quantique",
+      "implNeuralNetwork": "Réseau de neurones",
+      "signaturePlaceholder": "méthode(param : type) : typeRetour",
+      "returnType": "Type de retour",
+      "hideOptions": "Masquer les paramètres, le code et les couleurs",
+      "showOptions": "Paramètres, code et couleurs",
+      "rowOptions": "Options de la méthode",
+      "deleteMethod": "Supprimer la méthode",
+      "customReturnTypePlaceholder": "type de retour personnalisé (texte libre)",
+      "paramNamePlaceholder": "nom",
+      "paramTypePlaceholder": "type",
+      "addParameterPlaceholder": "+ ajouter un paramètre (nom : type, Entrée)",
+      "balBodyPlaceholder": "Corps de la méthode BAL…",
+      "pythonBodyPlaceholder": "Corps de la méthode Python…",
+      "name": "Nom de la méthode",
+      "customReturnType": "Type de retour personnalisé",
+      "paramName": "Nom du paramètre",
+      "paramType": "Type du paramètre",
+      "deleteParameter": "Supprimer le paramètre",
+      "addParameter": "Ajouter un paramètre",
+      "implementationType": "Implémentation"
     },
     "classifier": {
       "createMethodWithCode": "Créer une méthode avec un comportement de code",
@@ -224,17 +260,36 @@
       "moveUp": "Déplacer vers le haut",
       "codeButton": "Code",
       "newLiteralPlaceholder": "littéral",
-      "newAttributePlaceholder": "+ attribut : str"
+      "newAttributePlaceholder": "+ attribut : str",
+      "addAttributePlaceholder": "+ Ajouter un attribut",
+      "addMethodPlaceholder": "+ Ajouter une méthode",
+      "newMethodPlaceholder": "+ methode(param: str): str"
     },
     "attribute": {
       "literalNamePlaceholder": "nom du littéral",
-      "namePlaceholder": "nom de l'attribut"
+      "namePlaceholder": "nom de l'attribut",
+      "shorthandPlaceholder": "+ attribut : type",
+      "hideOptions": "Masquer les options",
+      "showColors": "Afficher les couleurs",
+      "showOptions": "Afficher les propriétés, la valeur par défaut et les couleurs",
+      "rowOptions": "Options de l'attribut",
+      "deleteLiteral": "Supprimer le littéral",
+      "deleteAttribute": "Supprimer l'attribut",
+      "customTypePlaceholder": "type personnalisé (texte libre)",
+      "defaultValue": "Valeur par défaut",
+      "defaultValueOptionalPlaceholder": "valeur par défaut (facultatif)",
+      "visibility": "Visibilité",
+      "literalName": "Nom du littéral",
+      "name": "Nom de l'attribut",
+      "customType": "Type personnalisé",
+      "type": "Type de l'attribut"
     },
     "associationNamePlaceholder": "Nom de l'association",
     "literals": "Littéraux",
     "preset": "Préréglage",
     "presetPlaceholder": "Choisir un préréglage…",
     "stereotype": "Stéréotype",
+    "showStereotype": "Afficher le stéréotype",
     "label": "Libellé",
     "unnamed": "(sans nom)",
     "missingElement": "(introuvable)",
@@ -242,6 +297,137 @@
     "lineage": "Provenance",
     "lineageSource": "Source :",
     "lineageDerivedFrom": "Dérivé de",
+    "class": {
+      "biAssociation": "Association bidirectionnelle",
+      "uniAssociation": "Association unidirectionnelle",
+      "inheritance": "Héritage",
+      "endMultiplicity": "Multiplicité de {{name}}",
+      "endRole": "Rôle de {{name}}",
+      "erMultiplicityPlaceholder": "(1,1) ou 1..1",
+      "classesDivider": "── classes ──",
+      "enumerationsDivider": "── énumérations ──",
+      "customType": "personnalisé…",
+      "colors": "Couleurs",
+      "metadata": "Métadonnées",
+      "uriPlaceholder": "URI (p. ex. https://example.com/MyClass)",
+      "iconPlaceholder": "icône (contenu SVG ou URL)",
+      "addLiteral": "ajouter un littéral",
+      "addAttribute": "ajouter un attribut",
+      "addMethod": "ajouter une méthode",
+      "addLiteralInputPlaceholder": "+ Ajouter un littéral (Entrée pour un nom automatique)",
+      "addAttributeInputPlaceholder": "+ Ajouter un attribut (Entrée pour un nom automatique)",
+      "addMethodInputPlaceholder": "+ Ajouter une méthode (Entrée)",
+      "icon": "Icône",
+      "stereotype": "Stéréotype",
+      "enumerationRelationshipsWarning": "Une énumération ne peut pas avoir de relations ; les autres classes l'utilisent comme type d'attribut. La conversion supprime {{count}} relation(s).",
+      "enumerationConvertConfirm": "Supprimer et convertir"
+    },
+    "object": {
+      "colorResetHint": "{{label}} (clic droit pour réinitialiser)",
+      "selectLiteral": "— choisir un littéral —",
+      "slotNamePlaceholder": "nom",
+      "typeInherited": "type hérité de la classe : {{type}}",
+      "deleteAttribute": "Supprimer l'attribut",
+      "extendsHint": "étend {{parents}}",
+      "attributeCount": "({{count}} attr.)",
+      "addAttributePlaceholder": "+ Ajouter un attribut (Entrée)",
+      "noAssociationsHint": "Aucune association disponible — liez d'abord les objets source / cible à des classes.",
+      "classLabel": "classe",
+      "unlinked": "— Non lié —",
+      "slotName": "Nom de l'attribut",
+      "objectName": "Nom de l'objet",
+      "addAttribute": "Ajouter un attribut"
+    },
+    "user": {
+      "rowStyle": "Style de ligne",
+      "deleteAttribute": "Supprimer l'attribut",
+      "selectPlaceholder": "— choisir —",
+      "stringValuePlaceholder": "valeur (sera entre guillemets : \"…\")",
+      "valuePlaceholder": "valeur / par défaut",
+      "metadata": "Métadonnées",
+      "operator": "opérateur",
+      "defaultValue": "valeur par défaut",
+      "defaultValueQuoted": "valeur par défaut (sera entre guillemets : \"…\")",
+      "view": "Afficher sur le canevas comme"
+    },
+    "communication": {
+      "direction": "Direction : {{direction}}",
+      "messagePlaceholder": "Message {{index}}",
+      "duplicateMessage": "Message en double",
+      "deleteMessage": "Supprimer le message",
+      "addMessagePlaceholder": "+ Ajouter un message",
+      "messageExists": "Ce message existe déjà"
+    },
+    "bpmn": {
+      "startType": "Type de début",
+      "intermediateType": "Type intermédiaire",
+      "endType": "Type de fin",
+      "taskType": "Type de tâche",
+      "gatewayType": "Type de passerelle",
+      "marker": "Marqueur",
+      "markerParallelMultiInstance": "Multi-instance parallèle",
+      "markerSequentialMultiInstance": "Multi-instance séquentielle",
+      "markerLoop": "Boucle",
+      "poolName": "Nom du pool",
+      "moveLaneUp": "Déplacer le couloir vers le haut",
+      "moveLaneDown": "Déplacer le couloir vers le bas",
+      "deleteLane": "Supprimer le couloir",
+      "newLaneName": "Nom du nouveau couloir",
+      "addLane": "Ajouter un couloir",
+      "controlFlow": "Flux de contrôle",
+      "mergingNeedsDiverging": "Nécessite une passerelle divergente agentique en amont",
+      "orphanedMergingGateway": "Aucune passerelle divergente agentique en amont : cette passerelle ne ferme aucun bloc de collaboration."
+    },
+    "state": {
+      "italic": "italique",
+      "underline": "souligné",
+      "noBodyRows": "aucune ligne de corps pour l'instant",
+      "noFallbackBodyRows": "aucune ligne de corps de repli pour l'instant",
+      "deleteBody": "supprimer le corps",
+      "deleteFallbackBody": "supprimer le corps de repli",
+      "addBodyPlaceholder": "+ ajouter un corps (Entrée)",
+      "addFallbackBodyPlaceholder": "+ ajouter un corps de repli (Entrée)",
+      "fallbackActionPlaceholder": "action de repli",
+      "actionName": "nom de l'action",
+      "language": "langage",
+      "code": "code",
+      "noOutgoingTransitions": "Aucune transition sortante pour l'instant.",
+      "instanceName": "nom de l'instance",
+      "class": "classe",
+      "unlinked": "— Non lié —",
+      "eventHandlerPlaceholder": "nom de la fonction de gestion d'événement",
+      "removeParameter": "Supprimer le paramètre {{index}}",
+      "codeBlockName": "Nom de la fonction (vide = depuis def)"
+    },
+    "useCase": {
+      "optionalAssociationLabel": "Libellé facultatif pour l'association"
+    },
+    "deployment": {
+      "optionalAssociationLabel": "Libellé facultatif pour l'association"
+    },
+    "petriNet": {
+      "arc": "Arc du réseau de Petri"
+    },
+    "reachability": {
+      "arc": "Arc d'accessibilité"
+    },
+    "syntaxTree": {
+      "relations": "Relations"
+    },
+    "sfc": {
+      "editTransition": "Modifier la transition",
+      "condition": "Condition",
+      "conditionPlaceholder": "Saisir la condition de transition",
+      "showCrossbar": "Afficher la barre transversale",
+      "negatedCondition": "Condition niée (surlignement)",
+      "actions": "Actions",
+      "idPlaceholder": "ID",
+      "addActionName": "+ Ajouter un nom d'action"
+    },
+    "multiplicityInvalidER": "Utilisez (min,max), p. ex. (0,1), (1,N) — ou 1, 0..1, 1..*",
+    "multiplicityInvalid": "Utilisez p. ex. 1, 0..1, *, 1..* ou 2..5",
+    "associationNameHiddenHint": "Masqué sur le canevas. Activez « Afficher les noms d'association » dans les paramètres.",
+    "personalization": "Personnalisation",
     "showTraceability": "Afficher la traçabilité"
   },
   "assessment": {
@@ -306,6 +492,28 @@
       "Comments": "Commentaires"
     },
     "ComponentDiagram": {
+      "CollaborationDirection": "Direction de la collaboration",
+      "DirectedCollaboration": "Dirigée",
+      "ReciprocalCollaboration": "Réciproque",
+      "RequiredInterface": "Interface requise",
+      "ProvidedInterface": "Interface fournie",
+      "ChooseInterface": "Choisir une interface",
+      "ApplyBinding": "Appliquer la liaison",
+      "UseComponentDependency": "Utiliser une dépendance de composant",
+      "AddRequiredSocket": "Ajoutez une interface requise au composant source pour lier cette dépendance.",
+      "BindingRequired": "Ce fournisseur possède plusieurs interfaces. Choisissez l'interface requise et l'interface fournie.",
+      "BindingInvalid": "La liaison enregistrée ne correspond pas aux interfaces requises ou fournies par ces composants.",
+      "FlipDependency": "Inverser la dépendance",
+      "RoleChangeTitle": "Changer le rôle de l'agent",
+      "RoleChangeAffected": "Changer le rôle supprimera ces relations.",
+      "BindingRemovalTitle": "Retirer le rattachement de l'interface",
+      "BindingRemovalAffected": "Cette modification affecte ces connecteurs. Choisissez une nouvelle fourniture si possible, ou supprimez le connecteur.",
+      "ChooseBindingAction": "Choisir l'action",
+      "RemoveConnector": "Supprimer le connecteur",
+      "RebindTo": "Relier à",
+      "CancelEdit": "Annuler",
+      "ApplyRoleChange": "Changer le rôle et supprimer les relations",
+      "ApplyBindingRemoval": "Appliquer la modification de l'interface",
       "Component": "Composant",
       "Subsystem": "Sous-système",
       "ComponentDependency": "Dépendance",
@@ -314,7 +522,7 @@
       "ComponentInterfaceRequired": "Interface requise",
       "Comments": "Commentaires",
       "ComponentStereotypePlaceholder": "p. ex. solution, skill, external",
-      "ComponentDependencyStereotypePlaceholder": "p. ex. delegates, has, uses",
+      "ComponentDependencyStereotypePlaceholder": "p. ex. knows, uses, submits",
       "SubsystemStereotypePlaceholder": "p. ex. subsystem, solution",
       "Realizes": "Réalise"
     },
@@ -418,6 +626,7 @@
       "BPMNDataAssociationFlow": "Association de données",
       "BPMNDefaultSequenceFlow": "Flux par défaut",
       "BPMNDataObject": "Objet de données",
+      "BPMNDataStore": "Magasin de données",
       "BPMNPool": "Pool",
       "BPMNSwimlane": "Couloir",
       "BPMNSwimlanes": "Couloirs",
@@ -452,7 +661,8 @@
       "BPMNGatewayRoleMerging": "Convergente",
       "BPMNDefaultAgentTitle": "Agent",
       "BPMNAgentRole": "Rôle",
-      "BPMNAgentRolePlaceholder": "p. ex. solution"
+      "BPMNAgentRolePlaceholder": "p. ex. solution",
+      "BPMNReflectionMode": "Réflexion"
     },
     "NNDiagram": {
       "NNContainer": "Neural_Network",
@@ -477,12 +687,18 @@
       "TrainingDataset": "Jeu de données d'entraînement",
       "TestDataset": "Jeu de données de test",
       "Datasets": "Jeux de données RN",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "SectionStructure": "Structure RN",
+      "SectionLayers": "Couches RN",
+      "SectionTensorOps": "Opérations tensorielles RN",
+      "SectionConfiguration": "Configuration RN"
     },
     "OCLConstraint": {
       "Constraint": "Contrainte OCL",
       "DescriptionPlaceholder": "p. ex. Veillez à choisir un âge réaliste",
-      "DescriptionLabel": "Description (affichée aux utilisateurs finaux en cas d'échec de la validation) Facultatif"
+      "DescriptionLabel": "Description (affichée aux utilisateurs finaux en cas d'échec de la validation) Facultatif",
+      "expressionPlaceholder": "Expression OCL…",
+      "descriptionOptionalPlaceholder": "Description (facultatif)"
     },
     "StateDiagram": {
       "StateTransition": "Transition",
@@ -491,7 +707,12 @@
       "State": "État",
       "StateBody": "Corps",
       "StateFallbackBody": "Corps de repli",
-      "Comments": "Commentaires"
+      "Comments": "Commentaires",
+      "palette": {
+        "states": "États",
+        "startEnd": "Début et fin",
+        "code": "Code"
+      }
     },
     "AgentDiagram": {
       "StateTransition": "Transition",
@@ -776,7 +997,28 @@
       "webCrawlNamePrefix": "Exploration :",
       "A2ASendTo": "Envoyer à",
       "A2AReceiveFrom": "Recevoir de",
-      "A2APeer": "pair"
+      "A2APeer": "pair",
+      "stateName": "nom",
+      "italic": "italique",
+      "underline": "souligné",
+      "flipTransition": "Inverser source / cible",
+      "transitionName": "nom",
+      "parameters": "paramètres",
+      "initTransition": "Transition initiale",
+      "deleteInitTransition": "Supprimer la transition initiale",
+      "intentDescriptionPlaceholder": "Description de ce que représente cet intent",
+      "noTrainingPhrases": "aucune phrase d'entraînement",
+      "trainingPhrasePlaceholder": "p. ex. bonjour",
+      "deleteTrainingPhrase": "supprimer la phrase d'entraînement",
+      "card": {
+        "state": "état",
+        "reasoning": "raisonnement",
+        "fallback": "repli",
+        "maxSteps": "≤ {{count}} étapes",
+        "planning": "planification",
+        "defaultLlm": "par défaut"
+      },
+      "optionsLabel": "Texte affiché avec les boutons (facultatif)"
     },
     "UserDiagram": {
       "UserModelName": "Utilisateur",
@@ -792,7 +1034,21 @@
     "add": "Ajouter",
     "remove": "Supprimer",
     "width": "Largeur",
-    "height": "Hauteur"
+    "height": "Hauteur",
+    "edgeType": "Type de connexion",
+    "edgeLabel": "Libellé de la connexion",
+    "flipSourceTarget": "Inverser source / cible",
+    "source": "Source",
+    "target": "Cible",
+    "type": "Type",
+    "delete": "Supprimer",
+    "cancel": "Annuler",
+    "none": "Aucun",
+    "label": "Libellé",
+    "value": "Valeur",
+    "dragToReorder": "Glisser pour réordonner",
+    "addLowercase": "ajouter",
+    "back": "Retour"
   },
   "stylePane": {
     "enterUri": "Saisir l'URI…",
@@ -816,6 +1072,13 @@
     "default": "Par défaut",
     "enterNumber": "Saisir un nombre…",
     "derived": "Dérivé",
+    "rowTextColor": "Couleur du texte de la ligne",
+    "rowFillColor": "Couleur de remplissage de la ligne",
+    "rowStyle": "Style de ligne (couleurs + icône)",
+    "rowColors": "Couleurs de la ligne",
+    "toggleColorSettings": "Afficher/masquer les réglages de couleur",
+    "enterNodeName": "Saisir le nom de l'élément",
+    "rightClickToReset": "{{label}} (clic droit pour réinitialiser)",
     "colors": {
       "red": "Rouge",
       "orange": "Orange",
@@ -838,21 +1101,258 @@
   },
   "propertiesPanel": {
     "close": "Fermer",
+    "closeEditor": "Fermer l'éditeur",
     "resize": "Redimensionner le panneau des propriétés"
+  },
+  "toolbar": {
+    "undo": "Annuler (Ctrl+Z)",
+    "redo": "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)",
+    "autoLayout": "Disposer automatiquement le diagramme",
+    "autoLayoutOptions": "Options de disposition automatique",
+    "autoLayoutStrategy": {
+      "hierarchical": "Hiérarchique",
+      "compact": "Compacte",
+      "horizontal": "De gauche à droite",
+      "vertical": "De haut en bas"
+    },
+    "resetZoom": "Réinitialiser le zoom à 100%",
+    "minimap": "Mini-carte",
+    "addAssociationClass": "Ajouter une classe d'association"
+  },
+  "comment": {
+    "link": "Lien de commentaire"
   },
   "actions": {
     "edit": "Modifier",
     "delete": "Supprimer",
     "addConnectedObject": "Ajouter un objet connecté",
     "swapEnds": "Inverser les extrémités",
-    "style": "Style"
+    "style": "Style",
+    "pasteRefusedOtherType": "Les éléments copiés depuis un autre type de diagramme ne peuvent pas être collés ici."
+  },
+  "lock": {
+    "locked": "Verrouillé",
+    "lock": "Verrouiller",
+    "unlock": "Déverrouiller",
+    "lockDiagram": "Verrouiller le diagramme",
+    "unlockDiagram": "Déverrouiller le diagramme",
+    "elementLockedNotice": "Cet élément est verrouillé.",
+    "diagramLockedNotice": "Ce diagramme est verrouillé."
   },
   "zoomPane": {
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
-    "autoLayout": "Disposition automatique"
+    "autoLayout": "Disposition automatique",
+    "fitView": "Ajuster la vue"
   },
   "sidebar": {
-    "resize": "Redimensionner la palette"
+    "resize": "Redimensionner la palette",
+    "palette": "Palette d'éléments"
+  },
+  "connection": {
+    "refused": {
+      "enumeration": "Les énumérations ne peuvent pas être reliées ; utilisez-les plutôt comme types d'attribut.",
+      "objectNoAssociation": "Les classes de ces objets n'ont pas d'association dans le diagramme de classes.",
+      "nnEndpoint": "Les jeux de données et les configurations ne se relient qu'à un conteneur NN.",
+      "nnConfigurationTaken": "Ce conteneur NN a déjà une configuration.",
+      "bpmnCrossPool": "Les flux de séquence ne peuvent pas traverser les pools, et cet élément ne peut pas envoyer de flux de messages.",
+      "bpmnIllegalFlow": "BPMN n'autorise pas de flux entre ces éléments.",
+      "bpmnMessageSamePool": "Les flux de messages relient uniquement des pools différents.",
+      "stateCodeBlock": "Les blocs de code ne se relient pas ; référencez-les par leur nom depuis le corps d'un état ou une transition.",
+      "stateFinalOutgoing": "Un état final termine la machine à états ; aucune transition n'en part.",
+      "stateInitialIncoming": "L'état initial démarre seulement la machine à états ; aucune transition n'y entre.",
+      "generic": "Ces éléments ne peuvent pas être reliés."
+    }
+  },
+  "personalizationEditor": {
+    "defaultLabel": "Personnalisation",
+    "toggleTitle": "Configurer la personnalisation de l'agent et de la GUI pour ce groupe d'utilisateurs",
+    "helpButton": "Que puis-je régler ?",
+    "helpButtonTitle": "Explique tous les réglages possibles",
+    "close": "Fermer",
+    "agent": "AGENT",
+    "agentAria": "Personnalisation de l'agent",
+    "gui": "GUI",
+    "guiAria": "Personnalisation de la GUI",
+    "showAll": "▼ Afficher toutes les options",
+    "showRecommended": "▲ Afficher seulement les recommandées",
+    "sections": {
+      "presentation": "Présentation",
+      "content": "Contenu",
+      "modality": "Modalité"
+    },
+    "original": "Original",
+    "custom": "Personnalisé",
+    "fields": {
+      "language": "Langue",
+      "conversationalTone": "Ton de la conversation",
+      "conversationalToneHelp": "Comment l'agent s'adresse à l'utilisateur.",
+      "explanationStyle": "Style d'explication",
+      "explanationStyleHelp": "Modifie la façon d'expliquer les informations en conservant les faits et le message principal. S'applique là où c'est utile ; les réponses pratiques comme les horaires d'ouverture restent directes.",
+      "languageComplexity": "Complexité de la langue",
+      "textComplexity": "Complexité du texte",
+      "sentenceLength": "Longueur des phrases",
+      "useAbbreviations": "Utiliser des abréviations",
+      "fontSize": "Taille de police",
+      "customFontSize": "Taille de police personnalisée",
+      "font": "Police",
+      "lineSpacing": "Interligne",
+      "customLineSpacing": "Interligne personnalisé",
+      "alignment": "Alignement",
+      "contrast": "Contraste",
+      "color": "Couleur",
+      "adaptContent": "Adapter le contenu à ce profil utilisateur",
+      "adaptContentHint": "Si activé, l'agent adapte ses réponses à ce profil.",
+      "summarizeLongContent": "Résumer les contenus longs",
+      "readAloud": "Lire le texte à voix haute",
+      "input": "Entrée",
+      "output": "Sortie",
+      "voiceGender": "Genre de la voix",
+      "voiceGenderDisabled": "Activez la parole en sortie pour choisir le genre de la voix.",
+      "voiceSpeed": "Vitesse de la voix",
+      "voiceSpeedDisabled": "Activez la parole en sortie pour choisir la vitesse de la voix."
+    },
+    "color": {
+      "keepOriginal": "Garder la couleur d'origine du texte",
+      "custom": "Couleur personnalisée",
+      "black": "noir",
+      "red": "rouge",
+      "green": "vert",
+      "blue": "bleu"
+    },
+    "presets": {
+      "fontSize": {
+        "medium": "Moyenne (18px)",
+        "large": "Grande (24px)",
+        "extraLarge": "Très grande (32px)"
+      },
+      "lineSpacing": {
+        "normal": "Normal (1,2)",
+        "comfortable": "Confortable (1,5)",
+        "spacious": "Aéré (1,8)"
+      }
+    },
+    "modalities": {
+      "text": "texte",
+      "speech": "parole",
+      "textAlwaysEnabled": "Le texte est toujours activé"
+    },
+    "options": {
+      "original": "Original",
+      "simpleText": "Texte simple",
+      "english": "anglais",
+      "spanish": "espagnol",
+      "french": "français",
+      "german": "allemand",
+      "portuguese": "portugais",
+      "luxembourgish": "luxembourgeois",
+      "italian": "italien",
+      "formal": "formel",
+      "informal": "informel",
+      "friendly": "amical",
+      "technical": "technique",
+      "simple": "simple",
+      "medium": "moyen",
+      "complex": "complexe",
+      "concise": "concis",
+      "verbose": "détaillé",
+      "direct": "Direct",
+      "step-by-step": "Étape par étape",
+      "narrative": "Narratif",
+      "sans": "sans",
+      "serif": "serif",
+      "monospace": "monospace",
+      "neutral": "neutral",
+      "grotesque": "grotesque",
+      "condensed": "condensed",
+      "hyperlegible": "hyperlegible",
+      "lexend": "lexend",
+      "dyslexia": "dyslexia",
+      "verdana": "verdana",
+      "fredoka": "fredoka",
+      "left": "gauche",
+      "center": "centré",
+      "justify": "justifié",
+      "low": "faible",
+      "high": "élevé",
+      "male": "masculin",
+      "female": "féminin",
+      "ambiguous": "neutre"
+    },
+    "help": {
+      "title": "Que puis-je régler ?",
+      "intro": "Indiquez comment l'agent et le site web doivent changer pour ce groupe d'utilisateurs. Laissez un réglage sur Original pour ne rien changer.",
+      "agentHeading": "Agent",
+      "guiHeading": "GUI (site web)",
+      "disclaimer": "Les modifications de formulation, les résumés et les contenus sont produits automatiquement par un modèle d'IA, en gardant le sens du texte.",
+      "agent": {
+        "language": {
+          "name": "Langue",
+          "desc": "la langue dans laquelle l'agent répond."
+        },
+        "conversationalTone": {
+          "name": "Ton de la conversation",
+          "desc": "comment l'agent parle à l'utilisateur (formel, amical, ...)."
+        },
+        "explanationStyle": {
+          "name": "Style d'explication",
+          "desc": "direct (seulement les faits), étape par étape, ou sous forme de courte histoire."
+        },
+        "languageComplexity": {
+          "name": "Complexité de la langue",
+          "desc": "mots simples ou complexes."
+        },
+        "sentenceLength": {
+          "name": "Longueur des phrases",
+          "desc": "phrases plus courtes ou plus longues."
+        },
+        "useAbbreviations": {
+          "name": "Utiliser des abréviations",
+          "desc": "autoriser les formes courtes comme « p. ex. »."
+        },
+        "interface": {
+          "name": "Interface",
+          "desc": "taille du texte, police, interligne, alignement, contraste et couleur du chat."
+        },
+        "adaptContent": {
+          "name": "Adapter le contenu à ce profil utilisateur",
+          "desc": "l'agent adapte ce qu'il dit au profil, avec les informations dont il dispose déjà."
+        },
+        "modality": {
+          "name": "Entrée / Sortie",
+          "desc": "comment l'utilisateur parle à l'agent et comment celui-ci répond (texte ou parole)."
+        },
+        "voice": {
+          "name": "Genre / vitesse de la voix",
+          "desc": "la voix utilisée quand l'agent parle. Nécessite la sortie vocale."
+        }
+      },
+      "gui": {
+        "language": {
+          "name": "Langue",
+          "desc": "la langue des textes de la page."
+        },
+        "complexity": {
+          "name": "Complexité du texte et longueur des phrases",
+          "desc": "mots plus simples et phrases plus courtes."
+        },
+        "styling": {
+          "name": "Mise en forme du texte",
+          "desc": "texte plus grand, autre police, interligne plus grand, alignement, contraste et couleur."
+        },
+        "adaptContent": {
+          "name": "Adapter le contenu à ce profil utilisateur",
+          "desc": "réécrit des parties de la page pour les adapter au profil."
+        },
+        "summarize": {
+          "name": "Résumer les contenus longs",
+          "desc": "ajoute un résumé court et simple au-dessus des textes longs. Le texte complet reste."
+        },
+        "readAloud": {
+          "name": "Lire le texte à voix haute",
+          "desc": "ajoute des boutons de lecture sous les textes pour pouvoir les écouter."
+        }
+      }
+    }
   }
 }

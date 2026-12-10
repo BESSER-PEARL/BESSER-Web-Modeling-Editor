@@ -9,6 +9,7 @@ import { BACKEND_URL } from '../constants/constant';
 import { type BesserProject, userProjectDescription, withoutPlaceholderDescription } from '../types/project';
 import type { ProjectExportEnvelope } from '../utils/projectExportUtils';
 import { getDemoToken } from '../services/demoMode';
+import { runPrincipalHeaders, runPrincipalHeadersMinting } from './runPrincipal';
 
 /** `origin`: the commit's `BESSER-Origin` trailer as written (BESSER writes
  *  `spec-driven-agent` or `editor`); null when a person made it. */
@@ -131,6 +132,17 @@ export const loadModelAtCommit = (
     { ...session(githubSession), timeout: 60_000 },
   );
 
+/** `path`/`ref`: where in the repository the link pointed; `content`: the file's text. */
+export type GitHubFileContent = components['schemas']['GitHubFileContentResponse'];
+
+/**
+ * `GET /github/file`: a github.com `/blob/` or raw.githubusercontent.com file read
+ * with the user's sign-in, so a `?buml=` link opens a private repo's file.
+ * 404: not found, or the account has no access.
+ */
+export const fetchGitHubFile = (githubSession: string, url: string) =>
+  apiClient.get<GitHubFileContent>(`/github/file?${query({ url })}`, { ...session(githubSession), timeout: 60_000 });
+
 export const createRepoForProject = (
   githubSession: string,
   body: {
@@ -155,8 +167,9 @@ export const createRepoForProject = (
  * Register the repo's code as a run the next Spec-Driven modify run can start from.
  * `allowAiReading`: the user agreed that an excerpt of the code goes to the server's AI model.
  * `modelPath`: the model file to read when the repo holds several (the first found otherwise).
+ * The run belongs to the tab's run principal.
  */
-export const importRepoAsRun = (
+export const importRepoAsRun = async (
   githubSession: string,
   owner: string,
   repo: string,
@@ -171,7 +184,11 @@ export const importRepoAsRun = (
       allow_ai_reading: allowAiReading, model_path: modelPath,
     },
     // The AI fallback reader can take up to 90 s on top of the download.
-    { ...session(githubSession), timeout: 150_000, signal },
+    {
+      headers: { ...session(githubSession).headers, ...(await runPrincipalHeadersMinting()) },
+      timeout: 150_000,
+      signal,
+    },
   );
 
 /** `POST /github/deploy-webapp` takes the project with `deploy_config` and `projectExport` as an open object. */
@@ -194,7 +211,7 @@ export type PushRunBody = Omit<components['schemas']['PushSmartToGitHubRequest']
 /** `POST /spec-driven/push-to-github`: commit a finished Spec-Driven run's stored code to a repo. */
 export const pushRunToGitHub = (githubSession: string, body: PushRunBody) =>
   apiClient.post<components['schemas']['PushSmartToGitHubResponse']>('/spec-driven/push-to-github', body, {
-    ...session(githubSession),
+    headers: { ...session(githubSession).headers, ...runPrincipalHeaders() },
     // Code generation plus several GitHub API calls, as for a deploy.
     timeout: 120_000,
   });
@@ -202,7 +219,8 @@ export const pushRunToGitHub = (githubSession: string, body: PushRunBody) =>
 /**
  * `POST /spec-driven/import-generated-code`: store a deterministic generator's
  * output (the ZIP or single file `/generate-output` returned) as a run, which
- * `pushRunToGitHub` then pushes. Resolves to the run id.
+ * `pushRunToGitHub` then pushes. Resolves to the run id. The run belongs to
+ * the tab's run principal.
  */
 export const importGeneratedCode = async (githubSession: string, file: Blob, fileName: string): Promise<string> => {
   const form = new FormData();
@@ -211,7 +229,7 @@ export const importGeneratedCode = async (githubSession: string, file: Blob, fil
     '/spec-driven/import-generated-code',
     form,
     // Up to the server's 50 MB request limit.
-    { ...session(githubSession), timeout: 120_000 },
+    { headers: { ...session(githubSession).headers, ...(await runPrincipalHeadersMinting()) }, timeout: 120_000 },
   );
   return run_id;
 };
@@ -219,16 +237,21 @@ export const importGeneratedCode = async (githubSession: string, file: Blob, fil
 /** `changed` is false when the repo already held these exact deploy files. */
 export type GoLiveResult = components['schemas']['GoLiveResponse'];
 
-let goLiveAvailable: Promise<boolean> | null = null;
+let appCapabilities: Promise<components['schemas']['AppCapabilitiesResponse'] | null> | null = null;
 
-/** Whether the server deploys the project's own repo ("Go live"); asked once per page load. */
-export const isGoLiveAvailable = (): Promise<boolean> => {
-  goLiveAvailable ??= apiClient
+/** `GET /github/app/capabilities`, asked once per page load; null when the server cannot say. */
+const getAppCapabilities = () => {
+  appCapabilities ??= apiClient
     .get<components['schemas']['AppCapabilitiesResponse']>('/github/app/capabilities')
-    .then((caps) => caps.go_live === true)
-    .catch(() => false);
-  return goLiveAvailable;
+    .catch(() => null);
+  return appCapabilities;
 };
+
+/** Whether the server deploys the project's own repo ("Go live"). */
+export const isGoLiveAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.go_live === true);
+
+/** Whether the server offers test links (`shared/api/appHost.ts`). */
+export const isAppHostAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.app_host === true);
 
 /** Commit Render deploy files for the app in the repo; 422 carries the reason a repo cannot go live. */
 export const goLive = (githubSession: string, owner: string, repo: string, branch: string) =>

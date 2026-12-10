@@ -28,7 +28,8 @@ Important is for findings that break behavior, a contract, or a security rule:
 - any break of the "Security rules (AI features)" in `CLAUDE.md`: an agent-controlled payload setting a
   privilege flag such as `planApproved`, side-effect actions honored from prose-scraped JSON, an API key outside
   `sessionStorage`, in Redux, or in a log, or a hardcoded server-owned limit
-- secrets or tab-scoped state written to `localStorage`
+- secrets or tab-scoped state written to `localStorage` (the GitHub session id is the one accepted exception,
+  see "Browser storage" in `CLAUDE.md`)
 - a feature in `src/main/features/` importing from another feature, or `shared/` importing from `features/`
 - a backend endpoint or response shape used without the matching change in `shared/api/` (or the reverse)
 - `editorRevision` bumped for a model update or a view-only toggle (it remounts the editor and clears undo)
@@ -46,8 +47,8 @@ Cosmetic convention breaks, naming, and style are Nit at most.
   other two.
 - **User-facing strings**: go through `react-i18next`, with the key added to `packages/i18n/en/webapp.json`.
 - **Tests**: user-visible behavior changes come with a Vitest test next to the code (`__tests__/`) or a
-  Playwright test in `packages/webapp/tests/e2e/`. `packages/editor` has no runnable tests, so editor changes
-  need webapp coverage.
+  Playwright test in `packages/webapp/tests/e2e/`. Changes to the diagram engine (`packages/library`) come with a Vitest
+  test there (`npm test --workspace=@besser/wme`).
 - **Assistant wire protocol** (`features/assistant/`): action names and payload fields match what the
   modeling-agent emits; new actions are added to both `KNOWN_ACTIONS` and the `AssistantActionName` union.
 

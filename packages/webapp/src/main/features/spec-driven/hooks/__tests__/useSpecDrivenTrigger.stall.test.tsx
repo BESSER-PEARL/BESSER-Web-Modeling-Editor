@@ -33,6 +33,7 @@ import type { TriggerSpecDrivenPayload } from '../../types';
 import {
   sessionStorageLlmApiKey,
   sessionStorageLlmProvider,
+  sessionStorageRunPrincipal,
 } from '../../../../shared/constants/constant';
 
 vi.mock('react-toastify', () => ({
@@ -132,6 +133,8 @@ describe('useSpecDrivenTrigger — dead mid-run transport (frozen card regressio
   window.localStorage?.clear();
     window.sessionStorage.setItem(sessionStorageLlmApiKey, 'sk-test');
     window.sessionStorage.setItem(sessionStorageLlmProvider, 'anthropic');
+    // The tab already holds its run principal: the run start is the only request.
+    window.sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43));
   });
 
   afterEach(() => {

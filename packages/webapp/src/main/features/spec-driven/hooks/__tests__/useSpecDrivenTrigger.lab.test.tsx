@@ -136,9 +136,10 @@ function scriptedHandle(events: SpecDrivenEvent[], hold?: Promise<void>) {
   };
 }
 
-const element = (id: string, type: string) => ({
-  [id]: { id, name: id, type, owner: null, bounds: { x: 0, y: 0, width: 100, height: 60 } },
-});
+/** One node of a v4 diagram model. */
+const nodes = (id: string, type: string) => [
+  { id, type, position: { x: 0, y: 0 }, width: 100, height: 60, data: { name: id } },
+];
 
 const PROJECT = {
   id: 'proj-lab',
@@ -148,14 +149,14 @@ const PROJECT = {
       {
         id: 'cd1',
         title: 'Note',
-        model: { version: '3.0.0', type: 'ClassDiagram', elements: element('Note', 'Class'), relationships: {} },
+        model: { version: '4.0.0', type: 'ClassDiagram', nodes: nodes('Note', 'Class'), edges: [] },
       },
     ],
     StateMachineDiagram: [
       {
         id: 'sm1',
         title: 'States',
-        model: { version: '3.0.0', type: 'StateMachineDiagram', elements: element('Idle', 'State'), relationships: {} },
+        model: { version: '4.0.0', type: 'StateMachineDiagram', nodes: nodes('Idle', 'State'), edges: [] },
       },
     ],
   },
@@ -274,7 +275,7 @@ describe('a lab run', () => {
           {
             id: 'library',
             title: 'Library',
-            model: { version: '3.0.0', type: 'ClassDiagram', elements: element('Book', 'Class'), relationships: {} },
+            model: { version: '4.0.0', type: 'ClassDiagram', nodes: nodes('Book', 'Class'), edges: [] },
           },
         ],
       },

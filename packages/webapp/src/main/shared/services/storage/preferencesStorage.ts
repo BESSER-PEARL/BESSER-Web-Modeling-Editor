@@ -1,14 +1,17 @@
 /**
  * Per-browser preferences in localStorage: the default interface, the one-time
- * GitHub star prompt, the analytics consent and the What's new version last seen.
+ * GitHub star prompt, the analytics consent, the What's new version last seen,
+ * the user-model validation records and whether the assistant chat follows new messages.
  * Best effort: never throws.
  */
 import {
   localStorageAnalyticsConsent,
+  localStorageAssistantAutoScroll,
   localStorageGitHubStarPrompted,
   localStorageLatestProject,
   localStoragePreferredInterface,
   localStorageLabChatWidth,
+  localStorageUserModelValidation,
   localStorageWhatsNewSeen,
 } from '../../constants/constant';
 import type { InterfaceMode } from '../../types/project';
@@ -130,5 +133,40 @@ export function writeLabChatWidth(width: number): void {
     localStorage.setItem(localStorageLabChatWidth, String(Math.round(width)));
   } catch {
     // private mode or quota: non-fatal
+  }
+}
+
+/** The stored user-model validation records, keyed by diagram id; {} when none or unreadable. */
+export function readUserModelValidationRecords(): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(localStorageUserModelValidation) ?? '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function writeUserModelValidationRecords(records: Record<string, unknown>): void {
+  try {
+    localStorage.setItem(localStorageUserModelValidation, JSON.stringify(records));
+  } catch {
+    // Storage full or unavailable: the records stay in memory for this tab.
+  }
+}
+
+/** Whether the assistant chat scrolls to new messages; on unless turned off. */
+export function readAssistantAutoScroll(): boolean {
+  try {
+    return localStorage.getItem(localStorageAssistantAutoScroll) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function writeAssistantAutoScroll(on: boolean): void {
+  try {
+    localStorage.setItem(localStorageAssistantAutoScroll, on ? '1' : '0');
+  } catch {
+    // the choice lasts this page only
   }
 }

@@ -41,7 +41,7 @@ import { cn } from '@/lib/utils';
 import { useProject } from '../../../app/hooks/useProject';
 import { useHasOpened } from '../../../app/hooks/useHasOpened';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { buildProjectExportEnvelope } from '../../../shared/utils/projectExportUtils';
+import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUtils';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
 import { useGetLatest } from '../hooks/useGetLatest';
 import { openRepoChangePreview } from '../hooks/useRepoChangePreview';
@@ -308,12 +308,12 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
     try {
       const result = await trackGitHubAction(
         'create_repo',
-        () => createRepoForProject(githubSession, {
+        async () => createRepoForProject(githubSession, {
           repo_name: newRepoName.trim(),
           description: newRepoDescription || t('github.defaultRepoDescription', { name: project.name }),
           is_private: isRepoPrivate,
           project_data: project,
-          project_export: buildProjectExportEnvelope(project, undefined, { includePersonalization: false }),
+          project_export: await buildGitHubExportEnvelope(project),
         }),
         () => ({ is_private: isRepoPrivate }),
       );

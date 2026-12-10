@@ -2,7 +2,7 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import type { ApollonEditor } from '@besser/wme';
+import type { BesserEditor } from '@besser/wme';
 import {
   CircleAlert,
   Copy,
@@ -55,7 +55,7 @@ import {
 import { describeNetworkError } from '../../shared/utils/describeNetworkError';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { useAssistantLogic } from '../assistant';
-import { ApollonEditorProvider, EditorView } from '../editors';
+import { BesserEditorProvider, EditorView } from '../editors';
 import { useLabShell } from './LabAuthGate';
 import { LabKeyChip, MonthMeter } from './LabHeader';
 import { LabAvatar, PHASE_TONE, Pill, usePhaseLabel } from './LabChangeList';
@@ -132,7 +132,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   const { session, user, home, setBreadcrumb, reloadHome } = useLabShell();
   // Redux follows what the editors write to storage directly, as in the editor.
   useStorageSync();
-  const [editor, setEditor] = useState<ApollonEditor>();
+  const [editor, setEditor] = useState<BesserEditor>();
   const projectOpen = useAppSelector((root) => root.workspace.project?.id === labProjectId(changeId));
   const { generatorMenuMode } = getWorkspaceContext(useAppSelector((root) => root.workspace.project?.currentDiagramType));
   const { state, reload } = useLabChange(changeId, session);
@@ -617,7 +617,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
   );
 
   return (
-    <ApollonEditorProvider value={{ editor, setEditor }}>
+    <BesserEditorProvider value={{ editor, setEditor }}>
       <WorkspaceShell
         onOpenProjectHub={() => onLeave('/')}
         onOpenTemplateDialog={notInTheLab}
@@ -699,7 +699,7 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
         issues={ready.view?.issues ?? []}
         onOpened={() => void reload()}
       />
-    </ApollonEditorProvider>
+    </BesserEditorProvider>
   );
 };
 

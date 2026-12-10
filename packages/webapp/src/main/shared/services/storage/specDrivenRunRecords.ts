@@ -5,14 +5,20 @@
  * - the project's last successful run, the base of the next modify run;
  * - the request the project's latest run was started with, in the user's words;
  * - the model each run started from (`runSeedModel`), so a later push can tell
- *   whether the canvas changed since and must not be replaced silently.
+ *   whether the canvas changed since and must not be replaced silently;
+ * - what became of the model a run changed (taken, or its offer closed), kept
+ *   apart from the capped seed list for as long as the server keeps the run.
  */
 import {
   localStorageSpecDrivenLastRunPrefix,
+  localStorageSpecDrivenRunModelOutcomes,
   localStorageSpecDrivenRunRequestPrefix,
   localStorageSpecDrivenRunSeedModels,
 } from '../../constants/constant';
+import type { BesserProject } from '../../types/project';
 import { llmKeyRedactor } from '../llmKeyStorage';
+import { archiveTtlSeconds, peekServerSpecDrivenConfig } from '../specDrivenConfig';
+import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from './projectGitHubLink';
 
 /** Canonical backend run id: `uuid.uuid4().hex` → 32 lowercase hex chars. */
 const RUN_ID_RE = /^[a-f0-9]{32}$/i;
@@ -39,12 +45,13 @@ const FOLLOW_UP_HEADING = '## Subsequent user request, verbatim';
  * The user's own words in a run's instructions, or null when the assistant
  * framed none. It frames them as "## Assistant's notes ...", then the original
  * request after one framing sentence, then any "## Subsequent user request,
- * verbatim" sections. Kept are the original request and those sections, as
- * the assistant remembers them; its notes and any other section it adds are
- * dropped. The assistant decides what is content-free and never frames such
- * a follow-up as verbatim.
+ * verbatim" sections. Kept are the original request and those sections; its
+ * notes and any other section it adds are dropped. A retry or a fix is framed
+ * as the last such section too: with `rememberNewest` false (the assistant's
+ * `remember_newest`) that section is dropped, as the assistant does not
+ * remember it either.
  */
-export function runRequestFromInstructions(instructions: string): string | null {
+export function runRequestFromInstructions(instructions: string, rememberNewest = true): string | null {
   const text = instructions.trim();
   const start = text.startsWith("## Assistant's notes") ? text.indexOf(ORIGINAL_REQUEST_HEADING) : -1;
   if (start < 0) return null;
@@ -54,6 +61,7 @@ export function runRequestFromInstructions(instructions: string): string | null 
   const paragraphs = original.trim().split(/\n\s*\n/);
   if (/^This is the authority\b/.test(paragraphs[0] ?? '')) paragraphs.shift();
   const followUps = sections.filter((section) => section.startsWith(FOLLOW_UP_HEADING)).map((section) => section.trim());
+  if (!rememberNewest) followUps.pop();
   return [paragraphs.join('\n\n').trim(), ...followUps].filter(Boolean).join('\n\n') || null;
 }
 
@@ -75,8 +83,8 @@ export function readProjectRunRequest(projectId: string): string | null {
  * `runRequestFromInstructions`): a pasted key removed, then cut to
  * MAX_RUN_REQUEST_LENGTH. Instructions without them keep the previous request.
  */
-export function recordProjectRunRequest(projectId: string, instructions: string): void {
-  const request = runRequestFromInstructions(instructions);
+export function recordProjectRunRequest(projectId: string, instructions: string, rememberNewest = true): void {
+  const request = runRequestFromInstructions(instructions, rememberNewest);
   if (!projectId || !request) return;
   try {
     window.localStorage.setItem(runRequestKey(projectId), llmKeyRedactor()(request).slice(0, MAX_RUN_REQUEST_LENGTH));
@@ -164,6 +172,64 @@ export function recordRunSeedModel(runId: string, fingerprint: string, context?:
   }
 }
 
+/** What became of the model run `runId` changed. */
+export interface RunModelOutcome {
+  /** `modelContentFingerprint` of the run's own model, once the editor took it. */
+  resultContent?: string;
+  /** The run card folds the offer to one line: the user said "Not now", or kept their model on a push. */
+  closed?: boolean;
+}
+
+type StoredRunModelOutcome = RunModelOutcome & { at: number };
+
+const readRunModelOutcomes = (): Record<string, StoredRunModelOutcome> => {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(localStorageSpecDrivenRunModelOutcomes) || '{}');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * Merge `outcome` into run `runId`'s, whether or not its seed is known. Outcomes older than
+ * the server keeps a run's download are dropped; none while that lifetime is unknown.
+ */
+function writeRunModelOutcome(runId: string, outcome: RunModelOutcome): void {
+  if (!isValidRunId(runId)) return;
+  const config = peekServerSpecDrivenConfig();
+  const oldest = config ? Date.now() - archiveTtlSeconds(config) * 1000 : -Infinity;
+  const all = readRunModelOutcomes();
+  const kept = Object.entries(all).filter(([id, entry]) => id !== runId && entry?.at >= oldest);
+  kept.push([runId, { ...all[runId], ...outcome, at: Date.now() }]);
+  try {
+    window.localStorage.setItem(localStorageSpecDrivenRunModelOutcomes, JSON.stringify(Object.fromEntries(kept)));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** What became of the model run `runId` changed; empty while nothing did. */
+export function readRunModelOutcome(runId: string): RunModelOutcome {
+  const { at: _at, ...outcome } = readRunModelOutcomes()[runId] ?? { at: 0 };
+  return outcome;
+}
+
+/** Remember that the project now holds run `runId`'s own model. */
+export function recordRunResultModel(runId: string, content: string): void {
+  writeRunModelOutcome(runId, { resultContent: content });
+}
+
+/** Fold the offer of run `runId`'s model on its card to one line. */
+export function closeRunModelOffer(runId: string): void {
+  writeRunModelOutcome(runId, { closed: true });
+}
+
+/** Show the offer of run `runId`'s model on its card again. */
+export function reopenRunModelOffer(runId: string): void {
+  writeRunModelOutcome(runId, { closed: false });
+}
+
 /** The fingerprint of the model run `runId` started from, or null when it is not known. */
 export function readRunSeedModel(runId: string): string | null {
   return readRunSeedModels().find(([id]) => id === runId)?.[1] ?? null;
@@ -172,4 +238,30 @@ export function readRunSeedModel(runId: string): string | null {
 /** What run `runId` started from, besides its fingerprint; empty when it is not known. */
 export function readRunSeed(runId: string): RunSeedContext {
   return readRunSeedModels().find(([id]) => id === runId)?.[2] ?? {};
+}
+
+/**
+ * Whether the project still holds the model run `runId` started from. The editor
+ * rewrites a pulled model, so the exact fingerprint can differ with nothing edited;
+ * that also counts when the link has settled on this model, no save moved it since
+ * the run started and its content is the same.
+ */
+export function projectHoldsRunSeed(runId: string, project: BesserProject): boolean {
+  const seed = readRunSeedModel(runId);
+  if (seed && seed === modelFingerprint(project)) return true;
+  const link = getProjectGitHubLink(project.id);
+  const started = readRunSeed(runId);
+  return !!(
+    link?.syncedModel
+    && !link.baselinePending
+    && link.syncedModel === modelFingerprint(project)
+    && started.baseCommitSha === link.baseCommitSha
+    && started.content === modelContentFingerprint(project)
+  );
+}
+
+/** Whether the project holds run `runId`'s own model, as the editor took it, unedited since. */
+export function projectHoldsRunResult(runId: string, project: BesserProject): boolean {
+  const result = readRunModelOutcome(runId).resultContent;
+  return result !== undefined && result === modelContentFingerprint(project);
 }

@@ -25,7 +25,7 @@ import {
   tryClaimRunSlot,
 } from '../specDrivenSlice';
 import type { SpecDrivenState } from '../specDrivenSlice';
-import type { SpecDrivenEvent } from '../../types';
+import { CHECKS_OFF_FIELD, type SpecDrivenEvent, type SpecDrivenMessageState } from '../../types';
 
 const INITIAL: SpecDrivenState = {
   byokDialogOpen: false,
@@ -36,6 +36,8 @@ const INITIAL: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
 };
 
 const START_EVENT: SpecDrivenEvent = {
@@ -351,6 +353,23 @@ describe('specDrivenSlice', () => {
 describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
   const CARD = { phases: [], warnings: [], text: '', status: 'running' as const };
 
+  it('starts a new note at the first text after an action', () => {
+    const text = (card: SpecDrivenMessageState, delta: string) => applySpecDrivenEvent(card, { event: 'text', delta });
+    const action = (card: SpecDrivenMessageState) =>
+      applySpecDrivenEvent(card, { event: 'tool_call', turn: 1, tool: 'read_file', status: 'done', summary: 'a.py' });
+
+    let card = text(text(CARD, 'Reading '), 'the code.');
+    expect(card.noteStart).toBeUndefined();
+
+    // Two actions in a row and a note in two pieces: one note, starting where the first piece does.
+    card = text(text(action(action(card)), 'Now the '), 'routes.');
+    expect(card.text.slice(card.noteStart)).toBe('Now the routes.');
+
+    card = text(action(card), 'Done.');
+    expect(card.text.slice(card.noteStart)).toBe('Done.');
+    expect(card.text).toBe('Reading the code.Now the routes.Done.');
+  });
+
   it('an INCOMPLETE before any phase is an info notice, after a phase a warning', () => {
     const early = applySpecDrivenEvent(CARD, {
       event: 'error',
@@ -384,6 +403,18 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     ]);
   });
 
+  it('a run the server stopped ends resumable whatever its cause (frames as the backend stores them)', () => {
+    // Additive `cause` (S23): the card a shutdown or a lost worker leaves is the one a restart left before.
+    const restart = { event: 'error', code: 'INTERNAL', message: 'stopped', resumeAvailable: true, sequence: 7 };
+    const before = applySpecDrivenEvent(CARD, restart as SpecDrivenEvent);
+    for (const cause of ['shutdown', 'worker_lost'] as const) {
+      const next = applySpecDrivenEvent(CARD, { ...restart, cause } as SpecDrivenEvent);
+      expect(next).toEqual(before);
+      expect(next.status).toBe('error');
+      expect(next.resumable).toBe(true);
+    }
+  });
+
   it('COST_CAP is silent (no notice, status unchanged)', () => {
     const next = applySpecDrivenEvent(CARD, {
       event: 'error',
@@ -391,6 +422,22 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
       message: 'Cost cap reached ($1.01 > $1.00)',
     });
     expect(next).toEqual(CARD);
+  });
+
+  it('pairs concurrent calls across phases and tolerates replay of either frame', () => {
+    const start = { event: 'tool_call', turn: 1, tool: 'read_file', status: 'executing' } as const;
+    const finish = { event: 'tool_finished', turn: 1, tool: 'read_file', status: 'error', callId: 'b' } as const;
+    let card = applySpecDrivenEvent(CARD, { ...start, callId: 'a', detail: 'path=a.py' });
+    card = applySpecDrivenEvent(card, { ...start, callId: 'b', detail: 'path=b.py' });
+    card = applySpecDrivenEvent(card, { event: 'phase', phase: 'validate', message: 'Validating' });
+    card = applySpecDrivenEvent(card, finish);
+    card = applySpecDrivenEvent(card, finish);
+    card = applySpecDrivenEvent(card, { ...start, callId: 'b' });
+    card = applySpecDrivenEvent(card, { ...finish, callId: 'a', status: 'done' });
+    expect(card.phases[0].toolCalls.map(c => [c.detail, c.status])).toEqual([
+      ['path=a.py', 'done'], ['path=b.py', 'error'],
+    ]);
+    expect(card.phases[1].toolCalls).toEqual([]);
   });
 
   it('a tool_call before any phase gets an implicit Working phase', () => {
@@ -433,7 +480,7 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
     expect(row?.message).toBe('The primary model was unavailable.');
   });
 
-  it('model_update explains when the free daily quota is exhausted', () => {
+  it('model_update explains the free model usage limit without claiming it is daily', () => {
     const next = applySpecDrivenEvent(CARD, {
       event: 'model_update',
       model: 'qwen3-coder:30b',
@@ -441,7 +488,72 @@ describe('specDrivenSlice — applySpecDrivenEvent (pure card reducer)', () => {
       reason: 'quota_exhausted',
     });
     const row = next.phases.find((p) => p.phase === 'model');
-    expect(row?.message).toContain('free daily quota was exhausted');
+    expect(row?.message).toBe(
+      "The free model's usage limit was reached, so the run continued on the fallback model.",
+    );
+    expect(row?.message).not.toMatch(/daily/i);
+  });
+
+  it('cost events: droppedEvents is kept as a running total and absent or 0 leaves the card untouched', () => {
+    const cost = (extra: object = {}) =>
+      ({ event: 'cost', usd: 0.1, turns: 1, elapsedSeconds: 2, ...extra }) as SpecDrivenEvent;
+    // Older backend: no field at all.
+    expect(applySpecDrivenEvent(CARD, cost()).droppedEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ droppedEvents: 0 })).droppedEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ droppedEvents: null })).droppedEvents).toBeUndefined();
+    let card = applySpecDrivenEvent(CARD, cost({ droppedEvents: 3 }));
+    expect(card.droppedEvents).toBe(3);
+    // A later tick without the field (or a lower one) never erases what was skipped.
+    card = applySpecDrivenEvent(card, cost());
+    card = applySpecDrivenEvent(card, cost({ droppedEvents: 1 }));
+    expect(card.droppedEvents).toBe(3);
+    expect(applySpecDrivenEvent(card, cost({ droppedEvents: 7 })).droppedEvents).toBe(7);
+  });
+
+  it('cost events: lostEvents is a never-shrinking running total, and an older backend leaves it unset', () => {
+    const cost = (extra: object = {}) =>
+      ({ event: 'cost', usd: 0.1, turns: 1, elapsedSeconds: 2, ...extra }) as SpecDrivenEvent;
+    expect(applySpecDrivenEvent(CARD, cost()).lostEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ lostEvents: 0 })).lostEvents).toBeUndefined();
+    expect(applySpecDrivenEvent(CARD, cost({ lostEvents: null })).lostEvents).toBeUndefined();
+    let card = applySpecDrivenEvent(CARD, cost({ lostEvents: 2, droppedEvents: 5 }));
+    expect(card.lostEvents).toBe(2);
+    expect(card.droppedEvents).toBe(5);
+    card = applySpecDrivenEvent(card, cost());
+    card = applySpecDrivenEvent(card, cost({ lostEvents: 1 }));
+    expect(card.lostEvents).toBe(2);
+    expect(applySpecDrivenEvent(card, cost({ lostEvents: 6 })).lostEvents).toBe(6);
+  });
+
+  it('a context-window stop ends as an incomplete result with the backend sentence, not as success or an error', () => {
+    const reason = "The customization loop stopped before all requested changes were applied: the next request does not fit the model's 32k context window; use a model with a larger window.";
+    let card = applySpecDrivenEvent(CARD, { event: 'error', code: 'INCOMPLETE', message: reason } as SpecDrivenEvent);
+    card = applySpecDrivenEvent(card, {
+      event: 'done', downloadUrl: '/spec-driven/download/' + 'a'.repeat(32), fileName: 'app.zip', isZip: true,
+      recipe: {}, incomplete: true, incompleteReason: reason, outcome: 'completed_with_blockers',
+    } as SpecDrivenEvent);
+    expect(card.status).toBe('done');
+    expect(card.incomplete).toBe(true);
+    expect(card.incompleteReason).toBe(reason);
+    expect(card.warnings.some(w => w.code === 'INCOMPLETE' && w.message === reason && w.severity !== 'error')).toBe(true);
+    expect(card.warnings.some(w => w.severity === 'error')).toBe(false);
+  });
+
+  it('older backend: a done event without outcome or droppedEvents still finishes cleanly', () => {
+    const card = applySpecDrivenEvent(CARD, {
+      event: 'done', downloadUrl: '/spec-driven/download/' + 'a'.repeat(32), fileName: 'app.zip', isZip: true, recipe: {},
+    } as SpecDrivenEvent);
+    expect(card.status).toBe('done');
+    expect(card.incomplete).toBe(false);
+    expect(card.droppedEvents).toBeUndefined();
+    expect(card.lostEvents).toBeUndefined();
+  });
+
+  it('an un-numbered step or error frame (a refused resume) leaves the card it is applied to unchanged except for its own notice', () => {
+    const base = applySpecDrivenEvent(CARD, { event: 'phase', phase: 'select', message: 'Selecting' } as SpecDrivenEvent);
+    const stepped = applySpecDrivenEvent(base, { event: 'step', phase: 'select', message: 'Resuming from the saved checkpoint' } as SpecDrivenEvent);
+    expect(stepped.step?.message).toBe('Resuming from the saved checkpoint');
+    expect(stepped.phases).toEqual(base.phases);
   });
 });
 
@@ -613,6 +725,36 @@ describe('extractVerification', () => {
     expect(report?.shippedUnenforced).toHaveLength(1);
   });
 
+  it('keeps what was only found in the code apart from what was run', () => {
+    const cited = {
+      kind: 'requirement',
+      id: 'R3',
+      what: 'an order total is never negative',
+      how: 'implementation cited and re-checked against the delivered source: backend/app/orders.py:42',
+    };
+    const report = extractVerification({
+      verified: [],
+      foundInCode: [cited],
+      notVerified: [],
+      shippedUnenforced: [],
+      counts: { verified: 0, foundInCode: 6, notVerified: 0, shippedUnenforced: 0 },
+    });
+    expect(report?.foundInCode).toEqual([{ ...cited, why: undefined }]);
+    expect(report?.counts.foundInCode).toBe(6);
+    expect(report?.verified).toEqual([]);
+  });
+
+  it('leaves the found-in-code state out for a backend that does not send it', () => {
+    // That backend still lists source citations under verified.
+    const report = extractVerification({
+      verified: [ITEM],
+      counts: { verified: 1 },
+    });
+    expect(report).toBeDefined();
+    expect(report).not.toHaveProperty('foundInCode');
+    expect(report?.counts).not.toHaveProperty('foundInCode');
+  });
+
   it('clamps a count UP to its own list length rather than under-reporting', () => {
     const report = extractVerification({
       shippedUnenforced: [ITEM, { ...ITEM, id: 'other' }],
@@ -700,5 +842,59 @@ describe('specDrivenSlice — what a run changed', () => {
     const card = applySpecDrivenEvent(CARD, DONE);
     expect(card.runMode).toBeUndefined();
     expect(card.changedFiles).toBeUndefined();
+  });
+});
+
+describe('a done event that tells findings not confirmed and missing evidence apart', () => {
+  const finish = (fields: Record<string, unknown>) => {
+    let state = specDrivenReducer(INITIAL, liveRunStarted({ key: 'k1' }));
+    state = specDrivenReducer(
+      state,
+      liveRunEvent({
+        key: 'k1',
+        event: {
+          event: 'done',
+          runId: 'a'.repeat(32),
+          downloadUrl: `/besser_api/spec-driven/download/${'a'.repeat(32)}`,
+          fileName: 'app.zip',
+          isZip: true,
+          recipe: {},
+          incomplete: false,
+          blockerCount: 2,
+          ...fields,
+        } as SpecDrivenEvent,
+      }),
+    );
+    return state.runs.k1;
+  };
+
+  it('keeps the count not confirmed, whether the run is not verified, and why', () => {
+    const card = finish({
+      notConfirmedCount: 1,
+      unresolvedBlockerCount: 0,
+      unverified: true,
+      unverifiedReason: ' The app was generated, but its frontend was never built or type-checked (the build did not run). ',
+    });
+    expect(card).toMatchObject({
+      notConfirmedCount: 1,
+      unresolvedBlockerCount: 0,
+      unverified: true,
+      unverifiedReason: 'The app was generated, but its frontend was never built or type-checked (the build did not run).',
+    });
+  });
+
+  it('adds nothing for an older backend', () => {
+    const card = finish({});
+    for (const key of ['notConfirmedCount', 'unresolvedBlockerCount', 'unverified', 'unverifiedReason', 'checksOff']) {
+      expect(card).not.toHaveProperty(key);
+    }
+  });
+
+  it('reads the checks switched off on the server from their one field name', () => {
+    expect(finish({ [CHECKS_OFF_FIELD]: ['build', ' requirements ', '', 3] }).checksOff).toEqual([
+      'build',
+      'requirements',
+    ]);
+    expect(finish({ [CHECKS_OFF_FIELD]: [] })).not.toHaveProperty('checksOff');
   });
 });
