@@ -96,10 +96,11 @@ const acceptedCancelRunIds = new Set<string>();
 
 /**
  * `POST /spec-driven/finish/{id}`: ask a live run to stop working and run its final checks
- * on what it has. Never throws; resolves to whether the server found the run live.
+ * on what it has (a lab run keeps its work and skips the checks left). `githubSession` is a
+ * lab run's (see `labRunHeaders`). Never throws; resolves to whether the server found the run live.
  */
-export function finishSpecDrivenRun(runId: string): Promise<boolean> {
-  return fetch(finishSpecDrivenUrl(runId), { method: 'POST', headers: runPrincipalHeaders() }).then(
+export function finishSpecDrivenRun(runId: string, { githubSession }: { githubSession?: string | null } = {}): Promise<boolean> {
+  return fetch(finishSpecDrivenUrl(runId), { method: 'POST', headers: runHeaders(githubSession) }).then(
     async (response) => {
       if (!response.ok) return false;
       const body = await Promise.resolve()

@@ -35,6 +35,7 @@ import {
   fetchSpecDrivenConfig,
   getSpecDrivenRunEventsPage,
   previewSpecDrivenRun,
+  finishSpecDrivenRun,
 } from '../specDriven';
 import { checkRateLimit, resetRateLimit } from '../rateLimit';
 import {
@@ -312,6 +313,15 @@ describe('spec-driven', () => {
     expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/cancel/run1`, {
       method: 'POST',
       keepalive: true,
+      headers: { 'X-GitHub-Session': 'gh-session-1' },
+    });
+  });
+
+  it("sends a lab run's session with Finish now", () => {
+    // Jordi's "Finish now" on bootstrapped (2026-12-10) went without it and got 401.
+    finishSpecDrivenRun('run1', { githubSession: 'gh-session-1' });
+    expect(fetchMock).toHaveBeenLastCalledWith(`${BACKEND_URL}/spec-driven/finish/run1`, {
+      method: 'POST',
       headers: { 'X-GitHub-Session': 'gh-session-1' },
     });
   });

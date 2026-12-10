@@ -2099,7 +2099,9 @@ function SpecDrivenCard({
     setFinishRequested(true)
     setFinishFailed(false)
     // A lost request leaves the run working: offer the button again and say so.
-    void finishSpecDrivenRun(runId).then((accepted) => {
+    // A lab run's routes need the lab user's session, as its Stop does.
+    const githubSession = isLabRun || lab ? getGitHubAuthState().session : null
+    void finishSpecDrivenRun(runId, { githubSession }).then((accepted) => {
       if (accepted) return
       setFinishRequested(false)
       setFinishFailed(true)
