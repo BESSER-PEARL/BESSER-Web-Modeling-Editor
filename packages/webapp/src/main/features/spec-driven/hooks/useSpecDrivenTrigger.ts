@@ -368,7 +368,10 @@ export interface UseSpecDrivenTriggerOptions {
    * error event, or on user abort (errorCode 'CANCELLED').
    */
   onRunFinished?: (result: SpecDrivenRunResult) => void;
-  /** A lab run finished while this tab followed it live (not when a thread is read back after a reload). */
+  /**
+   * A lab run this tab started finished while the tab followed it, its cut stream followed again included. Not for
+   * a teammate's run, another tab's, or one read back after a reload: only the sender acts on the result.
+   */
   onLabDone?: (lab: LabDone) => void;
 }
 
@@ -446,6 +449,8 @@ export function useSpecDrivenTrigger(
   onRunFinishedRef.current = options.onRunFinished;
   const onLabDoneRef = useRef(options.onLabDone);
   onLabDoneRef.current = options.onLabDone;
+  /** The lab runs this tab started, by run id: `onLabDone` is for these alone. */
+  const labRunsSentRef = useRef(new Set<string>());
   // `true` until a run starts, then flipped back to `true` at the first
   // terminal report — guaranteeing exactly-once semantics even when
   // overlapping terminal paths fire (e.g. abortActive + AbortError catch).
@@ -829,7 +834,7 @@ export function useSpecDrivenTrigger(
                 return prev.map((m) => (m.id === run.streamingId ? { ...m, labRun: labRunDetails(lab, planVersion) } : m));
               });
               await applyLabDone(lab, run.labSentModel);
-              onLabDoneRef.current?.(lab);
+              if (labRunsSentRef.current.has(event.runId || currentRunIdRef.current || '')) onLabDoneRef.current?.(lab);
             }
             return;
           }
@@ -1909,6 +1914,7 @@ export function useSpecDrivenTrigger(
         ...beginRun({ kind: 'lab', projectId, projectName: project?.name }),
         onStart: (runId) => {
           ownership.claim = claimSpecDrivenRunOwnership(runId);
+          labRunsSentRef.current.add(runId);
         },
         // What the revised proposal is based on: an edit made after it is not in the revision.
         labSentModel: sentDiagrams?.[0]?.model,

@@ -410,6 +410,33 @@ describe('a lab run', () => {
     expect(store.getState().specDriven.runStatus).toBe('idle');
   });
 
+  it("does not hand a teammate's run, or one followed after a reload, to the surface", async () => {
+    // Only the tab that sent the message acts on its result: a follower would open the issues with its own token.
+    vi.mocked(startLabRun).mockReturnValue({
+      controller: new AbortController(),
+      abort: () => undefined,
+      events: (async function* () {
+        throw new SseHttpError(409, JSON.stringify({ detail: { code: 'change_busy', message: '@ana is planning this change.' } }));
+      })(),
+    });
+    vi.mocked(getLabChange).mockResolvedValueOnce({
+      run: { runId: RUN, changeId: CHANGE, login: 'ana', step: 'plan', startedAt: 1_763_500_000 },
+    } as never);
+    vi.mocked(sseClient.followSpecDrivenRun).mockImplementation(() => scriptedHandle([start, labDoneEvent()]));
+    const onLabDone = vi.fn();
+    const api = mount(undefined, onLabDone);
+    await act(async () => {
+      await api.current!.handleLabMessage({ message: 'Add it', githubSession: SESSION, changeId: CHANGE });
+    });
+    await waitFor(() => expect(labFeature.handleLabDone).toHaveBeenCalled());
+
+    await act(async () => {
+      await api.current!.followLabRun({ runId: RUN, startedAt: Date.now(), githubSession: SESSION });
+    });
+    await waitFor(() => expect(labFeature.handleLabDone).toHaveBeenCalledTimes(2));
+    expect(onLabDone).not.toHaveBeenCalled();
+  });
+
   it('follows the run in progress on the change when the lab refuses a message as busy', async () => {
     vi.mocked(startLabRun).mockReturnValue({
       controller: new AbortController(),
@@ -710,6 +737,19 @@ describe('a lab run', () => {
       const cards = conversationStore.getMessages().filter((m) => m.specDriven).map((m) => m.specDriven!);
       expect(cards[cards.length - 1].status).toBe('done');
       expect(store.getState().specDriven.runStatus).toBe('idle');
+    });
+
+    it("hands this tab's own run to the surface when it ends on a followed-again stream", async () => {
+      window.dispatchEvent(new Event('pageshow'));
+      vi.mocked(startLabRun).mockReturnValue(cutStream());
+      vi.mocked(getLabChange).mockResolvedValueOnce(inProgress);
+      vi.mocked(sseClient.followSpecDrivenRun).mockReturnValueOnce(scriptedHandle([start, labDoneEvent()]));
+      const onLabDone = vi.fn();
+      const api = mount(undefined, onLabDone);
+      await act(async () => {
+        await api.current!.handleLabMessage({ message: 'Split it in three parts', githubSession: SESSION, changeId: CHANGE });
+      });
+      await waitFor(() => expect(onLabDone).toHaveBeenCalledWith(LAB_DONE));
     });
 
     it('says the stream was cut and stops there when the run is over on the server', async () => {
