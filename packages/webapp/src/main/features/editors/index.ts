@@ -1,1 +1,1 @@
-export { BesserEditorContext, BesserEditorProvider } from './uml/besser-editor-context';
+export { BesserEditorContext, BesserEditorProvider, diagramShownBy } from './uml/besser-editor-context';

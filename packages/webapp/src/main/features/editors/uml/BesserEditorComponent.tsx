@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 
 import { toEditorLocale } from '../../../shared/i18n/languages';
-import { BesserEditorContext } from './besser-editor-context';
+import { BesserEditorContext, markDiagramShown } from './besser-editor-context';
 import { describeLineageSource } from './lineageSource';
 import {
   clearPendingLineageSelection,
@@ -484,6 +484,7 @@ export const BesserEditorComponent: React.FC = () => {
       nextEditor.setElementPickerProvider(elementPickerRef.current);
       nextEditor.setTraceabilityProvider(traceabilityRef.current);
 
+      if (currentDiagram?.id) markDiagramShown(nextEditor, currentDiagram.id);
       setEditor!(nextEditor);
 
       if (restoreView) {

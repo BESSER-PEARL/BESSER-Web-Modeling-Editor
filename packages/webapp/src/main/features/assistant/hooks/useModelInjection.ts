@@ -47,6 +47,7 @@ import i18n from '../../../shared/i18n';
 import type { MessageMeta, SuggestedAction } from './useAssistantLogic';
 import { stopTimer, startTimer } from './useStreamingResponse';
 import { canAssistantWriteTo } from '../services/assistantSupport';
+import { diagramShownBy } from '../../editors';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -219,6 +220,9 @@ const createMessageId = (): string => {
 /** The target is an unmigrated v3 diagram, which stays read-only. */
 class ReadOnlyDiagramError extends Error {}
 
+/** The user opened another diagram before the change was written; nothing was written. */
+class TargetDiagramLeftError extends Error {}
+
 const toKitMessage = (
   role: 'user' | 'assistant',
   content: string,
@@ -322,6 +326,30 @@ export function useModelInjection({
     const project = currentProjectRef.current;
     const index = project?.currentDiagramIndices?.[diagramType as SupportedDiagramType] ?? 0;
     return findDiagramIndexById(diagramType, diagramId) === index ? live : null;
+  };
+
+  /** Id of the open `diagramType` diagram when that type is the one shown. */
+  const shownDiagramId = (diagramType: string): string | undefined => {
+    const project = currentProjectRef.current;
+    if (!project || currentDiagramTypeRef.current !== diagramType) return undefined;
+    return getActiveDiagram(project, diagramType as SupportedDiagramType)?.id;
+  };
+
+  /**
+   * The editor the switch mounted for diagram `diagramId`, once it has loaded
+   * it; null if none has within ~3 s or the user opened another diagram.
+   * Until then the modeling service holds the editor from before the switch,
+   * and the new one loaded the diagram as it was, so a change applied there
+   * is saved over.
+   */
+  const editorShownAfterSwitch = async (diagramType: string, diagramId: string | undefined): Promise<unknown> => {
+    for (let waits = 0; waits < 60; waits++) {
+      if (shownDiagramId(diagramType) !== diagramId) return null;
+      const live = editorRef.current;
+      if (live && diagramId && diagramShownBy(live) === diagramId) return live;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return null;
   };
 
   const ensureTargetDiagramReady = async (targetType?: string, targetDiagramId?: string): Promise<boolean> => {
@@ -483,6 +511,7 @@ export function useModelInjection({
       // Read before any tab switch: an edit to the diagram already on the
       // canvas is applied in place, as one undoable step.
       const liveEditor = !applied ? mountedEditorFor(targetDiagramType, command.diagramId) : null;
+      const shownBefore = shownDiagramId(targetDiagramType);
 
       if (!applied) {
         const diagramReady = await ensureTargetDiagramReady(command.diagramType, command.diagramId);
@@ -490,6 +519,24 @@ export function useModelInjection({
           throw new Error(`Could not switch to ${command.diagramType || 'the target diagram'}`);
         }
       }
+      // The diagram the change is computed from and must be written to.
+      const targetDiagramId = shownDiagramId(targetDiagramType);
+      const switchedDiagram = targetDiagramId !== shownBefore;
+      let pushedUndo = false;
+      // Writes go to the active diagram: refuse once the user has opened another one.
+      const assertTargetStillShown = () => {
+        if (shownDiagramId(targetDiagramType) === targetDiagramId) return;
+        if (pushedUndo) popUndo();
+        refreshUndoState();
+        const diagrams = (currentProjectRef.current?.diagrams as Record<string, ProjectDiagram[]> | undefined)?.[
+          targetDiagramType
+        ];
+        const title = diagrams?.find((d) => d.id === targetDiagramId)?.title ?? targetDiagramType;
+        throw new TargetDiagramLeftError(
+          `another diagram was opened before the change reached "${title}", so nothing was changed. ` +
+            'Send the request again to apply it',
+        );
+      };
 
       // Direct converter/modifier + Redux path (no editor dependency!)
       if (!applied && targetIsUml) {
@@ -503,6 +550,7 @@ export function useModelInjection({
         }
         if (currentModel) {
           pushUndoSnapshot(currentModel, `Before ${command.action}`);
+          pushedUndo = true;
         }
 
         let newModel: any = null;
@@ -718,8 +766,14 @@ export function useModelInjection({
           // being destroyed and re-created. The editor-reinit path
           // (bumpEditorRevision) is only used as a fallback when the service
           // isn't available yet.
-          if ((command.action === 'modify_model' || snapshotUpdate) && modelingServiceRef.current) {
-            await modelingServiceRef.current.injectToEditor(
+          const service = command.action === 'modify_model' || snapshotUpdate ? modelingServiceRef.current : null;
+          // After a switch, through the editor the switch mounted; without one, re-created below.
+          const switchedEditor =
+            service && switchedDiagram ? await editorShownAfterSwitch(targetDiagramType, targetDiagramId) : null;
+          if (service && (!switchedDiagram || switchedEditor)) {
+            assertTargetStillShown();
+            if (switchedEditor) service.updateEditorReference(switchedEditor);
+            await service.injectToEditor(
               snapshotUpdate ?? {
                 type: 'modification',
                 data: newModel,
@@ -735,6 +789,7 @@ export function useModelInjection({
             if (command.action === 'inject_complete_system' && targetDiagramType === 'ClassDiagram' && !mergeIntoCurrent) {
               newModel = await layoutGeneratedClassDiagram(newModel);
             }
+            assertTargetStillShown();
             if (liveEditor && liveEditor === editorRef.current && modelingServiceRef.current) {
               // The target is on the canvas: one undoable step (Ctrl+Z reverts it).
               await modelingServiceRef.current.injectToEditor({
@@ -871,8 +926,11 @@ export function useModelInjection({
         console.warn('[useModelInjection] onModelApplyFailed hook failed:', hookError);
       }
       if (reported) return;
-      // Rephrasing cannot help with a read-only diagram.
-      const advice = error instanceof ReadOnlyDiagramError ? '' : ' Try rephrasing your request.';
+      // Rephrasing cannot help with a read-only diagram, or one the user left.
+      const advice =
+        error instanceof ReadOnlyDiagramError || error instanceof TargetDiagramLeftError
+          ? ''
+          : ' Try rephrasing your request.';
       const errMsg = toKitMessage(
         'assistant',
         `I wasn't able to apply that change \u2014 ${errorMessage.replace(/\.+$/, '')}.${advice}`,
