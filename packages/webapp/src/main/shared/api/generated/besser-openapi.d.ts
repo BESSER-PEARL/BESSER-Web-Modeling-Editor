@@ -3475,7 +3475,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "rolled_back" | "missing" | "not_checked" | "left_out";
+            kind: "rolled_back" | "missing" | "failing" | "seen" | "not_checked" | "left_out";
             /** Text */
             text: string;
         };
