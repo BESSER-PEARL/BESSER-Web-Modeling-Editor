@@ -774,9 +774,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }
               placeholder={
                 defaultWidget === "numeric"
-                  ? attributeType === "int"
-                    ? t("stylePane.enterInteger", "Enter integer...")
-                    : t("stylePane.enterNumber", "Enter number...")
+                  ? t("popup.attribute.defaultValue", "Default value")
                   : defaultWidget === "date"
                     ? "YYYY-MM-DD"
                     : defaultWidget === "datetime-local"
