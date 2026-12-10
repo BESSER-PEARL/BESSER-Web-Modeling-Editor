@@ -3676,6 +3676,22 @@
             "description": "Hex run ID returned in the `start` SSE event"
           },
           {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          },
+          {
             "name": "X-BESSER-Principal",
             "in": "header",
             "required": false,
@@ -3742,6 +3758,22 @@
             "description": "Hex run ID returned in the `done` SSE event"
           },
           {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          },
+          {
             "name": "X-BESSER-Principal",
             "in": "header",
             "required": false,
@@ -3797,6 +3829,22 @@
               "title": "Run Id"
             },
             "description": "Hex run ID of a `done` SSE event that carried `updatedModel`"
+          },
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
           },
           {
             "name": "X-BESSER-Principal",

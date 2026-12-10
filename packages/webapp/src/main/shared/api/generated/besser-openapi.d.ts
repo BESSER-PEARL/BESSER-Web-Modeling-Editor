@@ -8467,6 +8467,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-GitHub-Session"?: string | null;
                 /** @description The principal POST /besser_api/run-principal minted for this client */
                 "X-BESSER-Principal"?: string | null;
             };
@@ -8504,6 +8505,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-GitHub-Session"?: string | null;
                 /** @description The principal POST /besser_api/run-principal minted for this client */
                 "X-BESSER-Principal"?: string | null;
             };
@@ -8537,6 +8539,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "X-GitHub-Session"?: string | null;
                 /** @description The principal POST /besser_api/run-principal minted for this client */
                 "X-BESSER-Principal"?: string | null;
             };
