@@ -116,7 +116,10 @@ describe('AppPreviewPanel', () => {
     const { onClose } = renderPanel(ready());
     // The technology of the test app, and where it runs.
     const subtitle = screen.getByText('Generated from the model: FastAPI, SQLite and React');
-    expect(subtitle).toHaveAttribute('title', 'Runs on the BESSER test server, in a sandbox with no internet access.');
+    expect(subtitle).toHaveAttribute(
+      'title',
+      'Generated from the model: FastAPI, SQLite and React\nRuns on the BESSER test server, in a sandbox with no internet access.',
+    );
     const iframe = frame();
     expect(iframe).toHaveAttribute('src', URL);
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');

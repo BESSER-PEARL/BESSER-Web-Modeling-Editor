@@ -91,6 +91,10 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
   const [dragging, setDragging] = useState(false);
   const [reloads, setReloads] = useState(0);
   const app = shownApp(view);
+  /** Who wrote the app and its technology. */
+  const stack = app
+    ? t(app.source === 'agent_run' ? 'deploy.appPreview.fromAgentRun' : 'deploy.appPreview.fromGenerator')
+    : '';
   // A new version (deployedAt) or the reload button loads the app again.
   const frameKey = app ? `${app.deployedAt ?? ''}:${reloads}` : null;
   const [loadedFrame, setLoadedFrame] = useState<string | null>(null);
@@ -264,8 +268,12 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
           <div className="flex min-w-0 items-baseline gap-2">
             <h2 className="shrink-0 text-sm font-semibold leading-5 tracking-tight">{t('deploy.appPreview.title')}</h2>
             {app && (
-              <span className="truncate text-xs text-muted-foreground" title={t('deploy.appPreview.sandbox')}>
-                {t(app.source === 'agent_run' ? 'deploy.appPreview.fromAgentRun' : 'deploy.appPreview.fromGenerator')}
+              // Cut short in a narrow panel: the tooltip holds the whole line and where the app runs.
+              <span
+                className="truncate text-xs text-muted-foreground"
+                title={`${stack}\n${t('deploy.appPreview.sandbox')}`}
+              >
+                {stack}
               </span>
             )}
           </div>
