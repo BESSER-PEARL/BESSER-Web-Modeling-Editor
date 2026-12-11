@@ -86,12 +86,7 @@
       "not-in-tab": "{{repo}}: GitHub ist in diesem Tab nicht verbunden"
     },
     "baseGuiPage": "Basisseite",
-    "selectGuiVariant": "Seitenvariante auswählen",
-    "view": {
-      "label": "Ansicht",
-      "model": "Modell",
-      "describe": "Beschreiben"
-    }
+    "selectGuiVariant": "Seitenvariante auswählen"
   },
   "nav": {
     "editors": "Editoren",

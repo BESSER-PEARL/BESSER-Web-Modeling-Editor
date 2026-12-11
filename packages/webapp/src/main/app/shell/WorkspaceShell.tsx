@@ -1215,8 +1215,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         projectNameDraft={projectNameDraft}
         onProjectNameDraftChange={setProjectNameDraft}
         onProjectRename={handleProjectRename}
-        isAssistantOpen={isAssistantWorkspaceOpen}
-        onAssistantOpenChange={location.pathname === '/' ? setIsAssistantWorkspaceOpen : undefined}
         isMobileNavOpen={isMobileDrawerOpen}
         onOpenMobileNav={openMobileDrawer}
         mobileNavTriggerRef={mobileNavTriggerRef}

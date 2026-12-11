@@ -86,12 +86,7 @@
     },
     "linkToGithub": "Link to GitHub",
     "baseGuiPage": "Base page",
-    "selectGuiVariant": "Select page variant",
-    "view": {
-      "label": "View",
-      "model": "Model",
-      "describe": "Describe"
-    }
+    "selectGuiVariant": "Select page variant"
   },
   "nav": {
     "editors": "Editors",

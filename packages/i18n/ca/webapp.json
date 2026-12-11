@@ -86,12 +86,7 @@
       "not-in-tab": "{{repo}}: GitHub no està connectat en aquesta pestanya"
     },
     "baseGuiPage": "Pàgina base",
-    "selectGuiVariant": "Selecciona la variant de pàgina",
-    "view": {
-      "label": "Vista",
-      "model": "Model",
-      "describe": "Descriure"
-    }
+    "selectGuiVariant": "Selecciona la variant de pàgina"
   },
   "nav": {
     "editors": "Editors",

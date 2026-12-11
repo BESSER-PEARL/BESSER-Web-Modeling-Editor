@@ -86,12 +86,7 @@
       "not-in-tab": "{{repo}}: GitHub ass an dësem Tab net verbonnen"
     },
     "baseGuiPage": "Basissäit",
-    "selectGuiVariant": "Säitevariant auswielen",
-    "view": {
-      "label": "Usiicht",
-      "model": "Modell",
-      "describe": "Beschreiwen"
-    }
+    "selectGuiVariant": "Säitevariant auswielen"
   },
   "nav": {
     "editors": "Editoren",

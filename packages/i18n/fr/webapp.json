@@ -86,12 +86,7 @@
       "not-in-tab": "{{repo}} : GitHub n’est pas connecté dans cet onglet"
     },
     "baseGuiPage": "Page de base",
-    "selectGuiVariant": "Sélectionner la variante de page",
-    "view": {
-      "label": "Vue",
-      "model": "Modèle",
-      "describe": "Décrire"
-    }
+    "selectGuiVariant": "Sélectionner la variante de page"
   },
   "nav": {
     "editors": "Éditeurs",
