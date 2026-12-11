@@ -10,12 +10,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { QualityCheckResult, QualityCheckState } from '../../../shared/types/quality-check';
 import { HeaderTooltip } from './HeaderTooltip';
+import { EXTRA_LABEL, SECONDARY_LABEL } from './headerLabels';
 
 interface QualityCheckMenuProps {
   outlineButtonClass: string;
   qualityCheckState?: QualityCheckState;
-  /** When provided, JS overrides the xl CSS breakpoint for text label visibility. */
-  showXlLabels?: boolean;
   onQualityCheck: () => Promise<QualityCheckResult>;
   /** When set, the button opens a menu with the syntactic and semantic checks. */
   onSemanticCheck?: () => Promise<void>;
@@ -25,7 +24,6 @@ interface QualityCheckMenuProps {
 export const QualityCheckMenu: React.FC<QualityCheckMenuProps> = ({
   outlineButtonClass,
   qualityCheckState,
-  showXlLabels,
   onQualityCheck,
   onSemanticCheck,
 }) => {
@@ -56,11 +54,11 @@ export const QualityCheckMenu: React.FC<QualityCheckMenuProps> = ({
   const qualityButtonContent = (
     <>
       <CheckCircle className="size-4" aria-hidden="true" />
-      <span className={showXlLabels !== undefined ? (showXlLabels ? '' : 'hidden') : 'hidden xl:inline'}>{t('topbar.quality.title')}</span>
+      <span className={SECONDARY_LABEL}>{t('topbar.quality.title')}</span>
       {qualityStateLabel && (
         <span
           aria-hidden="true"
-          className="hidden items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[10px] font-medium xl:inline-flex"
+          className={`inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[10px] font-medium ${EXTRA_LABEL}`}
         >
           <span className={`size-1.5 rounded-full ${qualityStateDotClass}`} />
           <span>{qualityStateLabel}</span>
@@ -71,7 +69,7 @@ export const QualityCheckMenu: React.FC<QualityCheckMenuProps> = ({
 
   if (!onSemanticCheck) {
     return (
-      <HeaderTooltip label={qualityLabel} hideFrom="2xl">
+      <HeaderTooltip label={qualityLabel}>
         <Button
           variant="ghost"
           size="sm"
@@ -89,7 +87,7 @@ export const QualityCheckMenu: React.FC<QualityCheckMenuProps> = ({
 
   return (
     <DropdownMenu>
-      <HeaderTooltip label={qualityLabel} hideFrom="2xl">
+      <HeaderTooltip label={qualityLabel}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={qualityLabel}>
             {qualityButtonContent}

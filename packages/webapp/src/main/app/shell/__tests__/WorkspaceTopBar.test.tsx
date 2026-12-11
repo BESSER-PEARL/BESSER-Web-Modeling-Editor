@@ -121,3 +121,50 @@ describe('WorkspaceTopBar order (#911)', () => {
     expect(screen.queryByRole('button', { name: /Quality Check/ })).toBeNull();
   });
 });
+
+describe('WorkspaceTopBar label fit', () => {
+  // jsdom has no layout: pretend the row and its groups overflow until the header reaches `fitsAt`.
+  const fakeLayout = (fitsAt: string | null) => {
+    const levels = ['all', 'core', 'menus', 'icons', 'tight'];
+    const header = () => document.querySelector('header') as HTMLElement | null;
+    const fits = () => {
+      const level = header()?.dataset.labels;
+      return fitsAt !== null && level !== undefined && levels.indexOf(level) >= levels.indexOf(fitsAt);
+    };
+    const scroll = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => (fits() ? 100 : 200));
+    const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100);
+    return () => {
+      scroll.mockRestore();
+      client.mockRestore();
+    };
+  };
+
+  it('shows the fullest label level at which the row does not overflow', () => {
+    const restore = fakeLayout('menus');
+    try {
+      renderTopBar('ClassDiagram');
+      expect(document.querySelector('header')?.dataset.labels).toBe('menus');
+    } finally {
+      restore();
+    }
+  });
+
+  it('keeps every label when everything fits', () => {
+    const restore = fakeLayout('all');
+    try {
+      renderTopBar('ClassDiagram');
+      expect(document.querySelector('header')?.dataset.labels).toBe('all');
+    } finally {
+      restore();
+    }
+  });
+
+  it('collapses the menu labels together, each trigger keeping its name', () => {
+    renderTopBar('ClassDiagram', { showQualityCheck: true });
+
+    const labelClass = (name: string) => screen.getByRole('button', { name }).querySelector('span')?.className;
+    const menus = ['File', 'Generate', 'Deploy', 'Help'].map(labelClass);
+    expect(new Set(menus).size).toBe(1);
+    expect(menus[0]).toContain('group-data-[labels=icons]/topbar:hidden');
+  });
+});

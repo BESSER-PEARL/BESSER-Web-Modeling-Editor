@@ -58,6 +58,8 @@ import { useAutosaveStatus } from '../autosave/autosaveStatus';
 import { setGitHubAutosave, setGitHubPushRuns, useAutosaveStatusText } from './GitHubAutosaveSetting';
 import { createRepoForProject, OPEN_GITHUB_PANEL_EVENT, OPEN_GITHUB_SAVE_EVENT } from '../../../shared/api/github';
 import { trackGitHubAction } from '../githubAnalytics';
+// Whether the label shows depends on the room the top bar has (it measures itself).
+import { SECONDARY_LABEL } from '../../../app/shell/menus/headerLabels';
 
 // The menu is in the top bar from the start; its dialogs load on first open.
 const CreateRepositoryDialog = React.lazy(() =>
@@ -202,7 +204,7 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
           >
             {busyConnecting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
             {/* The GitHub logo already names the service: the text is just the action. */}
-            <span className="hidden xl:inline">
+            <span className={SECONDARY_LABEL}>
               {busyConnecting ? t('common.connecting') : isExpired ? t('topbar.reconnect') : t('topbar.connect')}
             </span>
           </Button>
@@ -344,17 +346,17 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
                 {busy || autosaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
                 {link ? (
                   <>
-                    <span className="hidden max-w-[10rem] truncate xl:inline">{link.repo}</span>
+                    <span className={`max-w-[10rem] truncate ${SECONDARY_LABEL}`}>{link.repo}</span>
                     <span aria-hidden="true" data-testid="repo-state-dot" className={cn('size-2 shrink-0 rounded-full', REPO_STATE_DOT[state])} />
                   </>
                 ) : (
-                  <span className="hidden xl:inline">{t('topbar.linkToGithub', { defaultValue: 'Link to GitHub' })}</span>
+                  <span className={SECONDARY_LABEL}>{t('topbar.linkToGithub', { defaultValue: 'Link to GitHub' })}</span>
                 )}
-                <ChevronDown className="hidden size-3 opacity-50 xl:block" aria-hidden="true" />
+                <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className={link ? undefined : 'xl:hidden'}>
+          <TooltipContent side="bottom">
             {triggerLabel}
             {link && autosaveText && <span className="block text-muted-foreground">{autosaveText}</span>}
           </TooltipContent>

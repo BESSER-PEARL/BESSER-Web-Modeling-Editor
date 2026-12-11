@@ -9,10 +9,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
 
 interface DeployMenuProps {
   outlineButtonClass: string;
-  showXlLabels?: boolean;
   isAuthenticated: boolean;
   githubLoading: boolean;
   isDeploymentAvailable: boolean;
@@ -22,7 +22,7 @@ interface DeployMenuProps {
   onOpenDeployDialog: () => void;
 }
 
-type DeployMenuItemsProps = Omit<DeployMenuProps, 'outlineButtonClass' | 'showXlLabels'> & {
+type DeployMenuItemsProps = Omit<DeployMenuProps, 'outlineButtonClass'> & {
   /** Id of the line that says why publishing is disabled. */
   hintId: string;
 };
@@ -74,7 +74,6 @@ export const DeployMenuItems: React.FC<DeployMenuItemsProps> = ({
 
 export const DeployMenu: React.FC<DeployMenuProps> = ({
   outlineButtonClass,
-  showXlLabels,
   isAuthenticated,
   githubLoading,
   isDeploymentAvailable,
@@ -86,11 +85,11 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
   const title = t('menu.deploy.title');
   return (
     <DropdownMenu>
-      <HeaderTooltip label={title} hideFrom="lg">
+      <HeaderTooltip label={title}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
             <Rocket className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">{title}</span>
+            <span className={MENU_LABEL}>{title}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

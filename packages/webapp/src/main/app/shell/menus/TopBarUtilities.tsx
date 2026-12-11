@@ -4,6 +4,7 @@ import { Moon, Star, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { GitHubMenu } from '../../../features/github/components/GitHubMenu';
 import { HeaderTooltip } from './HeaderTooltip';
+import { EXTRA_LABEL } from './headerLabels';
 
 interface TopBarUtilitiesProps {
   outlineButtonClass: string;
@@ -63,7 +64,7 @@ export const TopBarUtilities: React.FC<TopBarUtilitiesProps> = ({
             aria-label={t('topbar.starBesser')}
           >
             <Star className="size-4" aria-hidden="true" />
-            <span className="hidden 2xl:inline">{t('topbar.star')}</span>
+            <span className={EXTRA_LABEL}>{t('topbar.star')}</span>
           </Button>
         </HeaderTooltip>
       )}

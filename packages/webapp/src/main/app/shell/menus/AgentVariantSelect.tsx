@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { AgentVariantOption } from '../topbar-types';
+import { EXTRA_LABEL, HEADER_NARROW_SELECT } from './headerLabels';
 
 // Radix Select reserves '' for "no value"; the base model is a real choice.
 const BASE_AGENT_VARIANT = '__base__';
@@ -24,14 +25,14 @@ export const AgentVariantSelect: React.FC<AgentVariantSelectProps> = ({
     : (agentVariantOptions?.find((o) => o.id === activeAgentVariantId)?.label ?? t('topbar.baseAgentModel'));
 
   return (
-    <div className="hidden min-w-0 shrink items-center gap-1.5 xl:flex 2xl:gap-2">
-      <span className="ui-kicker hidden 2xl:inline">{t('topbar.variant')}</span>
+    <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+      <span className={`ui-kicker ${EXTRA_LABEL}`}>{t('topbar.variant')}</span>
       <Select
         value={activeAgentVariantId || BASE_AGENT_VARIANT}
         onValueChange={(value) => onAgentVariantChange?.(value === BASE_AGENT_VARIANT ? '' : value)}
       >
         <SelectTrigger
-          className="h-9 w-[180px] min-w-0 shrink px-2 text-sm transition-colors hover:border-brand/30 2xl:w-[210px] 2xl:px-3"
+          className={`h-9 w-[180px] px-2 text-sm transition-colors hover:border-brand/30 ${HEADER_NARROW_SELECT}`}
           aria-label={t('topbar.selectAgentVariant')}
           title={activeVariantLabel}
         >
