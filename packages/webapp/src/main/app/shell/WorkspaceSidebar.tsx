@@ -39,6 +39,8 @@ interface WorkspaceSidebarProps {
   onTestAgent?: () => void;
   /** Opens the Personalize dialog for the active agent diagram. */
   onOpenPersonalizeDialog?: () => void;
+  /** An item pinned at the sidebar's foot, outside the scrolling list (What's new). */
+  renderFooterItem?: (item: { isSidebarExpanded: boolean; className: string }) => React.ReactNode;
 }
 
 /** Wraps children with a Tooltip when sidebar is collapsed, otherwise renders children directly. */
@@ -165,6 +167,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
   onToggleExpanded,
   onTestAgent,
   onOpenPersonalizeDialog,
+  renderFooterItem,
 }) => {
   const { t } = useTranslation();
   // When a non-UML editor (GUI / Quantum / KG) is active, no UML button should appear selected
@@ -324,6 +327,12 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
           </a>
         </SidebarTooltip>
         </nav>
+
+        {renderFooterItem && (
+          <div className="pt-1">
+            {renderFooterItem({ isSidebarExpanded, className: navButtonClass(false, isSidebarExpanded, isDarkTheme) })}
+          </div>
+        )}
 
         {onToggleExpanded && (
         <SidebarTooltip label={isSidebarExpanded ? t('nav.collapseSidebar') : t('nav.expandSidebar')} collapsed={isCollapsed}>
