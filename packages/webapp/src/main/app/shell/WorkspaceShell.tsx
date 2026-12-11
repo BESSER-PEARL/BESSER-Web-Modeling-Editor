@@ -719,6 +719,16 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     setIsMobileDrawerOpen(false);
   }, [handleSafeNavigate]);
 
+  const handleMobileOpenPersonalize = useMemo(
+    () =>
+      onOpenPersonalizeDialog &&
+      (() => {
+        setIsMobileDrawerOpen(false);
+        onOpenPersonalizeDialog();
+      }),
+    [onOpenPersonalizeDialog],
+  );
+
   const userModelValidationStatusById = useMemo(() => {
     const statuses: Record<string, QualityCheckState> = {};
     const userDiagrams = currentProject?.diagrams?.UserDiagram ?? [];
@@ -1178,7 +1188,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onOpenAssistantImportKg={openAssistantImportKg}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
-        onOpenPersonalizeDialog={onOpenPersonalizeDialog}
         onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
         onOpenPersonalizationOverview={onOpenPersonalizationOverview}
         onQualityCheck={handleTrackedQualityCheck}
@@ -1256,6 +1265,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               onSwitchDiagramType={handleMobileSwitchDiagramType}
               onNavigate={handleMobileNavigate}
               onTestAgent={testAgent}
+              onOpenPersonalizeDialog={handleMobileOpenPersonalize}
             />
           </DialogPrimitive.Content>
         </DialogPortal>
@@ -1284,6 +1294,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             onNavigate={handleSafeNavigate}
             onToggleExpanded={toggleSidebarExpanded}
             onTestAgent={testAgent}
+            onOpenPersonalizeDialog={onOpenPersonalizeDialog}
           />
 
           <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-clip focus:outline-none">

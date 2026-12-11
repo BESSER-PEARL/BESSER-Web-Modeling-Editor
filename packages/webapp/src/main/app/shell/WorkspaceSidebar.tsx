@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UMLDiagramType } from '@besser/wme';
-import { FlaskConical, Star } from 'lucide-react';
+import { FlaskConical, Star, Users } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PerspectiveSettings, SupportedDiagramType } from '../../shared/types/project';
@@ -37,6 +37,8 @@ interface WorkspaceSidebarProps {
   /** Omit to hide the collapse toggle (e.g. inside the mobile drawer). */
   onToggleExpanded?: () => void;
   onTestAgent?: () => void;
+  /** Opens the Personalize dialog for the active agent diagram. */
+  onOpenPersonalizeDialog?: () => void;
 }
 
 /** Wraps children with a Tooltip when sidebar is collapsed, otherwise renders children directly. */
@@ -162,6 +164,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
   onNavigate,
   onToggleExpanded,
   onTestAgent,
+  onOpenPersonalizeDialog,
 }) => {
   const { t } = useTranslation();
   // When a non-UML editor (GUI / Quantum / KG) is active, no UML button should appear selected
@@ -169,7 +172,7 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
   const subItemProps = { isCollapsed: !isSidebarExpanded, isSidebarExpanded, isDarkTheme };
 
   /** `button` alone, or grouped with the pages `DIAGRAM_ROUTE_ITEMS` lists
-   *  for `type` (plus the Agent's simulation entry), open while its editor
+   *  for `type` (plus the Agent's simulation and Personalize entries), open while its editor
    *  (`editorActive`) or one of those pages is. */
   const withSubItems = (
     type: SupportedDiagramType,
@@ -179,6 +182,9 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
     const routeItems = DIAGRAM_ROUTE_ITEMS[type];
     if (!routeItems) return renderButton();
     const simulateAgent = type === 'AgentDiagram' ? onTestAgent : undefined;
+    // Personalize acts on the active diagram, so only while that is the agent diagram.
+    const personalizeAgent =
+      type === 'AgentDiagram' && activeDiagramType === 'AgentDiagram' ? onOpenPersonalizeDialog : undefined;
     const expanded =
       editorActive ||
       routeItems.some((item) => item.path === locationPath) ||
@@ -204,6 +210,15 @@ const WorkspaceSidebarInner: React.FC<WorkspaceSidebarProps> = ({
             {...subItemProps}
           />
         ))}
+        {personalizeAgent && (
+          <SidebarSubItem
+            label={t('personalize.title')}
+            icon={<Users className="size-4" />}
+            active={false}
+            onClick={personalizeAgent}
+            {...subItemProps}
+          />
+        )}
       </DiagramNavGroup>
     );
   };

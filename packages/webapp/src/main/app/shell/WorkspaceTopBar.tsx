@@ -40,7 +40,6 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   onOpenAssistantImportKg,
   onImportOwl,
   onGenerate,
-  onOpenPersonalizeDialog,
   onOpenRecommendPersonalizationDialog,
   onOpenPersonalizationOverview,
   onQualityCheck,
@@ -187,19 +186,6 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             onDeriveDeploymentDiagram={onDeriveDeploymentDiagram}
             onGenerateDockerCompose={onGenerateDockerCompose}
           />
-          {activeDiagramType === 'AgentDiagram' && onOpenPersonalizeDialog && (
-            <Button
-              variant="outline"
-              className={outlineButtonClass}
-              onClick={() => {
-                onOpenPersonalizeDialog();
-              }}
-              title={t('personalize.title')}
-            >
-              <Users className="size-4" />
-              <span className={showXlLabels !== undefined ? (showXlLabels ? '' : 'hidden') : 'hidden xl:inline'}>{t('personalize.title')}</span>
-            </Button>
-          )}
           {activeDiagramType === 'GUINoCodeDiagram' && (
             <Button
               variant="outline"
