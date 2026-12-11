@@ -280,6 +280,8 @@
       "defaultValueOptionalPlaceholder": "valor predeterminado (opcional)",
       "unit": "Unidad",
       "unitPlaceholder": "unidad (opcional)",
+      "precision": "Precisión",
+      "precisionPlaceholder": "precisión (opcional)",
       "visibility": "Visibilidad",
       "literalName": "Nombre del literal",
       "name": "Nombre del atributo",

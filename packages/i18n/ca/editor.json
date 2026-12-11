@@ -280,6 +280,8 @@
       "defaultValueOptionalPlaceholder": "valor per defecte (opcional)",
       "unit": "Unitat",
       "unitPlaceholder": "unitat (opcional)",
+      "precision": "Precisió",
+      "precisionPlaceholder": "precisió (opcional)",
       "visibility": "Visibilitat",
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",

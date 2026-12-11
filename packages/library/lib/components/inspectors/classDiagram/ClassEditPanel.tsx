@@ -391,6 +391,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       !!row.isDerived ||
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
       !!row.unit ||
+      row.precision !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -734,6 +735,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }}
             />
           )}
+          <div style={{ display: "flex", gap: 8 }}>
           <MuiTextField
             size="small"
             variant="outlined"
@@ -755,6 +757,30 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               autoComplete: "off",
             }}
           />
+          <MuiTextField
+            size="small"
+            variant="outlined"
+            fullWidth
+            type="number"
+            placeholder={t("popup.attribute.precisionPlaceholder", "precision (optional)")}
+            value={row.precision ?? ""}
+            onChange={(e) => {
+              const value = e.target.value
+              if (value === "") {
+                onPatch({ precision: undefined })
+              } else if (/^\d+$/.test(value)) {
+                // Only a whole number >= 0 is stored; a negative or decimal entry is ignored.
+                onPatch({ precision: Number(value) })
+              }
+            }}
+            inputProps={{
+              "aria-label": t("popup.attribute.precision", "Precision"),
+              min: 0,
+              step: 1,
+              autoComplete: "off",
+            }}
+          />
+          </div>
           </>
           )}
           {/* Per-row fill / text colors (develop colored every attribute,

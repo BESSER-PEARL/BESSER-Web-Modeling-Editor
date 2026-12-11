@@ -87,6 +87,8 @@ export type ClassNodeElement = {
   defaultValue?: unknown
   /** Unit of measure for attributes (e.g. "kg", "EUR"); attributes only, omitted when unset. */
   unit?: string
+  /** Decimal places for attributes (a whole number >= 0); attributes only, omitted when unset. */
+  precision?: number
   /** Method parameters. Ignored on attribute rows. */
   parameters?: ClassifierMethodParameter[]
   /** Method return type. Ignored on attribute rows; mirrors `attributeType`. */

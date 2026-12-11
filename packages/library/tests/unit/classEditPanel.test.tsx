@@ -710,6 +710,58 @@ describe("ClassEditPanel — attribute unit", () => {
   })
 })
 
+describe("ClassEditPanel — attribute precision", () => {
+  const precisionAttr = (extra: Partial<ClassNodeElement> = {}) =>
+    classNode({
+      attributes: [
+        {
+          id: "a1",
+          name: "price",
+          attributeType: "float",
+          visibility: "public",
+          isDerived: true, // keeps the settings section open
+          ...extra,
+        },
+      ],
+    })
+
+  it("patches precision on the attribute when typing a number", () => {
+    const { store } = renderPanel([precisionAttr()])
+    fireEvent.change(screen.getByLabelText("Precision"), { target: { value: "2" } })
+
+    expect(getAttr(store).precision).toBe(2)
+  })
+
+  it("keeps a precision of 0 instead of removing it", () => {
+    const { store } = renderPanel([precisionAttr()])
+    fireEvent.change(screen.getByLabelText("Precision"), { target: { value: "0" } })
+
+    expect(getAttr(store).precision).toBe(0)
+  })
+
+  it("removes the precision when the field is cleared", () => {
+    const { store } = renderPanel([precisionAttr({ precision: 2 })])
+    fireEvent.change(screen.getByLabelText("Precision"), { target: { value: "" } })
+
+    expect(getAttr(store).precision).toBeUndefined()
+  })
+
+  it("does not store a negative or decimal precision", () => {
+    const { store } = renderPanel([precisionAttr({ precision: 2 })])
+    const field = screen.getByLabelText("Precision")
+    fireEvent.change(field, { target: { value: "-1" } })
+    expect(getAttr(store).precision).toBe(2)
+    fireEvent.change(field, { target: { value: "2.5" } })
+    expect(getAttr(store).precision).toBe(2)
+  })
+
+  it("opens the details of a row whose precision is 0", () => {
+    renderPanel([precisionAttr({ isDerived: false, precision: 0 })])
+
+    expect(screen.getByLabelText("Precision")).toHaveValue(0)
+  })
+})
+
 describe("ClassEditPanel — method implemented by a neural network", () => {
   const nnMethod = (neuralNetworkId = "") =>
     classNode({

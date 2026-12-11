@@ -280,6 +280,8 @@
       "defaultValueOptionalPlaceholder": "Standardwäert (optional)",
       "unit": "Eenheet",
       "unitPlaceholder": "Eenheet (optionell)",
+      "precision": "Genauegkeet",
+      "precisionPlaceholder": "Genauegkeet (optionell)",
       "visibility": "Visibilitéit",
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",
