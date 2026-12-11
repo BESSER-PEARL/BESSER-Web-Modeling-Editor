@@ -1997,6 +1997,9 @@ export interface paths {
         /**
          * Deploy Test App
          * @description Deploy the project's web app under a new name; the answer carries its ``key``.
+         *
+         *     ``warnings`` says what may not work behind the test link: an agent the web app uses is left
+         *     out, since test apps have no internet access.
          */
         post: operations["deploy_test_app_besser_api_app_host_apps_post"];
         delete?: never;

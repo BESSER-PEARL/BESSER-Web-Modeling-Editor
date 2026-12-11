@@ -37,6 +37,10 @@ const deployAnswer = { name: NAME, key: KEY, url: URL, status: 'deploying', life
 const API_URL_WARNING =
   "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL. " +
   'Ask the agent to read the API address from VITE_API_URL.';
+/** BESSER `app_host._AGENT_LEFT_OUT`: a project whose GUI uses an agent is deployed without it. */
+const AGENT_WARNING =
+  'The app is online without its agent: test apps have no internet access, and an agent needs to reach its ' +
+  "LLM provider. The agent's chat will not answer.";
 const ready = {
   name: NAME,
   status: 'ready',
@@ -104,6 +108,18 @@ describe('useTestLink', () => {
       expect(text).not.toContain(NAME);
     }
     expect(testLinkEvents()[1][1]).toMatchObject({ is_redeployment: false, source: 'generator', automatic: false });
+  });
+
+  it("keeps a project deploy's warnings, such as an agent left out, for the app it shows", async () => {
+    api.createTestApp.mockResolvedValue({ ...deployAnswer, warnings: [AGENT_WARNING] });
+    api.getTestAppStatus.mockResolvedValue(ready);
+    const { result } = renderTestLink();
+
+    await act(() => result.current.deploy());
+    expect(result.current.warnings).toEqual([AGENT_WARNING]);
+    await tick();
+    expect(result.current.view).toEqual({ kind: 'ready', ...running });
+    expect(result.current.warnings).toEqual([AGENT_WARNING]);
   });
 
   it('replaces the stored app with PUT and its key on a later deploy', async () => {
