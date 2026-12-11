@@ -743,6 +743,13 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             onChange={(e) =>
               onPatch({ unit: e.target.value === "" ? undefined : e.target.value })
             }
+            onBlur={(e) => {
+              // Trim on blur, not while typing, so a space inside a unit can still be typed.
+              const trimmed = e.target.value.trim()
+              if (trimmed !== e.target.value) {
+                onPatch({ unit: trimmed === "" ? undefined : trimmed })
+              }
+            }}
             inputProps={{
               "aria-label": t("popup.attribute.unit", "Unit"),
               autoComplete: "off",

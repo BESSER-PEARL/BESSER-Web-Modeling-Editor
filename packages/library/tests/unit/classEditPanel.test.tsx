@@ -694,6 +694,15 @@ describe("ClassEditPanel — attribute unit", () => {
     expect(getAttr(store).unit).toBeUndefined()
   })
 
+  it("stores a unit typed with surrounding spaces trimmed once the field loses focus", () => {
+    const { store } = renderPanel([unitAttr()])
+    const field = screen.getByLabelText("Unit")
+    fireEvent.change(field, { target: { value: "  kg  " } })
+    fireEvent.blur(field)
+
+    expect(getAttr(store).unit).toBe("kg")
+  })
+
   it("opens the details of a row that has a unit", () => {
     renderPanel([unitAttr({ isDerived: false, unit: "EUR" })])
 
