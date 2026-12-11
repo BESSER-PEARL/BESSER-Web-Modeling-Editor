@@ -344,6 +344,8 @@ export function useTestLink(project: BesserProject | null, { previewOpen = false
   const deployRun = useCallback(
     async (runId: string, { automatic = false }: { automatic?: boolean } = {}) => {
       if (!projectId) return;
+      // Only an update: the stored app may have expired since the request (the first app is a click).
+      if (automatic && !getProjectTestApp(projectId)) return;
       await startDeploy(
         projectId,
         (stored) => (stored ? redeployTestAppFromRun(stored.name, stored.key, runId) : createTestAppFromRun(runId)),

@@ -299,6 +299,20 @@ describe('useTestLink', () => {
       ]);
     });
 
+    it('never creates a new public link by itself when the stored app has expired on the app host', async () => {
+      // As the shell does it after a reload: the stored app is checked first, and has gone.
+      setProjectTestApp(project.id, STORED);
+      api.getTestAppStatus.mockResolvedValue({ name: NAME, status: 'not_found' });
+      const { result } = renderTestLink();
+      await act(() => result.current.refresh());
+      expect(getProjectTestApp(project.id)).toBeNull();
+
+      await act(() => result.current.deployRun(RUN_ID, { automatic: true }));
+      expect(api.createTestAppFromRun).not.toHaveBeenCalled();
+      expect(api.redeployTestAppFromRun).not.toHaveBeenCalled();
+      expect(result.current.view).toEqual({ kind: 'expired' });
+    });
+
     it('keeps the running version on screen during the update, then shows the new one', async () => {
       const { result } = await renderWithRunningApp();
 
