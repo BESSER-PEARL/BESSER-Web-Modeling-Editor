@@ -203,7 +203,7 @@ and collaboration on your models.
 Connecting to GitHub
 ~~~~~~~~~~~~~~~~~~~~
 
-1. Click **Connect GitHub** in the top bar.
+1. Click **Connect**, beside the GitHub logo, in the top bar.
 2. You are redirected to GitHub to authorise the BESSER OAuth app, and sent back
    to the editor signed in. A toast confirms *Signed in as …*.
 
