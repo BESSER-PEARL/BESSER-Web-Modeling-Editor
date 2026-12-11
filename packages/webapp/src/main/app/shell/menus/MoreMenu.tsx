@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LanguageRadioItems } from '../LanguageSelector';
 import { HeaderTooltip } from './HeaderTooltip';
-import { TestLinkMenuItem } from './DeployMenu';
 import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface MoreMenuProps {
@@ -39,9 +38,6 @@ interface MoreMenuProps {
   onGitHubLogin: () => void;
   onGitHubLogout: () => void;
   onOpenDeployDialog: () => void;
-  /** Set when the server offers test links. */
-  onOpenTestLink?: () => void;
-  canGetTestLink?: boolean;
   onOpenHelpDialog: () => void;
   onOpenAboutDialog: () => void;
   onOpenKeyboardShortcuts: () => void;
@@ -59,8 +55,6 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
   onGitHubLogin,
   onGitHubLogout,
   onOpenDeployDialog,
-  onOpenTestLink,
-  canGetTestLink = false,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenKeyboardShortcuts,
@@ -105,9 +99,6 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
           <p id="more-publish-hint" className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
             {publishHint}
           </p>
-        )}
-        {onOpenTestLink && (
-          <TestLinkMenuItem enabled={canGetTestLink} hintId="more-test-link-hint" onOpen={onOpenTestLink} />
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onOpenHelpDialog}>

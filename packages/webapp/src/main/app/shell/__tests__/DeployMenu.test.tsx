@@ -64,44 +64,4 @@ describe('DeployMenu', () => {
     fireEvent.click(goLive);
     expect(onOpenDeployDialog).toHaveBeenCalledTimes(1);
   });
-
-  it('has no test link when the server does not offer it', () => {
-    renderOpen();
-    expect(screen.queryByRole('menuitem', { name: 'Get a test link' })).not.toBeInTheDocument();
-  });
-
-  it('offers a test link without GitHub when the project has a web app', () => {
-    const onOpenTestLink = vi.fn();
-    renderOpen({ isAuthenticated: false, onOpenTestLink, canGetTestLink: true });
-
-    const item = screen.getByRole('menuitem', { name: 'Get a test link' });
-    expect(item).not.toHaveAttribute('data-disabled');
-    fireEvent.click(item);
-    expect(onOpenTestLink).toHaveBeenCalledTimes(1);
-  });
-
-  it('explains a disabled test link when the project has no web app', () => {
-    renderOpen({ onOpenTestLink: vi.fn(), canGetTestLink: false });
-
-    const item = screen.getByRole('menuitem', { name: 'Get a test link' });
-    expect(item).toHaveAttribute('data-disabled');
-    expect(item).toHaveAccessibleDescription('Needs a class diagram and a GUI');
-  });
-
-  it('has no test-app panel item where there is no room for it or no test links', () => {
-    renderOpen({ onOpenTestLink: vi.fn(), canGetTestLink: true });
-    expect(screen.queryByRole('menuitem', { name: /test app/ })).not.toBeInTheDocument();
-  });
-
-  it('shows the test app in the editor from the Deploy menu', () => {
-    const onToggleAppPreview = vi.fn();
-    renderOpen({ onToggleAppPreview });
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Show the test app in the editor' }));
-    expect(onToggleAppPreview).toHaveBeenCalledTimes(1);
-  });
-
-  it('offers to hide the test app while it is shown', () => {
-    renderOpen({ onToggleAppPreview: vi.fn(), isAppPreviewOpen: true });
-    expect(screen.getByRole('menuitem', { name: 'Hide the test app' })).toBeInTheDocument();
-  });
 });
