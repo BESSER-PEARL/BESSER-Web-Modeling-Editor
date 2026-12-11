@@ -95,8 +95,8 @@ test.describe('GitHub deploy: projectExport envelope', () => {
     // "Connect GitHub" button; signed in, it offers to link the project.
     await expect(header.getByRole('button', { name: GITHUB_MENU_SIGNED_IN })).toBeVisible({ timeout: 10_000 });
 
-    // Open the Deploy dropdown and click "Publish Web App to Render".
-    const deployButton = header.getByRole('button', { name: /^deploy$/i });
+    // Open the Test and deploy dropdown and click "Publish to Render".
+    const deployButton = header.getByRole('button', { name: /^test and deploy$/i });
     await deployButton.click();
     await page.getByRole('menuitem', { name: /^publish to render…?$/i }).click();
 

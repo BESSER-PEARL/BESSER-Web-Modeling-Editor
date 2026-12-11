@@ -19,7 +19,7 @@ const renderOpen = (props: Partial<React.ComponentProps<typeof DeployMenu>> = {}
       />
     </TooltipProvider>,
   );
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Deploy' }), { key: 'ArrowDown' });
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Test and deploy' }), { key: 'ArrowDown' });
   return { onOpenDeployDialog };
 };
 

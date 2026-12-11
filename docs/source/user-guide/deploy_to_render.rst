@@ -41,8 +41,8 @@ Deploying step by step
 
 1. Build your project in the editor. For a web app you need a **Class diagram**
    and a **GUI diagram**; for a chatbot you need an **Agent diagram**.
-2. Open the **Deploy** dialog from the application bar and sign in with GitHub if
-   prompted.
+2. Choose **Test and deploy > Publish to Render** in the application bar and sign
+   in with GitHub if prompted.
 3. Choose what to publish:
 
    * **New repository** -- give it a name and (optionally) a description, and
@@ -72,19 +72,24 @@ service can start.
 Test link
 ---------
 
-When the server offers it, **Deploy > Get a test link** runs the web app
+When the server offers it, **Test and deploy > Get a test link** runs the web app
 generated from the project (Class diagram + GUI diagram) on a temporary link,
-without GitHub or Render. Anyone who has the link can open the app; it starts
+without GitHub or Render. The app is the generated FastAPI backend with a SQLite
+database and the generated React frontend, run on the BESSER test server in a
+sandbox with no internet access. Anyone who has the link can open the app; it starts
 with no data and is removed after the time the dialog shows. A project has one
 test link: **Deploy again** replaces the app with the project's current version,
 and **Remove** takes it down. After an update the app keeps its data when only
 its look changed, and starts empty when its data model or backend changed. A web
-app with agents cannot run behind a test link, because test apps have no
-internet access.
+app with an agent goes online without its agent, and the editor says so: an
+agent needs to reach its LLM provider, and test apps have no internet access.
+The rest of the app works; the agent's chat keeps trying to connect and does not
+answer.
 
 The test app can also be the app a Spec-Driven Agent run wrote. A finished
 run's card offers **Try the app**, which deploys it and shows it beside the
-model. Once the project has a test app, every run that finishes without
+model. That app keeps the stack the agent wrote; a test link runs it when it has
+a FastAPI backend and a Vite frontend. Once the project has a test app, every run that finishes without
 blockers updates it by itself; a run that reports problems offers **Update the
 test app anyway** instead. The current version stays online during an update and
 keeps running if the update fails. A run's files stay on the server for about 30

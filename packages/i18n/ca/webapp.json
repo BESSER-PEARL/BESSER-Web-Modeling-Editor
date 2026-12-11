@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Desplega",
+      "title": "Prova i desplega",
       "connectGitHub": "Connecta GitHub per desplegar",
       "publishToRender": "Publica a Render…",
       "connectGitHubFirstHint": "Connecta GitHub primer",
@@ -1946,6 +1946,7 @@
       "title": "Enllaç de prova",
       "description": "L'aplicació web d'aquest projecte, en un enllaç temporal. No cal cap compte de GitHub.",
       "anyone": "Qualsevol persona que tingui l'enllaç pot obrir l'aplicació.",
+      "technology": "L'aplicació s'executa al servidor de proves de BESSER, en un entorn aïllat sense accés a Internet: un backend FastAPI, una base de dades SQLite i un frontend React.",
       "testDataOnly": "Feu servir només dades de prova inventades: res personal ni confidencial.",
       "noData": "L'aplicació comença sense dades.",
       "removedAfter": "S'elimina després de {{duration}}.",
@@ -1985,6 +1986,9 @@
       "title": "Aplicació de prova",
       "show": "Mostra a l'editor",
       "frameTitle": "L'aplicació de prova del projecte",
+      "fromGenerator": "Generada a partir del model: FastAPI, SQLite i React",
+      "fromAgentRun": "Escrita pel Spec-Driven Agent: FastAPI i Vite",
+      "sandbox": "S'executa al servidor de proves de BESSER, en un entorn aïllat sense accés a Internet.",
       "reload": "Torna a carregar l'aplicació",
       "openInNewTab": "Obre en una pestanya nova",
       "close": "Tanca el panell",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Publicar i compartir",
-          "body": "<p><strong>Desplega → Posa en línia des de GitHub</strong> posa en línia l’aplicació del repositori vinculat, tal com la conté el repositori, quan el servidor ho ofereix.</p><p>Per compartir el projecte, comparteix el seu repositori vinculat: qui hi tingui accés l’obre amb <strong>Continua des de GitHub</strong>.</p>"
+          "body": "<p><strong>Prova i desplega → Posa en línia des de GitHub</strong> posa en línia l’aplicació del repositori vinculat, tal com la conté el repositori, quan el servidor ho ofereix.</p><p>Per compartir el projecte, comparteix el seu repositori vinculat: qui hi tingui accés l’obre amb <strong>Continua des de GitHub</strong>.</p>"
         }
       }
     }

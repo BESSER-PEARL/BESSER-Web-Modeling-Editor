@@ -36,6 +36,11 @@ describe('TestLinkDialog', () => {
   it('says what happens before the first deploy, with the lifetime in days', () => {
     const { onDeploy } = renderDialog({ kind: 'intro' }, 168);
     expect(screen.getByText('Anyone who has the link can open the app.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The app runs on the BESSER test server, in a sandbox with no internet access: a FastAPI backend, a SQLite database and a React frontend.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Use invented test data only: nothing personal or confidential.')).toBeInTheDocument();
     expect(screen.getByText('The app starts with no data.')).toBeInTheDocument();
     expect(
@@ -117,6 +122,17 @@ describe('TestLinkDialog', () => {
     expect(screen.getByRole('note')).toHaveTextContent(warning);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open app' })).toHaveAttribute('href', URL);
+  });
+
+  it('says when the web app generated from the model went online without its agent', () => {
+    const warning =
+      'The app is online without its agent: test apps have no internet access, and an agent needs to reach its ' +
+      "LLM provider. The agent's chat will not answer.";
+    renderDialog({ kind: 'ready', url: URL, expires: null, deployedAt: null, source: 'generator' }, null, undefined, [
+      warning,
+    ]);
+    expect(screen.getByRole('note')).toHaveTextContent(warning);
+    expect(screen.getByText('Generated from the model')).toBeInTheDocument();
   });
 
   it('shows no warning note when the deploy had none', () => {

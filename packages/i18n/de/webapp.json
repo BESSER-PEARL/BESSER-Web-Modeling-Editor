@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Bereitstellen",
+      "title": "Testen und bereitstellen",
       "connectGitHub": "GitHub zum Bereitstellen verbinden",
       "publishToRender": "Auf Render veröffentlichen…",
       "connectGitHubFirstHint": "Zuerst GitHub verbinden",
@@ -1946,6 +1946,7 @@
       "title": "Testlink",
       "description": "Die Web-App dieses Projekts unter einem temporären Link. Ein GitHub-Konto ist nicht nötig.",
       "anyone": "Alle, die den Link haben, können die App öffnen.",
+      "technology": "Die App läuft auf dem BESSER-Testserver in einer Sandbox ohne Internetzugang: ein FastAPI-Backend, eine SQLite-Datenbank und ein React-Frontend.",
       "testDataOnly": "Verwenden Sie nur erfundene Testdaten: nichts Persönliches oder Vertrauliches.",
       "noData": "Die App startet ohne Daten.",
       "removedAfter": "Sie wird nach {{duration}} entfernt.",
@@ -1985,6 +1986,9 @@
       "title": "Test-App",
       "show": "Im Editor anzeigen",
       "frameTitle": "Die Test-App des Projekts",
+      "fromGenerator": "Aus dem Modell generiert: FastAPI, SQLite und React",
+      "fromAgentRun": "Vom Spec-Driven Agent geschrieben: FastAPI und Vite",
+      "sandbox": "Läuft auf dem BESSER-Testserver in einer Sandbox ohne Internetzugang.",
       "reload": "App neu laden",
       "openInNewTab": "In neuem Tab öffnen",
       "close": "Bereich schließen",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Live schalten und teilen",
-          "body": "<p><strong>Bereitstellen → Von GitHub aus online gehen</strong> stellt die App aus dem verknüpften Repository online, genau so, wie das Repository sie enthält, sofern der Server es anbietet.</p><p>Um das Projekt zu teilen, teile sein verknüpftes Repository: Wer Zugriff hat, öffnet es mit <strong>Aus GitHub fortsetzen</strong>.</p>"
+          "body": "<p><strong>Testen und bereitstellen → Von GitHub aus online gehen</strong> stellt die App aus dem verknüpften Repository online, genau so, wie das Repository sie enthält, sofern der Server es anbietet.</p><p>Um das Projekt zu teilen, teile sein verknüpftes Repository: Wer Zugriff hat, öffnet es mit <strong>Aus GitHub fortsetzen</strong>.</p>"
         }
       }
     }

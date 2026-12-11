@@ -114,7 +114,9 @@ describe('AppPreviewPanel', () => {
 
   it('shows the ready app in a sandboxed frame with its address and actions', () => {
     const { onClose } = renderPanel(ready());
-    expect(screen.getByText('Generated from the model')).toBeInTheDocument();
+    // The technology of the test app, and where it runs.
+    const subtitle = screen.getByText('Generated from the model: FastAPI, SQLite and React');
+    expect(subtitle).toHaveAttribute('title', 'Runs on the BESSER test server, in a sandbox with no internet access.');
     const iframe = frame();
     expect(iframe).toHaveAttribute('src', URL);
     expect(iframe).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
@@ -179,9 +181,9 @@ describe('AppPreviewPanel', () => {
     expect(onDeploy).not.toHaveBeenCalled();
   });
 
-  it('says which app it shows', () => {
+  it('says which app it shows, and its technology', () => {
     renderPanel({ kind: 'ready', ...app(), source: 'agent_run' });
-    expect(screen.getByText('Written by the Spec-Driven Agent')).toBeInTheDocument();
+    expect(screen.getByText('Written by the Spec-Driven Agent: FastAPI and Vite')).toBeInTheDocument();
   });
 
   it('keeps the running version usable under a quiet "Updating" line, then loads the new one', () => {
@@ -202,7 +204,7 @@ describe('AppPreviewPanel', () => {
     rerender({ kind: 'ready', ...app(200), source: 'agent_run' });
     expect(frame()).not.toBe(running);
     expect(screen.getByRole('status')).toHaveTextContent('Loading the app…');
-    expect(screen.getByText('Written by the Spec-Driven Agent')).toBeInTheDocument();
+    expect(screen.getByText('Written by the Spec-Driven Agent: FastAPI and Vite')).toBeInTheDocument();
   });
 
   it('keeps the previous version shown and usable when an update fails, with the reason and Retry', () => {

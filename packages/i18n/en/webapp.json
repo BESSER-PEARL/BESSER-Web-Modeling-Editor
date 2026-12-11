@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Deploy",
+      "title": "Test and deploy",
       "connectGitHub": "Connect GitHub to Deploy",
       "publishToRender": "Publish to Render…",
       "connectGitHubFirstHint": "Connect GitHub first",
@@ -1946,6 +1946,7 @@
       "title": "Test link",
       "description": "This project's web app, running on a temporary link. No GitHub account is needed.",
       "anyone": "Anyone who has the link can open the app.",
+      "technology": "The app runs on the BESSER test server, in a sandbox with no internet access: a FastAPI backend, a SQLite database and a React frontend.",
       "testDataOnly": "Use invented test data only: nothing personal or confidential.",
       "noData": "The app starts with no data.",
       "removedAfter": "It is removed after {{duration}}.",
@@ -1985,6 +1986,9 @@
       "title": "Test app",
       "show": "Show in the editor",
       "frameTitle": "The project's test app",
+      "fromGenerator": "Generated from the model: FastAPI, SQLite and React",
+      "fromAgentRun": "Written by the Spec-Driven Agent: FastAPI and Vite",
+      "sandbox": "Runs on the BESSER test server, in a sandbox with no internet access.",
       "reload": "Reload the app",
       "openInNewTab": "Open in a new tab",
       "close": "Close the panel",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Go Live and Share",
-          "body": "<p><strong>Deploy → Go live from GitHub</strong> puts the app in the linked repository online, exactly as the repository holds it, when the server offers it.</p><p>To share the project, share its linked repository: anyone with access opens it with <strong>Continue from GitHub</strong>.</p>"
+          "body": "<p><strong>Test and deploy → Go live from GitHub</strong> puts the app in the linked repository online, exactly as the repository holds it, when the server offers it.</p><p>To share the project, share its linked repository: anyone with access opens it with <strong>Continue from GitHub</strong>.</p>"
         }
       }
     }

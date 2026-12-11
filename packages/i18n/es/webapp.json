@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Desplegar",
+      "title": "Probar y desplegar",
       "connectGitHub": "Conectar GitHub para desplegar",
       "publishToRender": "Publicar en Render…",
       "connectGitHubFirstHint": "Conecta GitHub primero",
@@ -1946,6 +1946,7 @@
       "title": "Enlace de prueba",
       "description": "La aplicación web de este proyecto, en un enlace temporal. No se necesita una cuenta de GitHub.",
       "anyone": "Cualquiera que tenga el enlace puede abrir la aplicación.",
+      "technology": "La aplicación se ejecuta en el servidor de pruebas de BESSER, en un entorno aislado sin acceso a Internet: un backend FastAPI, una base de datos SQLite y un frontend React.",
       "testDataOnly": "Use solo datos de prueba inventados: nada personal ni confidencial.",
       "noData": "La aplicación empieza sin datos.",
       "removedAfter": "Se elimina después de {{duration}}.",
@@ -1985,6 +1986,9 @@
       "title": "Aplicación de prueba",
       "show": "Mostrar en el editor",
       "frameTitle": "La aplicación de prueba del proyecto",
+      "fromGenerator": "Generada a partir del modelo: FastAPI, SQLite y React",
+      "fromAgentRun": "Escrita por el Spec-Driven Agent: FastAPI y Vite",
+      "sandbox": "Se ejecuta en el servidor de pruebas de BESSER, en un entorno aislado sin acceso a Internet.",
       "reload": "Recargar la aplicación",
       "openInNewTab": "Abrir en una pestaña nueva",
       "close": "Cerrar el panel",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Publicar y compartir",
-          "body": "<p><strong>Desplegar → Publicar en línea desde GitHub</strong> pone en línea la aplicación del repositorio vinculado, tal como la contiene el repositorio, cuando el servidor lo ofrece.</p><p>Para compartir el proyecto, comparte su repositorio vinculado: quien tenga acceso lo abre con <strong>Continuar desde GitHub</strong>.</p>"
+          "body": "<p><strong>Probar y desplegar → Publicar en línea desde GitHub</strong> pone en línea la aplicación del repositorio vinculado, tal como la contiene el repositorio, cuando el servidor lo ofrece.</p><p>Para compartir el proyecto, comparte su repositorio vinculado: quien tenga acceso lo abre con <strong>Continuar desde GitHub</strong>.</p>"
         }
       }
     }

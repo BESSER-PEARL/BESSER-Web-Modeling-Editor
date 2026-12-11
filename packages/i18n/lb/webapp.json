@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Deployen",
+      "title": "Testen an deployen",
       "connectGitHub": "GitHub verbannen fir ze deployen",
       "publishToRender": "Op Render deployen…",
       "connectGitHubFirstHint": "Fir d’éischt GitHub verbannen",
@@ -1946,6 +1946,7 @@
       "title": "Testlink",
       "description": "D'Web-App vun dësem Projet, op engem temporäre Link. Et brauch keen GitHub-Kont.",
       "anyone": "Jiddereen, deen de Link huet, kann d'App opmaachen.",
+      "technology": "D'App leeft um BESSER-Testserver an enger Sandbox ouni Internetzougang: e FastAPI-Backend, eng SQLite-Datebank an e React-Frontend.",
       "testDataOnly": "Benotzt nëmmen erfonnt Testdaten: näischt Perséinleches oder Vertrauleches.",
       "noData": "D'App fänkt ouni Daten un.",
       "removedAfter": "Se gëtt no {{duration}} ewechgeholl.",
@@ -1985,6 +1986,9 @@
       "title": "Test-App",
       "show": "Am Editeur weisen",
       "frameTitle": "D'Test-App vum Projet",
+      "fromGenerator": "Aus dem Modell generéiert: FastAPI, SQLite a React",
+      "fromAgentRun": "Vum Spec-Driven Agent geschriwwen: FastAPI a Vite",
+      "sandbox": "Leeft um BESSER-Testserver an enger Sandbox ouni Internetzougang.",
       "reload": "D'App nei lueden",
       "openInNewTab": "An engem neien Tab opmaachen",
       "close": "Beräich zoumaachen",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Live goen an deelen",
-          "body": "<p><strong>Deployen → Vu GitHub aus online goen</strong> stellt d’App aus dem verknäppte Repository online, genee sou wéi de Repository se huet, wann de Server et ubitt.</p><p>Fir de Projet ze deelen, deelt säi verknäppte Repository: wien Zougang huet, mécht en mat <strong>Vu GitHub weidermaachen</strong> op.</p>"
+          "body": "<p><strong>Testen an deployen → Vu GitHub aus online goen</strong> stellt d’App aus dem verknäppte Repository online, genee sou wéi de Repository se huet, wann de Server et ubitt.</p><p>Fir de Projet ze deelen, deelt säi verknäppte Repository: wien Zougang huet, mécht en mat <strong>Vu GitHub weidermaachen</strong> op.</p>"
         }
       }
     }

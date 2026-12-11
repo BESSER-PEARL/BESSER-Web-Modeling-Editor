@@ -43,14 +43,16 @@ Once your model is complete, use the *Generate* menu to produce code using the
 `BESSER code generators <https://besser.readthedocs.io/en/latest/generators.html>`_.
 Select a generator from the dropdown and the output will be downloaded to your machine.
 
-3. Deploy Menu
-~~~~~~~~~~~~~~
+3. Test and Deploy Menu
+~~~~~~~~~~~~~~~~~~~~~~~
 
-The *Deploy* menu lets you publish your generated application:
+The *Test and deploy* menu lets you try and publish your generated application:
 
 - **Connect GitHub to Deploy**: Sign in with GitHub (appears when not yet authenticated).
 - **Publish Web App to Render**: Deploy the generated web application to
   `Render <https://render.com>`_ for cloud hosting. Requires a connected GitHub account.
+- **Get a test link**: Run the web app on a temporary link to try it, without GitHub
+  (when the server offers it; see :doc:`deploy_to_render`).
 
 4. Community Menu
 ~~~~~~~~~~~~~~~~~
@@ -97,7 +99,7 @@ The right side of the top bar provides quick-access utilities:
 - **Theme toggle**: Switch between light and dark mode.
 - **Star**: Star or unstar the BESSER GitHub repository (when signed in).
 - **GitHub**: one control for everything GitHub. Signed out it reads
-  **Connect GitHub**; once you are signed in the Deploy menu becomes available
+  **Connect GitHub**; once you are signed in the Test and deploy menu becomes available
   and the control reads **Link to GitHub** until the project has a repository.
   For a linked project it shows the repository and a dot for its state (in sync,
   unsaved model changes, or new commits on GitHub). Click it for a menu to save

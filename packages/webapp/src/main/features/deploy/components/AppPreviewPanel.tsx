@@ -262,10 +262,10 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
         <AppWindow className="size-4 shrink-0 text-brand" aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex min-w-0 items-baseline gap-2">
-            <h2 className="text-sm font-semibold leading-5 tracking-tight">{t('deploy.appPreview.title')}</h2>
+            <h2 className="shrink-0 text-sm font-semibold leading-5 tracking-tight">{t('deploy.appPreview.title')}</h2>
             {app && (
-              <span className="truncate text-xs text-muted-foreground">
-                {t(app.source === 'agent_run' ? 'deploy.testLink.fromAgentRun' : 'deploy.testLink.fromGenerator')}
+              <span className="truncate text-xs text-muted-foreground" title={t('deploy.appPreview.sandbox')}>
+                {t(app.source === 'agent_run' ? 'deploy.appPreview.fromAgentRun' : 'deploy.appPreview.fromGenerator')}
               </span>
             )}
           </div>

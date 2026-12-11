@@ -181,7 +181,7 @@
       }
     },
     "deploy": {
-      "title": "Déployer",
+      "title": "Tester et déployer",
       "connectGitHub": "Connecter GitHub pour déployer",
       "publishToRender": "Publier sur Render…",
       "connectGitHubFirstHint": "Connectez d’abord GitHub",
@@ -1946,6 +1946,7 @@
       "title": "Lien de test",
       "description": "L'application web de ce projet, sur un lien temporaire. Aucun compte GitHub n'est nécessaire.",
       "anyone": "Toute personne disposant du lien peut ouvrir l'application.",
+      "technology": "L'application tourne sur le serveur de test BESSER, dans un bac à sable sans accès à Internet : un backend FastAPI, une base de données SQLite et un frontend React.",
       "testDataOnly": "Utilisez uniquement des données de test inventées : rien de personnel ni de confidentiel.",
       "noData": "L'application démarre sans données.",
       "removedAfter": "Elle est supprimée après {{duration}}.",
@@ -1985,6 +1986,9 @@
       "title": "Application de test",
       "show": "Afficher dans l'éditeur",
       "frameTitle": "L'application de test du projet",
+      "fromGenerator": "Générée à partir du modèle : FastAPI, SQLite et React",
+      "fromAgentRun": "Écrite par le Spec-Driven Agent : FastAPI et Vite",
+      "sandbox": "Tourne sur le serveur de test BESSER, dans un bac à sable sans accès à Internet.",
       "reload": "Recharger l'application",
       "openInNewTab": "Ouvrir dans un nouvel onglet",
       "close": "Fermer le panneau",
@@ -2326,7 +2330,7 @@
         },
         "publish": {
           "title": "Mettre en ligne et partager",
-          "body": "<p><strong>Déployer → Mettre en ligne depuis GitHub</strong> met en ligne l’application du dépôt lié, exactement telle que le dépôt la contient, lorsque le serveur le propose.</p><p>Pour partager le projet, partagez son dépôt lié : toute personne y ayant accès l’ouvre avec <strong>Continuer depuis GitHub</strong>.</p>"
+          "body": "<p><strong>Tester et déployer → Mettre en ligne depuis GitHub</strong> met en ligne l’application du dépôt lié, exactement telle que le dépôt la contient, lorsque le serveur le propose.</p><p>Pour partager le projet, partagez son dépôt lié : toute personne y ayant accès l’ouvre avec <strong>Continuer depuis GitHub</strong>.</p>"
         }
       }
     }
