@@ -653,7 +653,7 @@ export interface SpecDrivenState {
    * "Try the app" (no app yet), "Open the test app" or "Update the test app
    * anyway"; null while test links are off.
    */
-  testApp: { hasApp: boolean } | null;
+  testApp: { hasApp: boolean; agentApp: boolean } | null;
   /** A finished run's app to deploy as the test app, until the shell takes it. */
   testAppRequest: TestAppRequest | null;
   /** A run card asked to show the project's test app, until the shell shows it. */

@@ -17,7 +17,7 @@ export function useRunCardTestApp(
   const dispatch = useAppDispatch();
   const { available, appSource, refresh } = testLink;
   useEffect(() => {
-    dispatch(setTestApp(available ? { hasApp: appSource !== null } : null));
+    dispatch(setTestApp(available ? { hasApp: appSource !== null, agentApp: appSource === 'agent_run' } : null));
   }, [dispatch, available, appSource]);
   const showRequested = useAppSelector((state) => state.specDriven.testAppShowRequested);
   useEffect(() => {

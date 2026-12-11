@@ -31,8 +31,9 @@ const renderCard = (specDriven: SpecDrivenMessageState, testApp?: SpecDrivenTest
 const tryButton = () => screen.queryByRole('button', { name: 'Try the app' });
 const updateButton = () => screen.queryByRole('button', { name: 'Update the test app anyway' });
 const openButton = () => screen.queryByRole('button', { name: 'Open the test app' });
-const testApp = (hasApp: boolean, onDeploy = vi.fn(), onShow = vi.fn()): SpecDrivenTestApp => ({
+const testApp = (hasApp: boolean, onDeploy = vi.fn(), onShow = vi.fn(), agentApp = hasApp): SpecDrivenTestApp => ({
   hasApp,
+  agentApp,
   onDeploy,
   onShow,
 });
@@ -56,6 +57,14 @@ describe('Run card — test app', () => {
     fireEvent.click(openButton()!);
     expect(onShow).toHaveBeenCalledTimes(1);
     expect(onDeploy).not.toHaveBeenCalled();
+  });
+
+  it("offers \"Try the app\" for a clean run while the project's test app is the generator's web app", () => {
+    const onDeploy = vi.fn();
+    renderCard(finishedRun(), testApp(true, onDeploy, vi.fn(), false));
+    expect(openButton()).toBeNull();
+    fireEvent.click(tryButton()!);
+    expect(onDeploy).toHaveBeenCalledWith(RUN_ID);
   });
 
   it('offers "Update the test app anyway" for a run with blockers or an incomplete run', () => {

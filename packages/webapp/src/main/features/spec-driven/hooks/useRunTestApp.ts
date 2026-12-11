@@ -17,7 +17,7 @@ export function useRunTestApp() {
   );
   const onShow = useCallback(() => dispatch(requestShowTestApp()), [dispatch]);
   return useMemo(
-    () => (testApp ? { hasApp: testApp.hasApp, onDeploy, onShow } : undefined),
+    () => (testApp ? { ...testApp, onDeploy, onShow } : undefined),
     [testApp, onDeploy, onShow],
   );
 }

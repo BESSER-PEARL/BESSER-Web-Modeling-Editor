@@ -253,6 +253,8 @@ export interface ChatMessageProps extends Message {
 export interface SpecDrivenTestApp {
   /** The project already has a test app: a clean run updates it by itself. */
   hasApp: boolean
+  /** That app is one an agent run wrote, not the generator's web app: a clean run's card opens it. */
+  agentApp: boolean
   onDeploy: (runId: string) => void
   onShow: () => void
 }
@@ -2082,7 +2084,8 @@ function SpecDrivenCard({
     // A stopped run's checks ran only if it had reached them.
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
     // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`), so its card opens
-    // that app; the first test app, a public link, only ever comes from a click on "Try the app".
+    // that app; the first test app, a public link, only ever comes from a click on "Try the app". The
+    // generator's web app is not this run's: the card offers to try the run's instead.
     // As the automatic update decides: the real blockers where the backend tells them apart.
     const testAppBlockers =
       unresolvedBlockerCount({
@@ -2098,7 +2101,9 @@ function SpecDrivenCard({
           ? "try"
           : isIncomplete || testAppBlockers > 0
             ? "update"
-            : "open"
+            : testApp.agentApp
+              ? "open"
+              : "try"
         : null
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
