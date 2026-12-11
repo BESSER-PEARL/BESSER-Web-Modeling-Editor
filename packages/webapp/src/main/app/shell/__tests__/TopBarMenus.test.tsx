@@ -6,6 +6,7 @@ import { GenerateMenu } from '../menus/GenerateMenu';
 import { FileMenu } from '../menus/FileMenu';
 import { MoreMenu } from '../menus/MoreMenu';
 import { TopBarUtilities } from '../menus/TopBarUtilities';
+import { QualityCheckMenu } from '../menus/QualityCheckMenu';
 import { LanguageSelector } from '../LanguageSelector';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 
@@ -14,10 +15,6 @@ vi.mock('../../../features/github/components/GitHubMenu', () => ({
   GitHubMenu: ({ isAuthenticated, username }: { isAuthenticated: boolean; username?: string }) => (
     <div data-testid="github-menu">{isAuthenticated ? `signed in as ${username}` : 'signed out'}</div>
   ),
-}));
-// Reads the store; covered by its own tests.
-vi.mock('../../../features/whats-new/WhatsNewMenu', () => ({
-  WhatsNewMenu: () => <div data-testid="whats-new-menu" />,
 }));
 
 const withTooltips = (ui: React.ReactElement) => render(<TooltipProvider>{ui}</TooltipProvider>);
@@ -147,77 +144,62 @@ describe('MoreMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Switch to dark mode' }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
   });
-});
 
-describe('TopBarUtilities', () => {
-  it('names the quality check button with its title and state', () => {
+  const renderMore = (overrides: Partial<React.ComponentProps<typeof MoreMenu>> = {}) =>
     withTooltips(
-      <TopBarUtilities
-        showQualityCheck
-        outlineButtonClass=""
-        isDarkTheme={false}
-        isAuthenticated={false}
-        githubLoading={false}
-        hasStarred={false}
-        starLoading={false}
-        qualityCheckState="valid"
-        onQualityCheck={vi.fn()}
-        onToggleTheme={vi.fn()}
-        onGitHubLogin={vi.fn()}
-        onGitHubLogout={vi.fn()}
-        onToggleStar={vi.fn()}
-        onSwitchDiagramType={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole('button', { name: 'Quality Check: Validated' })).toBeInTheDocument();
-  });
-
-  it('renders the single GitHub control with the sign-in state', () => {
-    withTooltips(
-      <TopBarUtilities
-        showQualityCheck={false}
+      <MoreMenu
         outlineButtonClass=""
         isDarkTheme={false}
         isAuthenticated
-        username="ana"
         githubLoading={false}
-        hasStarred
-        starLoading={false}
-        onQualityCheck={vi.fn()}
-        onToggleTheme={vi.fn()}
+        isDeploymentAvailable
         onGitHubLogin={vi.fn()}
         onGitHubLogout={vi.fn()}
-        onToggleStar={vi.fn()}
-        onSwitchDiagramType={vi.fn()}
+        onOpenDeployDialog={vi.fn()}
+        onOpenHelpDialog={vi.fn()}
+        onOpenAboutDialog={vi.fn()}
+        onOpenKeyboardShortcuts={vi.fn()}
+        onShowWelcomeGuide={vi.fn()}
+        onOpenFeedback={vi.fn()}
+        onToggleTheme={vi.fn()}
+        {...overrides}
       />,
     );
 
-    expect(screen.getAllByTestId('github-menu')).toHaveLength(1);
-    expect(screen.getByTestId('github-menu')).toHaveTextContent('signed in as ana');
+  it('carries everything the desktop Help menu has', () => {
+    const onShowWelcomeGuide = vi.fn();
+    renderMore({ onShowWelcomeGuide });
+    openMenu('More');
+
+    for (const name of [/Start tutorial/i, /Contribute/, /GitHub Repository/i, /Report a problem/i]) {
+      expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('menuitem', { name: /Start tutorial/i }));
+    expect(onShowWelcomeGuide).toHaveBeenCalledTimes(1);
+  });
+
+  it('says Go live, like the Deploy menu, for a project linked to a repository', () => {
+    const onOpenDeployDialog = vi.fn();
+    renderMore({ isDeploymentAvailable: false, deployGoesLive: true, onOpenDeployDialog });
+    openMenu('More');
+
+    expect(screen.queryByRole('menuitem', { name: 'Publish to Render…' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Go live/ }));
+    expect(onOpenDeployDialog).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('QualityCheckMenu', () => {
+  it('names the quality check button with its title and state', () => {
+    withTooltips(<QualityCheckMenu outlineButtonClass="" qualityCheckState="valid" onQualityCheck={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Quality Check: Validated' })).toBeInTheDocument();
   });
 
   it('offers the syntactic and semantic checks in a menu when a semantic check is given', () => {
     const onQualityCheck = vi.fn();
     const onSemanticCheck = vi.fn();
-    withTooltips(
-      <TopBarUtilities
-        showQualityCheck
-        outlineButtonClass=""
-        isDarkTheme={false}
-        isAuthenticated={false}
-        githubLoading={false}
-        hasStarred={false}
-        starLoading={false}
-        onQualityCheck={onQualityCheck}
-        onSemanticCheck={onSemanticCheck}
-        onToggleTheme={vi.fn()}
-        onGitHubLogin={vi.fn()}
-        onGitHubLogout={vi.fn()}
-        onToggleStar={vi.fn()}
-        onSwitchDiagramType={vi.fn()}
-      />,
-    );
+    withTooltips(<QualityCheckMenu outlineButtonClass="" onQualityCheck={onQualityCheck} onSemanticCheck={onSemanticCheck} />);
 
     openMenu('Quality Check');
     fireEvent.click(screen.getByRole('menuitem', { name: 'Semantic check' }));
@@ -226,5 +208,42 @@ describe('TopBarUtilities', () => {
 
     expect(onSemanticCheck).toHaveBeenCalledTimes(1);
     expect(onQualityCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads as a menu like the others: a chevron from md, and an icon on each item', () => {
+    withTooltips(<QualityCheckMenu outlineButtonClass="" onQualityCheck={vi.fn()} onSemanticCheck={vi.fn()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Quality Check' });
+    const fileLike = 'hidden size-3 opacity-50 md:block';
+    expect(trigger.querySelector('svg.lucide-chevron-down')?.getAttribute('class')).toContain(fileLike);
+    openMenu('Quality Check');
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item.querySelector('svg')).not.toBeNull();
+  });
+});
+
+describe('TopBarUtilities', () => {
+  it('renders the single GitHub control with the sign-in state', () => {
+    withTooltips(
+      <TopBarUtilities
+        outlineButtonClass=""
+        isDarkTheme={false}
+        isAuthenticated
+        username="ana"
+        githubLoading={false}
+        hasStarred
+        starLoading={false}
+        onToggleTheme={vi.fn()}
+        onGitHubLogin={vi.fn()}
+        onGitHubLogout={vi.fn()}
+        onToggleStar={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByTestId('github-menu')).toHaveLength(1);
+    expect(screen.getByTestId('github-menu')).toHaveTextContent('signed in as ana');
+    // What's new moved to the sidebar's foot (#911).
+    expect(screen.queryByRole('button', { name: /What's new/ })).toBeNull();
   });
 });

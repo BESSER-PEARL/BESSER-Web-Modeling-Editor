@@ -60,6 +60,8 @@
     "toggleGithubPanel": "GitHub-Versiounskontroll-Panel weisen/verstoppen",
     "sync": "Sync",
     "connectGithub": "GitHub verbannen",
+    "connect": "Verbannen",
+    "reconnect": "Nei verbannen",
     "quality": {
       "title": "Qualitéitscheck",
       "validated": "Validéiert",
@@ -86,12 +88,7 @@
       "not-in-tab": "{{repo}}: GitHub ass an dësem Tab net verbonnen"
     },
     "baseGuiPage": "Basissäit",
-    "selectGuiVariant": "Säitevariant auswielen",
-    "view": {
-      "label": "Usiicht",
-      "model": "Modell",
-      "describe": "Beschreiwen"
-    }
+    "selectGuiVariant": "Säitevariant auswielen"
   },
   "nav": {
     "editors": "Editoren",
@@ -5200,7 +5197,7 @@
       "createVariants": {
         "title": "Déi ugepasste Varianten generéieren",
         "imageAlt": "Agentdiagramm mat engem Fitness-Chatbot an opgemaachtem Varianten-Auswielmenü, dat Basis-Agentmodell, ParaplegicYoung an Elderly als disponibel Varianten opléist",
-        "body": "<p>Soubal Är Benotzer beschriwwe sinn, mécht de Modell op, dee Dir upasse wëllt. Wiesselt op Ären <strong>Agentdiagramm</strong> a klickt an der ieweschter Leist op de Knäppchen <strong>Personaliséieren</strong> (d'Personensymbol). Wielt d'Benotzergruppen aus, déi Dir ukucke wëllt, a bestätegt.</p><p>Den Editor erstellt pro ausgewielter Grupp eng ugepasste Variant vun Ärem Agent. Fir de Fitness-Chatbot kritt Dir eng YoungParaplegic-Variant an eng OlderAdult-Variant, jeweils un d'Grupp ugepasst, bei datselwecht Gespréichsstruktur. Dir kënnt iwwer d'Auswiel an der ieweschter Leist tëscht hinne wiesselen an all eenzel bearbeiten, ier Dir se deployéiert.</p>"
+        "body": "<p>Soubal Är Benotzer beschriwwe sinn, mécht de Modell op, dee Dir upasse wëllt. Wiesselt op Ären <strong>Agentdiagramm</strong> a klickt an der lénker Säiteleist ënner <strong>Agent</strong> op <strong>Personaliséieren</strong> (d'Personensymbol). Wielt d'Benotzergruppen aus, déi Dir ukucke wëllt, a bestätegt.</p><p>Den Editor erstellt pro ausgewielter Grupp eng ugepasste Variant vun Ärem Agent. Fir de Fitness-Chatbot kritt Dir eng YoungParaplegic-Variant an eng OlderAdult-Variant, jeweils un d'Grupp ugepasst, bei datselwecht Gespréichsstruktur. Dir kënnt iwwer d'Auswiel an der ieweschter Leist tëscht hinne wiesselen an all eenzel bearbeiten, ier Dir se deployéiert.</p>"
       },
       "agentRecommendation": {
         "title": "Optional: D'Tool Upassunge virschloe loossen",

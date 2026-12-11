@@ -32,10 +32,10 @@ import {
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { getWorkspaceContext } from '../../../shared/utils/workspaceContext';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
 
 interface FileMenuProps {
   outlineButtonClass: string;
-  showXlLabels?: boolean;
   hasProject: boolean;
   activeDiagramType: SupportedDiagramType;
   /** Opens the Project Hub; an optional step targets New / Open / Import directly. */
@@ -57,7 +57,6 @@ export const SUBMENU_OFFSETS = { sideOffset: 6, alignOffset: -5 } as const;
 
 export const FileMenu: React.FC<FileMenuProps> = ({
   outlineButtonClass,
-  showXlLabels,
   hasProject,
   activeDiagramType,
   onOpenProjectHub,
@@ -76,11 +75,11 @@ export const FileMenu: React.FC<FileMenuProps> = ({
   const title = t('menu.file.title');
   return (
     <DropdownMenu>
-      <HeaderTooltip label={title} hideFrom="lg">
+      <HeaderTooltip label={title}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={title}>
             <FileText className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">{title}</span>
+            <span className={MENU_LABEL}>{title}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

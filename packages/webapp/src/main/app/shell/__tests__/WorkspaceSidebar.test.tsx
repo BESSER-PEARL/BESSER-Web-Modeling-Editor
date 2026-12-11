@@ -286,3 +286,25 @@ describe('WorkspaceSidebar', () => {
     expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
   });
 });
+
+describe("WorkspaceSidebar footer item (What's new)", () => {
+  it('pins it below the scrolling list, just above Collapse sidebar, with the sidebar styling', () => {
+    const renderFooterItem = vi.fn(({ isSidebarExpanded, className }: { isSidebarExpanded: boolean; className: string }) => (
+      <button type="button" className={className}>{isSidebarExpanded ? "What's new" : 'icon'}</button>
+    ));
+    render(<WorkspaceSidebar {...defaultProps({ renderFooterItem })} />);
+
+    const item = screen.getByRole('button', { name: "What's new" });
+    expect(item.closest('nav')).toBeNull();
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.indexOf(item)).toBe(buttons.length - 2);
+    expect(buttons[buttons.length - 1]).toHaveAccessibleName('Collapse sidebar');
+    expect(item.className).toContain('rounded-lg');
+  });
+
+  it('tells it when the sidebar is collapsed', () => {
+    const renderFooterItem = vi.fn(() => null);
+    render(<WorkspaceSidebar {...defaultProps({ isSidebarExpanded: false, renderFooterItem })} />);
+    expect(renderFooterItem).toHaveBeenCalledWith(expect.objectContaining({ isSidebarExpanded: false }));
+  });
+});
