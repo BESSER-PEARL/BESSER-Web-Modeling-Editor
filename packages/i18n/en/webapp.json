@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Toggle GitHub version control panel",
     "sync": "Sync",
     "connectGithub": "Connect GitHub",
+    "connect": "Connect",
+    "reconnect": "Reconnect",
     "quality": {
       "title": "Quality Check",
       "validated": "Validated",
@@ -86,12 +88,7 @@
     },
     "linkToGithub": "Link to GitHub",
     "baseGuiPage": "Base page",
-    "selectGuiVariant": "Select page variant",
-    "view": {
-      "label": "View",
-      "model": "Model",
-      "describe": "Describe"
-    }
+    "selectGuiVariant": "Select page variant"
   },
   "nav": {
     "editors": "Editors",
@@ -5267,7 +5264,7 @@
       "createVariants": {
         "title": "Generate the Adapted Variants",
         "imageAlt": "Agent Diagram showing a gym chatbot with the variant selector dropdown open, listing Base agent model, ParaplegicYoung, and Elderly as available variants",
-        "body": "<p>Once your users are described, open the model you want to adapt. Switch to your <strong>Agent Diagram</strong> and click the <strong>Personalize</strong> button in the top bar (the people icon). Select the user groups you want to target and confirm.</p><p>The editor creates one adapted variant of your agent per selected group. For the gym chatbot, you get a YoungParaplegic variant and an OlderAdult variant, each adjusted to fit that group while sharing the same conversation structure. You can switch between them using the selector in the top bar and edit each one independently before deploying.</p>"
+        "body": "<p>Once your users are described, open the model you want to adapt. Switch to your <strong>Agent Diagram</strong> and click <strong>Personalize</strong> under <strong>Agent</strong> in the left sidebar (the people icon). Select the user groups you want to target and confirm.</p><p>The editor creates one adapted variant of your agent per selected group. For the gym chatbot, you get a YoungParaplegic variant and an OlderAdult variant, each adjusted to fit that group while sharing the same conversation structure. You can switch between them using the selector in the top bar and edit each one independently before deploying.</p>"
       },
       "agentRecommendation": {
         "title": "Optional: Let the Tool Suggest Adaptations",

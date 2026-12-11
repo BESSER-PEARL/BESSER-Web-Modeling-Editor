@@ -44,11 +44,11 @@ import { GENERATOR_MENU_CONFIG, GeneratorMenuEntry } from './generator-menu-conf
 import type { GeneratorMenuMode, GeneratorType } from '../../../shared/types/workspace-types';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { HeaderTooltip } from './HeaderTooltip';
+import { MENU_LABEL } from './headerLabels';
 import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface GenerateMenuProps {
   mode: GeneratorMenuMode;
-  showXlLabels?: boolean;
   isGenerating: boolean;
   primaryGenerateClass: string;
   activeDiagramType?: SupportedDiagramType;
@@ -148,7 +148,6 @@ const renderGeneratorMenuEntry = (
 
 export const GenerateMenu: React.FC<GenerateMenuProps> = ({
   mode,
-  showXlLabels,
   isGenerating,
   primaryGenerateClass,
   activeDiagramType,
@@ -164,7 +163,7 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
 
   return (
     <DropdownMenu>
-      <HeaderTooltip label={label} hideFrom="lg">
+      <HeaderTooltip label={label}>
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
@@ -179,7 +178,7 @@ export const GenerateMenu: React.FC<GenerateMenuProps> = ({
             ) : (
               <Code2 className="size-4" aria-hidden="true" />
             )}
-            <span className="hidden lg:inline">{label}</span>
+            <span className={MENU_LABEL}>{label}</span>
             <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

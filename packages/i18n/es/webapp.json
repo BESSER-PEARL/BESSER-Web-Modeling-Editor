@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Mostrar/ocultar el panel de control de versiones de GitHub",
     "sync": "Sync",
     "connectGithub": "Conectar GitHub",
+    "connect": "Conectar",
+    "reconnect": "Reconectar",
     "quality": {
       "title": "Control de calidad",
       "validated": "Validado",
@@ -86,12 +88,7 @@
       "not-in-tab": "{{repo}}: GitHub no está conectado en esta pestaña"
     },
     "baseGuiPage": "Página base",
-    "selectGuiVariant": "Seleccionar la variante de página",
-    "view": {
-      "label": "Vista",
-      "model": "Modelo",
-      "describe": "Describir"
-    }
+    "selectGuiVariant": "Seleccionar la variante de página"
   },
   "nav": {
     "editors": "Editores",
@@ -5267,7 +5264,7 @@
       "createVariants": {
         "title": "Genere las variantes adaptadas",
         "imageAlt": "Diagrama de agente que muestra un chatbot de gimnasio con el desplegable de variantes abierto, que lista el modelo de agente base, ParaplegicYoung y Elderly como variantes disponibles",
-        "body": "<p>Una vez descritos sus usuarios, abra el modelo que quiere adaptar. Cambie a su <strong>diagrama de agente</strong> y haga clic en el botón <strong>Personalizar</strong> de la barra superior (el icono de personas). Seleccione los grupos de usuarios a los que se dirige y confirme.</p><p>El editor crea una variante adaptada de su agente por cada grupo seleccionado. Para el chatbot de gimnasio, obtiene una variante YoungParaplegic y una variante OlderAdult, cada una ajustada a su grupo y con la misma estructura de conversación. Puede alternar entre ellas con el selector de la barra superior y editar cada una de forma independiente antes de desplegarla.</p>"
+        "body": "<p>Una vez descritos sus usuarios, abra el modelo que quiere adaptar. Cambie a su <strong>diagrama de agente</strong> y haga clic en <strong>Personalizar</strong> bajo <strong>Agente</strong> en la barra lateral izquierda (el icono de personas). Seleccione los grupos de usuarios a los que se dirige y confirme.</p><p>El editor crea una variante adaptada de su agente por cada grupo seleccionado. Para el chatbot de gimnasio, obtiene una variante YoungParaplegic y una variante OlderAdult, cada una ajustada a su grupo y con la misma estructura de conversación. Puede alternar entre ellas con el selector de la barra superior y editar cada una de forma independiente antes de desplegarla.</p>"
       },
       "agentRecommendation": {
         "title": "Opcional: deje que la herramienta sugiera adaptaciones",

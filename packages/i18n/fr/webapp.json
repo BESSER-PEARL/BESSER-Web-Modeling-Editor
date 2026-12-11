@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Afficher/masquer le panneau de contrôle de version GitHub",
     "sync": "Sync",
     "connectGithub": "Connecter GitHub",
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
     "quality": {
       "title": "Contrôle qualité",
       "validated": "Validé",
@@ -86,12 +88,7 @@
       "not-in-tab": "{{repo}} : GitHub n’est pas connecté dans cet onglet"
     },
     "baseGuiPage": "Page de base",
-    "selectGuiVariant": "Sélectionner la variante de page",
-    "view": {
-      "label": "Vue",
-      "model": "Modèle",
-      "describe": "Décrire"
-    }
+    "selectGuiVariant": "Sélectionner la variante de page"
   },
   "nav": {
     "editors": "Éditeurs",
@@ -5267,7 +5264,7 @@
       "createVariants": {
         "title": "Générez les variantes adaptées",
         "imageAlt": "Diagramme d'agent montrant un chatbot de salle de sport avec la liste déroulante des variantes ouverte, qui propose le modèle d'agent de base, ParaplegicYoung et Elderly comme variantes disponibles",
-        "body": "<p>Une fois vos utilisateurs décrits, ouvrez le modèle que vous souhaitez adapter. Passez à votre <strong>diagramme d'agent</strong> et cliquez sur le bouton <strong>Personnaliser</strong> dans la barre supérieure (l'icône de personnes). Sélectionnez les groupes d'utilisateurs ciblés et confirmez.</p><p>L'éditeur crée une variante adaptée de votre agent pour chaque groupe sélectionné. Pour le chatbot de salle de sport, vous obtenez une variante YoungParaplegic et une variante OlderAdult, chacune ajustée à son groupe tout en partageant la même structure de conversation. Vous pouvez passer de l'une à l'autre grâce au sélecteur de la barre supérieure et modifier chacune indépendamment avant le déploiement.</p>"
+        "body": "<p>Une fois vos utilisateurs décrits, ouvrez le modèle que vous souhaitez adapter. Passez à votre <strong>diagramme d'agent</strong> et cliquez sur <strong>Personnaliser</strong> sous <strong>Agent</strong> dans la barre latérale gauche (l'icône de personnes). Sélectionnez les groupes d'utilisateurs ciblés et confirmez.</p><p>L'éditeur crée une variante adaptée de votre agent pour chaque groupe sélectionné. Pour le chatbot de salle de sport, vous obtenez une variante YoungParaplegic et une variante OlderAdult, chacune ajustée à son groupe tout en partageant la même structure de conversation. Vous pouvez passer de l'une à l'autre grâce au sélecteur de la barre supérieure et modifier chacune indépendamment avant le déploiement.</p>"
       },
       "agentRecommendation": {
         "title": "Facultatif : laissez l'outil suggérer des adaptations",

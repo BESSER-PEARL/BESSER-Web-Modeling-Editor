@@ -60,6 +60,8 @@
     "toggleGithubPanel": "GitHub-Versionsverwaltung ein-/ausblenden",
     "sync": "Synchronisieren",
     "connectGithub": "GitHub verbinden",
+    "connect": "Verbinden",
+    "reconnect": "Neu verbinden",
     "quality": {
       "title": "Qualitätsprüfung",
       "validated": "Validiert",
@@ -86,12 +88,7 @@
       "not-in-tab": "{{repo}}: GitHub ist in diesem Tab nicht verbunden"
     },
     "baseGuiPage": "Basisseite",
-    "selectGuiVariant": "Seitenvariante auswählen",
-    "view": {
-      "label": "Ansicht",
-      "model": "Modell",
-      "describe": "Beschreiben"
-    }
+    "selectGuiVariant": "Seitenvariante auswählen"
   },
   "nav": {
     "editors": "Editoren",
@@ -5267,7 +5264,7 @@
       "createVariants": {
         "title": "Die angepassten Varianten generieren",
         "imageAlt": "Agentendiagramm mit einem Fitness-Chatbot und geöffnetem Varianten-Auswahlmenü, das Basis-Agentenmodell, ParaplegicYoung und Elderly als verfügbare Varianten auflistet",
-        "body": "<p>Sobald Ihre Benutzer beschrieben sind, öffnen Sie das Modell, das Sie anpassen möchten. Wechseln Sie zu Ihrem <strong>Agentendiagramm</strong> und klicken Sie in der oberen Leiste auf die Schaltfläche <strong>Personalisieren</strong> (das Personensymbol). Wählen Sie die Benutzergruppen aus, die Sie ansprechen möchten, und bestätigen Sie.</p><p>Der Editor erstellt pro ausgewählter Gruppe eine angepasste Variante Ihres Agenten. Für den Fitness-Chatbot erhalten Sie eine YoungParaplegic-Variante und eine OlderAdult-Variante, jeweils an die Gruppe angepasst, bei gleicher Gesprächsstruktur. Sie können über die Auswahl in der oberen Leiste zwischen ihnen wechseln und jede einzeln bearbeiten, bevor Sie sie bereitstellen.</p>"
+        "body": "<p>Sobald Ihre Benutzer beschrieben sind, öffnen Sie das Modell, das Sie anpassen möchten. Wechseln Sie zu Ihrem <strong>Agentendiagramm</strong> und klicken Sie in der linken Seitenleiste unter <strong>Agent</strong> auf <strong>Personalisieren</strong> (das Personensymbol). Wählen Sie die Benutzergruppen aus, die Sie ansprechen möchten, und bestätigen Sie.</p><p>Der Editor erstellt pro ausgewählter Gruppe eine angepasste Variante Ihres Agenten. Für den Fitness-Chatbot erhalten Sie eine YoungParaplegic-Variante und eine OlderAdult-Variante, jeweils an die Gruppe angepasst, bei gleicher Gesprächsstruktur. Sie können über die Auswahl in der oberen Leiste zwischen ihnen wechseln und jede einzeln bearbeiten, bevor Sie sie bereitstellen.</p>"
       },
       "agentRecommendation": {
         "title": "Optional: Anpassungen vom Werkzeug vorschlagen lassen",

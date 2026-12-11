@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, Megaphone } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,22 +11,28 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAppDispatch, useAppSelector } from '../../app/store/hooks';
 import { selectProject, setPerspectiveEnabledThunk } from '../../app/store/workspaceSlice';
-import { HeaderTooltip } from '../../app/shell/menus/HeaderTooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { isPerspectiveVisible, type SupportedDiagramType } from '../../shared/types/project';
 import { countUnread, markAllSeen, WHATS_NEW } from './whatsNew';
 import { track } from '../../shared/services/analytics/events';
 
 interface WhatsNewMenuProps {
-  outlineButtonClass: string;
+  /** The sidebar's own button classes. */
+  className: string;
+  /** Expanded sidebar: icon and label; collapsed: icon only, named by a tooltip. */
+  isSidebarExpanded: boolean;
+  /** Where the panel opens: beside the sidebar, or above the item in the narrow phone menu. */
+  side?: 'right' | 'top';
   onSwitchDiagramType: (type: SupportedDiagramType) => void;
 }
 
 /**
- * Top-bar "What's new": a dot until the user opens it after a release, and an
- * entry for a new diagram type opens that editor, first showing it in the
- * sidebar if the project hides it (older projects get new types hidden).
+ * Sidebar "What's new", pinned at its foot: a dot until the user opens it after
+ * a release, and an entry for a new diagram type opens that editor, first
+ * showing it in the sidebar if the project hides it (older projects get new
+ * types hidden). The panel opens to the side, over the canvas.
  */
-export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ outlineButtonClass, onSwitchDiagramType }) => {
+export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ className, isSidebarExpanded, side = 'right', onSwitchDiagramType }) => {
   const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
   const project = useAppSelector(selectProject);
@@ -60,24 +65,36 @@ export const WhatsNewMenu: React.FC<WhatsNewMenuProps> = ({ outlineButtonClass, 
     onSwitchDiagramType(type);
   };
 
+  const trigger = (
+    <DropdownMenuTrigger asChild>
+      <button type="button" className={className} aria-label={triggerLabel} title={isSidebarExpanded ? triggerLabel : undefined}>
+        <span className="relative inline-flex shrink-0">
+          {/* Not a sparkle: in this app the sparkle stands for the AI assistant. */}
+          <Megaphone className="size-4" aria-hidden="true" />
+          {unread > 0 && (
+            <span
+              aria-hidden="true"
+              data-testid="whats-new-dot"
+              className="absolute -right-1 -top-1 size-2 rounded-full bg-brand ring-2 ring-card"
+            />
+          )}
+        </span>
+        {isSidebarExpanded && <span className="min-w-0 truncate">{title}</span>}
+      </button>
+    </DropdownMenuTrigger>
+  );
+
   return (
     <DropdownMenu onOpenChange={handleOpenChange}>
-      <HeaderTooltip label={triggerLabel}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className={`relative px-2.5 ${outlineButtonClass}`} aria-label={triggerLabel}>
-            {/* Not a sparkle: in this app the sparkle stands for the AI assistant. */}
-            <Megaphone className="size-4" aria-hidden="true" />
-            {unread > 0 && (
-              <span
-                aria-hidden="true"
-                data-testid="whats-new-dot"
-                className="absolute right-1.5 top-1.5 size-2 rounded-full bg-brand ring-2 ring-background"
-              />
-            )}
-          </Button>
-        </DropdownMenuTrigger>
-      </HeaderTooltip>
-      <DropdownMenuContent className="w-80 p-0" align="end">
+      {isSidebarExpanded ? (
+        trigger
+      ) : (
+        <Tooltip>
+          <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+          <TooltipContent side="right" className="text-xs">{triggerLabel}</TooltipContent>
+        </Tooltip>
+      )}
+      <DropdownMenuContent className="w-80 max-w-[calc(100vw-1rem)] p-0" side={side} align={side === 'right' ? 'end' : 'start'} sideOffset={8} collisionPadding={8}>
         <DropdownMenuLabel className="px-4 pb-2 pt-3 text-sm font-semibold">{title}</DropdownMenuLabel>
         <DropdownMenuSeparator className="my-0" />
         <div className="max-h-[70vh] overflow-y-auto py-1">
