@@ -85,6 +85,8 @@ export type ClassNodeElement = {
   isExternalId?: boolean
   /** Default value for attributes; ignored on methods. */
   defaultValue?: unknown
+  /** Unit of measure for attributes (e.g. "kg", "EUR"); attributes only, omitted when unset. */
+  unit?: string
   /** Method parameters. Ignored on attribute rows. */
   parameters?: ClassifierMethodParameter[]
   /** Method return type. Ignored on attribute rows; mirrors `attributeType`. */

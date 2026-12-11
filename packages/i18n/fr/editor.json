@@ -278,6 +278,8 @@
       "customTypePlaceholder": "type personnalisé (texte libre)",
       "defaultValue": "Valeur par défaut",
       "defaultValueOptionalPlaceholder": "valeur par défaut (facultatif)",
+      "unit": "Unité",
+      "unitPlaceholder": "unité (facultatif)",
       "visibility": "Visibilité",
       "literalName": "Nom du littéral",
       "name": "Nom de l'attribut",

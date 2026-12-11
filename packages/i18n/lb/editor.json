@@ -278,6 +278,8 @@
       "customTypePlaceholder": "personaliséierten Typ (fräien Text)",
       "defaultValue": "Standardwäert",
       "defaultValueOptionalPlaceholder": "Standardwäert (optional)",
+      "unit": "Eenheet",
+      "unitPlaceholder": "Eenheet (optionell)",
       "visibility": "Visibilitéit",
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",

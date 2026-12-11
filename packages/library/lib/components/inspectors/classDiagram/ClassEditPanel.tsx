@@ -390,6 +390,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       !!row.isOptional ||
       !!row.isDerived ||
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
+      !!row.unit ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -733,6 +734,20 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }}
             />
           )}
+          <MuiTextField
+            size="small"
+            variant="outlined"
+            fullWidth
+            placeholder={t("popup.attribute.unitPlaceholder", "unit (optional)")}
+            value={row.unit ?? ""}
+            onChange={(e) =>
+              onPatch({ unit: e.target.value === "" ? undefined : e.target.value })
+            }
+            inputProps={{
+              "aria-label": t("popup.attribute.unit", "Unit"),
+              autoComplete: "off",
+            }}
+          />
           </>
           )}
           {/* Per-row fill / text colors (develop colored every attribute,

@@ -278,6 +278,8 @@
       "customTypePlaceholder": "custom type (free-text)",
       "defaultValue": "Default value",
       "defaultValueOptionalPlaceholder": "default value (optional)",
+      "unit": "Unit",
+      "unitPlaceholder": "unit (optional)",
       "visibility": "Visibility",
       "literalName": "Literal name",
       "name": "Attribute name",

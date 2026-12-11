@@ -665,6 +665,42 @@ describe("ClassEditPanel — type-aware default-value widgets", () => {
   })
 })
 
+describe("ClassEditPanel — attribute unit", () => {
+  const unitAttr = (extra: Partial<ClassNodeElement> = {}) =>
+    classNode({
+      attributes: [
+        {
+          id: "a1",
+          name: "weight",
+          attributeType: "float",
+          visibility: "public",
+          isDerived: true, // keeps the settings section open
+          ...extra,
+        },
+      ],
+    })
+
+  it("patches unit on the attribute when typing in the Unit field", () => {
+    const { store } = renderPanel([unitAttr()])
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "kg" } })
+
+    expect(getAttr(store).unit).toBe("kg")
+  })
+
+  it("removes the unit when the field is cleared", () => {
+    const { store } = renderPanel([unitAttr({ unit: "kg" })])
+    fireEvent.change(screen.getByLabelText("Unit"), { target: { value: "" } })
+
+    expect(getAttr(store).unit).toBeUndefined()
+  })
+
+  it("opens the details of a row that has a unit", () => {
+    renderPanel([unitAttr({ isDerived: false, unit: "EUR" })])
+
+    expect(screen.getByLabelText("Unit")).toHaveValue("EUR")
+  })
+})
+
 describe("ClassEditPanel — method implemented by a neural network", () => {
   const nnMethod = (neuralNetworkId = "") =>
     classNode({

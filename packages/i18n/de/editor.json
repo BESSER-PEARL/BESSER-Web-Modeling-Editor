@@ -278,6 +278,8 @@
       "customTypePlaceholder": "benutzerdefinierter Typ (Freitext)",
       "defaultValue": "Standardwert",
       "defaultValueOptionalPlaceholder": "Standardwert (optional)",
+      "unit": "Einheit",
+      "unitPlaceholder": "Einheit (optional)",
       "visibility": "Sichtbarkeit",
       "literalName": "Literalname",
       "name": "Attributname",
