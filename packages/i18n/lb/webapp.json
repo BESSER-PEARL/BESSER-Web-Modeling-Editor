@@ -60,6 +60,8 @@
     "toggleGithubPanel": "GitHub-Versiounskontroll-Panel weisen/verstoppen",
     "sync": "Sync",
     "connectGithub": "GitHub verbannen",
+    "connect": "Verbannen",
+    "reconnect": "Nei verbannen",
     "quality": {
       "title": "Qualitéitscheck",
       "validated": "Validéiert",

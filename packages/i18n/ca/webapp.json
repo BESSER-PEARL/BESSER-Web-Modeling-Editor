@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Mostra/amaga el tauler de control de versions de GitHub",
     "sync": "Sincronitza",
     "connectGithub": "Connecta amb GitHub",
+    "connect": "Connecta",
+    "reconnect": "Torna a connectar",
     "quality": {
       "title": "Control de qualitat",
       "validated": "Validat",

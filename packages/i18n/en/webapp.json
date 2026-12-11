@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Toggle GitHub version control panel",
     "sync": "Sync",
     "connectGithub": "Connect GitHub",
+    "connect": "Connect",
+    "reconnect": "Reconnect",
     "quality": {
       "title": "Quality Check",
       "validated": "Validated",

@@ -111,6 +111,13 @@ describe('GitHubMenu', () => {
     expect(onLogin).toHaveBeenCalledTimes(2);
   });
 
+  it('reads just "Connect" beside the GitHub logo, keeping the full name for assistive tech', () => {
+    renderMenu(false);
+
+    const button = screen.getByRole('button', { name: 'Connect GitHub' });
+    expect(button).toHaveTextContent(/^Connect$/);
+  });
+
   it('says "Link to GitHub" and offers create or link when the project has no repository', () => {
     renderMenu();
 

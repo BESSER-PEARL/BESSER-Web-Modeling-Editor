@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Mostrar/ocultar el panel de control de versiones de GitHub",
     "sync": "Sync",
     "connectGithub": "Conectar GitHub",
+    "connect": "Conectar",
+    "reconnect": "Reconectar",
     "quality": {
       "title": "Control de calidad",
       "validated": "Validado",

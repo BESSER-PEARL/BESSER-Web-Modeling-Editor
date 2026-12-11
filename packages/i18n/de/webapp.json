@@ -60,6 +60,8 @@
     "toggleGithubPanel": "GitHub-Versionsverwaltung ein-/ausblenden",
     "sync": "Synchronisieren",
     "connectGithub": "GitHub verbinden",
+    "connect": "Verbinden",
+    "reconnect": "Neu verbinden",
     "quality": {
       "title": "Qualitätsprüfung",
       "validated": "Validiert",

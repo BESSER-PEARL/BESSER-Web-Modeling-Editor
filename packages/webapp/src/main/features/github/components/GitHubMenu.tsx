@@ -201,10 +201,13 @@ export const GitHubMenu: React.FC<GitHubMenuProps> = ({
             aria-description={isNotInTab ? hint : undefined}
           >
             {busyConnecting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Github className="size-4" aria-hidden="true" />}
-            <span className="hidden xl:inline">{busyConnecting ? t('common.connecting') : label}</span>
+            {/* The GitHub logo already names the service: the text is just the action. */}
+            <span className="hidden xl:inline">
+              {busyConnecting ? t('common.connecting') : isExpired ? t('topbar.reconnect') : t('topbar.connect')}
+            </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="bottom" className={isNotInTab ? undefined : 'xl:hidden'}>
+        <TooltipContent side="bottom">
           {hint}
         </TooltipContent>
       </Tooltip>
