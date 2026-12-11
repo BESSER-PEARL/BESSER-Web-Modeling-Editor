@@ -1746,41 +1746,6 @@ describe('useSpecDrivenTrigger — honest completion copy', () => {
   });
 });
 
-describe('useSpecDrivenTrigger — test app', () => {
-  const finishWith = async (doneFields: Record<string, unknown>) => {
-    setSessionKey();
-    _mockController.events = [
-      ...HAPPY_EVENTS.slice(0, -1),
-      { ...(HAPPY_EVENTS[HAPPY_EVENTS.length - 1] as any), ...doneFields },
-    ];
-    const results: SpecDrivenRunResult[] = [];
-    const { apiRef, store } = renderHarness({ onRunFinished: (r) => results.push(r) });
-    await act(async () => {
-      await apiRef.current!.handleTrigger(PAYLOAD);
-    });
-    await waitFor(() => expect(results.length).toBe(1));
-    return store.getState().specDriven.testAppRequest;
-  };
-
-  it("asks the shell to update the project's test app with a clean run's app", async () => {
-    expect(await finishWith({ incomplete: false })).toEqual({
-      runId: 'a'.repeat(32),
-      projectId: 'test-project',
-      automatic: true,
-      clean: true,
-    });
-  });
-
-  it('marks a run with blockers or an incomplete run as not clean, so it updates nothing by itself', async () => {
-    expect(await finishWith({ incomplete: false, blockerCount: 2 })).toMatchObject({ automatic: true, clean: false });
-    // Findings that are only not confirmed are not blockers: the card says the app is ready.
-    expect(
-      await finishWith({ incomplete: false, blockerCount: 2, notConfirmedCount: 2, unresolvedBlockerCount: 0 }),
-    ).toMatchObject({ automatic: true, clean: true });
-    expect(await finishWith({ incomplete: true })).toMatchObject({ automatic: true, clean: false });
-  });
-});
-
 describe('useSpecDrivenTrigger — failsafe honesty', () => {
   /** Flush enough microtask ticks for the for-await loop to consume the
    * scripted events while fake timers are active. */

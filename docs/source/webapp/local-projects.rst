@@ -90,12 +90,6 @@ handles read/write operations:
   that commit, a model BESSER proposed from the repo's code until it is
   accepted, and ``pendingChange``, a save or push waiting on its own branch for
   a pull request. Every GitHub path reads and writes this one record.
-* ``besser_test_app_<projectId>`` is the project's test link on the app host
-  (``shared/services/storage/testAppStorage.ts``): the app's ``name``, ``url``,
-  the ``key`` that proves the project deployed it, and its ``source``
-  (``generator`` or ``agent_run``, the app a Spec-Driven Agent run wrote). It is kept beside the
-  project, not in it, so no export, GitHub save or generation request carries
-  the key; deleting the project forgets it, and the app expires on its own.
 * ``besser_assistant_conversation_v2_<projectId>`` is the project's full
   assistant conversation in this browser (``shared/services/storage/assistantStorage.ts``):
   the latest 100 messages within 200K characters, run cards and message

@@ -250,9 +250,6 @@ const getAppCapabilities = () => {
 /** Whether the server deploys the project's own repo ("Go live"). */
 export const isGoLiveAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.go_live === true);
 
-/** Whether the server offers test links (`shared/api/appHost.ts`). */
-export const isAppHostAvailable = (): Promise<boolean> => getAppCapabilities().then((caps) => caps?.app_host === true);
-
 /** Commit Render deploy files for the app in the repo; 422 carries the reason a repo cannot go live. */
 export const goLive = (githubSession: string, owner: string, repo: string, branch: string) =>
   apiClient.post<GoLiveResult>(

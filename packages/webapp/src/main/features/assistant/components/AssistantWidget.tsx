@@ -22,7 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
 import { selectActiveDiagramType, switchDiagramTypeThunk } from '../../../app/store/workspaceSlice';
-import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun, useRunTestApp } from '../../spec-driven';
+import { canResumeSpecDrivenRun, openPushDialog, selectHasLiveSpecDrivenRun } from '../../spec-driven';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 import { readLlmKey } from '../../../shared/services/llmKeyStorage';
 import type { GeneratorType } from '../../../shared/types/workspace-types';
@@ -226,7 +226,6 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
 
   /* ---- Per-message options (stable so memoised messages skip re-render) ---- */
   const handlePushToGithub = useCallback((runId: string) => dispatch(openPushDialog(runId)), [dispatch]);
-  const testApp = useRunTestApp();
   const messageOptions = useCallback((message: ChatKitMessage) => {
     const meta = messageMeta[message.id];
     // onPushToGithub is always threaded so SpecDrivenCards can push;
@@ -235,15 +234,14 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
     // app-level (SpecDrivenPushDialogHost) and Redux-driven.
     const onGenerateAgain = message.specDriven?.runId === latestRunId ? generateAgain : undefined;
     const onResume = canResumeSpecDrivenRun(message.specDriven?.runId) ? resumeRun : undefined;
-    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume, testApp };
+    if (!meta?.badge) return { onPushToGithub: handlePushToGithub, onGenerateAgain, onResume };
     return {
       onPushToGithub: handlePushToGithub,
       onGenerateAgain,
       onResume,
-      testApp,
       status: <MessageBadge badge={meta.badge} label={meta.badgeLabel} />,
     };
-  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun, testApp]);
+  }, [messageMeta, handlePushToGithub, generateAgain, latestRunId, resumeRun]);
 
   /* ---- Compute last assistant message for QuickActions ---- */
   const lastAssistantMsg = messages.length > 0
@@ -296,7 +294,7 @@ export const AssistantWidget: React.FC<AssistantWidgetProps> = ({ onAssistantGen
       {/* Bottom-right of the canvas, centred on the same line as the controls bar
           (phones: above it); in the GUI editor, left of the GrapesJS side panel
           (15% of the editor width) and its save-status badge. */}
-      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'calc(var(--besser-properties-panel-width, 0px) + var(--app-preview-width, 0px))', transition: 'margin-right 0.2s ease' }}>
+      <div ref={containerRef} className={cn('fixed bottom-[14px]', activeDiagramType === 'GUINoCodeDiagram' ? 'right-[calc(15vw+1rem)]' : 'right-[15px] max-sm:bottom-[58px] max-sm:right-[10px]')} style={{ zIndex: Z_INDEX.NOTIFICATION, marginRight: 'var(--besser-properties-panel-width, 0px)', transition: 'margin-right 0.2s ease' }}>
         {/* ── Chat card ── */}
         <Card
           id="assistant-widget-panel"
