@@ -67,6 +67,10 @@ export interface WorkspaceTopBarProps {
   projectNameDraft: string;
   onProjectNameDraftChange: (value: string) => void;
   onProjectRename: () => void;
+  /** Whether the assistant drawer is open (the "Describe" view). */
+  isAssistantOpen?: boolean;
+  /** Opens or closes the assistant drawer; undefined hides the Model | Describe switch. */
+  onAssistantOpenChange?: (open: boolean) => void;
   /** Mobile navigation drawer (below md). */
   isMobileNavOpen: boolean;
   onOpenMobileNav: () => void;

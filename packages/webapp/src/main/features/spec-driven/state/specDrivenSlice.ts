@@ -27,6 +27,7 @@
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
 import { CHECKS_OFF_FIELD } from '../types';
 import type {
+  SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
   SpecDrivenEvent,
   SpecDrivenMessageState,
@@ -248,6 +249,21 @@ export function unresolvedBlockerCount(run: {
   return Math.max(0, (run.blockerCount ?? 0) - run.notConfirmedCount);
 }
 
+const CHECKLIST_STATES: ReadonlySet<string> = new Set(['open', 'done', 'blocked', 'dropped']);
+
+/** The well-formed items of a `checklist` event. */
+const readChecklist = (raw: unknown): SpecDrivenChecklistItem[] =>
+  Array.isArray(raw)
+    ? raw.filter(
+        (item): item is SpecDrivenChecklistItem =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof item.id === 'number' &&
+          typeof item.text === 'string' &&
+          CHECKLIST_STATES.has(item.state),
+      )
+    : [];
+
 /** A phase event's run totals at its start, or undefined from an older backend. */
 const readRunTotals = (event: {
   usd?: number | null;
@@ -375,7 +391,23 @@ export function applySpecDrivenEvent(
         },
       };
     }
+    case 'checklist': {
+      return { ...card, checklist: readChecklist(event.items) };
+    }
+    case 'tool_finished':
     case 'tool_call': {
+      if (event.callId) {
+        for (const [phaseIndex, phase] of card.phases.entries()) {
+          const index = phase.toolCalls.findIndex(call => call.callId === event.callId);
+          if (index < 0) continue;
+          if (event.event === 'tool_call' || phase.toolCalls[index].status === event.status) return card;
+          const toolCalls = [...phase.toolCalls];
+          toolCalls[index] = { ...toolCalls[index], status: event.status };
+          const phases = [...card.phases];
+          phases[phaseIndex] = { ...phase, toolCalls };
+          return { ...card, phases };
+        }
+      }
       const phases = [...card.phases];
       if (phases.length === 0) {
         phases.push({ phase: 'working', label: 'Working', message: '', toolCalls: [] });
@@ -385,17 +417,22 @@ export function applySpecDrivenEvent(
         ...last,
         toolCalls: [
           ...last.toolCalls,
-          { turn: event.turn, tool: event.tool, summary: event.summary, detail: event.detail },
+          {
+            turn: event.turn, tool: event.tool,
+            ...(event.callId && { callId: event.callId, status: event.status }),
+            ...(event.event === 'tool_call' && { summary: event.summary, detail: event.detail }),
+          },
         ],
       };
-      return { ...card, phases };
+      return { ...card, phases, noteBreak: true };
     }
     case 'text': {
-      return { ...card, text: card.text + event.delta };
+      const noteStart = card.noteBreak ? card.text.length : card.noteStart;
+      return { ...card, text: card.text + event.delta, noteStart, noteBreak: false };
     }
     case 'model_update': {
       const note = event.reason === 'quota_exhausted'
-        ? 'The free daily quota was exhausted, so the run continued on the fallback model.'
+        ? "The free model's usage limit was reached, so the run continued on the fallback model."
         : event.reason === 'primary_unavailable'
           ? 'The primary model was unavailable.'
           : 'The serving model changed mid-run.';
@@ -414,6 +451,11 @@ export function applySpecDrivenEvent(
         costUsd: event.usd,
         elapsedSeconds: event.elapsedSeconds,
         turns: typeof event.turns === 'number' ? event.turns : card.turns,
+        // A running total from the backend; never shrinks, absent or 0 shows nothing.
+        ...(typeof event.droppedEvents === 'number' && event.droppedEvents > (card.droppedEvents ?? 0)
+          && { droppedEvents: Math.trunc(event.droppedEvents) }),
+        ...(typeof event.lostEvents === 'number' && event.lostEvents > (card.lostEvents ?? 0)
+          && { lostEvents: Math.trunc(event.lostEvents) }),
       };
     }
     case 'findings': {
@@ -474,6 +516,7 @@ export function applySpecDrivenEvent(
             event.unverifiedReason.trim() && { unverifiedReason: event.unverifiedReason.trim() }),
         }),
         ...(checksOff && { checksOff }),
+        ...(event.finishedEarly === true && { finishedEarly: true }),
         generatorUsed:
           typeof event.recipe?.generator_used === 'string'
             ? event.recipe.generator_used
@@ -520,6 +563,9 @@ export function applySpecDrivenEvent(
         changedFiles: Array.isArray(event.changedFiles) ? event.changedFiles : undefined,
         changedFileCount: typeof event.changedFileCount === 'number' ? event.changedFileCount : undefined,
         modelChanges: Array.isArray(event.modelChanges) ? event.modelChanges : undefined,
+        ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
+          updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
+        }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card
@@ -549,6 +595,8 @@ export function applySpecDrivenEvent(
         ...card,
         status: 'error',
         step: undefined,
+        // Only a run the server lost (restart) or gave up on (disconnect) carries it.
+        ...(event.resumeAvailable === true ? { resumable: true } : {}),
         warnings: [
           ...card.warnings,
           { code: event.code, message: event.message, severity: 'error' as const },

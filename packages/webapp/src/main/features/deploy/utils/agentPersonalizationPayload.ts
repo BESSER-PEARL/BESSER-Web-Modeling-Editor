@@ -1,8 +1,9 @@
-import { UMLDiagramType } from '@besser/wme';
+import { UMLDiagramType, isV3Format } from '@besser/wme';
 import type { UMLModel } from '@besser/wme';
 import type { BesserProject } from '../../../shared/types/project';
 import { getActiveDiagram, isUMLModel } from '../../../shared/types/project';
 import { LocalStorageRepository } from '../../../shared/services/storage/local-storage-repository';
+import { normalizeUmlModelSnapshot } from '../../../shared/services/storage/migrate-uml-v3-to-v4';
 import { resolveAgentModelsForGeneration } from '../../../shared/services/agent-variants/agent-variants-service';
 import { aggregateProfilePersonalization } from '../../../shared/utils/personalization-aggregation';
 import {
@@ -18,6 +19,19 @@ export interface PersonalizationMappingEntry {
   user_profile: Record<string, unknown>;
   agent_model: Record<string, unknown>;
 }
+
+/**
+ * A stored snapshot (variant, base model, saved profile) may predate the v4
+ * migration: lift it rather than drop it or post v3 to the v4 backend.
+ */
+const asV4 = (model: unknown): unknown => {
+  if (!model || !isV3Format(model, { projectModel: true })) return model;
+  try {
+    return normalizeUmlModelSnapshot(model);
+  } catch {
+    return model;
+  }
+};
 
 /** True when a project profile contains an authored personalization spec. */
 export const hasPersonalizationVariants = (project: BesserProject | null | undefined): boolean => {
@@ -57,8 +71,9 @@ export const buildPersonalizationMapping = (
   const localProfiles = LocalStorageRepository.getUserProfiles();
   const userModels: UMLModel[] = [];
   for (const profile of localProfiles) {
-    if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-      userModels.push(profile.model as UMLModel);
+    const model = asV4(profile.model);
+    if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+      userModels.push(model as UMLModel);
     }
   }
   for (const diagram of project.diagrams?.UserDiagram ?? []) {

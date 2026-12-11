@@ -1,5 +1,7 @@
 import { aggregateProfilePersonalization, mergeProfileModels, usesProfileAuthoredPersonalization } from '../../shared/utils/personalization-aggregation';
 import { splitUserDiagramIntoProfiles, uniquifyNames, mergeSingletonBoxes, reinjectHiddenContainers } from '../../shared/utils/user-profile-graph';
+// Stored profiles, bases and variants may predate the v4 migration.
+import { normalizeUmlModelSnapshot as asV4 } from '../../shared/services/storage/migrate-uml-v3-to-v4';
 /**
  * useGeneratorExecution
  *
@@ -17,9 +19,9 @@ import { splitUserDiagramIntoProfiles, uniquifyNames, mergeSingletonBoxes, reinj
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ApollonEditor, UMLDiagramType, UMLModel } from '@besser/wme';
-import { useTranslation } from 'react-i18next';
+import { BesserEditor, UMLDiagramType, UMLModel } from '@besser/wme';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 
 import { useAppDispatch } from '../../app/store/hooks';
 import { notifyError, reportError } from '../../shared/services/errors/reportError';
@@ -78,6 +80,7 @@ import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
 import { prepareAgentModelForBackend } from '../../shared/utils/projectExportUtils';
 import type { GeneratorType } from '../../shared/types/workspace-types';
 import i18n from '../../shared/i18n';
+import { countModelElements } from '../../shared/utils/modelElementCount';
 import {
   buildAllWebAppVersions,
   collectVariantProfiles,
@@ -131,9 +134,9 @@ function isUMLModelEmpty(diagram: ProjectDiagram | undefined): boolean {
   if (!diagram || !diagram.model) return true;
   if (!isUMLModel(diagram.model)) return true;
   const model = diagram.model;
-  const elementCount = model.elements ? Object.keys(model.elements).length : 0;
-  const relationshipCount = model.relationships ? Object.keys(model.relationships).length : 0;
-  return elementCount === 0 && relationshipCount === 0;
+  const nodeCount = Array.isArray(model.nodes) ? model.nodes.length : 0;
+  const edgeCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  return nodeCount === 0 && edgeCount === 0;
 }
 
 function isGuiModelEmpty(guiModel: GrapesJSProjectData | undefined): boolean {
@@ -163,32 +166,47 @@ function didValidationPass(result: any): boolean {
 
 // ─── Model metrics for analytics ────────────────────────────────────────────
 
-function getModelMetrics(project: BesserProject | undefined): ModelMetrics {
+export function getModelMetrics(project: BesserProject | undefined): ModelMetrics {
   const empty = { elements_count: 0, classes_count: 0, abstract_classes_count: 0, attributes_count: 0, methods_count: 0, enumerations_count: 0, relationships_count: 0, total_size: 0 };
   if (!project) return empty;
   const diagram = getActiveDiagram(project, project.currentDiagramType);
   const model = diagram?.model as any;
-  if (!model || !model.elements) return empty;
+  if (!model || !Array.isArray(model.nodes)) return empty;
 
-  const elements = model.elements ? Object.values(model.elements) as any[] : [];
-  const countByType = (types: string[]) => elements.filter((el) => types.includes(el.type)).length;
+  // v4 collapsed ClassAttribute / ClassMethod into rows on the parent class's
+  // node.data.attributes / node.data.methods. We count those by walking nodes
+  // of type 'class' and summing the row arrays.
+  const nodes: any[] = Array.isArray(model.nodes) ? model.nodes : [];
+  const countByType = (types: string[]) => nodes.filter((n) => types.includes(n.type)).length;
 
-  const classesCount = countByType(['Class']);
-  const abstractClassesCount = countByType(['AbstractClass']);
-  const attributesCount = countByType(['ClassAttribute']);
-  const methodsCount = countByType(['ClassMethod']);
-  const enumerationsCount = countByType(['Enumeration']);
-  const relationshipsCount = model.relationships ? Object.keys(model.relationships).length : 0;
+  // v4 'class' nodes carry a `data.stereotype` discriminator: 'Abstract',
+  // 'Interface', 'Enumeration' (ClassType casing; older data may be
+  // lowercase), or null/undefined for a plain Class.
+  const classNodes = nodes.filter((n) => n.type === 'class');
+  const stereotypeOf = (n: any): string => String(n?.data?.stereotype ?? '').toLowerCase();
+  const classesCount = classNodes.filter((n) => !n?.data?.stereotype).length;
+  const abstractClassesCount = classNodes.filter((n) => stereotypeOf(n) === 'abstract').length;
+  const enumerationsCount = classNodes.filter((n) => stereotypeOf(n) === 'enumeration').length;
+  // Fall back to counting v3-style standalone attribute/method nodes if the migrator
+  // ever leaves them around (it shouldn't) — defensive against partial models.
+  const attributesCount =
+    classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.attributes) ? n.data.attributes.length : 0), 0) +
+    countByType(['ClassAttribute']);
+  const methodsCount =
+    classNodes.reduce((sum, n) => sum + (Array.isArray(n?.data?.methods) ? n.data.methods.length : 0), 0) +
+    countByType(['ClassMethod']);
+  const relationshipsCount = Array.isArray(model.edges) ? model.edges.length : 0;
+  const elementsCount = countModelElements(model);
 
   return {
-    elements_count: elements.length,
+    elements_count: elementsCount,
     classes_count: classesCount,
     abstract_classes_count: abstractClassesCount,
     attributes_count: attributesCount,
     methods_count: methodsCount,
     enumerations_count: enumerationsCount,
     relationships_count: relationshipsCount,
-    total_size: elements.length + relationshipsCount,
+    total_size: elementsCount + relationshipsCount,
   };
 }
 
@@ -604,7 +622,7 @@ export interface GeneratorConfigState {
 export interface UseGeneratorExecutionReturn {
   isGenerating: boolean;
   /** Passed to WorkspaceShell → onGenerate */
-  handleGenerateRequest: (type: GeneratorType) => Promise<void>;
+  handleGenerateRequest: (type: GeneratorType, config?: Record<string, any>) => Promise<void>;
   /** Passed to WorkspaceShell → onAssistantGenerate  and UMLAgentModeling */
   handleAssistantGenerate: (type: GeneratorType, config?: unknown) => Promise<GenerationResult>;
   /** Passed to WorkspaceShell → onQualityCheck */
@@ -617,7 +635,7 @@ export interface UseGeneratorExecutionReturn {
   isLocalEnvironment: boolean;
 }
 
-export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGeneratorExecutionReturn {
+export function useGeneratorExecution(editor: BesserEditor | undefined): UseGeneratorExecutionReturn {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -627,7 +645,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   const generateCode = useGenerateCode();
   const deployLocally = useDeployLocally();
 
-  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext } = getWorkspaceContext(
+  const { isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext } = getWorkspaceContext(
     currentProject?.currentDiagramType,
   );
 
@@ -780,7 +798,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
   // ── Core execution ─────────────────────────────────────────────────────────
 
   const ensureGuiForAssistantWebAppGeneration = useCallback(
-    async (): Promise<GenerationResult | null> => {
+    async (): Promise<Extract<GenerationResult, { ok: false }> | null> => {
       if (!currentProject) {
         return { ok: false, error: t('generation.toasts.createOrLoadProject') };
       }
@@ -906,6 +924,17 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
           return nnResult;
         }
 
+        if (generatorType === 'bpmn') {
+          if (!isBpmnContext) {
+            reportError(t('generation.toasts.openBpmnEditor'));
+            return { ok: false, error: 'Open a BPMN diagram before exporting BPMN 2.0 XML.', reason: 'wrong_context' };
+          }
+          // Generated by the backend BPMNGenerator, like every other generator.
+          const bpmnResult = await runGen(editor ?? null, 'bpmn', activeDiagramTitle, config as any);
+          if (!mountedRef.current) return { ok: false, error: 'Component unmounted', reason: 'unmounted' };
+          return bpmnResult;
+        }
+
         // Agentic flow: a class-diagram generator was requested while a
         // non-UML tab is active (or no UML editor is mounted). The visible tab
         // is irrelevant to the request — the assistant knows the project has a
@@ -922,8 +951,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             && CLASS_MODEL_GENERATORS.includes(generatorType)) {
           const storedClassDiagram = getActiveDiagram(currentProject, 'ClassDiagram');
           const storedModel = storedClassDiagram?.model as UMLModel | undefined;
-          const hasElements =
-            !!storedModel && Object.keys((storedModel as any).elements ?? {}).length > 0;
+          const hasElements = !!storedModel && Array.isArray((storedModel as any).nodes) && (storedModel as any).nodes.length > 0;
           if (hasElements) {
             // Smart Data Models is the jsonschema generator in smart_data mode
             // (the backend has no 'smartdata' generator), as in the switch below.
@@ -1030,7 +1058,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     },
     [
       currentProject, editor, generateCode, activeDiagram, activeDiagramTitle,
-      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, ensureGuiForAssistantWebAppGeneration, t,
+      isQuantumContext, isGuiContext, isObjectContext, isUserContext, isNNContext, isBpmnContext, ensureGuiForAssistantWebAppGeneration, t,
     ],
   );
 
@@ -1088,7 +1116,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     }
 
     if (isQuantumContext || isGuiContext || currentProject.currentDiagramType === 'QuantumCircuitDiagram') {
-      reportError(t('generation.toasts.comingSoon'));
+      toast.info(t('generation.toasts.qualityCheckUnavailable', 'Quality check is not available for this editor yet.'));
       track('quality_check_failed', { diagram_type: diagramType, reason: 'not_supported' });
       return { executed: false, passed: false };
     }
@@ -1308,9 +1336,16 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
     const resolvedOpenAiModel =
       agentConfig.agentLlmModel === 'other' ? agentConfig.agentCustomLlmModel.trim() : agentConfig.agentLlmModel;
     const defaultLlmNameFromDiagram =
-      diagramConfig && typeof diagramConfig.default_llm_name === 'string' && diagramConfig.default_llm_name
-        ? diagramConfig.default_llm_name
+      diagramConfig && typeof diagramConfig.default_llm_name === 'string' && diagramConfig.default_llm_name.trim()
+        ? diagramConfig.default_llm_name.trim()
         : undefined;
+    // The Runtime tab can drive the LLM either via a named definition
+    // (`llm: { name }` + top-level `default_llm_name`, the multi-LLM path) or
+    // the legacy inline `llm: { provider, model }`. Resolve the named shape —
+    // falling back to `default_llm_name` when only that is set — and forward
+    // it verbatim so standalone agent generation emits the same wire-shape the
+    // BAF backend reads (parity with the personalization path).
+    const namedLlm = agentConfig.agentLlmName.trim() || defaultLlmNameFromDiagram || '';
     const resolvedAgentPlatform =
       agentConfig.agentPlatform === 'websocket' && agentConfig.agentPlatformUseStreamlit
         ? 'streamlit'
@@ -1319,8 +1354,8 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
       agentPlatform: resolvedAgentPlatform,
       intentRecognitionTechnology: agentConfig.intentRecognitionTechnology,
       ...(defaultLlmNameFromDiagram ? { default_llm_name: defaultLlmNameFromDiagram } : {}),
-      ...(agentConfig.agentLlmName
-        ? { llm: { name: agentConfig.agentLlmName } }
+      ...(namedLlm
+        ? { llm: { name: namedLlm }, default_llm_name: defaultLlmNameFromDiagram ?? namedLlm }
         : agentConfig.agentLlmProvider
           ? {
               llm: {
@@ -1341,6 +1376,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
     const profileModels = mergeProfileModels(
       LocalStorageRepository.getUserProfiles()
+        .map((profile) => ({ ...profile, model: asV4(profile.model) }))
         .filter((profile) => isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram)
         .map((profile) => ({ id: profile.id, model: profile.model as UMLModel })),
       (currentProject?.diagrams?.UserDiagram ?? [])
@@ -1357,8 +1393,9 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
 
       const profileByName = new Map<string, { id: string; name: string; model: Record<string, any> }>();
       for (const profile of localProfiles) {
-        if (profile.model && isUMLModel(profile.model) && profile.model.type === UMLDiagramType.UserDiagram) {
-          profileByName.set(profile.name, { id: profile.id, name: profile.name, model: profile.model });
+        const model = asV4(profile.model);
+        if (model && isUMLModel(model) && model.type === UMLDiagramType.UserDiagram) {
+          profileByName.set(profile.name, { id: profile.id, name: profile.name, model });
         }
       }
       for (const profile of projectProfiles) {
@@ -1376,7 +1413,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
           const config = configById.get(entry.agentConfigurationId) || null;
           const variantModel = variantByConfigurationId.get(entry.agentConfigurationId)?.model;
           const fallbackAgentModel = config?.personalizedAgentModel || config?.baseAgentModel || null;
-          const storedAgentModel = variantModel || fallbackAgentModel;
+          const storedAgentModel = asV4(variantModel || fallbackAgentModel);
           const liveAgentModel = activeAgentDiagram && isUMLModel(activeAgentDiagram.model)
             ? (activeAgentDiagram.model as UMLModel) : null;
           const agentModel = storedAgentModel && liveAgentModel
@@ -1399,12 +1436,7 @@ export function useGeneratorExecution(editor: ApollonEditor | undefined): UseGen
             agent_model: prepareAgentModelForBackend(agentModel as UMLModel, activeAgentDiagram ?? null) as Record<string, any>,
           };
         })
-        .filter((entry): entry is {
-          name: string;
-          configuration: (typeof configs)[number]['config'];
-          user_profile: Record<string, any>;
-          agent_model: Record<string, any>;
-        } => Boolean(entry));
+        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
       if (personalizationMapping.length === 0) {
         reportError(t('generation.toasts.noValidPersonalizationMappings'));

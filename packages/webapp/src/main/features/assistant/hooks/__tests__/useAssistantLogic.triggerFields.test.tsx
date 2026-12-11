@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
-import { ApollonEditorProvider } from '../../../editors';
+import { BesserEditorProvider } from '../../../editors';
 
 const fake = vi.hoisted(() => ({
   handleTrigger: vi.fn((_payload: Record<string, unknown>) => Promise.resolve()),
@@ -74,9 +74,9 @@ function renderHarness() {
   });
   render(
     <Provider store={store}>
-      <ApollonEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
+      <BesserEditorProvider value={{ editor: undefined, setEditor: () => {} }}>
         <Harness />
-      </ApollonEditorProvider>
+      </BesserEditorProvider>
     </Provider>,
   );
 }

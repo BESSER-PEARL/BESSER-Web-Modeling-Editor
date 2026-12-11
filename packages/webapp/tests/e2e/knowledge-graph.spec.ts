@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { workspaceSidebar } from './helpers/project';
 
 /**
  * Knowledge Graph diagram — the editor end to end: switching to it, dropping
@@ -113,7 +114,7 @@ test.describe('Knowledge Graph diagram', () => {
   });
 
   test('the sidebar offers the Knowledge Graph settings page', async ({ page }) => {
-    const sidebar = page.getByRole('complementary');
+    const sidebar = workspaceSidebar(page);
     await sidebar.getByRole('button', { name: 'KG Settings' }).click();
 
     await expect(page.getByRole('heading', { name: 'Knowledge Graph Settings' })).toBeVisible();
@@ -209,7 +210,7 @@ test.describe('Knowledge Graph diagram', () => {
 const counts = (page: Page) => page.getByText(/\d+ nodes? · \d+ relations?/);
 
 async function openKnowledgeGraph(page: Page) {
-  const sidebar = page.getByRole('complementary');
+  const sidebar = workspaceSidebar(page);
   await expect(sidebar).toBeVisible({ timeout: 10_000 });
   await sidebar.getByRole('button', { name: 'KG', exact: true }).click();
   await expect(page.getByText('Node types')).toBeVisible({ timeout: 15_000 });

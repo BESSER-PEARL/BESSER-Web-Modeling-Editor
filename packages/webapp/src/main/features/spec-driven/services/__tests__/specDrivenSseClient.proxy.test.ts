@@ -17,7 +17,7 @@
  *   3. after two consecutive stream failures the client stops streaming and
  *      polls plain JSON, which a buffering proxy passes through.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   SPEC_DRIVEN_POLL_REQUEST_TIMEOUT_MS,
@@ -26,6 +26,7 @@ import {
   followSpecDrivenRun,
 } from '../specDrivenSseClient';
 import * as sse from '../../../../shared/api/sseClient';
+import { sessionStorageRunPrincipal } from '../../../../shared/constants/constant';
 
 const RUN_ID = 'b'.repeat(32);
 
@@ -59,6 +60,9 @@ async function drain(events: AsyncGenerator<any, void, void>) {
   }
   return seen;
 }
+
+// The tab already holds its run principal, so the run starts at once.
+beforeEach(() => sessionStorage.setItem(sessionStorageRunPrincipal, 'p'.repeat(43)));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -128,6 +132,34 @@ describe('mode B — the run start must be retried', () => {
       (call) => (call[2]?.headers ?? {})['Idempotency-Key'],
     );
     expect(new Set(keys).size).toBe(2);
+  });
+});
+
+describe('HTTP 422 on the run start (Idempotency-Key reused for a different request)', () => {
+  const rejected = (): AsyncGenerator<never, void, void> =>
+    (async function* () {
+      throw new sse.SseHttpError(422, JSON.stringify({ detail: 'This Idempotency-Key was already used for a different request.' }));
+    })();
+
+  it('is surfaced with its body, not retried, and the next run uses a new key', async () => {
+    const spy = vi.spyOn(sse, 'streamSse');
+    spy.mockImplementationOnce(() => rejected() as any);
+    let caught: unknown;
+    try {
+      for await (const _ of startSpecDrivenRun(startParams() as any).events) void _;
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(sse.SseHttpError);
+    expect((caught as InstanceType<typeof sse.SseHttpError>).status).toBe(422);
+    expect((caught as InstanceType<typeof sse.SseHttpError>).body).toContain('different request');
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    spy.mockImplementation(() => streamOf([{ event: 'done', sequence: 1 }]) as any);
+    await drain(startSpecDrivenRun(startParams() as any).events);
+    const keys = spy.mock.calls.map((call) => (call[2]?.headers ?? {})['Idempotency-Key']);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
   });
 });
 

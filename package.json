@@ -1,6 +1,6 @@
 {
   "name": "besser_wme_standalone",
-  "version": "8.11.0",
+  "version": "9.0.0",
   "private": true,
   "repository": "git@github.com:BESSER/BESSER_WME_standalone.git",
   "license": "MIT",
@@ -15,7 +15,7 @@
   "workspaces": [
     "packages/server",
     "packages/webapp",
-    "packages/editor"
+    "packages/library"
   ],
   "scripts": {
     "dev": "npm run start --workspace=webapp",

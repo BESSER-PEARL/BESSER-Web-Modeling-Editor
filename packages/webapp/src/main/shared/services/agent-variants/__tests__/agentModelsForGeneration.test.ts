@@ -9,15 +9,24 @@ import { resolveAgentModelsForGeneration, withSharedAgentComponents } from '../a
 
 const LLM = { id: 'llm1', type: 'AgentLLM', name: 'gpt-6-luna', provider: 'openai' };
 const agentModel = (greeting: string, components: Record<string, any>) => ({
+  version: '4.0.0',
+  type: 'AgentDiagram',
+  nodes: [{ id: 's1', type: 'AgentState', position: { x: 0, y: 0 }, width: 160, height: 80, data: { name: greeting } }],
+  edges: [],
+  components,
+}) as any;
+/** The same agent as the old (v3) editor stored it, e.g. a base model saved before the upgrade. */
+const agentModelV3 = (greeting: string, components: Record<string, any>) => ({
   version: '3.0.0',
   type: 'AgentDiagram',
   size: { width: 100, height: 100 },
   interactive: { elements: {}, relationships: {} },
   assessments: {},
-  elements: { s1: { id: 's1', type: 'AgentState', name: greeting } },
+  elements: { s1: { id: 's1', type: 'AgentState', name: greeting, owner: null, bounds: { x: 0, y: 0, width: 160, height: 80 } } },
   relationships: {},
   components,
 }) as any;
+const stateName = (model: any) => model.nodes.find((n: any) => n.id === 's1').data.name;
 const intent = (name: string) => ({ i1: { id: 'i1', type: 'AgentIntent', name } });
 
 const variant = (id: string, profileName: string, model: any) => ({
@@ -52,8 +61,8 @@ describe('agent models for generation', () => {
     expect(llmNames(resolved.variantModelByProfileName.get('def'))).toEqual(['gpt-6-luna']);
     expect((resolved.variantModelByProfileName.get('def') as any).components.i1.name).toBe('hello');
     // the open variant is the live model, with its unsaved edits
-    expect((resolved.variantModelByProfileName.get('kid') as any).elements.s1.name).toBe('kid-live');
-    expect((resolved.base as any).elements.s1.name).toBe('base');
+    expect(stateName(resolved.variantModelByProfileName.get('kid'))).toBe('kid-live');
+    expect(stateName(resolved.base)).toBe('base');
   });
 
   it('uses the live model as the base when the base is open', () => {
@@ -65,7 +74,7 @@ describe('agent models for generation', () => {
 
     const resolved = resolveAgentModelsForGeneration(diagram)!;
 
-    expect((resolved.base as any).elements.s1.name).toBe('base-live');
+    expect(stateName(resolved.base)).toBe('base-live');
     expect(llmNames(resolved.base)).toEqual(['gpt-6-luna']);
   });
 
@@ -75,5 +84,23 @@ describe('agent models for generation', () => {
 
     expect(llmNames(result)).toEqual(['gpt-6-luna']);
     expect((result as any).components.i1.name).toBe('hello');
+  });
+
+  it('lifts a base model the old editor stored in v3 before using it', () => {
+    storage.base = agentModelV3('base', intent('greeting'));
+    const diagram = {
+      id: 'agent',
+      model: agentModel('kid-live', { ...intent('salut'), llm1: LLM }),
+      config: {
+        activePersonalizedVariantId: 'v-kid',
+        personalizedVariants: [variant('v-def', 'def', agentModel('def', intent('hello')))],
+      },
+    } as any;
+
+    const resolved = resolveAgentModelsForGeneration(diagram)!;
+
+    expect(stateName(resolved.base)).toBe('base');
+    expect(stateName(resolved.variantModelByProfileName.get('def'))).toBe('def');
+    expect(llmNames(resolved.variantModelByProfileName.get('def'))).toEqual(['gpt-6-luna']);
   });
 });

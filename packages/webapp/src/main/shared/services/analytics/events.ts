@@ -93,7 +93,8 @@ export interface AnalyticsEvents {
 
   // ── Interface choice and projects ──
   interface_chosen: { interface: InterfaceMode; source: InterfaceChoiceSource; remembered?: boolean };
-  project_created: { interface: InterfaceMode; via: ProjectCreationSource };
+  /** `file_read`: for `url_import`, how the `?buml=` file was read (the public raw URL, or the user's GitHub sign-in). */
+  project_created: { interface: InterfaceMode; via: ProjectCreationSource; file_read?: 'raw' | 'github_session' };
 
   // ── Spec-Driven Agent ──
   /** A run was asked for but could not start. `needs_key` opens the key dialog. */
@@ -195,7 +196,19 @@ export interface AnalyticsEvents {
     generator_type: string;
     diagram_type?: string;
     source?: 'menu' | 'assistant';
-    reason: 'no_project' | 'wrong_context' | 'no_editor' | 'gui_empty' | 'auto_gui' | 'invalid_input' | 'validation' | 'request' | 'exception';
+    reason:
+      | 'no_project'
+      | 'wrong_context'
+      | 'no_editor'
+      | 'gui_empty'
+      | 'auto_gui'
+      | 'invalid_input'
+      | 'validation'
+      | 'request'
+      | 'exception'
+      // A personalized web app whose read-aloud audio could not be made, and the user did not go on without it.
+      | 'read_aloud_audio_unavailable'
+      | 'read_aloud_audio_declined';
     duration_ms?: number;
   } & Partial<ErrorProperties>;
   /** The user chose not to run a generator: fix the validation warnings first. Not a failure. */
@@ -210,6 +223,8 @@ export interface AnalyticsEvents {
     diagram_type?: string;
     reason: 'no_project' | 'not_supported' | 'no_diagram' | 'empty_diagram' | 'exception';
   } & Partial<ErrorProperties>;
+  /** A finding of the quality-check panel clicked: its elements selected and centred. */
+  quality_check_finding_focused: { severity: 'error' | 'warning' | 'info'; element_count: number };
   /** Local deploy refused before it started (no diagram open, invalid names). */
   local_deploy_blocked: { generator_type: string; reason: 'no_diagram' | 'invalid_input' | 'validation' | 'warnings_declined' | 'request' };
   local_deploy_succeeded: { duration_ms: number };
@@ -237,7 +252,12 @@ export interface AnalyticsEvents {
   } & Partial<ErrorProperties>;
 
   // ── Projects, diagrams, import and export ──
-  project_creation_failed: { via: ProjectCreationSource; reason?: 'request' | 'import' | 'invalid_input' | 'exception' } & Partial<ErrorProperties>;
+  /** `not_found`: a `?buml=` file neither the public URL nor the user's GitHub sign-in could read;
+   *  `needs_sign_in`: it may be private and the user was asked to connect GitHub. */
+  project_creation_failed: {
+    via: ProjectCreationSource;
+    reason?: 'request' | 'import' | 'invalid_input' | 'exception' | 'not_found' | 'needs_sign_in';
+  } & Partial<ErrorProperties>;
   project_opened: { source: 'hub' | 'startup' };
   project_open_failed: { source: 'hub' | 'startup' } & ErrorProperties;
   project_deleted: { remaining_projects: number };
