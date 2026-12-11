@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle, ChevronDown } from 'lucide-react';
+import { CheckCircle, ChevronDown, ListChecks, ScanSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -93,15 +93,18 @@ export const QualityCheckMenu: React.FC<QualityCheckMenuProps> = ({
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className={`gap-2 ${outlineButtonClass}`} aria-label={qualityLabel}>
             {qualityButtonContent}
-            <ChevronDown className="hidden size-3 opacity-50 2xl:block" aria-hidden="true" />
+            {/* Same rule as File, Generate, Deploy and Help: a menu shows its chevron from md. */}
+            <ChevronDown className="hidden size-3 opacity-50 md:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>
       <DropdownMenuContent align="end" className="min-w-[170px]">
         <DropdownMenuItem onSelect={() => void onQualityCheck()}>
+          <ListChecks className="mr-2 size-4" />
           {t('topbar.quality.syntacticCheck')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void onSemanticCheck()}>
+          <ScanSearch className="mr-2 size-4" />
           {t('topbar.quality.semanticCheck')}
         </DropdownMenuItem>
       </DropdownMenuContent>

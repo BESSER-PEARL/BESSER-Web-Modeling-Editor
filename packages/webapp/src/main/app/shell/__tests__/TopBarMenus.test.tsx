@@ -166,6 +166,18 @@ describe('QualityCheckMenu', () => {
     expect(onSemanticCheck).toHaveBeenCalledTimes(1);
     expect(onQualityCheck).toHaveBeenCalledTimes(1);
   });
+
+  it('reads as a menu like the others: a chevron from md, and an icon on each item', () => {
+    withTooltips(<QualityCheckMenu outlineButtonClass="" onQualityCheck={vi.fn()} onSemanticCheck={vi.fn()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Quality Check' });
+    const fileLike = 'hidden size-3 opacity-50 md:block';
+    expect(trigger.querySelector('svg.lucide-chevron-down')?.getAttribute('class')).toContain(fileLike);
+    openMenu('Quality Check');
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item.querySelector('svg')).not.toBeNull();
+  });
 });
 
 describe('TopBarUtilities', () => {
