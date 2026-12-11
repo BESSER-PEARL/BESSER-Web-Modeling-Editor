@@ -1,7 +1,7 @@
 /**
- * The agent's Personalize entry lives in the sidebar's Agent group, not in the
- * top bar, which keeps only controls every diagram shares. The GUI editor's
- * Personalize button is a different feature and stays.
+ * The whole top bar: which controls it carries and in what order. The agent's
+ * Personalize entry lives in the sidebar's Agent group, not here; the GUI
+ * editor's Personalize button is a different feature and stays.
  */
 
 import React from 'react';
@@ -25,7 +25,7 @@ beforeAll(() => {
   }
 });
 
-const renderTopBar = (activeDiagramType: SupportedDiagramType) => {
+const renderTopBar = (activeDiagramType: SupportedDiagramType, overrides: Partial<WorkspaceTopBarProps> = {}) => {
   const props = {
     isDarkTheme: false,
     headerBackgroundClass: '',
@@ -69,6 +69,7 @@ const renderTopBar = (activeDiagramType: SupportedDiagramType) => {
     mobileNavTriggerRef: React.createRef<HTMLButtonElement>(),
     // What the shell used to pass for the top bar's agent button.
     onOpenPersonalizeDialog: vi.fn(),
+    ...overrides,
   } as unknown as WorkspaceTopBarProps;
   return render(
     <TooltipProvider>
@@ -86,5 +87,37 @@ describe('WorkspaceTopBar Personalize', () => {
   it('keeps the GUI editor its own Personalize button', () => {
     renderTopBar('GUINoCodeDiagram');
     expect(screen.getByRole('button', { name: 'Personalize' })).toBeInTheDocument();
+  });
+});
+
+describe('WorkspaceTopBar order (#911)', () => {
+  const position = (name: string | RegExp) => {
+    const buttons = screen.getAllByRole('button');
+    return buttons.indexOf(screen.getByRole('button', { name }));
+  };
+
+  it('puts every function before Help: File, Generate, Deploy, Quality check, Help', () => {
+    renderTopBar('ClassDiagram', { showQualityCheck: true });
+
+    const order = ['File', 'Generate', 'Deploy', 'Quality Check', 'Help'].map((name) => position(name));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order.every((index) => index >= 0)).toBe(true);
+  });
+
+  it('puts the agent variant choice between Deploy and Quality check', () => {
+    renderTopBar('AgentDiagram', { showQualityCheck: true, showAgentVariantSelector: true });
+
+    const select = screen.getByRole('combobox', { name: 'Select agent model variant' });
+    const deploy = screen.getByRole('button', { name: 'Deploy' });
+    const quality = screen.getByRole('button', { name: 'Quality Check' });
+    expect(deploy.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(select.compareDocumentPosition(quality) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('puts Help right after Deploy where there is no Quality check', () => {
+    renderTopBar('GUINoCodeDiagram', { showQualityCheck: false });
+
+    expect(position('Help')).toBeGreaterThan(position('Deploy'));
+    expect(screen.queryByRole('button', { name: /Quality Check/ })).toBeNull();
   });
 });

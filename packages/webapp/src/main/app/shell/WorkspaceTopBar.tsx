@@ -11,6 +11,8 @@ import { GenerateMenu } from './menus/GenerateMenu';
 import { GuiVariantSelector } from './menus/GuiVariantSelector';
 import { HelpMenu } from './menus/HelpMenu';
 import { MoreMenu } from './menus/MoreMenu';
+import { AgentVariantSelect } from './menus/AgentVariantSelect';
+import { QualityCheckMenu } from './menus/QualityCheckMenu';
 import { TopBarUtilities } from './menus/TopBarUtilities';
 import type { WorkspaceTopBarProps } from './topbar-types';
 
@@ -104,9 +106,6 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
     : 0;
   const showXlLabels: boolean | undefined = showAgentVariantSelector
     ? headerWidth >= 1280 + extraVariantWidth
-    : undefined;
-  const show2xlLabels: boolean | undefined = showAgentVariantSelector
-    ? headerWidth >= 1536 + extraVariantWidth
     : undefined;
 
   return (
@@ -213,7 +212,8 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               <span className={showXlLabels !== undefined ? (showXlLabels ? '' : 'hidden') : 'hidden xl:inline'}>{t('personalizationOverview.title')}</span>
             </Button>
           )}
-          {/* Below sm these fold into the More menu */}
+          {/* Below sm Deploy and Help fold into the More menu. Functions first (Quality check
+              before Help), then the utilities after the divider. */}
           <div className="hidden sm:contents">
             <DeployMenu
               outlineButtonClass={outlineButtonClass}
@@ -224,6 +224,24 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               onGitHubLogin={onGitHubLogin}
               onOpenDeployDialog={onOpenDeployDialog}
             />
+          </div>
+          {showAgentVariantSelector && (
+            <AgentVariantSelect
+              agentVariantOptions={agentVariantOptions}
+              activeAgentVariantId={activeAgentVariantId}
+              onAgentVariantChange={onAgentVariantChange}
+            />
+          )}
+          {showQualityCheck && (
+            <QualityCheckMenu
+              outlineButtonClass={outlineButtonClass}
+              qualityCheckState={qualityCheckState}
+              showXlLabels={showXlLabels}
+              onQualityCheck={onQualityCheck}
+              onSemanticCheck={onSemanticCheck}
+            />
+          )}
+          <div className="hidden sm:contents">
             <HelpMenu
               outlineButtonClass={outlineButtonClass}
               onOpenHelpDialog={onOpenHelpDialog}
@@ -235,7 +253,6 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
           </div>
           <span aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-border/60 sm:block" />
           <TopBarUtilities
-            showQualityCheck={showQualityCheck}
             outlineButtonClass={outlineButtonClass}
             isDarkTheme={isDarkTheme}
             isAuthenticated={isAuthenticated}
@@ -243,15 +260,6 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             githubLoading={githubLoading}
             hasStarred={hasStarred}
             starLoading={starLoading}
-            qualityCheckState={qualityCheckState}
-            onQualityCheck={onQualityCheck}
-            onSemanticCheck={onSemanticCheck}
-            showAgentVariantSelector={showAgentVariantSelector}
-            agentVariantOptions={agentVariantOptions}
-            activeAgentVariantId={activeAgentVariantId}
-            onAgentVariantChange={onAgentVariantChange}
-            showXlLabels={showXlLabels}
-            show2xlLabels={show2xlLabels}
             onToggleTheme={onToggleTheme}
             onGitHubLogin={onGitHubLogin}
             onGitHubLogout={onGitHubLogout}

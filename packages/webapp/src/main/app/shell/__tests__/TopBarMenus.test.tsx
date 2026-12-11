@@ -6,6 +6,7 @@ import { GenerateMenu } from '../menus/GenerateMenu';
 import { FileMenu } from '../menus/FileMenu';
 import { MoreMenu } from '../menus/MoreMenu';
 import { TopBarUtilities } from '../menus/TopBarUtilities';
+import { QualityCheckMenu } from '../menus/QualityCheckMenu';
 import { LanguageSelector } from '../LanguageSelector';
 import type { SupportedDiagramType } from '../../../shared/types/project';
 
@@ -145,33 +146,32 @@ describe('MoreMenu', () => {
   });
 });
 
-describe('TopBarUtilities', () => {
+describe('QualityCheckMenu', () => {
   it('names the quality check button with its title and state', () => {
-    withTooltips(
-      <TopBarUtilities
-        showQualityCheck
-        outlineButtonClass=""
-        isDarkTheme={false}
-        isAuthenticated={false}
-        githubLoading={false}
-        hasStarred={false}
-        starLoading={false}
-        qualityCheckState="valid"
-        onQualityCheck={vi.fn()}
-        onToggleTheme={vi.fn()}
-        onGitHubLogin={vi.fn()}
-        onGitHubLogout={vi.fn()}
-        onToggleStar={vi.fn()}
-      />,
-    );
+    withTooltips(<QualityCheckMenu outlineButtonClass="" qualityCheckState="valid" onQualityCheck={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Quality Check: Validated' })).toBeInTheDocument();
   });
 
+  it('offers the syntactic and semantic checks in a menu when a semantic check is given', () => {
+    const onQualityCheck = vi.fn();
+    const onSemanticCheck = vi.fn();
+    withTooltips(<QualityCheckMenu outlineButtonClass="" onQualityCheck={onQualityCheck} onSemanticCheck={onSemanticCheck} />);
+
+    openMenu('Quality Check');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Semantic check' }));
+    openMenu('Quality Check');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Syntactic check' }));
+
+    expect(onSemanticCheck).toHaveBeenCalledTimes(1);
+    expect(onQualityCheck).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TopBarUtilities', () => {
   it('renders the single GitHub control with the sign-in state', () => {
     withTooltips(
       <TopBarUtilities
-        showQualityCheck={false}
         outlineButtonClass=""
         isDarkTheme={false}
         isAuthenticated
@@ -179,7 +179,6 @@ describe('TopBarUtilities', () => {
         githubLoading={false}
         hasStarred
         starLoading={false}
-        onQualityCheck={vi.fn()}
         onToggleTheme={vi.fn()}
         onGitHubLogin={vi.fn()}
         onGitHubLogout={vi.fn()}
@@ -191,35 +190,5 @@ describe('TopBarUtilities', () => {
     expect(screen.getByTestId('github-menu')).toHaveTextContent('signed in as ana');
     // What's new moved to the sidebar's foot (#911).
     expect(screen.queryByRole('button', { name: /What's new/ })).toBeNull();
-  });
-
-  it('offers the syntactic and semantic checks in a menu when a semantic check is given', () => {
-    const onQualityCheck = vi.fn();
-    const onSemanticCheck = vi.fn();
-    withTooltips(
-      <TopBarUtilities
-        showQualityCheck
-        outlineButtonClass=""
-        isDarkTheme={false}
-        isAuthenticated={false}
-        githubLoading={false}
-        hasStarred={false}
-        starLoading={false}
-        onQualityCheck={onQualityCheck}
-        onSemanticCheck={onSemanticCheck}
-        onToggleTheme={vi.fn()}
-        onGitHubLogin={vi.fn()}
-        onGitHubLogout={vi.fn()}
-        onToggleStar={vi.fn()}
-      />,
-    );
-
-    openMenu('Quality Check');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Semantic check' }));
-    openMenu('Quality Check');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Syntactic check' }));
-
-    expect(onSemanticCheck).toHaveBeenCalledTimes(1);
-    expect(onQualityCheck).toHaveBeenCalledTimes(1);
   });
 });
