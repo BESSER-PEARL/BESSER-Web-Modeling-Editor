@@ -755,6 +755,13 @@ describe("ClassEditPanel — attribute precision", () => {
     expect(getAttr(store).precision).toBe(2)
   })
 
+  it("does not store a negative precision on a row without one", () => {
+    const { store } = renderPanel([precisionAttr()])
+    fireEvent.change(screen.getByLabelText("Precision"), { target: { value: "-3" } })
+
+    expect(getAttr(store).precision).toBeUndefined()
+  })
+
   it("opens the details of a row whose precision is 0", () => {
     renderPanel([precisionAttr({ isDerived: false, precision: 0 })])
 
