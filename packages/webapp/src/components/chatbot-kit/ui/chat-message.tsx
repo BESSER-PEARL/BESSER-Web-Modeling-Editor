@@ -249,11 +249,12 @@ export interface ChatMessageProps extends Message {
   testApp?: SpecDrivenTestApp
 }
 
-/** Deploy a finished run's app as the project's test app (the shell does it, see `requestTestApp`). */
+/** Deploy a finished run's app as the project's test app, or show that app (the shell does both, see `requestTestApp`). */
 export interface SpecDrivenTestApp {
   /** The project already has a test app: a clean run updates it by itself. */
   hasApp: boolean
   onDeploy: (runId: string) => void
+  onShow: () => void
 }
 
 /* ------------------------------------------------------------------ */
@@ -2080,8 +2081,8 @@ function SpecDrivenCard({
       !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
     // A stopped run's checks ran only if it had reached them.
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
-    // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`); the first test app,
-    // a public link, only ever comes from this click.
+    // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`), so its card opens
+    // that app; the first test app, a public link, only ever comes from a click on "Try the app".
     // As the automatic update decides: the real blockers where the backend tells them apart.
     const testAppBlockers =
       unresolvedBlockerCount({
@@ -2097,7 +2098,7 @@ function SpecDrivenCard({
           ? "try"
           : isIncomplete || testAppBlockers > 0
             ? "update"
-            : null
+            : "open"
         : null
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
@@ -2290,12 +2291,16 @@ function SpecDrivenCard({
               <Button
                 type="button"
                 size="xs"
-                variant={testAppAction === "try" ? "default" : "outline"}
-                onClick={() => testApp.onDeploy(runId)}
+                variant={testAppAction === "update" ? "outline" : "default"}
+                onClick={() => (testAppAction === "open" ? testApp.onShow() : testApp.onDeploy(runId))}
                 title={testAppAction === "update" ? t("deploy.testLink.updateAnywayHint") : undefined}
               >
                 <AppWindow />
-                {testAppAction === "try" ? t("deploy.testLink.tryApp") : t("deploy.testLink.updateAnyway")}
+                {testAppAction === "try"
+                  ? t("deploy.testLink.tryApp")
+                  : testAppAction === "open"
+                    ? t("deploy.testLink.openApp")
+                    : t("deploy.testLink.updateAnyway")}
               </Button>
             ) : null}
           </span>

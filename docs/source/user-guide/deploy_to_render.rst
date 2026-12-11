@@ -90,8 +90,9 @@ The test app can also be the app a Spec-Driven Agent run wrote. A finished
 run's card offers **Try the app**, which deploys it and shows it beside the
 model. That app keeps the stack the agent wrote; a test link runs it when it has
 a FastAPI backend and a Vite frontend. Once the project has a test app, every run that finishes without
-blockers updates it by itself; a run that reports problems offers **Update the
-test app anyway** instead. The current version stays online during an update and
+blockers updates it by itself, and its card offers **Open the test app**, also
+after a reload; a run that reports problems offers **Update the test app anyway**
+instead. The current version stays online during an update and
 keeps running if the update fails. A run's files stay on the server for about 30
 minutes, so its app can be deployed only soon after the run. **Get a test link**
 replaces an app the agent wrote only after you confirm.

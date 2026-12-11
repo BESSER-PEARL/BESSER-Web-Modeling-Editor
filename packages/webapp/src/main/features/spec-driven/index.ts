@@ -1,5 +1,6 @@
 export {
   claimRunSlot,
+  clearShowTestAppRequest,
   clearTestAppRequest,
   closePushDialog,
   openByokDialog,

@@ -650,12 +650,14 @@ export interface SpecDrivenState {
   lastRunByProject: Record<string, { runId: string; at: number }>;
   /**
    * The project's test app as the shell publishes it, so a run card can offer
-   * "Try the app" (no app yet) or "Update the test app anyway"; null while
-   * test links are off.
+   * "Try the app" (no app yet), "Open the test app" or "Update the test app
+   * anyway"; null while test links are off.
    */
   testApp: { hasApp: boolean } | null;
   /** A finished run's app to deploy as the test app, until the shell takes it. */
   testAppRequest: TestAppRequest | null;
+  /** A run card asked to show the project's test app, until the shell shows it. */
+  testAppShowRequested: boolean;
 }
 
 /**
@@ -691,6 +693,7 @@ const initialState: SpecDrivenState = {
   lastRunByProject: {},
   testApp: null,
   testAppRequest: null,
+  testAppShowRequested: false,
 };
 
 /** Error codes that are non-terminal warnings — the stream continues. */
@@ -844,6 +847,12 @@ const specDrivenSlice = createSlice({
     clearTestAppRequest(state) {
       state.testAppRequest = null;
     },
+    requestShowTestApp(state) {
+      state.testAppShowRequested = true;
+    },
+    clearShowTestAppRequest(state) {
+      state.testAppShowRequested = false;
+    },
   },
 });
 
@@ -866,6 +875,8 @@ export const {
   setTestApp,
   requestTestApp,
   clearTestAppRequest,
+  requestShowTestApp,
+  clearShowTestAppRequest,
 } = specDrivenSlice.actions;
 
 export const specDrivenReducer = specDrivenSlice.reducer;

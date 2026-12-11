@@ -1,11 +1,12 @@
 /**
- * The run card's test-app action ("Try the app", "Update the test app anyway"):
- * a click asks the shell, which owns the test link, to deploy the run's app.
+ * The run card's test-app action ("Try the app", "Open the test app", "Update
+ * the test app anyway"): a click asks the shell, which owns the test link, to
+ * deploy the run's app or to show the project's test app.
  * Undefined while test links are off.
  */
 import { useCallback, useMemo } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';
-import { requestTestApp } from '../state/specDrivenSlice';
+import { requestShowTestApp, requestTestApp } from '../state/specDrivenSlice';
 
 export function useRunTestApp() {
   const dispatch = useAppDispatch();
@@ -14,5 +15,9 @@ export function useRunTestApp() {
     (runId: string) => dispatch(requestTestApp({ runId, automatic: false, clean: true })),
     [dispatch],
   );
-  return useMemo(() => (testApp ? { hasApp: testApp.hasApp, onDeploy } : undefined), [testApp, onDeploy]);
+  const onShow = useCallback(() => dispatch(requestShowTestApp()), [dispatch]);
+  return useMemo(
+    () => (testApp ? { hasApp: testApp.hasApp, onDeploy, onShow } : undefined),
+    [testApp, onDeploy, onShow],
+  );
 }

@@ -82,7 +82,8 @@ import { DeployResultDialog } from '../../features/deploy/dialogs/DeployResultDi
 import type { GeneratorMenuMode, GeneratorType } from '../../shared/types/workspace-types';
 import { useDeployment } from './hooks/useDeployment';
 import { shouldDeployRun, shownApp, useTestLink } from '../../features/deploy/hooks/useTestLink';
-import { clearTestAppRequest, setTestApp } from '../../features/spec-driven';
+import { clearTestAppRequest } from '../../features/spec-driven';
+import { useRunCardTestApp } from './useRunCardTestApp';
 import { useAssistantImport } from './hooks/useAssistantImport';
 import { useImportOwlToKg } from '../../features/import/useImportOwlToKg';
 import { useProjectBumlPreview } from '../../features/export/useProjectBumlPreview';
@@ -1198,10 +1199,12 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     const failedRun = testLink.view.kind === 'failed' ? testLink.view.runId : undefined;
     void (failedRun ? testLink.deployRun(failedRun) : deployGeneratorApp());
   });
-  // Run cards offer "Try the app" from this.
-  useEffect(() => {
-    dispatch(setTestApp(testLink.available ? { hasApp: testLink.appSource !== null } : null));
-  }, [dispatch, testLink.available, testLink.appSource]);
+  // Run cards offer "Try the app" or "Open the test app" from this.
+  const showTestAppForRunCard = useStableCallback(() => {
+    if (canShowAppPreview) showAppPreview();
+    else setIsTestLinkOpen(true);
+  });
+  useRunCardTestApp(testLink, showTestAppForRunCard);
   // A finished agent run's app: deployed on a click on its card, or by itself to update an existing test app.
   const testAppRequest = useAppSelector((state) => state.specDriven.testAppRequest);
   const deployRunApp = useStableCallback(async (request: NonNullable<typeof testAppRequest>) => {

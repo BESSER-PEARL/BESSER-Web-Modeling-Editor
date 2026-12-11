@@ -1973,6 +1973,7 @@
       "errorDetails": "Details",
       "previousStillOnline": "Die vorherige Version ist weiterhin online.",
       "tryApp": "App ausprobieren",
+      "openApp": "Test-App öffnen",
       "updateAnyway": "Test-App trotzdem aktualisieren",
       "updateAnywayHint": "Dieser Lauf hat Probleme gemeldet, daher wurde die Test-App nicht automatisch aktualisiert.",
       "replaceAgentAppTitle": "App des Agenten ersetzen?",

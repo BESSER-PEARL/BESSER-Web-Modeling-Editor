@@ -1973,6 +1973,7 @@
       "errorDetails": "Detalls",
       "previousStillOnline": "La versió anterior continua en línia.",
       "tryApp": "Prova l'aplicació",
+      "openApp": "Obre l'aplicació de prova",
       "updateAnyway": "Actualitza l'aplicació de prova igualment",
       "updateAnywayHint": "Aquesta execució ha informat de problemes, per això l'aplicació de prova no s'ha actualitzat automàticament.",
       "replaceAgentAppTitle": "Voleu substituir l'aplicació de l'agent?",

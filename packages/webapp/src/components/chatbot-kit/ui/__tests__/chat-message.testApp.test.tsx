@@ -1,8 +1,8 @@
 /**
  * A finished Spec-Driven run's card offers its app as the project's test app:
  * "Try the app" while the project has none (the first, public link is always a
- * click), nothing for a clean run once it has one (that run updates it by
- * itself), and "Update the test app anyway" for a run with problems.
+ * click), "Open the test app" for a clean run once it has one (that run updates
+ * it by itself), and "Update the test app anyway" for a run with problems.
  */
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -30,26 +30,37 @@ const renderCard = (specDriven: SpecDrivenMessageState, testApp?: SpecDrivenTest
 
 const tryButton = () => screen.queryByRole('button', { name: 'Try the app' });
 const updateButton = () => screen.queryByRole('button', { name: 'Update the test app anyway' });
+const openButton = () => screen.queryByRole('button', { name: 'Open the test app' });
+const testApp = (hasApp: boolean, onDeploy = vi.fn(), onShow = vi.fn()): SpecDrivenTestApp => ({
+  hasApp,
+  onDeploy,
+  onShow,
+});
 
 afterEach(cleanup);
 
 describe('Run card — test app', () => {
   it('offers "Try the app" when the project has no test app, and deploys this run on a click', () => {
     const onDeploy = vi.fn();
-    renderCard(finishedRun(), { hasApp: false, onDeploy });
+    renderCard(finishedRun(), testApp(false, onDeploy));
     fireEvent.click(tryButton()!);
     expect(onDeploy).toHaveBeenCalledWith(RUN_ID);
   });
 
-  it('offers nothing for a clean run once the project has a test app: the run updates it by itself', () => {
-    renderCard(finishedRun(), { hasApp: true, onDeploy: vi.fn() });
+  it('opens the test app for a clean run once the project has one: the run updates it by itself', () => {
+    const onDeploy = vi.fn();
+    const onShow = vi.fn();
+    renderCard(finishedRun(), testApp(true, onDeploy, onShow));
     expect(tryButton()).toBeNull();
     expect(updateButton()).toBeNull();
+    fireEvent.click(openButton()!);
+    expect(onShow).toHaveBeenCalledTimes(1);
+    expect(onDeploy).not.toHaveBeenCalled();
   });
 
   it('offers "Update the test app anyway" for a run with blockers or an incomplete run', () => {
     const onDeploy = vi.fn();
-    renderCard(finishedRun({ blockerCount: 2 }), { hasApp: true, onDeploy });
+    renderCard(finishedRun({ blockerCount: 2 }), testApp(true, onDeploy));
     expect(updateButton()).toHaveAttribute(
       'title',
       'This run reported problems, so the test app was not updated automatically.',
@@ -58,26 +69,24 @@ describe('Run card — test app', () => {
     expect(onDeploy).toHaveBeenCalledWith(RUN_ID);
     cleanup();
 
-    renderCard(finishedRun({ incomplete: true }), { hasApp: true, onDeploy });
+    renderCard(finishedRun({ incomplete: true }), testApp(true, onDeploy));
     expect(updateButton()).not.toBeNull();
   });
 
-  it('offers nothing for a run whose only findings are not confirmed: it updates the app by itself', () => {
-    renderCard(finishedRun({ blockerCount: 2, notConfirmedCount: 2, unresolvedBlockerCount: 0 }), {
-      hasApp: true,
-      onDeploy: vi.fn(),
-    });
+  it('opens the test app for a run whose only findings are not confirmed: it updates the app by itself', () => {
+    renderCard(finishedRun({ blockerCount: 2, notConfirmedCount: 2, unresolvedBlockerCount: 0 }), testApp(true));
     expect(updateButton()).toBeNull();
+    expect(openButton()).not.toBeNull();
   });
 
   it('offers nothing while test links are off, for a running run, or for a deterministic one', () => {
     renderCard(finishedRun());
     expect(tryButton()).toBeNull();
     cleanup();
-    renderCard(finishedRun({ status: 'running' }), { hasApp: false, onDeploy: vi.fn() });
+    renderCard(finishedRun({ status: 'running' }), testApp(false));
     expect(tryButton()).toBeNull();
     cleanup();
-    renderCard(finishedRun({ deterministic: true }), { hasApp: false, onDeploy: vi.fn() });
+    renderCard(finishedRun({ deterministic: true }), testApp(false));
     expect(tryButton()).toBeNull();
   });
 });
