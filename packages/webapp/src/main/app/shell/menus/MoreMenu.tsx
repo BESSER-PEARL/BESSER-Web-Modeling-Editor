@@ -1,32 +1,21 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  BookOpen,
-  Github,
-  Info,
-  Keyboard,
-  Languages,
-  LogOut,
-  MessageSquare,
-  Moon,
-  MoreHorizontal,
-  Rocket,
-  Sun,
-} from 'lucide-react';
+import { Languages, LogOut, Moon, MoreHorizontal, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LanguageRadioItems } from '../LanguageSelector';
+import { DeployMenuItems } from './DeployMenu';
 import { HeaderTooltip } from './HeaderTooltip';
+import { HelpMenuItems } from './HelpMenu';
 import { SUBMENU_OFFSETS } from './FileMenu';
 
 interface MoreMenuProps {
@@ -35,41 +24,42 @@ interface MoreMenuProps {
   isAuthenticated: boolean;
   githubLoading: boolean;
   isDeploymentAvailable: boolean;
+  /** The project is linked to a repo: deploy puts that repo online (Go live). */
+  deployGoesLive?: boolean;
   onGitHubLogin: () => void;
   onGitHubLogout: () => void;
   onOpenDeployDialog: () => void;
   onOpenHelpDialog: () => void;
   onOpenAboutDialog: () => void;
   onOpenKeyboardShortcuts: () => void;
+  onShowWelcomeGuide?: () => void;
   onOpenFeedback: () => void;
   onToggleTheme: () => void;
 }
 
-/** Below `sm`, Deploy, Help, Language, Theme and sign-out fold into this one menu. */
+/**
+ * Below `sm`, Deploy, Help, Language, Theme and sign-out fold into this one menu, in the top
+ * bar's order. Deploy and Help render the desktop menus' own items, so the labels match.
+ */
 export const MoreMenu: React.FC<MoreMenuProps> = ({
   outlineButtonClass,
   isDarkTheme,
   isAuthenticated,
   githubLoading,
   isDeploymentAvailable,
+  deployGoesLive,
   onGitHubLogin,
   onGitHubLogout,
   onOpenDeployDialog,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenKeyboardShortcuts,
+  onShowWelcomeGuide,
   onOpenFeedback,
   onToggleTheme,
 }) => {
   const { t } = useTranslation();
   const label = t('topbar.more', { defaultValue: 'More' });
-  const publishEnabled = isDeploymentAvailable && isAuthenticated;
-  // Same reason line as the desktop Deploy menu.
-  const publishHint = !isAuthenticated
-    ? t('menu.deploy.connectGitHubFirstHint', { defaultValue: 'Connect GitHub first' })
-    : !isDeploymentAvailable
-      ? t('deploy.toasts.availableFor')
-      : null;
 
   return (
     <DropdownMenu>
@@ -80,44 +70,24 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
           </Button>
         </DropdownMenuTrigger>
       </HeaderTooltip>
-      <DropdownMenuContent className="w-64" align="end">
-        {!isAuthenticated && (
-          <DropdownMenuItem onClick={onGitHubLogin} disabled={githubLoading}>
-            <Github className="mr-2 size-4" />
-            {githubLoading ? t('common.connecting') : t('menu.deploy.connectGitHub')}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem
-          onClick={publishEnabled ? onOpenDeployDialog : undefined}
-          disabled={!publishEnabled}
-          aria-describedby={publishHint ? 'more-publish-hint' : undefined}
-        >
-          <Rocket className="mr-2 size-4" />
-          {t('menu.deploy.publishToRender')}
-        </DropdownMenuItem>
-        {publishHint && (
-          <p id="more-publish-hint" className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
-            {publishHint}
-          </p>
-        )}
+      <DropdownMenuContent className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-64 overflow-y-auto" align="end">
+        <DeployMenuItems
+          isAuthenticated={isAuthenticated}
+          githubLoading={githubLoading}
+          isDeploymentAvailable={isDeploymentAvailable}
+          deployGoesLive={deployGoesLive}
+          onGitHubLogin={onGitHubLogin}
+          onOpenDeployDialog={onOpenDeployDialog}
+          hintId="more-publish-hint"
+        />
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onOpenHelpDialog}>
-          <BookOpen className="mr-2 size-4" />
-          {t('menu.help.howItWorks')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onOpenKeyboardShortcuts}>
-          <Keyboard className="mr-2 size-4" />
-          {t('menu.help.keyboardShortcuts')}
-          <DropdownMenuShortcut>?</DropdownMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onOpenFeedback}>
-          <MessageSquare className="mr-2 size-4" />
-          {t('menu.community.sendFeedback')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onOpenAboutDialog}>
-          <Info className="mr-2 size-4" />
-          {t('menu.help.aboutBesser')}
-        </DropdownMenuItem>
+        <HelpMenuItems
+          onOpenHelpDialog={onOpenHelpDialog}
+          onOpenAboutDialog={onOpenAboutDialog}
+          onOpenKeyboardShortcuts={onOpenKeyboardShortcuts}
+          onShowWelcomeGuide={onShowWelcomeGuide}
+          onOpenFeedback={onOpenFeedback}
+        />
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

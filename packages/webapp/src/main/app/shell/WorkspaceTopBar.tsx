@@ -274,13 +274,15 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             isDarkTheme={isDarkTheme}
             isAuthenticated={isAuthenticated}
             githubLoading={githubLoading}
-            isDeploymentAvailable={isDeploymentAvailable || !!deployGoesLive}
+            isDeploymentAvailable={isDeploymentAvailable}
+            deployGoesLive={deployGoesLive}
             onGitHubLogin={onGitHubLogin}
             onGitHubLogout={onGitHubLogout}
             onOpenDeployDialog={onOpenDeployDialog}
             onOpenHelpDialog={onOpenHelpDialog}
             onOpenAboutDialog={onOpenAboutDialog}
             onOpenKeyboardShortcuts={onOpenKeyboardShortcuts}
+            onShowWelcomeGuide={onShowWelcomeGuide}
             onOpenFeedback={onOpenFeedback}
             onToggleTheme={onToggleTheme}
           />

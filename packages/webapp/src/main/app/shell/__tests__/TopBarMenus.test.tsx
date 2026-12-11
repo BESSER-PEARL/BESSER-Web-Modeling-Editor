@@ -144,6 +144,49 @@ describe('MoreMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Switch to dark mode' }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
   });
+
+  const renderMore = (overrides: Partial<React.ComponentProps<typeof MoreMenu>> = {}) =>
+    withTooltips(
+      <MoreMenu
+        outlineButtonClass=""
+        isDarkTheme={false}
+        isAuthenticated
+        githubLoading={false}
+        isDeploymentAvailable
+        onGitHubLogin={vi.fn()}
+        onGitHubLogout={vi.fn()}
+        onOpenDeployDialog={vi.fn()}
+        onOpenHelpDialog={vi.fn()}
+        onOpenAboutDialog={vi.fn()}
+        onOpenKeyboardShortcuts={vi.fn()}
+        onShowWelcomeGuide={vi.fn()}
+        onOpenFeedback={vi.fn()}
+        onToggleTheme={vi.fn()}
+        {...overrides}
+      />,
+    );
+
+  it('carries everything the desktop Help menu has', () => {
+    const onShowWelcomeGuide = vi.fn();
+    renderMore({ onShowWelcomeGuide });
+    openMenu('More');
+
+    for (const name of [/Start tutorial/i, /Contribute/, /GitHub Repository/i, /Report a problem/i]) {
+      expect(screen.getByRole('menuitem', { name })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('menuitem', { name: /Start tutorial/i }));
+    expect(onShowWelcomeGuide).toHaveBeenCalledTimes(1);
+  });
+
+  it('says Go live, like the Deploy menu, for a project linked to a repository', () => {
+    const onOpenDeployDialog = vi.fn();
+    renderMore({ isDeploymentAvailable: false, deployGoesLive: true, onOpenDeployDialog });
+    openMenu('More');
+
+    expect(screen.queryByRole('menuitem', { name: 'Publish to Render…' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Go live/ }));
+    expect(onOpenDeployDialog).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('QualityCheckMenu', () => {
