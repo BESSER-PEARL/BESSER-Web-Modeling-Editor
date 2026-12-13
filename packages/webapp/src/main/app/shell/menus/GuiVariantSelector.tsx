@@ -25,7 +25,8 @@ export const GuiVariantSelector: React.FC = () => {
     return () => window.removeEventListener(GUI_VARIANTS_STATE_EVENT, onState);
   }, []);
 
-  if (!state) return null;
+  // Nothing to choose until the selected page has a personalized variant.
+  if (!state || state.options.length === 0) return null;
   const baseLabel = t('topbar.baseGuiPage');
   const activeLabel = state.options.find((o) => o.id === state.activeId)?.label ?? baseLabel;
   const widthPx = Math.min(Math.max(100, activeLabel.length * 7.5 + 48), 280);
