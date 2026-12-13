@@ -8,6 +8,8 @@
  * which would refuse the whole model.
  */
 
+import { boundFitsType, isRangeType, parseRangeBound } from '@besser/wme';
+
 /** A row that may carry a range: the fields read and written here. */
 export type RangeRow = {
   attributeType?: string;
@@ -22,21 +24,17 @@ export type RangeSpec = { minValue?: unknown; maxValue?: unknown };
 type RangeKey = 'minValue' | 'maxValue';
 const RANGE_KEYS: RangeKey[] = ['minValue', 'maxValue'];
 
-export const isRangeType = (type: string | undefined): boolean => type === 'int' || type === 'float';
+const describeRow = (row: RangeRow): string => `'${String(row.name ?? '')}' (${row.attributeType})`;
 
 /**
- * A bound read from a spec: a finite number (or a numeric string), whole for
- * an int attribute (`130.0` counts as 130). `undefined` when it is not usable.
+ * A bound read from a spec, by the rule of the inspector's Min / Max fields
+ * (`@besser/wme`): a number that fits the type, or text those fields accept.
+ * `undefined` when it is not usable.
  */
 export function readBound(raw: unknown, type: string | undefined): number | undefined {
-  if (!isRangeType(type)) return undefined;
-  let value: number;
-  if (typeof raw === 'number') value = raw;
-  else if (typeof raw === 'string' && raw.trim() !== '') value = Number(raw);
-  else return undefined;
-  if (!Number.isFinite(value)) return undefined;
-  if (type === 'int' && !Number.isInteger(value)) return undefined;
-  return value;
+  if (typeof raw === 'number') return boundFitsType(raw, type) ? raw : undefined;
+  if (typeof raw === 'string' && isRangeType(type)) return parseRangeBound(raw, type) ?? undefined;
+  return undefined;
 }
 
 /** Whether the row's own bounds contradict each other (min above max). */
@@ -50,7 +48,10 @@ const isInverted = (row: RangeRow): boolean =>
 export function applyValueRange(row: RangeRow, spec: RangeSpec): void {
   const min = readBound(spec.minValue, row.attributeType);
   const max = readBound(spec.maxValue, row.attributeType);
-  if (min !== undefined && max !== undefined && min > max) return;
+  if (min !== undefined && max !== undefined && min > max) {
+    console.warn(`[valueRange] ${describeRow(row)}: minValue ${min} is above maxValue ${max}, range skipped.`);
+    return;
+  }
   if (min !== undefined) row.minValue = min;
   if (max !== undefined) row.maxValue = max;
 }
@@ -70,6 +71,9 @@ export function patchValueRange(row: RangeRow, changes: RangeSpec): void {
     if (bound !== undefined) row[key] = bound;
   }
   if (isInverted(row)) {
+    console.warn(
+      `[valueRange] ${describeRow(row)}: minValue ${row.minValue} is above maxValue ${row.maxValue}, change ignored.`,
+    );
     for (const key of RANGE_KEYS) {
       if (before[key] === undefined) delete row[key];
       else row[key] = before[key];
@@ -83,6 +87,9 @@ export function dropUnfittingBounds(row: RangeRow): void {
   for (const key of RANGE_KEYS) {
     const bound = row[key];
     if (bound === undefined) continue;
-    if (readBound(bound, row.attributeType) === undefined) delete row[key];
+    if (readBound(bound, row.attributeType) === undefined) {
+      console.warn(`[valueRange] ${describeRow(row)}: ${key} ${bound} does not fit the type, dropped.`);
+      delete row[key];
+    }
   }
 }

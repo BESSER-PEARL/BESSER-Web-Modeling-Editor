@@ -4,7 +4,7 @@
  * and keep them only where the metamodel allows one (int and float; whole
  * numbers on int).
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ClassDiagramConverter } from '../converters/ClassDiagramConverter';
 import { ClassDiagramModifier } from '../modifiers/ClassDiagramModifier';
@@ -12,6 +12,7 @@ import type { ModelModification } from '../modifiers/base';
 import type { BESSERModel } from '../UMLModelingService';
 import { applyValueRange, patchValueRange, readBound } from '../shared/valueRange';
 import type { RangeRow } from '../shared/valueRange';
+import { parseRangeBound } from '@besser/wme';
 
 type Row = Record<string, unknown> & { id: string; name: string };
 
@@ -76,6 +77,69 @@ describe('readBound', () => {
     expect(readBound(Infinity, 'float')).toBeUndefined();
     expect(readBound(null, 'int')).toBeUndefined();
     expect(readBound(true, 'int')).toBeUndefined();
+  });
+});
+
+describe('readBound follows the inspector rule for a bound given as text', () => {
+  it('takes a whole number written without a fraction on int', () => {
+    expect(readBound('130', 'int')).toBe(130);
+    expect(readBound(' -5 ', 'int')).toBe(-5);
+    expect(readBound('1.5', 'float')).toBe(1.5);
+  });
+
+  it('refuses what the Min / Max fields refuse', () => {
+    expect(parseRangeBound('130.0', 'int')).toBeNull();
+    expect(readBound('130.0', 'int')).toBeUndefined();
+    expect(parseRangeBound('1e3', 'int')).toBeNull();
+    expect(readBound('1e3', 'int')).toBeUndefined();
+    expect(parseRangeBound('0x10', 'float')).toBeNull();
+    expect(readBound('0x10', 'float')).toBeUndefined();
+    expect(readBound('5', 'str')).toBeUndefined();
+  });
+});
+
+describe('value range: a dropped or ignored bound is logged', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const spyWarn = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  it('add: crossed bounds', () => {
+    const warn = spyWarn();
+    const target: RangeRow = { name: 'score', attributeType: 'int' };
+    applyValueRange(target, { minValue: 9, maxValue: 1 });
+    expect(target.minValue).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/\[valueRange\].*'score'.*9.*1/);
+  });
+
+  it('modify: a change that crosses the stored bound', () => {
+    const warn = spyWarn();
+    const target: RangeRow = { name: 'age', attributeType: 'int', minValue: 0, maxValue: 10 };
+    patchValueRange(target, { minValue: 50 });
+    expect(target).toMatchObject({ minValue: 0, maxValue: 10 });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/\[valueRange\].*'age'.*50.*10/);
+  });
+
+  it('modify: bounds the new type cannot carry', () => {
+    const warn = spyWarn();
+    const target: RangeRow = { name: 'x', attributeType: 'int', minValue: 0.5, maxValue: 9 };
+    patchValueRange(target, {});
+    expect(target.minValue).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toMatch(/\[valueRange\] 'x' \(int\).*minValue 0\.5/);
+  });
+
+  it('nothing is logged when nothing is dropped', () => {
+    const warn = spyWarn();
+    const target: RangeRow = { name: 'age', attributeType: 'int' };
+    applyValueRange(target, { minValue: 0, maxValue: 130 });
+    applyValueRange({ name: 'nick', attributeType: 'str' }, {});
+    patchValueRange(target, { minValue: null, maxValue: null });
+    patchValueRange(target, {});
+    patchValueRange(target, { maxValue: 99 });
+    patchValueRange({ name: 'nick', attributeType: 'str' }, {});
+    expect(target).toMatchObject({ minValue: 0, maxValue: 99 });
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

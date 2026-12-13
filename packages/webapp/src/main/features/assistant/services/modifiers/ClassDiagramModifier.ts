@@ -498,8 +498,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     // only (the agent clears a class's previous primary key with its own op).
     if (typeof modification.changes.isId === 'boolean') row.isId = modification.changes.isId;
     if (typeof modification.changes.isExternalId === 'boolean') row.isExternalId = modification.changes.isExternalId;
-    // The value range: a number sets a bound, null clears it; a type that cannot
-    // carry a range (anything but int / float, a fractional bound on int) drops it.
+    // The value range: a number sets a bound, null or absent leaves it as it is; a
+    // type that cannot carry a range (anything but int / float, a fractional bound on int) drops it.
     patchValueRange(row, modification.changes);
 
     return model;

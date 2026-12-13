@@ -159,6 +159,9 @@ export {
   parseLegacyNameFormat,
   formatDisplayName,
   formatObjectMember,
+  isRangeType,
+  boundFitsType,
+  parseRangeBound,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
 
