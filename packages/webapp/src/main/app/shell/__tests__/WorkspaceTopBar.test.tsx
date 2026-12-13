@@ -5,12 +5,13 @@
  */
 
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { WorkspaceTopBar } from '../WorkspaceTopBar';
 import type { WorkspaceTopBarProps } from '../topbar-types';
 import type { SupportedDiagramType } from '../../../shared/types/project';
+import { GUI_VARIANTS_STATE_EVENT } from '../../../shared/constants/gui-personalize-event';
 
 vi.mock('../../../features/github/components/GitHubMenu', () => ({ GitHubMenu: () => null }));
 vi.mock('../../../features/whats-new/WhatsNewMenu', () => ({ WhatsNewMenu: () => null }));
@@ -105,13 +106,39 @@ describe('WorkspaceTopBar order (#911)', () => {
   });
 
   it('puts the agent variant choice between Deploy and Quality check', () => {
-    renderTopBar('AgentDiagram', { showQualityCheck: true, showAgentVariantSelector: true });
+    renderTopBar('AgentDiagram', {
+      showQualityCheck: true,
+      showAgentVariantSelector: true,
+      agentVariantOptions: [{ id: 'v1', label: 'Senior' }],
+    });
 
     const select = screen.getByRole('combobox', { name: 'Select agent model variant' });
     const deploy = screen.getByRole('button', { name: 'Test and deploy' });
     const quality = screen.getByRole('button', { name: 'Quality Check' });
     expect(deploy.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(select.compareDocumentPosition(quality) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no variant choice while the agent has no personalized variant', () => {
+    renderTopBar('AgentDiagram', { showQualityCheck: true, showAgentVariantSelector: true });
+
+    expect(screen.queryByRole('combobox', { name: 'Select agent model variant' })).toBeNull();
+    expect(screen.queryByText('Variant')).toBeNull();
+  });
+
+  it('shows no page variant choice while the selected page has no variant', () => {
+    renderTopBar('GUINoCodeDiagram', { showQualityCheck: false });
+    act(() => {
+      window.dispatchEvent(new CustomEvent(GUI_VARIANTS_STATE_EVENT, { detail: { options: [], activeId: null } }));
+    });
+    expect(screen.queryByRole('combobox', { name: 'Select page variant' })).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(GUI_VARIANTS_STATE_EVENT, { detail: { options: [{ id: 'p1', label: 'Senior' }], activeId: null } }),
+      );
+    });
+    expect(screen.getByRole('combobox', { name: 'Select page variant' })).toBeInTheDocument();
   });
 
   it('puts Help right after Deploy where there is no Quality check', () => {

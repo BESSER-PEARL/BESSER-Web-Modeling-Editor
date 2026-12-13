@@ -20,6 +20,8 @@ export const AgentVariantSelect: React.FC<AgentVariantSelectProps> = ({
   onAgentVariantChange,
 }) => {
   const { t } = useTranslation();
+  // Nothing to choose until the agent has a personalized variant.
+  if (!agentVariantOptions?.length && !activeAgentVariantId) return null;
   const activeVariantLabel = !activeAgentVariantId
     ? t('topbar.baseAgentModel')
     : (agentVariantOptions?.find((o) => o.id === activeAgentVariantId)?.label ?? t('topbar.baseAgentModel'));
