@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { localStorageLatestProject, localStorageWhatsNewSeen } from '../../../shared/constants/constant';
@@ -49,10 +49,10 @@ const projectWithKg = (visible: boolean): BesserProject => {
   return project;
 };
 
-const renderMenu = (onSwitchDiagramType = vi.fn()) => {
+const renderMenu = (onSwitchDiagramType = vi.fn(), isSidebarExpanded = true) => {
   render(
     <TooltipProvider>
-      <WhatsNewMenu outlineButtonClass="" onSwitchDiagramType={onSwitchDiagramType} />
+      <WhatsNewMenu className="" isSidebarExpanded={isSidebarExpanded} onSwitchDiagramType={onSwitchDiagramType} />
     </TooltipProvider>,
   );
   return onSwitchDiagramType;
@@ -76,6 +76,19 @@ describe('WhatsNewMenu', () => {
     // The entries stay marked while the panel is open.
     expect(screen.getAllByText('New')).toHaveLength(WHATS_NEW.length);
     expect(screen.getByRole('heading', { name: 'Knowledge Graph diagrams' })).toBeInTheDocument();
+  });
+
+  it('reads "What\'s new" in the expanded sidebar and keeps the dot when collapsed to an icon', () => {
+    store.set(localStorageLatestProject, 'p1');
+    mockState = { workspace: { project: null } };
+    renderMenu(vi.fn(), true);
+    expect(screen.getByRole('button', { name: /What's new/ })).toHaveTextContent("What's new");
+    cleanup();
+
+    renderMenu(vi.fn(), false);
+    const button = screen.getByRole('button', { name: `What's new (${WHATS_NEW.length} new)` });
+    expect(button).not.toHaveTextContent("What's new");
+    expect(screen.getByTestId('whats-new-dot')).toBeInTheDocument();
   });
 
   it('shows no dot on a first visit', () => {

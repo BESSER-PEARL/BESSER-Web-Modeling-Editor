@@ -25,6 +25,7 @@ import { RepoChangePreview } from '../../features/github/components/RepoChangePr
 import { useRepoChangePreviewOpen } from '../../features/github/hooks/useRepoChangePreview';
 import { ModelProposalBanner } from '../../features/github/components/ModelProposalBanner';
 import { RepoChatHeader } from '../../features/github/components/RepoChatHeader';
+import { WhatsNewMenu } from '../../features/whats-new/WhatsNewMenu';
 import {
   OPEN_HELP_GUIDE_EVENT,
   type HelpGuideSectionId,
@@ -719,6 +720,30 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     setIsMobileDrawerOpen(false);
   }, [handleSafeNavigate]);
 
+  // What's new sits at the sidebar's foot; in the phone menu an entry that opens an editor also closes the menu.
+  const renderWhatsNew = useCallback(
+    (item: { isSidebarExpanded: boolean; className: string }) => (
+      <WhatsNewMenu {...item} onSwitchDiagramType={handleSwitchDiagramType} />
+    ),
+    [handleSwitchDiagramType],
+  );
+  const renderMobileWhatsNew = useCallback(
+    (item: { isSidebarExpanded: boolean; className: string }) => (
+      <WhatsNewMenu {...item} side="top" onSwitchDiagramType={handleMobileSwitchDiagramType} />
+    ),
+    [handleMobileSwitchDiagramType],
+  );
+
+  const handleMobileOpenPersonalize = useMemo(
+    () =>
+      onOpenPersonalizeDialog &&
+      (() => {
+        setIsMobileDrawerOpen(false);
+        onOpenPersonalizeDialog();
+      }),
+    [onOpenPersonalizeDialog],
+  );
+
   const userModelValidationStatusById = useMemo(() => {
     const statuses: Record<string, QualityCheckState> = {};
     const userDiagrams = currentProject?.diagrams?.UserDiagram ?? [];
@@ -1178,7 +1203,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         onOpenAssistantImportKg={openAssistantImportKg}
         onImportOwl={openImportOwlPicker}
         onGenerate={onGenerate}
-        onOpenPersonalizeDialog={onOpenPersonalizeDialog}
         onOpenRecommendPersonalizationDialog={onOpenRecommendPersonalizationDialog}
         onOpenPersonalizationOverview={onOpenPersonalizationOverview}
         onQualityCheck={handleTrackedQualityCheck}
@@ -1215,8 +1239,6 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         projectNameDraft={projectNameDraft}
         onProjectNameDraftChange={setProjectNameDraft}
         onProjectRename={handleProjectRename}
-        isAssistantOpen={isAssistantWorkspaceOpen}
-        onAssistantOpenChange={location.pathname === '/' ? setIsAssistantWorkspaceOpen : undefined}
         isMobileNavOpen={isMobileDrawerOpen}
         onOpenMobileNav={openMobileDrawer}
         mobileNavTriggerRef={mobileNavTriggerRef}
@@ -1258,6 +1280,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               onSwitchDiagramType={handleMobileSwitchDiagramType}
               onNavigate={handleMobileNavigate}
               onTestAgent={testAgent}
+              onOpenPersonalizeDialog={handleMobileOpenPersonalize}
+              renderFooterItem={renderMobileWhatsNew}
             />
           </DialogPrimitive.Content>
         </DialogPortal>
@@ -1286,6 +1310,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             onNavigate={handleSafeNavigate}
             onToggleExpanded={toggleSidebarExpanded}
             onTestAgent={testAgent}
+            onOpenPersonalizeDialog={onOpenPersonalizeDialog}
+            renderFooterItem={renderWhatsNew}
           />
 
           <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-clip focus:outline-none">

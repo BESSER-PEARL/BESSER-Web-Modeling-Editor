@@ -6,6 +6,7 @@ import {
   GUI_VARIANT_SELECT_EVENT,
   type GuiVariantsState,
 } from '../../../shared/constants/gui-personalize-event';
+import { EXTRA_LABEL } from './headerLabels';
 
 /**
  * Variant dropdown of the GUI perspective, the counterpart of the agent model variant selector.
@@ -31,7 +32,7 @@ export const GuiVariantSelector: React.FC = () => {
 
   return (
     <div className="hidden min-w-0 shrink items-center gap-1.5 xl:flex">
-      <span className="hidden text-[11px] font-medium uppercase tracking-wide text-muted-foreground 2xl:inline">
+      <span className={`text-[11px] font-medium uppercase tracking-wide text-muted-foreground ${EXTRA_LABEL}`}>
         {t('topbar.variant')}
       </span>
       <select

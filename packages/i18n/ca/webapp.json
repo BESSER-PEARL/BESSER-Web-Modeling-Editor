@@ -60,6 +60,8 @@
     "toggleGithubPanel": "Mostra/amaga el tauler de control de versions de GitHub",
     "sync": "Sincronitza",
     "connectGithub": "Connecta amb GitHub",
+    "connect": "Connecta",
+    "reconnect": "Torna a connectar",
     "quality": {
       "title": "Control de qualitat",
       "validated": "Validat",
@@ -86,12 +88,7 @@
       "not-in-tab": "{{repo}}: GitHub no està connectat en aquesta pestanya"
     },
     "baseGuiPage": "Pàgina base",
-    "selectGuiVariant": "Selecciona la variant de pàgina",
-    "view": {
-      "label": "Vista",
-      "model": "Model",
-      "describe": "Descriure"
-    }
+    "selectGuiVariant": "Selecciona la variant de pàgina"
   },
   "nav": {
     "editors": "Editors",
@@ -5200,7 +5197,7 @@
       "createVariants": {
         "title": "Genera les variants adaptades",
         "imageAlt": "Diagrama d'agent que mostra un chatbot de gimnàs amb el desplegable de variants obert, que llista el model d'agent base, ParaplegicYoung i Elderly com a variants disponibles",
-        "body": "<p>Un cop descrits els teus usuaris, obre el model que vols adaptar. Canvia al teu <strong>diagrama d'agent</strong> i fes clic al botó <strong>Personalitza</strong> de la barra superior (la icona de persones). Selecciona els grups d'usuaris als quals t'adreces i confirma.</p><p>L'editor crea una variant adaptada del teu agent per cada grup seleccionat. Per al xatbot de gimnàs, obtens una variant YoungParaplegic i una variant OlderAdult, cadascuna ajustada al seu grup i amb la mateixa estructura de conversa. Pots canviar entre elles amb el selector de la barra superior i editar cadascuna de manera independent abans de desplegar-la.</p>"
+        "body": "<p>Un cop descrits els teus usuaris, obre el model que vols adaptar. Canvia al teu <strong>diagrama d'agent</strong> i fes clic a <strong>Personalitza</strong> sota <strong>Agent</strong> a la barra lateral esquerra (la icona de persones). Selecciona els grups d'usuaris als quals t'adreces i confirma.</p><p>L'editor crea una variant adaptada del teu agent per cada grup seleccionat. Per al xatbot de gimnàs, obtens una variant YoungParaplegic i una variant OlderAdult, cadascuna ajustada al seu grup i amb la mateixa estructura de conversa. Pots canviar entre elles amb el selector de la barra superior i editar cadascuna de manera independent abans de desplegar-la.</p>"
       },
       "agentRecommendation": {
         "title": "Opcional: deixa que l'eina suggereixi adaptacions",
