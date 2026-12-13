@@ -41,9 +41,12 @@ import {
 } from "@/utils/typeNormalization"
 import {
   extractMethodSignatureFromCode,
+  isRangeType,
   mergeParameterIds,
   parseAttributeInput,
   parseMethodInput,
+  parseRangeBound,
+  rangePatchForTypeChange,
   sanitizeIdentifier,
   sanitizeNumericDefault,
   selectDefaultValueWidget,
@@ -390,6 +393,8 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       !!row.isOptional ||
       !!row.isDerived ||
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
+      row.minValue !== undefined ||
+      row.maxValue !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -397,10 +402,14 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // v3 StylePane reset the default value whenever the attribute type
   // changed (`style-pane.tsx:80-85` componentDidUpdate) — a stale
   // default for the previous type would render in the wrong widget.
+  // A value range only exists on int / float: a type change drops the
+  // bounds that no longer fit (all of them for a non-numeric type, a
+  // fractional one when the type becomes int).
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
       ...(nextType !== attributeType && { defaultValue: undefined }),
+      ...(nextType !== attributeType && rangePatchForTypeChange(row, nextType)),
     })
   }
 
@@ -436,6 +445,65 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       : ""
   const commitDefaultValue = (value: string) =>
     onPatch({ defaultValue: value === "" ? undefined : value })
+
+  // Optional value range (int / float only). Each field keeps a text draft
+  // so an entry that is refused (fractional on int, not a number, min above
+  // max) stays visible with an error until blur, while the row keeps its
+  // last valid bound.
+  const showRange = !isEnumerationParent && isRangeType(attributeType)
+  const [rangeDrafts, setRangeDrafts] = useState<{
+    minValue: string | null
+    maxValue: string | null
+  }>({ minValue: null, maxValue: null })
+  const rangeProblem = (
+    key: "minValue" | "maxValue",
+    raw: string
+  ): string | null => {
+    const parsed = parseRangeBound(raw, attributeType)
+    if (parsed === null) {
+      return attributeType === "int"
+        ? t("popup.attribute.rangeWholeNumber", "Whole numbers only")
+        : t("popup.attribute.rangeNotNumber", "Not a number")
+    }
+    const other = key === "minValue" ? row.maxValue : row.minValue
+    if (parsed !== undefined && other !== undefined && other !== null) {
+      if (key === "minValue" ? parsed > other : parsed < other) {
+        return t(
+          "popup.attribute.rangeMinAboveMax",
+          "Min must not be greater than Max"
+        )
+      }
+    }
+    return null
+  }
+  const commitRangeBound = (key: "minValue" | "maxValue", raw: string) => {
+    setRangeDrafts((d) => ({ ...d, [key]: raw }))
+    if (rangeProblem(key, raw) !== null) return
+    const bound = parseRangeBound(raw, attributeType) as number | undefined
+    onPatch(key === "minValue" ? { minValue: bound } : { maxValue: bound })
+  }
+  const renderRangeField = (key: "minValue" | "maxValue", label: string) => {
+    const draft = rangeDrafts[key]
+    const stored = row[key]
+    const problem = draft !== null ? rangeProblem(key, draft) : null
+    return (
+      <MuiTextField
+        size="small"
+        variant="outlined"
+        label={label}
+        value={draft ?? (stored === undefined || stored === null ? "" : String(stored))}
+        error={problem !== null}
+        helperText={problem ?? undefined}
+        onChange={(e) => commitRangeBound(key, e.target.value)}
+        onBlur={() => setRangeDrafts((d) => ({ ...d, [key]: null }))}
+        inputProps={{
+          "aria-label": label,
+          inputMode: attributeType === "int" ? "numeric" : "decimal",
+          autoComplete: "off",
+        }}
+      />
+    )
+  }
 
   return (
     <div className={`bp-member${showSettings ? " is-open" : ""}`}>
@@ -495,6 +563,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
+                  ...rangePatchForTypeChange(row, parsed.attributeType),
                 }),
               })
             }}
@@ -705,9 +774,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }
               placeholder={
                 defaultWidget === "numeric"
-                  ? attributeType === "int"
-                    ? t("stylePane.enterInteger", "Enter integer...")
-                    : t("stylePane.enterNumber", "Enter number...")
+                  ? t("popup.attribute.defaultValue", "Default value")
                   : defaultWidget === "date"
                     ? "YYYY-MM-DD"
                     : defaultWidget === "datetime-local"
@@ -732,6 +799,20 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 autoComplete: "off",
               }}
             />
+          )}
+          {/* Optional value range: only int / float attributes have one.
+              Empty field = no bound; int bounds are whole numbers. */}
+          {showRange && (
+            <div className="bp-detail-row" data-testid="attribute-value-range">
+              {renderRangeField(
+                "minValue",
+                t("popup.attribute.minValue", "Min")
+              )}
+              {renderRangeField(
+                "maxValue",
+                t("popup.attribute.maxValue", "Max")
+              )}
+            </div>
           )}
           </>
           )}

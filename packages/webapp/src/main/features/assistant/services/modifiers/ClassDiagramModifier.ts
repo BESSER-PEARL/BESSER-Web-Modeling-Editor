@@ -24,6 +24,7 @@ import { VISIBILITY_SYMBOLS } from '@besser/wme';
 import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers } from './base';
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
+import { applyValueRange, patchValueRange } from '../shared/valueRange';
 import {
   CLASS_NODE_TYPE,
   CLASS_STEREOTYPE,
@@ -46,6 +47,9 @@ type ClassifierMember = {
   implementationType?: string;
   isExternalId?: boolean;
   isId?: boolean;
+  /** Optional value range of an int / float attribute. */
+  minValue?: number;
+  maxValue?: number;
   [k: string]: unknown;
 };
 import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
@@ -274,6 +278,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       // marks it and the SQLAlchemy generator emits unique=True for it.
       if ((attrSpec as any).isExternalId) row.isExternalId = true;
       if ((attrSpec as any).isId) row.isId = true;
+      applyValueRange(row, attrSpec as any);
       attrRows.push(row);
     }
     (node.data as any).attributes = attrRows;
@@ -391,6 +396,7 @@ export class ClassDiagramModifier implements DiagramModifier {
     if ((modification.changes as any).isOptional) row.isOptional = true;
     if (modification.changes.isExternalId) row.isExternalId = true;
     if (modification.changes.isId) row.isId = true;
+    applyValueRange(row, modification.changes);
 
     data.attributes.push(row);
     this.recalculateClassHeight(node);
@@ -492,6 +498,9 @@ export class ClassDiagramModifier implements DiagramModifier {
     // only (the agent clears a class's previous primary key with its own op).
     if (typeof modification.changes.isId === 'boolean') row.isId = modification.changes.isId;
     if (typeof modification.changes.isExternalId === 'boolean') row.isExternalId = modification.changes.isExternalId;
+    // The value range: a number sets a bound, null clears it; a type that cannot
+    // carry a range (anything but int / float, a fractional bound on int) drops it.
+    patchValueRange(row, modification.changes);
 
     return model;
   }
