@@ -1,6 +1,6 @@
 /**
  * After a page reload a finished run's card is read back from the saved
- * conversation and the store starts empty. The shell's test link (capability,
+ * conversation and the store starts empty. The shell's test URL (capability,
  * the project's stored app) and the card's test-app action must come back on
  * their own: "Try the app" while the project has no test app, "Open the test
  * app" once it has one (a clean run used to offer nothing then, so after a
@@ -79,7 +79,7 @@ const reloadedCard = (finishedAt: number): Message => {
 
 const shown = vi.fn();
 
-/** The page as it loads: the shell's test link and what it publishes, and the card the assistant renders. */
+/** The page as it loads: the shell's test URL and what it publishes, and the card the assistant renders. */
 function Page({ project, card }: { project: BesserProject; card: Message }) {
   const testLink = useTestLink(project);
   useRunCardTestApp(testLink, shown);
@@ -143,7 +143,7 @@ describe('Run card test app after a reload', () => {
     expect(screen.getByText(/no longer available/)).toBeInTheDocument();
   });
 
-  it('offers nothing while the server has test links off', async () => {
+  it('offers nothing while the server has test URLs off', async () => {
     caps.appHost = false;
     await load(reloadedCard(Date.now() - HOUR));
     expect(button('Try the app')).toBeNull();

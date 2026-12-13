@@ -1222,7 +1222,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
     await testLink.deployRun(runId, { automatic });
   });
   useEffect(() => {
-    // A run reattached after a reload can finish before the server has said whether it offers test links.
+    // A run reattached after a reload can finish before the server has said whether it offers test URLs.
     if (!testAppRequest || !testLink.available) return;
     dispatch(clearTestAppRequest());
     void deployRunApp(testAppRequest);

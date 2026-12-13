@@ -1,5 +1,5 @@
 /**
- * What may not work behind the test link, as the backend wrote it for the
+ * What may not work behind the test URL, as the backend wrote it for the
  * user (not translated). A notice, not an error: the app was deployed and runs.
  */
 import React from 'react';

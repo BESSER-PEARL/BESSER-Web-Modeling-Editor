@@ -20,9 +20,9 @@ interface DeployMenuProps {
   deployGoesLive?: boolean;
   onGitHubLogin: () => void;
   onOpenDeployDialog: () => void;
-  /** Set when the server offers test links; the item is hidden otherwise. */
+  /** Set when the server offers test URLs; the item is hidden otherwise. */
   onOpenTestLink?: () => void;
-  /** The project has a web app (a class diagram and a GUI) to put on a test link. */
+  /** The project has a web app (a class diagram and a GUI) to put on a test URL. */
   canGetTestLink?: boolean;
   /** Shows or hides the test app beside the canvas; the item is hidden when undefined. */
   onToggleAppPreview?: () => void;
@@ -32,11 +32,11 @@ interface DeployMenuProps {
 type DeployMenuItemsProps = Omit<DeployMenuProps, 'outlineButtonClass'> & {
   /** Id of the line that says why publishing is disabled. */
   hintId: string;
-  /** Id of the line that says why "Get a test link" is disabled. */
+  /** Id of the line that says why "Get a test URL" is disabled. */
   testLinkHintId: string;
 };
 
-/** "Get a test link": no GitHub sign-in, only a web app in the project. */
+/** "Get a test URL": no GitHub sign-in, only a web app in the project. */
 const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOpen: () => void }> = ({
   enabled,
   hintId,

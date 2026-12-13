@@ -53,11 +53,11 @@ export interface WorkspaceTopBarProps {
   starLoading: boolean;
   onToggleStar: () => void;
   onOpenDeployDialog: () => void;
-  /** Opens the test-link dialog; undefined when the server offers no test links. */
+  /** Opens the test-URL dialog; undefined when the server offers no test URLs. */
   onOpenTestLink?: () => void;
-  /** The project has a web app to put on a test link. */
+  /** The project has a web app to put on a test URL. */
   canGetTestLink?: boolean;
-  /** Shows or hides the test app beside the canvas; undefined when there is no room or no test links. */
+  /** Shows or hides the test app beside the canvas; undefined when there is no room or no test URLs. */
   onToggleAppPreview?: () => void;
   isAppPreviewOpen?: boolean;
   onOpenHelpDialog: () => void;

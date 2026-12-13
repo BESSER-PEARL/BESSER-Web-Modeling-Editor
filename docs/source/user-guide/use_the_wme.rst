@@ -51,7 +51,7 @@ The *Test and deploy* menu lets you try and publish your generated application:
 - **Connect GitHub to Deploy**: Sign in with GitHub (appears when not yet authenticated).
 - **Publish Web App to Render**: Deploy the generated web application to
   `Render <https://render.com>`_ for cloud hosting. Requires a connected GitHub account.
-- **Get a test link**: Run the web app on a temporary link to try it, without GitHub
+- **Get a test URL**: Run the web app on a temporary URL to try it, without GitHub
   (when the server offers it; see :doc:`deploy_to_render`).
 
 4. Community Menu

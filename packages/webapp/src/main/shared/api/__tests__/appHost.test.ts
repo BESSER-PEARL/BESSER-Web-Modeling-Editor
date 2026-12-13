@@ -1,5 +1,5 @@
 /**
- * The test-link client: each call's method, path and header, and the app's key
+ * The test-URL client: each call's method, path and header, and the app's key
  * only ever in the `X-App-Key` header, never in a URL.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,7 +92,7 @@ describe('appHost', () => {
 
   it("returns the backend's warnings with a run's deploy, and none with a project's", async () => {
     const warning =
-      "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL.";
+      "The app's pages may not reach its backend on the test URL, because the frontend never reads VITE_API_URL.";
     const deploying = { name: 'abc123def456', key: KEY, url: URL, status: 'deploying', lifetime_hours: 168 };
     const answer = (warnings: string[]) => new Response(JSON.stringify({ ...deploying, warnings }));
     fetchMock.mockImplementationOnce(async () => answer([warning]));

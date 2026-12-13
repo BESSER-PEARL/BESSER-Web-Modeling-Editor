@@ -1,5 +1,5 @@
 /**
- * The project's test link: its web app deployed to the BESSER app host.
+ * The project's test URL: its web app deployed to the BESSER app host.
  *
  * One app per project. The first deploy creates it (POST) and its name and key
  * are kept with the project (`testAppStorage`); later deploys replace it (PUT).
@@ -130,7 +130,7 @@ export function useTestLink(project: BesserProject | null, { previewOpen = false
   const [available, setAvailable] = useState(false);
   const [view, setView] = useState<TestLinkView>({ kind: 'intro' });
   const [lifetimeHours, setLifetimeHours] = useState<number | null>(null);
-  /** What may not work behind the test link, from the last deploy's answer; cleared by the next deploy. */
+  /** What may not work behind the test URL, from the last deploy's answer; cleared by the next deploy. */
   const [warnings, setWarnings] = useState<string[]>([]);
   const [removing, setRemoving] = useState(false);
   /** Whether the project has a test app, and what its running version is; null without one. */

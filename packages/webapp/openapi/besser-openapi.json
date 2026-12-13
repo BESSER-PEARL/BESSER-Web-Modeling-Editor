@@ -4438,7 +4438,7 @@
           "app-host"
         ],
         "summary": "Deploy Test App",
-        "description": "Deploy the project's web app under a new name; the answer carries its ``key``.\n\n``warnings`` says what may not work behind the test link: an agent the web app uses is left\nout, since test apps have no internet access.",
+        "description": "Deploy the project's web app under a new name; the answer carries its ``key``.\n\n``warnings`` says what may not work behind the test URL: an agent the web app uses is left\nout, since test apps have no internet access.",
         "operationId": "deploy_test_app_besser_api_app_host_apps_post",
         "requestBody": {
           "content": {
@@ -4654,7 +4654,7 @@
           "app-host"
         ],
         "summary": "Deploy Test App From Run",
-        "description": "Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.\n\n``warnings`` says what may not work behind the test link; the app is deployed anyway.\nWhoever holds the run id may deploy the run, as they may download it or push it to GitHub.",
+        "description": "Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.\n\n``warnings`` says what may not work behind the test URL; the app is deployed anyway.\nWhoever holds the run id may deploy the run, as they may download it or push it to GitHub.",
         "operationId": "deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post",
         "parameters": [
           {
@@ -5000,7 +5000,7 @@
           "warnings"
         ],
         "title": "AppHostDeployResponse",
-        "description": "A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project."
+        "description": "A test-URL deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project."
       },
       "AppHostStatusResponse": {
         "properties": {

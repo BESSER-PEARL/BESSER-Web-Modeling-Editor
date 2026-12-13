@@ -35,7 +35,7 @@ const renderDialog = (
 describe('TestLinkDialog', () => {
   it('says what happens before the first deploy, with the lifetime in days', () => {
     const { onDeploy } = renderDialog({ kind: 'intro' }, 168);
-    expect(screen.getByText('Anyone who has the link can open the app.')).toBeInTheDocument();
+    expect(screen.getByText('Anyone who has the URL can open the app.')).toBeInTheDocument();
     expect(
       screen.getByText(
         'The app runs on the BESSER test server, in a sandbox with no internet access: a FastAPI backend, a SQLite database and a React frontend.',
@@ -49,7 +49,7 @@ describe('TestLinkDialog', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('It is removed after 7 days.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Get a test link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get a test URL' }));
     expect(onDeploy).toHaveBeenCalledTimes(1);
   });
 
@@ -67,7 +67,7 @@ describe('TestLinkDialog', () => {
     renderDialog({ kind: 'deploying' });
     expect(screen.getByRole('status')).toHaveTextContent('Deploying the web app…');
     expect(screen.getByRole('status')).toHaveTextContent('about 20 seconds');
-    expect(screen.queryByRole('button', { name: /Get a test link|Deploy again/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Get a test URL|Deploy again/ })).not.toBeInTheDocument();
   });
 
   it('shows the link, its expiry, and the deploy-again and remove actions when ready', () => {
@@ -80,7 +80,7 @@ describe('TestLinkDialog', () => {
     });
     expect(screen.getByText(URL)).toHaveAttribute('href', URL);
     expect(screen.getByRole('link', { name: 'Open app' })).toHaveAttribute('target', '_blank');
-    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy URL' })).toBeInTheDocument();
     expect(screen.getByText(/^Generated from the model · Online until /)).toBeInTheDocument();
     expect(
       screen.getByText(/replaces the app with the web app generated from the model\. After an update/),
@@ -114,7 +114,7 @@ describe('TestLinkDialog', () => {
 
   it("shows the deploy's warnings with the ready app, as a note and not an error", () => {
     const warning =
-      "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL. " +
+      "The app's pages may not reach its backend on the test URL, because the frontend never reads VITE_API_URL. " +
       'Ask the agent to read the API address from VITE_API_URL.';
     renderDialog({ kind: 'ready', url: URL, expires: null, deployedAt: null, source: 'agent_run' }, null, undefined, [
       warning,
@@ -189,7 +189,7 @@ describe('TestLinkDialog', () => {
   it('says when the app expired or was removed, and offers a new one', () => {
     const { onDeploy } = renderDialog({ kind: 'expired' });
     expect(screen.getByText(/has expired or was removed/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Get a test link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get a test URL' }));
     expect(onDeploy).toHaveBeenCalledTimes(1);
   });
 });

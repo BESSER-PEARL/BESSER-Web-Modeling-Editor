@@ -1,5 +1,5 @@
 /**
- * Test link: the project's web app on a temporary link (state in `useTestLink`).
+ * Test URL: the project's web app on a temporary URL (state in `useTestLink`).
  */
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ import type { TestLinkView } from '../hooks/useTestLink';
 interface TestLinkDialogProps {
   open: boolean;
   view: TestLinkView;
-  /** What may not work behind the test link, from the last deploy; shown with the ready app. */
+  /** What may not work behind the test URL, from the last deploy; shown with the ready app. */
   warnings: string[];
   /** The app host's lifetime of an app, once a deploy or status said it. */
   lifetimeHours: number | null;

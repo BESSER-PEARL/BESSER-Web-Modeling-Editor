@@ -88,7 +88,7 @@ describe('Run card — test app', () => {
     expect(openButton()).not.toBeNull();
   });
 
-  it('offers nothing while test links are off, for a running run, or for a deterministic one', () => {
+  it('offers nothing while test URLs are off, for a running run, or for a deterministic one', () => {
     renderCard(finishedRun());
     expect(tryButton()).toBeNull();
     cleanup();

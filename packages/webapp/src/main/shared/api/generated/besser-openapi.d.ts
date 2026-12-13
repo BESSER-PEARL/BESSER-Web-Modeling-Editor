@@ -1998,7 +1998,7 @@ export interface paths {
          * Deploy Test App
          * @description Deploy the project's web app under a new name; the answer carries its ``key``.
          *
-         *     ``warnings`` says what may not work behind the test link: an agent the web app uses is left
+         *     ``warnings`` says what may not work behind the test URL: an agent the web app uses is left
          *     out, since test apps have no internet access.
          */
         post: operations["deploy_test_app_besser_api_app_host_apps_post"];
@@ -2045,7 +2045,7 @@ export interface paths {
          * Deploy Test App From Run
          * @description Deploy the app a Spec-Driven Agent run wrote under a new name; answers as ``POST /apps``.
          *
-         *     ``warnings`` says what may not work behind the test link; the app is deployed anyway.
+         *     ``warnings`` says what may not work behind the test URL; the app is deployed anyway.
          *     Whoever holds the run id may deploy the run, as they may download it or push it to GitHub.
          */
         post: operations["deploy_test_app_from_run_besser_api_app_host_apps_from_run__run_id__post"];
@@ -2204,7 +2204,7 @@ export interface components {
         };
         /**
          * AppHostDeployResponse
-         * @description A test-link deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project.
+         * @description A test-URL deploy the app host accepted; the editor keeps ``name`` and ``key`` with the project.
          */
         AppHostDeployResponse: {
             /** Name */

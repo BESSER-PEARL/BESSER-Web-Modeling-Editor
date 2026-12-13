@@ -1,5 +1,5 @@
 /**
- * Why a test-link deploy failed. The app host sends up to ten lines: the first
+ * Why a test-URL deploy failed. The app host sends up to ten lines: the first
  * says what went wrong, the rest (a build log, a traceback) is detail, folded
  * away in a block that wraps and scrolls.
  */

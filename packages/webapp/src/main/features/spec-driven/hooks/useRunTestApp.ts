@@ -1,8 +1,8 @@
 /**
  * The run card's test-app action ("Try the app", "Open the test app", "Update
- * the test app anyway"): a click asks the shell, which owns the test link, to
+ * the test app anyway"): a click asks the shell, which owns the test URL, to
  * deploy the run's app or to show the project's test app.
- * Undefined while test links are off.
+ * Undefined while test URLs are off.
  */
 import { useCallback, useMemo } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../app/store/hooks';

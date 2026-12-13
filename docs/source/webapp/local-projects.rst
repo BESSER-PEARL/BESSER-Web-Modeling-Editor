@@ -90,7 +90,7 @@ handles read/write operations:
   that commit, a model BESSER proposed from the repo's code until it is
   accepted, and ``pendingChange``, a save or push waiting on its own branch for
   a pull request. Every GitHub path reads and writes this one record.
-* ``besser_test_app_<projectId>`` is the project's test link on the app host
+* ``besser_test_app_<projectId>`` is the project's test URL on the app host
   (``shared/services/storage/testAppStorage.ts``): the app's ``name``, ``url``,
   the ``key`` that proves the project deployed it, and its ``source``
   (``generator`` or ``agent_run``, the app a Spec-Driven Agent run wrote). It is kept beside the

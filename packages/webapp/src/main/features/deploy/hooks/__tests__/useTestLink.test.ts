@@ -35,7 +35,7 @@ const RUN_ID = '0123456789abcdef0123456789abcdef';
 const STORED = { name: NAME, key: KEY, url: URL, source: 'generator' as const };
 const deployAnswer = { name: NAME, key: KEY, url: URL, status: 'deploying', lifetime_hours: 168, warnings: [] };
 const API_URL_WARNING =
-  "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL. " +
+  "The app's pages may not reach its backend on the test URL, because the frontend never reads VITE_API_URL. " +
   'Ask the agent to read the API address from VITE_API_URL.';
 /** BESSER `app_host._AGENT_LEFT_OUT`: a project whose GUI uses an agent is deployed without it. */
 const AGENT_WARNING =
@@ -221,8 +221,8 @@ describe('useTestLink', () => {
     api.createTestApp.mockRejectedValue(
       new ApiError(
         400,
-        'This web app includes agents, which cannot run behind a test link.',
-        'This web app includes agents, which cannot run behind a test link.',
+        'This web app includes agents, which cannot run behind a test URL.',
+        'This web app includes agents, which cannot run behind a test URL.',
       ),
     );
     const { result } = renderTestLink();
@@ -230,7 +230,7 @@ describe('useTestLink', () => {
     await act(() => result.current.deploy());
     expect(result.current.view).toEqual({
       kind: 'failed',
-      message: 'This web app includes agents, which cannot run behind a test link.',
+      message: 'This web app includes agents, which cannot run behind a test URL.',
     });
     expect(getProjectTestApp(project.id)).toBeNull();
     expect(testLinkEvents()[1]).toEqual([
@@ -433,7 +433,7 @@ describe('useTestLink: switching project', () => {
       initialProps: { current: project },
     });
 
-  it("shows the new project's app in the open preview panel, not \"Get a test link\"", async () => {
+  it("shows the new project's app in the open preview panel, not \"Get a test URL\"", async () => {
     setProjectTestApp(other.id, OTHER);
     api.getTestAppStatus.mockResolvedValue(otherReady);
     const hook = renderSwitchable(true);

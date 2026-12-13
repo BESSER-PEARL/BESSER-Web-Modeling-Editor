@@ -651,7 +651,7 @@ export interface SpecDrivenState {
   /**
    * The project's test app as the shell publishes it, so a run card can offer
    * "Try the app" (no app yet), "Open the test app" or "Update the test app
-   * anyway"; null while test links are off.
+   * anyway"; null while test URLs are off.
    */
   testApp: { hasApp: boolean; agentApp: boolean } | null;
   /** A finished run's app to deploy as the test app, until the shell takes it. */

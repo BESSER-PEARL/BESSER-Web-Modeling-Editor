@@ -1,8 +1,8 @@
 /**
- * The test app beside the canvas: each state of the test link, the sandboxed
+ * The test app beside the canvas: each state of the test URL, the sandboxed
  * frame, a reload when a new version is ready, the running version kept on
  * screen during and after an update, its resizable width, and one state shared
- * with the test-link dialog.
+ * with the test-URL dialog.
  */
 import React, { useState } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -37,7 +37,7 @@ const app = (deployedAt: number | null = 1_799_395_200): RunningApp => ({
 });
 const ready = (deployedAt: number | null = 1_799_395_200): TestLinkView => ({ kind: 'ready', ...app(deployedAt) });
 const API_URL_WARNING =
-  "The app's pages may not reach its backend on the test link, because the frontend never reads VITE_API_URL. " +
+  "The app's pages may not reach its backend on the test URL, because the frontend never reads VITE_API_URL. " +
   'Ask the agent to read the API address from VITE_API_URL.';
 const NO_WARNINGS: string[] = [];
 
@@ -90,13 +90,13 @@ describe('AppPreviewPanel', () => {
     expect(screen.getByRole('complementary', { name: 'Test app' })).toBeInTheDocument();
     expect(screen.getByText('This project has no test app yet.')).toBeInTheDocument();
     expect(screen.queryByTitle("The project's test app")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Get a test link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get a test URL' }));
     expect(onDeploy).toHaveBeenCalledTimes(1);
   });
 
   it('says why it cannot deploy a project without a web app', () => {
     const { onDeploy } = renderPanel({ kind: 'intro' }, false);
-    const button = screen.getByRole('button', { name: 'Get a test link' });
+    const button = screen.getByRole('button', { name: 'Get a test URL' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription('Needs a class diagram and a GUI');
     fireEvent.click(button);
@@ -107,7 +107,7 @@ describe('AppPreviewPanel', () => {
     renderPanel({ kind: 'deploying' });
     expect(screen.getByRole('status')).toHaveTextContent('Deploying the web app…');
     expect(screen.getByRole('status')).toHaveTextContent('The app appears here when it is ready.');
-    expect(screen.queryByRole('button', { name: 'Get a test link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Get a test URL' })).not.toBeInTheDocument();
     expect(screen.queryByTitle("The project's test app")).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reload the app' })).not.toBeInTheDocument();
   });
@@ -133,7 +133,9 @@ describe('AppPreviewPanel', () => {
     expect(open).toHaveAttribute('target', '_blank');
     expect(open).toHaveAttribute('rel', 'noopener noreferrer');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close the panel' }));
+    const close = screen.getByRole('button', { name: 'Close the panel' });
+    expect(close).toHaveTextContent('Close');
+    fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -202,7 +204,7 @@ describe('AppPreviewPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       'The current version stays online until the new one is ready.',
     );
-    expect(screen.queryByRole('button', { name: 'Get a test link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Get a test URL' })).not.toBeInTheDocument();
 
     rerender({ kind: 'ready', ...app(200), source: 'agent_run' });
     expect(frame()).not.toBe(running);
@@ -263,7 +265,7 @@ describe('AppPreviewPanel', () => {
   it('says when the app expired, and offers a new one', () => {
     const { onDeploy } = renderPanel({ kind: 'expired' });
     expect(screen.getByText(/has expired or was removed/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Get a test link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Get a test URL' }));
     expect(onDeploy).toHaveBeenCalledTimes(1);
   });
 
@@ -420,7 +422,7 @@ describe('AppPreviewPanel and TestLinkDialog', () => {
     api.getTestAppStatus.mockResolvedValue(readyStatus(1_799_395_200));
     render(<Shell />);
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Get a test link' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Get a test URL' })));
     // The poll is due, so opening the dialog does not ask again; both show the same deploy.
     fireEvent.click(screen.getByText('open dialog'));
     // The open dialog hides the rest of the page from the accessibility tree.

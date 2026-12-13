@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 /**
  * The project's test app in a panel beside the canvas. The backend and the app
- * host are mocked: the server offers test links, the stored app is ready, and
+ * host are mocked: the server offers test URLs, the stored app is ready, and
  * its address serves a small page with a button and a form. The panel must stay
  * visible and usable with the assistant drawer open, and is not offered where
  * the window has no room for it.
@@ -109,7 +109,7 @@ test.describe('Test app panel', () => {
     await page.goto('/');
     await createProjectWithTestApp(page);
 
-    await expect(await deployMenuItem(page, 'Get a test link')).toBeVisible();
+    await expect(await deployMenuItem(page, 'Get a test URL')).toBeVisible();
     await expect(page.getByRole('menuitem', { name: /test app/ })).toHaveCount(0);
   });
 });

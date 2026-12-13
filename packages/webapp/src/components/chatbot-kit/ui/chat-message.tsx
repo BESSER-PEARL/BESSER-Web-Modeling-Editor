@@ -245,7 +245,7 @@ export interface ChatMessageProps extends Message {
    * Supplied only when this page can send the run's request again.
    */
   onResume?: (runId: string) => void
-  /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test links are off. */
+  /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test URLs are off. */
   testApp?: SpecDrivenTestApp
 }
 

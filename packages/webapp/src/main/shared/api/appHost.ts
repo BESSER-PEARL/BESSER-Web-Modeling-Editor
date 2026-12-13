@@ -1,8 +1,8 @@
 /**
- * Test links (BESSER `routers/app_host_router.py`): the project's web app
+ * Test URLs (BESSER `routers/app_host_router.py`): the project's web app
  * deployed to the BESSER app host. The backend names the app and answers with
  * its `key`; every later call proves the app with that key in the `X-App-Key`
- * header, never in the URL. Whether the server offers test links is
+ * header, never in the URL. Whether the server offers test URLs is
  * `isAppHostAvailable` in `github.ts` (the shared capabilities call).
  */
 import { apiClient } from './api-client';
@@ -33,7 +33,7 @@ export const redeployTestApp = (name: string, key: string, project: unknown) =>
 
 /**
  * `POST /app-host/apps/from-run/{run_id}`: deploy the app a finished Spec-Driven Agent run wrote as a new test app.
- * Its `warnings` (and those of the PUT below) say, for the user, what may not work behind the test link.
+ * Its `warnings` (and those of the PUT below) say, for the user, what may not work behind the test URL.
  */
 export const createTestAppFromRun = (runId: string) =>
   apiClient.request<TestAppDeploy>(`${APPS}/from-run/${encodeURIComponent(runId)}`, {

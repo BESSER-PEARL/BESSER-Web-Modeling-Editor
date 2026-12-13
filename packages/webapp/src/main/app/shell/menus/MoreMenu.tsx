@@ -29,7 +29,7 @@ interface MoreMenuProps {
   onGitHubLogin: () => void;
   onGitHubLogout: () => void;
   onOpenDeployDialog: () => void;
-  /** Set when the server offers test links. */
+  /** Set when the server offers test URLs. */
   onOpenTestLink?: () => void;
   canGetTestLink?: boolean;
   /** Shows or hides the test app beside the canvas; undefined where there is no room for it. */
