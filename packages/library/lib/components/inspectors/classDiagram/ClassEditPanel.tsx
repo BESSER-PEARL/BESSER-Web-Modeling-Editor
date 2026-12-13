@@ -13,6 +13,7 @@ import {
   Tooltip,
 } from "@mui/material"
 import React, {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -316,6 +317,9 @@ const useUpdateNode = (elementId: string) => {
 const isPrimitiveType = (t: string | undefined): boolean =>
   !!t && PRIMITIVE_TYPES.some((p) => p.value === t)
 
+type RangeKey = "minValue" | "maxValue"
+const RANGE_KEYS: RangeKey[] = ["minValue", "maxValue"]
+
 /** develop `onSubmitKeyUp`: Enter in a row's name field moves to the next row. */
 const submitOnEnter =
   (onSubmit?: () => void) => (e: KeyboardEvent<HTMLElement>) => {
@@ -447,45 +451,63 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
     onPatch({ defaultValue: value === "" ? undefined : value })
 
   // Optional value range (int / float only). Each field keeps a text draft
-  // so an entry that is refused (fractional on int, not a number, min above
-  // max) stays visible with an error until blur, while the row keeps its
-  // last valid bound.
+  // and the row is written on blur / Enter only, so a refused entry (fractional
+  // on int, not a number, min above max) leaves the stored bound as it was and
+  // stays visible with its error. Both drafts are checked together, so a range
+  // can be moved past its old bounds in either field order.
   const showRange = !isEnumerationParent && isRangeType(attributeType)
   const [rangeDrafts, setRangeDrafts] = useState<{
     minValue: string | null
     maxValue: string | null
   }>({ minValue: null, maxValue: null })
-  const rangeProblem = (
-    key: "minValue" | "maxValue",
-    raw: string
-  ): string | null => {
-    const parsed = parseRangeBound(raw, attributeType)
-    if (parsed === null) {
+  useEffect(() => {
+    setRangeDrafts({ minValue: null, maxValue: null })
+  }, [attributeType])
+  const draftedBound = (key: RangeKey): number | null | undefined => {
+    const draft = rangeDrafts[key]
+    return draft === null ? null : parseRangeBound(draft, attributeType)
+  }
+  const pendingBound = (key: RangeKey): number | undefined => {
+    const drafted = draftedBound(key)
+    return drafted === null ? (row[key] ?? undefined) : drafted
+  }
+  const rangeIsCrossed = () => {
+    const min = pendingBound("minValue")
+    const max = pendingBound("maxValue")
+    return min !== undefined && max !== undefined && min > max
+  }
+  const rangeProblem = (key: RangeKey): string | null => {
+    if (rangeDrafts[key] === null) return null
+    if (draftedBound(key) === null) {
       return attributeType === "int"
         ? t("popup.attribute.rangeWholeNumber", "Whole numbers only")
         : t("popup.attribute.rangeNotNumber", "Not a number")
     }
-    const other = key === "minValue" ? row.maxValue : row.minValue
-    if (parsed !== undefined && other !== undefined && other !== null) {
-      if (key === "minValue" ? parsed > other : parsed < other) {
-        return t(
-          "popup.attribute.rangeMinAboveMax",
-          "Min must not be greater than Max"
-        )
-      }
+    return rangeIsCrossed()
+      ? t("popup.attribute.rangeMinAboveMax", "Min must not be greater than Max")
+      : null
+  }
+  const commitRange = () => {
+    if (rangeIsCrossed()) return
+    const accepted = RANGE_KEYS.filter(
+      (key) => rangeDrafts[key] !== null && draftedBound(key) !== null
+    )
+    if (accepted.length === 0) return
+    const patch: Partial<ClassNodeElement> = {}
+    for (const key of accepted) {
+      const bound = pendingBound(key)
+      if (bound !== (row[key] ?? undefined)) patch[key] = bound
     }
-    return null
+    if (Object.keys(patch).length > 0) onPatch(patch)
+    setRangeDrafts((d) => ({
+      minValue: accepted.includes("minValue") ? null : d.minValue,
+      maxValue: accepted.includes("maxValue") ? null : d.maxValue,
+    }))
   }
-  const commitRangeBound = (key: "minValue" | "maxValue", raw: string) => {
-    setRangeDrafts((d) => ({ ...d, [key]: raw }))
-    if (rangeProblem(key, raw) !== null) return
-    const bound = parseRangeBound(raw, attributeType) as number | undefined
-    onPatch(key === "minValue" ? { minValue: bound } : { maxValue: bound })
-  }
-  const renderRangeField = (key: "minValue" | "maxValue", label: string) => {
+  const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
-    const problem = draft !== null ? rangeProblem(key, draft) : null
+    const problem = rangeProblem(key)
     return (
       <MuiTextField
         size="small"
@@ -494,8 +516,14 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
         value={draft ?? (stored === undefined || stored === null ? "" : String(stored))}
         error={problem !== null}
         helperText={problem ?? undefined}
-        onChange={(e) => commitRangeBound(key, e.target.value)}
-        onBlur={() => setRangeDrafts((d) => ({ ...d, [key]: null }))}
+        onChange={(e) => {
+          const raw = e.target.value
+          setRangeDrafts((d) => ({ ...d, [key]: raw }))
+        }}
+        onBlur={commitRange}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commitRange()
+        }}
         inputProps={{
           "aria-label": label,
           inputMode: attributeType === "int" ? "numeric" : "decimal",
@@ -563,11 +591,16 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
                 ...(parsed.visibility && { visibility: parsed.visibility }),
                 ...(parsed.attributeType !== undefined && {
                   attributeType: parsed.attributeType,
-                  ...rangePatchForTypeChange(row, parsed.attributeType),
                 }),
               })
             }}
-            onBlur={() => setNameDraft(null)}
+            // The shorthand passes through transient types ("i" on the way
+            // to "int"), so the range is matched to the type typed in the end.
+            onBlur={() => {
+              setNameDraft(null)
+              const rangePatch = rangePatchForTypeChange(row, attributeType)
+              if (Object.keys(rangePatch).length > 0) onPatch(rangePatch)
+            }}
           />
           {!isEnumerationParent && (
             <span className="bp-field__typebox">

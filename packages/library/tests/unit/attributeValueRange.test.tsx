@@ -5,6 +5,7 @@
  */
 import { describe, it, expect, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import * as Y from "yjs"
 import type { Node } from "@xyflow/react"
 import type { StoreApi } from "zustand"
@@ -13,6 +14,7 @@ import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { ClassEditPanel } from "@/components/inspectors/classDiagram/ClassEditPanel"
 import { ClassNodeElement, ClassNodeProps } from "@/types"
 import {
+  boundFitsType,
   formatDisplayName,
   formatValueRange,
   parseRangeBound,
@@ -70,6 +72,12 @@ const getAttr = (store: StoreApi<DiagramStore>): ClassNodeElement =>
       .data as ClassNodeProps
   ).attributes[0]
 
+// A bound is written when its field is left (blur) or on Enter.
+const enter = (field: HTMLElement, value: string) => {
+  fireEvent.change(field, { target: { value } })
+  fireEvent.blur(field)
+}
+
 const minField = () => screen.getByRole("textbox", { name: "Min" })
 const maxField = () => screen.getByRole("textbox", { name: "Max" })
 
@@ -97,42 +105,42 @@ describe("attribute value range — fields", () => {
 
   it("stores the bounds typed into the fields, either one alone", () => {
     const { store } = renderPanel([attribute("int")])
-    fireEvent.change(minField(), { target: { value: "0" } })
+    enter(minField(), "0")
     expect(getAttr(store).minValue).toBe(0)
     expect(getAttr(store).maxValue).toBeUndefined()
-    fireEvent.change(maxField(), { target: { value: "130" } })
+    enter(maxField(), "130")
     expect(getAttr(store)).toMatchObject({ minValue: 0, maxValue: 130 })
   })
 
   it("takes negative bounds", () => {
     const { store } = renderPanel([attribute("int")])
-    fireEvent.change(minField(), { target: { value: "-5" } })
+    enter(minField(), "-5")
     expect(getAttr(store).minValue).toBe(-5)
   })
 
   it("refuses a fractional bound on an int attribute", () => {
     const { store } = renderPanel([attribute("int")])
-    fireEvent.change(minField(), { target: { value: "1.5" } })
+    enter(minField(), "1.5")
     expect(getAttr(store).minValue).toBeUndefined()
     expect(screen.getByText("Whole numbers only")).toBeInTheDocument()
   })
 
   it("accepts a fractional bound on a float attribute", () => {
     const { store } = renderPanel([attribute("float")])
-    fireEvent.change(minField(), { target: { value: "0.5" } })
+    enter(minField(), "0.5")
     expect(getAttr(store).minValue).toBe(0.5)
   })
 
   it("refuses an entry that is not a number", () => {
     const { store } = renderPanel([attribute("float")])
-    fireEvent.change(maxField(), { target: { value: "abc" } })
+    enter(maxField(), "abc")
     expect(getAttr(store).maxValue).toBeUndefined()
     expect(screen.getByText("Not a number")).toBeInTheDocument()
   })
 
   it("refuses a minimum above the maximum", () => {
     const { store } = renderPanel([attribute("int", { maxValue: 10 })])
-    fireEvent.change(minField(), { target: { value: "11" } })
+    enter(minField(), "11")
     expect(getAttr(store).minValue).toBeUndefined()
     expect(
       screen.getByText("Min must not be greater than Max")
@@ -144,7 +152,7 @@ describe("attribute value range — fields", () => {
       attribute("int", { minValue: 0, maxValue: 130 }),
     ])
     expect(minField()).toHaveValue("0")
-    fireEvent.change(minField(), { target: { value: "" } })
+    enter(minField(), "")
     expect(getAttr(store).minValue).toBeUndefined()
     expect(getAttr(store).maxValue).toBe(130)
   })
@@ -197,11 +205,99 @@ describe("attribute value range — type changes", () => {
 
   it("clears the bounds when the shorthand in the name field changes the type", () => {
     const { store } = renderPanel([attribute("int", { minValue: 0 })])
-    fireEvent.change(screen.getByDisplayValue("age"), {
-      target: { value: "age: str" },
-    })
+    const nameField = screen.getByDisplayValue("age")
+    fireEvent.change(nameField, { target: { value: "age: str" } })
+    fireEvent.blur(nameField)
     expect(getAttr(store).attributeType).toBe("str")
     expect(getAttr(store).minValue).toBeUndefined()
+  })
+})
+
+const replaceWith = (field: HTMLElement, text: string) =>
+  userEvent.type(field, text, {
+    initialSelectionStart: 0,
+    initialSelectionEnd: (field as HTMLInputElement).value.length,
+  })
+
+describe("attribute value range — typed keystroke by keystroke", () => {
+  it("keeps the stored minimum when the typed one is above the maximum", async () => {
+    const { store } = renderPanel([
+      attribute("int", { minValue: 0, maxValue: 10 }),
+    ])
+    await replaceWith(minField(), "15")
+    await userEvent.tab()
+    expect(getAttr(store)).toMatchObject({ minValue: 0, maxValue: 10 })
+    expect(
+      screen.getByText("Min must not be greater than Max")
+    ).toBeInTheDocument()
+  })
+
+  it("keeps the stored bound when a fractional one is typed on an int", async () => {
+    const { store } = renderPanel([attribute("int", { minValue: 7 })])
+    await replaceWith(minField(), "1.5")
+    await userEvent.tab()
+    expect(getAttr(store).minValue).toBe(7)
+    expect(screen.getByText("Whole numbers only")).toBeInTheDocument()
+  })
+
+  it.each([
+    ["Min first", [minField, "20", maxField, "30"]],
+    ["Max first", [maxField, "30", minField, "20"]],
+  ] as const)("moves a range above its old maximum, %s", async (_, steps) => {
+    const { store } = renderPanel([
+      attribute("int", { minValue: 0, maxValue: 10 }),
+    ])
+    await replaceWith(steps[0](), steps[1])
+    await replaceWith(steps[2](), steps[3])
+    await userEvent.tab()
+    expect(getAttr(store)).toMatchObject({ minValue: 20, maxValue: 30 })
+    expect(minField()).toHaveValue("20")
+    expect(maxField()).toHaveValue("30")
+    expect(screen.queryByText("Min must not be greater than Max")).toBeNull()
+  })
+
+  it("keeps the stored bound when the field is cleared and a refused entry typed", async () => {
+    const { store } = renderPanel([attribute("float", { minValue: 7 })])
+    await userEvent.clear(minField())
+    await userEvent.type(minField(), "a")
+    await userEvent.tab()
+    expect(getAttr(store).minValue).toBe(7)
+    expect(screen.getByText("Not a number")).toBeInTheDocument()
+  })
+
+  it("writes the bound on Enter", async () => {
+    const { store } = renderPanel([attribute("int", { minValue: 0 })])
+    await replaceWith(minField(), "12{Enter}")
+    expect(getAttr(store).minValue).toBe(12)
+  })
+
+  it("writes nothing while the entry is being typed", async () => {
+    const { store } = renderPanel([attribute("int", { minValue: 0 })])
+    await replaceWith(minField(), "12")
+    expect(getAttr(store).minValue).toBe(0)
+  })
+
+  it("drops a refused entry when the type changes", async () => {
+    const { store } = renderPanel([attribute("int", { minValue: 7 })])
+    await replaceWith(minField(), "1.5")
+    await userEvent.tab()
+    fireEvent.mouseDown(screen.getByText("int"))
+    fireEvent.click(screen.getByRole("option", { name: "float (double)" }))
+    expect(minField()).toHaveValue("7")
+    expect(getAttr(store).minValue).toBe(7)
+  })
+
+  it("keeps the range when the same type is retyped in the name field", async () => {
+    const { store } = renderPanel([
+      attribute("int", { minValue: 0, maxValue: 130 }),
+    ])
+    await replaceWith(screen.getByDisplayValue("age"), "age: int")
+    await userEvent.tab()
+    expect(getAttr(store)).toMatchObject({
+      attributeType: "int",
+      minValue: 0,
+      maxValue: 130,
+    })
   })
 })
 
@@ -217,6 +313,19 @@ describe("attribute value range — helpers", () => {
     expect(parseRangeBound("1e3", "float")).toBe(1000)
     expect(parseRangeBound("-", "float")).toBeNull()
     expect(parseRangeBound("abc", "float")).toBeNull()
+  })
+
+  it("boundFitsType: a finite number on int / float, whole on int", () => {
+    expect(boundFitsType(130, "int")).toBe(true)
+    expect(boundFitsType(130.0, "int")).toBe(true)
+    expect(boundFitsType(0, "int")).toBe(true)
+    expect(boundFitsType(1.5, "float")).toBe(true)
+    expect(boundFitsType(1.5, "int")).toBe(false)
+    expect(boundFitsType(5, "str")).toBe(false)
+    expect(boundFitsType(5, undefined)).toBe(false)
+    expect(boundFitsType("5", "int")).toBe(false)
+    expect(boundFitsType(NaN, "float")).toBe(false)
+    expect(boundFitsType(Infinity, "float")).toBe(false)
   })
 
   it("rangePatchForTypeChange only names the bounds that no longer fit", () => {

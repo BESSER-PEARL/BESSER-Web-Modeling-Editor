@@ -113,6 +113,15 @@ export const isRangeType = (attributeType: string | undefined): boolean =>
 const isBound = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value)
 
+/** Whether a bound can be stored on an attribute of this type: a finite number, whole on `int`. */
+export const boundFitsType = (
+  value: unknown,
+  attributeType: string | undefined
+): value is number =>
+  isBound(value) &&
+  isRangeType(attributeType) &&
+  (attributeType !== "int" || Number.isInteger(value))
+
 /**
  * The range as shown on the attribute row: `0..130` with both bounds,
  * `>= 0` / `<= 130` with one, `null` when the type is not int / float or
@@ -159,11 +168,8 @@ export const rangePatchForTypeChange = (
   nextType: string | undefined
 ): { minValue?: undefined; maxValue?: undefined } => {
   const patch: { minValue?: undefined; maxValue?: undefined } = {}
-  const fits = (value: number | null | undefined) =>
-    isRangeType(nextType) &&
-    (nextType !== "int" || !isBound(value) || Number.isInteger(value))
-  if (isBound(member.minValue) && !fits(member.minValue)) patch.minValue = undefined
-  if (isBound(member.maxValue) && !fits(member.maxValue)) patch.maxValue = undefined
+  if (isBound(member.minValue) && !boundFitsType(member.minValue, nextType)) patch.minValue = undefined
+  if (isBound(member.maxValue) && !boundFitsType(member.maxValue, nextType)) patch.maxValue = undefined
   return patch
 }
 
