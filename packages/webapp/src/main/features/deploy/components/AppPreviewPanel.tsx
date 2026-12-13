@@ -1,6 +1,6 @@
 /**
  * The project's test app inside the editor, beside the canvas. It shows the
- * same `useTestLink` state as the test-link dialog; it only renders it. During
+ * same `useTestLink` state as the test-URL dialog; it only renders it. During
  * an update, and after one failed, it keeps showing the version that still runs.
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -26,7 +26,7 @@ export const clampPanelWidth = (width: number, viewport: number): number =>
 
 interface AppPreviewPanelProps {
   view: TestLinkView;
-  /** What may not work behind the test link, from the last deploy; shown above the ready app until dismissed. */
+  /** What may not work behind the test URL, from the last deploy; shown above the ready app until dismissed. */
   warnings: string[];
   /** The project has a web app (a class diagram and a GUI) to deploy. */
   canDeploy: boolean;
@@ -34,7 +34,7 @@ interface AppPreviewPanelProps {
   onDeploy: () => void;
   /** Tries the failed deploy again. */
   onRetry: () => void;
-  /** Removes the app from the app host: the link stops working. */
+  /** Removes the app from the app host: the URL stops working. */
   onRemove: () => void;
   onClose: () => void;
 }
@@ -321,17 +321,17 @@ export const AppPreviewPanel: React.FC<AppPreviewPanelProps> = ({
             </IconButton>
           </>
         )}
-        <IconButton label={t('deploy.appPreview.close')}>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 text-muted-foreground"
-            onClick={onClose}
-            aria-label={t('deploy.appPreview.close')}
-          >
-            <X className="size-4" />
-          </Button>
-        </IconButton>
+        {/* A labelled button: a bare X among the app's icons was not found as the way out. */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="ml-1 h-7 shrink-0 gap-1 px-2 text-xs"
+          onClick={onClose}
+          aria-label={t('deploy.appPreview.close')}
+        >
+          <X className="size-3.5" aria-hidden="true" />
+          {t('common.close')}
+        </Button>
       </div>
       {app ? (
         <>
