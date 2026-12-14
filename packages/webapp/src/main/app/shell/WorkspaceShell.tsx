@@ -1314,7 +1314,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             renderFooterItem={renderWhatsNew}
           />
 
-          <main id="main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-clip focus:outline-none">
+          {/* min-w-0: a clip box is no scroll container, so without it <main> grows to its content's width
+              (the KG canvas's pixel width plus its inspector) past the window's right edge. */}
+          <main id="main" tabIndex={-1} className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-clip focus:outline-none">
             <HiddenPerspectivesBanner />
             {location.pathname === '/' && (
               <DiagramTabs
