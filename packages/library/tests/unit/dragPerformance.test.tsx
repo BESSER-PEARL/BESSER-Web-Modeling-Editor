@@ -111,3 +111,52 @@ describe("subscribeToModelChange during a gesture", () => {
     expect(calls[calls.length - 1].nodes[0].position.x).toBe(9)
   })
 })
+
+it("skips selection-only model snapshots but still saves edits on selected nodes", () => {
+  const host = document.createElement("div")
+  document.body.appendChild(host)
+  const editor = new BesserEditor(host, { type: UMLDiagramType.ClassDiagram })
+  try {
+    const store = (editor as unknown as {
+      diagramStore: ReturnType<typeof createDiagramStore>
+    }).diagramStore.getState()
+    store.setNodesAndEdges([classNode(1), classNode(2)], [
+      { id: "edge", source: "n1", target: "n2" },
+    ])
+    const changes = vi.fn()
+    const discrete = vi.fn()
+    editor.subscribeToModelChange(changes)
+    editor.subscribeToModelDiscreteChange(discrete)
+    const snapshot = vi.spyOn(editor, "model", "get")
+    store.onNodesChange([{ id: "n1", type: "select", selected: true }])
+    store.onEdgesChange([{ id: "edge", type: "select", selected: true }])
+    expect(snapshot).not.toHaveBeenCalled()
+    store.onNodesChange([{ id: "n1", type: "position", position: { x: 15, y: 0 } }])
+    expect(changes).toHaveBeenCalled()
+    expect(discrete).toHaveBeenCalled()
+    expect(changes.mock.lastCall?.[0].nodes[0].position.x).toBe(15)
+  } finally {
+    editor.destroy()
+    host.remove()
+  }
+})
+
+it("moves and deletes a group without touching unrelated nodes and edges", () => {
+  const doc = new Y.Doc()
+  const store = createDiagramStore(doc)
+  const state = store.getState()
+  state.setNodesAndEdges([0, 1, 2, 3].map((i) => classNode(i)), [
+    { id: "shared", source: "n0", target: "n1" },
+    { id: "cross", source: "n1", target: "n2" },
+    { id: "keep", source: "n2", target: "n3" },
+  ])
+  state.setSelectedElementsId(["n0", "n1", "n2"])
+  state.onNodesChange(["n0", "n1"].map((id) => ({
+    type: "position" as const, id, position: { x: 12, y: 13 },
+  })))
+  expect(doc.getMap<Node>("nodes").get("n1")?.position).toEqual({ x: 12, y: 13 })
+  state.onNodesChange([{ type: "remove", id: "n0" }, { type: "remove", id: "n1" }])
+  expect(store.getState().selectedElementIds).toEqual(["n2"])
+  expect([...doc.getMap("edges").keys()]).toEqual(["keep"])
+  doc.destroy()
+})

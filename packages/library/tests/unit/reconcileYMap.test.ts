@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import * as Y from "yjs"
 import { createDiagramStore } from "@/store/diagramStore"
 import { getNodesMap, reconcileYMap } from "@/sync/ydoc"
@@ -134,4 +134,19 @@ describe("diagramStore persistence diffing", () => {
     expect(counts.delete).toBe(0)
     doc.destroy()
   })
+})
+
+it("reconciles an unchanged object without serializing it", () => {
+  const doc = new Y.Doc()
+  const map = doc.getMap<Node>("nodes")
+  const node = makeNode("a", "Item")
+  map.set(node.id, node)
+  const stringify = vi.spyOn(JSON, "stringify")
+  try {
+    reconcileYMap(map, [[node.id, node]])
+    expect(stringify).not.toHaveBeenCalledWith(node)
+  } finally {
+    stringify.mockRestore()
+    doc.destroy()
+  }
 })

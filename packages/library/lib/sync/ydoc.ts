@@ -23,9 +23,7 @@ export const reconcileYMap = <T>(
   map: Y.Map<T>,
   nextEntries: Iterable<readonly [string, T]>
 ): void => {
-  const next = new Map<string, T>(
-    Array.from(nextEntries, ([id, value]) => [id, value])
-  )
+  const next = new Map<string, T>(nextEntries)
 
   for (const key of Array.from(map.keys())) {
     if (!next.has(key)) {
@@ -34,7 +32,9 @@ export const reconcileYMap = <T>(
   }
 
   for (const [key, value] of next) {
-    if (!map.has(key) || !deepEqual(map.get(key), value)) {
+    const current = map.get(key)
+    if (current === value && (value !== undefined || map.has(key))) continue
+    if (!map.has(key) || !deepEqual(current, value)) {
       map.set(key, value)
     }
   }
