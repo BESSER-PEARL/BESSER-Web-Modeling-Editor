@@ -192,7 +192,7 @@ describe('LabHome sections', () => {
     await renderHome();
     const ranking = await screen.findByTestId('lab-ranking');
     const rows = within(ranking).getAllByTestId('lab-ranking-row');
-    expect(rows.map((row) => row.textContent)).toEqual(['@jcabot2 merged · 3 pull requests', '2@ana0 merged · 1 pull request']);
+    expect(rows.map((row) => row.textContent)).toEqual(['@jcabot2 merged', '2@ana0 merged']);
     expect(ranking).toHaveTextContent('The lab agent wrote most of it and asks for no credit.');
 
     fireEvent.click(within(ranking).getByRole('button', { name: 'Open the full ranking' }));

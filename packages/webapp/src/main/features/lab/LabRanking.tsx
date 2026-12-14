@@ -50,11 +50,7 @@ export const LabRanking: React.FC<{ ranking: LabContributor[]; login: string; cl
                 <Place index={index} row={row} />
                 <LabAvatar login={row.login} />
                 <span className={cn('min-w-0 flex-1 truncate', nameClass(row))}>@{row.login}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {merged(row.merged)}
-                  {' · '}
-                  {pullRequests(row.pullRequests)}
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{merged(row.merged)}</span>
               </li>
             ))}
           </ol>

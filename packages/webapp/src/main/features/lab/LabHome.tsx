@@ -241,7 +241,7 @@ const Composer: React.FC<{ block: React.ReactNode | null }> = ({ block }) => {
             {t('lab.app.home.issueRemove', { defaultValue: 'No issue' })}
           </Button>
           {!picked && (
-            <div className="basis-full" data-testid="lab-issue-options">
+            <div className="min-w-0 basis-full" data-testid="lab-issue-options">
               {options.status === 'failed' ? (
                 <p role="alert" className="text-xs text-destructive">
                   {t('lab.app.home.issuesFailed', {
