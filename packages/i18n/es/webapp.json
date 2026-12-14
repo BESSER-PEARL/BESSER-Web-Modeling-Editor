@@ -534,6 +534,12 @@
     "qiskit": {
       "title": "Configuración del backend de Qiskit",
       "description": "Elige el backend de ejecución y el número de disparos (shots).",
+      "provider": "Proveedor",
+      "selectProvider": "Seleccionar proveedor",
+      "providerIbm": "IBM",
+      "providerQuobly": "Quobly",
+      "backendQuoblySimulator": "Emulador Quobly Pioneer (local)",
+      "backendQuoblyNoisySimulator": "Emulador Quobly Pioneer con ruido (local)",
       "executionBackend": "Backend de ejecución",
       "selectBackend": "Seleccionar backend",
       "backendAerSimulator": "Aer Simulator (Local)",

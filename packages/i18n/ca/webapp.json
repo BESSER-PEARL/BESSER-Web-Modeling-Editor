@@ -534,6 +534,12 @@
     "qiskit": {
       "title": "Configuració del servidor de Qiskit",
       "description": "Tria el servidor d'execució i el nombre de tirades (shots).",
+      "provider": "Proveïdor",
+      "selectProvider": "Selecciona el proveïdor",
+      "providerIbm": "IBM",
+      "providerQuobly": "Quobly",
+      "backendQuoblySimulator": "Emulador Quobly Pioneer (local)",
+      "backendQuoblyNoisySimulator": "Emulador Quobly Pioneer amb soroll (local)",
       "executionBackend": "Servidor d'execució",
       "selectBackend": "Selecciona el servidor",
       "backendAerSimulator": "Aer Simulator (Local)",

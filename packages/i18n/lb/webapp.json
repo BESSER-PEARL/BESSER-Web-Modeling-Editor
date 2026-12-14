@@ -534,6 +534,12 @@
     "qiskit": {
       "title": "Qiskit Backend-Konfiguratioun",
       "description": "Wielt den Ausféierungs-Backend an d'Zuel vun de Shots.",
+      "provider": "Ubidder",
+      "selectProvider": "Ubidder wielen",
+      "providerIbm": "IBM",
+      "providerQuobly": "Quobly",
+      "backendQuoblySimulator": "Quobly-Pioneer-Emulator (lokal)",
+      "backendQuoblyNoisySimulator": "Quobly-Pioneer-Emulator mat Kaméidi (lokal)",
       "executionBackend": "Ausféierungs-Backend",
       "selectBackend": "Backend wielen",
       "backendAerSimulator": "Aer Simulator (Lokal)",

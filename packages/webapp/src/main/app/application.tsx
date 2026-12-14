@@ -319,6 +319,7 @@ function AppContentInner() {
         selectedAgentVariantId={configState.selectedAgentVariantId}
         agentGenerationMode={configState.agentGenerationMode}
         // ── Qiskit config ────────────────────────────────────────────
+        qiskitProvider={configState.qiskitProvider}
         qiskitBackend={configState.qiskitBackend}
         qiskitShots={configState.qiskitShots}
         // ── Forecaster config ────────────────────────────────────────
@@ -342,6 +343,7 @@ function AppContentInner() {
         onSqlAlchemyDbmsChange={configState.onSqlAlchemyDbmsChange}
         onJsonSchemaModeChange={configState.onJsonSchemaModeChange}
         onSupabaseUserRootChange={configState.onSupabaseUserRootChange}
+        onQiskitProviderChange={configState.onQiskitProviderChange}
         onQiskitBackendChange={configState.onQiskitBackendChange}
         onQiskitShotsChange={configState.onQiskitShotsChange}
         onForecasterConfigChange={configState.onForecasterConfigChange}
