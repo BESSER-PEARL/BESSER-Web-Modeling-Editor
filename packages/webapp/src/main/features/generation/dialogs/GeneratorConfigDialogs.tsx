@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { FormField } from '@/components/ui/form-field';
 import type { WebAppVersionMode } from '../../../shared/utils/buildWebAppVersions';
-import type { ForecasterConfig, JSONSchemaConfig, QiskitConfig, SQLAlchemyConfig, SQLConfig, SupabaseConfig } from '../hooks/useGenerateCode';
+import type { ForecasterConfig, JSONSchemaConfig, QiskitConfig, QiskitProvider, SQLAlchemyConfig, SQLConfig, SupabaseConfig } from '../hooks/useGenerateCode';
 import {
   SPRING_BOOT_VERSIONS,
   SPRING_JAVA_VERSIONS,
@@ -111,6 +111,7 @@ interface GeneratorConfigDialogsProps {
   agentGenerationMode: AgentGenerationMode;
 
   // ── Qiskit ───────────────────────────────────────────────────────────────
+  qiskitProvider: QiskitProvider;
   qiskitBackend: QiskitConfig['backend'];
   qiskitShots: number;
 
@@ -130,6 +131,7 @@ interface GeneratorConfigDialogsProps {
   onSupabaseUserRootChange: (value: string) => void;
   onSqlAlchemyDbmsChange: (value: SQLAlchemyConfig['dbms']) => void;
   onJsonSchemaModeChange: (value: JSONSchemaConfig['mode']) => void;
+  onQiskitProviderChange: (value: QiskitProvider) => void;
   onQiskitBackendChange: (value: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (value: number) => void;
   /** Merge a partial update into the forecaster settings. */
@@ -159,7 +161,7 @@ interface GeneratorConfigDialogsProps {
   onSqlAlchemyGenerate: () => void;
   onJsonSchemaGenerate: () => void;
   onAgentGenerate: () => void;
-  onQiskitGenerate: (provider: 'ibm' | 'quobly') => void;
+  onQiskitGenerate: () => void;
   onForecasterGenerate: () => void;
   onWebAppGenerate: () => void;
 }
@@ -200,6 +202,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   supabaseUserRoot,
   sqlAlchemyDbms,
   jsonSchemaMode,
+  qiskitProvider,
   qiskitBackend,
   qiskitShots,
   forecasterConfig,
@@ -222,6 +225,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
   onSupabaseUserRootChange,
   onSqlAlchemyDbmsChange,
   onJsonSchemaModeChange,
+  onQiskitProviderChange,
   onQiskitBackendChange,
   onQiskitShotsChange,
   onForecasterConfigChange,
@@ -248,7 +252,6 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [qiskitProvider, setQiskitProvider] = React.useState<'ibm' | 'quobly'>('ibm');
   const isQuobly = qiskitProvider === 'quobly';
 
   // ── Django inline validation ──────────────────────────────────────────
@@ -817,7 +820,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
             <DialogTitle>{t('generation.qiskit.title')}</DialogTitle>
             <DialogDescription>{t('generation.qiskit.description')}</DialogDescription>
           </DialogHeader>
-          <form onSubmit={submitWith(() => onQiskitGenerate(qiskitProvider),qiskitValidation.isValid,)} className="grid gap-4">
+          <form onSubmit={submitWith(onQiskitGenerate, qiskitValidation.isValid)} className="grid gap-4">
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="qiskit-provider">{t('generation.qiskit.provider')}</Label>
@@ -825,32 +828,24 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 value={qiskitProvider}
                 onValueChange={(value) => {
                   if (value !== 'ibm' && value !== 'quobly') return;
-
-                  setQiskitProvider(value);
-
-                  if (value === 'quobly' && qiskitBackend === 'ibm_quantum') {
-                    onQiskitBackendChange('aer_simulator');
-                  }
+                  onQiskitProviderChange(value);
+                  // Quobly offers emulators only, so real IBM hardware falls back to the noiseless one.
+                  if (value === 'quobly' && qiskitBackend === 'ibm_quantum') onQiskitBackendChange('aer_simulator');
                 }}
               >
                 <SelectTrigger id="qiskit-provider">
-                  <SelectValue placeholder={t('generation.qiskit.provider')} />
+                  <SelectValue placeholder={t('generation.qiskit.selectProvider')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ibm">{t('generation.qiskit.provider_IBM')}</SelectItem>
-                  <SelectItem value="quobly">{t('generation.qiskit.provider_Quobly')}</SelectItem>
+                  <SelectItem value="ibm">{t('generation.qiskit.providerIbm')}</SelectItem>
+                  <SelectItem value="quobly">{t('generation.qiskit.providerQuobly')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="qiskit-backend">{t('generation.qiskit.executionBackend')}</Label>
-              <Select
-                value={qiskitBackend}
-                onValueChange={(value) => {
-                  if (value) onQiskitBackendChange(value as QiskitConfig['backend']);
-                }}
-              >
+              <Select value={qiskitBackend} onValueChange={(value) => value && onQiskitBackendChange(value as QiskitConfig['backend'])}>
                 <SelectTrigger id="qiskit-backend">
                   <SelectValue placeholder={t('generation.qiskit.selectBackend')} />
                 </SelectTrigger>
@@ -862,7 +857,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                   </SelectItem>
                   <SelectItem value="fake_backend">
                     {isQuobly
-                      ? t('generation.qiskit.backendQuoblyMockSimulation')
+                      ? t('generation.qiskit.backendQuoblyNoisySimulator')
                       : t('generation.qiskit.backendMockSimulation')}
                   </SelectItem>
                   {!isQuobly && (
@@ -881,7 +876,7 @@ export const GeneratorConfigDialogs: React.FC<GeneratorConfigDialogsProps> = ({
                 min={1}
                 max={100000}
                 value={qiskitShots}
-                onChange={(event) => onQiskitShotsChange(Math.max(1, Number(event.target.value || 100)))}
+                onChange={(event) => onQiskitShotsChange(Math.max(1, Number(event.target.value || 1024)))}
                 onBlur={() => qiskitValidation.markTouched('shots')}
                 className={qiskitValidation.getError('shots') ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20' : ''}
               />
