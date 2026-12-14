@@ -93,19 +93,14 @@ export const PropertiesPanel: React.FC = () => {
   // never by plain selection or a palette drop. This is the same signal the
   // floating popover uses; the two surfaces are mutually exclusive
   // (PopoverManager bails out when the properties panel is the active mode).
-  const {
-    popoverElementId,
-    popoverRequest,
-    setPopOverElementId,
-    retargetPopOverElementId,
-  } = usePopoverStore(
-    useShallow((s) => ({
-      popoverElementId: s.popoverElementId,
-      popoverRequest: s.popoverRequest,
-      setPopOverElementId: s.setPopOverElementId,
-      retargetPopOverElementId: s.retargetPopOverElementId,
-    }))
-  )
+  const { popoverElementId, popoverRequest, setPopOverElementId } =
+    usePopoverStore(
+      useShallow((s) => ({
+        popoverElementId: s.popoverElementId,
+        popoverRequest: s.popoverRequest,
+        setPopOverElementId: s.setPopOverElementId,
+      }))
+    )
 
   const { mode, readonly, diagramType } = useMetadataStore(
     useShallow((s) => ({
@@ -150,25 +145,22 @@ export const PropertiesPanel: React.FC = () => {
 
   const isVisible = !!selectedId && !!InspectorComponent && !(mode === BesserMode.Exporting)
 
-  // While open, the panel follows the selection: selecting one other element
-  // (with an inspector) shows that element instead.
+  // The panel closes as soon as the selection is anything but the edited
+  // element alone (another element, several elements, nothing). A single
+  // click on another element therefore only closes it; a double-click (or the
+  // edit button) opens the panel for that element.
   useEffect(() => {
-    if (!isVisible || !inspectorKind) return
+    if (!isVisible) return
     return diagramStoreApi.subscribe((state, prev) => {
       if (state.selectedElementIds === prev.selectedElementIds) return
       const ids = [...new Set(state.selectedElementIds)]
-      if (ids.length !== 1 || ids[0] === selectedId) return
-      const element =
-        state.nodes.find((n) => n.id === ids[0]) ??
-        state.edges.find((e) => e.id === ids[0])
-      if (!element?.type || !getInspector(element.type, inspectorKind)) return
-      retargetPopOverElementId(ids[0])
+      if (ids.length === 1 && ids[0] === selectedId) return
+      setPopOverElementId(null)
     })
-  }, [isVisible, inspectorKind, selectedId, diagramStoreApi, retargetPopOverElementId])
+  }, [isVisible, selectedId, diagramStoreApi, setPopOverElementId])
 
   // An explicit open (double-click / Enter / edit button) puts the caret in
-  // the name field, as the old editor did. Following the selection does not:
-  // focus stays on the canvas so Delete / arrows keep acting on it.
+  // the name field, as the old editor did.
   useEffect(() => {
     if (!isVisible || focusedRequestRef.current === popoverRequest) return
     focusedRequestRef.current = popoverRequest

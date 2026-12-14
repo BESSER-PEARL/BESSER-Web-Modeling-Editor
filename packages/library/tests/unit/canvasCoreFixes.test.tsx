@@ -177,22 +177,68 @@ describe("properties panel behaviour", () => {
     expect(name.selectionEnd).toBe(name.value.length)
   })
 
-  it("follows the selection while open, without taking focus from the canvas", () => {
+  it("closes when another element is clicked, and a double-click opens that one", () => {
     const { diagram, popover } = setup(<PropertiesPanel />, [
-      classNode("A"),
+      classNode("A", 0, 0, true),
       classNode("B", 300),
     ])
     act(() => popover.getState().setPopOverElementId("A"))
-    act(() => (document.activeElement as HTMLElement).blur())
+    expect(screen.getByTestId("inspector-A")).toBeInTheDocument()
 
     act(() => diagram.getState().setSelectedElementsId(["B"]))
-    expect(popover.getState().popoverElementId).toBe("B")
-    expect(screen.getByTestId("inspector-B")).toBeInTheDocument()
-    expect(document.activeElement).toBe(document.body)
+    expect(popover.getState().popoverElementId).toBeNull()
+    expect(screen.queryByTestId("inspector-A")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("inspector-B")).not.toBeInTheDocument()
 
-    // A multi-selection keeps the current target.
+    act(() => popover.getState().setPopOverElementId("B"))
+    expect(screen.getByTestId("inspector-B")).toBeInTheDocument()
+  })
+
+  it("closes when several elements are selected", () => {
+    const { diagram, popover } = setup(<PropertiesPanel />, [
+      classNode("A", 0, 0, true),
+      classNode("B", 300),
+    ])
+    act(() => popover.getState().setPopOverElementId("A"))
     act(() => diagram.getState().setSelectedElementsId(["A", "B"]))
-    expect(popover.getState().popoverElementId).toBe("B")
+    expect(popover.getState().popoverElementId).toBeNull()
+    expect(screen.queryByTestId("inspector-A")).not.toBeInTheDocument()
+  })
+
+  it("closes when an element without an edit inspector is selected", () => {
+    const plain: Node = {
+      ...classNode("P", 300),
+      type: "elementWithoutInspector",
+    }
+    const { diagram, popover } = setup(<PropertiesPanel />, [classNode("A"), plain])
+    act(() => popover.getState().setPopOverElementId("A"))
+    expect(screen.getByTestId("inspector-A")).toBeInTheDocument()
+
+    act(() => diagram.getState().setSelectedElementsId(["P"]))
+    expect(popover.getState().popoverElementId).toBeNull()
+    expect(screen.queryByTestId("inspector-A")).not.toBeInTheDocument()
+  })
+
+  it("closes when the edited element is deselected", () => {
+    const { diagram, popover } = setup(<PropertiesPanel />, [classNode("A", 0, 0, true)])
+    act(() => popover.getState().setPopOverElementId("A"))
+    expect(screen.getByTestId("inspector-A")).toBeInTheDocument()
+
+    act(() => diagram.getState().setSelectedElementsId([]))
+    expect(popover.getState().popoverElementId).toBeNull()
+    expect(screen.queryByTestId("inspector-A")).not.toBeInTheDocument()
+  })
+
+  it("stays open when the edited element is selected again", () => {
+    const { diagram, popover } = setup(<PropertiesPanel />, [
+      classNode("A", 0, 0, true),
+      classNode("B", 300),
+    ])
+    act(() => popover.getState().setPopOverElementId("A"))
+
+    act(() => diagram.getState().setSelectedElementsId(["A"]))
+    expect(popover.getState().popoverElementId).toBe("A")
+    expect(screen.getByTestId("inspector-A")).toBeInTheDocument()
   })
 
   it("does not open from a selection change while closed", () => {
