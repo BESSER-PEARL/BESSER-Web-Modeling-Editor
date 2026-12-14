@@ -195,6 +195,14 @@ describe('LabHome sections', () => {
     expect(rows.map((row) => row.textContent)).toEqual(['@jcabot2 merged · 3 pull requests', '2@ana0 merged · 1 pull request']);
     expect(ranking).toHaveTextContent('The lab agent wrote most of it and asks for no credit.');
 
+    fireEvent.click(within(ranking).getByRole('button', { name: 'Open the full ranking' }));
+    const full = await screen.findAllByTestId('lab-ranking-full-row');
+    expect(full.map((row) => row.textContent)).toEqual([
+      '@jcabot2 merged · 3 pull requests · 4 changes',
+      '2@ana0 merged · 1 pull request · 2 changes',
+    ]);
+    expect(screen.getByRole('link', { name: '@jcabot' })).toHaveAttribute('href', 'https://github.com/jcabot');
+
     cleanup();
     vi.mocked(listLabChanges).mockResolvedValue({ changes: [], ranking: [] });
     await renderHome();
