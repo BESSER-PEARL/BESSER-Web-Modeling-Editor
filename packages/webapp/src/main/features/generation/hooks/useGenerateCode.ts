@@ -103,7 +103,11 @@ export interface JSONSchemaConfig {
   mode: 'regular' | 'smart_data';
 }
 
+/** Who runs the generated circuit: IBM (Qiskit Aer, IBM Quantum) or Quobly's Pioneer emulator. */
+export type QiskitProvider = 'ibm' | 'quobly';
+
 export interface QiskitConfig {
+  provider?: QiskitProvider;
   backend: 'aer_simulator' | 'fake_backend' | 'ibm_quantum';
   shots: number;
 }

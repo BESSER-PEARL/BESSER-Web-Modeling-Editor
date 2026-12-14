@@ -26,7 +26,7 @@ const handlerNames = [
   'onSpringProjectNameChange', 'onSpringAppNameChange', 'onSpringPackageNameChange', 'onSpringBootVersionChange',
   'onSpringJavaVersionChange', 'onSqlDialectChange', 'onSupabaseUserRootChange', 'onSqlAlchemyDbmsChange',
   'onJsonSchemaModeChange',
-  'onQiskitBackendChange', 'onQiskitShotsChange', 'onAgentModeChange', 'onStoredAgentConfigToggle',
+  'onQiskitProviderChange', 'onQiskitBackendChange', 'onQiskitShotsChange', 'onAgentModeChange', 'onStoredAgentConfigToggle',
   'onSelectedAgentVariantIdChange', 'onAgentGenerationModeChange', 'onWebAppVersionModeChange',
   'onWebAppSelectedProfileIdChange', 'onDjangoGenerate', 'onDjangoDeploy', 'onSpringGenerate', 'onSqlGenerate',
   'onSupabaseGenerate', 'onSqlAlchemyGenerate', 'onJsonSchemaGenerate', 'onAgentGenerate', 'onQiskitGenerate',
@@ -47,7 +47,7 @@ const renderDialogs = (overrides: Record<string, unknown> = {}) => {
     sqlDialect: 'sqlite', supabaseUserRoot: 'User', sqlAlchemyDbms: 'sqlite', jsonSchemaMode: 'regular',
     agentMode: 'original', storedAgentConfigurations: [], storedAgentMappings: [],
     selectedStoredAgentConfigIds: [], agentVariantOptions: [], selectedAgentVariantId: '', agentGenerationMode: 'none',
-    qiskitBackend: 'aer_simulator', qiskitShots: 1024,
+    qiskitProvider: 'ibm', qiskitBackend: 'aer_simulator', qiskitShots: 1024,
     forecasterConfig: { ...DEFAULT_FORECASTER_CONFIG },
     webAppChecklist: null, webAppVersionMode: 'base', webAppSelectedProfileId: '',
     ...overrides,
@@ -183,5 +183,38 @@ describe('GeneratorConfigDialogs — Forecaster', () => {
     fireEvent.click(screen.getByRole('button', { name: i18n.t('common.cancel') }));
     expect(handlers.setConfigDialog).toHaveBeenCalledWith('none');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('GeneratorConfigDialogs — Qiskit', () => {
+  // Radix renders a hidden native <select> per Select inside a form; changing it is how a test picks a value.
+  const nativeSelect = (dialog: HTMLElement, value: string) =>
+    Array.from(dialog.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => o.value === value))!;
+  const backendTrigger = () => screen.getByRole('combobox', { name: i18n.t('generation.qiskit.executionBackend') });
+
+  it('keeps the Aer and IBM Quantum backends for IBM', () => {
+    renderDialogs({ configDialog: 'qiskit', qiskitProvider: 'ibm' });
+    expect(backendTrigger()).toHaveTextContent(i18n.t('generation.qiskit.backendAerSimulator'));
+    expect(nativeSelect(screen.getByRole('dialog'), 'ibm_quantum')).toBeTruthy();
+  });
+
+  it('offers only the Quobly emulators for Quobly', () => {
+    renderDialogs({ configDialog: 'qiskit', qiskitProvider: 'quobly' });
+    expect(backendTrigger()).toHaveTextContent(i18n.t('generation.qiskit.backendQuoblySimulator'));
+    const values = Array.from(screen.getByRole('dialog').querySelectorAll('option')).map((o) => o.value);
+    expect(values).not.toContain('ibm_quantum');
+  });
+
+  it('moves real IBM hardware to the noiseless emulator when Quobly is chosen', () => {
+    const handlers = renderDialogs({ configDialog: 'qiskit', qiskitProvider: 'ibm', qiskitBackend: 'ibm_quantum' });
+    fireEvent.change(nativeSelect(screen.getByRole('dialog'), 'quobly'), { target: { value: 'quobly' } });
+    expect(handlers.onQiskitProviderChange).toHaveBeenCalledWith('quobly');
+    expect(handlers.onQiskitBackendChange).toHaveBeenCalledWith('aer_simulator');
+  });
+
+  it('generates with the settings held by the generation state', () => {
+    const handlers = renderDialogs({ configDialog: 'qiskit', qiskitProvider: 'quobly' });
+    fireEvent.submit(screen.getByRole('dialog').querySelector('form')!);
+    expect(handlers.onQiskitGenerate).toHaveBeenCalledTimes(1);
   });
 });

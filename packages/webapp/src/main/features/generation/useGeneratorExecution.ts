@@ -38,6 +38,7 @@ import {
   JSONSchemaConfig,
   AgentConfig,
   QiskitConfig,
+  QiskitProvider,
   ForecasterConfig,
   DEFAULT_FORECASTER_CONFIG,
   SpringConfig,
@@ -566,6 +567,7 @@ export interface GeneratorConfigState {
   agentGenerationMode: AgentGenerationMode;
 
   // ── Qiskit ───────────────────────────────────────────────────────────────
+  qiskitProvider: QiskitProvider;
   qiskitBackend: QiskitConfig['backend'];
   qiskitShots: number;
 
@@ -585,6 +587,7 @@ export interface GeneratorConfigState {
   onSupabaseUserRootChange: (v: string) => void;
   onSqlAlchemyDbmsChange: (v: SQLAlchemyConfig['dbms']) => void;
   onJsonSchemaModeChange: (v: JSONSchemaConfig['mode']) => void;
+  onQiskitProviderChange: (v: QiskitProvider) => void;
   onQiskitBackendChange: (v: QiskitConfig['backend']) => void;
   onQiskitShotsChange: (v: number) => void;
   /** Merge a partial update into the forecaster settings. */
@@ -680,6 +683,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
   const [supabaseUserRoot, setSupabaseUserRoot] = useState<string>('User');
   const [sqlAlchemyDbms, setSqlAlchemyDbms] = useState<SQLAlchemyConfig['dbms']>('sqlite');
   const [jsonSchemaMode, setJsonSchemaMode] = useState<JSONSchemaConfig['mode']>('regular');
+  const [qiskitProvider, setQiskitProvider] = useState<QiskitProvider>('ibm');
   const [qiskitBackend, setQiskitBackend] = useState<QiskitConfig['backend']>('aer_simulator');
   const [qiskitShots, setQiskitShots] = useState<number>(1024);
   const [forecasterConfig, setForecasterConfig] = useState<ForecasterConfig>(DEFAULT_FORECASTER_CONFIG);
@@ -1534,12 +1538,13 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
 
   const handleQiskitGenerate = useCallback(async () => {
     const result = await executeGenerator('qiskit', {
+      provider: qiskitProvider,
       backend: qiskitBackend,
       shots: Math.max(1, qiskitShots || 1024),
     } as QiskitConfig);
     // A failed generation keeps the dialog open, so the settings can be corrected after the error toast.
     if (result.ok) setConfigDialog('none');
-  }, [qiskitBackend, qiskitShots, executeGenerator]);
+  }, [qiskitProvider, qiskitBackend, qiskitShots, executeGenerator]);
 
   const handleForecasterGenerate = useCallback(async () => {
     // The backend checks the horizon against the network's last layer: on a 400 the dialog stays open.
@@ -1605,6 +1610,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     supabaseUserRoot,
     sqlAlchemyDbms,
     jsonSchemaMode,
+    qiskitProvider,
     qiskitBackend,
     qiskitShots,
     forecasterConfig,
@@ -1632,6 +1638,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onSupabaseUserRootChange: setSupabaseUserRoot,
     onSqlAlchemyDbmsChange: setSqlAlchemyDbms,
     onJsonSchemaModeChange: setJsonSchemaMode,
+    onQiskitProviderChange: setQiskitProvider,
     onQiskitBackendChange: setQiskitBackend,
     onQiskitShotsChange: setQiskitShots,
     onForecasterConfigChange: handleForecasterConfigChange,
