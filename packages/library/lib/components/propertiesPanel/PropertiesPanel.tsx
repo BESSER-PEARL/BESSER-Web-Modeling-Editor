@@ -150,21 +150,35 @@ export const PropertiesPanel: React.FC = () => {
 
   const isVisible = !!selectedId && !!InspectorComponent && !(mode === BesserMode.Exporting)
 
-  // While open, the panel follows the selection: selecting one other element
-  // (with an inspector) shows that element instead.
+  // While open, the panel always shows the selection: selecting one other
+  // element (with an inspector) shows that element instead; any other change
+  // that leaves the edited element no longer the only selected one (an
+  // element without an inspector, several elements, nothing) closes it.
   useEffect(() => {
     if (!isVisible || !inspectorKind) return
     return diagramStoreApi.subscribe((state, prev) => {
       if (state.selectedElementIds === prev.selectedElementIds) return
       const ids = [...new Set(state.selectedElementIds)]
-      if (ids.length !== 1 || ids[0] === selectedId) return
-      const element =
-        state.nodes.find((n) => n.id === ids[0]) ??
-        state.edges.find((e) => e.id === ids[0])
-      if (!element?.type || !getInspector(element.type, inspectorKind)) return
-      retargetPopOverElementId(ids[0])
+      if (ids.length === 1 && ids[0] === selectedId) return
+      if (ids.length === 1) {
+        const element =
+          state.nodes.find((n) => n.id === ids[0]) ??
+          state.edges.find((e) => e.id === ids[0])
+        if (element?.type && getInspector(element.type, inspectorKind)) {
+          retargetPopOverElementId(ids[0])
+          return
+        }
+      }
+      setPopOverElementId(null)
     })
-  }, [isVisible, inspectorKind, selectedId, diagramStoreApi, retargetPopOverElementId])
+  }, [
+    isVisible,
+    inspectorKind,
+    selectedId,
+    diagramStoreApi,
+    retargetPopOverElementId,
+    setPopOverElementId,
+  ])
 
   // An explicit open (double-click / Enter / edit button) puts the caret in
   // the name field, as the old editor did. Following the selection does not:

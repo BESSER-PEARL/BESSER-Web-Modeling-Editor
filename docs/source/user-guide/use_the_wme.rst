@@ -140,7 +140,9 @@ The canvas is the main drawing area where you design your model. You can:
 
 - Drag elements from the palette onto the canvas.
 - Connect elements by clicking and dragging from connection points.
-- Double-click elements to edit their properties.
+- Double-click elements to edit their properties. While the properties panel is
+  open, a click on another element shows that element in the panel; selecting
+  several elements, or one that has no properties, closes it.
 - Pan and zoom to navigate large diagrams.
 
 11. AI Assistant

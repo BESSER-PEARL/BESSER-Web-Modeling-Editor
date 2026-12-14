@@ -11,7 +11,11 @@ export type PopoverStore = {
   popoverRequest: number
   popupEnabled: boolean
   setPopOverElementId: (value: string | null) => void
-  /** Points the open inspector at another element (selection follow). */
+  /**
+   * Points the open inspector at another element. The properties panel calls
+   * it when a single other element becomes the selection; in every other
+   * selection change it closes the panel with `setPopOverElementId(null)`.
+   */
   retargetPopOverElementId: (value: string) => void
   setPopupEnabled: (isPopupEnabled: boolean) => void
   /** A Component edit waiting for the user's confirmation (role change, broken binding). */
