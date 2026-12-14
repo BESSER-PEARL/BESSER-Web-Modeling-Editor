@@ -83,6 +83,14 @@ export type ClassNodeElement = {
   isId?: boolean
   /** BESSER `{external id}` marker — externally-managed identifier. */
   isExternalId?: boolean
+  /**
+   * Optional inclusive lower bound of an `int` / `float` attribute (a
+   * value range such as age `0..130`). Unset when there is no bound;
+   * ignored on methods and on attributes of any other type.
+   */
+  minValue?: number
+  /** Optional inclusive upper bound; same rules as `minValue`. */
+  maxValue?: number
   /** Default value for attributes; ignored on methods. */
   defaultValue?: unknown
   /** Method parameters. Ignored on attribute rows. */

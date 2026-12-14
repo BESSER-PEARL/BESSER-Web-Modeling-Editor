@@ -95,6 +95,9 @@ export interface ModificationChanges {
   isOptional?: boolean;
   isId?: boolean;
   isExternalId?: boolean;
+  // Optional value range of an int / float attribute (`null`: not given, as for the flags)
+  minValue?: number | null;
+  maxValue?: number | null;
   // User-profile: metamodel class icon SVG for add_object (renders a UserModelIcon child)
   icon?: string;
   // User-profile criterion operator ('<' | '<=' | '==' | '>=' | '>')
@@ -112,6 +115,8 @@ export interface ModificationChanges {
     isOptional?: boolean;
     isExternalId?: boolean;
     isId?: boolean;
+    minValue?: number | null;
+    maxValue?: number | null;
   }>;
   methods?: Array<{
     name: string;
