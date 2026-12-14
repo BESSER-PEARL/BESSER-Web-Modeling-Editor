@@ -1532,14 +1532,19 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     t,
   ]);
 
-  const handleQiskitGenerate = useCallback(async () => {
-    const result = await executeGenerator('qiskit', {
+  const handleQiskitGenerate = useCallback(
+  async (provider: 'ibm' | 'quobly') => {
+    const config: QiskitConfig = {
+      provider,
       backend: qiskitBackend,
       shots: Math.max(1, qiskitShots || 1024),
-    } as QiskitConfig);
-    // A failed generation keeps the dialog open, so the settings can be corrected after the error toast.
+    };
+
+    const result = await executeGenerator('qiskit', config);
     if (result.ok) setConfigDialog('none');
-  }, [qiskitBackend, qiskitShots, executeGenerator]);
+  },
+  [qiskitBackend, qiskitShots, executeGenerator],
+);
 
   const handleForecasterGenerate = useCallback(async () => {
     // The backend checks the horizon against the network's last layer: on a 400 the dialog stays open.
@@ -1647,7 +1652,7 @@ export function useGeneratorExecution(editor: BesserEditor | undefined): UseGene
     onSqlAlchemyGenerate: () => { handleSqlAlchemyGenerate().catch(notifyError(t('generation.context.sqlAlchemyGeneration'))); },
     onJsonSchemaGenerate: () => { handleJsonSchemaGenerate().catch(notifyError(t('generation.context.jsonSchemaGeneration'))); },
     onAgentGenerate: () => { handleAgentGenerate().catch(notifyError(t('generation.context.agentGeneration'))); },
-    onQiskitGenerate: () => { handleQiskitGenerate().catch(notifyError(t('generation.context.qiskitGeneration'))); },
+    onQiskitGenerate: (provider) => { handleQiskitGenerate(provider).catch(notifyError(t('generation.context.qiskitGeneration'))); },
     onForecasterGenerate: () => { handleForecasterGenerate().catch(notifyError(t('generation.context.forecasterGeneration'))); },
     onWebAppGenerate: () => { handleWebAppGenerate().catch(notifyError(t('generation.context.webAppGeneration'))); },
   };

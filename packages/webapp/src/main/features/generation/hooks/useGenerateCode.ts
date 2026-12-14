@@ -104,6 +104,7 @@ export interface JSONSchemaConfig {
 }
 
 export interface QiskitConfig {
+  provider?: 'ibm' | 'quobly';
   backend: 'aer_simulator' | 'fake_backend' | 'ibm_quantum';
   shots: number;
 }
