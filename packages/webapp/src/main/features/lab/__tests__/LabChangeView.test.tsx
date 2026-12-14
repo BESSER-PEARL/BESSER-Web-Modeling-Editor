@@ -510,7 +510,7 @@ describe('LabChangeView drop', () => {
   });
 
   it('is offered to an admin, and drops the change after the confirmation', async () => {
-    vi.mocked(dropLabChange).mockResolvedValue({ changes: [] });
+    vi.mocked(dropLabChange).mockResolvedValue({ changes: [], ranking: [] });
     await renderView(change({ owner: 'jordi' }), { login: 'ana', isAdmin: true });
     openMenu();
     await act(async () => {

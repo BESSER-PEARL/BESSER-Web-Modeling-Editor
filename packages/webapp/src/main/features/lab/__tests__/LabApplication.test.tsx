@@ -42,7 +42,7 @@ beforeEach(() => {
   resetGitHubAuthForTests();
   vi.mocked(resolveLabEnabled).mockReset();
   vi.mocked(getLabHome).mockReset();
-  vi.mocked(listLabChanges).mockReset().mockResolvedValue({ changes: [] });
+  vi.mocked(listLabChanges).mockReset().mockResolvedValue({ changes: [], ranking: [] });
   window.history.replaceState(null, '', '/');
 });
 afterEach(cleanup);

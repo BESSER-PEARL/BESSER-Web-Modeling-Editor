@@ -10182,11 +10182,19 @@
             },
             "type": "array",
             "title": "Changes"
+          },
+          "ranking": {
+            "items": {
+              "$ref": "#/components/schemas/LabContributor"
+            },
+            "type": "array",
+            "title": "Ranking"
           }
         },
         "type": "object",
         "required": [
-          "changes"
+          "changes",
+          "ranking"
         ],
         "title": "LabChangesResponse",
         "description": "Response of ``GET /lab/changes``: open changes and drafts by last update, then at most 10 closed ones,\nnewest first."
@@ -10325,6 +10333,35 @@
           "done"
         ],
         "title": "LabChecklistItem"
+      },
+      "LabContributor": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "merged": {
+            "type": "integer",
+            "title": "Merged"
+          },
+          "pullRequests": {
+            "type": "integer",
+            "title": "Pullrequests"
+          },
+          "changes": {
+            "type": "integer",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "merged",
+          "pullRequests",
+          "changes"
+        ],
+        "title": "LabContributor",
+        "description": "One login's changes in the lab, as the home's ranking counts them."
       },
       "LabDiffResponse": {
         "properties": {

@@ -14,6 +14,7 @@ import {
   labRefusal,
   listLabChanges,
   type LabChangeSummary,
+  type LabContributor,
   type LabHomeResponse,
   type LabIssueRef,
   type LabRepoKey,
@@ -22,6 +23,7 @@ import type { LabStartState } from '../../shared/services/labSession';
 import { describeNetworkError } from '../../shared/utils/describeNetworkError';
 import { useLabShell } from './LabAuthGate';
 import { formatUsd, LabChangeList, LabClosedChangeList, LabListSkeleton } from './LabChangeList';
+import { LabRanking } from './LabRanking';
 
 /** How often the home re-reads the changes and the meters while the page is visible. */
 export const HOME_REFRESH_MS = 15_000;
@@ -320,6 +322,7 @@ export const LabHome: React.FC = () => {
   const { t } = useTranslation();
   const { session, user, home, reloadHome } = useLabShell();
   const [changes, setChanges] = useState<LabChangeSummary[] | null>(null);
+  const [ranking, setRanking] = useState<LabContributor[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
@@ -327,6 +330,7 @@ export const LabHome: React.FC = () => {
       try {
         const [list] = await Promise.all([listLabChanges(session), withHome ? reloadHome() : undefined]);
         setChanges(list.changes);
+        setRanking(list.ranking);
         setError(null);
       } catch (failure) {
         setError(describeNetworkError(failure));
@@ -380,8 +384,9 @@ export const LabHome: React.FC = () => {
             })}
           </p>
         </div>
-        <div className="relative z-[1] max-w-3xl">
+        <div className="relative z-[1] grid items-end gap-6 lg:grid-cols-[minmax(0,48rem)_minmax(0,1fr)]">
           <Composer block={block} />
+          <LabRanking ranking={ranking} login={user.login} className="lab-rise lab-d4" />
         </div>
       </section>
 

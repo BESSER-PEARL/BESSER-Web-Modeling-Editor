@@ -10,6 +10,7 @@ import {
   listLabIssues,
   type LabChangeDetail,
   type LabChangeSummary,
+  type LabContributor,
   type LabHomeResponse,
   type LabIssueOption,
 } from '../../../shared/api/lab';
@@ -120,11 +121,16 @@ const ISSUES: LabIssueOption[] = [
   { repo: 'frontend', number: 744, title: 'Auto-fix for failing checks', author: 'ana', updatedAt: '2026-11-20', url: 'https://example.test/744' },
 ];
 
+const RANKING: LabContributor[] = [
+  { login: 'jcabot', merged: 2, pullRequests: 3, changes: 4 },
+  { login: 'ana', merged: 0, pullRequests: 1, changes: 2 },
+];
+
 beforeEach(() => {
   resetGitHubAuthForTests();
   signInToGitHubForTests(SESSION, 'ana');
   vi.mocked(getLabHome).mockReset();
-  vi.mocked(listLabChanges).mockReset().mockResolvedValue({ changes: [OPEN_MINE, OPEN_THEIRS, MERGED, CLOSED_UNMERGED] });
+  vi.mocked(listLabChanges).mockReset().mockResolvedValue({ changes: [OPEN_MINE, OPEN_THEIRS, MERGED, CLOSED_UNMERGED], ranking: RANKING });
   vi.mocked(createLabChange).mockReset();
   vi.mocked(listLabIssues).mockReset().mockResolvedValue(ISSUES);
 });
@@ -182,8 +188,22 @@ describe('LabHome sections', () => {
     expect(document.activeElement).toBe(second);
   });
 
+  it('ranks the owners of changes by what they merged, and shows nothing without a change', async () => {
+    await renderHome();
+    const ranking = await screen.findByTestId('lab-ranking');
+    const rows = within(ranking).getAllByTestId('lab-ranking-row');
+    expect(rows.map((row) => row.textContent)).toEqual(['@jcabot2 merged · 3 pull requests', '2@ana0 merged · 1 pull request']);
+    expect(ranking).toHaveTextContent('The lab agent wrote most of it and asks for no credit.');
+
+    cleanup();
+    vi.mocked(listLabChanges).mockResolvedValue({ changes: [], ranking: [] });
+    await renderHome();
+    await screen.findByText(/No open changes/i);
+    expect(screen.queryByTestId('lab-ranking')).toBeNull();
+  });
+
   it('says there are no open changes and hides the closed section when there are none', async () => {
-    vi.mocked(listLabChanges).mockResolvedValue({ changes: [] });
+    vi.mocked(listLabChanges).mockResolvedValue({ changes: [], ranking: [] });
     await renderHome();
     expect(await screen.findByText('No open changes. Describe the first one above.')).toBeInTheDocument();
     expect(screen.queryByTestId('lab-closed-changes')).not.toBeInTheDocument();

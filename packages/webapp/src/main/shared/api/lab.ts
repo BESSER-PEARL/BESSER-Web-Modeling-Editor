@@ -75,6 +75,7 @@ export type LabHomeResponse = Schemas['LabHomeResponse'];
 // Changes and their thread.
 export type LabRunRecord = Schemas['LabRunRecord'];
 export type LabChangeSummary = Schemas['LabChangeSummary'];
+export type LabContributor = Schemas['LabContributor'];
 export type LabChangesResponse = Schemas['LabChangesResponse'];
 export type LabRepoBaseStatus = Schemas['LabRepoBaseStatus'];
 export type LabRunError = Schemas['LabRunError'];

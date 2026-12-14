@@ -3976,6 +3976,8 @@ export interface components {
         LabChangesResponse: {
             /** Changes */
             changes: components["schemas"]["LabChangeSummary"][];
+            /** Ranking */
+            ranking: components["schemas"]["LabContributor"][];
         };
         /**
          * LabCheck
@@ -4029,6 +4031,20 @@ export interface components {
             text: string;
             /** Done */
             done: boolean | null;
+        };
+        /**
+         * LabContributor
+         * @description One login's changes in the lab, as the home's ranking counts them.
+         */
+        LabContributor: {
+            /** Login */
+            login: string;
+            /** Merged */
+            merged: number;
+            /** Pullrequests */
+            pullRequests: number;
+            /** Changes */
+            changes: number;
         };
         /**
          * LabDiffResponse
