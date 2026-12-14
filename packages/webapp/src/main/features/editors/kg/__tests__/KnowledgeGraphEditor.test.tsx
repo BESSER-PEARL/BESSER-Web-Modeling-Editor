@@ -92,7 +92,15 @@ vi.mock('../KnowledgeGraphInspector', () => ({
     </div>
   ),
 }));
-vi.mock('../KnowledgeGraphPalette', () => ({ KnowledgeGraphPalette: () => null }));
+vi.mock('../KnowledgeGraphPalette', () => ({
+  KnowledgeGraphPalette: ({ connectMode, onConnectModeChange }: { connectMode: string; onConnectModeChange: (mode: string) => void }) => (
+    <button
+      data-testid="palette-connect"
+      aria-pressed={connectMode === 'connect'}
+      onClick={() => onConnectModeChange(connectMode === 'connect' ? 'off' : 'connect')}
+    />
+  ),
+}));
 vi.mock('../KgCanvasControls', () => ({
   KgCanvasControls: ({ canUndo, canRedo, onUndo, onRedo, connectMode, onConnectModeChange }: any) => (
     <div>
@@ -468,5 +476,17 @@ describe('KnowledgeGraphEditor: relation mode', () => {
     click('connect');
 
     expect(screen.getByTestId('undo')).toBeDisabled();
+  });
+
+  // BESSER-PEARL/BESSER#915: the palette's labelled Add relation drives the same mode as the bar.
+  it('turns on and off from the palette too, in step with the controls bar', () => {
+    click('palette-connect');
+    expect(text('canvas-connect-mode')).toBe('connect');
+    expect(screen.getByTestId('connect')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('palette-connect')).toHaveAttribute('aria-pressed', 'true');
+
+    click('connect');
+    expect(text('canvas-connect-mode')).toBe('off');
+    expect(screen.getByTestId('palette-connect')).toHaveAttribute('aria-pressed', 'false');
   });
 });
