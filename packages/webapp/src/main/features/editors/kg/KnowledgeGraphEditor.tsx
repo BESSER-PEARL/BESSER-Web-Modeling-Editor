@@ -578,7 +578,7 @@ export const KnowledgeGraphEditor: React.FC = () => {
     <div className="flex h-full w-full overflow-hidden">
       {/* Styled like the React Flow editors' palette column. */}
       <div className="besser-sidebar__palette flex h-full w-64 shrink-0 flex-col overflow-hidden bg-[var(--besser-background,white)]">
-        <KnowledgeGraphPalette />
+        <KnowledgeGraphPalette connectMode={connectMode} onConnectModeChange={setConnectMode} />
         <KnowledgeGraphNodeList
           model={displayModel}
           visibleIds={visibleIds}

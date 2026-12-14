@@ -697,17 +697,23 @@ export const CytoscapeCanvas = React.forwardRef<CytoscapeCanvasHandle, Cytoscape
       // computation (fit, center, zoom-at-center) uses the mount-time size and
       // ends up off-centre. Re-panning around the previous viewport centre
       // keeps the user looking at the same part of the graph across a resize.
+      // The previous centre comes from the size last seen here, not from
+      // `cy.extent()`: Cytoscape's own debounced resize can refresh its size
+      // first, and the re-pan then kept the graph shifted (inspector closed
+      // ~100 ms after opening).
+      let lastSize = { w: cy.width(), h: cy.height() };
       const resizeObserver =
         typeof ResizeObserver === 'undefined'
           ? null
           : new ResizeObserver(() => {
               if (container.clientWidth === 0 || container.clientHeight === 0) return;
-              const before = cy.extent();
-              const focusX = (before.x1 + before.x2) / 2;
-              const focusY = (before.y1 + before.y2) / 2;
-              cy.resize();
               const zoom = cy.zoom();
-              cy.pan({ x: cy.width() / 2 - focusX * zoom, y: cy.height() / 2 - focusY * zoom });
+              const pan = cy.pan();
+              const focusX = (lastSize.w / 2 - pan.x) / zoom;
+              const focusY = (lastSize.h / 2 - pan.y) / zoom;
+              cy.resize();
+              lastSize = { w: cy.width(), h: cy.height() };
+              cy.pan({ x: lastSize.w / 2 - focusX * zoom, y: lastSize.h / 2 - focusY * zoom });
             });
       resizeObserver?.observe(container);
 
