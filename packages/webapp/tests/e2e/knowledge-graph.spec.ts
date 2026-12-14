@@ -49,7 +49,7 @@ test.describe('Knowledge Graph diagram', () => {
     await expect(page.getByText('Node types')).toBeVisible();
     await expect(page.getByTestId('kg-canvas')).toBeVisible();
     await expect(counts(page)).toHaveText(/0 nodes · 0 relations/);
-    await expect(page.getByRole('button', { name: 'Add relation' })).toBeVisible();
+    await expect(page.getByRole('toolbar').getByRole('button', { name: 'Add relation' })).toBeVisible();
   });
 
   test('dropping node types from the palette creates nodes', async ({ page }) => {
@@ -64,7 +64,17 @@ test.describe('Knowledge Graph diagram', () => {
     await dropNode(page, 'Class', { x: 200, y: 150 });
     await dropNode(page, 'Individual', { x: 450, y: 150 });
 
-    await page.getByRole('button', { name: 'Add relation' }).click();
+    await page.getByRole('toolbar').getByRole('button', { name: 'Add relation' }).click();
+    await dragOnCanvas(page, { x: 450, y: 150 }, { x: 200, y: 150 });
+
+    await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
+  });
+
+  test('connects two nodes with the palette\'s "Add relation"', async ({ page }) => {
+    await dropNode(page, 'Class', { x: 200, y: 150 });
+    await dropNode(page, 'Individual', { x: 450, y: 150 });
+
+    await page.getByRole('complementary').getByRole('button', { name: 'Add relation' }).click();
     await dragOnCanvas(page, { x: 450, y: 150 }, { x: 200, y: 150 });
 
     await expect(counts(page)).toHaveText(/2 nodes · 1 relation/);
