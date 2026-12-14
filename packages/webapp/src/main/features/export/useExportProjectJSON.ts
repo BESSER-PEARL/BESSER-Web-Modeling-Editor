@@ -1,5 +1,5 @@
-import { BesserProject, SupportedDiagramType } from '../../shared/types/project';
-import { buildProjectExportEnvelope } from '../../shared/utils/projectExportUtils';
+import { BesserProject } from '../../shared/types/project';
+import { buildProjectExportEnvelope, ExportDiagramType } from '../../shared/utils/projectExportUtils';
 import { ProjectStorageRepository } from '../../shared/services/storage/ProjectStorageRepository';
 import { downloadJson } from '../../shared/utils/download';
 import { loadBesserVersion } from '../../shared/services/besserVersion';
@@ -8,7 +8,7 @@ import { loadProjectTrace } from '../../shared/traceability/traceStore';
 // Export project as a single JSON file
 export async function exportProjectAsJson(
   project: BesserProject,
-  diagramTypes?: SupportedDiagramType[],
+  diagramTypes?: ExportDiagramType[],
   includeTrace = false,
 ) {
   await loadBesserVersion();
@@ -29,7 +29,7 @@ export async function exportProjectAsJson(
 // Main export function - directly exports the current project as JSON
 export async function exportProjectById(
   project: BesserProject,
-  diagramTypes?: SupportedDiagramType[],
+  diagramTypes?: ExportDiagramType[],
   includeTrace = false,
 ) {
   await exportProjectAsJson(project, diagramTypes, includeTrace);

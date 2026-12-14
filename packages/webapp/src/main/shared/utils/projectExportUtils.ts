@@ -29,13 +29,15 @@ import type { TraceFile } from '../types/traceability';
  * The project's trace for an export of `payload`; the caller loads it first (`loadProjectTrace`). An export of
  * some diagram types carries only the part of the trace about the diagrams it holds (`traceOfDiagrams`).
  */
-function loadedTrace(projectId: string, payload: ExportableProjectPayload, selectedDiagramTypes?: SupportedDiagramType[]): TraceFile {
+function loadedTrace(projectId: string, payload: ExportableProjectPayload, selectedDiagramTypes?: ExportDiagramType[]): TraceFile {
   const trace = getProjectTrace(projectId);
   if (!trace) throw new Error(`The trace of project ${projectId} is not loaded: call loadProjectTrace before exporting it.`);
   if (!selectedDiagramTypes?.length) return trace;
   const exported = new Set(Object.values(payload.diagrams).flatMap((diagrams) => diagrams.map((d) => d.id)));
   return traceOfDiagrams(trace, exported);
 }
+
+export type ExportDiagramType = SupportedDiagramType | 'TeamDiagram';
 
 export const PROJECT_EXPORT_VERSION = '2.0.0';
 
@@ -46,7 +48,7 @@ export type ExportableProjectPayload = Omit<BesserProject, 'diagrams'> & {
 /** Filter a cloned payload without changing active or legacy referenced models. */
 const filterProjectDiagrams = (
   payload: ExportableProjectPayload,
-  selectedDiagramTypes?: SupportedDiagramType[],
+  selectedDiagramTypes?: ExportDiagramType[],
 ): ExportableProjectPayload => {
   const originalDiagrams = payload.diagrams;
   const filtered: Record<string, ProjectDiagram[]> = {};
@@ -79,6 +81,10 @@ const filterProjectDiagrams = (
     }
   }
 
+  if (selectedDiagramTypes?.length && !selectedDiagramTypes.includes('TeamDiagram')) {
+    delete payload.teamCardModel;
+    delete payload.teamCard;
+  }
   payload.diagrams = filtered;
   payload.currentDiagramIndices = indices;
   return payload;
@@ -148,7 +154,7 @@ function getCurrentAgentDiagram(): ProjectDiagram | null {
  */
 export const buildExportableProjectPayload = (
   project: BesserProject,
-  selectedDiagramTypes?: SupportedDiagramType[]
+  selectedDiagramTypes?: ExportDiagramType[]
 ): ExportableProjectPayload => {
   const projectClone = structuredClone(project) as ExportableProjectPayload;
   projectClone.name = normalizeProjectName(projectClone.name || 'project');
@@ -166,7 +172,7 @@ export const buildExportableProjectPayload = (
  */
 export const buildProjectPayloadForBackend = (
   project: BesserProject,
-  selectedDiagramTypes?: SupportedDiagramType[],
+  selectedDiagramTypes?: ExportDiagramType[],
   options: { includeTrace?: boolean } = {},
 ): Record<string, unknown> => {
   const payload: ExportableProjectPayload & { trace?: TraceFile } = buildExportableProjectPayload(
@@ -267,7 +273,7 @@ export function versionMetadata(): { besserVersion?: string; editorVersion?: str
 /** Build a V2 project-export envelope (project + exportedAt + version). */
 export function buildProjectExportEnvelope(
   project: BesserProject,
-  diagramTypes?: SupportedDiagramType[],
+  diagramTypes?: ExportDiagramType[],
   options: BuildProjectExportEnvelopeOptions = {},
 ): ProjectExportEnvelope {
   const includePersonalization = options.includePersonalization !== false;

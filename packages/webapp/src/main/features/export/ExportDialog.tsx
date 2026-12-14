@@ -31,6 +31,7 @@ import type { ExportOutcome } from './exportOutcome';
 import { useAppSelector } from '../../app/store/hooks';
 import { selectActiveDiagram } from '../../app/store/workspaceSlice';
 import { getWorkspaceContext } from '../../shared/utils/workspaceContext';
+import type { ExportDiagramType } from '../../shared/utils/projectExportUtils';
 import { useProjectTrace } from '../../shared/traceability/traceStore';
 
 interface ExportDialogProps {
@@ -53,7 +54,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
   const exportAsBUML = useExportBUML();
   const exportAsJSON = useExportJSON();
   const exportKgRdf = useExportKgRdf();
-  const [selectedDiagrams, setSelectedDiagrams] = useState<SupportedDiagramType[]>([]);
+  const [selectedDiagrams, setSelectedDiagrams] = useState<ExportDiagramType[]>([]);
   const [hasInitializedSelection, setHasInitializedSelection] = useState(false);
   // The trace is offered only once something was recorded, and is never pre-selected.
   const traceOperationCount = useProjectTrace(currentProject?.id)?.operations.length ?? 0;
@@ -63,19 +64,24 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
   const [pendingFormat, setPendingFormat] = useState<ExportFormat | null>(null);
 
   /** All diagrams with content, grouped by type. */
-  const diagramEntries = useMemo<[SupportedDiagramType, ProjectDiagram[]][]>(
+  const diagramEntries = useMemo<[ExportDiagramType, ProjectDiagram[]][]>(
     () => {
       if (!currentProject) return [];
-      return Object.entries(currentProject.diagrams)
+      const entries: [ExportDiagramType, ProjectDiagram[]][] = Object.entries(currentProject.diagrams)
         .map(([type, diagrams]) => {
           const arr = Array.isArray(diagrams) ? diagrams : [];
           const withContent = (arr as ProjectDiagram[]).filter(diagramHasContent);
           return [type as SupportedDiagramType, withContent] as [SupportedDiagramType, ProjectDiagram[]];
         })
         .filter(([, diagrams]) => diagrams.length > 0);
+      const model = currentProject.teamCardModel;
+      if (model && (Object.keys(model.elements ?? {}).length > 0 || Object.keys(model.relationships ?? {}).length > 0)) {
+        entries.push(['TeamDiagram', [{ id: `${currentProject.id}-team-diagram`, title: 'Team card', model } as ProjectDiagram]]);
+      }
+      return entries;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentProject?.id, currentProject?.diagrams],
+    [currentProject?.id, currentProject?.diagrams, currentProject?.teamCardModel],
   );
 
   // Pre-select only ClassDiagram when dialog opens
@@ -92,7 +98,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
     setHasInitializedSelection(true);
   }, [open, diagramEntries, hasInitializedSelection]);
 
-  const toggleDiagramSelection = (diagramType: SupportedDiagramType) => {
+  const toggleDiagramSelection = (diagramType: ExportDiagramType) => {
     setSelectedDiagrams((previous) =>
       previous.includes(diagramType) ? previous.filter((type) => type !== diagramType) : [...previous, diagramType],
     );
@@ -137,7 +143,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
       } else if (format === 'JSON') {
         await exportProjectById(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
       } else if (format === 'BUML') {
-        outcome = await exportProjectAsSingleBUMLFile(currentProject, selectedDiagrams, includeTrace && traceOperationCount > 0);
+        outcome = await exportProjectAsSingleBUMLFile(currentProject, selectedDiagrams.filter((type): type is SupportedDiagramType => type !== 'TeamDiagram'), includeTrace && traceOperationCount > 0);
       } else if (format === 'SINGLE_BUML') {
         // Include the referenced ClassDiagram data for diagram types that depend on it
         let refData: UMLModel | undefined;
@@ -273,7 +279,8 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ open, onOpenChange, 
                   <Button
                     variant="secondary"
                     onClick={() => handleExport('BUML')}
-                    disabled={pendingFormat !== null}
+                    disabled={pendingFormat !== null || selectedDiagrams.includes('TeamDiagram')}
+                    title={selectedDiagrams.includes('TeamDiagram') ? t('export.dialog.teamCardJsonOnly') : undefined}
                     aria-busy={pendingFormat === 'BUML'}
                     className="justify-start gap-2"
                   >

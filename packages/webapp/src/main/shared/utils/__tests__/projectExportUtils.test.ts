@@ -349,6 +349,18 @@ describe('round-trip: export filters empty diagrams, import restores them', () =
     expect((imported.diagrams as Record<string, unknown>).TeamDiagram).toBeUndefined();
   });
 
+  it('includes the Team card only when selected in a partial export', () => {
+    const project = createDefaultProject('Team and users', '', 'owner');
+    project.diagrams.UserDiagram = [createNonEmptyUMLDiagram('User Profile', UMLDiagramType.UserDiagram)];
+    project.teamCardModel = createNonEmptyUMLDiagram('Team', UMLDiagramType.UserDiagram).model as UMLModel;
+    const team = buildProjectExportEnvelope(project, ['TeamDiagram'], { includePersonalization: false });
+    expect(team.project.diagrams.TeamDiagram).toHaveLength(1);
+    expect(team.project.diagrams.UserDiagram).toBeUndefined();
+    const users = buildProjectExportEnvelope(project, ['UserDiagram'], { includePersonalization: false });
+    expect(users.project.diagrams.TeamDiagram).toBeUndefined();
+    expect(users.project.teamCardModel).toBeUndefined();
+  });
+
   it('still imports earlier project JSON with a teamCardModel', async () => {
     const project = createDefaultProject('Old card', '', 'owner');
     project.teamCardModel = createNonEmptyUMLDiagram('Team', UMLDiagramType.UserDiagram).model as UMLModel;

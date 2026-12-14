@@ -8,6 +8,7 @@ import type { ExportOutcome } from '../exportOutcome';
 
 const project = {
   id: 'p1',
+  teamCardModel: undefined as { elements: Record<string, object>; relationships: Record<string, object> } | undefined,
   diagrams: { ClassDiagram: [{ id: 'd1', title: 'Classes', model: { elements: { a: {} } } }] },
 };
 
@@ -78,5 +79,24 @@ describe('ExportDialog — analytics', () => {
         { format: 'BUML', reason: 'request', source: 'dialog', error_type: 'ApiError', http_status: 500, network_error: false },
       ],
     ]);
+  });
+});
+
+
+describe('ExportDialog ? Team card', () => {
+  it('lists a populated Team card and allows it to be selected', () => {
+    project.teamCardModel = { elements: { team: {} }, relationships: {} };
+    const diagrams = project.diagrams.ClassDiagram;
+    project.diagrams.ClassDiagram = [];
+    try {
+      render(<ExportDialog open onOpenChange={() => {}} currentDiagramTitle="Team card" />);
+      expect(screen.queryByText('No diagrams available in the current project.')).toBeNull();
+      expect(screen.getAllByText('Team card')).toHaveLength(2);
+      fireEvent.click(screen.getAllByText('Team card')[0]);
+      expect(screen.getByRole('button', { name: 'Export as B-UML' })).toBeDisabled();
+    } finally {
+      project.teamCardModel = undefined;
+      project.diagrams.ClassDiagram = diagrams;
+    }
   });
 });

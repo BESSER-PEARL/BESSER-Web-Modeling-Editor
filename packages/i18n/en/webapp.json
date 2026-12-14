@@ -3782,6 +3782,7 @@
       "exportBuml": "Export as B-UML",
       "exportSvg": "Export as SVG",
       "noDiagrams": "No diagrams available in the current project.",
+      "teamCardJsonOnly": "Team cards can be exported as JSON. Deselect Team card to export B-UML.",
       "title": "Export Project",
       "multipleDescription": "Export selected diagrams as JSON or B-UML.",
       "exportDiagramBuml": "Export Diagram as B-UML",
@@ -3813,6 +3814,7 @@
       "projectExportFailed": "Failed to export project: {{error}}"
     },
     "diagramLabels": {
+      "TeamDiagram": "Team card",
       "ClassDiagram": "Class Diagram",
       "ObjectDiagram": "Object Diagram",
       "StateMachineDiagram": "State Machine Diagram",
