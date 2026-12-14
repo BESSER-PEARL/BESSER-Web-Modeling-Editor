@@ -21,8 +21,7 @@ import React, {
   KeyboardEvent,
 } from "react"
 import { useShallow } from "zustand/shallow"
-import CodeMirror from "@uiw/react-codemirror"
-import { python } from "@codemirror/lang-python"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useDiagramStore } from "@/store/context"
 import { useTranslation } from "@/i18n"
 import {
@@ -65,7 +64,6 @@ import {
   SlidersIcon,
   TrashIcon,
   useCodeMirrorTheme,
-  balLanguage,
 } from "../_shared"
 
 /**
@@ -1459,7 +1457,7 @@ const MethodRow: React.FC<MethodRowProps> = ({
             value={row.code ?? ""}
             height="100%"
             theme={codeMirrorTheme}
-            extensions={[implementationType === "bal" ? balLanguage : python()]}
+            language={implementationType === "bal" ? "bal" : "python"}
             onChange={(value) => {
               // v3 kept the (locked) signature in sync with the
               // `def name(params) -> ret:` line — port of

@@ -9,8 +9,7 @@ import {
   Tooltip,
 } from "@mui/material"
 import React from "react"
-import CodeMirror from "@uiw/react-codemirror"
-import { python } from "@codemirror/lang-python"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
 import { DividerLine, EdgeStyleEditor, Typography } from "@/components/ui"
@@ -585,7 +584,7 @@ export const AgentDiagramEdgeEditPanel: React.FC<PopoverProps> = ({
                 <CodeMirror
                   theme={codeTheme}
                   value={c}
-                  extensions={[python()]}
+                  language="python"
                   onChange={(v) => setCondition(idx, v)}
                   basicSetup={{ lineNumbers: true, tabSize: 4, indentOnInput: true }}
                 />

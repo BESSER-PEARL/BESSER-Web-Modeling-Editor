@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Box, MenuItem, Stack, TextField, Typography } from "@mui/material"
-import CodeMirror from "@uiw/react-codemirror"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useTranslation } from "@/i18n"
 import {
   InspectorSectionHeader,

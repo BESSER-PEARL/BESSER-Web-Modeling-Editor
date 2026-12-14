@@ -19,10 +19,8 @@ import { createPopoverStore } from "@/store/popoverStore"
 import { StateFinalNode } from "@/nodes/stateMachineDiagram/StateFinalNode"
 import { StateCodeBlock } from "@/nodes/stateMachineDiagram/StateCodeBlock"
 import { StateFinalNodeSVG } from "@/components/svgs/nodes/stateMachineDiagram/StateMachineSVGs"
-import {
-  balLanguage,
-  useCodeMirrorTheme,
-} from "@/components/inspectors/_shared/codeEditor"
+import { balLanguage } from "@/components/inspectors/_shared/balLanguage"
+import { useCodeMirrorTheme } from "@/components/inspectors/_shared/codeEditor"
 
 /**
  * State machine review fixes (2026-10-06): the Final node is a ring (not a
