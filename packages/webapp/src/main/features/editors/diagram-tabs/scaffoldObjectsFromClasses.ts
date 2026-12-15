@@ -312,33 +312,23 @@ export const isConcreteClassNode = (n: any): boolean => {
  */
 const collectInheritedAttributes = (
   classNode: any,
-  classModel: UMLModel,
+  parentsById: ReadonlyMap<string, any[]>,
 ): any[] => {
   const visited = new Set<string>();
   const ordered: any[] = [];
-  const stack: string[] = [classNode.id];
-  const nodesById = new Map<string, any>();
-  for (const n of (classModel.nodes ?? []) as any[]) nodesById.set(n.id, n);
 
   // Walk parents first → push their attribute rows; then this class's
   // rows shadow them.
   const parents: any[] = [];
   const queue: string[] = [classNode.id];
-  while (queue.length) {
-    const id = queue.shift()!;
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i];
     if (visited.has(id)) continue;
     visited.add(id);
-    for (const e of (classModel.edges ?? []) as any[]) {
-      if (e.type === 'ClassInheritance' && e.source === id) {
-        const parent = nodesById.get(e.target);
-        if (parent) {
-          parents.push(parent);
-          queue.push(parent.id);
-        }
-      }
+    for (const parent of parentsById.get(id) ?? []) {
+      parents.push(parent);
+      queue.push(parent.id);
     }
-    // Suppress unused warning
-    void stack;
   }
 
   // Deepest ancestor first so child rows dedupe on top.
@@ -406,6 +396,19 @@ export const scaffoldObjectsFromClasses = ({
   let created = 0;
   let skipped = 0;
 
+  // Share the inheritance index across classes, preserving edge order.
+  const nodesById = new Map<string, any>();
+  for (const node of classModel.nodes ?? []) nodesById.set(node.id, node);
+  const parentsById = new Map<string, any[]>();
+  for (const edge of classModel.edges ?? []) {
+    if (edge.type !== 'ClassInheritance') continue;
+    const parent = nodesById.get(edge.target);
+    if (!parent) continue;
+    const parents = parentsById.get(edge.source) ?? [];
+    parents.push(parent);
+    parentsById.set(edge.source, parents);
+  }
+
   for (const sourceClass of (classModel.nodes ?? []) as any[]) {
     if (!isConcreteClassNode(sourceClass)) continue;
     if (objectByClassId.has(sourceClass.id)) {
@@ -413,7 +416,7 @@ export const scaffoldObjectsFromClasses = ({
       continue;
     }
 
-    const sourceAttributes = collectInheritedAttributes(sourceClass, classModel);
+    const sourceAttributes = collectInheritedAttributes(sourceClass, parentsById);
     const sourceData = (sourceClass.data as any) || {};
     const sourceClassName: string = sourceData.name ?? 'object';
 

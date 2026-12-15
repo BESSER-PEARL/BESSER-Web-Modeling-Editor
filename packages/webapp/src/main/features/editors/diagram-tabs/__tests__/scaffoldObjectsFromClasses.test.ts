@@ -104,3 +104,18 @@ describe('scaffoldObjectsFromClasses naming', () => {
     expect([link.sourceHandle, link.targetHandle]).toEqual(['right', 'left']);
   });
 });
+
+it('inherits through multiple levels and keeps child overrides', () => {
+  const classModel = v4('ClassDiagram', [
+    { id: 'a', type: 'class', data: { name: 'A', attributes: [{ id: 'a1', name: 'code' }] } },
+    { id: 'b', type: 'class', data: { name: 'B', attributes: [{ id: 'b1', name: 'label' }] } },
+    { id: 'c', type: 'class', data: { name: 'C', attributes: [{ id: 'c1', name: 'Label' }] } },
+  ]);
+  classModel.edges = [
+    { id: 'cb', type: 'ClassInheritance', source: 'c', target: 'b' },
+    { id: 'ba', type: 'ClassInheritance', source: 'b', target: 'a' },
+  ];
+  const { model } = scaffoldObjectsFromClasses({ classModel, objectModel: v4('ObjectDiagram', []) });
+  const child = (model.nodes as any[]).find((node) => node.data.classId === 'c');
+  expect(child.data.attributes.map((row: any) => row.attributeId)).toEqual(['a1', 'c1']);
+});
