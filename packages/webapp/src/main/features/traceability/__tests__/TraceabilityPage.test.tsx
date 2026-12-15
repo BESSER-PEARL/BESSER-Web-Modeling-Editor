@@ -46,7 +46,8 @@ vi.mock('../../../app/hooks/useProject', () => ({ useProject: () => ({ currentPr
 const dispatch = vi.hoisted(() => vi.fn());
 const setTraceabilityEnabledThunk = vi.hoisted(() => vi.fn((enabled: boolean) => ({ type: 'setTraceabilityEnabled', enabled })));
 vi.mock('../../../app/store/hooks', () => ({ useAppDispatch: () => dispatch }));
-vi.mock('../../../app/store/workspaceSlice', () => ({ setTraceabilityEnabledThunk }));
+const setPlanArchitectureThunk = vi.hoisted(() => vi.fn((enabled: boolean) => ({ type: 'setPlanArchitecture', enabled })));
+vi.mock('../../../app/store/workspaceSlice', () => ({ setPlanArchitectureThunk, setTraceabilityEnabledThunk }));
 vi.mock('../../../shared/traceability/traceStore', () => ({
   useProjectTrace: () => state.trace,
   isTraceabilityEnabled: () => state.enabled,
@@ -187,6 +188,23 @@ describe('TraceabilityPage', () => {
     renderAt('/traceability');
     expect(screen.getByText(/Nothing recorded yet/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Turn recording on' })).toBeNull();
+  });
+
+  it('turns architecture planning on and off, apart from recording', () => {
+    const planBox = () => screen.getByRole<HTMLInputElement>('checkbox', { name: 'Plan the architecture before generating' });
+    state.enabled = false;
+    const { unmount } = renderAt('/traceability');
+    expect(planBox().checked).toBe(false);
+    fireEvent.click(planBox());
+    expect(dispatch).toHaveBeenCalledWith({ type: 'setPlanArchitecture', enabled: true });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    unmount();
+
+    state.project = { id: 'p1', name: 'Library', settings: { planArchitecture: true } };
+    renderAt('/traceability');
+    expect(planBox().checked).toBe(true);
+    fireEvent.click(planBox());
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'setPlanArchitecture', enabled: false });
   });
 
   it('explains each summary figure in a tooltip', async () => {

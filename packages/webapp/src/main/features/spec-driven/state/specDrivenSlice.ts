@@ -25,7 +25,7 @@
  */
 
 import { createSlice, type Dispatch, type PayloadAction } from '@reduxjs/toolkit';
-import { CHECKS_OFF_FIELD } from '../types';
+import { CHECKS_OFF_FIELD, isPlannedArchitecture } from '../types';
 import type {
   SpecDrivenChecklistItem,
   SpecDrivenErrorCode,
@@ -566,6 +566,7 @@ export function applySpecDrivenEvent(
         ...(event.updatedModel && Array.isArray(event.updatedModel.changes) && {
           updatedModel: { changes: event.updatedModel.changes.filter((change) => typeof change === 'string') },
         }),
+        ...(isPlannedArchitecture(event.architecture) && { architecture: event.architecture }),
         status: 'done',
         step: undefined,
         // The run never auto-saves the artifact (consent fix) — the card

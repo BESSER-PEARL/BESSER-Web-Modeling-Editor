@@ -320,12 +320,35 @@ export interface DoneEvent {
   /** Set only when the run's model sync changed the project model: where to fetch it
    *  (`GET`, see `fetchSpecDrivenRunModel`) and what it adds. Absent from older backends. */
   updatedModel?: { url: string; changes: string[] } | null;
+  /** The architecture the run planned before writing code; null when the project does not ask for it, absent
+   *  from older backends. `GET` its diagram with `fetchSpecDrivenRunArchitecture`. */
+  architecture?: PlannedArchitecture | null;
   /** The trace of the run (a trace file fragment, `projectId` null): its generator and LLM calls, the files the
    *  LLM wrote, and requirement -> code links whose requirements are the RequirementArtifact ids the editor sent.
    *  Absent from an older backend; untrusted, checked and migrated before it is merged (cross-repo traceability
    *  contract, section 2). */
   trace?: unknown;
 }
+
+/** Mirrors `PlannedArchitecture` in the backend's `sse_events.py`. */
+export interface PlannedArchitecture {
+  /** `planned`: a new diagram; `updated`: the project's planned diagram, changed; `unchanged`: it still
+   *  holds; `failed`: no usable plan, the run went on without one. */
+  status: 'planned' | 'updated' | 'unchanged' | 'failed';
+  components: string[];
+  /** `planned` and `updated` only: the diagram's id, the run that planned it (`ProjectDiagram.plannedBy`)
+   *  and, for an update, the run whose version it replaces. */
+  diagramId?: string | null;
+  plannedBy?: string | null;
+  replaces?: string | null;
+}
+
+/** Whether `value`, off the wire or out of a stored conversation, is a plan the run card can show. */
+export const isPlannedArchitecture = (value: unknown): value is PlannedArchitecture => {
+  const { status, components } = (value ?? {}) as Partial<PlannedArchitecture>;
+  return ['planned', 'updated', 'unchanged', 'failed'].includes(status as string)
+    && Array.isArray(components) && components.every((name) => typeof name === 'string');
+};
 
 export interface SpecDrivenErrorEvent {
   event: 'error';
@@ -606,6 +629,8 @@ export interface SpecDrivenMessageState {
   modelChanges?: string[];
   /** The run's model sync changed the project model, which the card offers; `changes` is what it adds. */
   updatedModel?: { changes: string[] };
+  /** The architecture the run planned (`settings.planArchitecture`). */
+  architecture?: PlannedArchitecture;
   /** Total LLM tokens this run consumed. NOT shown as a headline number —
    * it is a cumulative sum that re-counts context re-sent each turn, so it
    * overstates effort. Kept only for the deterministic-split badge's tooltip. */

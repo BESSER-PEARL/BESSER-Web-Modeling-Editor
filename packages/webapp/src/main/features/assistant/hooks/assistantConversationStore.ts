@@ -36,6 +36,7 @@ import {
   writeStoredConversation,
 } from '../../../shared/services/storage/assistantStorage';
 import { llmKeyRedactor } from '../../../shared/services/llmKeyStorage';
+import { isPlannedArchitecture } from '../../spec-driven';
 
 /* ------------------------------------------------------------------ */
 /*  Persistence (localStorage per project, bounded, best-effort)      */
@@ -193,6 +194,7 @@ const reviveCard = (value: unknown): ChatKitMessage['specDriven'] => {
   if (card.updatedModel !== undefined && !(isRecord(card.updatedModel) && isListOf(card.updatedModel.changes, isString))) {
     delete card.updatedModel;
   }
+  if (card.architecture !== undefined && !isPlannedArchitecture(card.architecture)) delete card.architecture;
   return card as unknown as ChatKitMessage['specDriven'];
 };
 

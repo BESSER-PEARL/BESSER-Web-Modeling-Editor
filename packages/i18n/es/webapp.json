@@ -1798,6 +1798,20 @@
         "failed": "No se pudo cargar el modelo de la ejecución.",
         "diagramGone": "El diagrama de clases que cambió esta ejecución ya no está en el proyecto.",
         "invalidModel": "No se pudo leer el modelo de la ejecución."
+      },
+      "architecture": {
+        "title": "Arquitectura planificada",
+        "updated": "Esta edición cambia la arquitectura.",
+        "unchanged": "Esta edición deja la arquitectura como está.",
+        "failed": "La ejecución no pudo planificar la arquitectura y continuó sin plan.",
+        "add": "Añadir el diagrama al proyecto",
+        "update": "Actualizar el diagrama",
+        "open": "Abrir el diagrama",
+        "replaceTitle": "¿Actualizar la arquitectura planificada?",
+        "replaceDescription": "El diagrama se sustituye por el que planificó esta ejecución. Se pierden los cambios que hayas hecho en él después de que empezara.",
+        "limit": "Este proyecto ya tiene {{max}} diagramas de componentes. Elimina uno para añadir la arquitectura planificada.",
+        "expired": "El diagrama planificado ya no está en el servidor.",
+        "loadFailed": "No se pudo cargar el diagrama planificado."
       }
     },
     "runFinished": {
@@ -4556,6 +4570,10 @@
       "label": "Registrar trazas de este proyecto",
       "on": "Activado",
       "off": "Desactivado"
+    },
+    "planArchitecture": {
+      "label": "Planificar la arquitectura antes de generar",
+      "hint": "Las ejecuciones Spec-Driven planifican primero los componentes de la aplicación, escriben el código según ese plan y lo añaden al proyecto como diagrama de componentes."
     },
     "clear": {
       "button": "Borrar",

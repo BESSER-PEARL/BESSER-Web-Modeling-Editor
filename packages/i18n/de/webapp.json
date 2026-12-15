@@ -1798,6 +1798,20 @@
         "failed": "Das Modell des Laufs konnte nicht geladen werden.",
         "diagramGone": "Das Klassendiagramm, das dieser Lauf geändert hat, ist nicht mehr im Projekt.",
         "invalidModel": "Das Modell des Laufs konnte nicht gelesen werden."
+      },
+      "architecture": {
+        "title": "Geplante Architektur",
+        "updated": "Diese Änderung passt die Architektur an.",
+        "unchanged": "Diese Änderung lässt die Architektur unverändert.",
+        "failed": "Der Lauf konnte die Architektur nicht planen und hat ohne Plan weitergemacht.",
+        "add": "Diagramm zum Projekt hinzufügen",
+        "update": "Diagramm aktualisieren",
+        "open": "Diagramm öffnen",
+        "replaceTitle": "Geplante Architektur aktualisieren?",
+        "replaceDescription": "Das Diagramm wird durch das von diesem Lauf geplante ersetzt. Änderungen, die Sie nach dem Start des Laufs daran vorgenommen haben, gehen verloren.",
+        "limit": "Dieses Projekt hat bereits {{max}} Komponentendiagramme. Löschen Sie eines, um die geplante Architektur hinzuzufügen.",
+        "expired": "Das geplante Diagramm ist nicht mehr auf dem Server.",
+        "loadFailed": "Das geplante Diagramm konnte nicht geladen werden."
       }
     },
     "runFinished": {
@@ -4556,6 +4570,10 @@
       "label": "Traces für dieses Projekt aufzeichnen",
       "on": "An",
       "off": "Aus"
+    },
+    "planArchitecture": {
+      "label": "Architektur vor der Generierung planen",
+      "hint": "Spec-Driven-Läufe planen zuerst die Komponenten der App, schreiben den Code nach diesem Plan und fügen ihn dem Projekt als Komponentendiagramm hinzu."
     },
     "clear": {
       "button": "Leeren",
