@@ -178,11 +178,15 @@
       }
     },
     "deploy": {
-      "title": "Déployer",
+      "title": "Tester et déployer",
       "connectGitHub": "Connecter GitHub pour déployer",
       "publishToRender": "Publier sur Render…",
       "connectGitHubFirstHint": "Connectez d’abord GitHub",
-      "goLive": "Mettre en ligne depuis GitHub"
+      "goLive": "Mettre en ligne depuis GitHub",
+      "testLink": "Obtenir une URL de test",
+      "testLinkNeedsWebApp": "Nécessite un diagramme de classes et une interface graphique",
+      "showTestApp": "Afficher l'application de test dans l'éditeur",
+      "hideTestApp": "Masquer l'application de test"
     },
     "community": {
       "title": "Communauté",
@@ -1940,6 +1944,70 @@
       "repoNameRequired": "Le nom du dépôt est requis.",
       "noPersonalizationMappings": "Aucune correspondance de personnalisation valide trouvée. Enregistrez les variantes personnalisées avant d'activer cette option.",
       "personalizationInvalid": "La personnalisation n'a pas pu être préparée pour le déploiement. Vérifiez que les profils utilisateur ne contiennent pas de réglages contradictoires, puis réessayez."
+    },
+    "testLink": {
+      "title": "URL de test",
+      "description": "L'application web de ce projet, sur une URL temporaire. Aucun compte GitHub n'est nécessaire.",
+      "anyone": "Toute personne disposant de l'URL peut ouvrir l'application.",
+      "technology": "L'application tourne sur le serveur de test BESSER, dans un bac à sable sans accès à Internet : un backend FastAPI, une base de données SQLite et un frontend React.",
+      "testDataOnly": "Utilisez uniquement des données de test inventées : rien de personnel ni de confidentiel.",
+      "noData": "L'application démarre sans données.",
+      "removedAfter": "Elle est supprimée après {{duration}}.",
+      "removedLater": "Elle est supprimée automatiquement après une durée limitée.",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "hours_one": "{{count}} heure",
+      "hours_other": "{{count}} heures",
+      "get": "Obtenir une URL de test",
+      "checking": "Vérification de l'URL de test…",
+      "deploying": "Déploiement de l'application web…",
+      "deployingHint": "Cela prend environ 20 secondes. Vous pouvez fermer cette fenêtre ; le déploiement continue.",
+      "ready": "Votre URL de test est prête.",
+      "open": "Ouvrir l'application",
+      "copy": "Copier l'URL",
+      "copied": "Copié",
+      "expires": "En ligne jusqu'au {{date}}",
+      "redeployHint": "Redéployer remplace l'application par l'application web générée à partir du modèle.",
+      "deployAgain": "Redéployer",
+      "remove": "Supprimer",
+      "removed": "L'URL de test a été supprimée.",
+      "failedFallback": "L'application n'a pas pu être déployée.",
+      "expired": "Cette URL de test a expiré ou a été supprimée. Une nouvelle URL aura une nouvelle adresse.",
+      "dataOnUpdate": "Après une mise à jour, l'application garde ses données si seule son apparence a changé, et repart vide si son modèle de données ou son backend a changé.",
+      "fromGenerator": "Générée à partir du modèle",
+      "fromAgentRun": "Écrite par le Spec-Driven Agent",
+      "errorDetails": "Détails",
+      "previousStillOnline": "La version précédente est toujours en ligne.",
+      "tryApp": "Essayer l'application",
+      "openApp": "Ouvrir l'application de test",
+      "updateAnyway": "Mettre à jour l'application de test quand même",
+      "updateAnywayHint": "Cette exécution a signalé des problèmes, l'application de test n'a donc pas été mise à jour automatiquement.",
+      "replaceAgentAppTitle": "Remplacer l'application de l'agent ?",
+      "replaceAgentApp": "L'application écrite par le Spec-Driven Agent sera remplacée par l'application web générée à partir du modèle.",
+      "replace": "Remplacer"
+    },
+    "appPreview": {
+      "title": "Application de test",
+      "show": "Afficher dans l'éditeur",
+      "frameTitle": "L'application de test du projet",
+      "fromGenerator": "Générée à partir du modèle : FastAPI, SQLite et React",
+      "fromAgentRun": "Écrite par le Spec-Driven Agent : FastAPI et Vite",
+      "sandbox": "Tourne sur le serveur de test BESSER, dans un bac à sable sans accès à Internet.",
+      "reload": "Recharger l'application",
+      "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "close": "Fermer le panneau",
+      "noApp": "Ce projet n'a pas encore d'application de test.",
+      "noAppHint": "Obtenez une URL de test pour déployer l'application web générée à partir de ce projet, puis essayez-la ici, à côté du modèle.",
+      "deployingHint": "Cela prend environ 20 secondes. L'application apparaît ici dès qu'elle est prête.",
+      "loading": "Chargement de l'application…",
+      "resize": "Redimensionner le panneau de l'application de test",
+      "updating": "Mise à jour de l'application de test…",
+      "updatingHint": "La version actuelle reste en ligne jusqu'à ce que la nouvelle soit prête.",
+      "updateFailed": "La mise à jour a échoué. La version précédente fonctionne toujours.",
+      "remove": "Supprimer l'application de test",
+      "removeTitle": "Supprimer l'application de test ?",
+      "removeDescription": "L'URL cesse de fonctionner et les données de l'application sont supprimées. Vous pourrez la déployer à nouveau plus tard.",
+      "dismissWarning": "Ignorer l'avertissement"
     }
   },
   "diagramTypes": {
@@ -2266,7 +2334,7 @@
         },
         "publish": {
           "title": "Mettre en ligne et partager",
-          "body": "<p><strong>Déployer → Mettre en ligne depuis GitHub</strong> met en ligne l’application du dépôt lié, exactement telle que le dépôt la contient, lorsque le serveur le propose.</p><p>Pour partager le projet, partagez son dépôt lié : toute personne y ayant accès l’ouvre avec <strong>Continuer depuis GitHub</strong>.</p>"
+          "body": "<p><strong>Tester et déployer → Mettre en ligne depuis GitHub</strong> met en ligne l’application du dépôt lié, exactement telle que le dépôt la contient, lorsque le serveur le propose.</p><p>Pour partager le projet, partagez son dépôt lié : toute personne y ayant accès l’ouvre avec <strong>Continuer depuis GitHub</strong>.</p>"
         }
       }
     }

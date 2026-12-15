@@ -178,11 +178,15 @@
       }
     },
     "deploy": {
-      "title": "Desplega",
+      "title": "Prova i desplega",
       "connectGitHub": "Connecta GitHub per desplegar",
       "publishToRender": "Publica a Render…",
       "connectGitHubFirstHint": "Connecta GitHub primer",
-      "goLive": "Posa en línia des de GitHub"
+      "goLive": "Posa en línia des de GitHub",
+      "testLink": "Obtenir una URL de prova",
+      "testLinkNeedsWebApp": "Cal un diagrama de classes i una GUI",
+      "showTestApp": "Mostra l'aplicació de prova a l'editor",
+      "hideTestApp": "Amaga l'aplicació de prova"
     },
     "community": {
       "title": "Comunitat",
@@ -1940,6 +1944,70 @@
       "repoNameRequired": "El nom del repositori és obligatori.",
       "noPersonalizationMappings": "No s'ha trobat cap assignació de personalització vàlida. Desa les variants personalitzades abans d'activar aquesta opció.",
       "personalizationInvalid": "No s'ha pogut preparar la personalització per al desplegament. Comprova que els perfils d'usuari no tinguin opcions contradictòries i torna-ho a provar."
+    },
+    "testLink": {
+      "title": "URL de prova",
+      "description": "L'aplicació web d'aquest projecte, en una URL temporal. No cal cap compte de GitHub.",
+      "anyone": "Qualsevol persona que tingui la URL pot obrir l'aplicació.",
+      "technology": "L'aplicació s'executa al servidor de proves de BESSER, en un entorn aïllat sense accés a Internet: un backend FastAPI, una base de dades SQLite i un frontend React.",
+      "testDataOnly": "Feu servir només dades de prova inventades: res personal ni confidencial.",
+      "noData": "L'aplicació comença sense dades.",
+      "removedAfter": "S'elimina després de {{duration}}.",
+      "removedLater": "S'elimina automàticament després d'un temps limitat.",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dies",
+      "hours_one": "{{count}} hora",
+      "hours_other": "{{count}} hores",
+      "get": "Obtenir una URL de prova",
+      "checking": "S'està comprovant la URL de prova…",
+      "deploying": "S'està desplegant l'aplicació web…",
+      "deployingHint": "Triga uns 20 segons. Podeu tancar aquesta finestra; el desplegament continua.",
+      "ready": "La URL de prova és a punt.",
+      "open": "Obre l'aplicació",
+      "copy": "Copia la URL",
+      "copied": "Copiat",
+      "expires": "En línia fins al {{date}}",
+      "redeployHint": "Tornar a desplegar substitueix l'aplicació per l'aplicació web generada a partir del model.",
+      "deployAgain": "Torna a desplegar",
+      "remove": "Elimina",
+      "removed": "S'ha eliminat la URL de prova.",
+      "failedFallback": "No s'ha pogut desplegar l'aplicació.",
+      "expired": "Aquesta URL de prova ha caducat o s'ha eliminat. Una de nova tindrà una adreça nova.",
+      "dataOnUpdate": "Després d'una actualització, l'aplicació conserva les dades si només n'ha canviat l'aspecte, i comença buida si n'ha canviat el model de dades o el backend.",
+      "fromGenerator": "Generada a partir del model",
+      "fromAgentRun": "Escrita pel Spec-Driven Agent",
+      "errorDetails": "Detalls",
+      "previousStillOnline": "La versió anterior continua en línia.",
+      "tryApp": "Prova l'aplicació",
+      "openApp": "Obre l'aplicació de prova",
+      "updateAnyway": "Actualitza l'aplicació de prova igualment",
+      "updateAnywayHint": "Aquesta execució ha informat de problemes, per això l'aplicació de prova no s'ha actualitzat automàticament.",
+      "replaceAgentAppTitle": "Voleu substituir l'aplicació de l'agent?",
+      "replaceAgentApp": "L'aplicació que va escriure el Spec-Driven Agent se substituirà per l'aplicació web generada a partir del model.",
+      "replace": "Substitueix"
+    },
+    "appPreview": {
+      "title": "Aplicació de prova",
+      "show": "Mostra a l'editor",
+      "frameTitle": "L'aplicació de prova del projecte",
+      "fromGenerator": "Generada a partir del model: FastAPI, SQLite i React",
+      "fromAgentRun": "Escrita pel Spec-Driven Agent: FastAPI i Vite",
+      "sandbox": "S'executa al servidor de proves de BESSER, en un entorn aïllat sense accés a Internet.",
+      "reload": "Torna a carregar l'aplicació",
+      "openInNewTab": "Obre en una pestanya nova",
+      "close": "Tanca el panell",
+      "noApp": "Aquest projecte encara no té cap aplicació de prova.",
+      "noAppHint": "Obteniu una URL de prova per desplegar l'aplicació web generada a partir d'aquest projecte i proveu-la aquí, al costat del model.",
+      "deployingHint": "Triga uns 20 segons. L'aplicació apareix aquí quan és a punt.",
+      "loading": "S'està carregant l'aplicació…",
+      "resize": "Canvia la mida del panell de l'aplicació de prova",
+      "updating": "S'està actualitzant l'aplicació de prova…",
+      "updatingHint": "La versió actual continua en línia fins que la nova és a punt.",
+      "updateFailed": "L'actualització ha fallat. La versió anterior continua funcionant.",
+      "remove": "Elimina l'aplicació de prova",
+      "removeTitle": "Voleu eliminar l'aplicació de prova?",
+      "removeDescription": "La URL deixa de funcionar i les dades de l'aplicació s'eliminen. La podeu tornar a desplegar més tard.",
+      "dismissWarning": "Descarta l'avís"
     }
   },
   "diagramTypes": {
@@ -2266,7 +2334,7 @@
         },
         "publish": {
           "title": "Publicar i compartir",
-          "body": "<p><strong>Desplega → Posa en línia des de GitHub</strong> posa en línia l’aplicació del repositori vinculat, tal com la conté el repositori, quan el servidor ho ofereix.</p><p>Per compartir el projecte, comparteix el seu repositori vinculat: qui hi tingui accés l’obre amb <strong>Continua des de GitHub</strong>.</p>"
+          "body": "<p><strong>Prova i desplega → Posa en línia des de GitHub</strong> posa en línia l’aplicació del repositori vinculat, tal com la conté el repositori, quan el servidor ho ofereix.</p><p>Per compartir el projecte, comparteix el seu repositori vinculat: qui hi tingui accés l’obre amb <strong>Continua des de GitHub</strong>.</p>"
         }
       }
     }

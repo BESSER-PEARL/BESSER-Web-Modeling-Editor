@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Rocket, ChevronDown, Github } from 'lucide-react';
+import { Rocket, ChevronDown, Github, Link2, PanelRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -20,11 +20,46 @@ interface DeployMenuProps {
   deployGoesLive?: boolean;
   onGitHubLogin: () => void;
   onOpenDeployDialog: () => void;
+  /** Set when the server offers test URLs; the item is hidden otherwise. */
+  onOpenTestLink?: () => void;
+  /** The project has a web app (a class diagram and a GUI) to put on a test URL. */
+  canGetTestLink?: boolean;
+  /** Shows or hides the test app beside the canvas; the item is hidden when undefined. */
+  onToggleAppPreview?: () => void;
+  isAppPreviewOpen?: boolean;
 }
 
 type DeployMenuItemsProps = Omit<DeployMenuProps, 'outlineButtonClass'> & {
   /** Id of the line that says why publishing is disabled. */
   hintId: string;
+  /** Id of the line that says why "Get a test URL" is disabled. */
+  testLinkHintId: string;
+};
+
+/** "Get a test URL": no GitHub sign-in, only a web app in the project. */
+const TestLinkMenuItem: React.FC<{ enabled: boolean; hintId: string; onOpen: () => void }> = ({
+  enabled,
+  hintId,
+  onOpen,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      <DropdownMenuItem
+        onClick={enabled ? onOpen : undefined}
+        disabled={!enabled}
+        aria-describedby={enabled ? undefined : hintId}
+      >
+        <Link2 className="mr-2 size-4" />
+        {t('menu.deploy.testLink')}
+      </DropdownMenuItem>
+      {!enabled && (
+        <p id={hintId} className="-mt-1 pb-1.5 pl-8 pr-2 text-xs text-muted-foreground">
+          {t('menu.deploy.testLinkNeedsWebApp')}
+        </p>
+      )}
+    </>
+  );
 };
 
 /** Deploy's items, shared by the desktop Deploy menu and the phone More menu so the two cannot drift. */
@@ -35,7 +70,12 @@ export const DeployMenuItems: React.FC<DeployMenuItemsProps> = ({
   deployGoesLive = false,
   onGitHubLogin,
   onOpenDeployDialog,
+  onOpenTestLink,
+  canGetTestLink = false,
+  onToggleAppPreview,
+  isAppPreviewOpen = false,
   hintId,
+  testLinkHintId,
 }) => {
   const { t } = useTranslation();
   // Publishing needs a GitHub session; disable it (with a reason) instead of a click that only toasts.
@@ -68,19 +108,18 @@ export const DeployMenuItems: React.FC<DeployMenuItemsProps> = ({
           {publishHint}
         </p>
       )}
+      {onOpenTestLink && <TestLinkMenuItem enabled={canGetTestLink} hintId={testLinkHintId} onOpen={onOpenTestLink} />}
+      {onToggleAppPreview && (
+        <DropdownMenuItem onClick={onToggleAppPreview}>
+          <PanelRight className="mr-2 size-4" />
+          {isAppPreviewOpen ? t('menu.deploy.hideTestApp') : t('menu.deploy.showTestApp')}
+        </DropdownMenuItem>
+      )}
     </>
   );
 };
 
-export const DeployMenu: React.FC<DeployMenuProps> = ({
-  outlineButtonClass,
-  isAuthenticated,
-  githubLoading,
-  isDeploymentAvailable,
-  deployGoesLive = false,
-  onGitHubLogin,
-  onOpenDeployDialog,
-}) => {
+export const DeployMenu: React.FC<DeployMenuProps> = ({ outlineButtonClass, ...items }) => {
   const { t } = useTranslation();
   const title = t('menu.deploy.title');
   return (
@@ -95,15 +134,7 @@ export const DeployMenu: React.FC<DeployMenuProps> = ({
         </DropdownMenuTrigger>
       </HeaderTooltip>
       <DropdownMenuContent className="w-72" align="end">
-        <DeployMenuItems
-          isAuthenticated={isAuthenticated}
-          githubLoading={githubLoading}
-          isDeploymentAvailable={isDeploymentAvailable}
-          deployGoesLive={deployGoesLive}
-          onGitHubLogin={onGitHubLogin}
-          onOpenDeployDialog={onOpenDeployDialog}
-          hintId="deploy-publish-hint"
-        />
+        <DeployMenuItems {...items} hintId="deploy-publish-hint" testLinkHintId="deploy-test-link-hint" />
       </DropdownMenuContent>
     </DropdownMenu>
   );

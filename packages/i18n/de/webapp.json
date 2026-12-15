@@ -178,11 +178,15 @@
       }
     },
     "deploy": {
-      "title": "Bereitstellen",
+      "title": "Testen und bereitstellen",
       "connectGitHub": "GitHub zum Bereitstellen verbinden",
       "publishToRender": "Auf Render veröffentlichen…",
       "connectGitHubFirstHint": "Zuerst GitHub verbinden",
-      "goLive": "Von GitHub aus online gehen"
+      "goLive": "Von GitHub aus online gehen",
+      "testLink": "Test-URL erstellen",
+      "testLinkNeedsWebApp": "Benötigt ein Klassendiagramm und eine GUI",
+      "showTestApp": "Test-App im Editor anzeigen",
+      "hideTestApp": "Test-App ausblenden"
     },
     "community": {
       "title": "Community",
@@ -1940,6 +1944,70 @@
       "repoNameRequired": "Der Repository-Name ist erforderlich.",
       "noPersonalizationMappings": "Keine gültigen Personalisierungszuordnungen gefunden. Speichern Sie personalisierte Varianten, bevor Sie diese Option aktivieren.",
       "personalizationInvalid": "Die Personalisierung konnte nicht für das Deployment vorbereitet werden. Prüfen Sie die Benutzerprofile auf widersprüchliche Einstellungen und versuchen Sie es erneut."
+    },
+    "testLink": {
+      "title": "Test-URL",
+      "description": "Die Web-App dieses Projekts unter einer temporären URL. Ein GitHub-Konto ist nicht nötig.",
+      "anyone": "Alle, die die URL haben, können die App öffnen.",
+      "technology": "Die App läuft auf dem BESSER-Testserver in einer Sandbox ohne Internetzugang: ein FastAPI-Backend, eine SQLite-Datenbank und ein React-Frontend.",
+      "testDataOnly": "Verwenden Sie nur erfundene Testdaten: nichts Persönliches oder Vertrauliches.",
+      "noData": "Die App startet ohne Daten.",
+      "removedAfter": "Sie wird nach {{duration}} entfernt.",
+      "removedLater": "Sie wird nach einer begrenzten Zeit automatisch entfernt.",
+      "days_one": "{{count}} Tag",
+      "days_other": "{{count}} Tagen",
+      "hours_one": "{{count}} Stunde",
+      "hours_other": "{{count}} Stunden",
+      "get": "Test-URL erstellen",
+      "checking": "Test-URL wird geprüft…",
+      "deploying": "Web-App wird bereitgestellt…",
+      "deployingHint": "Das dauert etwa 20 Sekunden. Sie können dieses Fenster schließen; die Bereitstellung läuft weiter.",
+      "ready": "Ihre Test-URL ist bereit.",
+      "open": "App öffnen",
+      "copy": "URL kopieren",
+      "copied": "Kopiert",
+      "expires": "Online bis {{date}}",
+      "redeployHint": "Erneut bereitstellen ersetzt die App durch die aus dem Modell generierte Web-App.",
+      "deployAgain": "Erneut bereitstellen",
+      "remove": "Entfernen",
+      "removed": "Die Test-URL wurde entfernt.",
+      "failedFallback": "Die App konnte nicht bereitgestellt werden.",
+      "expired": "Diese Test-URL ist abgelaufen oder wurde entfernt. Eine neue erhält eine neue Adresse.",
+      "dataOnUpdate": "Nach einer Aktualisierung behält die App ihre Daten, wenn sich nur ihr Aussehen geändert hat, und startet leer, wenn sich ihr Datenmodell oder ihr Backend geändert hat.",
+      "fromGenerator": "Aus dem Modell generiert",
+      "fromAgentRun": "Vom Spec-Driven Agent geschrieben",
+      "errorDetails": "Details",
+      "previousStillOnline": "Die vorherige Version ist weiterhin online.",
+      "tryApp": "App ausprobieren",
+      "openApp": "Test-App öffnen",
+      "updateAnyway": "Test-App trotzdem aktualisieren",
+      "updateAnywayHint": "Dieser Lauf hat Probleme gemeldet, daher wurde die Test-App nicht automatisch aktualisiert.",
+      "replaceAgentAppTitle": "App des Agenten ersetzen?",
+      "replaceAgentApp": "Damit wird die vom Spec-Driven Agent geschriebene App durch die aus dem Modell generierte Web-App ersetzt.",
+      "replace": "Ersetzen"
+    },
+    "appPreview": {
+      "title": "Test-App",
+      "show": "Im Editor anzeigen",
+      "frameTitle": "Die Test-App des Projekts",
+      "fromGenerator": "Aus dem Modell generiert: FastAPI, SQLite und React",
+      "fromAgentRun": "Vom Spec-Driven Agent geschrieben: FastAPI und Vite",
+      "sandbox": "Läuft auf dem BESSER-Testserver in einer Sandbox ohne Internetzugang.",
+      "reload": "App neu laden",
+      "openInNewTab": "In neuem Tab öffnen",
+      "close": "Bereich schließen",
+      "noApp": "Dieses Projekt hat noch keine Test-App.",
+      "noAppHint": "Erstellen Sie eine Test-URL, um die aus diesem Projekt generierte Web-App bereitzustellen, und probieren Sie sie dann hier neben dem Modell aus.",
+      "deployingHint": "Das dauert etwa 20 Sekunden. Die App erscheint hier, sobald sie bereit ist.",
+      "loading": "App wird geladen…",
+      "resize": "Größe des Test-App-Bereichs ändern",
+      "updating": "Test-App wird aktualisiert…",
+      "updatingHint": "Die aktuelle Version bleibt online, bis die neue bereit ist.",
+      "updateFailed": "Die Aktualisierung ist fehlgeschlagen. Die vorherige Version läuft weiter.",
+      "remove": "Test-App entfernen",
+      "removeTitle": "Test-App entfernen?",
+      "removeDescription": "Die URL funktioniert nicht mehr und die Daten der App werden gelöscht. Sie können die App später erneut bereitstellen.",
+      "dismissWarning": "Warnung schließen"
     }
   },
   "diagramTypes": {
@@ -2266,7 +2334,7 @@
         },
         "publish": {
           "title": "Live schalten und teilen",
-          "body": "<p><strong>Bereitstellen → Von GitHub aus online gehen</strong> stellt die App aus dem verknüpften Repository online, genau so, wie das Repository sie enthält, sofern der Server es anbietet.</p><p>Um das Projekt zu teilen, teile sein verknüpftes Repository: Wer Zugriff hat, öffnet es mit <strong>Aus GitHub fortsetzen</strong>.</p>"
+          "body": "<p><strong>Testen und bereitstellen → Von GitHub aus online gehen</strong> stellt die App aus dem verknüpften Repository online, genau so, wie das Repository sie enthält, sofern der Server es anbietet.</p><p>Um das Projekt zu teilen, teile sein verknüpftes Repository: Wer Zugriff hat, öffnet es mit <strong>Aus GitHub fortsetzen</strong>.</p>"
         }
       }
     }

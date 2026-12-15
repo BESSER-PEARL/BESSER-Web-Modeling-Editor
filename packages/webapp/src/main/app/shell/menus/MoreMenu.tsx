@@ -29,6 +29,12 @@ interface MoreMenuProps {
   onGitHubLogin: () => void;
   onGitHubLogout: () => void;
   onOpenDeployDialog: () => void;
+  /** Set when the server offers test URLs. */
+  onOpenTestLink?: () => void;
+  canGetTestLink?: boolean;
+  /** Shows or hides the test app beside the canvas; undefined where there is no room for it. */
+  onToggleAppPreview?: () => void;
+  isAppPreviewOpen?: boolean;
   onOpenHelpDialog: () => void;
   onOpenAboutDialog: () => void;
   onOpenKeyboardShortcuts: () => void;
@@ -51,6 +57,10 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
   onGitHubLogin,
   onGitHubLogout,
   onOpenDeployDialog,
+  onOpenTestLink,
+  canGetTestLink,
+  onToggleAppPreview,
+  isAppPreviewOpen,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenKeyboardShortcuts,
@@ -78,7 +88,12 @@ export const MoreMenu: React.FC<MoreMenuProps> = ({
           deployGoesLive={deployGoesLive}
           onGitHubLogin={onGitHubLogin}
           onOpenDeployDialog={onOpenDeployDialog}
+          onOpenTestLink={onOpenTestLink}
+          canGetTestLink={canGetTestLink}
+          onToggleAppPreview={onToggleAppPreview}
+          isAppPreviewOpen={isAppPreviewOpen}
           hintId="more-publish-hint"
+          testLinkHintId="more-test-link-hint"
         />
         <DropdownMenuSeparator />
         <HelpMenuItems

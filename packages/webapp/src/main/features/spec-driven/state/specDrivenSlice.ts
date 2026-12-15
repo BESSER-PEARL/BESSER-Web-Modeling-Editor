@@ -648,6 +648,30 @@ export interface SpecDrivenState {
    * survives a reload; this in-memory copy is the same-session fast path.
    */
   lastRunByProject: Record<string, { runId: string; at: number }>;
+  /**
+   * The project's test app as the shell publishes it, so a run card can offer
+   * "Try the app" (no app yet), "Open the test app" or "Update the test app
+   * anyway"; null while test URLs are off.
+   */
+  testApp: { hasApp: boolean; agentApp: boolean } | null;
+  /** A finished run's app to deploy as the test app, until the shell takes it. */
+  testAppRequest: TestAppRequest | null;
+  /** A run card asked to show the project's test app, until the shell shows it. */
+  testAppShowRequested: boolean;
+}
+
+/**
+ * Deploy run `runId`'s app as the test app. `automatic`: sent by every finished
+ * run; the shell updates an existing test app with it only when the run was
+ * `clean` (no blockers, not incomplete), and never creates the first one, whose
+ * public link must come from a click. Otherwise a click on the run card.
+ */
+export interface TestAppRequest {
+  runId: string;
+  automatic: boolean;
+  clean: boolean;
+  /** The run's project (automatic requests); a click is for the open project. */
+  projectId?: string;
 }
 
 /** Initial card state for a freshly started live run. */
@@ -667,6 +691,9 @@ const initialState: SpecDrivenState = {
   runs: {},
   runStatus: 'idle',
   lastRunByProject: {},
+  testApp: null,
+  testAppRequest: null,
+  testAppShowRequested: false,
 };
 
 /** Error codes that are non-terminal warnings — the stream continues. */
@@ -811,6 +838,21 @@ const specDrivenSlice = createSlice({
       if (!projectId || !runId) return;
       state.lastRunByProject[projectId] = { runId, at };
     },
+    setTestApp(state, action: PayloadAction<SpecDrivenState['testApp']>) {
+      state.testApp = action.payload;
+    },
+    requestTestApp(state, action: PayloadAction<TestAppRequest>) {
+      state.testAppRequest = action.payload;
+    },
+    clearTestAppRequest(state) {
+      state.testAppRequest = null;
+    },
+    requestShowTestApp(state) {
+      state.testAppShowRequested = true;
+    },
+    clearShowTestAppRequest(state) {
+      state.testAppShowRequested = false;
+    },
   },
 });
 
@@ -830,6 +872,11 @@ export const {
   liveRunEnded,
   resetRun,
   setLastRunForProject,
+  setTestApp,
+  requestTestApp,
+  clearTestAppRequest,
+  requestShowTestApp,
+  clearShowTestAppRequest,
 } = specDrivenSlice.actions;
 
 export const specDrivenReducer = specDrivenSlice.reducer;

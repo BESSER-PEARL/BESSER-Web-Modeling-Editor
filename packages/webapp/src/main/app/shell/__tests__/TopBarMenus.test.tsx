@@ -187,6 +187,27 @@ describe('MoreMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /Go live/ }));
     expect(onOpenDeployDialog).toHaveBeenCalledTimes(1);
   });
+
+  it('carries the test-URL items of the Test and deploy menu, under the same conditions', () => {
+    const onOpenTestLink = vi.fn();
+    const onToggleAppPreview = vi.fn();
+    renderMore({ onOpenTestLink, canGetTestLink: true, onToggleAppPreview });
+    openMenu('More');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Get a test URL' }));
+    expect(onOpenTestLink).toHaveBeenCalledTimes(1);
+    openMenu('More');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Show the test app in the editor' }));
+    expect(onToggleAppPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no test-URL items when the server offers none, and no panel item without room for it', () => {
+    renderMore({ onOpenTestLink: undefined, onToggleAppPreview: undefined });
+    openMenu('More');
+
+    expect(screen.queryByRole('menuitem', { name: 'Get a test URL' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: /test app/ })).toBeNull();
+  });
 });
 
 describe('QualityCheckMenu', () => {

@@ -178,11 +178,15 @@
       }
     },
     "deploy": {
-      "title": "Deploy",
+      "title": "Test and deploy",
       "connectGitHub": "Connect GitHub to Deploy",
       "publishToRender": "Publish to Render…",
       "connectGitHubFirstHint": "Connect GitHub first",
-      "goLive": "Go live from GitHub"
+      "goLive": "Go live from GitHub",
+      "testLink": "Get a test URL",
+      "testLinkNeedsWebApp": "Needs a class diagram and a GUI",
+      "showTestApp": "Show the test app in the editor",
+      "hideTestApp": "Hide the test app"
     },
     "community": {
       "title": "Community",
@@ -1940,6 +1944,70 @@
       "repoNameRequired": "Repository name is required.",
       "noPersonalizationMappings": "No valid personalization mappings found. Save personalized variants before enabling this option.",
       "personalizationInvalid": "Personalization could not be prepared for deployment. Check the user profiles for conflicting settings, then try again."
+    },
+    "testLink": {
+      "title": "Test URL",
+      "description": "This project's web app, running on a temporary URL. No GitHub account is needed.",
+      "anyone": "Anyone who has the URL can open the app.",
+      "technology": "The app runs on the BESSER test server, in a sandbox with no internet access: a FastAPI backend, a SQLite database and a React frontend.",
+      "testDataOnly": "Use invented test data only: nothing personal or confidential.",
+      "noData": "The app starts with no data.",
+      "removedAfter": "It is removed after {{duration}}.",
+      "removedLater": "It is removed automatically after a limited time.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "get": "Get a test URL",
+      "checking": "Checking the test URL…",
+      "deploying": "Deploying the web app…",
+      "deployingHint": "This takes about 20 seconds. You can close this window; the deploy continues.",
+      "ready": "Your test URL is ready.",
+      "open": "Open app",
+      "copy": "Copy URL",
+      "copied": "Copied",
+      "expires": "Online until {{date}}",
+      "redeployHint": "Deploy again replaces the app with the web app generated from the model.",
+      "deployAgain": "Deploy again",
+      "remove": "Remove",
+      "removed": "The test URL was removed.",
+      "failedFallback": "The app could not be deployed.",
+      "expired": "This test URL has expired or was removed. A new one gets a new address.",
+      "dataOnUpdate": "After an update, the app keeps its data when only its look changed, and starts empty when its data model or backend changed.",
+      "fromGenerator": "Generated from the model",
+      "fromAgentRun": "Written by the Spec-Driven Agent",
+      "errorDetails": "Details",
+      "previousStillOnline": "The previous version is still online.",
+      "tryApp": "Try the app",
+      "openApp": "Open the test app",
+      "updateAnyway": "Update the test app anyway",
+      "updateAnywayHint": "This run reported problems, so the test app was not updated automatically.",
+      "replaceAgentAppTitle": "Replace the agent's app?",
+      "replaceAgentApp": "This replaces the app the Spec-Driven Agent wrote with the web app generated from the model.",
+      "replace": "Replace"
+    },
+    "appPreview": {
+      "title": "Test app",
+      "show": "Show in the editor",
+      "frameTitle": "The project's test app",
+      "fromGenerator": "Generated from the model: FastAPI, SQLite and React",
+      "fromAgentRun": "Written by the Spec-Driven Agent: FastAPI and Vite",
+      "sandbox": "Runs on the BESSER test server, in a sandbox with no internet access.",
+      "reload": "Reload the app",
+      "openInNewTab": "Open in a new tab",
+      "close": "Close the panel",
+      "noApp": "This project has no test app yet.",
+      "noAppHint": "Get a test URL to deploy the web app generated from this project, then try it here beside the model.",
+      "deployingHint": "This takes about 20 seconds. The app appears here when it is ready.",
+      "loading": "Loading the app…",
+      "resize": "Resize the test app panel",
+      "updating": "Updating the test app…",
+      "updatingHint": "The current version stays online until the new one is ready.",
+      "updateFailed": "The update failed. The previous version is still running.",
+      "remove": "Remove the test app",
+      "removeTitle": "Remove the test app?",
+      "removeDescription": "The URL stops working and the app's data is deleted. You can deploy the app again later.",
+      "dismissWarning": "Dismiss the warning"
     }
   },
   "diagramTypes": {
@@ -2266,7 +2334,7 @@
         },
         "publish": {
           "title": "Go Live and Share",
-          "body": "<p><strong>Deploy → Go live from GitHub</strong> puts the app in the linked repository online, exactly as the repository holds it, when the server offers it.</p><p>To share the project, share its linked repository: anyone with access opens it with <strong>Continue from GitHub</strong>.</p>"
+          "body": "<p><strong>Test and deploy → Go live from GitHub</strong> puts the app in the linked repository online, exactly as the repository holds it, when the server offers it.</p><p>To share the project, share its linked repository: anyone with access opens it with <strong>Continue from GitHub</strong>.</p>"
         }
       }
     }

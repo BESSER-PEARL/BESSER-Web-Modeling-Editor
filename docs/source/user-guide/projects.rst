@@ -374,7 +374,7 @@ drops it on its own; after a merge, **Get latest** brings the merged model in.
 Going live
 ~~~~~~~~~~
 
-For a project linked to a repository, **Deploy > Go live from GitHub** puts the
+For a project linked to a repository, **Test and deploy > Go live from GitHub** puts the
 app that is in the repository online
 on Render. What goes live is exactly the repository's code, so the app the
 Spec-Driven Agent built, with every change it made, is the app people use.

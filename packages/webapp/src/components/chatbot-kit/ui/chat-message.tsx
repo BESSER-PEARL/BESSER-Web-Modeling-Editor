@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { motion } from "framer-motion"
 import {
   AlertTriangle,
+  AppWindow,
   Ban,
   Bell,
   BellRing,
@@ -244,6 +245,18 @@ export interface ChatMessageProps extends Message {
    * Supplied only when this page can send the run's request again.
    */
   onResume?: (runId: string) => void
+  /** The project's test app, for the SpecDrivenCard's "Try the app"; omitted while test URLs are off. */
+  testApp?: SpecDrivenTestApp
+}
+
+/** Deploy a finished run's app as the project's test app, or show that app (the shell does both, see `requestTestApp`). */
+export interface SpecDrivenTestApp {
+  /** The project already has a test app: a clean run updates it by itself. */
+  hasApp: boolean
+  /** That app is one an agent run wrote, not the generator's web app: a clean run's card opens it. */
+  agentApp: boolean
+  onDeploy: (runId: string) => void
+  onShow: () => void
 }
 
 /* ------------------------------------------------------------------ */
@@ -362,6 +375,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
     onPushToGithub,
     onGenerateAgain,
     onResume,
+    testApp,
   } = props
   const files = useMemo(() => {
     return experimental_attachments?.map((attachment) => {
@@ -520,6 +534,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
             onResume={onResume}
+            testApp={testApp}
           />
         ) : (
           <SpecDrivenCard
@@ -528,6 +543,7 @@ const ChatMessageImpl: React.FC<ChatMessageProps> = (props) => {
             onPushToGithub={onPushToGithub}
             onGenerateAgain={onGenerateAgain}
             onResume={onResume}
+            testApp={testApp}
           />
         )}
         {showTimeStamp && createdAt ? (
@@ -1763,6 +1779,7 @@ function LiveSpecDrivenCard({
   onPushToGithub,
   onGenerateAgain,
   onResume,
+  testApp,
 }: {
   liveKey: string
   fallback: SpecDrivenMessageState
@@ -1770,6 +1787,7 @@ function LiveSpecDrivenCard({
   onPushToGithub?: (runId: string) => void
   onGenerateAgain?: () => void
   onResume?: (runId: string) => void
+  testApp?: SpecDrivenTestApp
 }) {
   const live = useAppSelector((state) => selectLiveSpecDrivenRun(state, liveKey))
   const specDriven = live ?? fallback
@@ -1780,6 +1798,7 @@ function LiveSpecDrivenCard({
       onPushToGithub={onPushToGithub}
       onGenerateAgain={onGenerateAgain}
       onResume={onResume}
+      testApp={testApp}
     />
   )
 }
@@ -1791,6 +1810,7 @@ function SpecDrivenCard({
   onPushToGithub,
   onGenerateAgain,
   onResume,
+  testApp,
 }: {
   specDriven: SpecDrivenMessageState
   isStreaming: boolean
@@ -1814,6 +1834,8 @@ function SpecDrivenCard({
   onGenerateAgain?: () => void
   /** Offered on an interrupted run the server kept (`resumable`). */
   onResume?: (runId: string) => void
+  /** Offers the run's app as the test app: "Try the app" without one, "Update the test app anyway" for a run with problems. */
+  testApp?: SpecDrivenTestApp
 }) {
   const { t } = useTranslation()
   // costUsd is rendered in the finished-run summary only and explicitly marked
@@ -2061,6 +2083,28 @@ function SpecDrivenCard({
       !isIncomplete && !isUnverified && (specDriven.unresolvedBlockerCount ?? 0) > 0
     // A stopped run's checks ran only if it had reached them.
     const stoppedDuringChecks = stoppedByUser === true && phases.some((phase) => phase.phase === "validate")
+    // A clean run updates an existing test app by itself (useSpecDrivenTrigger's `done`), so its card opens
+    // that app; the first test app, a public link, only ever comes from a click on "Try the app". The
+    // generator's web app is not this run's: the card offers to try the run's instead.
+    // As the automatic update decides: the real blockers where the backend tells them apart.
+    const testAppBlockers =
+      unresolvedBlockerCount({
+        incomplete: isIncomplete,
+        blockerCount,
+        notConfirmedCount,
+        unresolvedBlockerCount: specDriven.unresolvedBlockerCount,
+        unverified: isUnverified,
+      }) ?? blockerCount ?? 0
+    const testAppAction =
+      testApp && canRedownload && runId && !deterministic
+        ? !testApp.hasApp
+          ? "try"
+          : isIncomplete || testAppBlockers > 0
+            ? "update"
+            : testApp.agentApp
+              ? "open"
+              : "try"
+        : null
     return (
       <div className="w-full overflow-hidden rounded-lg border border-border/60 bg-muted/40 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-1 pt-2.5 text-xs">
@@ -2246,6 +2290,22 @@ function SpecDrivenCard({
               >
                 {preparingPush ? <Loader2 className="animate-spin" /> : <Github />}
                 Save to GitHub
+              </Button>
+            ) : null}
+            {testAppAction && runId && testApp ? (
+              <Button
+                type="button"
+                size="xs"
+                variant={testAppAction === "update" ? "outline" : "default"}
+                onClick={() => (testAppAction === "open" ? testApp.onShow() : testApp.onDeploy(runId))}
+                title={testAppAction === "update" ? t("deploy.testLink.updateAnywayHint") : undefined}
+              >
+                <AppWindow />
+                {testAppAction === "try"
+                  ? t("deploy.testLink.tryApp")
+                  : testAppAction === "open"
+                    ? t("deploy.testLink.openApp")
+                    : t("deploy.testLink.updateAnyway")}
               </Button>
             ) : null}
           </span>

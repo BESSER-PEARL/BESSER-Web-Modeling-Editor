@@ -57,6 +57,10 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
   starLoading,
   onToggleStar,
   onOpenDeployDialog,
+  onOpenTestLink,
+  canGetTestLink,
+  onToggleAppPreview,
+  isAppPreviewOpen,
   onOpenHelpDialog,
   onOpenAboutDialog,
   onOpenFeedback,
@@ -226,6 +230,10 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
               deployGoesLive={deployGoesLive}
               onGitHubLogin={onGitHubLogin}
               onOpenDeployDialog={onOpenDeployDialog}
+              onOpenTestLink={onOpenTestLink}
+              canGetTestLink={canGetTestLink}
+              onToggleAppPreview={onToggleAppPreview}
+              isAppPreviewOpen={isAppPreviewOpen}
             />
           </div>
           {showAgentVariantSelector && (
@@ -281,6 +289,10 @@ const WorkspaceTopBarInner: React.FC<WorkspaceTopBarProps> = ({
             onGitHubLogin={onGitHubLogin}
             onGitHubLogout={onGitHubLogout}
             onOpenDeployDialog={onOpenDeployDialog}
+            onOpenTestLink={onOpenTestLink}
+            canGetTestLink={canGetTestLink}
+            onToggleAppPreview={onToggleAppPreview}
+            isAppPreviewOpen={isAppPreviewOpen}
             onOpenHelpDialog={onOpenHelpDialog}
             onOpenAboutDialog={onOpenAboutDialog}
             onOpenKeyboardShortcuts={onOpenKeyboardShortcuts}
