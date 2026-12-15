@@ -14,6 +14,7 @@ import type { components } from './generated/besser-openapi';
 export type SpecDrivenConfigResponse = components['schemas']['SpecDrivenConfigResponse'];
 export type SmartPreviewResponse = components['schemas']['SmartPreviewResponse'];
 export type SpecDrivenRunModelResponse = components['schemas']['RunModelResponse'];
+export type PlannedDiagram = components['schemas']['PlannedDiagramResponse'];
 
 const CONFIG_TIMEOUT_MS = 30_000;
 /** A finished run's output can be a large zip. */
@@ -48,6 +49,13 @@ export const fetchSpecDrivenRunModel = (runId: string) =>
     timeout: RUN_MODEL_TIMEOUT_MS,
     headers: runPrincipalHeaders(),
   });
+
+/** `GET /spec-driven/download/{id}/architecture`: the Component diagram the run planned; 404 when none or expired. */
+export const fetchSpecDrivenRunArchitecture = (runId: string) =>
+  apiClient.get<components['schemas']['RunArchitectureResponse']>(
+    `/spec-driven/download/${encodeURIComponent(runId)}/architecture`,
+    { timeout: RUN_MODEL_TIMEOUT_MS, headers: runPrincipalHeaders() },
+  );
 
 /**
  * `POST /spec-driven/cancel/{id}`, fire-and-forget; never throws or rejects.

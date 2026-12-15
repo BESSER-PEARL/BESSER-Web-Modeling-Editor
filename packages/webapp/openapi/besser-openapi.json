@@ -3746,6 +3746,70 @@
         }
       }
     },
+    "/besser_api/spec-driven/download/{run_id}/architecture": {
+      "get": {
+        "tags": [
+          "spec-driven"
+        ],
+        "summary": "Download Planned Architecture",
+        "description": "The Component diagram a run planned before writing code, for the editor to add to the project.\n\nKept as long as the run's download. 404 when the run is unknown or expired, or planned none.",
+        "operationId": "download_planned_architecture_besser_api_spec_driven_download__run_id__architecture_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "description": "Hex run ID of a `done` SSE event whose `architecture` carried a `url`",
+              "title": "Run Id"
+            },
+            "description": "Hex run ID of a `done` SSE event whose `architecture` carried a `url`"
+          },
+          {
+            "name": "X-BESSER-Principal",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The principal POST /besser_api/run-principal minted for this client",
+              "title": "X-Besser-Principal"
+            },
+            "description": "The principal POST /besser_api/run-principal minted for this client"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunArchitectureResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/run-principal": {
       "post": {
         "tags": [
@@ -5330,6 +5394,17 @@
             ],
             "title": "Referencediagramdata"
           },
+          "plannedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plannedby"
+          },
           "references": {
             "anyOf": [
               {
@@ -6447,6 +6522,17 @@
             ],
             "title": "Referencediagramdata"
           },
+          "plannedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plannedby"
+          },
           "references": {
             "anyOf": [
               {
@@ -7141,6 +7227,36 @@
         "title": "PendingChangeStatus",
         "description": "Where a save or push that did not land on the branch stands."
       },
+      "PlannedDiagramResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "model": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Model"
+          },
+          "plannedBy": {
+            "type": "string",
+            "title": "Plannedby"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "model",
+          "plannedBy"
+        ],
+        "title": "PlannedDiagramResponse",
+        "description": "A Component diagram a run planned, with the fields the project keeps of it."
+      },
       "ProjectExportResponse": {
         "properties": {
           "project": {
@@ -7830,6 +7946,24 @@
         "title": "RequirementKind",
         "description": "What a :class:`RequirementArtifact` asks for, which decides the models that can realize it.\n\nThe values are lowercase because the same words name a requirement's kind in the modeling\nagent's protocol and the Spec-Driven Agent's requirements ledger."
       },
+      "RunArchitectureResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "diagram": {
+            "$ref": "#/components/schemas/PlannedDiagramResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "diagram"
+        ],
+        "title": "RunArchitectureResponse",
+        "description": "Body of ``GET /besser_api/spec-driven/download/{run_id}/architecture``."
+      },
       "RunModelResponse": {
         "properties": {
           "run_id": {
@@ -8423,6 +8557,11 @@
             "title": "Traceabilityenabled",
             "default": false
           },
+          "planArchitecture": {
+            "type": "boolean",
+            "title": "Planarchitecture",
+            "default": false
+          },
           "api_key": {
             "anyOf": [
               {
@@ -8595,7 +8734,7 @@
           "instructions"
         ],
         "title": "SmartGenerateRequest",
-        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP."
+        "description": "Body of ``POST /besser_api/spec-driven/generate``.\n\nAttributes\n----------\nproject\n    The full ``ProjectInput`` payload (same shape as the existing\n    ``/generate-output-from-project`` endpoint).\ninstructions\n    Natural-language description of what to build. Typically refined\n    by the modeling agent before being sent.\napi_key\n    The user's Anthropic, OpenAI, Mistral, or Nebius Token Factory API\n    key. BYOK — sent only\n    in the POST body, never in the URL, never logged, never persisted.\nprovider\n    Which provider the key is for.\nllm_model\n    Optional model override (e.g. ``claude-sonnet-4-5``, ``gpt-4o``).\nmax_cost_usd\n    Soft cap for LLM spend in USD. Clamped to the server hard cap.\nmax_runtime_seconds\n    Soft cap for total wall-clock runtime. Clamped to the server hard cap.\nrequirements\n    Optional requirements the modeling assistant extracted from the\n    user's request. When given, the requirements ledger is built from\n    them instead of extracting its own, and each verdict names its\n    requirement's trace id. Left out, the run extracts them.\nfollowup_states_nothing_new\n    True when the modeling assistant judged that the newest message of\n    ``instructions`` (a retry, a fix) states nothing new: it does not stop\n    ``requirements`` from being used for the request before it.\nactorName\n    Optional name of the person starting the run (the project owner), the\n    Person the run's trace (``done.trace``) records besides the agent.\n    Left out, the trace names only the Spec-Driven Agent.\ntraceabilityEnabled\n    Whether the project records traces (opt-in, off by default). Only\n    then does the run build its trace, send it as ``done.trace`` and ship\n    it in the ZIP.\nplanArchitecture\n    Whether the run first plans the app's architecture, hands it over as a\n    Component diagram (``done.architecture``) and writes the code to it\n    (opt-in per project, off by default; one more model call)."
       },
       "SmartPreviewModelSummaryResponse": {
         "properties": {
@@ -9246,6 +9385,17 @@
               }
             ],
             "title": "Referencediagramdata"
+          },
+          "plannedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plannedby"
           },
           "references": {
             "anyOf": [

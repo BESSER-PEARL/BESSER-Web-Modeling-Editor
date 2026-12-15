@@ -48,6 +48,9 @@ Recording is per project and is saved with it. Two things to know:
 * *Deploy locally* and *Deploy to GitHub* are not recorded; generate the code
   from the Generate menu to have it traced.
 
+The box next to it, **Plan the architecture before generating**, is a separate option of
+the :doc:`Spec-Driven Agent <spec-driven-agent>`; it works with recording on or off.
+
 After a traced generation, the success message has a **View trace** link that
 opens the page on that run.
 

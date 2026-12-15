@@ -1798,6 +1798,20 @@
         "failed": "Could not load the run's model.",
         "diagramGone": "The class diagram this run changed is no longer in the project.",
         "invalidModel": "The run's model could not be read."
+      },
+      "architecture": {
+        "title": "Planned architecture",
+        "updated": "This edit changes the architecture.",
+        "unchanged": "This edit leaves the architecture as it is.",
+        "failed": "The run could not plan the architecture and went on without a plan.",
+        "add": "Add the diagram to the project",
+        "update": "Update the diagram",
+        "open": "Open the diagram",
+        "replaceTitle": "Update the planned architecture?",
+        "replaceDescription": "The diagram is replaced by the one this run planned. Changes you made to it after the run started are lost.",
+        "limit": "This project already has {{max}} component diagrams. Delete one to add the planned architecture.",
+        "expired": "The planned diagram is no longer on the server.",
+        "loadFailed": "Could not load the planned diagram."
       }
     },
     "runFinished": {
@@ -4556,6 +4570,10 @@
       "label": "Record traces for this project",
       "on": "On",
       "off": "Off"
+    },
+    "planArchitecture": {
+      "label": "Plan the architecture before generating",
+      "hint": "Spec-Driven runs plan the app's components first, write the code to that plan, and add it to the project as a component diagram."
     },
     "clear": {
       "button": "Clear",

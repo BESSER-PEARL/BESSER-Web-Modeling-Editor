@@ -113,6 +113,8 @@ export interface StartSpecDrivenRunParams {
   actorName?: string;
   /** Whether the project records traces: the backend builds the run's trace only when it is true. */
   traceabilityEnabled?: boolean;
+  /** Whether the run plans the architecture first and hands it over as a Component diagram. */
+  planArchitecture?: boolean;
   provider: SpecDrivenProvider;
   apiKey: string;
   llmModel?: string;
@@ -593,6 +595,7 @@ export function startSpecDrivenRun(
   // The backend caps the name at 200 characters.
   if (params.actorName?.trim()) body.actorName = params.actorName.trim().slice(0, 200);
   body.traceabilityEnabled = params.traceabilityEnabled === true;
+  if (params.planArchitecture === true) body.planArchitecture = true;
   if (!isServerPaid) body.api_key = params.apiKey;
   if (!isServerPaid && usesBaseUrl && params.baseUrl) body.base_url = params.baseUrl;
   // The demo secret travels with the tier it unlocks, and nowhere else.

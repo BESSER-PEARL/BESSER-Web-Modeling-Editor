@@ -39,6 +39,7 @@ import {
 import { workspaceReducer } from '../../../../app/store/workspaceSlice';
 import { errorReducer } from '../../../../app/store/errorManagementSlice';
 import { useSpecDrivenTrigger, type SpecDrivenRunResult } from '../useSpecDrivenTrigger';
+import * as plannedArchitecture from '../../plannedArchitecture';
 import { sanitizeMessageForPersist } from '../../../assistant';
 import { SseHttpError } from '../../../../shared/api/sseClient';
 import { readProjectRunRequest } from '../../../../shared/services/storage/specDrivenRunRecords';
@@ -65,6 +66,11 @@ vi.mock('react-toastify', () => ({
 }));
 
 // Mock the download util so the test doesn't attempt a real browser download.
+vi.mock('../../plannedArchitecture', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../plannedArchitecture')>()),
+  addPlannedDiagram: vi.fn(),
+}));
+
 vi.mock('../../../../shared/utils/download', () => ({
   downloadFile: vi.fn(),
 }));
@@ -153,6 +159,7 @@ function Harness(props: {
   apiRef: { current: HarnessAPI | null };
   hasProject?: boolean;
   recording?: boolean;
+  planning?: boolean;
   onRunFinished?: (result: SpecDrivenRunResult) => void;
 }) {
   const [messages, setMessages] = React.useState<any[]>([]);
@@ -166,6 +173,7 @@ function Harness(props: {
           diagrams: { ClassDiagram: [{ id: 'cd1', title: 'lib', model: {} }] },
           currentDiagramIndices: { ClassDiagram: 0 },
           ...(props.recording ? { owner: 'Ada', settings: { traceabilityEnabled: true } } : {}),
+          ...(props.planning ? { settings: { planArchitecture: true } } : {}),
         },
   );
   const hook = useSpecDrivenTrigger({
@@ -190,6 +198,7 @@ function renderHarness(
   opts: {
     hasProject?: boolean;
     recording?: boolean;
+    planning?: boolean;
     onRunFinished?: (result: SpecDrivenRunResult) => void;
   } = {},
 ) {
@@ -201,6 +210,7 @@ function renderHarness(
         apiRef={apiRef}
         hasProject={opts.hasProject}
         recording={opts.recording}
+        planning={opts.planning}
         onRunFinished={opts.onRunFinished}
       />
     </Provider>,
@@ -696,6 +706,47 @@ describe('useSpecDrivenTrigger — whether the run is traced', () => {
     const args = await runArgs(true);
     expect(args.traceabilityEnabled).toBe(true);
     expect(args.actorName).toBe('Ada');
+  });
+});
+
+describe('useSpecDrivenTrigger — the planned architecture', () => {
+  const architecture = { status: 'planned' as const, components: ['FastAPI backend'], diagramId: 'plan', plannedBy: 'run-1' };
+
+  async function run(planning: boolean, planned?: Omit<typeof architecture, 'status'> & { status: 'planned' | 'updated' }) {
+    const add = vi.mocked(plannedArchitecture.addPlannedDiagram).mockReset().mockReturnValue(async () => {});
+    setSessionKey();
+    _mockController.events = HAPPY_EVENTS.map((event) =>
+      event.event === 'done' && planned ? { ...event, architecture: planned } : event);
+    const onRunFinished = vi.fn();
+    const { apiRef } = renderHarness({ planning, onRunFinished });
+    await act(async () => {
+      await apiRef.current!.handleTrigger({ ...PAYLOAD, planApproved: undefined });
+    });
+    await waitFor(() => expect(onRunFinished).toHaveBeenCalledTimes(1));
+    const sseClientModule = await import('../../services/specDrivenSseClient');
+    const card = (apiRef.current!.getMessages() as any[]).find((message) => message.specDriven)!.specDriven;
+    const calls = add.mock.calls.map((call) => [...call]);
+    return { args: vi.mocked(sseClientModule.startSpecDrivenRun).mock.calls[0][0], calls, card };
+  }
+
+  it('asks for no plan unless the project does', async () => {
+    const { args, calls, card } = await run(false);
+    expect(args.planArchitecture).toBe(false);
+    expect(calls).toEqual([]);
+    expect('architecture' in card).toBe(false);
+  });
+
+  it('asks for a plan and adds the new diagram when the run ends', async () => {
+    const { args, calls, card } = await run(true, architecture);
+    expect(args.planArchitecture).toBe(true);
+    expect(calls).toEqual([['test-project', 'a'.repeat(32), architecture]]);
+    expect(card.architecture).toEqual(architecture);
+  });
+
+  it('leaves a changed diagram to the run card', async () => {
+    const { calls, card } = await run(true, { ...architecture, status: 'updated' });
+    expect(calls).toEqual([]);
+    expect(card.architecture.status).toBe('updated');
   });
 });
 

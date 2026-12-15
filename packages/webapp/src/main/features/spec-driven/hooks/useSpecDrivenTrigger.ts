@@ -67,6 +67,7 @@ import { cancelSpecDrivenRun, wasSpecDrivenRunCancelAccepted } from '../../../sh
 import type { BesserProject } from '../../../shared/types/project';
 import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
 import { isTraceabilityEnabled, projectRequirements, traceActorName } from '../../../shared/traceability/traceStore';
+import { addPlannedDiagram } from '../plannedArchitecture';
 import { newRunTraceState, noteRunEvent, recordRunInTrace, type RunTraceState } from '../runTrace';
 import { getProjectGitHubLink, modelContentFingerprint, modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
 import { recordProjectRunRequest, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
@@ -762,6 +763,11 @@ export function useSpecDrivenTrigger(
               setLastRunForProject({ projectId: run.projectId, runId: doneRunId, at: finishedAt }),
             );
             writeProjectLastRun(run.projectId, doneRunId, finishedAt);
+          }
+          // A newly planned architecture joins the project as a diagram of its own; a changed one
+          // replaces a diagram the user may have edited, so the card offers it.
+          if (doneRunId && event.architecture?.status === 'planned') {
+            void dispatch(addPlannedDiagram(run.projectId, doneRunId, event.architecture));
           }
           // A whole result of a project: a linked one may push it to GitHub.
           if (doneRunId && run.projectId && !stoppedByUser && !incomplete) {
@@ -1534,6 +1540,7 @@ export function useSpecDrivenTrigger(
         requirements,
         ...(isTraceabilityEnabled(project) ? { actorName: traceActorName(project) } : {}),
         traceabilityEnabled: isTraceabilityEnabled(project),
+        planArchitecture: project.settings?.planArchitecture === true,
         provider,
         apiKey: demoToken || freeSelected ? '' : (key?.apiKey ?? ''),
         llmModel,

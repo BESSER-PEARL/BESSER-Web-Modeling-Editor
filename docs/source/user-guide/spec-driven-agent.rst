@@ -156,6 +156,36 @@ Errors are reported on the card with a code:
 ``CANCELLED``
    You pressed Stop, or the connection was abandoned.
 
+Plan the architecture first
+---------------------------
+
+A project can ask the agent to plan the application's architecture before it writes
+code. It is **off** for a new project. To turn it on, open **Traceability** in the
+sidebar and tick **Plan the architecture before generating** in the page header. The
+choice is per project and saved with it. It costs one more model call per run, and
+it does not depend on trace recording.
+
+Each run then starts by planning the parts of the application (frontend, backend,
+database, external services, agents) and what each one uses, and writes the code to
+that plan. When the run ends:
+
+* **A new application.** The plan is added to the project as a **Component diagram**
+  named *Planned architecture*. It is a normal diagram: open, edit, export or delete it.
+  It takes the project's empty Component tab or a new one, never a diagram you drew. The
+  run card lists the components, with **Open the diagram**.
+* **An edit.** The agent starts from the planned diagram as it is now, your changes
+  included. Most edits leave it as it is and the card says so. When an edit changes the
+  architecture, the card offers **Update the diagram**, and asks first, because changes
+  you made while the run was working would be lost.
+* **The plan could not be made.** The card says so, and the run goes on without one.
+
+The card offers **Add the diagram to the project** when the diagram is not in the
+project, for example because you deleted it or because the project already had five
+Component diagrams.
+
+The diagram shows what the agent *planned*. Nothing checks that the finished code
+matches it. The agent does not read Component diagrams you drew yourself.
+
 Finish now or Stop
 ------------------
 
