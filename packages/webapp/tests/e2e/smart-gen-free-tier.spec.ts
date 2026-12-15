@@ -104,7 +104,7 @@ test('keyless free tier: an unauthorised trigger runs on free directly — no BY
   //    so target the VISIBLE one (only the toggled widget is shown). The key
   //    dialog is a single app-level instance, so its selectors stay unscoped.
   await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
-  const composer = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
+  const composer = page.locator('#assistant-widget-panel').getByRole('textbox', { name: 'Write your prompt here' });
   await expect(composer).toBeVisible({ timeout: 10_000 });
   await composer.fill('generate a full stack web application for this model');
   // Submit via Enter on the composer we already have (a second, off-viewport

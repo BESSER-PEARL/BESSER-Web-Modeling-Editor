@@ -31,9 +31,9 @@ export function projectHub(page: Page): Locator {
   return page.getByRole('dialog');
 }
 
-/** The first-run chooser's heading ("How do you want to build?"). */
+/** The first-run chooser's heading ("How do you want to start?"). */
 export function chooserHeading(page: Page): Locator {
-  return projectHub(page).getByRole('heading', { name: /how do you want to build/i });
+  return projectHub(page).getByRole('heading', { name: /how do you want to start/i });
 }
 
 /**

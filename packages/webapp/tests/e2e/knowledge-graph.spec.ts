@@ -151,7 +151,7 @@ test.describe('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG' }).click(),
     ]);
     await chooser.setFiles({ name: 'people.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<rdf:RDF/>') });
 
@@ -166,7 +166,7 @@ test.describe('Knowledge Graph diagram', () => {
     await page.getByRole('button', { name: 'File', exact: true }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Import KG (OWL)' }).click(),
+      page.getByRole('menuitem', { name: 'Import KG' }).click(),
     ]);
     await chooser.setFiles({ name: 'bad.owl', mimeType: 'application/rdf+xml', buffer: Buffer.from('<!DOCTYPE x>') });
 

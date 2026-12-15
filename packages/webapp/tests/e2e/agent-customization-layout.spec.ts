@@ -51,24 +51,17 @@ test('opening a dropdown after using the assistant does not push the page out of
     window.history.pushState({}, '', '/agent-config');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.getByText('Personalization', { exact: true }).first().click();
+  const heading = page.getByRole('heading', { name: 'Agent Configuration', exact: true });
+  await expect(heading).toBeInViewport();
 
-  // real mouse clicks: Playwright's own click() scrolls ancestors into view and would hide the bug
-  await page.evaluate(() => {
-    const scroller = document.querySelector('div.overflow-auto.pt-6') as HTMLElement;
-    const card = Array.from(scroller.querySelectorAll('button')).find((b) => (b.textContent || '').trim().startsWith('Presentation')) as HTMLElement;
-    scroller.scrollTop = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 10;
-  });
-  const card = await page.locator('main button', { hasText: 'Presentation' }).first().boundingBox();
-  await page.mouse.click(card!.x + 40, card!.y + 20);
-  await expect(page.locator('#agent-style')).toBeVisible();
-
-  const style = await page.locator('#agent-style').boundingBox();
-  await page.mouse.click(style!.x + style!.width / 2, style!.y + style!.height / 2);
-  await expect(page.locator('#agent-style')).toHaveAttribute('aria-expanded', 'true');
+  // a real mouse click: Playwright's own click() scrolls ancestors into view and would hide the bug
+  const dropdown = page.locator('main [role="combobox"]').first();
+  const box = await dropdown.boundingBox();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(dropdown).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
 
   expect(await misplacedScrolls(page)).toEqual([]);
   // and the page header is still where it belongs
-  await expect(page.getByRole('heading', { name: 'Agent Customization' })).toBeInViewport();
+  await expect(heading).toBeInViewport();
 });

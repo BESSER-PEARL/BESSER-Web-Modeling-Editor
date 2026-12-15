@@ -163,7 +163,7 @@ test('full conversation (no AI): request → model → GUI → PAUSE → generat
 
   // Open the assistant and send the natural-language request.
   await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
-  const composer = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
+  const composer = page.locator('#assistant-widget-panel').getByRole('textbox', { name: 'Write your prompt here' });
   await expect(composer).toBeVisible({ timeout: 10_000 });
   await composer.fill('Create a task management web application where users can create, update, delete and assign tasks.');
   await composer.press('Enter');
@@ -174,22 +174,24 @@ test('full conversation (no AI): request → model → GUI → PAUSE → generat
   await expect(page.getByText(/spec is ready/i).first()).toBeVisible();
 
   // 2 — the GUI-choice prompt appears; pick Auto-generate.
-  const autoBtn = page.getByRole('button', { name: /^auto-generate$/i }).first();
+  const autoBtn = page.locator('#assistant-widget-panel').getByRole('button', { name: /^auto-generate$/i }).first();
   await expect(autoBtn).toBeVisible({ timeout: 10_000 });
   // dispatchEvent bypasses hit-testing: without a real backend the app can raise
   // transient "Failed to fetch" toasts that overlay the assistant and intercept
   // normal clicks. React's onClick still fires from a dispatched click event.
+  await page.waitForTimeout(1_100); // the assistant takes one message per second
   await autoBtn.dispatchEvent('click');
 
   // 3 — THE PAUSE: the defer message + Generate button appear, and NO
   //     generation has started yet (the regression this test guards).
   await expect(page.getByText(/generate the web app.*and i'll build|just say \*?\*?generate the web app/i).first())
     .toBeVisible({ timeout: 10_000 });
-  const genBtn = page.getByRole('button', { name: /generate the web app/i }).first();
+  const genBtn = page.locator('#assistant-widget-panel').getByRole('button', { name: /generate the web app/i }).first();
   await expect(genBtn).toBeVisible();
   expect(smartGenBody, 'generation must NOT have started at the pause').toBeNull();
 
   // 4 — user asks to generate → runs on the FREE tier with NO popup → completes.
+  await page.waitForTimeout(1_100);
   await genBtn.dispatchEvent('click');
   await expect
     .poll(() => smartGenBody, { timeout: 15_000, message: 'generation never POSTed after the user asked' })
