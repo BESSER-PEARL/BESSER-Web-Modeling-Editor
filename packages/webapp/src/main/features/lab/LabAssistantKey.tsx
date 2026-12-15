@@ -22,7 +22,7 @@ const LlmKeyDialog = React.lazy(() =>
 );
 
 /** The keys the preview's modeling agent can run on (`_assistant_key` in the lab's `service.py`). */
-const PREVIEW_KEY_PROVIDERS: readonly KeyProvider[] = ['openai', 'pia', 'gateway'];
+const PREVIEW_KEY_PROVIDERS: readonly KeyProvider[] = ['openai', 'anthropic', 'pia', 'gateway'];
 
 /**
  * Beside the modeling agent's state: whose key it runs on, or the request for the user's. The key goes to the lab
@@ -46,7 +46,7 @@ export const LabAssistantKey: React.FC<{
     : t('lab.preview.agentKey.add', { defaultValue: 'Add your key for the modeling agent' });
   const description = t('lab.preview.agentKey.description', {
     defaultValue:
-      "An OpenAI or PIA key. The lab server keeps it in memory and this change's code never sees it. It pays for everyone who uses this preview, until another change takes the slot or someone removes it.",
+      "An OpenAI, Anthropic or PIA key. The lab server keeps it in memory and this change's code never sees it. It pays for everyone who uses this preview, until another change takes the slot or someone removes it.",
   });
   const give = (key: LabLlmKey | null) => {
     setOpen(null);

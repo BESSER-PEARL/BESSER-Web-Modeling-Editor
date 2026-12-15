@@ -438,7 +438,7 @@ describe("LabPreviewTab assistant's key", () => {
   });
 
   it('opens the key dialog at once when the stored key cannot run the agent', async () => {
-    writeLlmKey('anthropic', 'sk-ant-ana');
+    writeLlmKey('mistral', 'sk-mistral-ana');
     serve(slot({ assistantKey: 'none' }));
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Add your key for the modeling agent' }));
