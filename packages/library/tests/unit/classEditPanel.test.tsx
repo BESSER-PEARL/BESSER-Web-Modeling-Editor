@@ -303,7 +303,7 @@ describe("ClassEditPanel — def-line signature sync", () => {
     expect(screen.getByDisplayValue("run")).toHaveAttribute("readonly")
   })
 
-  it("editing the def line syncs name, params and return type", () => {
+  it("editing the def line syncs name, params and return type", async () => {
     const { store } = renderPanel([
       classNode({
         methods: [
@@ -320,7 +320,7 @@ describe("ClassEditPanel — def-line signature sync", () => {
         ],
       }),
     ])
-    const editor = screen.getByTestId("codemirror")
+    const editor = await screen.findByTestId("codemirror")
     fireEvent.change(editor, {
       target: {
         value: "def transfer(self, amount: float) -> bool:\n    pass\n",

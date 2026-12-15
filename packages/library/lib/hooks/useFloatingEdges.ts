@@ -1,3 +1,4 @@
+import { sameExceptSelection } from "@/utils/storeUtils"
 import type { Edge, Node } from "@xyflow/react"
 import { useDiagramStore, useDiagramStoreApi } from "@/store/context"
 import { useClassNotation } from "@/store/settingsStore"
@@ -44,7 +45,14 @@ const layoutFor = (
   er: boolean
 ): Map<string, FloatingEdgeLayout> => {
   const cached = cacheByStore.get(storeKey)
-  if (cached && cached.nodes === nodes && cached.edges === edges && cached.er === er) {
+  if (
+    cached && cached.er === er &&
+    sameExceptSelection(nodes, cached.nodes) &&
+    sameExceptSelection(edges, cached.edges)
+  ) {
+    // Advance the snapshot so subsequent edge selectors hit the identity fast path.
+    cached.nodes = nodes
+    cached.edges = edges
     return cached.layout
   }
   const next = computeFloatingLayout(nodes, edges, {

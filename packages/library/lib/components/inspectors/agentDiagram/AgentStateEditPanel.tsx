@@ -9,8 +9,7 @@ import {
   TextField as MuiTextField,
 } from "@mui/material"
 import React from "react"
-import CodeMirror from "@uiw/react-codemirror"
-import { python } from "@codemirror/lang-python"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
 import { generateUUID } from "@/utils"
@@ -408,7 +407,7 @@ export const AgentStateEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         <CodeMirror
           theme={codeTheme}
           value={codeValue}
-          extensions={[python()]}
+          language="python"
           onChange={(v) => updateRow(section, codeRow.id, { code: v, name: v })}
           basicSetup={{ lineNumbers: true, tabSize: 4, indentOnInput: true }}
         />

@@ -1,8 +1,7 @@
 import { Box, TextField as MuiTextField } from "@mui/material"
 import React from "react"
-import CodeMirror from "@uiw/react-codemirror"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useCodeMirrorTheme } from "../_shared"
-import { python } from "@codemirror/lang-python"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
 import { AgentToolNodeProps } from "@/types"
@@ -97,7 +96,7 @@ export const AgentToolEditPanel: React.FC<PopoverProps> = ({ elementId }) => {
         <CodeMirror
           theme={codeTheme}
           value={data.code ?? ""}
-          extensions={[python()]}
+          language="python"
           onChange={(v) => update({ code: v })}
           basicSetup={{
             lineNumbers: true,

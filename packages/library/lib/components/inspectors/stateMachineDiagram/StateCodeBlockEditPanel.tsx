@@ -1,14 +1,13 @@
 import { Box, MenuItem, Select, Stack } from "@mui/material"
 import React from "react"
-import CodeMirror from "@uiw/react-codemirror"
-import { python } from "@codemirror/lang-python"
+import CodeMirror from "@/components/inspectors/_shared/LazyCodeEditor"
 import { useShallow } from "zustand/shallow"
 import { useDiagramStore } from "@/store/context"
 import { StateCodeBlockProps } from "@/types"
 import { DividerLine, NodeStyleEditor, Typography } from "@/components/ui"
 import { PopoverProps } from "@/components/popovers/types"
 import { useTranslation } from "@/i18n"
-import { InspectorSectionHeader, balLanguage, useCodeMirrorTheme } from "../_shared"
+import { InspectorSectionHeader, useCodeMirrorTheme } from "../_shared"
 
 /**
  * Inspector body for `StateCodeBlock`: a CodeMirror editor highlighting
@@ -97,7 +96,7 @@ export const StateCodeBlockEditPanel: React.FC<PopoverProps> = ({
           <CodeMirror
             value={data.code ?? ""}
             theme={codeTheme}
-            extensions={[isBal ? balLanguage : python()]}
+            language={isBal ? "bal" : "python"}
             onChange={(v) => update({ code: v })}
             basicSetup={{
               lineNumbers: true,

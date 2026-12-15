@@ -243,7 +243,9 @@ describe("diagramStore ClassLinkRel cascade", () => {
         [classNode("class-a"), classNode("class-b"), classNode("class-ac")],
         [assocEdge, linkEdge]
       )
+    store.getState().setSelectedElementsId(["assoc-1", "link-1", "class-a"])
     store.getState().onEdgesChange([{ type: "remove", id: "assoc-1" }])
+    expect(store.getState().selectedElementIds).toEqual(["class-a"])
     expect(store.getState().edges).toHaveLength(0)
     // Yjs map mirrors the prune (undo/redo replays stay consistent).
     const edgesMap = ydoc.getMap("edges")

@@ -28,6 +28,7 @@ import { createOffscreenExportContainer } from "./utils/exportContainer"
 import { inlineSvgImages, snapshotLightPalette } from "./utils/exportUtils"
 import { UMLDiagramType } from "./types"
 import { isLocaleLoaded, loadLocale } from "./i18n"
+import { sameExceptSelection } from "@/utils/storeUtils"
 import { createDiagramStore, DiagramStore } from "@/store/diagramStore"
 import { createMetadataStore, MetadataStore } from "@/store/metadataStore"
 import { createPopoverStore, PopoverStore } from "@/store/popoverStore"
@@ -75,6 +76,21 @@ import {
 // barrel so external consumers can `import { BesserError, emitBesserError }`
 // from `@besser/wme` without reaching into `services/errors`.
 export { emitBesserError, type BesserError }
+
+// Skip selection-only updates before building a wire model or scheduling
+// autosave. Drag and resize flags still matter: settling must emit the edit.
+function sameModelState(state: DiagramStore, prev: DiagramStore): boolean {
+  return (
+    state.diagramId === prev.diagramId &&
+    state.diagramLocked === prev.diagramLocked &&
+    state.assessments === prev.assessments &&
+    state.interactiveElements === prev.interactiveElements &&
+    state.interactiveRelationships === prev.interactiveRelationships &&
+    state.interactiveSelectionInitialized === prev.interactiveSelectionInitialized &&
+    sameExceptSelection(state.nodes, prev.nodes) &&
+    sameExceptSelection(state.edges, prev.edges)
+  )
+}
 
 /** A rectangle in client (page) coordinates, as `getBoundingClientRect` gives. */
 export type CanvasArea = { x: number; y: number; width: number; height: number }
@@ -511,7 +527,8 @@ export class BesserEditor {
     callback: (state: Besser.UMLModel) => void
   ): number {
     const subscriberId = this.getNewSubscriptionId()
-    const unsubscribeCallback = this.diagramStore.subscribe((state) => {
+    const unsubscribeCallback = this.diagramStore.subscribe((state, prev) => {
+      if (sameModelState(state, prev)) return
       // Mid-drag/resize every pointer move lands here; emit once the
       // gesture ends instead of serializing the whole model per frame.
       if (state.nodes.some((node) => node.dragging || node.resizing)) return
@@ -580,14 +597,7 @@ export class BesserEditor {
     const subscriberId = this.getNewSubscriptionId()
     let lastSerialized: string | null = null
     const unsubscribeCallback = this.diagramStore.subscribe((state, prev) => {
-      if (
-        state.nodes === prev.nodes &&
-        state.edges === prev.edges &&
-        state.assessments === prev.assessments &&
-        state.diagramLocked === prev.diagramLocked
-      ) {
-        return
-      }
+      if (sameModelState(state, prev)) return
       if (state.nodes.some((node) => node.dragging || node.resizing)) return
       const model = this.model
       // `model` strips view-only fields (selection, dragging), so an
@@ -597,6 +607,7 @@ export class BesserEditor {
         edges: model.edges,
         assessments: model.assessments,
         locked: model.locked,
+        interactive: model.interactive,
       })
       if (serialized === lastSerialized) return
       lastSerialized = serialized

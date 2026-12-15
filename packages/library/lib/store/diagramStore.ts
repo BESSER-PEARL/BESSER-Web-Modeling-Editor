@@ -166,11 +166,15 @@ export function stripRuntimeEdgeFlags(edge: Edge): Edge {
   return persisted
 }
 
-const nodeEntriesForPersistence = (nodes: Node[]) =>
-  nodes.map((node) => [node.id, stripRuntimeNodeFlags(node)] as const)
+// Stream entries into the reconciliation map instead of buffering a second
+// diagram-sized array on every committed gesture.
+function* nodeEntriesForPersistence(nodes: Node[]) {
+  for (const node of nodes) yield [node.id, stripRuntimeNodeFlags(node)] as const
+}
 
-const edgeEntriesForPersistence = (edges: Edge[]) =>
-  edges.map((edge) => [edge.id, stripRuntimeEdgeFlags(edge)] as const)
+function* edgeEntriesForPersistence(edges: Edge[]) {
+  for (const edge of edges) yield [edge.id, stripRuntimeEdgeFlags(edge)] as const
+}
 
 type InitialDiagramState = {
   nodes: Node[]
@@ -738,6 +742,11 @@ export const createDiagramStore = (
                 (change.type === "dimensions" && change.resizing === false)
             )
 
+          const removedIds = new Set<string>()
+          const deletedNodes: Node[] = []
+          // A single drag needs one lookup. Build the index lazily for group
+          // moves, after the deferred-frame check.
+          let nodesById: Map<string, Node> | undefined
           ydoc.transact(() => {
             for (const change of filteredChanges) {
               if (change.type === "add" || change.type === "replace") {
@@ -747,40 +756,11 @@ export const createDiagramStore = (
                   stripRuntimeNodeFlags(change.item)
                 )
               } else if (change.type === "remove") {
-                set(
-                  (state) => ({
-                    selectedElementIds: state.selectedElementIds.filter(
-                      (id) => id !== change.id
-                    ),
-                  }),
-                  undefined,
-                  "onNodesChange-remove-selectedElementIds"
-                )
+                removedIds.add(change.id)
                 const deletedNode = getNodesMap(ydoc).get(change.id)
                 if (deletedNode) {
-                  const connectedEdges = getConnectedEdges(
-                    [deletedNode],
-                    get().edges
-                  )
+                  deletedNodes.push(deletedNode)
                   getNodesMap(ydoc).delete(change.id)
-                  connectedEdges.forEach((edge) =>
-                    getEdgesMap(ydoc).delete(edge.id)
-                  )
-                  // Second-order cascade: deleting the node took its
-                  // association edges with it — drop any edge-anchored
-                  // ClassLinkRel that referenced one of those edges.
-                  const removedEdgeIds = new Set(
-                    connectedEdges.map((edge) => edge.id)
-                  )
-                  get().edges.forEach((edge) => {
-                    if (
-                      edge.type === "ClassLinkRel" &&
-                      (removedEdgeIds.has(edge.source) ||
-                        removedEdgeIds.has(edge.target))
-                    ) {
-                      getEdgesMap(ydoc).delete(edge.id)
-                    }
-                  })
                 }
               } else {
                 const isTransient =
@@ -793,9 +773,32 @@ export const createDiagramStore = (
                     change.dragging === undefined &&
                     gestureInFlight)
                 if (isTransient && deferTransientFrames) continue
-                const node = nextNodes.find((n) => n.id === change.id)
+                if (filteredChanges.length > 1) {
+                  nodesById ??= new Map(nextNodes.map((node) => [node.id, node]))
+                }
+                const node = nodesById
+                  ? nodesById.get(change.id)
+                  : nextNodes.find((n) => n.id === change.id)
                 if (node) {
                   getNodesMap(ydoc).set(change.id, stripRuntimeNodeFlags(node))
+                }
+              }
+            }
+
+            // Walk edges once for the whole deletion, then cascade to
+            // ClassLinkRel edges anchored on a removed association.
+            if (deletedNodes.length) {
+              const edges = get().edges
+              const connected = getConnectedEdges(deletedNodes, edges)
+              const removedEdges = new Set(connected.map((edge) => edge.id))
+              const edgeMap = getEdgesMap(ydoc)
+              for (const id of removedEdges) edgeMap.delete(id)
+              for (const edge of edges) {
+                if (
+                  edge.type === "ClassLinkRel" &&
+                  (removedEdges.has(edge.source) || removedEdges.has(edge.target))
+                ) {
+                  edgeMap.delete(edge.id)
                 }
               }
             }
@@ -826,6 +829,9 @@ export const createDiagramStore = (
 
           set(
             {
+              ...(removedIds.size > 0 && {
+                selectedElementIds: get().selectedElementIds.filter((id) => !removedIds.has(id)),
+              }),
               nodes: nextNodes,
               interactiveElements: prunedInteractive?.elements ?? {},
               interactiveRelationships: prunedInteractive?.relationships ?? {},
@@ -875,12 +881,7 @@ export const createDiagramStore = (
             appliedEdges,
             new Set(get().nodes.map((n) => n.id))
           )
-          const cascadeRemovedIds =
-            nextEdges === appliedEdges
-              ? []
-              : appliedEdges
-                  .filter((e) => !nextEdges.includes(e))
-                  .map((e) => e.id)
+          const removedIds = new Set<string>()
           if (deepEqual(currentEdges, nextEdges)) {
             return
           }
@@ -893,21 +894,20 @@ export const createDiagramStore = (
                   stripRuntimeEdgeFlags(change.item)
                 )
               } else if (change.type === "remove") {
-                set(
-                  (state) => ({
-                    selectedElementIds: state.selectedElementIds.filter(
-                      (id) => id !== change.id
-                    ),
-                  }),
-                  undefined,
-                  "onEdgesChange-remove"
-                )
+                removedIds.add(change.id)
                 getEdgesMap(ydoc).delete(change.id)
               }
             }
-            cascadeRemovedIds.forEach((edgeId) =>
-              getEdgesMap(ydoc).delete(edgeId)
-            )
+            // Prune after applying changes, including links added in this batch.
+            if (nextEdges !== appliedEdges) {
+              const kept = new Set(nextEdges)
+              for (const edge of appliedEdges) {
+                if (!kept.has(edge)) {
+                  removedIds.add(edge.id)
+                  getEdgesMap(ydoc).delete(edge.id)
+                }
+              }
+            }
           }, "store")
           const prunedInteractive = pruneInteractiveElements(
             {
@@ -920,6 +920,9 @@ export const createDiagramStore = (
 
           set(
             {
+              ...(removedIds.size > 0 && {
+                selectedElementIds: get().selectedElementIds.filter((id) => !removedIds.has(id)),
+              }),
               edges: nextEdges,
               interactiveElements: prunedInteractive?.elements ?? {},
               interactiveRelationships: prunedInteractive?.relationships ?? {},
