@@ -6,12 +6,14 @@ import {
   getLabPreview,
   getLabPreviewLog,
   restartLabPreview,
+  setLabPreviewKey,
   takeLabPreviewSlot,
   touchLabPreviewSlot,
   type LabPreviewService,
   type LabPreviewSlot,
   type LabPreviewView,
 } from '../../../shared/api/lab';
+import { clearLlmKey, writeLlmKey } from '../../../shared/services/llmKeyStorage';
 import {
   LabPreviewTab,
   PREVIEW_FAST_POLL_MS,
@@ -26,6 +28,7 @@ vi.mock('../../../shared/api/lab', async (importOriginal) => ({
   takeLabPreviewSlot: vi.fn(),
   touchLabPreviewSlot: vi.fn(),
   restartLabPreview: vi.fn(),
+  setLabPreviewKey: vi.fn(),
   getLabPreviewLog: vi.fn(),
 }));
 
@@ -45,6 +48,8 @@ function slot(overrides: Partial<LabPreviewSlot> = {}): LabPreviewSlot {
     enabled: true,
     url: PREVIEW_URL,
     entryUrl: null,
+    assistantKey: 'lab',
+    assistantKeyLogin: null,
     confined: true,
     detail: '',
     services: RUNNING,
@@ -85,6 +90,8 @@ beforeEach(() => {
   vi.mocked(takeLabPreviewSlot).mockReset();
   vi.mocked(touchLabPreviewSlot).mockReset().mockResolvedValue(undefined);
   vi.mocked(restartLabPreview).mockReset();
+  vi.mocked(setLabPreviewKey).mockReset();
+  clearLlmKey();
   vi.mocked(getLabPreviewLog).mockReset();
 });
 afterEach(() => {
@@ -403,5 +410,42 @@ describe('LabPreviewTab polling', () => {
     await advance(PREVIEW_SLOW_POLL_MS); // the read that finds the other change
     await advance(PREVIEW_TOUCH_MS);
     expect(touchLabPreviewSlot).not.toHaveBeenCalled();
+  });
+});
+
+describe("LabPreviewTab assistant's key", () => {
+  it("asks for the user's key, sends it to the lab and never to the preview, and can take it away", async () => {
+    writeLlmKey('pia', 'sk-ana-pia');
+    serve(slot({ assistantKey: 'none' }));
+    vi.mocked(setLabPreviewKey)
+      .mockResolvedValueOnce(slot({ assistantKey: 'user', assistantKeyLogin: 'ana' }))
+      .mockResolvedValueOnce(slot({ assistantKey: 'none' }));
+    renderTab();
+
+    fireEvent.click(await screen.findByRole('button', { name: /Use my PIA.* key/ }));
+    expect(await screen.findByText(/runs on @ana's key/)).toBeInTheDocument();
+    expect(setLabPreviewKey).toHaveBeenCalledWith(
+      SESSION, 0, CHANGE.changeId, expect.objectContaining({ provider: 'pia', api_key: 'sk-ana-pia' }),
+    );
+    expect(screen.getByTitle('Preview of Note element').getAttribute('src')).not.toContain('sk-ana-pia');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the key' }));
+    expect(await screen.findByRole('button', { name: /Use my PIA.* key/ })).toBeInTheDocument();
+    expect(setLabPreviewKey).toHaveBeenLastCalledWith(SESSION, 0, CHANGE.changeId, null);
+  });
+
+  it('offers to add a key when the stored one cannot run the assistant', async () => {
+    writeLlmKey('anthropic', 'sk-ant-ana');
+    serve(slot({ assistantKey: 'none' }));
+    renderTab();
+    expect(await screen.findByRole('button', { name: 'Add my key' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Use my/ })).toBeNull();
+  });
+
+  it('asks for nothing when the lab has a key for it', async () => {
+    serve(slot());
+    renderTab();
+    await screen.findByTitle('Preview of Note element');
+    expect(screen.queryByTestId('lab-assistant-key')).toBeNull();
   });
 });

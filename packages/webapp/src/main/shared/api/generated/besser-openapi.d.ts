@@ -2502,6 +2502,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/lab/preview/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lab Set Preview Key
+         * @description Run the assistant of the slot's preview on the user's key, or take that key away. The key is kept in the
+         *     server's memory until the slot shows another change; the change's code never receives it.
+         */
+        post: operations["lab_set_preview_key_besser_api_lab_preview_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/lab/preview/restart": {
         parameters: {
             query?: never;
@@ -4474,6 +4495,17 @@ export interface components {
             repos: string[];
         };
         /**
+         * LabPreviewKeyRequest
+         * @description Body of ``POST /besser_api/lab/preview/key``: the key the assistant of a slot's preview runs on.
+         */
+        LabPreviewKeyRequest: {
+            /** Slot */
+            slot: number;
+            /** Changeid */
+            changeId: string;
+            llm?: components["schemas"]["LabLlmKey"] | null;
+        };
+        /**
          * LabPreviewLog
          * @description The end of one preview service's log, redacted.
          */
@@ -4553,6 +4585,14 @@ export interface components {
             lastUsedAt: number | null;
             /** Entryurl */
             entryUrl: string | null;
+            /**
+             * Assistantkey
+             * @default none
+             * @enum {string}
+             */
+            assistantKey: "lab" | "user" | "none";
+            /** Assistantkeylogin */
+            assistantKeyLogin: string | null;
         };
         /**
          * LabPreviewView
@@ -10029,6 +10069,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Refused: state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRefusalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lab_set_preview_key_besser_api_lab_preview_key_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPreviewKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPreviewSlot"];
+                };
+            };
+            /** @description Refused: not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRefusalResponse"];
+                };
             };
             /** @description Refused: state */
             409: {

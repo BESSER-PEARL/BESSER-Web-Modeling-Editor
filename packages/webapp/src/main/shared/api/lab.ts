@@ -36,6 +36,7 @@ export type LabChangeRequest = Schemas['LabChangeRequest'];
 export type LabUpdateBranchRequest = Schemas['LabUpdateBranchRequest'];
 export type LabTakeSlotRequest = Schemas['LabTakeSlotRequest'];
 export type LabTouchSlotRequest = Schemas['LabTouchSlotRequest'];
+export type LabPreviewKeyRequest = Schemas['LabPreviewKeyRequest'];
 export type LabPreviewRestartRequest = Schemas['LabPreviewRestartRequest'];
 export type LabProposalRef = Schemas['LabProposalRef'];
 export type LabNoteInput = Schemas['LabNoteInput'];
@@ -332,6 +333,18 @@ export const touchLabPreviewSlot = (githubSession: string, slot: number): Promis
     method: 'POST',
     body: JSON.stringify({ slot } satisfies LabTouchSlotRequest),
   });
+
+/**
+ * `POST /lab/preview/key`: run the assistant of the slot's preview on the user's key, or take it away (null). The
+ * server keeps it in memory until the slot shows another change.
+ */
+export const setLabPreviewKey = (
+  githubSession: string,
+  slot: number,
+  changeId: string,
+  llm: LabLlmKey | null,
+): Promise<LabPreviewSlot> =>
+  post(githubSession, '/lab/preview/key', { slot, changeId, llm } satisfies LabPreviewKeyRequest, CHANGE_TIMEOUT_MS);
 
 /** `POST /lab/preview/restart`: restart one service of a slot, or all three without `service`. */
 export const restartLabPreview = (

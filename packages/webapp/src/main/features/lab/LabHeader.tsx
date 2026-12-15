@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { ChevronDown, KeyRound, Languages, LogOut, Moon, Settings, Sun } from 'lucide-react';
@@ -20,10 +20,10 @@ import { LanguageRadioItems } from '../../app/shell/LanguageSelector';
 import type { LabBase, LabMeter } from '../../shared/api/lab';
 import { llmProviderLabel } from '../../shared/components/byok/LlmKeyDialog';
 import { useIsDarkTheme } from '../../shared/hooks/useIsDarkTheme';
-import { LLM_KEY_CHANGED_EVENT, readLlmKey } from '../../shared/services/llmKeyStorage';
 import { toggleTheme } from '../../shared/utils/theme-switcher';
 import { useLabShell } from './LabAuthGate';
 import { formatAgo, formatUsd, LabAvatar } from './LabChangeList';
+import { useStoredLlmKey } from './useStoredLlmKey';
 
 /** Above this share of the cap the meter turns amber (D4 "Lab header"). */
 const METER_WARN_RATIO = 0.8;
@@ -80,12 +80,7 @@ const LlmKeyDialog = React.lazy(() =>
 export const LabKeyChip: React.FC<{ labKey: boolean }> = ({ labKey }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [key, setKey] = useState(readLlmKey);
-  useEffect(() => {
-    const update = () => setKey(readLlmKey());
-    window.addEventListener(LLM_KEY_CHANGED_EVENT, update);
-    return () => window.removeEventListener(LLM_KEY_CHANGED_EVENT, update);
-  }, []);
+  const key = useStoredLlmKey();
   const label = key
     ? t('lab.app.header.keyOwn', { defaultValue: 'Your key: {{provider}}', provider: llmProviderLabel(key.provider) })
     : labKey

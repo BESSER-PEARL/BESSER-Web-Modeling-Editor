@@ -17,8 +17,10 @@ import {
   getLabPreviewLog,
   labRefusal,
   restartLabPreview,
+  setLabPreviewKey,
   takeLabPreviewSlot,
   touchLabPreviewSlot,
+  type LabLlmKey,
   type LabPreviewLog,
   type LabPreviewService,
   type LabPreviewServiceName,
@@ -26,6 +28,7 @@ import {
   type LabPreviewView,
 } from '../../shared/api/lab';
 import { describeNetworkError, isNetworkError } from '../../shared/utils/describeNetworkError';
+import { LabAssistantKey } from './LabAssistantKey';
 import { formatAgo } from './LabChangeList';
 
 /** Poll interval while a service of the slot starts or the slot is prepared (D1 decision 11). */
@@ -258,6 +261,19 @@ const PreviewTab: React.FC<LabPreviewTabProps> = ({ change, githubSession, visib
     }
   };
 
+  const setAssistantKey = async (slot: number, key: LabLlmKey | null) => {
+    setRestarting(true);
+    setActionError(null);
+    try {
+      const next = await setLabPreviewKey(githubSession, slot, change.changeId, key);
+      if (alive.current) setView((current) => current && withSlot(current, next));
+    } catch (error) {
+      if (alive.current) setActionError(failureText(error));
+    } finally {
+      if (alive.current) setRestarting(false);
+    }
+  };
+
   let body: React.ReactNode;
   if (phase.kind === 'idle' || phase.kind === 'loading') {
     body = (
@@ -339,6 +355,9 @@ const PreviewTab: React.FC<LabPreviewTabProps> = ({ change, githubSession, visib
           onRestart={(service) => void restart(mine.slot, service)}
           onShowLog={setLogOf}
         />
+      )}
+      {phase.kind === 'ready' && mine?.enabled && !isPreparing(mine) && (
+        <LabAssistantKey slot={mine} busy={restarting} onKey={(key) => void setAssistantKey(mine.slot, key)} />
       )}
       {shown && !shown.confined && phase.kind === 'ready' && (
         <p data-testid="lab-preview-unconfined" className="flex items-center gap-2 text-xs text-muted-foreground">

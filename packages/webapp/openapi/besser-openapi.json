@@ -6290,6 +6290,86 @@
         }
       }
     },
+    "/besser_api/lab/preview/key": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Lab Set Preview Key",
+        "description": "Run the assistant of the slot's preview on the user's key, or take that key away. The key is kept in the\nserver's memory until the slot shows another change; the change's code never receives it.",
+        "operationId": "lab_set_preview_key_besser_api_lab_preview_key_post",
+        "parameters": [
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabPreviewKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabPreviewSlot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused: not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRefusalResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused: state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRefusalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/besser_api/lab/preview/restart": {
       "post": {
         "tags": [
@@ -11441,6 +11521,37 @@
         "title": "LabPlanPart",
         "description": "One part of the split a plan proposes: a change that can be reviewed and merged on its own."
       },
+      "LabPreviewKeyRequest": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Slot"
+          },
+          "changeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$",
+            "title": "Changeid"
+          },
+          "llm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabLlmKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "changeId"
+        ],
+        "title": "LabPreviewKeyRequest",
+        "description": "Body of ``POST /besser_api/lab/preview/key``: the key the assistant of a slot's preview runs on."
+      },
       "LabPreviewLog": {
         "properties": {
           "slot": {
@@ -11676,6 +11787,27 @@
               }
             ],
             "title": "Entryurl"
+          },
+          "assistantKey": {
+            "type": "string",
+            "enum": [
+              "lab",
+              "user",
+              "none"
+            ],
+            "title": "Assistantkey",
+            "default": "none"
+          },
+          "assistantKeyLogin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assistantkeylogin"
           }
         },
         "type": "object",
@@ -11692,7 +11824,9 @@
           "usedBy",
           "startedAt",
           "lastUsedAt",
-          "entryUrl"
+          "entryUrl",
+          "assistantKey",
+          "assistantKeyLogin"
         ],
         "title": "LabPreviewSlot",
         "description": "A preview slot and the change it shows."
