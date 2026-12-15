@@ -109,10 +109,13 @@ test.describe('a project linked to GitHub', () => {
     await expect(page.getByRole('region', { name: /new since your last sync/i })).toContainText('Loan');
 
     // The tint sits on the element, in every browser.
-    const elementBox = await node(page, 'el-2').boundingBox();
-    const tintBox = await tint.boundingBox();
-    expect(Math.abs((tintBox?.x ?? 0) - (elementBox?.x ?? 0))).toBeLessThan(6);
-    expect(Math.abs((tintBox?.y ?? 0) - (elementBox?.y ?? 0))).toBeLessThan(6);
+    // Retried: the two boxes are read one after the other while the canvas fits its view.
+    await expect(async () => {
+      const elementBox = await node(page, 'el-2').boundingBox();
+      const tintBox = await tint.boundingBox();
+      expect(Math.abs((tintBox?.x ?? 0) - (elementBox?.x ?? 0))).toBeLessThan(6);
+      expect(Math.abs((tintBox?.y ?? 0) - (elementBox?.y ?? 0))).toBeLessThan(6);
+    }).toPass({ timeout: 5_000 });
 
     const other = await node(page, 'el-1').boundingBox();
     await page.mouse.move((other?.x ?? 0) + 20, (other?.y ?? 0) + 20);
@@ -192,8 +195,8 @@ test.describe('a project linked to GitHub', () => {
     });
 
     await openLinkedProject(page, {});
-    await page.getByRole('button', { name: 'Open assistant' }).locator('visible=true').first().click();
-    const composer = page.getByPlaceholder(/describe what you want/i).locator('visible=true').first();
+    await page.getByRole('button', { name: 'Open assistant', exact: true }).click();
+    const composer = page.locator('#assistant-widget-panel').getByRole('textbox', { name: 'Write your prompt here' });
     await expect(composer).toBeVisible({ timeout: 10_000 });
     await composer.fill('add a loan page');
     await composer.press('Enter');

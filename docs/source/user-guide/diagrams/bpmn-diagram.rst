@@ -111,8 +111,8 @@ Exporting
 To export a BPMN diagram:
 
 1.  Open the diagram in the editor.
-2.  Click **Export** in the top bar.
-3.  Select **Export as BPMN (.bpmn)**.
+2.  Open **Generate** in the top bar.
+3.  Select **BPMN 2.0 XML**.
 
 The downloaded ``.bpmn`` file is BPMN 2.0.2-conformant and includes Diagram
 Interchange (DI) information so the layout is preserved when the file is opened
@@ -123,8 +123,8 @@ Importing
 
 **From a BPMN XML file (.bpmn)**
 
-1.  Click **Import** in the top bar.
-2.  Select **Import BPMN (.bpmn)**.
+1.  Open a BPMN diagram, then **File** in the top bar.
+2.  Select **Import BPMN diagram (.bpmn / .xml)…**.
 3.  Choose a ``.bpmn`` file exported from the WME or from another BPMN tool.
 
 The editor reconstructs pools, lanes, all flow node types, sequence and message

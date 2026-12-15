@@ -1,0 +1,51 @@
+Version 9.0.0
+=============
+
+This major release moves the canvas to React Flow and stores projects in the
+v4 ``{nodes, edges}`` format. It goes with BESSER v9.0.0 and Modeling Agent
+v8.3.0. The
+`BESSER release notes <https://besser.readthedocs.io/en/latest/releases/v9/v9.0.0.html>`_
+cover the whole release; this page lists what changes in the editor.
+
+Before you upgrade
+------------------
+
+* Deploy the modeling agent first, then the backend and the editor together.
+* Projects saved by an older editor are converted when they are first opened.
+  Keep the original file of any project you cannot lose, and close every old
+  editor tab before you work in a new one (see :doc:`../webapp/local-projects`).
+* Users signed in to GitHub are signed out once. After that, the sign-in is
+  shared by every tab.
+* The library's class ``ApollonEditor`` is now ``BesserEditor``
+  (``@besser/wme`` 3.0.0).
+
+What's new
+----------
+
+* **A new canvas** for the UML, BPMN, component, deployment and neural network
+  diagrams: connection points anywhere on an element's border, edges that avoid
+  obstacles, one undo per gesture, auto-layout, and locks on elements or on a
+  whole diagram.
+* **A compact properties panel** that closes when the selection leaves the
+  edited element.
+* **Value ranges**: **Min** and **Max** on ``int`` and ``float`` attributes.
+* **Quality check findings** open in a panel, and a click shows the element.
+* **A redesigned assistant drawer**, and a **Changes go to** switch between the
+  model and the generated app.
+* **A lighter top bar.** **Personalize** for agents and **What's new** are in
+  the left sidebar.
+* **Quobly**: the Qiskit dialog offers Quobly's Pioneer emulator beside IBM.
+* **Private models**: a ``?buml=`` link to a file in a private GitHub repository
+  asks for the GitHub sign-in and then opens the model.
+* Large diagrams select, move and delete faster, and the code editor loads only
+  when it is needed.
+
+Fixes
+-----
+
+* The Knowledge Graph's inspector and controls stay inside the window, and
+  **Add relation** is in its palette.
+* An edit from the assistant is kept when you open another diagram while it runs,
+  and is never written into the wrong one.
+* The crash screen offers a backup of every stored project and asks before it
+  deletes them.

@@ -52,7 +52,7 @@ test.describe('live: model from a description, then spec-driven free generation'
       await page.getByRole('button', { name: /start building/i }).click();
     } else {
       await page.evaluate(() => window.dispatchEvent(new Event('besser:toggle-agent-widget')));
-      const c = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
+      const c = page.locator('#assistant-widget-panel').getByRole('textbox', { name: 'Write your prompt here' });
       await expect(c).toBeVisible({ timeout: 15_000 });
       await c.fill(
         'Create a class diagram for a library system with Book, Author, Member ' +
@@ -68,7 +68,7 @@ test.describe('live: model from a description, then spec-driven free generation'
     });
 
     // ---- 2) generate: spec-driven, keyless free tier ----------------
-    const composer = page.locator('textarea[aria-label="Write your prompt here"]:visible').first();
+    const composer = page.locator('#assistant-widget-panel').getByRole('textbox', { name: 'Write your prompt here' });
     await expect(composer).toBeVisible({ timeout: 15_000 });
     const send = async (text: string) => {
       await composer.fill(text);

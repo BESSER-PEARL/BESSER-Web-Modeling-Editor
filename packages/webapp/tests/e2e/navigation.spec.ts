@@ -107,25 +107,16 @@ test.describe('Navigation and sidebar', () => {
     const header = page.locator('header').first();
     await expect(header).toBeVisible({ timeout: 10_000 });
 
-    const menuButtons = [
-      { name: /file/i },
-      { name: /generate/i },
-      { name: /deploy/i },
-      { name: /help/i },
-    ];
+    for (const name of ['File', 'Generate', 'Deploy', 'Help']) {
+      await header.getByRole('button', { name, exact: true }).click();
+      const menu = page.getByRole('menu', { name, exact: true });
+      await expect(menu).toBeFocused();
 
-    for (const { name } of menuButtons) {
-      const button = header.getByRole('button', { name });
-      await expect(button).toBeVisible();
-      await button.click();
-
-      // A dropdown menu content wrapper should appear.
-      const menuContent = page.locator('[data-radix-popper-content-wrapper]');
-      await expect(menuContent.first()).toBeVisible({ timeout: 5_000 });
-
-      // Close the menu by pressing Escape.
-      await page.keyboard.press('Escape');
-      await expect(menuContent.first()).toBeHidden({ timeout: 5_000 });
+      // The button's tooltip may open on top and take the first Escape.
+      await expect(async () => {
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden({ timeout: 500 });
+      }).toPass({ timeout: 5_000 });
     }
   });
 
