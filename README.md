@@ -6,9 +6,9 @@ BESSER Web Modeling Editor (WME) is the web-based diagram editor for the BESSER 
 and edit B-UML diagrams, describe what you want in plain language and have an AI assistant build it on the canvas, and
 run BESSER generators to turn a model into working code.
 
-Projects can hold diagrams of nine types: `ClassDiagram`, `ObjectDiagram`, `StateMachineDiagram`, `AgentDiagram`,
-`UserDiagram` (user profiles), `GUINoCodeDiagram`, `QuantumCircuitDiagram`, `NNDiagram` and `BPMN` — up to five tabs
-per type (`packages/webapp/src/main/shared/types/project.ts`).
+Projects can hold diagrams of twelve types: `ClassDiagram`, `ObjectDiagram`, `StateMachineDiagram`, `AgentDiagram`,
+`UserDiagram` (user profiles), `GUINoCodeDiagram`, `QuantumCircuitDiagram`, `NNDiagram`, `BPMN`, `ComponentDiagram`,
+`DeploymentDiagram` and `KnowledgeGraphDiagram` — up to five tabs per type (`packages/webapp/src/main/shared/types/project.ts`).
 
 You can use this editor:
 - As an online web application: now freely available at [BESSER WME Online](https://editor.besser-pearl.org).
@@ -88,7 +88,8 @@ on start.
 - Actions with real side effects are honoured **only** when they arrive as the whole structured reply, never when
   scraped out of prose, so a prompt-injected JSON blob inside an ordinary message cannot mutate your model or start a
   paid run (`SIDE_EFFECT_ACTIONS` in the same file).
-- It can create and edit eight of the nine diagram types — everything except `NNDiagram` (see
+- It can create and edit ten of the twelve diagram types — everything except `NNDiagram` and
+  `KnowledgeGraphDiagram` (see
   `features/assistant/services/converters/index.ts`). Voice input and file attachments (10 MB each) are supported.
 - **Spec-Driven Agent** — turns a project into a whole application. It runs over HTTP + SSE against the BESSER
   backend's `/spec-driven/*` endpoints, not over the assistant socket. See
@@ -217,14 +218,15 @@ Dockerfile exposes the same names as build args.
 | `SENTRY_DSN` | Optional error reporting |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | Optional product analytics |
 
-`packages/server` reads only `DEPLOYMENT_URL` and `SENTRY_DSN` at runtime; its port is hardcoded to 8080.
+`packages/server` reads `DEPLOYMENT_URL`, `BACKEND_URL`, `UML_BOT_WS_URL`, `POSTHOG_HOST` and `SENTRY_DSN` at runtime; its port is hardcoded to 8080.
 
 > **`GITHUB_CLIENT_ID` is a dead build arg.** The Dockerfile declares it, but it is not in the Vite `define` block and
 > nothing in `packages/webapp` or `packages/server` reads it, so it never reaches the browser bundle. GitHub sign-in
 > works because the **BESSER Python backend** owns the OAuth app: the webapp redirects to
 > `<BACKEND_URL>/github/auth/login`, the backend does the code-for-token exchange with its own `GITHUB_CLIENT_ID` /
 > `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`, and redirects back to `<DEPLOYMENT_URL>?github_session=…&username=…`.
-> The access token never reaches the browser — only an opaque session id, kept in `sessionStorage`.
+> The access token never reaches the browser — only an opaque session id, kept in `localStorage` and shared
+> by every tab until the backend's 24-hour session ends.
 
 ### Tests, linting and formatting
 

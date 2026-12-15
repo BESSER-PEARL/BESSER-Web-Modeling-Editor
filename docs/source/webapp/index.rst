@@ -10,8 +10,9 @@ Highlights
 ----------
 
 * **Project-first experience** – users work on named projects that bundle up to
-  five diagrams of each of the nine supported types (Class, Object, State
-  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN),
+  five diagrams of each of the twelve supported types (Class, Object, State
+  Machine, Agent, User, GUI No-Code, Quantum Circuit, Neural Network, BPMN,
+  Component, Deployment, Knowledge Graph),
   stored in the browser via ``ProjectStorageRepository``.
 * **Redux Toolkit architecture** – the store composes ``workspaceSlice``
   (``app/store/``), ``errorManagementSlice`` (``app/store/``) and

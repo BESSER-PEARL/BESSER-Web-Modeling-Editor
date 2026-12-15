@@ -128,7 +128,7 @@ That check validates the model, not the behaviour of a generated application.
 Supported diagram types
 -----------------------
 
-The assistant can create and edit ten of the editor's eleven diagram types:
+The assistant can create and edit ten of the editor's twelve diagram types:
 
 * Class diagrams (including OCL constraints)
 * Object diagrams
@@ -142,7 +142,7 @@ The assistant can create and edit ten of the editor's eleven diagram types:
 * Deployment diagrams
 
 **Neural network diagrams are not supported** — the chat bubble is hidden while
-an NN diagram is active.
+an NN diagram is active. The assistant does not edit Knowledge Graphs either.
 
 Diagrams are laid out by a deterministic layout engine so results are stable and
 readable, not scattered across the canvas.

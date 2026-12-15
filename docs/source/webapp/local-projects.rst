@@ -138,7 +138,7 @@ stored JSON of any project that still contains v3 models to
 ``besser_project_<id>_v3backup`` **before** converting it. The copy is written
 once and never overwritten, so it always holds the project exactly as the
 previous editor last saved it. It is not listed as a project, and it is removed
-when the project is deleted. If the browser storage quota is full the backup
+when the project is deleted or when the editor runs out of browser storage. If the browser storage quota is full the backup
 is skipped (a console warning is logged) and the project still opens.
 
 To restore after rolling back to the previous editor, close every editor tab

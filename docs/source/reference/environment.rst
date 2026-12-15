@@ -158,8 +158,9 @@ performed by the **BESSER Python backend**:
    ``GITHUB_CLIENT_SECRET``, stores the token server-side, and redirects the
    browser back to ``<DEPLOYMENT_URL>#github_session=<id>&username=<login>``;
    the fragment never reaches a server or proxy log.
-#. The webapp keeps only that opaque session id (in ``sessionStorage``); the
-   access token never reaches the browser.
+#. The webapp keeps only that opaque session id (in ``localStorage``, shared by
+   every tab until the backend's 24-hour session ends); the access token never
+   reaches the browser.
 
 The variables below therefore belong to the **backend's** environment, not this
 repository's build:
