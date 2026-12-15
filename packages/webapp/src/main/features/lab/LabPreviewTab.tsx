@@ -354,10 +354,8 @@ const PreviewTab: React.FC<LabPreviewTabProps> = ({ change, githubSession, visib
           restarting={restarting}
           onRestart={(service) => void restart(mine.slot, service)}
           onShowLog={setLogOf}
+          onKey={(key) => void setAssistantKey(mine.slot, key)}
         />
-      )}
-      {phase.kind === 'ready' && mine?.enabled && !isPreparing(mine) && (
-        <LabAssistantKey slot={mine} busy={restarting} onKey={(key) => void setAssistantKey(mine.slot, key)} />
       )}
       {shown && !shown.confined && phase.kind === 'ready' && (
         <p data-testid="lab-preview-unconfined" className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -395,7 +393,8 @@ const Strip: React.FC<{
   restarting: boolean;
   onRestart: (service?: LabPreviewServiceName) => void;
   onShowLog: (service: LabPreviewServiceName) => void;
-}> = ({ slot, restarting, onRestart, onShowLog }) => {
+  onKey: (key: LabLlmKey | null) => void;
+}> = ({ slot, restarting, onRestart, onShowLog, onKey }) => {
   const { t, i18n } = useTranslation();
   const serviceLabel = useServiceLabel();
   const stateLabel = useStateLabel();
@@ -409,7 +408,7 @@ const Strip: React.FC<{
       data-testid="lab-preview-strip"
       className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-3 py-1.5"
     >
-      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="font-medium text-foreground">
           {t('lab.preview.slotShows', { defaultValue: 'Slot {{slot}} shows this change', slot: slot.slot + 1 })}
         </span>
@@ -434,7 +433,9 @@ const Strip: React.FC<{
             </span>
           </React.Fragment>
         ))}
-      </p>
+        {/* After the modeling agent, the last service listed; not for one the slot does not run. */}
+        {slot.enabled && !notRun.has('modeling_agent') && <LabAssistantKey slot={slot} busy={restarting} onKey={onKey} />}
+      </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         {linkable && entry && (
           <Button asChild variant="ghost" size="xs">

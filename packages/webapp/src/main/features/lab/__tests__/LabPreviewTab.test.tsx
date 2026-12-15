@@ -422,23 +422,27 @@ describe("LabPreviewTab assistant's key", () => {
       .mockResolvedValueOnce(slot({ assistantKey: 'none' }));
     renderTab();
 
+    const strip = await screen.findByTestId('lab-preview-strip');
+    fireEvent.click(within(strip).getByRole('button', { name: 'Add your key for the modeling agent' }));
     fireEvent.click(await screen.findByRole('button', { name: /Use my PIA.* key/ }));
-    expect(await screen.findByText(/runs on @ana's key/)).toBeInTheDocument();
+    expect(await within(strip).findByText("Runs on @ana's key")).toBeInTheDocument();
     expect(setLabPreviewKey).toHaveBeenCalledWith(
       SESSION, 0, CHANGE.changeId, expect.objectContaining({ provider: 'pia', api_key: 'sk-ana-pia' }),
     );
     expect(screen.getByTitle('Preview of Note element').getAttribute('src')).not.toContain('sk-ana-pia');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove the key' }));
-    expect(await screen.findByRole('button', { name: /Use my PIA.* key/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lab-agent-key'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the key' }));
+    expect(await within(strip).findByText('Add your key for the modeling agent')).toBeInTheDocument();
     expect(setLabPreviewKey).toHaveBeenLastCalledWith(SESSION, 0, CHANGE.changeId, null);
   });
 
-  it('offers to add a key when the stored one cannot run the assistant', async () => {
+  it('opens the key dialog at once when the stored key cannot run the agent', async () => {
     writeLlmKey('anthropic', 'sk-ant-ana');
     serve(slot({ assistantKey: 'none' }));
     renderTab();
-    expect(await screen.findByRole('button', { name: 'Add my key' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add your key for the modeling agent' }));
+    expect(await screen.findByText(/It is also kept in this browser tab/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Use my/ })).toBeNull();
   });
 
@@ -446,6 +450,6 @@ describe("LabPreviewTab assistant's key", () => {
     serve(slot());
     renderTab();
     await screen.findByTitle('Preview of Note element');
-    expect(screen.queryByTestId('lab-assistant-key')).toBeNull();
+    expect(screen.queryByTestId('lab-agent-key')).toBeNull();
   });
 });
