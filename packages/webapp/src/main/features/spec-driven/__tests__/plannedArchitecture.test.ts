@@ -10,6 +10,7 @@ import { ProjectStorageRepository } from '../../../shared/services/storage/Proje
 import { modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
 import { projectHoldsRunSeed, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
 import { MAX_DIAGRAMS_PER_TYPE, createDefaultProject, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
+import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
 import { ComponentDiagramLimitError, addPlannedDiagram, plannedDiagramState, withPlannedDiagram } from '../plannedArchitecture';
 import { isPlannedArchitecture, type PlannedArchitecture } from '../types';
 
@@ -103,6 +104,13 @@ describe('what the run card offers', () => {
     for (const value of [null, undefined, 'x', { status: 'planned' }, { status: 'other', components: [] }, { status: 'planned', components: [1] }]) {
       expect(isPlannedArchitecture(value)).toBe(false);
     }
+  });
+});
+
+describe('the next run', () => {
+  it('receives the diagram with the mark it is recognised by', () => {
+    const payload = buildProjectPayloadForBackend(withPlannedDiagram(project, planned)) as unknown as BesserProject;
+    expect(payload.diagrams.ComponentDiagram[0]).toMatchObject({ id: 'plan', plannedBy: 'run-1' });
   });
 });
 
