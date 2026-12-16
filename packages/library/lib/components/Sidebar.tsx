@@ -1,4 +1,4 @@
-import React, { useRef } from "react"
+import React, { useEffect, useRef } from "react"
 import {
   CommentConfig,
   DROPS,
@@ -31,6 +31,7 @@ import { useResizableWidth } from "@/hooks/useResizableWidth"
 export const SIDEBAR_MIN_WIDTH = 128
 export const SIDEBAR_MAX_WIDTH = 1000
 export const SIDEBAR_DEFAULT_WIDTH = 180
+const PALETTE_WIDTH_VAR = "--besser-palette-width"
 
 export const Sidebar = () => {
   const { t, locale } = useTranslation()
@@ -81,6 +82,18 @@ export const Sidebar = () => {
     anchor: "left",
     onResizeEnd: snapBackToContent,
   })
+
+  // Published so a host's notices over the canvas can start beside the palette
+  // (measured: phone widths override the width in CSS).
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      PALETTE_WIDTH_VAR,
+      `${asideRef.current?.offsetWidth ?? 0}px`
+    )
+    return () => {
+      document.documentElement.style.setProperty(PALETTE_WIDTH_VAR, "0px")
+    }
+  }, [width])
 
   // Develop's mouseup snap-back: when the user dragged wider than the
   // palette content actually needs, shrink back to the content width

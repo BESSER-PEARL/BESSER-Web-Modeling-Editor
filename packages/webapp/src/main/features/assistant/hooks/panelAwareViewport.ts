@@ -48,11 +48,21 @@ export function visibleStrip(pane: Rect, cover: Rect): Rect | null {
   return strips.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
 }
 
+/** `area` (client coordinates) without the part the notices at the top of the canvas take. */
+function belowCanvasNotices(area: Rect, doc: Document): Rect {
+  const notices = doc.querySelector<HTMLElement>('[data-canvas-notices]')?.getBoundingClientRect();
+  if (!notices || notices.height <= 0) return area;
+  if (notices.x >= area.x + area.width || notices.x + notices.width <= area.x) return area;
+  const top = Math.max(area.y, notices.y + notices.height);
+  const height = area.y + area.height - top;
+  return height >= MIN_STRIP.height ? { ...area, y: top, height } : area;
+}
+
 const FIT = { padding: 0.1, maxZoom: 1.0, duration: 300 };
 
 /**
- * Fit the editor's diagram into the canvas area the assistant panel leaves
- * free, through `BesserEditor.fitViewInto` (queued behind a model load like
+ * Fit the editor's diagram into the canvas area the assistant panel and the
+ * notices above the canvas leave free, through `BesserEditor.fitViewInto` (queued behind a model load like
  * `fitView`, so it replaces the editor's own post-load fit). Without an open
  * panel it fits the whole canvas; an editor build without `fitViewInto`
  * gets a plain `fitView`.
@@ -65,9 +75,9 @@ export async function fitEditorAroundAssistantPanel(editor: any, doc: Document =
   }
   const panel = openAssistantPanelRect(doc);
   await editor.fitViewInto((canvas: Rect) => {
-    if (!panel) return canvas;
+    if (!panel) return belowCanvasNotices(canvas, doc);
     const strip = visibleStrip(canvas, panel);
-    return strip && { ...strip, x: canvas.x + strip.x, y: canvas.y + strip.y };
+    return strip && belowCanvasNotices({ ...strip, x: canvas.x + strip.x, y: canvas.y + strip.y }, doc);
   }, FIT);
 }
 
