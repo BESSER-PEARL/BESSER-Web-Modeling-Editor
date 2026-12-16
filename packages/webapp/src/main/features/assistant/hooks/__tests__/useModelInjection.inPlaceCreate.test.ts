@@ -96,6 +96,38 @@ describe('assistant create on the diagram on the canvas', () => {
   });
 });
 
+describe('who places the elements of a generated diagram', () => {
+  const create = async (diagramType: string, spec: object) => {
+    const { hook } = setup(liveEditor());
+    await act(async () => {
+      await hook.result.current.handleInjection({
+        action: 'inject_complete_system',
+        diagramType,
+        systemSpec: spec,
+        createNewTab: true,
+      } as any);
+    });
+  };
+
+  // The modeling agent sends no positions.
+  it.each([
+    ['ClassDiagram', systemSpec],
+    ['ObjectDiagram', { objects: [{ objectName: 'b1', className: 'Book', attributes: [] }], links: [] }],
+    ['StateMachineDiagram', { states: [{ stateName: 'Open' }, { stateName: 'Closed' }], transitions: [] }],
+    ['AgentDiagram', { states: [{ stateName: 'Idle', replies: ['Hi'] }], intents: [], transitions: [] }],
+    ['UserDiagram', { profiles: [{ name: 'Reader', model: {} }] }],
+  ])('the editor arranges a %s', async (type, spec) => {
+    await create(type, spec);
+    expect(layoutModel).toHaveBeenCalledTimes(1);
+    expect(layoutModel.mock.calls[0][0].type).toBe(type);
+  });
+
+  it('a converter that places its elements itself is left alone', async () => {
+    await create('DeploymentDiagram', { nodes: [{ name: 'Server' }], relationships: [] });
+    expect(layoutModel).not.toHaveBeenCalled();
+  });
+});
+
 describe('assistant create on another tab', () => {
   it('re-creates the editor and fits the new one, not the one it replaces', async () => {
     // The tab switch waits two animation frames; only timeouts are faked.
