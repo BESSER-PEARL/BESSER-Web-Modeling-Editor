@@ -503,7 +503,7 @@ export const routeBetweenPorts = (
 const controlOffset = (d: number) => (d >= 0 ? 0.5 * d : 0.25 * 25 * Math.sqrt(-d))
 
 /** Control point React Flow's bézier uses for an end at `p` on `side` towards `q`. */
-export const bezierControl = (p: LayoutPoint, side: PortSide, q: LayoutPoint): LayoutPoint => {
+const bezierControl = (p: LayoutPoint, side: PortSide, q: LayoutPoint): LayoutPoint => {
   switch (side) {
     case "left":
       return { x: p.x - controlOffset(p.x - q.x), y: p.y }
@@ -514,6 +514,36 @@ export const bezierControl = (p: LayoutPoint, side: PortSide, q: LayoutPoint): L
     default:
       return { x: p.x, y: p.y + controlOffset(q.y - p.y) }
   }
+}
+
+const OUTWARD: Record<PortSide, LayoutPoint> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+}
+
+/**
+ * Both control points of the curve from `s` to `t`. When the two ends share a
+ * side and line up (stacked nodes of one width), React Flow's offsets are zero
+ * and the curve would run along the borders: it bends outwards at least a little.
+ */
+export const bezierControls = (
+  s: LayoutPoint,
+  ss: PortSide,
+  t: LayoutPoint,
+  ts: PortSide
+): [LayoutPoint, LayoutPoint] => {
+  const c1 = bezierControl(s, ss, t)
+  const c2 = bezierControl(t, ts, s)
+  if (ss !== ts) return [c1, c2]
+  const out = OUTWARD[ss]
+  const reach = Math.min(140, 40 + 0.2 * Math.hypot(t.x - s.x, t.y - s.y))
+  const bend = (end: LayoutPoint, c: LayoutPoint): LayoutPoint => {
+    const missing = Math.max(0, reach - ((c.x - end.x) * out.x + (c.y - end.y) * out.y))
+    return { x: c.x + out.x * missing, y: c.y + out.y * missing }
+  }
+  return [bend(s, c1), bend(t, c2)]
 }
 
 const CURVE_SAMPLES = 24
@@ -531,8 +561,7 @@ const curveCost = (
 ): number => {
   const s = portPoint(sRect, { side: ss, t: 0.5 })
   const t = portPoint(tRect, { side: ts, t: 0.5 })
-  const c1 = bezierControl(s, ss, t)
-  const c2 = bezierControl(t, ts, s)
+  const [c1, c2] = bezierControls(s, ss, t, ts)
   const pts: LayoutPoint[] = []
   for (let i = 0; i <= CURVE_SAMPLES; i++) {
     const u = i / CURVE_SAMPLES
