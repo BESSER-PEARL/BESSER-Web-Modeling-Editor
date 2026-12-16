@@ -155,6 +155,22 @@ describe("agent curved transitions", () => {
     expect(loop.label.x).toBeGreaterThan(30)
   })
 
+  it.each([
+    [Position.Left, -1],
+    [Position.Right, 1],
+  ])("bends a transition around stacked states of one width (%s)", (side, out) => {
+    const { label } = getCurvedPath({
+      sourceX: 0,
+      sourceY: 400,
+      sourcePosition: side,
+      targetX: 0,
+      targetY: 0,
+      targetPosition: side,
+    })
+    // It ran straight along the borders of the states in between.
+    expect(label.x * out).toBeGreaterThan(40)
+  })
+
   it("puts a normal transition's label on its bezier midpoint", () => {
     const { label } = getCurvedPath({
       sourceX: 61,
