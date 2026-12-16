@@ -41,9 +41,12 @@ import {
 } from "@/utils/typeNormalization"
 import {
   extractMethodSignatureFromCode,
+  isLengthType,
   isRangeType,
+  lengthPatchForTypeChange,
   mergeParameterIds,
   parseAttributeInput,
+  parseMaxLength,
   parseMethodInput,
   parseRangeBound,
   rangePatchForTypeChange,
@@ -397,6 +400,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       (row.defaultValue !== undefined && row.defaultValue !== "") ||
       row.minValue !== undefined ||
       row.maxValue !== undefined ||
+      row.maxLength !== undefined ||
       !!row.fillColor ||
       !!row.textColor
   )
@@ -406,12 +410,14 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
   // default for the previous type would render in the wrong widget.
   // A value range only exists on int / float: a type change drops the
   // bounds that no longer fit (all of them for a non-numeric type, a
-  // fractional one when the type becomes int).
+  // fractional one when the type becomes int). The same goes for the
+  // maximum length, which only a str attribute has.
   const commitAttributeType = (nextType: string) => {
     onPatch({
       attributeType: nextType,
       ...(nextType !== attributeType && { defaultValue: undefined }),
       ...(nextType !== attributeType && rangePatchForTypeChange(row, nextType)),
+      ...(nextType !== attributeType && lengthPatchForTypeChange(row, nextType)),
     })
   }
 
@@ -502,6 +508,34 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       maxValue: accepted.includes("maxValue") ? null : d.maxValue,
     }))
   }
+  // Optional maximum length (str only). The text is kept as a draft and the
+  // row is written on blur / Enter only; a refused entry (not a positive whole
+  // number) leaves the stored length as it was and shows its error.
+  const showLength = !isEnumerationParent && isLengthType(attributeType)
+  const [lengthDraft, setLengthDraft] = useState<string | null>(null)
+  useEffect(() => {
+    setLengthDraft(null)
+  }, [attributeType])
+  const draftedLength =
+    lengthDraft === null ? null : parseMaxLength(lengthDraft)
+  const lengthProblem =
+    lengthDraft !== null && draftedLength === null
+      ? t(
+          "popup.attribute.maxLengthWholeNumber",
+          "Enter a whole number of at least 1"
+        )
+      : null
+  const commitLength = () => {
+    if (lengthDraft === null || draftedLength === null) return
+    if (draftedLength !== (row.maxLength ?? undefined)) {
+      onPatch({ maxLength: draftedLength })
+    }
+    setLengthDraft(null)
+  }
+  const maxLengthLabel = t(
+    "popup.attribute.maxLength",
+    "Maximum length (optional)"
+  )
   const renderRangeField = (key: RangeKey, label: string) => {
     const draft = rangeDrafts[key]
     const stored = row[key]
@@ -596,8 +630,11 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
             // to "int"), so the range is matched to the type typed in the end.
             onBlur={() => {
               setNameDraft(null)
-              const rangePatch = rangePatchForTypeChange(row, attributeType)
-              if (Object.keys(rangePatch).length > 0) onPatch(rangePatch)
+              const typePatch = {
+                ...rangePatchForTypeChange(row, attributeType),
+                ...lengthPatchForTypeChange(row, attributeType),
+              }
+              if (Object.keys(typePatch).length > 0) onPatch(typePatch)
             }}
           />
           {!isEnumerationParent && (
@@ -827,6 +864,35 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }
               inputProps={{
                 "aria-label": t("popup.attribute.defaultValue", "Default value"),
+                autoComplete: "off",
+              }}
+            />
+          )}
+          {/* Optional maximum length: only str attributes have one. It sits
+              directly under the default value. Empty field = no limit. */}
+          {showLength && (
+            <MuiTextField
+              size="small"
+              variant="outlined"
+              fullWidth
+              placeholder={maxLengthLabel}
+              value={
+                lengthDraft ??
+                (row.maxLength === undefined || row.maxLength === null
+                  ? ""
+                  : String(row.maxLength))
+              }
+              error={lengthProblem !== null}
+              helperText={lengthProblem ?? undefined}
+              onChange={(e) => setLengthDraft(e.target.value)}
+              onBlur={commitLength}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitLength()
+              }}
+              inputProps={{
+                "aria-label": maxLengthLabel,
+                "data-testid": "attribute-max-length",
+                inputMode: "numeric",
                 autoComplete: "off",
               }}
             />

@@ -283,6 +283,8 @@
       "rangeWholeNumber": "Nëmme ganz Zuelen",
       "rangeNotNumber": "Keng Zuel",
       "rangeMinAboveMax": "Min däerf net méi grouss si wéi Max",
+      "maxLength": "Maximal Längt (optional)",
+      "maxLengthWholeNumber": "Gitt eng ganz Zuel vun op d'mannst 1 an",
       "visibility": "Visibilitéit",
       "literalName": "Numm vum Literal",
       "name": "Numm vum Attribut",

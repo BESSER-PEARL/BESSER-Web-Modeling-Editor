@@ -283,6 +283,8 @@
       "rangeWholeNumber": "Només nombres enters",
       "rangeNotNumber": "No és un nombre",
       "rangeMinAboveMax": "El mínim no pot ser més gran que el màxim",
+      "maxLength": "Longitud màxima (opcional)",
+      "maxLengthWholeNumber": "Introdueix un nombre enter d'almenys 1",
       "visibility": "Visibilitat",
       "literalName": "Nom del literal",
       "name": "Nom de l'atribut",

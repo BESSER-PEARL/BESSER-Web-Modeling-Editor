@@ -162,6 +162,8 @@ export {
   isRangeType,
   boundFitsType,
   parseRangeBound,
+  isLengthType,
+  parseMaxLength,
 } from "./utils/classifierMemberDisplay"
 export type { ClassifierMemberLike } from "./utils/classifierMemberDisplay"
 

@@ -25,6 +25,7 @@ import { DiagramModifier, ModelModification, ModificationTarget, ModifierHelpers
 import { BESSERModel } from '../UMLModelingService';
 import { normalizeType } from '../shared/typeNormalization';
 import { applyValueRange, patchValueRange } from '../shared/valueRange';
+import { applyMaxLength, patchMaxLength } from '../shared/maxLength';
 import {
   CLASS_NODE_TYPE,
   CLASS_STEREOTYPE,
@@ -50,6 +51,8 @@ type ClassifierMember = {
   /** Optional value range of an int / float attribute. */
   minValue?: number;
   maxValue?: number;
+  /** Optional maximum length of a str attribute. */
+  maxLength?: number;
   [k: string]: unknown;
 };
 import { applyAssistantRelationshipType, isWholePartType } from '../shared/relationshipMapping';
@@ -279,6 +282,7 @@ export class ClassDiagramModifier implements DiagramModifier {
       if ((attrSpec as any).isExternalId) row.isExternalId = true;
       if ((attrSpec as any).isId) row.isId = true;
       applyValueRange(row, attrSpec as any);
+      applyMaxLength(row, attrSpec as any);
       attrRows.push(row);
     }
     (node.data as any).attributes = attrRows;
@@ -397,6 +401,7 @@ export class ClassDiagramModifier implements DiagramModifier {
     if (modification.changes.isExternalId) row.isExternalId = true;
     if (modification.changes.isId) row.isId = true;
     applyValueRange(row, modification.changes);
+    applyMaxLength(row, modification.changes);
 
     data.attributes.push(row);
     this.recalculateClassHeight(node);
@@ -501,6 +506,8 @@ export class ClassDiagramModifier implements DiagramModifier {
     // The value range: a number sets a bound, null or absent leaves it as it is; a
     // type that cannot carry a range (anything but int / float, a fractional bound on int) drops it.
     patchValueRange(row, modification.changes);
+    // The maximum length: a number sets it, null or absent leaves it; a type other than str drops it.
+    patchMaxLength(row, modification.changes);
 
     return model;
   }
