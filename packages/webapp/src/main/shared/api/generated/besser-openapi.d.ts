@@ -2166,6 +2166,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/besser_api/lab/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lab Branches
+         * @description The branches on GitHub a change can start from, besides the repositories' base branches.
+         */
+        get: operations["lab_branches_besser_api_lab_branches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/besser_api/lab/change": {
         parameters: {
             query?: never;
@@ -2183,7 +2203,7 @@ export interface paths {
          * Lab Create Change
          * @description Start a change as a draft owned by the user: a thread and no branches until its first plan is submitted.
          *
-         *     Refused when the user's or the lab's monthly budget is spent.
+         *     Refused when the user's or the lab's monthly budget is spent, and when the branch to start from is gone.
          */
         post: operations["lab_create_change_besser_api_lab_change_post"];
         delete?: never;
@@ -3824,6 +3844,26 @@ export interface components {
             fork: boolean;
         };
         /**
+         * LabBranch
+         * @description A branch a change can start from.
+         */
+        LabBranch: {
+            /** Name */
+            name: string;
+            /** Repos */
+            repos: ("besser" | "frontend" | "modeling_agent")[];
+            /** Islab */
+            isLab: boolean;
+        };
+        /**
+         * LabBranchesResponse
+         * @description Response of ``GET /lab/branches``: the lab's own branch first, then the others by name.
+         */
+        LabBranchesResponse: {
+            /** Branches */
+            branches: components["schemas"]["LabBranch"][];
+        };
+        /**
          * LabBuildReport
          * @description The lab agent's own account of a build: what it did, where it departed from the plan, what is left.
          */
@@ -3864,6 +3904,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "open" | "closed";
+            /** Basebranch */
+            baseBranch: string | null;
             /** Outcome */
             outcome: ("merged" | "closed") | null;
             /** Owner */
@@ -3926,6 +3968,8 @@ export interface components {
              * @enum {string}
              */
             status: "draft" | "open" | "closed";
+            /** Basebranch */
+            baseBranch: string | null;
             /** Outcome */
             outcome: ("merged" | "closed") | null;
             /** Owner */
@@ -4066,6 +4110,14 @@ export interface components {
             pullRequests: number;
             /** Changes */
             changes: number;
+        };
+        /**
+         * LabCreateChangeRequest
+         * @description Body of ``POST /besser_api/lab/change``.
+         */
+        LabCreateChangeRequest: {
+            /** Basebranch */
+            baseBranch?: string | null;
         };
         /**
          * LabDiffResponse
@@ -9330,6 +9382,46 @@ export interface operations {
             };
         };
     };
+    lab_branches_besser_api_lab_branches_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-GitHub-Session"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabBranchesResponse"];
+                };
+            };
+            /** @description Refused: state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabRefusalResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lab_get_change_besser_api_lab_change_get: {
         parameters: {
             query: {
@@ -9382,7 +9474,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LabCreateChangeRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -9393,7 +9489,7 @@ export interface operations {
                     "application/json": components["schemas"]["LabChangeDetail"];
                 };
             };
-            /** @description Refused: user_cap, instance_cap */
+            /** @description Refused: user_cap, instance_cap, state */
             409: {
                 headers: {
                     [name: string]: unknown;

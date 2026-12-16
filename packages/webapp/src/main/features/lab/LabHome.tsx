@@ -23,6 +23,7 @@ import type { LabStartState } from '../../shared/services/labSession';
 import { describeNetworkError } from '../../shared/utils/describeNetworkError';
 import { useLabShell } from './LabAuthGate';
 import { formatUsd, LabChangeList, LabClosedChangeList, LabListSkeleton } from './LabChangeList';
+import { LabBranchField } from './LabBranchField';
 import { LabRanking } from './LabRanking';
 
 /** How often the home re-reads the changes and the meters while the page is visible. */
@@ -102,6 +103,8 @@ const Composer: React.FC<{ block: React.ReactNode | null }> = ({ block }) => {
     status: 'loading',
     issues: [],
   });
+  const [branchOpen, setBranchOpen] = useState(false);
+  const [branch, setBranch] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -152,7 +155,7 @@ const Composer: React.FC<{ block: React.ReactNode | null }> = ({ block }) => {
     setStarting(true);
     setFailure(null);
     try {
-      const change = await createLabChange(session);
+      const change = await createLabChange(session, branch);
       const labStart: LabStartState = issue ? { message: message.trim(), issue } : { message: message.trim() };
       navigate(`/c/${change.changeId}`, { state: { labStart } });
     } catch (error) {
@@ -280,14 +283,30 @@ const Composer: React.FC<{ block: React.ReactNode | null }> = ({ block }) => {
             </div>
           )}
         </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setIssueOpen(true)}
-          className="mt-2 px-1 text-sm font-medium text-primary underline-offset-2 hover:underline"
-        >
-          {t('lab.app.home.issueOpen', { defaultValue: 'Start from a GitHub issue' })}
-        </button>
+      ) : null}
+      {branchOpen && (
+        <LabBranchField
+          value={branch}
+          onChange={setBranch}
+          onClose={() => {
+            setBranchOpen(false);
+            setBranch(null);
+          }}
+        />
+      )}
+      {(!issueOpen || !branchOpen) && (
+        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm font-medium text-primary">
+          {!issueOpen && (
+            <button type="button" onClick={() => setIssueOpen(true)} className="underline-offset-2 hover:underline">
+              {t('lab.app.home.issueOpen', { defaultValue: 'Start from a GitHub issue' })}
+            </button>
+          )}
+          {!branchOpen && (
+            <button type="button" onClick={() => setBranchOpen(true)} className="underline-offset-2 hover:underline">
+              {t('lab.app.home.branchOpen', { defaultValue: 'Start from another branch' })}
+            </button>
+          )}
+        </div>
       )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
         <span className="font-mono text-xs text-muted-foreground">

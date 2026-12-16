@@ -36,6 +36,8 @@ export type LabChangeRequest = Schemas['LabChangeRequest'];
 export type LabUpdateBranchRequest = Schemas['LabUpdateBranchRequest'];
 export type LabTakeSlotRequest = Schemas['LabTakeSlotRequest'];
 export type LabTouchSlotRequest = Schemas['LabTouchSlotRequest'];
+export type LabBranch = Schemas['LabBranch'];
+export type LabCreateChangeRequest = Schemas['LabCreateChangeRequest'];
 export type LabPreviewKeyRequest = Schemas['LabPreviewKeyRequest'];
 export type LabPreviewRestartRequest = Schemas['LabPreviewRestartRequest'];
 export type LabProposalRef = Schemas['LabProposalRef'];
@@ -239,13 +241,22 @@ export const getLabHome = (githubSession: string): Promise<LabHomeResponse> => g
 export const listLabChanges = (githubSession: string): Promise<LabChangesResponse> =>
   get(githubSession, '/lab/changes');
 
-/** `POST /lab/change`: a new draft change, owned by the signed-in user. */
-export const createLabChange = (githubSession: string): Promise<LabChangeDetail> =>
-  apiClient.request<LabChangeDetail>('/lab/change', {
-    method: 'POST',
-    headers: session(githubSession),
-    timeout: CHANGE_TIMEOUT_MS,
-  });
+/**
+ * `POST /lab/change`: a new draft change, owned by the signed-in user. With `baseBranch` (one of
+ * {@link listLabBranches}) it starts from that branch, and its pull requests go to it.
+ */
+export const createLabChange = (githubSession: string, baseBranch?: string | null): Promise<LabChangeDetail> =>
+  baseBranch
+    ? post(githubSession, '/lab/change', { baseBranch } satisfies LabCreateChangeRequest, CHANGE_TIMEOUT_MS)
+    : apiClient.request<LabChangeDetail>('/lab/change', {
+        method: 'POST',
+        headers: session(githubSession),
+        timeout: CHANGE_TIMEOUT_MS,
+      });
+
+/** `GET /lab/branches`: the branches on GitHub a change can start from, besides the usual ones. */
+export const listLabBranches = (githubSession: string): Promise<LabBranch[]> =>
+  get<Schemas['LabBranchesResponse']>(githubSession, '/lab/branches', REVIEW_TIMEOUT_MS).then((response) => response.branches);
 
 /** `GET /lab/change`: one change with its thread, its bases and its run records. */
 export const getLabChange = (githubSession: string, changeId: string): Promise<LabChangeDetail> =>

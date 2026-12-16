@@ -147,6 +147,13 @@ const ChangeRow: React.FC<{ change: LabChangeSummary }> = ({ change }) => {
         <Pill className="border-border bg-background font-mono text-muted-foreground">
           {t(`lab.kinds.${change.kind}`, { defaultValue: change.kind.replace('_', ' ') })}
         </Pill>
+        {change.baseBranch && (
+          <Pill className="max-w-[14rem] border-border bg-background font-mono text-muted-foreground">
+            <span className="truncate">
+              {t('lab.app.changes.from', { defaultValue: 'from {{branch}}', branch: change.baseBranch })}
+            </span>
+          </Pill>
+        )}
         {behind > 0 && (
           <span
             className="size-2 shrink-0 rounded-full bg-warning"

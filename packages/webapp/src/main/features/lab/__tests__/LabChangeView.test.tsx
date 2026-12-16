@@ -159,6 +159,7 @@ function change(overrides: Partial<LabChangeDetail> = {}): LabChangeDetail {
     title: 'Note element',
     kind: 'editor_element',
     status: 'open',
+    baseBranch: null,
     outcome: null,
     owner: 'jordi',
     phase: 'built',

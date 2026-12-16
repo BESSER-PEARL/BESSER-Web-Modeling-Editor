@@ -5092,14 +5092,14 @@
         }
       }
     },
-    "/besser_api/lab/change": {
-      "post": {
+    "/besser_api/lab/branches": {
+      "get": {
         "tags": [
           "lab"
         ],
-        "summary": "Lab Create Change",
-        "description": "Start a change as a draft owned by the user: a thread and no branches until its first plan is submitted.\n\nRefused when the user's or the lab's monthly budget is spent.",
-        "operationId": "lab_create_change_besser_api_lab_change_post",
+        "summary": "Lab Branches",
+        "description": "The branches on GitHub a change can start from, besides the repositories' base branches.",
+        "operationId": "lab_branches_besser_api_lab_branches_get",
         "parameters": [
           {
             "name": "X-GitHub-Session",
@@ -5124,13 +5124,83 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/LabBranchesResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Refused: state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabRefusalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/besser_api/lab/change": {
+      "post": {
+        "tags": [
+          "lab"
+        ],
+        "summary": "Lab Create Change",
+        "description": "Start a change as a draft owned by the user: a thread and no branches until its first plan is submitted.\n\nRefused when the user's or the lab's monthly budget is spent, and when the branch to start from is gone.",
+        "operationId": "lab_create_change_besser_api_lab_change_post",
+        "parameters": [
+          {
+            "name": "X-GitHub-Session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Github-Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabCreateChangeRequest",
+                "default": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/LabChangeDetail"
                 }
               }
             }
           },
           "409": {
-            "description": "Refused: user_cap, instance_cap",
+            "description": "Refused: user_cap, instance_cap, state",
             "content": {
               "application/json": {
                 "schema": {
@@ -9732,6 +9802,55 @@
         "title": "LabBase",
         "description": "A repository's base clone: the upstream branch new changes start from."
       },
+      "LabBranch": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "repos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "besser",
+                "frontend",
+                "modeling_agent"
+              ]
+            },
+            "type": "array",
+            "title": "Repos"
+          },
+          "isLab": {
+            "type": "boolean",
+            "title": "Islab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "repos",
+          "isLab"
+        ],
+        "title": "LabBranch",
+        "description": "A branch a change can start from."
+      },
+      "LabBranchesResponse": {
+        "properties": {
+          "branches": {
+            "items": {
+              "$ref": "#/components/schemas/LabBranch"
+            },
+            "type": "array",
+            "title": "Branches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "branches"
+        ],
+        "title": "LabBranchesResponse",
+        "description": "Response of ``GET /lab/branches``: the lab's own branch first, then the others by name."
+      },
       "LabBuildReport": {
         "properties": {
           "summary": {
@@ -9812,6 +9931,17 @@
               "closed"
             ],
             "title": "Status"
+          },
+          "baseBranch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basebranch"
           },
           "outcome": {
             "anyOf": [
@@ -9974,6 +10104,7 @@
           "title",
           "kind",
           "status",
+          "baseBranch",
           "outcome",
           "owner",
           "phase",
@@ -10031,6 +10162,17 @@
               "closed"
             ],
             "title": "Status"
+          },
+          "baseBranch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basebranch"
           },
           "outcome": {
             "anyOf": [
@@ -10133,6 +10275,7 @@
           "title",
           "kind",
           "status",
+          "baseBranch",
           "outcome",
           "owner",
           "phase",
@@ -10442,6 +10585,26 @@
         ],
         "title": "LabContributor",
         "description": "One login's changes in the lab, as the home's ranking counts them."
+      },
+      "LabCreateChangeRequest": {
+        "properties": {
+          "baseBranch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 250,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Basebranch"
+          }
+        },
+        "type": "object",
+        "title": "LabCreateChangeRequest",
+        "description": "Body of ``POST /besser_api/lab/change``."
       },
       "LabDiffResponse": {
         "properties": {

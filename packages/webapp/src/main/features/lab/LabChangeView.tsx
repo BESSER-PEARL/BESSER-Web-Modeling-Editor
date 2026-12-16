@@ -400,6 +400,11 @@ export const LabChangeView: React.FC<LabChangeViewProps> = ({ changeId, onLeave 
         <LabAvatar login={ready.owner} />
         {t('lab.change.startedBy', { defaultValue: 'Started by @{{login}}', login: ready.owner })}
       </span>
+      {ready.baseBranch && (
+        <Pill className="border-border bg-background font-mono text-muted-foreground">
+          {t('lab.app.changes.from', { defaultValue: 'from {{branch}}', branch: ready.baseBranch })}
+        </Pill>
+      )}
       {branch && (
         <span className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-muted-foreground">
           <GitBranch className="size-3.5 shrink-0" aria-hidden />

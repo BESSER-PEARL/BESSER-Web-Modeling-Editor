@@ -6,8 +6,10 @@ import { ApiError } from '../../../shared/api/api-client';
 import {
   createLabChange,
   getLabHome,
+  listLabBranches,
   listLabChanges,
   listLabIssues,
+  type LabBranch,
   type LabChangeDetail,
   type LabChangeSummary,
   type LabContributor,
@@ -22,6 +24,7 @@ vi.mock('../../../shared/services/labConfig', () => ({ resolveLabEnabled: vi.fn(
 vi.mock('../../../shared/api/lab', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../shared/api/lab')>()),
   getLabHome: vi.fn(),
+  listLabBranches: vi.fn(),
   listLabChanges: vi.fn(),
   createLabChange: vi.fn(),
   listLabIssues: vi.fn(),
@@ -51,6 +54,7 @@ function change(overrides: Partial<LabChangeSummary>): LabChangeSummary {
     title: 'Note element',
     kind: 'editor_element',
     status: 'open',
+    baseBranch: null,
     outcome: null,
     owner: 'ana',
     phase: 'built',
@@ -121,6 +125,11 @@ const ISSUES: LabIssueOption[] = [
   { repo: 'frontend', number: 744, title: 'Auto-fix for failing checks', author: 'ana', updatedAt: '2026-11-20', url: 'https://example.test/744' },
 ];
 
+const BRANCHES: LabBranch[] = [
+  { name: 'feature/besser-lab', repos: ['frontend', 'besser'], isLab: true },
+  { name: 'feature/x', repos: ['besser'], isLab: false },
+];
+
 const RANKING: LabContributor[] = [
   { login: 'jcabot', merged: 2, pullRequests: 3, changes: 4 },
   { login: 'ana', merged: 0, pullRequests: 1, changes: 2 },
@@ -132,6 +141,7 @@ beforeEach(() => {
   vi.mocked(getLabHome).mockReset();
   vi.mocked(listLabChanges).mockReset().mockResolvedValue({ changes: [OPEN_MINE, OPEN_THEIRS, MERGED, CLOSED_UNMERGED], ranking: RANKING });
   vi.mocked(createLabChange).mockReset();
+  vi.mocked(listLabBranches).mockReset().mockResolvedValue(BRANCHES);
   vi.mocked(listLabIssues).mockReset().mockResolvedValue(ISSUES);
 });
 afterEach(() => {
@@ -344,7 +354,7 @@ describe('LabHome composer', () => {
       fireEvent.click(startButton());
     });
 
-    expect(createLabChange).toHaveBeenCalledWith(SESSION);
+    expect(createLabChange).toHaveBeenCalledWith(SESSION, null);
     expect(JSON.parse(screen.getByTestId('change-probe').textContent ?? '')).toEqual({
       path: '/c/feedfacecafe',
       state: { labStart: { message: 'Work on the note element', issue: { repo: 'frontend', number: 12 } } },
@@ -374,5 +384,38 @@ describe('LabHome composer', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent('You have used your budget.');
     expect(screen.queryByTestId('change-probe')).not.toBeInTheDocument();
+  });
+
+  it('starts from another branch, says where its pull requests go, and what the branch of this site means', async () => {
+    vi.mocked(createLabChange).mockResolvedValue({ changeId: 'feedfacecafe' } as LabChangeDetail);
+    const base = (repo: string) => ({ repo, upstream: `BESSER-PEARL/${repo}`, branch: 'develop', sha: 'a1b2c3d', fetchedAt: 0, fork: false });
+    await renderHome({ ...HOME, bases: [base('frontend'), base('besser'), base('modeling_agent')] });
+    fireEvent.change(composer(), { target: { value: 'Show the model in the header' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start from another branch' }));
+    const select = await screen.findByLabelText('Start from the branch');
+    await screen.findByRole('option', { name: /BESSER Bootstrapped itself/ });
+
+    fireEvent.change(select, { target: { value: 'feature/x' } });
+    const note = screen.getByTestId('lab-branch-note');
+    expect(note).toHaveTextContent('its pull request goes back into it');
+    expect(note).toHaveTextContent('the usual branch is used there');
+    expect(note).not.toHaveTextContent('the code of this site');
+
+    fireEvent.change(select, { target: { value: 'feature/besser-lab' } });
+    expect(screen.getByTestId('lab-branch-note')).toHaveTextContent('This is the code of this site');
+    fireEvent.click(startButton());
+    await vi.waitFor(() => expect(createLabChange).toHaveBeenCalledWith(SESSION, 'feature/besser-lab'));
+  });
+
+  it('goes back to the usual branches when the field is closed', async () => {
+    vi.mocked(createLabChange).mockResolvedValue({ changeId: 'feedfacecafe' } as LabChangeDetail);
+    await renderHome();
+    fireEvent.change(composer(), { target: { value: 'Add a Note element' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start from another branch' }));
+    await screen.findByRole('option', { name: /feature\/x/ });
+    fireEvent.change(screen.getByLabelText('Start from the branch'), { target: { value: 'feature/x' } });
+    fireEvent.click(within(screen.getByTestId('lab-branch-field')).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(startButton());
+    await vi.waitFor(() => expect(createLabChange).toHaveBeenCalledWith(SESSION, null));
   });
 });

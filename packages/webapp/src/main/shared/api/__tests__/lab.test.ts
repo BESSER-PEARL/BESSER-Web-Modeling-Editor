@@ -250,6 +250,7 @@ describe('lab JSON routes', () => {
     ['getLabHome', () => getLabHome(SESSION), 'GET', '/lab/home', undefined],
     ['listLabChanges', () => listLabChanges(SESSION), 'GET', '/lab/changes', undefined],
     ['createLabChange', () => createLabChange(SESSION), 'POST', '/lab/change', undefined],
+    ['createLabChange', () => createLabChange(SESSION, 'feature/x'), 'POST', '/lab/change', { baseBranch: 'feature/x' }],
     ['getLabChange', () => getLabChange(SESSION, CHANGE), 'GET', `/lab/change?changeId=${CHANGE}`, undefined],
     ['dropLabChange', () => dropLabChange(SESSION, CHANGE), 'POST', '/lab/change/drop', { changeId: CHANGE }],
     ['closeLabChange', () => closeLabChange(SESSION, CHANGE), 'POST', '/lab/change/close', { changeId: CHANGE }],
