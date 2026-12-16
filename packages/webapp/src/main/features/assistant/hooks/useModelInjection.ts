@@ -160,11 +160,14 @@ const ARRANGED_DIAGRAM_TYPES = new Set([
   'UserDiagram',
 ]);
 
+/** Flows run top to bottom: the space beside the assistant panel is narrow, and left to right they opened too small to read. */
+const TOP_DOWN_DIAGRAM_TYPES = new Set(['StateMachineDiagram', 'AgentDiagram']);
+
 /** ELK-arrange a freshly generated diagram; the unarranged model if layout fails. */
 async function layoutGeneratedDiagram(model: any, diagramType: string): Promise<any> {
   if (!ARRANGED_DIAGRAM_TYPES.has(diagramType)) return model;
   try {
-    return await layoutModel(model);
+    return await layoutModel(model, TOP_DOWN_DIAGRAM_TYPES.has(diagramType) ? { strategy: 'vertical' } : {});
   } catch (error) {
     console.warn('[useModelInjection] Auto-layout of the generated diagram failed:', error);
     return model;

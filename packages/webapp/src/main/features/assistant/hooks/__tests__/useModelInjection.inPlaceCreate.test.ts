@@ -10,7 +10,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const layoutModel = vi.hoisted(() => vi.fn(async (model: any) => ({ ...model, laidOut: true })));
+const layoutModel = vi.hoisted(() => vi.fn(async (model: any, _options?: any) => ({ ...model, laidOut: true })));
 vi.mock('@besser/wme', async (importOriginal) => ({ ...(await importOriginal<object>()), layoutModel }));
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() },
@@ -111,15 +111,16 @@ describe('who places the elements of a generated diagram', () => {
 
   // The modeling agent sends no positions.
   it.each([
-    ['ClassDiagram', systemSpec],
-    ['ObjectDiagram', { objects: [{ objectName: 'b1', className: 'Book', attributes: [] }], links: [] }],
-    ['StateMachineDiagram', { states: [{ stateName: 'Open' }, { stateName: 'Closed' }], transitions: [] }],
-    ['AgentDiagram', { states: [{ stateName: 'Idle', replies: ['Hi'] }], intents: [], transitions: [] }],
-    ['UserDiagram', { profiles: [{ name: 'Reader', model: {} }] }],
-  ])('the editor arranges a %s', async (type, spec) => {
+    ['ClassDiagram', undefined, systemSpec],
+    ['ObjectDiagram', undefined, { objects: [{ objectName: 'b1', className: 'Book', attributes: [] }], links: [] }],
+    ['StateMachineDiagram', 'vertical', { states: [{ stateName: 'Open' }, { stateName: 'Closed' }], transitions: [] }],
+    ['AgentDiagram', 'vertical', { states: [{ stateName: 'Idle', replies: ['Hi'] }], intents: [], transitions: [] }],
+    ['UserDiagram', undefined, { profiles: [{ name: 'Reader', model: {} }] }],
+  ])('the editor arranges a %s (%s)', async (type, strategy, spec) => {
     await create(type, spec);
     expect(layoutModel).toHaveBeenCalledTimes(1);
     expect(layoutModel.mock.calls[0][0].type).toBe(type);
+    expect(layoutModel.mock.calls[0][1]?.strategy).toBe(strategy);
   });
 
   it('a converter that places its elements itself is left alone', async () => {
