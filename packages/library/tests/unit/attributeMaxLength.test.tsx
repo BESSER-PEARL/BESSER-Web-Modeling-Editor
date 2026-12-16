@@ -157,12 +157,24 @@ describe("attribute max length — entry", () => {
     expect(getAttr(store).maxLength).toBe(100)
   })
 
-  it("writes nothing while the entry is being typed, and writes on Enter", async () => {
+  it("stores a valid length as it is typed, without waiting for blur", async () => {
     const { store } = renderPanel([attribute("str")])
     await userEvent.type(lengthField(), "50")
-    expect(getAttr(store).maxLength).toBeUndefined()
-    await userEvent.type(lengthField(), "{Enter}")
     expect(getAttr(store).maxLength).toBe(50)
+    expect(lengthField()).toHaveValue("50")
+  })
+
+  it("keeps the length when the panel closes with the field still focused", async () => {
+    const { store, unmount } = renderPanel([attribute("str")])
+    await userEvent.type(lengthField(), "100")
+    unmount()
+    expect(getAttr(store).maxLength).toBe(100)
+  })
+
+  it("keeps the stored length while a refused entry is typed", async () => {
+    const { store } = renderPanel([attribute("str", { maxLength: 20 })])
+    fireEvent.change(lengthField(), { target: { value: "2x" } })
+    expect(getAttr(store).maxLength).toBe(20)
   })
 
   it.each(["0", "-5", "1.5", "abc", "1e3"])(

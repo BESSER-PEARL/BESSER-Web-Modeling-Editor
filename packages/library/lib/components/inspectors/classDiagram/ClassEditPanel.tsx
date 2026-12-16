@@ -508,14 +508,24 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
       maxValue: accepted.includes("maxValue") ? null : d.maxValue,
     }))
   }
-  // Optional maximum length (str only). The text is kept as a draft and the
-  // row is written on blur / Enter only; a refused entry (not a positive whole
-  // number) leaves the stored length as it was and shows its error.
+  // Optional maximum length (str only). The text is kept as a draft so the
+  // field shows what is typed, but a valid entry is written to the row as it
+  // is typed (like the default value): a field that saved on blur only lost
+  // the length when the panel closed with the field still focused. A refused
+  // entry (not a positive whole number) leaves the stored length as it was
+  // and shows its error.
   const showLength = !isEnumerationParent && isLengthType(attributeType)
   const [lengthDraft, setLengthDraft] = useState<string | null>(null)
   useEffect(() => {
     setLengthDraft(null)
   }, [attributeType])
+  const changeLength = (text: string) => {
+    setLengthDraft(text)
+    const parsed = parseMaxLength(text)
+    if (parsed !== null && parsed !== (row.maxLength ?? undefined)) {
+      onPatch({ maxLength: parsed })
+    }
+  }
   const draftedLength =
     lengthDraft === null ? null : parseMaxLength(lengthDraft)
   const lengthProblem =
@@ -884,7 +894,7 @@ const AttributeRow: React.FC<AttributeRowProps> = ({
               }
               error={lengthProblem !== null}
               helperText={lengthProblem ?? undefined}
-              onChange={(e) => setLengthDraft(e.target.value)}
+              onChange={(e) => changeLength(e.target.value)}
               onBlur={commitLength}
               onKeyDown={(e) => {
                 if (e.key === "Enter") commitLength()
