@@ -71,3 +71,24 @@ describe('whether the run plans the architecture first', () => {
     expect('planArchitecture' in (await bodyOf(undefined))).toBe(false);
   });
 });
+
+describe('the architecture event', () => {
+  it('reaches the run with its diagram', async () => {
+    const early = {
+      event: 'architecture', sequence: 2, plan: { status: 'planned', components: ['API'], diagramId: 'p', plannedBy: 'r' },
+      diagram: { id: 'p', title: 'Planned architecture', plannedBy: 'r', model: { nodes: [] } },
+    };
+    vi.spyOn(sse, 'streamSse').mockImplementation(() => (async function* () {
+      yield { event: 'start', sequence: 1, runId: 'a'.repeat(32) };
+      yield early;
+      yield { event: 'done', sequence: 3 };
+    })() as ReturnType<typeof sse.streamSse>);
+    const handle = startSpecDrivenRun({
+      project: { id: 'p1' }, instructions: 'Build it', provider: 'anthropic', apiKey: 'sk-test', planArchitecture: true,
+    });
+    const seen = [];
+    for await (const event of handle.events) seen.push(event);
+    expect(seen.map((event) => event.event)).toEqual(['start', 'architecture', 'done']);
+    expect(seen[1]).toEqual(early);
+  });
+});

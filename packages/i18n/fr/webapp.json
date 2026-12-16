@@ -1801,7 +1801,9 @@
       },
       "architecture": {
         "title": "Architecture prévue",
-        "updated": "Cette modification change l'architecture.",
+        "inProject": "Dans le projet, sous forme de diagramme de composants.",
+        "duringRun": "Ce n'est pas ce que vous voulez ? Arrêtez l'exécution. Vos modifications du diagramme compteront à partir de la prochaine exécution.",
+        "updated": "Cette modification prévoit de changer l'architecture.",
         "unchanged": "Cette modification laisse l'architecture telle quelle.",
         "failed": "L'exécution n'a pas pu planifier l'architecture et a continué sans plan.",
         "add": "Ajouter le diagramme au projet",
@@ -4573,7 +4575,7 @@
     },
     "planArchitecture": {
       "label": "Planifier l'architecture avant de générer",
-      "hint": "Les exécutions Spec-Driven planifient d'abord les composants de l'application, écrivent le code selon ce plan et l'ajoutent au projet sous forme de diagramme de composants."
+      "hint": "Les exécutions Spec-Driven planifient d'abord les composants de l'application, ajoutent ce plan au projet sous forme de diagramme de composants, puis écrivent le code en le suivant."
     },
     "clear": {
       "button": "Effacer",

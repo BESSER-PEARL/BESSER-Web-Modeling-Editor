@@ -41,7 +41,6 @@ import { buildGitHubExportEnvelope } from '../../../shared/utils/projectExportUt
 import {
   getProjectGitHubLink,
   markProjectGitHubSynced,
-  modelContentFingerprint,
   setPendingGitHubChange,
   setProjectGitHubLink,
   type ProjectGitHubLink,
@@ -52,7 +51,7 @@ import {
   closeRunModelOffer,
   projectHoldsRunResult,
   projectHoldsRunSeed,
-  recordRunResultModel,
+  recordRunResult,
   writeProjectLastRun,
 } from '../../../shared/services/storage/specDrivenRunRecords';
 import { globalConfirm } from '../../../shared/services/confirm/globalConfirm';
@@ -266,7 +265,7 @@ export async function pushRunToRepo(
       if (takeRunModel && runProject) {
         // Load what the repo now holds, so the editor shows it and a later save cannot revert it.
         const updated = storeRepoModelAsProject(runProject, project.id);
-        recordRunResultModel(id, modelContentFingerprint(updated));
+        recordRunResult(id, updated);
         markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
         await loadProject(project.id);
       } else {
@@ -282,7 +281,7 @@ export async function pushRunToRepo(
       // that model, and start the next run from that code.
       const merged = await loadModel(githubSession, res.owner, res.repo_name, link.branch);
       const updated = storeRepoModelAsProject(merged.project, project.id);
-      recordRunResultModel(id, modelContentFingerprint(updated));
+      recordRunResult(id, updated);
       markProjectGitHubSynced(link, updated, res.commit_sha, { loadedFromRepo: true });
       if (res.base_run_id) {
         const at = Date.now();
@@ -308,7 +307,7 @@ export async function pushRunToRepo(
         // The run's code has the model it changed: show that model, unsaved
         // against the branch until its pull request is merged.
         const updated = storeRepoModelAsProject(runProject, project.id);
-        recordRunResultModel(id, modelContentFingerprint(updated));
+        recordRunResult(id, updated);
         await loadProject(project.id);
       }
     }

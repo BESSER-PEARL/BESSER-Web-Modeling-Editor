@@ -1801,7 +1801,9 @@
       },
       "architecture": {
         "title": "Arquitectura planificada",
-        "updated": "Esta edición cambia la arquitectura.",
+        "inProject": "En el proyecto, como diagrama de componentes.",
+        "duringRun": "¿No es lo que quieres? Detén la ejecución. Los cambios que hagas ahora en el diagrama cuentan a partir de la próxima ejecución.",
+        "updated": "Esta edición planifica un cambio en la arquitectura.",
         "unchanged": "Esta edición deja la arquitectura como está.",
         "failed": "La ejecución no pudo planificar la arquitectura y continuó sin plan.",
         "add": "Añadir el diagrama al proyecto",
@@ -4573,7 +4575,7 @@
     },
     "planArchitecture": {
       "label": "Planificar la arquitectura antes de generar",
-      "hint": "Las ejecuciones Spec-Driven planifican primero los componentes de la aplicación, escriben el código según ese plan y lo añaden al proyecto como diagrama de componentes."
+      "hint": "Las ejecuciones Spec-Driven planifican primero los componentes de la aplicación, añaden ese plan al proyecto como diagrama de componentes y escriben el código según él."
     },
     "clear": {
       "button": "Borrar",

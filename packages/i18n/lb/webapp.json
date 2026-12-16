@@ -1801,7 +1801,9 @@
       },
       "architecture": {
         "title": "Geplangt Architektur",
-        "updated": "Dës Ännerung passt d'Architektur un.",
+        "inProject": "Am Projet als Komponentendiagramm.",
+        "duringRun": "Net dat, wat Dir wëllt? Stoppt de Laf. Ännerungen um Diagramm zielen eréischt vum nächste Laf un.",
+        "updated": "Dës Ännerung plangt eng Upassung vun der Architektur.",
         "unchanged": "Dës Ännerung léisst d'Architektur, wéi se ass.",
         "failed": "De Laf konnt d'Architektur net plangen an ass ouni Plang weidergaangen.",
         "add": "Diagramm an de Projet setzen",
@@ -4573,7 +4575,7 @@
     },
     "planArchitecture": {
       "label": "Architektur virum Generéiere plangen",
-      "hint": "Spec-Driven-Leef plangen als éischt d'Komponente vun der App, schreiwen de Code no dësem Plang a setzen en als Komponentendiagramm an de Projet."
+      "hint": "Spec-Driven-Leef plangen als éischt d'Komponente vun der App, setzen dëse Plang als Komponentendiagramm an de Projet a schreiwen de Code dono."
     },
     "clear": {
       "button": "Läschen",

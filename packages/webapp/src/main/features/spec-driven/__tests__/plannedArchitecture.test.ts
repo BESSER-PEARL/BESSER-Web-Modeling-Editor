@@ -1,14 +1,26 @@
 /**
- * The Component diagram a run planned joins the project when the run ends, never over a diagram the user drew:
- * it takes an empty tab or a new one. A later run's version is offered, not loaded.
+ * The Component diagram a run planned joins the project as soon as it is planned, once, never over a diagram the user
+ * drew: it takes an empty tab or a new one. A later run's version is offered, not loaded.
  */
 import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadProjectThunk, workspaceReducer } from '../../../app/store/workspaceSlice';
 import { ProjectStorageRepository } from '../../../shared/services/storage/ProjectStorageRepository';
-import { modelFingerprint } from '../../../shared/services/storage/projectGitHubLink';
-import { projectHoldsRunSeed, recordRunSeedModel } from '../../../shared/services/storage/specDrivenRunRecords';
+import {
+  getProjectGitHubLink,
+  hasUnsyncedModelChanges,
+  modelContentFingerprint,
+  modelFingerprint,
+  setProjectGitHubLink,
+} from '../../../shared/services/storage/projectGitHubLink';
+import {
+  projectHoldsRunResult,
+  projectHoldsRunSeed,
+  recordRunResult,
+  recordRunSeedModel,
+  withoutPlannedDiagrams,
+} from '../../../shared/services/storage/specDrivenRunRecords';
 import { MAX_DIAGRAMS_PER_TYPE, createDefaultProject, type BesserProject, type ProjectDiagram } from '../../../shared/types/project';
 import { buildProjectPayloadForBackend } from '../../../shared/utils/projectExportUtils';
 import { ComponentDiagramLimitError, addPlannedDiagram, plannedDiagramState, withPlannedDiagram } from '../plannedArchitecture';
@@ -40,8 +52,10 @@ async function openProject() {
   await store.dispatch(loadProjectThunk(project.id));
   return store;
 }
-const add = (store: Awaited<ReturnType<typeof openProject>>, what = plan) =>
-  store.dispatch(addPlannedDiagram(project.id, RUN_ID, what) as never);
+const nameOf = (of: BesserProject) =>
+  (of.diagrams.ComponentDiagram[0].model as unknown as ReturnType<typeof model>).nodes[0].data.name;
+const add = (store: Awaited<ReturnType<typeof openProject>>, what = plan, sent: typeof planned | null = planned) =>
+  store.dispatch(addPlannedDiagram(project.id, RUN_ID, what, sent) as never);
 
 beforeEach(() => {
   localStorage.clear();
@@ -114,12 +128,12 @@ describe('the next run', () => {
   });
 });
 
-describe('adding it when the run ends', () => {
-  it('stores it and shows it in the open project without moving the user', async () => {
+describe('adding it while the run goes on', () => {
+  it('stores it and shows it in the open project without moving the user or fetching anything', async () => {
     const store = await openProject();
     const revision = store.getState().workspace.editorRevision;
     await add(store);
-    expect(get.mock.calls[0][0]).toBe(`/spec-driven/download/${RUN_ID}/architecture`);
+    expect(get).not.toHaveBeenCalled();
     expect(ids(stored())).toEqual(['plan']);
     const { workspace } = store.getState();
     expect(ids(workspace.project!)).toEqual(['plan']);
@@ -127,38 +141,136 @@ describe('adding it when the run ends', () => {
     expect(workspace.editorRevision).toBe(revision);
   });
 
-  it('redraws the canvas when the empty tab it takes is on screen', async () => {
+  it('leaves an empty Component tab on the canvas alone and goes beside it', async () => {
     project.currentDiagramType = 'ComponentDiagram';
+    const onScreen = project.diagrams.ComponentDiagram[0].id;
     const store = await openProject();
     const revision = store.getState().workspace.editorRevision;
     await add(store);
-    expect(store.getState().workspace.activeDiagram?.id).toBe('plan');
-    expect(store.getState().workspace.editorRevision).toBe(revision + 1);
+    expect(ids(stored())).toEqual([onScreen, 'plan']);
+    expect(store.getState().workspace.activeDiagram?.id).toBe(onScreen);
+    expect(store.getState().workspace.editorRevision).toBe(revision);
   });
 
-  it('adds it once when the end of the run is replayed', async () => {
+  it('adds it once: a replay, the end of the run and a second tab change nothing', async () => {
+    const store = await openProject();
+    const otherTab = await openProject();
+    await Promise.all([add(store), add(otherTab)]);
+    await add(store, { ...plan, url: '/x' } as PlannedArchitecture, null);
+    expect(ids(stored())).toEqual(['plan']);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('keeps the edits the user made to it during the run', async () => {
+    const store = await openProject();
+    await add(store);
+    const edited = stored();
+    edited.diagrams.ComponentDiagram[0].model = model('My edit') as never;
+    ProjectStorageRepository.saveProject(edited);
+    await add(store);
+    expect(nameOf(stored())).toBe('My edit');
+  });
+
+  it('does not bring back one the user deleted, which the card offers instead', async () => {
     project.diagrams.ComponentDiagram = [diagram('mine', 'My own')];
     const store = await openProject();
     await add(store);
+    const without = stored();
+    without.diagrams.ComponentDiagram = without.diagrams.ComponentDiagram.filter((d) => d.id !== 'plan');
+    ProjectStorageRepository.saveProject(without);
     await add(store);
-    expect(ids(stored())).toEqual(['mine', 'plan']);
-    expect(get).toHaveBeenCalledTimes(1);
+    await add(store, plan, null);
+    expect(ids(stored())).toEqual(['mine']);
+    expect(plannedDiagramState(plan, stored())).toBe('add');
   });
 
-  it('is not an edit by the user: the run’s class model is still offered without a warning', async () => {
+  it('never puts in a changed version of the diagram unasked', async () => {
+    project.diagrams.ComponentDiagram = [diagram('plan', 'Mine now', 'run-0')];
     const store = await openProject();
-    recordRunSeedModel(RUN_ID, modelFingerprint(stored()));
-    await add(store);
-    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(true);
+    await add(store, { ...plan, status: 'updated', replaces: 'run-0' });
+    expect(nameOf(stored())).toBe('Mine now');
   });
 
-  it('leaves the project alone when the diagram cannot be fetched', async () => {
+  it('reaches the run’s project when another one is open, which stays the open one', async () => {
+    ProjectStorageRepository.saveProject(project);
+    const other = createDefaultProject('Other', '', 'me');
+    ProjectStorageRepository.saveProject(other);
+    const store = configureStore({ reducer: { workspace: workspaceReducer } });
+    await store.dispatch(loadProjectThunk(other.id));
+    await add(store);
+    expect(ids(stored())).toEqual(['plan']);
+    expect(store.getState().workspace.project!.id).toBe(other.id);
+    expect(ids(store.getState().workspace.project!)).not.toContain('plan');
+    expect(ProjectStorageRepository.getLatestProjectId()).toBe(other.id);
+  });
+
+  it('fetches it at the end of a run whose early event never came', async () => {
     const store = await openProject();
-    get.mockRejectedValue(new Error('offline'));
+    await add(store, plan, null);
+    expect(get.mock.calls[0][0]).toBe(`/spec-driven/download/${RUN_ID}/architecture`);
+    expect(ids(stored())).toEqual(['plan']);
+  });
+
+  it('leaves the project alone when it cannot be fetched, and tries again later', async () => {
+    const store = await openProject();
+    get.mockRejectedValueOnce(new Error('offline'));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const before = ids(stored());
-    await add(store);
+    await add(store, plan, null);
     expect(ids(stored())).toEqual(before);
-    expect(plannedDiagramState(plan, stored())).toBe('add');
+    await add(store, plan, null);
+    expect(ids(stored())).toEqual(['plan']);
+  });
+});
+
+describe('the run’s class model is compared without it', () => {
+  const withClass = (of: BesserProject, name: string) => {
+    of.diagrams.ClassDiagram[0].model = { version: '4.0.0', type: 'ClassDiagram', edges: [], assessments: {},
+      nodes: [{ id: 'c1', type: 'class', position: { x: 0, y: 0 }, data: { name, attributes: [], methods: [] } }] } as never;
+    return of;
+  };
+  const start = (of: BesserProject) => recordRunSeedModel(RUN_ID, modelFingerprint(of), {
+    content: modelContentFingerprint(of), withoutPlan: modelFingerprint(withoutPlannedDiagrams(of)) });
+  const save = (change: (of: BesserProject) => void) => {
+    const of = stored();
+    change(of);
+    ProjectStorageRepository.saveProject(of);
+  };
+
+  it('adding, editing and deleting the planned diagram are no change to the model; a class edit is', async () => {
+    withClass(project, 'Book');
+    const store = await openProject();
+    start(stored());
+    await add(store);
+    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(true);
+    save((of) => { of.diagrams.ComponentDiagram[0].model = model('My edit') as never; });
+    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(true);
+    save((of) => { of.diagrams.ComponentDiagram = [diagram('empty', 'x')].map((d) => ({ ...d, model: { ...model('x'), nodes: [] } as never })); });
+    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(true);
+    save((of) => { of.diagrams.ComponentDiagram = [diagram('mine', 'Drawn by the user')]; });
+    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(false);
+    save((of) => { of.diagrams.ComponentDiagram = []; withClass(of, 'Loan'); });
+    expect(projectHoldsRunSeed(RUN_ID, stored())).toBe(false);
+  });
+
+  it('a project that took the run’s model still holds it after the planned diagram changed', async () => {
+    withClass(project, 'Book');
+    const store = await openProject();
+    await add(store);
+    recordRunResult(RUN_ID, stored());
+    save((of) => { of.diagrams.ComponentDiagram[0].model = model('My edit') as never; });
+    expect(projectHoldsRunResult(RUN_ID, stored())).toBe(true);
+    save((of) => { withClass(of, 'Loan'); });
+    expect(projectHoldsRunResult(RUN_ID, stored())).toBe(false);
+  });
+
+  it('counts as not saved to a linked repository, also while the link still settles after a pull', async () => {
+    withClass(project, 'Book');
+    const store = await openProject();
+    setProjectGitHubLink(project.id, { owner: 'me', repo: 'shop', branch: 'main', baselinePending: true });
+    await add(store);
+    const link = getProjectGitHubLink(project.id)!;
+    expect(link.baselinePending).toBeUndefined();
+    expect(hasUnsyncedModelChanges(stored(), link)).toBe(true);
   });
 });
