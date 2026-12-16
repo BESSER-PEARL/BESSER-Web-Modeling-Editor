@@ -75,3 +75,12 @@ export async function fitEditorAroundAssistantPanel(editor: any, doc: Document =
 export function isAssistantPanelOpen(doc: Document = document): boolean {
   return openAssistantPanelRect(doc) !== null;
 }
+
+/** Size of the canvas area a fitted diagram gets, or null while no canvas is laid out. */
+export function freeCanvasSize(doc: Document = document): { width: number; height: number } | null {
+  const pane = doc.querySelector<HTMLElement>('.react-flow')?.getBoundingClientRect();
+  if (!pane || pane.width <= 0 || pane.height <= 0) return null;
+  const panel = openAssistantPanelRect(doc);
+  const { width, height } = (panel && visibleStrip(toRect(pane), panel)) ?? pane;
+  return { width, height };
+}
